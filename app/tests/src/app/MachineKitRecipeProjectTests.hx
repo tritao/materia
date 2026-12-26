@@ -106,12 +106,12 @@ class MachineKitRecipeProjectTests {
 
   static function countDiagnostic(diagnostics:Array<String>, fragment:String):Int {
     var count = 0;
-    for (diagnostic in diagnostics) if (diagnostic.indexOf(fragment) >= 0) count++;
+    for (diagnostic in diagnostics) if (diagnostic.contains(fragment)) count++;
     return count;
   }
 
   static function hasDiagnostic(diagnostics:ReadonlyArray<String>, fragment:String):Bool {
-    for (diagnostic in diagnostics) if (diagnostic.indexOf(fragment) >= 0) return true;
+    for (diagnostic in diagnostics) if (diagnostic.contains(fragment)) return true;
     return false;
   }
 
@@ -264,7 +264,7 @@ class MachineKitRecipeProjectTests {
         var failure:Null<String> = null;
         try action() catch (error:Exception) failure = '$error';
         std.fs.Files.writeText(manifest, text).unwrap();
-        check(failure != null && failure.indexOf(manifest) >= 0, '$label reports the missing project: $failure');
+        check(failure != null && failure.contains(manifest), '$label reports the missing project: $failure');
       }
       var original = target.resolvedToken("designation"), originalSize = size();
       session.applyRecipeEdit("First bearing", () -> target.setTypedOverride("designation", "6000"));
@@ -338,7 +338,7 @@ class MachineKitRecipeProjectTests {
       var afterObjectValue:EditorSceneObject = Present.of(afterObject);
       check(afterObjectValue.meshSnapshot != before, "app refreshes geometry after a recipe edit");
       session.save(destination);
-      check(std.fs.Files.readText(destination).unwrap().indexOf("recipeDocument") >= 0,
+      check(std.fs.Files.readText(destination).unwrap().contains("recipeDocument"),
         "saved project retains the editable recipe document");
       // Simulate a project saved before typed tool inputs were added. Reconciliation
       // must preserve its existing edits and leave new definition inputs at defaults.

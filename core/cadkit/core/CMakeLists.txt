@@ -13,6 +13,8 @@ add_library(cadkit-core ${CADKIT_CORE_LIBRARY_TYPE}
     src/cadkit_booleans.cpp
     src/cadkit_modeling.cpp
     src/cadkit_queries.cpp
+    src/cadkit_queries_spatial.cpp
+    src/cadkit_queries_witness.cpp
     src/cadkit_geometry.cpp
     src/cadkit_mesh.cpp
     src/cadkit_planar.cpp

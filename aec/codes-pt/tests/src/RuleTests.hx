@@ -50,9 +50,10 @@ function rows(text:String, rule:String):Array<RuleResult>
 }
 
 @:test function longRoomNeedsWindowsAtBothEnds():Void {
-  final start = source.indexOf('    window "Living east" #d9'), end = source.indexOf("    }\n", start) + 6;
-  Expect.that(start > 0 && end > start);
-  final dark = source.substring(0, start) + source.substring(end);
+  final beforeWin = source.splitOnce('    window "Living east" #d9');
+  final afterWin = beforeWin == null ? null : beforeWin.after.splitOnce("    }\n");
+  Expect.that(beforeWin != null && beforeWin.before != "" && afterWin != null);
+  final dark = (beforeWin?.before ?? "") + (afterWin?.after ?? "");
   Expect.equal(rows(dark, "Forma do compartimento").filter(r -> r.subject == "Living + kitchen")[0].status, Review);
 }
 

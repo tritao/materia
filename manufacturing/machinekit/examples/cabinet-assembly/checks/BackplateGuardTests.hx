@@ -25,7 +25,7 @@ class BackplateGuardTests {
         var unexpected = new CabinetControllerSequence(assembly.owner);
         unexpected.dispose();
       } catch (error:Exception) failed = '${error}';
-      check(failed != null && failed.indexOf("not seated") >= 0 && assembly.owner.cell.timeSeconds == clock,
+      check(failed != null && failed.contains("not seated") && assembly.owner.cell.timeSeconds == clock,
         "An unseated module set must refuse before motion or attachment");
       var book = assembly.recipe.run;
       check(book.mode == "planning" && book.completed().length == 8 && !book.finished(),

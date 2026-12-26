@@ -426,8 +426,8 @@ class JointFastenerTests {
         check(cadkit.ElementNames.isStrong(name) && !seen.exists(name),
           'a derived hole face is named strongly and uniquely: $name');
         seen.set(name, true);
-        if (name.indexOf(JointFasteners.cutName(joint.id, 1, pair.role) + ":") >= 0
-          || name.indexOf(JointFasteners.cutName(joint.id, 2, pair.role) + ":") >= 0) found++;
+        if (name.contains(JointFasteners.cutName(joint.id, 1, pair.role) + ":")
+          || name.contains(JointFasteners.cutName(joint.id, 2, pair.role) + ":")) found++;
       }
       check(found >= 2, 'the ${pair.role} holes of ${joint.id} are named by hole: $found faces of ${names.length}');
     }

@@ -13,7 +13,7 @@ class PanelLayoutTests {
     check(failed, 'Expected rejection: $message');
   }
   static function hasProblem(layout:PanelLayout, text:String):Bool {
-    for (p in layout.problems()) if (p.indexOf(text) >= 0) return true;
+    for (p in layout.problems()) if (p.contains(text)) return true;
     return false;
   }
 
@@ -115,7 +115,7 @@ class PanelLayoutTests {
       Built(() -> PanelFacePlate.part(stacked)))).errors().length > 0,
       "Overlapping parts are reported");
     var svg = PanelLayoutSvg.render(layout);
-    check(svg.indexOf("<svg") == 0 && svg.indexOf(">wheel<") > 0, "SVG drawing");
+    check(svg.startsWith("<svg") && svg.contains(">wheel<"), "SVG drawing");
     // A shifted footprint hangs off its origin: exact extent, the gap measured from its true edge, and the cutting solid in place.
     var hung = Shifted(Rect(20.0, 10.0), 0.0, -8.0);
     var box = FootprintGeometry.extent(hung, 5.0, 100.0);

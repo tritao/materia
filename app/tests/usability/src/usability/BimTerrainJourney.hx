@@ -177,7 +177,7 @@ class BimTerrainJourney {
   /** Level ground would stop the channel, which is said and changes nothing. Without runoff the site can be graded. */
   function gradeSite():Void {
     toggle(GRADE);
-    UsabilitySuite.check(bim.building().message.indexOf("Channel must fall downhill") >= 0
+    UsabilitySuite.check(bim.building().message.contains("Channel must fall downhill")
       && editor.shows("Channel must fall downhill"), 'the refusal is shown, got "${bim.building().message}"');
     checkOn(GRADE, false, " once refused");
     suite.stepAtEverySize("grading refused");

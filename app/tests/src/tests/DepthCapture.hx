@@ -57,17 +57,18 @@ import std.bytes.Bytes;
     var probes:Array<Array<Int>> = [];
     var boundsFilters:Array<String> = [];
     for (arg in cliArgs) {
-      if (arg.startsWith("--state=")) statePath = arg.substr(8);
-      else if (arg.startsWith("--out=")) out = arg.substr(6);
+      if (arg.startsWith("--state=")) statePath = arg.removePrefix("--state=");
+      else if (arg.startsWith("--out=")) out = arg.removePrefix("--out=");
       else if (arg.startsWith("--max-focus-step-px=")) focusLimit =
-        Float.parse(arg.substr(20).trim()).unwrapOr(Math.NaN);
+        Float.parse(arg.removePrefix("--max-focus-step-px=").trim()).unwrapOr(Math.NaN);
       else if (arg.startsWith("--max-crowded-lines=")) crowdedLimit =
-        Float.parse(arg.substr(20).trim()).unwrapOr(Math.NaN);
-      else if (arg.startsWith("--max-step-px=")) maxLimit = Float.parse(arg.substr(14).trim()).unwrapOr(Math.NaN);
+        Float.parse(arg.removePrefix("--max-crowded-lines=").trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--max-step-px=")) maxLimit =
+        Float.parse(arg.removePrefix("--max-step-px=").trim()).unwrapOr(Math.NaN);
       else if (arg == "--presentation-camera") presentationCamera = true;
-      else if (arg.startsWith("--bounds=")) boundsFilters.push(arg.substr(9));
+      else if (arg.startsWith("--bounds=")) boundsFilters.push(arg.removePrefix("--bounds="));
       else if (arg.startsWith("--probe=")) {
-        var xy = arg.substr(8).split(",");
+        var xy = arg.removePrefix("--probe=").split(",");
         var px = (switch Int.parse(xy[0].trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
@@ -131,7 +132,7 @@ import std.bytes.Bytes;
           var depth = viewport.captureDepth(width, height);
           var limit = DepthPrecision.FOCUS_STEP_PIXELS;
           for (probe in probes) probeStrokes(editor, viewport, depth, probe[0], probe[1]);
-          for (filter in boundsFilters) for (item in editor.scene.items()) if (item.id.indexOf(filter) >= 0) {
+          for (filter in boundsFilters) for (item in editor.scene.items()) if (item.id.contains(filter)) {
             var t = viewport.displayTransform(item);
             var hx = Math.abs(item.width) / 2, hy = Math.abs(item.height) / 2, hz = Math.abs(item.depth) / 2;
             var c = [t.element(12), t.element(13), t.element(14)];

@@ -28,7 +28,7 @@ class PrinterOpCoverage {
   static function rejects(action:Void->Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'expected "$fragment" in "$message"');
+    check(message.contains(fragment), 'expected "$fragment" in "$message"');
   }
 
   static var span = Provenance.cam(1);
@@ -89,7 +89,7 @@ class PrinterOpCoverage {
     check(PrinterOps.coldExtrusion([retract, heat(210.0, true)], 170.0).length == 0,
       "pulling filament back needs no heat");
     var early = PrinterOps.coldExtrusion([prime, heat(210.0, true)], 170.0);
-    check(early.length == 1 && early[0].message.indexOf("filament is pushed") >= 0, "priming before the heat is found");
+    check(early.length == 1 && early[0].message.contains("filament is pushed"), "priming before the heat is found");
     check(PrinterOps.coldExtrusion([heat(210.0, false), deposit, line(0.0, 0.01)], 170.0).length == 1,
       "a heat that is not waited for does not make it safe");
     check(PrinterOps.coldExtrusion([heat(150.0, true), deposit, line(0.0, 0.01)], 170.0).length == 1,

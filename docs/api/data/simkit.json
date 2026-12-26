@@ -142,6 +142,12 @@
        "signature": "():JointState"
       },
       {
+       "name": "setState",
+       "kind": "method",
+       "signature": "(position:Float, velocity:Float = 0.0):Void",
+       "doc": "Places a one-DOF joint at `position` (SI: rad or m) and `velocity` (SI: rad/s or m/s), moving downstream bodies."
+      },
+      {
        "name": "setTargetPosition",
        "kind": "method",
        "signature": "(target:Float, maxForce:Float = 0.0):Void",
@@ -414,9 +420,29 @@
        "static": true
       },
       {
+       "name": "asSimWorld",
+       "kind": "method",
+       "signature": "():SimWorld"
+      },
+      {
        "name": "nativeHandle",
        "kind": "method",
        "signature": "():nksim_world"
+      },
+      {
+       "name": "beginTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "endTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
       },
       {
        "name": "createShapeBox",
@@ -444,10 +470,20 @@
        "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
       },
       {
+       "name": "createBodyWithOptions",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape, ?options:SimBodyOptions):Body"
+      },
+      {
        "name": "createJoint",
        "kind": "method",
        "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
        "doc": "Local rest frames must meet at the same world pivot; axis is body A's +Z."
+      },
+      {
+       "name": "createJointWithOptions",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3, ?options:SimJointOptions):Joint"
       },
       {
        "name": "step",
@@ -628,6 +664,38 @@
        "doc": "Removes the actor while stopped."
       }
      ]
+    },
+    {
+     "name": "SimBodyOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimBodyOptions.hx",
+     "fields": [
+      {
+       "name": "collisionLayer",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "collisionMask",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "inertial",
+       "kind": "var",
+       "signature": ":SimInertialProperties",
+       "optional": true
+      },
+      {
+       "name": "restContactGroup",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      }
+     ],
+     "doc": "Optional collision filtering and inertial overrides for `SimWorld.createBodyWithOptions`."
     },
     {
      "name": "SimContact",
@@ -837,6 +905,56 @@
        "signature": "(centerOfMass:Array<Float>, inertiaTensor:Array<Float>)"
       }
      ]
+    },
+    {
+     "name": "SimJointOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimJointOptions.hx",
+     "fields": [
+      {
+       "name": "armature",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "axisA",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "frictionLoss",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "lowerLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxForce",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "upperLimit",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Optional axis, limits, and drive parameters for `SimWorld.createJointWithOptions`."
     },
     {
      "name": "SimObject",
@@ -1440,15 +1558,44 @@
        "doc": "Creates a plane in the shape's local frame."
       },
       {
+       "name": "beginTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stages body and joint additions before the first world step."
+      },
+      {
+       "name": "endTopologyUpdate",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Commits a staged topology update with one backend rebuild."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Restores body state and the fixed-step clock to their initial values."
+      },
+      {
        "name": "createBody",
        "kind": "method",
        "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
+      },
+      {
+       "name": "createBodyWithOptions",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape, ?options:SimBodyOptions):Body"
       },
       {
        "name": "createJoint",
        "kind": "method",
        "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
        "doc": "Joint frames in the two bodies' local rest coordinates must describe\nthe same world pivot. The hinge/slide axis is body A's local +Z."
+      },
+      {
+       "name": "createJointWithOptions",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3, ?options:SimJointOptions):Joint",
+       "doc": "Creates a joint with explicit local frames, axis in body A's frame, SI limits, and drive parameters."
       },
       {
        "name": "step",

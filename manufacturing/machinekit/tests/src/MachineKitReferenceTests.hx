@@ -38,10 +38,10 @@ class MachineKitReferenceTests {
     var fitting = PushInFitting.catalog().get("10.08.02.00203");
     equal(fitting.tubeOdMm, 4, "Schmalz fitting hose diameter");
     equal(fitting.massKg, 0.015, "Schmalz fitting mass");
-    if (SuctionCup.catalog().metadata(cup.designation).source.indexOf("schmalz") < 0
-      || VacuumGenerator.catalog().metadata(ejector.designation).source.indexOf("schmalz") < 0
-      || PushInFitting.catalog().metadata(fitting.designation).source.indexOf("schmalz")
-      < 0) throw "Schmalz catalog rows need manufacturer provenance";
+    if (!SuctionCup.catalog().metadata(cup.designation).source.contains("schmalz")
+      || !VacuumGenerator.catalog().metadata(ejector.designation).source.contains("schmalz")
+      || !PushInFitting.catalog().metadata(fitting.designation).source.contains("schmalz"))
+      throw "Schmalz catalog rows need manufacturer provenance";
     // The 608 preview is an approximation of a catalog bearing (about 12 g).
     near(DeepGrooveBearing.metric("608").massProperties().mass, 0.012, 0.0018, "608 preview mass");
     // SKF bearing catalog: ISO 15 boundary dimensions and minimum rs, in mm.

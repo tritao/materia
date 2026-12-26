@@ -7,7 +7,6 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Area;
 import std.units.Force;
 import std.units.Length;
@@ -16,18 +15,16 @@ import std.units.Pressure;
 
 /** Single-source parameter struct for the hydraulic press brake ram blueprint. */
 struct PressRamParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 600.0,
-    max: 4000.0) @:Doc(text: "Clear bending width along X")
-  public final bendWidthMm:Float = 1250.0;
+  @:Range(min: 600mm, max: 4000mm) @:Doc(text: "Clear bending width along X")
+  public final bendWidthMm:Length = 1250mm;
   @:Range(min: 10.0, max: 300.0) @:Doc(text: "Press nominal bending capacity (metric tonnes)")
   public final tonnageT:Float = 35.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 60.0, max: 350.0) @:Doc(text: "Maximum vertical ram stroke")
-  public final strokeMm:Float = 140.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 0.0,
-    max: 350.0) @:Doc(text: "Downward ram position from TDC")
-  public final ramPosMm:Float = 0.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 6.0, max: 100.0) @:Doc(text: "Lower V-die opening width")
-  public final vDieOpeningMm:Float = 16.0;
+  @:Range(min: 60mm, max: 350mm) @:Doc(text: "Maximum vertical ram stroke")
+  public final strokeMm:Length = 140mm;
+  @:Range(min: 0mm, max: 350mm) @:Doc(text: "Downward ram position from TDC")
+  public final ramPosMm:Length = 0mm;
+  @:Range(min: 6mm, max: 100mm) @:Doc(text: "Lower V-die opening width")
+  public final vDieOpeningMm:Length = 16mm;
 }
 
 /**
@@ -98,29 +95,32 @@ class PressRamBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<PressRamParams>(json).mapErr(e -> 'Invalid press ram parameters: $e');
+    final params = try StructDescriptor.fromValueMap<PressRamParams>(inputs)
+      .mapErr(e -> 'Invalid press ram parameters: $e');
 
-    final w = params.bendWidthMm;
+    final w = MechanismHelpers.round3(params.bendWidthMm.toMm());
+    final strokeMmVal = MechanismHelpers.round3(params.strokeMm.toMm());
+    final ramPosMmVal = MechanismHelpers.round3(params.ramPosMm.toMm());
+    final vDieOpeningMmVal = MechanismHelpers.round3(params.vDieOpeningMm.toMm());
     final halfW = w * 0.5;
     final cheekT = MechanismHelpers.clamp(32.0 + params.tonnageT * 0.35, 32.0, 120.0);
     final frameDepth = MechanismHelpers.clamp(420.0 + params.tonnageT * 2.5, 420.0, 1000.0);
     final bedH = MechanismHelpers.clamp(520.0 + params.tonnageT * 1.4, 520.0, 820.0);
-    final dieH = MechanismHelpers.clamp(50.0 + params.vDieOpeningMm * 1.2, 55.0, 150.0);
+    final dieH = MechanismHelpers.clamp(50.0 + vDieOpeningMmVal * 1.2, 55.0, 150.0);
     final dieTopZ = bedH + dieH;
-    final daylight = daylightOpening(Length.mm(params.strokeMm), Length.mm(params.ramPosMm)).toMm();
+    final daylight = daylightOpening(params.strokeMm, params.ramPosMm).toMm();
     final punchH = 85.0;
     final ramH = MechanismHelpers.clamp(240.0 + params.tonnageT * 1.5, 240.0, 560.0);
     final punchBottomZ = dieTopZ + daylight;
     final ramBottomZ = punchBottomZ + punchH;
-    final maxRamTopZ = dieTopZ + params.strokeMm + MIN_SHUT_DAYLIGHT_MM + punchH + ramH;
+    final maxRamTopZ = dieTopZ + strokeMmVal + MIN_SHUT_DAYLIGHT_MM + punchH + ramH;
     final crownH = 120.0;
     final totalH = maxRamTopZ + crownH + 20.0;
     final cylD = MechanismHelpers.clamp(80.0 + params.tonnageT * 0.9, 80.0, 240.0);
-    final cylLen = params.strokeMm + 160.0;
+    final cylLen = strokeMmVal + 160.0;
     final cheekCenterX = halfW + cheekT * 0.5;
     final cheekCenterY = frameDepth * 0.25;
-    final dieDepth = Math.max(params.vDieOpeningMm * 3.0, 56.0);
+    final dieDepth = Math.max(vDieOpeningMmVal * 3.0, 56.0);
 
     final features:Array<BlueprintFeature> = [
       // C-frame side cheeks strictly outside [-halfW, +halfW]
@@ -141,7 +141,7 @@ class PressRamBlueprint {
 
     final force = bendingForce(params.tonnageT);
     final cylArea = requiredCylinderArea(params.tonnageT);
-    final mass = estimatedMass(Length.mm(w), params.tonnageT);
+    final mass = estimatedMass(params.bendWidthMm, params.tonnageT);
 
     final dieDatumPose = BlueprintPose.translate(0.0, 0.0, MechanismHelpers.round3(dieTopZ));
     final backgaugePose = MechanismHelpers.poseFacingPosY(0.0, 90.0, bedH * 0.85);
@@ -154,7 +154,7 @@ class PressRamBlueprint {
       ]),
       BlueprintPort.datum("die_datum", "machinekit.die-datum", dieDatumPose, [
         "bendWidthMm" => Number(w, Length.DIMENSION),
-        "vDieOpeningMm" => Number(params.vDieOpeningMm, Length.DIMENSION),
+        "vDieOpeningMm" => Number(vDieOpeningMmVal, Length.DIMENSION),
         "daylightMm" => Number(MechanismHelpers.round3(daylight), Length.DIMENSION),
         "bendingForceN" => Number(MechanismHelpers.round3(force.toN()), Force.DIMENSION)
       ]),
@@ -184,10 +184,10 @@ class PressRamBlueprint {
       MechanismHelpers.bomItem('MK-PRB-CHK-${Math.round(params.tonnageT)}T',
         'C-Frame Welded Steel Side Cheek (${Math.round(cheekT)}mm plate)', 2),
       MechanismHelpers.bomItem('MK-PRB-RAM-${Math.round(w)}', 'Machined Upper Bending Ram (${Math.round(w)}mm)', 1),
-      MechanismHelpers.bomItem('MK-PRB-VDIE-V${Math.round(params.vDieOpeningMm)}',
-        'Hardened V${Math.round(params.vDieOpeningMm)} Lower Die Set (${Math.round(w)}mm)', 1),
+      MechanismHelpers.bomItem('MK-PRB-VDIE-V${Math.round(vDieOpeningMmVal)}',
+        'Hardened V${Math.round(vDieOpeningMmVal)} Lower Die Set (${Math.round(w)}mm)', 1),
       MechanismHelpers.bomItem('MK-HYD-CYL-${Math.round(cylD)}',
-        'Synchronized Proportional Hydraulic Cylinder (${Math.round(params.strokeMm)}mm stroke)', 2)
+        'Synchronized Proportional Hydraulic Cylinder (${Math.round(strokeMmVal)}mm stroke)', 2)
     ];
 
     final facets:Array<BlueprintFacet> = [
@@ -198,12 +198,12 @@ class PressRamBlueprint {
         "tonnageT" => Number(params.tonnageT, ""),
         "bendingForceN" => Number(MechanismHelpers.round3(force.toN()), Force.DIMENSION),
         "bendingForceKn" => Number(MechanismHelpers.round3(force.toKn()), ""),
-        "strokeMm" => Number(params.strokeMm, Length.DIMENSION),
-        "ramPosMm" => Number(params.ramPosMm, Length.DIMENSION),
+        "strokeMm" => Number(strokeMmVal, Length.DIMENSION),
+        "ramPosMm" => Number(ramPosMmVal, Length.DIMENSION),
         "daylightMm" => Number(MechanismHelpers.round3(daylight), Length.DIMENSION),
         "punchBottomZMm" => Number(MechanismHelpers.round3(punchBottomZ), Length.DIMENSION),
         "dieTopZMm" => Number(MechanismHelpers.round3(dieTopZ), Length.DIMENSION),
-        "vDieOpeningMm" => Number(params.vDieOpeningMm, Length.DIMENSION),
+        "vDieOpeningMm" => Number(vDieOpeningMmVal, Length.DIMENSION),
         "requiredCylinderAreaMm2" => Number(MechanismHelpers.round3(cylArea.toMm2()), Area.DIMENSION)
       ]),
       new BlueprintFacet("materialkit.material", [

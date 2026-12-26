@@ -35,7 +35,7 @@ class InterfaceStockTests {
     r = requirement(null, null, null, 2);
     check(switch InterfaceStocks.assess(Primitive(Box(40, 30, 21)), r) {
       case Invalid(reason):
-        reason.indexOf("modeled layer") >= 0;
+        reason.contains("modeled layer");
       default:
         false;
     }, "a declared allowance cannot substitute for geometry");
@@ -48,14 +48,14 @@ class InterfaceStockTests {
     r = requirement(null, Plane(F.identity()), null, 21);
     check(switch InterfaceStocks.assess(Primitive(Box(40, 30, 21)), r) {
       case Invalid(reason):
-        reason.indexOf("retained") >= 0;
+        reason.contains("retained");
       default:
         false;
     }, "removal must retain material");
     r = requirement(null, null, null, 0);
     check(switch InterfaceStocks.assess(Primitive(Box(40, 30, 20)), r) {
       case Invalid(reason):
-        reason.indexOf("positive") >= 0;
+        reason.contains("positive");
       default:
         false;
     }, "zero finishing allowance remains unresolved");

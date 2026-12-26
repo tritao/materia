@@ -22,7 +22,7 @@ class CastabilityTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
-    check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
+    check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
 
   static function box(x:Float, z:Float, width:Float, depth:Float, height:Float):MoldBox return {
@@ -191,7 +191,7 @@ class CastabilityTests {
     for (location in locations) {
       if (location.point == null) throw "Missing lifting candidate point";
       var point:{x:Float, y:Float, z:Float} = location.point ?? throw new Exception("Missing location point");
-      check(Math.isFinite(point.x + point.y + point.z) && location.instruction.indexOf("nominal casting mass") >= 0,
+      check(Math.isFinite(point.x + point.y + point.z) && location.instruction.contains("nominal casting mass"),
         "each candidate names its source position and nominal mass basis");
       x += point.x;
       y += point.y;

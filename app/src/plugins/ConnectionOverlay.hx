@@ -45,9 +45,8 @@ class ConnectionOverlay {
   public function matches(next:ResolvedFraming):Bool return frame == next;
 
   public static function sceneId(key:String):String {
-    final slash = key.find("/");
-    return "hxon:"
-      + (slash == null ? key : key.slice(key.startIndex(), slash) + ":derived:" + key.slice(key.indexAfter(slash)));
+    final pair = key.splitOnce("/");
+    return "hxon:" + (pair == null ? key : pair.before + ":derived:" + pair.after);
   }
 
   public static function selected(scene:EditorScene):String {

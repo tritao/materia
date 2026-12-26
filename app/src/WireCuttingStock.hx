@@ -118,6 +118,9 @@ class WireStock implements std.Disposable {
       return material;
     }
   }
+  /** Immutable lattice bounds without flushing buffered cuts. */
+  internal function lattice():StockLattice return material.lattice;
+
   final material:Stock;
   final batchTravel:Float;
   var pending:Array<CutMove> = [];
@@ -467,7 +470,7 @@ class WireCuttingStock implements std.Disposable {
         if (travel <= 1e-12) continue;
         // Conservatively prune wire motion and axial spans strictly outside
         // this stock's lattice plus the maximum possible kerf radius.
-        var lat = @:privateAccess stock.material.lattice;
+        var lat = stock.lattice();
         var pad = Math.max(configuration.material.maxKerf, job.wires[w].diameter) / 2 + job.tolerance + lat.spacing;
         var bMin = [lat.originX - pad, lat.originY - pad, lat.originZ - pad];
         var bMax = [

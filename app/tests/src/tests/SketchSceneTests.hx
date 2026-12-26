@@ -129,7 +129,7 @@ class SketchSceneTests {
     for (item in scene.sketchAnnotations(0.1)) if (item.constraintId == radiusId) edited = item;
     check(edited != null && edited.label == "12", "the radius is now 12");
     check(scene.sketchBeginDimensionEdit(radiusId) && scene.sketchKey("0") && scene.sketchKey("Enter")
-      && scene.sketchEditingDimension() == radiusId && scene.sketchDimensionError().length > 0,
+      && scene.sketchEditingDimension() == radiusId && scene.sketchDimensionError() != "",
       "a value that does not fit stays in the field with the reason");
     check(scene.sketchKey("Escape") && scene.sketchEditingDimension() == null, "Escape drops the edit");
     check(!scene.sketchBeginDimensionEdit(lengthId), "a geometric constraint has no value to edit");
@@ -442,14 +442,14 @@ class SketchSceneTests {
     click(scene, -20, 0);
     click(scene, -14, 0);
     click(scene, -17, 2);
-    check(kinds(scene).indexOf("ellipse") >= 0, "an ellipse was drawn: " + kinds(scene));
+    check(kinds(scene).contains("ellipse"), "an ellipse was drawn: " + kinds(scene));
     check(scene.sketchKey("u") && scene.sketchToolName() == "spline", "U picks the spline tool");
     click(scene, -20, 10);
     click(scene, -16, 14);
     click(scene, -12, 14);
     click(scene, -8, 10);
     check(scene.sketchKey("Enter"), "Enter finishes the spline");
-    check(kinds(scene).indexOf("spline") >= 0, "a spline was drawn: " + kinds(scene));
+    check(kinds(scene).contains("spline"), "a spline was drawn: " + kinds(scene));
 
     // History is the draft's own: undo walks the drawing back, redo returns it.
     var count = Present.of(scene.sketchDraftSnapshot()).entities().length;

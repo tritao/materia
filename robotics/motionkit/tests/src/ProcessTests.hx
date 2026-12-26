@@ -149,7 +149,7 @@ class ProcessTests extends MotionKitTestSupport {
     near(joint.limits.requireVelocity(),
       Math.min(0.1, axis.motor.usableSpeed(24) / Math.abs(blueprint.model.couplings[0].ratio)),
       "compiled axis keeps the motor-derived rate");
-    check(blueprint.model.actuators.length == 1 && blueprint.model.actuators[0].id.indexOf(axis.motor.designation) >= 0,
+    check(blueprint.model.actuators.length == 1 && blueprint.model.actuators[0].id.contains(axis.motor.designation),
       "compiled actuator retains motor identity");
     var expectedRatio = 2.0
       * Math.PI / (axis.nut.travelPerRevolution() * MachineKitRobotCompiler.MILLIMETRES_TO_METRES);

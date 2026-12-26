@@ -6,18 +6,18 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import std.expression.Value;
-import std.json.Json;
+import std.units.Length;
 
 /** Single-source parameter contract for the ADR-006 prefabricated wet-wall service frame SubAssembly. */
 struct ServiceFrameBlueprintParams {
   @:Choice("bathroom,kitchen_laundry,utility") @:Doc("Prefabricated wet-wall service frame configuration")
   public final layout:String = "bathroom";
-  @:Quantity("length", "mm") @:Range(1200.0, 4800.0) @:Doc("Overall prefabricated frame run length")
-  public final width:Float = 2400.0;
-  @:Quantity("length", "mm") @:Range(120.0, 350.0) @:Doc("Steel service cavity depth")
-  public final depth:Float = 180.0;
-  @:Quantity("length", "mm") @:Range(1200.0, 3000.0) @:Doc("Overall steel service frame height")
-  public final height:Float = 2400.0;
+  @:Range(min: 1200mm, max: 4800mm) @:Doc("Overall prefabricated frame run length")
+  public final width:Length = 2400mm;
+  @:Range(min: 120mm, max: 350mm) @:Doc("Steel service cavity depth")
+  public final depth:Length = 180mm;
+  @:Range(min: 1200mm, max: 3000mm) @:Doc("Overall steel service frame height")
+  public final height:Length = 2400mm;
   @:Choice("RHS40x40x2,RHS50x50x2,C100x45x1.5") @:Doc("Structural steel section profile")
   public final steelProfile:String = "RHS40x40x2";
   @:Choice("PEX20,PEX25,MULTILAYER20") @:Doc("Manifold and branch water supply pipe system")
@@ -130,17 +130,21 @@ class ServiceFrameBlueprint {
       }
     }
 
-    final postCount = Math.max(2, Math.ceil(params.width / 800.0) + 1);
+    final widthMm = params.width.toMm();
+    final depthMm = params.depth.toMm();
+    final heightMm = params.height.toMm();
+
+    final postCount = Math.max(2, Math.ceil(widthMm / 800.0) + 1);
     final railCount = 3;
-    final steelLengthM = round3((postCount * params.height + railCount * params.width + postCount * 2.0 * params.depth)
+    final steelLengthM = round3((postCount * heightMm + railCount * widthMm + postCount * 2.0 * depthMm)
       / 1000.0);
     final steelMassKg = round3(steelLengthM * steelKgPerMetre(params.steelProfile));
-    final coldPipeLengthM = round3((params.width * 0.85 + coldBranches * 650.0) / 1000.0);
-    final hotPipeLengthM = round3((hotBranches > 0 ? params.width * 0.75 + hotBranches * 650.0 : 0.0) / 1000.0);
-    final wastePipeLengthM = round3((params.width * 0.9 + wasteBranches * 450.0) / 1000.0);
+    final coldPipeLengthM = round3((widthMm * 0.85 + coldBranches * 650.0) / 1000.0);
+    final hotPipeLengthM = round3((hotBranches > 0 ? widthMm * 0.75 + hotBranches * 650.0 : 0.0) / 1000.0);
+    final wastePipeLengthM = round3((widthMm * 0.9 + wasteBranches * 450.0) / 1000.0);
     final mainSupplyDia = params.pipeSystem == "PEX25" ? 25.0 : 20.0;
 
-    final midDepth = round3(params.depth * 0.5);
+    final midDepth = round3(depthMm * 0.5);
     final ports:Array<BlueprintPort> = [
       BlueprintPort.datum("cold_main", "archkit.mep.cold_water", BlueprintPose.translate(0.0, midDepth, 320.0), [
         "diameterMm" => Number(mainSupplyDia, "length"),
@@ -155,33 +159,33 @@ class ServiceFrameBlueprint {
         "siteJoint" => Text("J2")
       ]),
       BlueprintPort.datum("waste_stack", "archkit.mep.waste",
-        BlueprintPose.translate(round3(params.width - 120.0), midDepth, 0.0), [
+        BlueprintPose.translate(round3(widthMm - 120.0), midDepth, 0.0), [
           "diameterMm" => Number(110.0, "length"),
           "slopePercent" => Number(2.0, ""),
           "branchCount" => Number(wasteBranches, ""),
           "siteJoint" => Text("J3")
         ]),
       BlueprintPort.datum("vent", "archkit.mep.vent",
-        BlueprintPose.translate(round3(params.width - 120.0), midDepth, params.height), [
+        BlueprintPose.translate(round3(widthMm - 120.0), midDepth, heightMm), [
           "diameterMm" => Number(50.0, "length"),
           "termination" => Text("roof_stack")
         ]),
       BlueprintPort.datum("base_mount", "archkit.mount", BlueprintPose.identity(), [
-        "width" => Number(params.width, "length"),
-        "depth" => Number(params.depth, "length"),
-        "height" => Number(params.height, "length"),
+        "width" => Number(widthMm, "length"),
+        "depth" => Number(depthMm, "length"),
+        "height" => Number(heightMm, "length"),
         "steelProfile" => Text(params.steelProfile),
         "steelMassKg" => Number(steelMassKg, "mass")
       ])
     ];
 
-    final fitsHostWall = hostWallDepth == null || params.depth <= hostWallDepth;
+    final fitsHostWall = hostWallDepth == null || depthMm <= hostWallDepth;
     final prefabFields:Map<String, Value> = [
       "layout" => Text(params.layout),
       "assemblyMode" => Text("warehouse_prefab"),
-      "width" => Number(params.width, "length"),
-      "depth" => Number(params.depth, "length"),
-      "height" => Number(params.height, "length"),
+      "width" => Number(widthMm, "length"),
+      "depth" => Number(depthMm, "length"),
+      "height" => Number(heightMm, "length"),
       "steelProfile" => Text(params.steelProfile),
       "pipeSystem" => Text(params.pipeSystem),
       "postCount" => Number(postCount, ""),
@@ -200,7 +204,7 @@ class ServiceFrameBlueprint {
     ];
     if (hostWallDepth != null) prefabFields.set("wallDepth", Number(hostWallDepth, "length"));
 
-    final sku = 'ARCH-SF-${params.layout.toUpperCase()}-${Math.round(params.width)}-${params.steelProfile}';
+    final sku = 'ARCH-SF-${params.layout.toUpperCase()}-${Math.round(widthMm)}-${params.steelProfile}';
     final facets:Array<BlueprintFacet> = [
       new BlueprintFacet("archkit.prefab", prefabFields),
       new BlueprintFacet("archkit.ifc", [
@@ -225,7 +229,7 @@ class ServiceFrameBlueprint {
   }
 
   static function composeChildren(params:ServiceFrameBlueprintParams):Array<BlueprintChild> {
-    final frontY = params.depth;
+    final frontY = params.depth.toMm();
     return switch params.layout {
       case "kitchen_laundry":
         final sinkX = FIXTURE_GAP_MM;
@@ -337,27 +341,25 @@ class ServiceFrameBlueprint {
   };
 
   static function decodeParams(inputs:Map<String, Value>):Result<ServiceFrameBlueprintParams, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    return switch Json.decode<ServiceFrameBlueprintParams>(json) {
-      case Ok(params): Ok(params);
-      case Err(error): Err('Failed to decode ServiceFrameBlueprintParams: $error');
-    };
+    return StructDescriptor.fromValueMap<ServiceFrameBlueprintParams>(inputs);
   }
 
   static function collectFindings(params:ServiceFrameBlueprintParams, wallDepth:Null<Float>,
       out:Array<ComponentDiagnostic>):Void {
+    final widthMm = params.width.toMm();
+    final depthMm = params.depth.toMm();
     final minWidth = requiredRunWidth(params);
-    if (params.width < minWidth) {
+    if (widthMm < minWidth) {
       out.push(new ComponentDiagnostic("service-frame.width-clearance", "width",
-        'Service frame width (${params.width} mm) is narrower than required fixture run (${minWidth} mm)', Error));
+        'Service frame width (${widthMm} mm) is narrower than required fixture run (${minWidth} mm)', Error));
     }
-    if (wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0 && params.depth > wallDepth) {
+    if (wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0 && depthMm > wallDepth) {
       out.push(new ComponentDiagnostic("service-frame.wall-depth", "depth",
-        'Service frame depth (${params.depth} mm) exceeds host chase depth (${wallDepth} mm)', Error));
+        'Service frame depth (${depthMm} mm) exceeds host chase depth (${wallDepth} mm)', Error));
     }
-    if (params.layout == "bathroom" && params.depth < MIN_CISTERN_DEPTH_MM) {
+    if (params.layout == "bathroom" && depthMm < MIN_CISTERN_DEPTH_MM) {
       out.push(new ComponentDiagnostic("service-frame.cistern-depth", "depth",
-        'Bathroom service frame depth (${params.depth} mm) is tight for concealed WC cistern and waste stack (${MIN_CISTERN_DEPTH_MM} mm recommended)',
+        'Bathroom service frame depth (${depthMm} mm) is tight for concealed WC cistern and waste stack (${MIN_CISTERN_DEPTH_MM} mm recommended)',
         Warning));
     }
   }

@@ -120,7 +120,7 @@ class FormInterfaceTests {
     try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Exception)
       rejected =
       '$e';
-    check(rejected.indexOf("no base circle") >= 0, "base circle only exists for involute forms");
+    check(rejected.contains("no base circle"), "base circle only exists for involute forms");
     println('FormInterfaceTests: $assertions assertions passed');
   }
 }

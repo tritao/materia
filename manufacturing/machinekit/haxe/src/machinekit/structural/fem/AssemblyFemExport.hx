@@ -58,10 +58,10 @@ typedef FemPartRecord = {
 class AssemblyFemExport {
   /** Preserve geometry while stabilizing timestamps and OCCT's Product N labels. */
   public static function stepText(text:String, memberId:String):String {
-    var end = text.find("DATA;");
-    if (end == null) throw "STEP export has no DATA section";
+    var split = text.splitOnce("DATA;");
+    if (split == null) throw "STEP export has no DATA section";
     var timestamp = Patterns.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}");
-    var normalized = timestamp.replace(text.slice(text.startIndex(), end), "1970-01-01T00:00:00") + text.slice(end);
+    var normalized = timestamp.replace(split.before, "1970-01-01T00:00:00") + "DATA;" + split.after;
     var product = Patterns.compile("PRODUCT\\('Product [0-9]+','Product [0-9]+'");
     var label = memberId.replace("'", "''");
     return product.replace(normalized, "PRODUCT('" + label + "','" + label + "'");
@@ -90,8 +90,8 @@ class AssemblyFemExport {
     for (member in members) {
       var facet = machinekit.structural.LinearMountCompliance.of(member.component);
       if (facet == null) continue;
-      var record = facet.snapshot(), index = member.id.findLast("/");
-      var prefix = index == null ? "" : member.id.slice(member.id.startIndex(), member.id.indexAfter(index));
+      var record = facet.snapshot(), parent = member.id.splitOnceLast("/")?.before;
+      var prefix = parent == null ? "" : parent + "/";
       function resolve(id:String):String {
         var path = prefix + id;
         if (!memberIds.exists(path)) throw "Missing FEM mount load-path member: " + path;

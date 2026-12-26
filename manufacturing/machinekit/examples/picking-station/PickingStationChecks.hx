@@ -47,7 +47,7 @@ class PickingStationChecks {
       "Retaining lip geometry and blank gauge should match");
     var changedRequirements = PickingStationDesign.requirements(custom);
     var stale = SheetPlanValidator.validate(record.plans[0], record.stockSpecs[0], changedRequirements);
-    check(!stale.valid && stale.messages.join(";").indexOf("stale") >= 0,
+    check(!stale.valid && stale.messages.join(";").contains("stale"),
       "Dimension changes should make the authored plan stale");
 
     var scenario = new PickingScenario(station);

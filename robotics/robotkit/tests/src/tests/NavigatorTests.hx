@@ -490,8 +490,8 @@ class NavigatorTests {
       case _:
         "";
     };
-    check(sustainedMessage.indexOf("GoTo remained blocked beyond its timeout") == 0
-      && sustainedMessage.length > "GoTo remained blocked beyond its timeout: ".length
+    check(sustainedMessage.startsWith("GoTo remained blocked beyond its timeout")
+      && sustainedMessage.codePointCount() > "GoTo remained blocked beyond its timeout: ".codePointCount()
       && (switch (navigator.status) {
         case NavigatorStatus.Cancelled: true;
         default: false;

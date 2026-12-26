@@ -38,9 +38,9 @@ class OpeningAlignmentInspector {
     if (options.options.length == 1) return;
     options.commit = (_, value, _) -> switch value {
       case Enum(key) if (state.plan == plan && state.referenceFloor()?.id == reference?.id):
-        final split = key.find(":");
-        final change = key == "none" || split == null ? OpeningAlignment.unlink(plan, target)
-          : OpeningAlignment.link(plan, target, key.slice(key.indexAfter(split)), key.slice(key.startIndex(), split));
+        final pair = key.splitOnce(":");
+        final change = key == "none" || pair == null ? OpeningAlignment.unlink(plan, target)
+          : OpeningAlignment.link(plan, target, pair.after, pair.before);
         state.create(change) ? Applied : Rejected(state.message);
       default: Rejected("Select the opening again");
     };

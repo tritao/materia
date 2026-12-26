@@ -174,8 +174,7 @@ class SheetSettings implements Observable {
 
   static function todayIso():String {
     final iso = DateTime.now().toIso();
-    final sep = iso.find("T");
-    return sep == null ? iso : iso.slice(iso.startIndex(), sep);
+    return iso.splitOnce("T")?.before ?? iso;
   }
 
   public function select(plan:Plan, id:String):Void {

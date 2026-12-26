@@ -632,7 +632,7 @@ class CoreXyPrinterChecks {
         0.5);
       // The belt wraps its own pulleys; everything else it must clear.
       for (other in gantry.concat(carriage).concat(fixed)) {
-        var wrapped = other.indexOf("pulley") == 0 || (other.indexOf("idler") == 0 && other.indexOf("Pin") < 0);
+        var wrapped = other.startsWith("pulley") || (other.startsWith("idler") && !other.contains("Pin"));
         if (other != "clamp" && !wrapped && overlap(printer,
           state, [0, 0, 10], "belt" + letter, other) > 1e-3) throw 'belt $letter runs through $other';
       }

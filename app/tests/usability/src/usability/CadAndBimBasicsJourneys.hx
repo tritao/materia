@@ -249,7 +249,7 @@ class CadAndBimBasicsJourneys {
       '"$name" is usable' + at);
 
     var reach = [for (row in editor.sketchConstraints()) if (row.startsWith("Reach · distance")) row];
-    UsabilitySuite.check(reach.length == 1 && reach[0].indexOf("60") >= 0,
+    UsabilitySuite.check(reach.length == 1 && reach[0].contains("60"),
       "the constraint list names Reach and its length" + at + ", got " + editor.sketchConstraints().join(" | "));
     editor.clickNode(editor.reveal(reach[0], AccessibilityRole.Button));
     UsabilitySuite.check(editor.isOn(reach[0], AccessibilityRole.Button), "clicking Reach in the list selects it" + at);

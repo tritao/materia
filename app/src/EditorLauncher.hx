@@ -698,14 +698,13 @@ private class ReferenceEditorLaunchOptions {
     var robotHost:Null<String> = null;
     var robotPort = 0;
     if (robotEndpoint != null) {
-      var separator = robotEndpoint.findLast(":");
-      if (separator == null || separator.equals(robotEndpoint.startIndex())
-        || robotEndpoint.indexAfter(separator).equals(robotEndpoint.endIndex())) {
+      var pair = robotEndpoint.splitOnceLast(":");
+      if (pair == null || pair.before == "" || pair.after == "") {
         println("materia: --robot requires HOST:PORT");
         return null;
       }
-      robotHost = robotEndpoint.slice(robotEndpoint.startIndex(), separator);
-      var parsedPort = (switch Int.parse(robotEndpoint.slice(robotEndpoint.indexAfter(separator)).trim()) {
+      robotHost = pair.before;
+      var parsedPort = (switch Int.parse(pair.after.trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });

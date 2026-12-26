@@ -46,7 +46,7 @@ class MoldRegionMathTests {
     check(R.boxes(triangle) == null, "a triangular cavity is never replaced by its bounds");
     var failure = "";
     try R.volume(triangle, "triangle-feature") catch (error:Exception) failure = '$error';
-    check(failure.indexOf("Exact tooling geometry kernel required: triangle-feature") >= 0,
+    check(failure.contains("Exact tooling geometry kernel required: triangle-feature"),
       "missing native geometry identifies the affected feature");
     var volume:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
       id: "profile-stock",

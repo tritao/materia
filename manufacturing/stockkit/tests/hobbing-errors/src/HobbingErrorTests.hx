@@ -456,7 +456,7 @@ class HobbingErrorTests {
     });
     check(budget.contributions.length == 2 && budget.additive, "small-error trace superposition within 25% + 0.1 um");
     check(budget.dominant.get("Fr") == "mandrel", "budget names dominant part");
-    check(budget.report().indexOf("test eccentricity") >= 0, "report retains assumptions");
+    check(budget.report().contains("test eccentricity"), "report retains assumptions");
     var nonlinear = new ErrorBudget([
       new BudgetSource(id: "a", part: "fixture", basis: "test"),
       new BudgetSource(id: "b", part: "fixture", basis: "test")

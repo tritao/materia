@@ -36,8 +36,11 @@ function standalone(plan:Plan):Wall
 /** Settings on the ground level of the plan, read back from its source. */
 function configured(plan:Plan, settings:String):Result<Plan, String> {
   final source = plan.binding.document.source;
-  final at = source.indexOf("{", source.indexOf("#10")) + 1;
-  return Plan.load(source.substr(0, at) + "\n" + settings + "\n" + source.substr(at));
+  final afterTen = source.splitOnce("#10");
+  final afterBrace = afterTen == null ? null : afterTen.after.splitOnce("{");
+  Expect.that(afterTen != null && afterBrace != null);
+  return Plan.load((afterTen?.before ?? "") + "#10" + (afterBrace?.before ?? "") + "{\n" + settings + "\n"
+    + (afterBrace?.after ?? ""));
 }
 
 @:test function polygonBesideRoom():Void {
@@ -122,9 +125,13 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
   final plan = Authoring.wall(mixed(), "10", 8000, 0, 8000, 5000, "e1").unwrap();
   final wall = standalone(plan);
   final source = plan.binding.document.source;
-  final at = source.indexOf("{", source.indexOf('#${wall.id} ')) + 1;
+  final marker = '#${wall.id} ';
+  final afterWall = source.splitOnce(marker);
+  final afterBrace = afterWall == null ? null : afterWall.after.splitOnce("{");
+  Expect.that(afterWall != null && afterBrace != null);
   final run = '\n baseRun "Units" #run1 { along = 1m count = 2 side = "positive" }\n';
-  final kitchen = Plan.load(source.substr(0, at) + run + source.substr(at)).unwrap();
+  final kitchen = Plan.load((afterWall?.before ?? "") + marker + (afterBrace?.before ?? "") + "{" + run
+    + (afterBrace?.after ?? "")).unwrap();
   Expect.equal(pick(kitchen, 7700, 1500), wall.id);
   Expect.equal(pick(kitchen, 7700, 3500), kitchen.levels[0].polygons[0].id);
 }

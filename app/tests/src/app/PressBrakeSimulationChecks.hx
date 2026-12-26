@@ -125,7 +125,7 @@ class PressBrakeSimulationChecks {
       var joint = [for (entry in robot.model.joints) if (entry.id == load.axis) entry][0];
       check(Math.abs(joint.limits.requireJerk() - expected) <= expected * 1e-10,
         "Press jerk follows drive bandwidth, rated torque and the actual screw/load path");
-      check(joint.limits.jerkSource.indexOf("engineering assumption, generic drive") >= 0,
+      check(joint.limits.jerkSource.contains("engineering assumption, generic drive"),
         "Press jerk keeps the generic-drive provenance");
       jerkAxes++;
     }

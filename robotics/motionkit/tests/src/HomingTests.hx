@@ -225,7 +225,7 @@ class HomingTests {
     wrong.setpointPosition = 0.001;
     wrong.next(0, false, false, 2, 1);
     var wrongTarget = false;
-    try wrongCycle.update(0.01) catch (error:Exception) wrongTarget = '$error'.indexOf("held coordinate") >= 0;
+    try wrongCycle.update(0.01) catch (error:Exception) wrongTarget = '$error'.contains("held coordinate");
     check(wrongTarget && wrongCycle.status() == "Fault",
       "A drained return at the wrong counter target faults instead of waiting forever");
 
@@ -245,8 +245,8 @@ class HomingTests {
     var cancelError:Null<String> = null;
     try cycle.cancel() catch (error:Exception) cancelError = '$error';
     check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
-      && cancelError != null && cancelError.indexOf("stop failed") >= 0
-      && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,
+      && cancelError != null && cancelError.contains("stop failed")
+      && cycle.fault != null && cycle.fault.contains("stop failed"),
       "Cancellation must close squaring and surface stop failures");
 
     // Stop failure during fault handling in update() must not be swallowed.
@@ -259,8 +259,8 @@ class HomingTests {
     var updateError:Null<String> = null;
     try cycle.update(0.01) catch (error:Exception) updateError = '$error';
     check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
-      && updateError != null && updateError.indexOf("stop failed") >= 0
-      && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,
+      && updateError != null && updateError.contains("stop failed")
+      && cycle.fault != null && cycle.fault.contains("stop failed"),
       "Fault cleanup stop failure in update() must be preserved in fault and thrown error");
 
     println("homing: side hold order, compensated capture, stale edge and cancellation cleanup");

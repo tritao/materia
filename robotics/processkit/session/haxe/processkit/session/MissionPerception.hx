@@ -145,6 +145,10 @@ class MissionPerception {
     return null;
   }
 
+  internal function robotSnapshot():RobotSnapshot return robot.robot.snapshot();
+
+  internal function mountLinkPose(camera:String):Transform3 return linkPose(sensor(camera).link);
+
   /** Registers the target in one colour frame: its pose in the camera, or a failure. */
   @:allow(processkit.session.LookSkill)
   function register(view:SceneArtifactLook, colour:SensorFrame):Result<MarkerRegistration, PerceptionFailure> {
@@ -347,7 +351,7 @@ class LookSkill implements Skill {
       fail(new PerceptionFailure('camera "${view.camera}" has no trigger'));
       return;
     }
-    var snapshot = @:privateAccess perception.robot.robot.snapshot();
+    var snapshot = perception.robotSnapshot();
     triggeredAtNs = snapshot.sourceTimestampNs;
     sourceClockId = snapshot.sourceClockId;
     var colour = perception.latest(view.camera + "/" + MissionPerception.COLOR);
@@ -355,7 +359,7 @@ class LookSkill implements Skill {
     colourBefore = colour == null ? Int64.ofInt(-1) : colour.sequence;
     depthBefore = depth == null ? Int64.ofInt(-1) : depth.sequence;
     // The arm holds still for the exposure, so the mount link's pose now is its pose in the frame.
-    @:privateAccess link = perception.linkPose(perception.sensor(view.camera).link);
+    link = perception.mountLinkPose(view.camera);
     trigger(view.camera);
   }
 

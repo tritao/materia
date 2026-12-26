@@ -522,7 +522,7 @@ class ExternalIkTests extends MotionKitTestSupport {
     var fallback = new motionkit.robot.NumericBranchIk(fixture.arm,
       "seven-axis test arm",
       new IkTolerance(1e-6, 1e-6, 60));
-    check(fallback.family() == "numeric-fallback" && fallback.diagnostic.indexOf("seven-axis test arm") >= 0,
+    check(fallback.family() == "numeric-fallback" && fallback.diagnostic.contains("seven-axis test arm"),
       "unsupported geometry has an explicit numeric fallback diagnostic");
     var q = [for (i in 0...7) 0.3 * Math.sin(i + 0.4)];
     check(motionkit.robot.BranchIk.of(fixture.arm).family() == "numeric-fallback",

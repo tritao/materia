@@ -2945,6 +2945,54 @@
      "doc": "A single smooth span of a weave, measured in the base primitive's seam progress.",
      "fields": [
       {
+       "name": "base",
+       "kind": "var",
+       "signature": ":PosePrimitive",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":WeaveProfile",
+       "final": true
+      },
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "taper",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(base:PosePrimitive, from:Float, to:Float, offset:Float, profile:WeaveProfile, frame:WeaveFrame, total:Float, taper:Float, phase:Float)"

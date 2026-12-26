@@ -19,9 +19,9 @@ class ProjectCommandTests {
     var args = exe == prog ? ["--project-command-fixture"] : [prog, "--project-command-fixture"];
     try MateriaProjectRunner.runCommand(exe, args, "generator fixture") catch (error:Exception) failure =
       '$error';
-    if (failure.indexOf("exit code 19") < 0 || failure.indexOf("PRIMARY_GENERATOR_CONSTRAINT") < 0
-      || failure.indexOf("FINAL_GENERATOR_STACK") < 0 || failure.indexOf("generator progress") < 0
-      || failure.length > 6100)
+    if (!failure.contains("exit code 19") || !failure.contains("PRIMARY_GENERATOR_CONSTRAINT")
+      || !failure.contains("FINAL_GENERATOR_STACK") || !failure.contains("generator progress")
+      || failure.byteLength() > 6100)
       throw 'Child failure lost its exit, primary constraint, stack or bounded progress: $failure';
     println("Project command failure: stderr heading/stack and bounded stdout preserved; passed");
   }

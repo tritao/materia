@@ -23,9 +23,8 @@ class SectionMarkers {
       if (at < 0 || at > (cut.alongX ? height : width)) continue;
       // Keep horizontal tags within the fitted plan's right margin.
       final nameCount = cut.name.codePointCount();
-      final split = cut.alongX && height >= 40 && nameCount > 6 ? cut.name.find(" ") : null;
-      final lines = split != null && !split.equals(cut.name.startIndex())
-        ? [cut.name.slice(cut.name.startIndex(), split), cut.name.slice(cut.name.indexAfter(split))] : [cut.name];
+      final split = cut.alongX && height >= 40 && nameCount > 6 ? cut.name.splitOnce(" ") : null;
+      final lines = split != null && split.before != "" ? [split.before, split.after] : [cut.name];
       final w = Math.max(34, Math.min(cut.alongX ? 48 : 92, nameCount * 7 + 16));
       final h = lines.length == 2 ? 36 : 22;
       var x = cut.alongX ? width - w - 4 : Math.max(2, Math.min(width - w - 2, at - w / 2));

@@ -122,9 +122,9 @@ class SheetSolidSmoke {
     var names = shape.elementNames(CadKit.ShapeKind.Face);
     var seen:Map<String, Bool> = new Map();
     for (name in names) {
-      check(name.length > 0, "every face has a name");
+      check(name != "", "every face has a name");
       check(!seen.exists(name), "face names are unique: " + name);
-      check(name.indexOf("#") < 0 && name.indexOf("@") < 0 && name.indexOf("~") < 0, "face names are strong: " + name);
+      check(!name.contains("#") && !name.contains("@") && !name.contains("~"), "face names are strong: " + name);
       seen.set(name, true);
     }
   }

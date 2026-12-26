@@ -52,7 +52,7 @@ class PresentationExportInvariantTests {
       var volume = imported.volume();
       imported.close();
       check(Math.abs(volume - 2000) < 1e-6, "Reproducible STEP retains both engineering solids");
-      check(baseline.toString().indexOf("1970-01-01T00:00:00") >= 0, "STEP export honors the fixed creation timestamp");
+      check(baseline.toString().contains("1970-01-01T00:00:00"), "STEP export honors the fixed creation timestamp");
       function unchanged():Void {
         viewport.presentationFrame();
         check(exportStep().compare(baseline) == 0,

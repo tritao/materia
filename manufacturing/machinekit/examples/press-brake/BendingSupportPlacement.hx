@@ -26,7 +26,7 @@ class BendingSupportPlacement {
     this.sheet = sheet;
     var poses = cell.solvedPoses();
     for (support in cell.regripSupports().concat(cell.outfeedSupports())) {
-      var prefix = support.occurrence.substr(0, support.occurrence.lastIndexOf("/")) + "/";
+      var split = support.occurrence.splitOnceLast("/"), prefix = (split == null ? "" : split.before) + "/";
       var boxes:Array<SupportBox> = [], top:Null<SupportBox> = null;
       for (member in cell.components()) if (member.id.startsWith(prefix) && member.component.hasGeometry()) {
         var part = member.component.geometry(), bounds = part.shape.bounds();

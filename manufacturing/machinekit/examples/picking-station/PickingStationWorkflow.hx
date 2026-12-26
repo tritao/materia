@@ -208,7 +208,7 @@ class PickingStationWorkflow {
   }
 
   static function required(args:Array<String>, index:Int):String {
-    if (args.length <= index || args[index] == null || args[index].length == 0) throw "Missing command argument";
+    if (args.length <= index || args[index] == null || args[index] == "") throw "Missing command argument";
     return args[index];
   }
   static function round(value:Float):String return '${Math.round(value * 100) / 100}';

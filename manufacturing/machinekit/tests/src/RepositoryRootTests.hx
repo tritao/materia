@@ -72,9 +72,9 @@ class RepositoryRootTests {
       same(SupplierLibraries.hzmotion(), "/data/hz", "the library's own variable wins");
       std.process.Environment.setVariable("MATERIA_HZMOTION_ROOT", "");
       std.process.Environment.setVariable("MATERIA_ZPP_ROOT", "");
-      same(machinekit.milling.ZppComponent.directory().indexOf("/build/suppliers/zppcnc") > 0
-        && machinekit.milling.ZppComponent.directory().startsWith(fake)
-        ? "ok" : machinekit.milling.ZppComponent.directory(),
+      var zppDir = machinekit.milling.ZppComponent.directory();
+      same(zppDir.contains("/build/suppliers/zppcnc") && !zppDir.startsWith("/build/suppliers/zppcnc")
+        && zppDir.startsWith(fake) ? "ok" : zppDir,
         "ok",
         "zpp library inside the found root");
       std.process.Environment.setVariable("MATERIA_HG_REFERENCE", "");

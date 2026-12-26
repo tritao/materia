@@ -101,7 +101,7 @@ class AuthoringScale {
       "screw" => SocketHeadCapScrew.recipeType()
     ]).unwrap();
     final input = source(count);
-    println("source_bytes=" + input.length);
+    println("source_bytes=" + input.byteLength());
     final start = std.time.Clock.unixTime();
     final initial = measured("load", start, RecipeDocument.load(binding, input));
     final project = std.time.Clock.unixTime();

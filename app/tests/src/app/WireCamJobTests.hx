@@ -78,7 +78,7 @@ class WireCamJobTests {
       var lowered = ToolpathMotion.lower(authored, machine, WireProcessChecks.inspect(authored, machine));
       check(lowered.program != null && lowered.sourceMap.entries.length > 10,
         "generated CAM survives the app's real stock/fixture/process preflight");
-      println('Wire CAM artifact ${fixture.name}: ${job.program.source.length} G-code characters, ${lowered.sourceMap.entries.length} mapped spans');
+      println('Wire CAM artifact ${fixture.name}: ${job.program.source.byteLength()} G-code characters, ${lowered.sourceMap.entries.length} mapped spans');
     }
     println('Wire CAM artifacts: $checks assertions passed');
   }

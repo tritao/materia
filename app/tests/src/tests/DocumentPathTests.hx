@@ -84,7 +84,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     editor.startLoading = app.editor.ExampleCatalog.launchEntry(source);
     editor.startLoadingPhase = "Fingerprinting the project and checking cached build dependencies";
     var statusMessage = editor.statusSelectionLabel();
-    check(statusMessage.length > 48, "loading fixture exceeds the former character limit");
+    check(statusMessage.codePointCount() > 48, "loading fixture exceeds the former character limit");
     function status(width:Float):RenderNode {
       editor.viewportWidth = width;
       return editor.ui.submit(editor.statusBar(editor.ui.buildContext), new LayoutFrame(width, 28));
@@ -93,7 +93,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(shown(find(root, statusMessage)) == statusMessage, "wide status bar shows the full loading message");
     root = status(400);
     var statusText = shown(find(root, statusMessage));
-    check(statusText != null && statusText != statusMessage && statusText.indexOf("…") >= 0,
+    check(statusText != null && statusText != statusMessage && statusText.contains("…"),
       "narrow status bar ellipsizes by available width");
     var runtime = find(root, editor.statusRuntimeLabel()).globalBounds();
     check(runtime.x + runtime.width <= 400.1, "long loading messages leave runtime status inside the window");
@@ -124,7 +124,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     node = find(root, value);
     var text = shown(node);
     check(text != null && text.startsWith("/home"), "narrow paths keep their start");
-    check(text != null && text.indexOf("…") > 0, "narrow paths are shortened in the middle");
+    final ellipsisAt = text?.find("…");
+    check(text != null && ellipsisAt != null && !ellipsisAt.equals(text.startIndex()),
+      "narrow paths are shortened in the middle");
     check(text != null && text.endsWith("preview.mtrg"), "shortening keeps the file name");
     check(node.resolved != null && Present.of(node.resolved).shownText != null,
       "a shortened path offers its whole path in a tooltip");

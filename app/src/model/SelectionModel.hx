@@ -44,9 +44,9 @@ import cadkit.parametric.TopologyFingerprint;
 
   public function selectTreeKey(scene:EditorScene, key:String):Bool {
     if (key == "scene" || scene.object(key) != null) return select(scene, key);
-    var marker = key.find(":feature:");
-    if (marker == null) return select(scene, key);
-    var id = key.slice(key.startIndex(), marker), item = scene.object(id);
+    var pair = key.splitOnce(":feature:");
+    if (pair == null) return select(scene, key);
+    var id = pair.before, item = scene.object(id);
     if (item == null || !EditorScene.isCadKind(item.kind)) return false;
     if (scene.activeSketchEdit != null
       && (id != scene.activeSketchObjectId || key != selectedFeatureKey)) scene.cancelSelectedSketchEdit();

@@ -1025,7 +1025,8 @@ class DesignProjectTests {
     Files.writeText(path, external).unwrap();
     check(refused(session) && refused(session, path) && session.isDirty() && session.document.canUndo
       && Files.readText(path).unwrap() == external, "Save overwrote an external comment in " + path);
-    final alias = path.substr(0, path.lastIndexOf("/") + 1) + "./" + std.fs.Path.of(path).name();
+    final dir = path.splitOnceLast("/");
+    final alias = (dir == null ? "" : dir.before + "/") + "./" + std.fs.Path.of(path).name();
     check(refused(session, alias) && Files.readText(path).unwrap() == external, "Save As bypassed the conflict");
     final reloaded = new app.ProjectDocumentSession(false);
     defer reloaded.dispose();

@@ -211,7 +211,7 @@ class ClearanceTests {
     var hit = cell.clearance.violation([0.6, 0.0]);
     check(hit != null, "the arm swung toward the post hits it");
     var names = hit == null ? "" : hit.a + "," + hit.b;
-    check(names.indexOf("post") >= 0 && names.indexOf("upper") >= 0, 'the violation names the parts, got $names');
+    check(names.contains("post") && names.contains("upper"), 'the violation names the parts, got $names');
     check(hit != null && hit.distance <= 0.0, "the arm overlaps the post");
     // A motion whose end poses are both clear but whose path goes through the post: the arm swings from along X to nearly along Y.
     check(cell.clearance.violation([1.4, 0.0]) == null, "the arm swung well past the post is clear");

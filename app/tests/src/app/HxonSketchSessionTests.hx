@@ -275,8 +275,8 @@ class HxonSketchSessionTests {
     check(scene.sketchUndo() && scene.sketchRedo() && part.current.source == source, "modify stays local");
     publishSketch(part);
     final edited = part.current.source;
-    check(edited.indexOf("arc #84") >= 0 && edited.indexOf("// keep inside") >= 0
-      && edited.indexOf("Repère —") >= 0 && edited.indexOf("point #70") < 0 && edited.indexOf("point #71") < 0,
+    check(edited.contains("arc #84") && edited.contains("// keep inside")
+      && edited.contains("Repère —") && !edited.contains("point #70") && !edited.contains("point #71"),
       "trim retains IDs and comments, drops obsolete points");
     check(session.document.undo() && part.current.source == source && session.document.redo()
       && part.current.source == edited, "one exact modify edit");
@@ -331,7 +331,7 @@ class HxonSketchSessionTests {
     final expected = initial - (8 * Math.PI + 100 * (1 - Math.PI / 4)) * 12;
     near(volume(part), expected, "fillet removes corner");
     final edited = part.current.source;
-    check(edited.indexOf('distance "Reach" #41') >= 0 && edited.indexOf("point #11") >= 0,
+    check(edited.contains('distance "Reach" #41') && edited.contains("point #11"),
       "preserve dimensioned virtual corner");
     check(session.document.undo() && session.document.undo() && part.current.source == original
       && session.document.redo() && session.document.redo(), "history restores source");
@@ -372,13 +372,13 @@ class HxonSketchSessionTests {
       "existing redundancy elsewhere does not turn a driving dimension into a measurement");
     publishSketch(part);
     final after = part.current.source;
-    check(after.indexOf("horizontalDistance") >= 0 && after.indexOf("length = 12mm") >= 0
-      && after.indexOf("reference = true") < 0, "persist driving horizontal distance");
+    check(after.contains("horizontalDistance") && after.contains("length = 12mm")
+      && !after.contains("reference = true"), "persist driving horizontal distance");
     check(session.document.undo() && part.current.source == original && session.document.redo(), "driving history");
     final width = part.current.sceneTree().find(node -> node.kind == "horizontalDistance")
       ?? throw new Exception("Missing width");
     check(part.editDimension("a1", width.id, "-12", part.revision).unwrap()
-      && part.current.source.indexOf("length = -12mm") >= 0 && session.document.undo(), "signed driving distance");
+      && part.current.source.contains("length = -12mm") && session.document.undo(), "signed driving distance");
     pickTool(part, "select");
     final select = (scene.sketchEditor() ?? throw new Exception("Missing editor")).selection;
     select.selectEntity("d2");
@@ -443,7 +443,7 @@ class HxonSketchSessionTests {
     measure("angle", [], ["21", "22"], 0);
     publishSketch(part);
     final measured = part.current.source;
-    check(measured.indexOf("reference = true") >= 0 && session.document.undo() && part.current.source == source
+    check(measured.contains("reference = true") && session.document.undo() && part.current.source == source
       && session.document.redo() && part.current.source == measured, "reference history");
     drawProfile(part, "circle", -30, -5, -28, -5);
     pickTool(part, "select");
@@ -456,7 +456,7 @@ class HxonSketchSessionTests {
     publishSketch(part);
     near(volume(part), initial + Math.PI * (64 - 8) * 12, "construction circle and two holes");
     final edited = part.current.source;
-    check(edited.indexOf("construction = true") >= 0, "insert optional construction flag");
+    check(edited.contains("construction = true"), "insert optional construction flag");
     final path = std.process.Environment.temporaryDirectory().join("clipboard-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
     session.save(path);
@@ -534,7 +534,7 @@ class HxonSketchSessionTests {
     check(session.scene.sketchKey("l"), "return to straight edge");
     sketchClick(free, -38.112, -4.58, 0.3);
     publishSketch(free);
-    check(free.current.source.indexOf("tangent #") >= 0, "persist inferred tangent cut");
+    check(free.current.source.contains("tangent #"), "persist inferred tangent cut");
   }
 
   public static function arcDraft(root:String, clockwise:Bool):Void {
@@ -561,7 +561,7 @@ class HxonSketchSessionTests {
     drawProfile(part, "line", -30, sign * 5, -25, 0, false, 0.05);
     publishSketch(part);
     final after = part.current.source;
-    check(after.indexOf("clockwise = " + clockwise) >= 0 && after.indexOf("angle = " + sign * 90 + "deg") >= 0,
+    check(after.contains("clockwise = " + clockwise) && after.contains("angle = " + sign * 90 + "deg"),
       "direction and signed angular quantity");
     near(volume(part), initial - (Math.PI / 4 - 0.5) * 25 * 12, "circular segment cut");
     check(session.document.undo() && part.current.source == source && session.document.redo(), "arc history");
@@ -677,9 +677,9 @@ class HxonSketchSessionTests {
     check(scene.sketchCommand("constrain", "equal"), "equal sides");
     publishSketch(part);
     final result = part.current.source;
-    check(result.indexOf('length = 10mm') >= 0 && result.indexOf('parallel #') >= 0
-      && result.indexOf('perpendicular #') >= 0 && result.indexOf('equal #') >= 0
-      && result.indexOf('start = "d3" end = "d0"') >= 0, "mapped closing edge and relationships");
+    check(result.contains('length = 10mm') && result.contains('parallel #')
+      && result.contains('perpendicular #') && result.contains('equal #')
+      && result.contains('start = "d3" end = "d0"'), "mapped closing edge and relationships");
     near(volume(part), initial - 1200, "square cut");
     check(session.document.undo() && part.current.source == source && session.document.redo(), "chain project history");
     session.save();
@@ -754,7 +754,7 @@ class HxonSketchSessionTests {
     check(part.current.source == source && !session.document.canUndo, "mixed draft isolated");
     publishSketch(part);
     final edited = part.current.source;
-    check(edited.indexOf('center = "d1"') >= 0 && edited.indexOf("length = 70mm") >= 0, "mapped reference and reach");
+    check(edited.contains('center = "d1"') && edited.contains("length = 70mm"), "mapped reference and reach");
     near(volume(part), expected, "mixed volume");
     check(session.document.undo() && part.current.source == source && !session.document.canUndo, "one exact undo");
     check(session.document.redo() && part.current.source == edited, "exact redo");
@@ -793,7 +793,7 @@ class HxonSketchSessionTests {
     publishSketch(part);
     final before = part.current.source;
     start(-30, 0, false);
-    check(scene.sketchMessage().indexOf("Shift") >= 0, "fixed anchor requires explicit gesture");
+    check(scene.sketchMessage().contains("Shift"), "fixed anchor requires explicit gesture");
     start(-30, 0, true);
     scene.sketchPointer(1, -27, 4, 0.1);
     near(pose().x("d1"), -27, "shared center previews");
@@ -807,7 +807,7 @@ class HxonSketchSessionTests {
     near(pose().y("d1"), 4, "circle center follows guide");
     publishSketch(part);
     final after = part.current.source;
-    check(after.indexOf("x = -56mm") >= 0 && after.indexOf('center = "d1"') >= 0, "untouched seeds and identity");
+    check(after.contains("x = -56mm") && after.contains('center = "d1"'), "untouched seeds and identity");
     check(session.document.undo() && part.current.source == before, "one undo for full drag");
     check(session.document.redo() && part.current.source == after, "redo exact drag");
     check(session.document.undo() && session.document.undo() && session.document.undo(), "reset moves");
@@ -819,7 +819,7 @@ class HxonSketchSessionTests {
     near(pose().x("d0"), -35, "slide along line");
     scene.sketchPointer(2, -35, -15, 0.1);
     publishSketch(part);
-    check(part.current.source.indexOf("pointOn #") >= 0, "persist slide");
+    check(part.current.source.contains("pointOn #"), "persist slide");
     final path =
       std.process.Environment.temporaryDirectory().join("drag-" + std.time.Clock.unixTime() + ".part.hxon").toString();
     final protectedSource = original.replace("    point #10", '    point #d1 { x = -30mm - 5mm y = 0mm }\n'
@@ -833,7 +833,7 @@ class HxonSketchSessionTests {
     pickTool(loaded, "move");
     loaded.scene.sketchPointer(0, -35, 0, 0.1, true);
     loaded.scene.sketchPointer(2, -32, 4, 0.1);
-    check(loaded.applySketch().isErr() && loaded.sketchMessage.indexOf("expression") >= 0
+    check(loaded.applySketch().isErr() && loaded.sketchMessage.contains("expression")
       && loaded.current.source == protectedSource && !session.document.canUndo, "formula move stays atomic");
     loaded.cancelSketch();
     check(!session.isDirty(), "discard blocked move");
@@ -862,11 +862,11 @@ class HxonSketchSessionTests {
     final original = part.current.source;
     draw("guide", -59.9, -20, -35, 0);
     final guided = part.current.source;
-    check(guided.indexOf('start = "11" end = "d0" construction = true') >= 0, "reuse solved endpoint");
+    check(guided.contains('start = "11" end = "d0" construction = true'), "reuse solved endpoint");
     near(volume(), initial, "construction does not change solid");
     draw("circle", -35.02, 0.01, -31, 0);
     final drilled = part.current.source;
-    check(drilled.indexOf('center = "d0"') >= 0, "share guide point");
+    check(drilled.contains('center = "d0"'), "share guide point");
     near(volume(), initial - Math.PI * 16 * 12, "snapped drill");
     pick(-35, 4);
     check(scene.sketchRemoval()?.points?.length == 0 && scene.sketchRemoval()?.constraints?.length == 1
@@ -876,13 +876,13 @@ class HxonSketchSessionTests {
     check(part.current.source == guided && session.document.undo() && part.current.source == drilled, "undo deletion");
     pick(-47.5, -10);
     confirm();
-    check(part.current.source.indexOf("construction = true") < 0 && part.current.source.indexOf("point #d0") >= 0,
+    check(!part.current.source.contains("construction = true") && part.current.source.contains("point #d0"),
       "keep circle center");
     near(volume(), initial - Math.PI * 16 * 12, "guide removed");
     check(session.document.undo() && session.document.undo() && session.document.undo()
       && part.current.source == original, "restore original");
     draw("guide", -30.1, -20, -40, 20);
-    check(part.current.source.indexOf("midpoint #") >= 0 && part.current.source.indexOf("pointOn #") >= 0,
+    check(part.current.source.contains("midpoint #") && part.current.source.contains("pointOn #"),
       "persist both snap constraints");
     check(part.editDimension("a1", "41", "70", part.revision).unwrap(), "move guide reference");
     check(part.beginSketch(), "inspect moved guide");
@@ -894,18 +894,18 @@ class HxonSketchSessionTests {
     draw("guide", -35, 0, -21, 3);
     final paired = part.current.source;
     pick(-32.5, -10);
-    check(scene.sketchRemoval() == null && scene.sketchMessage().indexOf("midpoint") >= 0
+    check(scene.sketchRemoval() == null && scene.sketchMessage().contains("midpoint")
       && part.current.source == paired,
       "refuse dependent deletion: " + scene.sketchMessage());
     part.cancelSketch();
     check(session.document.undo() && session.document.undo() && part.current.source == original, "no rejected history");
     draw("guide", -59.9, -20, -35, 0, true);
-    check(part.current.source.indexOf('start = "d0"') >= 0, "Ctrl bypasses snapping");
+    check(part.current.source.contains('start = "d0"'), "Ctrl bypasses snapping");
     check(session.document.undo(), "undo free guide");
     draw("guide", -39, 6, -29, 13);
     final diagonal = part.current.source;
     draw("rectangle", -39.1, 6, -29, 13);
-    check(part.current.source.indexOf("Width ") < 0 && part.current.source.indexOf("Height ") < 0,
+    check(!part.current.source.contains("Width ") && !part.current.source.contains("Height "),
       "opposite anchors drive rectangle");
     near(volume(), initial - 70 * 12, "guide drives corners");
     pick(-34, 6);
@@ -924,7 +924,7 @@ class HxonSketchSessionTests {
     pick(8, 0);
     confirm();
     pick(-30, -20);
-    check(scene.sketchMessage().indexOf("at least one") >= 0, "protect last profile");
+    check(scene.sketchMessage().contains("at least one"), "protect last profile");
   }
 
   public static function sketchProfiles(root:String):Void {
@@ -956,7 +956,7 @@ class HxonSketchSessionTests {
     check(part.revision == 1 && active().id == "a2", "circle submission");
     near(volume(), initial - Math.PI * 9 * 12, "second profile cuts the body");
     final drilled = part.current.source;
-    check(drilled.indexOf("// Keep the drill pattern") >= 0
+    check(drilled.contains("// Keep the drill pattern")
       && part.current.sceneNode("a2")?.childIds?.length == 8, "one independent dimensioned circle");
     check(session.document.undo() && part.current.source == source && !session.isDirty(), "undo full circle");
     check(session.document.redo() && part.current.source == drilled && active().id == "a2", "stable IDs on replay");

@@ -160,7 +160,7 @@ class PrinterPreviewAcceptanceTests {
     check(!editor.commands.execute("printer.mirror") && !editor.mirrorPrinter, "there is no printer to mirror yet");
     editor.commands.execute("printer.connect");
     shown = editor.submit(frame);
-    check(tests.UiQuery.first(shown, node -> node.text != null && node.text.indexOf("Set the printer's address") >= 0)
+    check(tests.UiQuery.first(shown, node -> node.text != null && node.text.contains("Set the printer's address"))
       != null, "connecting without an address says so in the status bar");
     check(enabled("Open printer settings") && editor.commands.execute("printer.settings"),
       "the settings are one click from Connect");

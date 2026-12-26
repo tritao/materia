@@ -24,7 +24,7 @@ class CamToolingPanelTests {
   static function rejects(fn:Void->Void, message:String):Void {
     var actual = "";
     try fn() catch (e:Exception) actual = '$e';
-    check(actual.indexOf(message) >= 0, 'Expected "$message", got "$actual"');
+    check(actual.contains(message), 'Expected "$message", got "$actual"');
   }
 
   static function settings(?cutDirection:camkit.CamCutDirection,
@@ -239,7 +239,7 @@ class CamToolingPanelTests {
       check(Math.abs(Math.sqrt(Math.pow(a.x - 0.05, 2) + Math.pow(a.y - 0.06, 2)) - 0.004) < 1e-7,
         "inside offset applies actual cutter radius exactly once");
     }
-    check(code.indexOf("G21") >= 0 && code.indexOf("G54") >= 0, "LinuxCNC uses mm and explicit setup");
+    check(code.contains("G21") && code.contains("G54"), "LinuxCNC uses mm and explicit setup");
     var lines = code.split("\n");
     var firstRapid = lines.filter(line -> line.startsWith("G0 "))[0];
     check(firstRapid == "G0 Z10", "first physical move is Z-only to safe height");
@@ -254,7 +254,7 @@ class CamToolingPanelTests {
         "spindle starts have declared spin-up dwell");
     }
     check(changes == 3, "tool grouping preserves access and outside-last with three necessary tool loads");
-    check(code.indexOf("G64 P0.02") >= 0 && code.indexOf("G49\nM2") >= 0,
+    check(code.contains("G64 P0.02") && code.contains("G49\nM2"),
       "blended machining and length cancellation are explicit");
     for (index in 0...c.vertices.length) {
       check(Math.abs(mirror.vertices[index].x - (0.1 - c.vertices[index].x + 0.01)) < 1e-12
@@ -392,10 +392,10 @@ class CamToolingPanelTests {
     var skin = false, removed = false, pecks = 0;
     for (batch in CamToolingPanels.build(p, touchOff)) {
       var text = CncWriter.write(batch.program, new CncController(cnckit.CncDialect.LinuxCnc, batch.program.tools));
-      check(text.indexOf("touch off Z with this tool; no length offset") >= 0
-        && text.indexOf("G43") < 0 && text.indexOf("G49") >= 0,
+      check(text.contains("touch off Z with this tool; no length offset")
+        && !text.contains("G43") && text.contains("G49"),
         "shipped single-tool touch-off route declares G49 and no length offset");
-      check(text.indexOf(" measured ") >= 0 && text.indexOf(", flat)") >= 0,
+      check(text.contains(" measured ") && text.contains(", flat)"),
         "tool changes describe nominal/measured diameter and cutter shape");
       for (op in batch.program.ops) switch op {
         case Move(Cut, g, _, _, span) if (span.featureRef == "outline"):
@@ -504,7 +504,7 @@ class CamToolingPanelTests {
       long.operations[i] = withSetupId(op, (op.side == PositiveZ ? "front" : "back").padStart(128, "s"));
     }
     var bounded = CamToolingPanels.build(long, s);
-    check(bounded[0].id.length <= 128 && bounded[1].id.length <= 128 && bounded[0].id != bounded[1].id,
+    check(bounded[0].id.byteLength() <= 128 && bounded[1].id.byteLength() <= 128 && bounded[0].id != bounded[1].id,
       "derived CAM IDs stay bounded and unique");
     s = settings(tools: [new Tool(1, 0, 0.002, null, 0.025, 0.03), new Tool(1, 0, 0.004, null, 0.025, 0.03)]);
     rejects(() -> CamToolingPanels.build(p, s), "numbers must be unique");

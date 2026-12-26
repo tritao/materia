@@ -168,11 +168,12 @@ class SheetMetalAndAssemblyJourney {
 
   /** The features in use that the Hierarchy lists under the part; it keeps one that was undone as inactive. */
   function sheetSteps():Int return [for (row in editor.hierarchyRows())
-    if (row.startsWith("Feature ") && row.indexOf("Inactive") < 0) row].length;
+    if (row.startsWith("Feature ") && !row.contains("Inactive")) row].length;
 
   function checkBends(expected:Int, at:String):Void {
     final bends = [for (label in editor.labels(AccessibilityRole.Text)) for (line in label.split("\n"))
-      if (line.startsWith("B") && line.indexOf(" · up · ") > 0 || line.indexOf(" · down · ") > 0) line];
+      if (line.startsWith("B") && (line.splitOnce(" · up · ")?.before ?? "") != ""
+      || (line.splitOnce(" · down · ")?.before ?? "") != "") line];
     check(bends.length == expected, '$at lists $expected bends, got ${bends.length}: ' + bends.join(" | "));
   }
 

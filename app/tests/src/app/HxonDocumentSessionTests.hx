@@ -31,17 +31,8 @@ class HxonDocumentSessionTests {
     }
   }
 
-  public static function countOccurrences(text:String, needle:String):Int {
-    var count = 0;
-    var index = 0;
-    while (true) {
-      final found = text.indexOf(needle, index);
-      if (found < 0) break;
-      count++;
-      index = found + needle.length;
-    }
-    return count;
-  }
+  public static function countOccurrences(text:String, needle:String):Int
+    return needle == "" ? 0 : text.split(needle).length - 1;
 
   static function testMountingPlatePartSession(root:String):Void {
     final path = root + "/core/cadkit/examples/mounting-plate.part.hxon";
@@ -495,7 +486,7 @@ part "Mini Block" #c001 {
       && driven.current.source == dependent && session.scene.records()[0].meshSnapshot == mesh
       && !session.document.canUndo,
       "failed zero-depth extrusion keeps draft, source and mesh");
-    check(driven.sketchMessage.indexOf("unwrap()") < 0 && session.scene.sketchUndo()
+    check(!driven.sketchMessage.contains("unwrap()") && session.scene.sketchUndo()
       && session.scene.sketchBeginDimensionEdit("41"), "failed Apply keeps an editable draft with a clean diagnostic");
     for (key in ["7", "Enter"]) session.scene.sketchKey(key);
     check(session.scene.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),

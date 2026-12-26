@@ -80,7 +80,7 @@ class SheetNamedEdgeSmoke {
     byFace.close();
 
     var text = DocumentCodec.encode(named);
-    check(text.indexOf('sketch:e0') >= 0 && text.indexOf('flange:tip') >= 0, "edges saved by name");
+    check(text.contains('sketch:e0') && text.contains('flange:tip'), "edges saved by name");
     var restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     var again =

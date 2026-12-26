@@ -657,7 +657,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           var physical = session == null ? null : session.projectPhysical;
           if (session != null
             && definition != null && physical != null) for (occurrence in definition.occurrences) if (object.id
-            == ProjectSceneId.of(occurrence.id)) for (part in physical.parts) if (part.id == occurrence.definition) {
+            == session.assemblySceneId(occurrence.id)) for (part in physical.parts) if (part.id
+            == occurrence.definition) {
             var vertices = part.collisionHull;
             if (vertices == null) throw "Environment part has no physical collision hull: " + object.id;
             var centre = session.assemblyPreviewCenter(occurrence.definition);
@@ -688,8 +689,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           shape,
           new Transform3(centerX, centerY, centerZ, rotation[0], rotation[1], rotation[2], rotation[3]),
           object.dynamicBody ? object.mass : 0.0,
-          !object.dynamicBody && assembly != null && [for (part in assembly.occurrences) if (object.id
-          == ProjectSceneId.of(part.id)) part].length == 1 ? restContactGroup : null,
+          !object.dynamicBody && session != null && assembly != null && [for (part in assembly.occurrences)
+          if (object.id == session.assemblySceneId(part.id)) part].length == 1 ? restContactGroup : null,
           surface,
           inertial);
         candidateObjects.push({id: object.id, object: created});
@@ -1005,7 +1006,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     var physical = session == null ? null : session.projectPhysical;
     if (session == null || definition == null || physical == null) return null;
     for (occurrence in definition.occurrences) if (id
-      == "project:" + occurrence.id) for (part in physical.parts) if (part.id == occurrence.definition) {
+      == session.assemblySceneId(occurrence.id)) for (part in physical.parts) if (part.id == occurrence.definition) {
       var centre = session.assemblyPreviewCenter(occurrence.definition);
       if (centre == null) throw "Dynamic project part has no preview centre: " + id;
       return cadInertial(part, centre, physical.metresPerUnit, mass);
@@ -1583,7 +1584,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (project == null) return null;
     var definition = project.projectAssemblyDefinition;
     if (definition == null) return null;
-    var occurrences = [for (item in definition.occurrences) if (id == "project:" + item.id) item];
+    var occurrences = [for (item in definition.occurrences) if (id == project.assemblySceneId(item.id)) item];
     if (occurrences.length == 0) return null;
     if (occurrences.length != 1) throw "Environment body has ambiguous CAD identity: " + id;
     var occurrence = occurrences[0];

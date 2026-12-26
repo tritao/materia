@@ -16,7 +16,7 @@ class ProjectProcessTests {
     var failure:Null<String> = null;
     try MateriaProjectRunner.runCommand("/bin/sh",
       ["-c", script], "Project compiler") catch (error:Exception) failure = '$error';
-    if (failure == null || failure.indexOf(status) < 0
-      || (diagnostic != null && failure.indexOf(diagnostic) < 0)) throw 'Incorrect child process diagnostic: $failure';
+    if (failure == null || !failure.contains(status)
+      || (diagnostic != null && !failure.contains(diagnostic))) throw 'Incorrect child process diagnostic: $failure';
   }
 }

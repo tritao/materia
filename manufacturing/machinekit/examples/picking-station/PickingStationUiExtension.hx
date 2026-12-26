@@ -58,9 +58,7 @@ class PickingStationUiExtension {
         case "select":
           requestedSelection = null;
           if (id != null && id.startsWith("project:")) {
-            var positionId = id.substr("project:".length);
-            if (positionId.endsWith("/indicator")) positionId = positionId.substr(0,
-              positionId.length - "/indicator".length);
+            var positionId = id.removePrefix("project:").removeSuffix("/indicator");
             for (position in scenario.station.storagePositions()) if (position.id == positionId) {
               scenario.selectBin(positionId);
               requestedSelection = "scene";
@@ -128,10 +126,10 @@ class PickingStationUiExtension {
   static function compactPosition(id:String):String {
     var parts = id.split("/");
     return parts.length < 3
-      ? id : "S" + (switch Int.parse(parts[1].substr(6).trim()) {
+      ? id : "S" + (switch Int.parse(parts[1].removePrefix("shelf-").trim()) {
         case Ok(v): '$v';
         case Err(_): "null";
-      }) + "/B" + (switch Int.parse(parts[2].substr(4).trim()) {
+      }) + "/B" + (switch Int.parse(parts[2].removePrefix("bin-").trim()) {
       case Ok(v): '$v';
       case Err(_): "null";
     });

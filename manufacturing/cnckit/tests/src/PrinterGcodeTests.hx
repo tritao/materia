@@ -189,8 +189,8 @@ class PrinterGcodeTests {
       + ";LAYER_COUNT:2\n;LAYER:0\n;TYPE:WALL-OUTER\n;MESH:cube.stl\nG1 F1800 X20 Y10 E0.37\nG1 X20 Y20 E0.74\n;TYPE:SKIN\n"
       + "G1 F2100 E-0.06\nG0 F3600 X5 Y5 Z0.6\nG1 F2100 E0.74\n;LAYER:1\n;TYPE:FILL\nG1 F1800 X15 Y5 E1.11\nM140 S0\nM2\n");
     check(errors(result).length == 0, "a Cura file has no errors: " + errors(result));
-    check(tags(result.program.ops).join("|").indexOf("layer 0") >= 0
-      && tags(result.program.ops).join("|").indexOf("layer 1") >= 0,
+    check(tags(result.program.ops).join("|").contains("layer 0")
+      && tags(result.program.ops).join("|").contains("layer 1"),
       "Cura layer numbers are kept");
     var features = featuresOf(result.program.ops);
     check(features.join(",") == "External perimeter,Solid infill,Internal infill",
@@ -237,12 +237,12 @@ class PrinterGcodeTests {
       + "EXCLUDE_OBJECT_END NAME=Part_1\n; stop printing object Part_1 id:0 copy 0\nSET_FAN_SPEED FAN=chamber_fan SPEED=0.5\nM486 S0 A\"Thing\"\nM486 S-1\n");
     check(errors(result).length == 0, "an Orca file has no errors: " + errors(result));
     var list = tags(result.program.ops).join("|");
-    check(list.indexOf("heat hotend 210 wait") >= 0,
+    check(list.contains("heat hotend 210 wait"),
       "TEMPERATURE_WAIT after SET_HEATER_TEMPERATURE makes the wait: " + list);
-    check(list.indexOf("object Part_1 start") >= 0 && list.indexOf("object Part_1 end") >= 0,
+    check(list.contains("object Part_1 start") && list.contains("object Part_1 end"),
       "object markers: " + list);
-    check(list.indexOf("object Thing start") >= 0, "M486 names an object with A\"...\": " + list);
-    check(list.indexOf("fan chamber_fan 128") >= 0, "SET_FAN_SPEED: " + list);
+    check(list.contains("object Thing start"), "M486 names an object with A\"...\": " + list);
+    check(list.contains("fan chamber_fan 128"), "SET_FAN_SPEED: " + list);
     check(warnings(result, "CNC_PRINTER_IGNORED") == 2,
       "the macro and the pressure advance are reported once each: " + warnings(result, "CNC_PRINTER_IGNORED"));
     var radii:Array<Float> = [], sweeps:Array<Float> = [];
@@ -321,19 +321,19 @@ class PrinterGcodeTests {
       ]);
     var wireError = "";
     try CncWriter.write(wire, new CncController(LinuxCnc)) catch (error:Exception) wireError = '$error';
-    check(wireError.indexOf("hot-wire post") >= 0, "CNC post cannot silently drop a wire station: " + wireError);
+    check(wireError.contains("hot-wire post"), "CNC post cannot silently drop a wire station: " + wireError);
     wireError = "";
     try PrinterWriter.write(wire, controller()) catch (error:Exception) wireError = '$error';
-    check(wireError.indexOf("wire station") >= 0, "printer post cannot silently drop a wire station: " + wireError);
+    check(wireError.contains("wire station"), "printer post cannot silently drop a wire station: " + wireError);
     var cncOnly = new ToolpathProgram([ToolpathOp.Spindle(Clockwise, 1000, span)],
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);
     var message = "";
     try PrinterWriter.write(cncOnly, controller()) catch (error:Exception) message = '$error';
-    check(message.indexOf("no spindle") >= 0, "the printer writer refuses a spindle: " + message);
+    check(message.contains("no spindle"), "the printer writer refuses a spindle: " + message);
     message = "";
     try PrinterWriter.write(cncOnly, new CncController(LinuxCnc)) catch (error:Exception) message = '$error';
-    check(message.indexOf("printer controller") >= 0, "and a CNC controller");
+    check(message.contains("printer controller"), "and a CNC controller");
     message = "";
     var heater = new ToolpathProgram([
       ToolpathOp.Heat("tank", toolpathkit.path.HeatSetpoint.Temperature(40), false, span)
@@ -341,9 +341,8 @@ class PrinterGcodeTests {
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);
     try PrinterWriter.write(heater, controller(), Marlin) catch (error:Exception) message = '$error';
-    check(message.indexOf("no heater") >= 0, "Marlin has no generic heater: " + message);
-    check(PrinterWriter.write(heater, controller(), Klipper).indexOf("SET_HEATER_TEMPERATURE HEATER=tank TARGET=40")
-      >= 0,
+    check(message.contains("no heater"), "Marlin has no generic heater: " + message);
+    check(PrinterWriter.write(heater, controller(), Klipper).contains("SET_HEATER_TEMPERATURE HEATER=tank TARGET=40"),
       "Klipper has");
   }
 
@@ -425,14 +424,15 @@ class PrinterGcodeTests {
       // The same file read twice gives the same program.
       check(tags(compile(text).program.ops).join("|") == tags(back.program.ops).join("|"), '$label: deterministic');
     }
-    check(PrinterWriter.write(program, controller(), Klipper).indexOf("EXCLUDE_OBJECT_DEFINE NAME=tab") >= 0,
+    check(PrinterWriter.write(program, controller(), Klipper).contains("EXCLUDE_OBJECT_DEFINE NAME=tab"),
       "Klipper defines the objects first");
-    check(PrinterWriter.write(program, controller(), Marlin).indexOf('M486 S0 A"tab"') >= 0, "Marlin numbers them");
+    check(PrinterWriter.write(program, controller(), Marlin).contains('M486 S0 A"tab"'), "Marlin numbers them");
     // A controller without arcs gets chords, with the volume still right.
     var flat = PrinterWriter.write(program,
       controller(new PrinterSettings(0.00175, 0.0008, 0.035, 0.0, 0.035, 0.005, 0.0001, 0.0002, false)));
-    check(("\n" + flat).indexOf("\nG3 ") < 0 && ("\n" + flat).indexOf("\nG2 ") < 0 && PrinterWriter.write(program,
-      controller()).indexOf("\nG3 ") > 0,
+    var withArcs = PrinterWriter.write(program, controller());
+    check(!("\n" + flat).contains("\nG3 ") && !("\n" + flat).contains("\nG2 ")
+      && withArcs.contains("\nG3 ") && !withArcs.startsWith("\nG3 "),
       "no arcs for a controller without them, and arcs for one with");
     relative(compile(flat).program.depositedVolume(), original, "chords keep the volume", 0.001);
     // Reading rounds E to six decimals and merges beads within the tolerance; after that, writing is stable.

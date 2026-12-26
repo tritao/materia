@@ -330,7 +330,8 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     }
 
     // SHA-256 mismatch is caught cleanly.
-    final wrongSha = (sha.charAt(0) == "0" ? "1" : "0") + sha.substr(1);
+    final wrongSha = sha.startsWith("0")
+      ? "1" + sha.removePrefix("0") : "0" + sha.slice(sha.indexAfter(sha.startIndex()));
     final badDesc = PartComponent.describe("supplier/bearing-608",
       bearingSource.replace(sha, wrongSha)).unwrap();
     final badBp = badDesc.build(new Map()).unwrap();

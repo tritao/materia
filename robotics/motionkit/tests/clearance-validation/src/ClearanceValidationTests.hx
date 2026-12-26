@@ -151,7 +151,7 @@ class ClearanceValidationTests {
     if (low == null) throw "assertion failed: no target reaches the table";
     var target2:Array<Float> = low ?? throw new Exception("Missing second target");
     var message = throwsWith(() -> compiler(world).compile(moves([target2]), START, Int64.ofInt(1)).dispose());
-    check(message.indexOf("table") >= 0 && message.indexOf("clearance") >= 0,
+    check(message.contains("table") && message.contains("clearance"),
       'a failing cell is refused with its pair ($message)');
   }
 
@@ -216,7 +216,7 @@ class ClearanceValidationTests {
     var world = fixture.clearance();
     check(world.violation(from) == null && world.violation(to) == null, "both ends are clear");
     var message = throwsWith(() -> compiler(world).compile(moves([to]), from, Int64.ofInt(1)).dispose());
-    check(message.indexOf("trajectory clearance bound (bead, plate)") >= 0,
+    check(message.contains("trajectory clearance bound (bead, plate)"),
       'the bound finds the contact the sampled check missed (radius $radius m, samples ${gap} rad apart: $message)');
     println('CL4B between samples: radius $radius m, samples $gap rad apart; $message');
   }
@@ -288,7 +288,7 @@ class ClearanceValidationTests {
         [0.0, -0.25, 0.2, 0.0, 0.0, 0.0]);
     var program = moves([carry, leave]);
     var refused = throwsWith(() -> compiler(world).compile(program, START, Int64.ofInt(1)).dispose());
-    check(refused.indexOf("part") >= 0, 'without the grasp the part is in the torch ($refused)');
+    check(refused.contains("part"), 'without the grasp the part is in the torch ($refused)');
     var replay = compiler(world);
     replay.clearanceEvents = [
       new ClearanceEvent(0, 0.0, ClearanceChange.Attach("part", "wrist_3_link", ["torch"])),
@@ -325,7 +325,7 @@ class ClearanceValidationTests {
     check(closing != null && closing.a == "torch" && closing.b == "seam" && Math.abs(closing.distance - 0.002) < 1e-6,
       'the torch ends 2 mm from its seam (${closing == null ? "clear" : closing.a + "/" + closing.b + " " + closing.distance})');
     var refused = throwsWith(() -> compiler(world).compile(moves([START]), above, Int64.ofInt(1)).dispose());
-    check(refused.indexOf("seam") >= 0, 'without a window the approach breaches the margin ($refused)');
+    check(refused.contains("seam"), 'without a window the approach breaches the margin ($refused)');
     var windowed = compiler(world);
     windowed.clearanceEvents = [
       new ClearanceEvent(0, 0.0, ClearanceChange.OpenWindow("torch", "seam", 0.001)),

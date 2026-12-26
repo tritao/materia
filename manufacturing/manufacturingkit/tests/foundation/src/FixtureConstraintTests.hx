@@ -12,7 +12,7 @@ class FixtureConstraintTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
-    check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
+    check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
   static function contact(id:String, x:Float, y:Float, nx:Float, ny:Float, nz:Float,
       ?role:FixtureConstraintRole):FixtureConstraint return {

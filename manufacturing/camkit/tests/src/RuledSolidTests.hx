@@ -18,7 +18,7 @@ class RuledSolidTests {
   static function refuses(action:Void->Void, text:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(text) >= 0, 'Expected "$text" refusal, got "$message"');
+    check(message.contains(text), 'Expected "$text" refusal, got "$message"');
   }
 
   static function verify(part:Part, length:Float, label:String):RuledSolid {

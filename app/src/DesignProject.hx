@@ -50,9 +50,7 @@ class DesignProject implements Observable {
 
   public static function designName(file:Path):String {
     final name = file.name();
-    final suffix = name.endsWith(".part.hxon") ? ".part.hxon" : ".hxon";
-    final end = name.findLast(suffix);
-    return end == null ? name : name.slice(name.startIndex(), end);
+    return name.endsWith(".part.hxon") ? name.removeSuffix(".part.hxon") : name.removeSuffix(".hxon");
   }
 
   public static function create(destination:Path, start:ProjectStart):DesignSelection {
@@ -60,8 +58,7 @@ class DesignProject implements Observable {
     final folder = FileAccess.canonical(parent);
     final name = destination.name();
     final suffix = ".project.hxon";
-    final end = name.findLast(suffix);
-    final title = name.endsWith(suffix) && end != null ? name.slice(name.startIndex(), end) : name;
+    final title = name.removeSuffix(suffix);
     final path = folder.join(title + suffix);
     final files = switch start {
       case Existing(design):

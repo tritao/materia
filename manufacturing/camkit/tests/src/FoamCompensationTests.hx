@@ -93,7 +93,7 @@ class FoamCompensationTests {
         for (segment in narrow.segments) GeometryOffset.translate(segment, [0.0, 0, 0.4])
       ]), -0.001, -0.001);
     } catch (error:Exception) message = '$error';
-    check(message.indexOf("collapses or reorders") >= 0, 'a removed synchronized feature is refused: $message');
+    check(message.contains("collapses or reorders"), 'a removed synchronized feature is refused: $message');
     println('Foam compensation tests passed ($checks assertions)');
     return checks;
   }

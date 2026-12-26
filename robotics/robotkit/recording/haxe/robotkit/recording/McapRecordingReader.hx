@@ -50,10 +50,8 @@ class McapRecordingReader implements std.Disposable {
       if (schema.status
         != RobotKitRuntimeConstants.RK_OK) throw 'Read recording schema failed with RobotKit status ${schema.status}';
       var encoded = schema.schema.toString();
-      var separator = encoded.find("\n");
-      var data = separator == null ? "" : encoded.slice(encoded.indexAfter(separator));
-      var compatible = data == channel.schemaData;
-      if (separator == null || encoded.slice(encoded.startIndex(), separator) != channel.wireClass || !compatible) {
+      var split = encoded.splitOnce("\n");
+      if (split == null || split.before != channel.wireClass || split.after != channel.schemaData) {
         if (strict) throw 'Recording schema mismatch for channel $name';
         skippedUnknown++;
         continue;
@@ -136,9 +134,8 @@ class McapRecordingReader implements std.Disposable {
       case Err(error): throw new Exception('Could not read recording status $statusPath: ${error.describe()}');
     };
     for (line in status.split("\n")) {
-      var separator = line.find("=");
-      if (separator != null && line.startIndex().isBefore(separator))
-        fields.set(line.slice(line.startIndex(), separator), line.slice(line.indexAfter(separator)));
+      var split = line.splitOnce("=");
+      if (split != null && split.before != "") fields.set(split.before, split.after);
     }
     return new McapRecordingStatus(parseInt(fields, "state"),
       parseWide(fields, "accepted"),

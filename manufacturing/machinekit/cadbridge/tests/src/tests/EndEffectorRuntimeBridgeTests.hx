@@ -238,7 +238,7 @@ class EndEffectorRuntimeBridgeTests {
       Int64.ofInt(11),
       Int64.ofInt(10),
       null,
-      staleLock) catch (error:Exception) staleRejected = '$error'.indexOf("stale") >= 0;
+      staleLock) catch (error:Exception) staleRejected = '$error'.contains("stale");
     check(staleRejected, "CAD changer factory rejects stale initial lock and identity feedback");
     var changer = EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(set,
       "contact",
@@ -271,7 +271,7 @@ class EndEffectorRuntimeBridgeTests {
     independentSelection.select(independentShort, Int64.ofInt(5));
     var rejected = false;
     try independentSelection.select(independentLong,
-      Int64.ofInt(6)) catch (error:Exception) rejected = '$error'.indexOf("share one changer lock") >= 0;
+      Int64.ofInt(6)) catch (error:Exception) rejected = '$error'.contains("share one changer lock");
     check(rejected && independentSelection.active() == independentShort,
       "separate per-configuration lock simulations cannot masquerade as one changer");
 
@@ -286,7 +286,7 @@ class EndEffectorRuntimeBridgeTests {
     var foreignClockSelection = new ToolRuntimeSelection();
     rejected = false;
     try foreignClockSelection.select(foreignClockTool,
-      Int64.ofInt(5)) catch (error:Exception) rejected = '$error'.indexOf("does not match selection clock") >= 0;
+      Int64.ofInt(5)) catch (error:Exception) rejected = '$error'.contains("does not match selection clock");
     check(rejected, "tool selection rejects changer feedback from another clock");
 
     var selection = new ToolRuntimeSelection();
@@ -302,7 +302,7 @@ class EndEffectorRuntimeBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(12)) catch (error:Exception) rejected = '$error'.indexOf("state reports engagement") >= 0;
+      Int64.ofInt(12)) catch (error:Exception) rejected = '$error'.contains("state reports engagement");
     check(rejected && selection.active() == shortTool && !lock.observation().locked,
       "unlocked changer state prevents premature TCP and capability selection");
     lock.detachTool(Int64.ofInt(12));
@@ -315,7 +315,7 @@ class EndEffectorRuntimeBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(15)) catch (error:Exception) rejected = '$error'.indexOf("selection requested") >= 0;
+      Int64.ofInt(15)) catch (error:Exception) rejected = '$error'.contains("selection requested");
     check(rejected && selection.active() == shortTool,
       "locked changer with the wrong measured identity cannot select another TCP");
     selection.apply(new FiredProcessEvent(Int64.ofInt(3),
@@ -334,8 +334,7 @@ class EndEffectorRuntimeBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(18)) catch (error:Exception) rejected = '$error'.indexOf("newer than the tool selection event")
-      >= 0;
+      Int64.ofInt(18)) catch (error:Exception) rejected = '$error'.contains("newer than the tool selection event");
     check(rejected, "tool selection rejects changer feedback newer than its event time");
     selection.select(longTool, Int64.ofInt(20));
     check(selection.active() == longTool && lock.observation().locked && lock.observation().toolId == "long",

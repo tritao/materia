@@ -442,8 +442,10 @@ import std.test.Expect;
 @:test function sharedPolygonFloorQuantities():Void {
   final source = Embed.text("../../examples/polygon-network.hxon");
   final example = Embed.text("../../examples/polygon-floor.hxon");
-  final base = Plan.load(source.replace('  level "Ground"',
-    example.substring(example.indexOf("  material"), example.indexOf("  level")) + '  level "Ground"')).unwrap();
+  final fromMaterial = example.splitOnce("  material");
+  final materialsBlock = fromMaterial == null ? "" : "  material"
+    + (fromMaterial.after.splitOnce("  level")?.before ?? fromMaterial.after);
+  final base = Plan.load(source.replace('  level "Ground"', materialsBlock + '  level "Ground"')).unwrap();
   final slabs = new bimkit.core.QuantityQuery(category: Slabs);
   final plain = new bimkit.core.QuantitySchedule(base.building).summarize(slabs);
   Expect.that(Math.abs(plain.total.volumeM3 - 88.64 * 0.2) < 0.000001);

@@ -10,7 +10,7 @@ class CastingInputTests {
   static function rejects(raw:Null<Any>):Void {
     var error = "";
     try I.number(materia.project.CanonicalJson.toJsonValue(raw)) catch (e:Exception) error = '$e';
-    check(error.length > 0, "Only explicit known/unresolved input records decode");
+    check(error != "", "Only explicit known/unresolved input records decode");
   }
   public static function run():Void {
     var supplied:CastingInput = Known(0.02);
@@ -31,7 +31,7 @@ class CastingInputTests {
     rejects({kind: "known", value: 1, reason: "extra"});
     var error = "";
     try I.require(missing) catch (e:Exception) error = '$e';
-    check(error.indexOf("RM0 placement allocation") >= 0, "Unresolved arithmetic names its missing input");
+    check(error.contains("RM0 placement allocation"), "Unresolved arithmetic names its missing input");
     println('CastingInputTests: $assertions assertions passed');
   }
 }

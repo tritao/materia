@@ -51,11 +51,10 @@ class DimensionEdit implements Observable {
   /** The typed value in the dimension's own unit, which the plan draws after it. */
   public var input:String {
     get {
-      if (typed.endsWith("mm"))
-        return typed.slice(typed.startIndex(), typed.indexBefore(typed.indexBefore(typed.endIndex())));
+      if (typed.endsWith("mm")) return typed.removeSuffix("mm");
       if (!typed.endsWith("m")) return typed;
       // Tenths of a millimetre hide the rounding error of the conversion.
-      return '${Math.fround(Float.parse(typed.slice(typed.startIndex(), typed.indexBefore(typed.endIndex()))).unwrapOr(Math.NaN) * 10000) / 10}';
+      return '${Math.fround(Float.parse(typed.removeSuffix("m")).unwrapOr(Math.NaN) * 10000) / 10}';
     }
   }
 
@@ -140,9 +139,7 @@ class DimensionEdit implements Observable {
     final keypad = UiKey.Kp0.rawValue;
     if (key == UiKey.M && typed != "" && dimension.kind != "wallAngle") {
       // After a number M is a unit, as it is while drawing a wall. "mm" is complete.
-      if (!typed.endsWith("mm")
-        && Float.parse(typed.endsWith("m") ? typed.slice(typed.startIndex(),
-        typed.indexBefore(typed.endIndex())) : typed).isOk())
+      if (!typed.endsWith("mm") && Float.parse(typed.removeSuffix("m")).isOk())
         typed += "m";
     } else if (key == UiKey.M && dimension.position != null) {
       midpoint = !midpoint;

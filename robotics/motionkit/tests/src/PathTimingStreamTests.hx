@@ -459,7 +459,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       var unexpected = invalid.compile(program, [for (_ in 0...6) 0.0], Int64.ofInt(600));
       unexpected.dispose();
     } catch (error:Exception) rejection = '$error';
-    check(rejection.indexOf("jerk") >= 0,
+    check(rejection.contains("jerk"),
       "final certification rejects an acceleration-step candidate even if its producer claims bounded jerk");
   }
   function compilation():Void {

@@ -8,26 +8,26 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import std.expression.Value;
-import std.json.Json;
+import std.units.Length;
 
 /** Single-source parameter contract for the ADR-006 architectural door component. */
 struct DoorBlueprintParams {
-  @:Quantity("length", "mm") @:Range(600.0, 2600.0) @:Doc("Nominal rough opening width")
-  public final width:Float = 900.0;
-  @:Quantity("length", "mm") @:Range(1800.0, 2600.0) @:Doc("Nominal rough opening height")
-  public final height:Float = 2100.0;
-  @:Quantity("length", "mm") @:Range(0.0, 150.0) @:Doc("Perimeter frame face width (0 for automatic)")
-  public final frameWidth:Float = 55.0;
-  @:Quantity("length", "mm") @:Range(0.0, 400.0) @:Doc("Frame depth in wall (0 adapts to wall depth up to 90 mm)")
-  public final frameDepth:Float = 0.0;
+  @:Range(min: 600mm, max: 2600mm) @:Doc("Nominal rough opening width")
+  public final width:Length = 900mm;
+  @:Range(min: 1800mm, max: 2600mm) @:Doc("Nominal rough opening height")
+  public final height:Length = 2100mm;
+  @:Range(min: 0mm, max: 150mm) @:Doc("Perimeter frame face width (0 for automatic)")
+  public final frameWidth:Length = 55mm;
+  @:Range(min: 0mm, max: 400mm) @:Doc("Frame depth in wall (0 adapts to wall depth up to 90 mm)")
+  public final frameDepth:Length = 0mm;
   @:Choice("centre,exterior,interior,custom") @:Doc("Frame placement across the wall thickness")
   public final framePosition:String = "centre";
-  @:Quantity("length", "mm") @:Range(0.0, 350.0) @:Doc("Exterior reveal setback when framePosition is custom")
-  public final setback:Float = 0.0;
-  @:Quantity("length", "mm") @:Range(0.0, 100.0) @:Doc("Door leaf thickness (0 adapts to operation and frame depth)")
-  public final leafThickness:Float = 0.0;
-  @:Quantity("length", "mm") @:Range(0.0, 60.0) @:Doc("Raised threshold strip height (0 for no raised threshold)")
-  public final thresholdHeight:Float = 0.0;
+  @:Range(min: 0mm, max: 350mm) @:Doc("Exterior reveal setback when framePosition is custom")
+  public final setback:Length = 0mm;
+  @:Range(min: 0mm, max: 100mm) @:Doc("Door leaf thickness (0 adapts to operation and frame depth)")
+  public final leafThickness:Length = 0mm;
+  @:Range(min: 0mm, max: 60mm) @:Doc("Raised threshold strip height (0 for no raised threshold)")
+  public final thresholdHeight:Length = 0mm;
   @:Choice("hinged,sliding,double") @:Doc("Door leaf operation")
   public final operation:String = "hinged";
   @:Choice("left,right") @:Doc("Hinge jamb side looking from exterior")
@@ -115,28 +115,35 @@ class DoorBlueprint {
     final findings:Array<ComponentDiagnostic> = [];
     collectFindings(params, opening, wallDepth, host, findings);
 
+    final widthMm = params.width.toMm();
+    final heightMm = params.height.toMm();
+    final frameDepthMm = params.frameDepth.toMm();
+    final setbackMm = params.setback.toMm();
+    final leafThicknessMm = params.leafThickness.toMm();
+    final thresholdHeightMm = params.thresholdHeight.toMm();
+
     final effectiveFrameDepth = opening.depthIn(wallDepth);
     final exteriorReveal = opening.exteriorReveal(wallDepth);
     final interiorReveal = wallDepth - exteriorReveal - effectiveFrameDepth;
     final frameStart = opening.frameStart(wallDepth);
     final frameDepthGeom = Math.max(1.0, effectiveFrameDepth);
     final nominalFrameWidth = opening.frame();
-    final safeFrameWidth = Math.max(1.0, Math.min(nominalFrameWidth, Math.min(params.width, params.height) * 0.45));
-    final footZ = Math.max(0.0, params.thresholdHeight);
-    final clearWidth = Math.max(1.0, params.width - 2.0 * safeFrameWidth);
-    final jambHeight = Math.max(1.0, params.height - footZ);
-    final leafHeight = Math.max(1.0, params.height - safeFrameWidth - footZ);
+    final safeFrameWidth = Math.max(1.0, Math.min(nominalFrameWidth, Math.min(widthMm, heightMm) * 0.45));
+    final footZ = Math.max(0.0, thresholdHeightMm);
+    final clearWidth = Math.max(1.0, widthMm - 2.0 * safeFrameWidth);
+    final jambHeight = Math.max(1.0, heightMm - footZ);
+    final leafHeight = Math.max(1.0, heightMm - safeFrameWidth - footZ);
     final panelDepth = Math.max(1.0, opening.panelDepth(frameDepthGeom));
 
     final features:Array<BlueprintFeature> = [];
     features.push(boxFeature("jamb_left", safeFrameWidth, frameDepthGeom, jambHeight, 0.0, frameStart, footZ));
-    features.push(boxFeature("jamb_right", safeFrameWidth, frameDepthGeom, jambHeight, params.width - safeFrameWidth,
+    features.push(boxFeature("jamb_right", safeFrameWidth, frameDepthGeom, jambHeight, widthMm - safeFrameWidth,
       frameStart, footZ));
     features.push(boxFeature("head", clearWidth, frameDepthGeom, safeFrameWidth, safeFrameWidth, frameStart,
-      params.height - safeFrameWidth));
+      heightMm - safeFrameWidth));
 
-    if (params.thresholdHeight > 0.0) {
-      features.push(boxFeature("threshold", params.width, wallDepth, params.thresholdHeight, 0.0, 0.0, 0.0));
+    if (thresholdHeightMm > 0.0) {
+      features.push(boxFeature("threshold", widthMm, wallDepth, thresholdHeightMm, 0.0, 0.0, 0.0));
     }
 
     if (params.operation == "double") {
@@ -158,12 +165,12 @@ class DoorBlueprint {
 
     final wallFace = readText(host, "wallFace");
     final openingMeta:Map<String, Value> = [
-      "width" => Number(params.width, "length"),
-      "height" => Number(params.height, "length"),
+      "width" => Number(widthMm, "length"),
+      "height" => Number(heightMm, "length"),
       "sill" => Number(0.0, "length"),
       "wallDepth" => Number(wallDepth, "length"),
-      "cutWidth" => Number(params.width, "length"),
-      "cutHeight" => Number(params.height, "length"),
+      "cutWidth" => Number(widthMm, "length"),
+      "cutHeight" => Number(heightMm, "length"),
       "cutDepth" => Number(wallDepth + 2.0, "length"),
       "cutBelow" => Number(0.0, "length"),
       "lintelHeight" => Number(0.0, "length")
@@ -172,10 +179,10 @@ class DoorBlueprint {
 
     final ports = [
       BlueprintPort.datum("opening", "archkit.wall-opening",
-        BlueprintPose.translate(params.width / 2.0, wallDepth / 2.0, params.height / 2.0), openingMeta),
+        BlueprintPose.translate(widthMm / 2.0, wallDepth / 2.0, heightMm / 2.0), openingMeta),
       BlueprintPort.datum("threshold", "archkit.threshold-seat",
-        BlueprintPose.translate(params.width / 2.0, wallDepth / 2.0, 0.0), [
-          "thresholdHeight" => Number(params.thresholdHeight, "length"),
+        BlueprintPose.translate(widthMm / 2.0, wallDepth / 2.0, 0.0), [
+          "thresholdHeight" => Number(thresholdHeightMm, "length"),
           "clearWidth" => Number(clearWidth, "length"),
           "clearHeight" => Number(leafHeight, "length"),
           "wallDepth" => Number(wallDepth, "length")
@@ -187,22 +194,22 @@ class DoorBlueprint {
 
     final scheduleFacet = new BlueprintFacet("archkit.opening-schedule", [
       "kind" => Text("door"),
-      "width" => Number(params.width, "length"),
-      "height" => Number(params.height, "length"),
+      "width" => Number(widthMm, "length"),
+      "height" => Number(heightMm, "length"),
       "clearWidth" => Number(clearWidth, "length"),
       "clearHeight" => Number(leafHeight, "length"),
-      "area" => Number(params.width * 0.001 * params.height * 0.001, "area"),
+      "area" => Number(widthMm * 0.001 * heightMm * 0.001, "area"),
       "operation" => Text(params.operation),
       "hingeSide" => Text(params.hingeSide),
       "swing" => Text(params.swing),
       "frameWidth" => Number(nominalFrameWidth, "length"),
-      "frameDepth" => Number(params.frameDepth, "length"),
+      "frameDepth" => Number(frameDepthMm, "length"),
       "framePosition" => Text(params.framePosition),
-      "setback" => Number(params.setback, "length"),
+      "setback" => Number(setbackMm, "length"),
       "finish" => Text(params.finish),
-      "leafThickness" => Number(params.leafThickness, "length"),
+      "leafThickness" => Number(leafThicknessMm, "length"),
       "effectiveLeafThickness" => Number(panelDepth, "length"),
-      "thresholdHeight" => Number(params.thresholdHeight, "length"),
+      "thresholdHeight" => Number(thresholdHeightMm, "length"),
       "leafCount" => Number(opening.paneCount(), "")
     ]);
 
@@ -211,7 +218,7 @@ class DoorBlueprint {
       "frameDepth" => Number(effectiveFrameDepth, "length"),
       "exteriorReveal" => Number(exteriorReveal, "length"),
       "interiorReveal" => Number(interiorReveal, "length"),
-      "thresholdHeight" => Number(params.thresholdHeight, "length"),
+      "thresholdHeight" => Number(thresholdHeightMm, "length"),
       "layoutKey" => Text(opening.layoutKey(wallDepth)),
       "fitsWall" => Boolean(opening.detailProblem(wallDepth) == null)
     ];
@@ -228,7 +235,7 @@ class DoorBlueprint {
       "uValue" => Number(thermalUValue(params.finish, params.operation, panelDepth), ""),
       "coreType" => Text(thermalCoreType(params.finish)),
       "leafThickness" => Number(panelDepth, "length"),
-      "thresholdHeight" => Number(params.thresholdHeight, "length")
+      "thresholdHeight" => Number(thresholdHeightMm, "length")
     ]);
 
     final ifcFacet = new BlueprintFacet("archkit.ifc", [
@@ -236,17 +243,17 @@ class DoorBlueprint {
       "predefinedType" => Text("DOOR"),
       "operationType" => Text(ifcOperationType(params.operation, params.hingeSide)),
       "operation" => Text(params.operation),
-      "overallWidth" => Number(params.width, "length"),
-      "overallHeight" => Number(params.height, "length"),
+      "overallWidth" => Number(widthMm, "length"),
+      "overallHeight" => Number(heightMm, "length"),
       "clearWidth" => Number(clearWidth, "length"),
       "clearHeight" => Number(leafHeight, "length")
     ]);
 
     final supplyFacet = new BlueprintFacet("archkit.supply", [
       "category" => Text("door"),
-      "nominalSize" => Text('${Math.round(params.width)}x${Math.round(params.height)}'),
-      "width" => Number(params.width, "length"),
-      "height" => Number(params.height, "length"),
+      "nominalSize" => Text('${Math.round(widthMm)}x${Math.round(heightMm)}'),
+      "width" => Number(widthMm, "length"),
+      "height" => Number(heightMm, "length"),
       "finish" => Text(params.finish),
       "operation" => Text(params.operation),
       "leafCount" => Number(opening.paneCount(), ""),
@@ -265,27 +272,27 @@ class DoorBlueprint {
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<DoorBlueprintParams, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    return switch Json.decode<DoorBlueprintParams>(json) {
-      case Ok(params): Ok(params);
-      case Err(error): Err('Failed to decode DoorBlueprintParams: $error');
-    };
+    return StructDescriptor.fromValueMap<DoorBlueprintParams>(inputs);
   }
 
   static function toOpening(params:DoorBlueprintParams):Opening {
     final op = params.operation == "hinged" ? "single" : params.operation;
     final hinge = params.hingeSide == "right" ? "end" : "start";
     final inside = params.swing == "outward" ? -1 : 1;
-    final trim = params.thresholdHeight > 0.0
-      ? new DoorTrim(threshold: "raised", thickness: Math.round(params.thresholdHeight)) : null;
-    return new Opening("door", LABEL, "door", 0, Math.round(params.width), Math.round(params.height), 0,
-      Math.round(params.frameWidth), 0, 0, op, frameFinish: params.finish, hinge:, inside:,
-      frameDepth: Math.round(params.frameDepth), framePosition: params.framePosition,
-      setback: Math.round(params.setback), trim:, panelThickness: Math.round(params.leafThickness));
+    final thresholdMm = params.thresholdHeight.toMm();
+    final trim = thresholdMm > 0.0
+      ? new DoorTrim(threshold: "raised", thickness: Math.round(thresholdMm)) : null;
+    return new Opening("door", LABEL, "door", 0, Math.round(params.width.toMm()), Math.round(params.height.toMm()), 0,
+      Math.round(params.frameWidth.toMm()), 0, 0, op, frameFinish: params.finish, hinge:, inside:,
+      frameDepth: Math.round(params.frameDepth.toMm()), framePosition: params.framePosition,
+      setback: Math.round(params.setback.toMm()), trim:, panelThickness: Math.round(params.leafThickness.toMm()));
   }
 
   static function collectFindings(params:DoorBlueprintParams, opening:Opening, wallDepth:Null<Float>,
       host:Map<String, Value>, out:Array<ComponentDiagnostic>):Void {
+    final widthMm = params.width.toMm();
+    final heightMm = params.height.toMm();
+    final leafThicknessMm = params.leafThickness.toMm();
     final specProblem = opening.specificationProblem();
     if (specProblem != null) {
       out.push(new ComponentDiagnostic("door.specification", "door", specProblem, Error));
@@ -311,7 +318,7 @@ class DoorBlueprint {
       } else if (specProblem == null) {
         final detailProblem = opening.detailProblem(wallDepth);
         if (detailProblem != null) {
-          final targetField = params.leafThickness > 0.0 && detailProblem.contains("Panel")
+          final targetField = leafThicknessMm > 0.0 && detailProblem.contains("Panel")
             ? "leafThickness" : "setback";
           out.push(new ComponentDiagnostic("door.wall-fit", targetField, detailProblem, Error));
         }
@@ -319,15 +326,15 @@ class DoorBlueprint {
     }
 
     final hostWidth = readLength(host, "wallOpeningWidth");
-    if (hostWidth != null && params.width > hostWidth) {
+    if (hostWidth != null && widthMm > hostWidth) {
       out.push(new ComponentDiagnostic("door.host-width", "width",
-        'Door width (${params.width}mm) exceeds wall opening width (${hostWidth}mm)', Error));
+        'Door width (${widthMm}mm) exceeds wall opening width (${hostWidth}mm)', Error));
     }
 
     final hostHeight = readLength(host, "wallOpeningHeight");
-    if (hostHeight != null && params.height > hostHeight) {
+    if (hostHeight != null && heightMm > hostHeight) {
       out.push(new ComponentDiagnostic("door.host-height", "height",
-        'Door height (${params.height}mm) exceeds wall opening height (${hostHeight}mm)', Error));
+        'Door height (${heightMm}mm) exceeds wall opening height (${hostHeight}mm)', Error));
     }
   }
 

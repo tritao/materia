@@ -357,7 +357,7 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     try branchCompiler.compile(new MotionProgram([MotionOp.FollowPath(branchPath, "work", 0.1, [])]),
       [0.0, 0.0, 0.0, 0.0, 0.1, 0.0],
       Int64.ofInt(400)) catch (error:Exception) branchError = '$error';
-    check(branchError.indexOf("op 0 IK discontinuity at path distance") >= 0,
+    check(branchError.contains("op 0 IK discontinuity at path distance"),
       "a wrist-branch jump is rejected with its op and path distance");
 
     var linearSolver = new WristBranchSolver(false);
@@ -439,7 +439,7 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     var limitError = "";
     try boundedCompiler.compile(linearProgram,
       [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(501)) catch (error:Exception) limitError = '$error';
-    check(limitError.indexOf("op 0 joint limit 0 at path distance") >= 0,
+    check(limitError.contains("op 0 joint limit 0 at path distance"),
       "path joint-limit diagnostics identify the op, joint, and distance");
     var yaw = new Transform3(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(Math.PI / 4.0), Math.cos(Math.PI / 4.0));
     var freePath = new PosePath("work",
@@ -473,7 +473,7 @@ class ProgramCompilerTests extends MotionKitTestSupport {
       [for (_ in 0...6) 0.0],
       Int64.ofInt(503));
     check(blended.blocks.length == 1 && blended.blocks[0].plans.length == 1
-      && blended.notes.length == 1 && blended.notes[0].indexOf("tolerance blended") >= 0,
+      && blended.notes.length == 1 && blended.notes[0].contains("tolerance blended"),
       "planar MoveL corner uses C3 tolerance blending in one timed plan");
     var blendedPlan = blended.blocks[0].plans[0];
     check(blendedPlan.report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status
@@ -601,26 +601,26 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     check(MotionProgram.validate(program.ops) == null, "a structurally valid motion program has no validation error");
 
     var emptyError = MotionProgram.validate([]);
-    check(emptyError != null && emptyError.indexOf("at least one operation") >= 0,
+    check(emptyError != null && emptyError.contains("at least one operation"),
       "empty program validation explains the missing operation");
     var frameError = MotionProgram.validate([MotionOp.MoveL(pose, " ", 0.1, Blend.ExactStop)]);
-    check(frameError != null && frameError.indexOf("op 0") >= 0 && frameError.indexOf("frame") >= 0,
+    check(frameError != null && frameError.contains("op 0") && frameError.contains("frame"),
       "program validation identifies an operation with a missing frame");
     var feedError = MotionProgram.validate([MotionOp.MoveL(pose, "work", Math.NaN, Blend.ExactStop)]);
-    check(feedError != null && feedError.indexOf("feed") >= 0, "program validation rejects a non-finite feed");
+    check(feedError != null && feedError.contains("feed"), "program validation rejects a non-finite feed");
     var blendError = MotionProgram.validate([
       MotionOp.MoveL(pose, "work", 0.1, Blend.ToleranceBlend(0.01)),
       MotionOp.SetOutput("sprayer.enabled", EventValue.Digital(false))
     ]);
-    check(blendError != null && blendError.indexOf("consecutive moves") >= 0,
+    check(blendError != null && blendError.contains("consecutive moves"),
       "program validation keeps tolerance blends between moves");
     var timeoutError = MotionProgram.validate([MotionOp.WaitInput("sprayer.ready",
       InputPredicate.Equals(EventValue.Digital(true)),
       0.0)]);
-    check(timeoutError != null && timeoutError.indexOf("timeout") >= 0,
+    check(timeoutError != null && timeoutError.contains("timeout"),
       "program validation rejects a non-positive wait timeout");
     var eventOrderError = MotionProgram.validate([MotionOp.FollowPath(path, "work", 0.1, [events[1], events[0]])]);
-    check(eventOrderError != null && eventOrderError.indexOf("sorted") >= 0,
+    check(eventOrderError != null && eventOrderError.contains("sorted"),
       "program validation rejects unsorted path events");
     throws(() -> new MotionProgram([]), "motion program construction rejects invalid structure");
   }

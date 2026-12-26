@@ -271,8 +271,8 @@ class DrawingProjectionTests {
       && [for (line in throughBottom.lines) if (line.faceName == thread.faceName) line].length == 112,
       "a through thread has conventional end symbols from either open end");
     part = withThreads(part, [thread]);
-    check(threaded.callouts.length == 1 && threaded.callouts[0].text.indexOf("M6 × 1") >= 0
-      && threaded.callouts[0].text.indexOf("6H") >= 0 && threaded.callouts[0].text.indexOf("8 mm deep") >= 0,
+    check(threaded.callouts.length == 1 && threaded.callouts[0].text.contains("M6 × 1")
+      && threaded.callouts[0].text.contains("6H") && threaded.callouts[0].text.contains("8 mm deep"),
       "thread callouts derive size, pitch, tolerance and depth from the named thread data");
     var meterPart = cube();
     for (offset in 0...(meterPart.vertices.length / 8).toInt()) meterPart.vertices.setDouble(offset * 8,
@@ -345,7 +345,7 @@ class DrawingProjectionTests {
     var externalView = DrawingProjection.project(part, 0.001, {id: "shaft-side", direction: [0, 0, 1], up: [0, 1, 0]});
     var externalLines = [for (line in externalView.lines) if (line.faceName == externalThread.faceName) line];
     check(externalLines.length >= 5 && [for (line in externalLines) if (line.style == "thread-major") line].length >= 3
-      && externalView.callouts[0].text.indexOf("8 mm long") >= 0
+      && externalView.callouts[0].text.contains("8 mm long")
       && [for (line in externalView.lines) if (line.faceName == null && line.style == "visible") line].length > 0,
       "a partial external thread retains its named interval, major/minor sides and end limit");
     var externalEndView = DrawingProjection.project(part,
@@ -358,9 +358,9 @@ class DrawingProjectionTests {
       "an end-on external thread draws the minor diameter as a three-quarter thin circle");
     part = withThreads(part, [thread]);
     var svg = DrawingSvgExporter.svg(threaded);
-    check(svg.indexOf("data-style=\"thread-major\"") >= 0
-      && svg.indexOf("data-face-name=\"bore:cyl.side\"") >= 0 && svg.indexOf("data-style=\"callout-leader\"") >= 0
-      && svg.indexOf("M6 × 1") >= 0 && svg.indexOf("width=\"210mm\"") >= 0 && svg.indexOf("Scale ") >= 0,
+    check(svg.contains("data-style=\"thread-major\"")
+      && svg.contains("data-face-name=\"bore:cyl.side\"") && svg.contains("data-style=\"callout-leader\"")
+      && svg.contains("M6 × 1") && svg.contains("width=\"210mm\"") && svg.contains("Scale "),
       "the drawing artifact exports line styles, named-face callout, physical page dimensions and view scale");
     var renamedThread:ThreadRenderData = {
       faceName: "bore:revised.side",

@@ -60,7 +60,8 @@ struct WeldingFacet {
   public function maxArcPower():Null<Power> {
     return switch role {
       case WeldingSupply(_, maxCurrent, _, _, nominalVoltage) if (nominalVoltage != null):
-        nominalVoltage * maxCurrent;
+        final power:Power = nominalVoltage * maxCurrent;
+        power;
       default: null;
     };
   }
@@ -69,7 +70,8 @@ struct WeldingFacet {
   public function maxInputPower():Null<Power> {
     return switch role {
       case WeldingSupply(_, maxCurrent, _, efficiency, nominalVoltage) if (nominalVoltage != null && efficiency > 0.0):
-        (nominalVoltage * maxCurrent) / efficiency;
+        final power:Power = (nominalVoltage * maxCurrent) / efficiency;
+        power;
       default: null;
     };
   }

@@ -23,7 +23,7 @@ class FoundationRequirementTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
-    check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
+    check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
   static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
     frame.qx, frame.qy, frame.qz, frame.qw);

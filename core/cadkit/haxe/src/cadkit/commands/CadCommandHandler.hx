@@ -15,6 +15,7 @@ import cadkit.parametric.UnitConversion;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.fs.Files;
 
 /** Holds the open parametric document and carries out the CAD commands on it. It owns the document, and closes it. */
@@ -209,7 +210,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     inputs: [for (input in feature.dependencyFeatures()) input.id.toInt()],
     parameters: [for (parameter in parametersOf(feature)) describeParameter(open, feature, parameter)]);
 
-  static function parametersOf(feature:Feature):Array<Parameter> return @:privateAccess feature.scalarParameters;
+  static function parametersOf(feature:Feature):ReadonlyArray<Parameter> return feature.registeredParameters();
 
   static function describeParameter(open:Document, feature:Feature, parameter:Parameter):CadParameter {
     final owner = open.namedParameters().find(item -> item.contains(parameter));

@@ -57,7 +57,7 @@ class LaserSeamTests {
       if (Math.abs(point.y - 0.003) < 0.0025) competing.push(point);
     var ambiguous = false;
     try estimator.estimate(new LaserProfile("camera", 1, 1, 1.02, "simulation", competing), calibration, identity,
-      nominal, tangent, a, b) catch (error:Exception) ambiguous = '$error'.indexOf("Ambiguous") >= 0;
+      nominal, tangent, a, b) catch (error:Exception) ambiguous = '$error'.contains("Ambiguous");
     check(ambiguous, "Two supported measured intersections must remain ambiguous in surrounding geometry");
     var missing = [for (point in cluttered) if (point.y > 0 || point.x > 0.27) point];
     var missingRejected = false;
@@ -94,7 +94,7 @@ class LaserSeamTests {
     var strict = new LaserSeamEstimator(new LaserSeamLimits(6, 0.00015, 0.12, 0.005, 1e-9));
     rejected = false;
     try strict.estimate(cloud(0.002, 0.001, 0.00002, 0, 512), calibration, identity, nominal, tangent, a,
-      b) catch (error:Exception) rejected = '$error'.indexOf("Ambiguous") >= 0;
+      b) catch (error:Exception) rejected = '$error'.contains("Ambiguous");
     check(rejected, "Distinct accepted intersections must fail the configured ambiguity bound");
     rejected = false;
     try estimator.estimate(cloud(0, 0), calibration, identity, nominal, tangent, a,
@@ -185,7 +185,7 @@ class LaserSeamTests {
     var tracker = new LaserSeamTracker("camera", "work", "simulation", 0.1);
     rejected = false;
     try tracker.measure(1.02, nominal, tangent, a,
-      b) catch (error:Exception) rejected = '$error'.indexOf("Missing") >= 0;
+      b) catch (error:Exception) rejected = '$error'.contains("Missing");
     check(rejected, "Tracking cannot substitute nominal geometry for missing measurements");
     var first = new LaserProfileCapture(cloud(0.002, 0.001), calibration, identity, "work", 1, "simulation");
     check(tracker.receive(first, 1.02), "Delivered synchronized capture is accepted");
@@ -202,7 +202,7 @@ class LaserSeamTests {
     check(rejected, "Pose and profile clocks must agree");
     rejected = false;
     try tracker.measure(1.101, nominal, tangent, a,
-      b) catch (error:Exception) rejected = '$error'.indexOf("Stale") >= 0;
+      b) catch (error:Exception) rejected = '$error'.contains("Stale");
     check(rejected, "Repeated polling cannot extend capture freshness");
     var secondProfile = new LaserProfile("camera", 2, 1.08, 1.12, "simulation", cloud(0.002, 0.001).points);
     var second = new LaserProfileCapture(secondProfile, calibration,

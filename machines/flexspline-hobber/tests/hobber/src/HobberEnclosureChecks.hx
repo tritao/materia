@@ -174,7 +174,7 @@ class HobberEnclosureChecks {
       for (p in panels) if (p.id.startsWith("enclosureTrayClamp")
         || p.id.startsWith("enclosureTrayBolt")) {
         var bolt = p.id.startsWith("enclosureTrayBolt");
-        var suffix = p.id.substr(bolt ? "enclosureTrayBolt".length : "enclosureTrayClamp".length);
+        var suffix = bolt ? p.id.removePrefix("enclosureTrayBolt") : p.id.removePrefix("enclosureTrayClamp");
         var ownSeat = "machine/bed/trayClampSeat" + suffix;
         for (m in machine) {
           var pp = state.worldPose(p.id), mp = state.worldPose(m.id);
@@ -257,7 +257,7 @@ class HobberEnclosureChecks {
             checked++;
             var volume = cache.overlap(p.component, pp, m.component, mp);
             var ownThread = p.id.startsWith("enclosureTrayBolt")
-              && m.id == "machine/bed/trayClampSeat" + p.id.substr("enclosureTrayBolt".length);
+              && m.id == "machine/bed/trayClampSeat" + p.id.removePrefix("enclosureTrayBolt");
             if (volume > (ownThread ? 51.841 : 0.001))
               throw 'Enclosure collision ${p.id} / ${m.id}: $volume mm3 at X$x Y$y Z$z A$a door$door; machine bounds '
                 + materia.project.CanonicalJson.write(cache.box(m.component,

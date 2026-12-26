@@ -395,7 +395,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       null,
       (from, to) -> ({a: "tool", b: "entry-post", distance: 0.0, required: 0.01})) catch (error:Exception)
       impossibleEntry = '$error';
-    check(impossibleEntry.indexOf("entry-post") >= 0 && impossibleEntry.indexOf("sample 0") >= 0,
+    check(impossibleEntry.contains("entry-post") && impossibleEntry.contains("sample 0"),
       "blocked entries report the physical pair and start sample within the retry budget");
     check(motionkit.robot.StructuredLadder.kBestStarts(problem, 3).length == 1,
       "a pinned start produces one entry alternative");
@@ -492,7 +492,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       null,
       q -> ({a: "tool", b: "retreat-post", distance: 0.0, required: 0.01})) catch (error:Exception) impossibleExit =
       '$error';
-    check(impossibleExit.indexOf("retreat-post") >= 0 && impossibleExit.indexOf("sample 1") >= 0,
+    check(impossibleExit.contains("retreat-post") && impossibleExit.contains("sample 1"),
       "impossible retreat identifies the blocking pair and final sample within the shared budget");
     var blockedEndpoint = initialRoute.candidates[1].q, rerouteChecks = 0;
     var rerouted = motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem, q -> {
@@ -1153,7 +1153,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       drives,
       pins,
       pulls) catch (error:Exception) diagnosis = '$error';
-    check(diagnosis.indexOf("coordinate 0") >= 0 && diagnosis.indexOf("sustainable feed") >= 0,
+    check(diagnosis.contains("coordinate 0") && diagnosis.contains("sustainable feed"),
       "infeasible feed reports its binding coordinate and sustainable scale");
 
 

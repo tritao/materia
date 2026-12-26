@@ -375,7 +375,7 @@ class WireCutPlayerTests {
     check(activeJob.tolerance == job.tolerance && activeJob.supply.settlingSeconds == job.supply.settlingSeconds,
       "a refused document edit cannot relax the active motion or heat-readiness contract");
     var error = simulation.error;
-    check(error != null && (error.indexOf("WIRE_RAPID_STOCK") >= 0 || error.indexOf("stock") >= 0),
+    check(error != null && (error.contains("WIRE_RAPID_STOCK") || error.contains("stock")),
       "cold rapid reports stock preflight: " + error);
     println('Wire player (${cutter.wireSlots.length} wires, unequal startup=$skew, hot cut=$hot): pass completed using ${player.certifiedPlanCount} checked plans, ${player.plannedMotionSeconds} s motion');
     check(simulation.reset(), "wire reset restores the accepted live configuration after a rejected document edit");

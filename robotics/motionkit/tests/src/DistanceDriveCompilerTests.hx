@@ -148,7 +148,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
   function fails(action:Void->Void, fragment:String):Void {
     var failure = "";
     try action() catch (error:Exception) failure = '$error';
-    check(failure.indexOf(fragment) >= 0, 'expected "$fragment", got "$failure"');
+    check(failure.contains(fragment), 'expected "$fragment", got "$failure"');
   }
 
   public function allSolversAndSections():Void {

@@ -88,7 +88,7 @@ class ScrewEntryPlantTests {
       + 'peak ${noTappedHole.peakForceN} N (${noTappedHole.peakAt})');
     var noBore = simulate([{top: 0.023, thickness: 0.017, holes: []}], spring);
     var noBoreFailure = noBore.failure;
-    check(noBore.phase == Failed && noBoreFailure != null && noBoreFailure.indexOf("exhausted") >= 0
+    check(noBore.phase == Failed && noBoreFailure != null && noBoreFailure.contains("exhausted")
       && noBore.peakForceN < MAXIMUM_FORCE_N,
       'a flange without its bore exhausts the spiral: ${noBore.failure}');
     var blocked = simulate(cell(0, 0, tappedAt(0, 0), {u: 0, v: 0, radius: 0.0003, chamfer: 0.0004, depth: 0.002}),

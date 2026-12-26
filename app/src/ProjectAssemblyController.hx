@@ -38,7 +38,7 @@ import spatialkit.LengthUnit;
     target.extrusionTargetProvider = session.extrusionTarget;
     if (definition == null) return;
     var ids:Array<String> = [];
-    for (occurrence in definition.occurrences) ids.push(occurrence.id);
+    for (occurrence in definition.occurrences) ids.push(session.assemblySceneId(occurrence.id));
     target.configureAssemblyOccurrences(ids,
       id -> assemblyPropertiesForOccurrence(session, id),
       (id, point) -> beginAssemblyDrag(session, id, point));
@@ -77,7 +77,8 @@ import spatialkit.LengthUnit;
     var dependencies = dependentJointIds == null ? state.dependentJoints() : dependentJointIds;
     validateAssemblyDependentJoints(definition, dependencies);
     for (id in dependencies) session.assemblyDependentJoints.set(id, true);
-    for (occurrence in definition.occurrences) session.assemblyOccurrenceIds.set("project:" + occurrence.id, true);
+    for (occurrence in definition.occurrences) session.assemblyOccurrenceIds.set(session.assemblySceneId(occurrence.id),
+      true);
     session.projectAssemblyState = state.record();
     session.initialAssemblyState = state.record();
     if (session.assemblyMates.mates.length > 0 && session.assemblyMateProblem == null) layMates(session, state);
@@ -424,9 +425,9 @@ import spatialkit.LengthUnit;
       }
     }
     var definition = session.projectAssemblyDefinition, centers = session.assemblyLocalCentersByDefinition;
+    var occurrenceId = session.assemblyOccurrenceId(sceneId);
     if (definition == null || session.assemblyRuntime == null || centers == null
-      || !sceneId.startsWith("project:")) return result;
-    var occurrenceId = sceneId.removePrefix("project:");
+      || occurrenceId == null) return result;
     var occurrence:Null<AssemblyComponentOccurrence> = null;
     for (item in definition.occurrences) if (item.id == occurrenceId) {
       occurrence = item;
@@ -720,9 +721,9 @@ import spatialkit.LengthUnit;
       sceneId:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag> {
     var state = session.assemblyRuntime;
     var definition = session.projectAssemblyDefinition;
-    if (state == null || definition == null || !sceneId.startsWith("project:")) return null;
+    var occurrence = session.assemblyOccurrenceId(sceneId);
+    if (state == null || definition == null || occurrence == null) return null;
     if (worldPoint == null || worldPoint.length != 3) throw "Assembly drag needs a world point";
-    var occurrence = sceneId.removePrefix("project:");
     var unit = session.assemblyMetresPerUnit;
     var pose = state.worldPose(occurrence);
     var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(pose),
@@ -784,7 +785,7 @@ import spatialkit.LengthUnit;
       var pose = poseOf(occurrence.id);
       var world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
       transforms.push({
-        id: "project:" + occurrence.id,
+        id: session.assemblySceneId(occurrence.id),
         x: world.x * session.assemblyMetresPerUnit,
         y: world.y * session.assemblyMetresPerUnit,
         z: world.z * session.assemblyMetresPerUnit,
@@ -917,7 +918,7 @@ import spatialkit.LengthUnit;
       var pose = candidate.worldPose(occurrence.id);
       var world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
       transforms.push({
-        id: "project:" + occurrence.id,
+        id: session.assemblySceneId(occurrence.id),
         x: world.x * session.assemblyMetresPerUnit,
         y: world.y * session.assemblyMetresPerUnit,
         z: world.z * session.assemblyMetresPerUnit,

@@ -257,7 +257,7 @@ class WayCoverTests {
     // A box cover is refused where it cannot fold into the space, with the numbers.
     var thrown = false;
     try new WayCoverPlan(WayCoverCatalog.get("TELESCOPIC-SS-150"), 60, 25, 250, 60,
-      WayCoverPlan.boxCover()) catch (e:Exception) thrown = '$e'.indexOf("only 60") >= 0;
+      WayCoverPlan.boxCover()) catch (e:Exception) thrown = '$e'.contains("only 60");
     check(thrown, "a telescopic box cover that cannot fold into 60 mm is refused");
   }
 
@@ -268,7 +268,7 @@ class WayCoverTests {
     check(plan.body * 8 >= 420 - 2 * 3 - 1e-9, "the folds extend as far as the stroke needs: " + plan.folds);
     var thrown = false;
     try new WayCoverPlan(WayCoverCatalog.get("BELLOWS-PU-6x8"), 40, 40, 3000,
-      60) catch (e:Exception) thrown = '$e'.indexOf("only 60") >= 0;
+      60) catch (e:Exception) thrown = '$e'.contains("only 60");
     check(thrown, "a cover that cannot fold into the space at the end stop is refused, with the numbers");
   }
 
@@ -344,7 +344,7 @@ class WayCoverTests {
       return builder;
     }
     var found = AssemblyIntegrity.check(build(false));
-    check(codes(found).indexOf("integrity.service.unit") >= 0 && messages(found).indexOf("blocked by lid") >= 0,
+    check(codes(found).contains("integrity.service.unit") && messages(found).contains("blocked by lid"),
       "the lid blocks the unit: " + messages(found));
     found = AssemblyIntegrity.check(build(true));
     check(found.errors().length == 0, "with the lid off the unit comes out: " + messages(found));

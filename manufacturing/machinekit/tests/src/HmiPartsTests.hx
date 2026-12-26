@@ -95,7 +95,7 @@ class HmiPartsTests {
     var registry = HmiComponents.registry();
     var checked = 0;
     for (type in registry.all()) {
-      if (type.id.indexOf("machinekit.hmi.") != 0) continue;
+      if (!type.id.startsWith("machinekit.hmi.")) continue;
       var base:MachineComponent = type.create(new ComponentValues());
       var variants:Array<ComponentValues> = [base.values()];
       for (parameter in type.parameters()) switch parameter.type {
@@ -141,11 +141,12 @@ class HmiPartsTests {
 
   public static function run():Void {
     // Every glyph of the stroke font builds a valid solid (a stroke that touches itself fails the polygon).
-    for (i in 0..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+./".length) {
-      var glyph = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+./".charAt(i);
+    var i = 0;
+    for (glyph in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+./".graphemes()) {
       var text = cadkit.modeling.StrokeText.solid(glyph, 3.0, 0.4, 0.0, 0.3, i % 2 == 0);
       check(text.volume() > 0, 'Stroke glyph $glyph has volume');
       text.close();
+      i++;
     }
     checkRecipes();
     var registry = HmiComponents.registry();
@@ -186,10 +187,10 @@ class HmiPartsTests {
     near(m(estop).behind, 43.0, "E-stop behind");
     near(m(yumo).holes[0].diameter, 3.2, "YUMO stud holes");
     near(m(vallder).holes[0].diameter, 4.8, "Vallder stud holes");
-    check(estop2.designation != estop.designation && estop2.bom.description.indexOf("2 NC") >= 0,
+    check(estop2.designation != estop.designation && estop2.bom.description.contains("2 NC"),
       "A second block is a different part");
     check(axis.designation != step.designation
-      && axis.bom.description.indexOf("12 positions") >= 0 && step.bom.description.indexOf("3 positions") >= 0,
+      && axis.bom.description.contains("12 positions") && step.bom.description.contains("3 positions"),
       "Positions are in the part");
     // The contacts are ports to wire into a safety chain: one NC dry contact per block.
     var contacts = estop2.ports();

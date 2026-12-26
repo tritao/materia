@@ -131,10 +131,12 @@ class SceneArtifact {
   public static function assignToolControllers(data:SceneArtifactData):Void
     SceneArtifactValidator.assignToolControllers(data);
 
-  static function validatePart(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void
+  /** Validates a decoded artifact part's mesh data and identifiers. */
+  public static function validatePart(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void
     SceneArtifactValidator.validatePart(part, requireEdgeIds);
 
-  static function validateHeader(data:SceneArtifactData):Void
+  /** Validates a scene artifact's header, assembly, and mission metadata. */
+  public static function validateHeader(data:SceneArtifactData):Void
     SceneArtifactValidator.validateHeader(data);
 
   static function encodeMission(mission:SceneArtifactMission):Bytes

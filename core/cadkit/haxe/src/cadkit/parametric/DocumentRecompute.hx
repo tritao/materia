@@ -36,7 +36,7 @@ class DocumentRecompute {
     if (feature.tagIssued)
       throw new ParametricError('feature ${Document.tagOf(feature)} is renamed after its faces were named; name it first');
     if (feature.name != "") doc.featuresByName.remove(feature.name);
-    @:privateAccess feature.name = name;
+    feature.assignName(name);
     doc.featuresByName.set(name, feature);
   }
 

@@ -232,7 +232,7 @@ class ShapeBytesSmoke {
       var restored = roundTrip(entry.shape, entry.name, true, 1e-12);
       restored.close();
     }
-    check(fused.elementAliases(CadKit.ShapeKind.Face).join("").length > 0,
+    check(fused.elementAliases(CadKit.ShapeKind.Face).join("") != "",
       "the fused shape really has aliases to preserve");
     for (shape in [box, hole, drilled, filleted, chamfered, stamped, fused, moved, rotated, tilted]) shape.close();
   }
@@ -328,9 +328,9 @@ class ShapeBytesSmoke {
     if (supplied != null && supplied != "" && std.fs.Files.metadata(supplied).isOk()) paths.push(supplied);
     for (file in paths) {
       var part = Shape.importStep(file);
-      var restored = roundTrip(part, "imported STEP part " + file.substr(file.lastIndexOf("/") + 1));
+      var restored = roundTrip(part, "imported STEP part " + (file.splitOnceLast("/")?.after ?? file));
       check(restored.subshapeCount(CadKit.ShapeKind.Face) == part.subshapeCount(CadKit.ShapeKind.Face), "STEP faces");
-      check(restored.elementNames(CadKit.ShapeKind.Face).join(",").indexOf("face#") >= 0,
+      check(restored.elementNames(CadKit.ShapeKind.Face).join(",").contains("face#"),
         "an imported part keeps its weak index names");
       part.close();
       restored.close();

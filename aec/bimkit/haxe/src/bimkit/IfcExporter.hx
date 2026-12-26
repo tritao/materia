@@ -784,9 +784,8 @@ private class Ifc4Document {
     var name = meta == null ? null : meta.string("propertySet");
     if (name != null && name.trim() != "") return name;
     if (property.name.startsWith("ifc.Pset_")) {
-      var afterIfc = property.name.utf8Bytes().textIndex(4);
-      var separator = property.name.find(".", afterIfc);
-      if (separator != null) return property.name.slice(afterIfc, separator);
+      var split = property.name.removePrefix("ifc.").splitOnce(".");
+      if (split != null) return split.before;
     }
     return "CadKitProperties";
   }
@@ -1235,10 +1234,7 @@ private class Ifc4Document {
     return keys;
   }
 
-  static function afterLastDot(value:String):String {
-    var index = value.findLast(".");
-    return index == null ? value : value.slice(value.indexAfter(index));
-  }
+  static function afterLastDot(value:String):String return value.splitOnceLast(".")?.after ?? value;
 
 }
 

@@ -28,7 +28,7 @@ class DeviceBindingTests {
     function fails(action:Void->Void, fragment:String, message:String):Void {
       var text:Null<String> = null;
       try action() catch (error:Exception) text = '$error';
-      check(text != null && text.indexOf(fragment) >= 0, '$message (got: $text)');
+      check(text != null && text.contains(fragment), '$message (got: $text)');
     }
 
     var model = axisModel();

@@ -24,7 +24,7 @@ class PendantAttachTests {
     check(machine.jogs.length == 3, "one jog binding for each axis");
     var joints = [for (j in stage.definition().joints) j.id => j];
     for (binding in machine.jogs) {
-      var axis = binding.signal.substr(PendantDisplaySignals.jog("").length);
+      var axis = binding.signal.removePrefix(PendantDisplaySignals.jog(""));
       var joint = joints.get(binding.joint);
       if (joint == null) throw "the stage has the joint " + binding.joint;
       check(binding.joint == axis, "an axis jogs the joint of its id");

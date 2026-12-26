@@ -42,7 +42,7 @@ class ReviewContractTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
   static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return new AssemblyFrame(x, frame.y, frame.z,
@@ -291,7 +291,7 @@ class ReviewContractTests {
     check(materia.tooling.casting.InterfaceQualification.replicationRequirement(sourceInsert, o.precision[0]) != null,
       "explicit source interfaces require replication independently of the aggregate finish label");
     var raw = ToolingCodec.encode(p.document);
-    check(raw.indexOf('"label"') >= 0 && raw.indexOf('"sourceRole"') < 0,
+    check(raw.contains('"label"') && !raw.contains('"sourceRole"'),
       "source labels are separate from required typed roles");
     var changed = ToolingCodec.copy(p.document);
     changed = withRecipeLimits(changed, withLimits(changed.recipe.designReview, null, null, 5));

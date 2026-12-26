@@ -129,7 +129,7 @@ class ScrewStopTests {
     blocked.update(0.01, blockedOutputs.reading(ScrewdriverContract.OK));
     for (_ in 0...220) blocked.update(0.01, blockedOutputs.reading(ScrewdriverContract.OK));
     var timeout = blocked.failure();
-    check(!blocked.completed() && timeout != null && timeout.indexOf("stop was not confirmed") >= 0
+    check(!blocked.completed() && timeout != null && timeout.contains("stop was not confirmed")
       && blockedOutputs.held,
       "Missing acknowledgement must reach a bounded stop-confirmation fault without releasing the screw");
     var transportAcknowledged = false;

@@ -42,17 +42,17 @@ class WireHeatTests {
       "parallel preheat waits for the slowest installed wire");
     var failure = "";
     try cold.coldPreheatSeconds(0.5, 70) catch (error:Exception) failure = '$error';
-    check(failure.indexOf("cannot reach") >= 0, "preheat refuses an unattainable equilibrium temperature");
+    check(failure.contains("cannot reach"), "preheat refuses an unattainable equilibrium temperature");
     failure = "";
     try cold.coldPreheatSeconds(0.5, 50, 0.01) catch (error:Exception) failure = '$error';
-    check(failure.indexOf("forecast horizon") >= 0, "preheat obeys its time horizon");
+    check(failure.contains("forecast horizon"), "preheat obeys its time horizon");
     failure = "";
     try cold.coldPreheatSeconds(0.5, 50, 120, 0.01, 1) catch (error:Exception) failure = '$error';
-    check(failure.indexOf("sample budget") >= 0, "preheat obeys its calculation budget");
+    check(failure.contains("sample budget"), "preheat obeys its calculation budget");
     var undersized = new WireSupplyPlant([new WireThermalSpec("load", 0.1, 0, 10000, 0.01)], 10, 1, 20, 0.1, 1, 40, 80);
     failure = "";
     try undersized.coldPreheatSeconds(1, 400) catch (error:Exception) failure = '$error';
-    check(failure.indexOf("cutout") >= 0, "preheat refuses a transformer trip before the wire is hot");
+    check(failure.contains("cutout"), "preheat refuses a transformer trip before the wire is hot");
     var one = plant(1);
     var tau = one.wires[0].timeConstant();
     one.step(tau, 0.5); // 10 V / 10 ohm -> 10 W, equilibrium 70 C.

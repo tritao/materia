@@ -30,7 +30,7 @@ class SelectionReferenceTests {
     var named = SelectionReference.copyText(reference, new PickedFace(3, null, "Face:a\nb"));
     check(named == reference + "\nFace: 3\nFace name: Face:a\\nb", "name line, no point line: " + named);
     check(SelectionReference.copyText(reference, new PickedFace(0)).split("\n").length == 4, "face 0 is a face");
-    check(SelectionReference.copyText(reference, new PickedFace(5, [1.0, 2.0])).indexOf("Point") < 0,
+    check(!SelectionReference.copyText(reference, new PickedFace(5, [1.0, 2.0])).contains("Point"),
       "a malformed point is left out");
     // Number formatting.
     check(new PickedFace(1, [1.0, 2.0, 3.0]).same(new PickedFace(1, [1.0, 2.0, 3.0]))

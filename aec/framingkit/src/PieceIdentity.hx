@@ -15,7 +15,7 @@ class PieceIdentity {
     final sign = normalized < 0 ? "-" : "";
     if (frac == 0) return '$sign${whole.toInt()}';
     var text = '$frac'.padStart(3, "0");
-    while (text.endsWith("0")) text = text.slice(text.startIndex(), text.indexBefore(text.endIndex()));
+    while (text.endsWith("0")) text = text.removeSuffix("0");
     return '$sign${whole.toInt()}.$text';
   }
 

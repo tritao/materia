@@ -37,7 +37,7 @@ class HobberScenarioTests {
       var root = ui.submit(view, frame);
       check(root.globalBounds().height <= 34, "scenario bar became taller than one compact row");
       root.walk(node -> {
-        if (node.text != "") check(node.text.indexOf("Select a scenario") < 0, "idle instructions occupy the toolbar");
+        if (node.text != "") check(!node.text.contains("Select a scenario"), "idle instructions occupy the toolbar");
         if (node.focusable && node.resolved != null) {
           var bounds = node.globalBounds();
           check(bounds.x >= 0 && bounds.x + bounds.width <= width + 0.5, "scenario control overflows its pane");

@@ -8,7 +8,6 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Angle;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -22,10 +21,10 @@ import std.units.Voltage;
 struct ServoBlueprintParams {
   @:Catalog(enabled: true) @:Choice(values: "40mm,60mm,80mm") @:Doc(text: "Servo frame size series")
   public final series:String = "60mm";
-  @:Quantity(dimension: "power", unit: "W") @:Range(min: 50.0, max: 2000.0) @:Doc(text: "Rated shaft power")
-  public final power:Float = 400.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 6.0, max: 22.0) @:Doc(text: "Output shaft diameter")
-  public final shaft:Float = 14.0;
+  @:Range(min: 50W, max: 2000W) @:Doc(text: "Rated shaft power")
+  public final power:Power = 400W;
+  @:Range(min: 6mm, max: 22mm) @:Doc(text: "Output shaft diameter")
+  public final shaft:Length = 14mm;
   @:Choice(values: "IP54,IP65,IP67") @:Doc(text: "Ingress protection rating")
   public final sealing:String = "IP65";
   @:Doc(text: "Include integrated holding brake")
@@ -184,14 +183,14 @@ class ServoBlueprint {
 
   static function build(version:String, lengthDelta:Length, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<ServoBlueprintParams>(json).mapErr(e -> 'Invalid servo parameters: ${e}');
+    final params = try StructDescriptor.fromValueMap<ServoBlueprintParams>(inputs)
+      .mapErr(e -> 'Invalid servo parameters: ${e}');
 
     final row = frame(params.series);
     if (row == null) return Err('Unknown servo frame series "${params.series}"');
 
-    final power = Power.watts(params.power);
-    final shaftDia = Length.mm(params.shaft);
+    final power = params.power;
+    final shaftDia = params.shaft;
     final bodyLen = bodyLength(row, power, lengthDelta);
     final flangeZMin = -row.flangeThickness;
     final bodyZMin = flangeZMin - bodyLen;
@@ -298,10 +297,10 @@ class ServoBlueprint {
   }
 
   static function partNumber(row:ServoFrameCatalogRow, params:ServoBlueprintParams):String {
-    final mmEnd = row.series.endsWith("mm") ? row.series.findLast("mm") : null;
-    final frameCode = mmEnd != null ? row.series.slice(row.series.startIndex(), mmEnd) : row.series;
-    final roundedPower = Math.round(params.power);
-    final powerCode = Math.abs(params.power - roundedPower) < 1e-6 ? '${roundedPower}W' : '${params.power}W';
+    final frameCode = row.series.removeSuffix("mm");
+    final watts = params.power.toWatts();
+    final roundedPower = Math.round(watts);
+    final powerCode = Math.abs(watts - roundedPower) < 1e-6 ? '${roundedPower}W' : '${watts}W';
     final brakeCode = params.brake ? "BRK" : "NB";
     return 'MK-SRV-${frameCode}-${powerCode}-${params.sealing}-${brakeCode}';
   }

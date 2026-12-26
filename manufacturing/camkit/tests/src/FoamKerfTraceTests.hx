@@ -23,7 +23,7 @@ class FoamKerfTraceTests {
   static function refuses(action:Void->Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+    check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
 
   static function mix(a:Vec3, b:Vec3, t:Float):Vec3

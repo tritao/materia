@@ -246,7 +246,7 @@ class UsabilitySuite {
     checkRowName(editor, "Rectangle");
 
     editor.doubleClick("Rectangle", AccessibilityRole.Text);
-    check(editor.fieldValue("Console output").indexOf("Framed") >= 0, "double-clicking a row frames its object");
+    check(editor.fieldValue("Console output").contains("Framed"), "double-clicking a row frames its object");
 
     var field = "Position X (m)";
     var before = editor.fieldValue(field);
@@ -458,7 +458,7 @@ class UsabilitySuite {
       if (label.startsWith("Show in Console: Rename failed")) label];
     check(failure.length == 1, "the failure stays in the status bar and can be clicked");
     editor.click(failure[0], AccessibilityRole.Button);
-    check(editor.fieldValue("Console output").indexOf("Rename failed") >= 0, "clicking it opens the Console at it");
+    check(editor.fieldValue("Console output").contains("Rename failed"), "clicking it opens the Console at it");
     check(!editor.shows("Rename failed"), "a failure that was looked at leaves the status bar");
     step("failure in console");
   }
@@ -719,7 +719,7 @@ class UsabilitySuite {
     check(editor.visible("2D floor plan", AccessibilityRole.Image), "a new building opens on its plan");
     var status = statusBar(editor);
     check(status.indexOf("Building") >= 0, 'the status bar says "Building", got ' + status.join(" | "));
-    for (text in status) check(text.indexOf("MuJoCo") < 0, 'a building has no physics backend, got "$text"');
+    for (text in status) check(!text.contains("MuJoCo"), 'a building has no physics backend, got "$text"');
 
     check(editor.isOn(ROOM_TOOL, AccessibilityRole.Button), "a new building starts with the Room tool");
     for (name in ["Living", "Bedroom", "Kitchen", "Bath", "Hall"])
@@ -997,7 +997,7 @@ class UsabilitySuite {
   function checkRowName(editor:UiDriver, label:String):Void {
     var name = accessibleName(editor, label);
     check(name.trim() != "", 'the hierarchy row "$label" has an accessible name');
-    observe(name.indexOf(label) >= 0,
+    observe(name.contains(label),
       'the hierarchy row shown as "$label" is announced as "$name", which is not its readable name');
   }
 
@@ -1011,7 +1011,7 @@ class UsabilitySuite {
   /** What the Inspector says of a sketch with something in it; null when the sketch is empty or none is open. */
   static function sketchStatus(editor:UiDriver):Null<String> {
     for (label in editor.labels(AccessibilityRole.Text))
-      if (label.indexOf("degrees of freedom") >= 0) return label;
+      if (label.contains("degrees of freedom")) return label;
     return null;
   }
 
@@ -1047,7 +1047,7 @@ class UsabilitySuite {
         if (finding.rule != ZeroSizeControl && finding.rule != OffscreenControl && finding.rule != TextOverflow)
           continue;
         // The finding is about the button itself, or about the text inside it.
-        check(finding.subject != button && finding.place.indexOf(button) < 0, finding.toString() + at);
+        check(finding.subject != button && !finding.place.contains(button), finding.toString() + at);
       }
     }
   }

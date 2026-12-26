@@ -156,11 +156,11 @@ class HoleClearanceBudgetTests {
     var error = "";
     source = budget(null, null, Known(-0.1));
     try HoleClearanceBudgets.assess(source) catch (e:Exception) error = '$e';
-    check(error.indexOf("cureBowMm") >= 0, "negative error bounds are rejected by field name");
+    check(error.contains("cureBowMm"), "negative error bounds are rejected by field name");
     error = "";
     try HoleClearanceBudgets.choose(budget(),
       [InsertHoleRoute.BeforeCasting, InsertHoleRoute.BeforeCasting]) catch (e:Exception) error = '$e';
-    check(error.indexOf("Duplicate") >= 0, "route permissions are unique");
+    check(error.contains("Duplicate"), "route permissions are unique");
     var requirement:materia.casting.InsertMountHoleRequirement = {
       holeId: "rail-mount-1",
       componentPath: "xyStage/railYLeft",
@@ -211,21 +211,21 @@ class HoleClearanceBudgetTests {
     holes[0] = withFrame(holes[0], withFrameXY(holes[0].frame, 1, Math.sqrt(200 * 200 - 1)));
     error = "";
     try InsertMountHoleRequirements.references(copied, holes) catch (e:Exception) error = '$e';
-    check(error.indexOf("not coaxial") >= 0,
+    check(error.contains("not coaxial"),
       "a shifted hole breaks only the connector line, preserving its datum distance");
     holes[0] = withFrame(holes[0], F.alongY(0, 200, 20, 0, 0, 1));
     error = "";
     try InsertMountHoleRequirements.references(copied, holes) catch (e:Exception) error = '$e';
-    check(error.indexOf("axis differs") >= 0, "a rotated hole breaks connector lineage independently");
+    check(error.contains("axis differs"), "a rotated hole breaks connector lineage independently");
     error = "";
     try InsertMountHoleRequirements.snapshot(std.json.JsonValue
       .List(InsertMountHoleRequirements.records([requirement, requirement]))) catch (e:Exception) error = '$e';
-    check(error.indexOf("Duplicate mounting-hole") >= 0, "one requirement per source hole");
+    check(error.contains("Duplicate mounting-hole"), "one requirement per source hole");
     var changed = materia.casting.CastingRecordCodec.withField(InsertMountHoleRequirements.records([requirement])[0],
       "future", true);
     error = "";
     try InsertMountHoleRequirements.snapshot(std.json.JsonValue.List([changed])) catch (e:Exception) error = '$e';
-    check(error.length > 0, "unknown mounting requirement fields are rejected");
+    check(error != "", "unknown mounting requirement fields are rejected");
     holes = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole]));
     var material =
@@ -260,7 +260,7 @@ class HoleClearanceBudgetTests {
     error = "";
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
       holes, []) catch (e:Exception) error = '$e';
-    check(error.indexOf("differs from clearance budget") >= 0,
+    check(error.contains("differs from clearance budget"),
       "stale pre-cast route cannot survive missing budget inputs");
     manufacturing = withManufacturing(manufacturing, [{holeId: hole.id, route: InsertHoleRoute.TransferAfterCasting}]);
     insert = withInsertOrigin(insert, Fabricated(manufacturing));
@@ -270,8 +270,7 @@ class HoleClearanceBudgetTests {
     var transfer = job.operations.filter(operation -> operation.kind
       == materia.tooling.casting.InsertManufacturingPlan.InsertOperationKind.TransferDrill);
     check(transfer.length == 1
-      && materia.tooling.casting.InsertManufacturingPlan.instructions(transfer[0]).join(" ").indexOf("guide bushing")
-      >= 0,
+      && materia.tooling.casting.InsertManufacturingPlan.instructions(transfer[0]).join(" ").contains("guide bushing"),
       "transfer operation names the bushing and swarf protection");
     var before = materia.casting.InsertStages.holes({
       body: insert.body,
@@ -287,7 +286,7 @@ class HoleClearanceBudgetTests {
     error = "";
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.snapshot(raw) catch (e:Exception) error =
       '$e';
-    check(error.length > 0, "old manufacturing encoding has no compatibility default");
+    check(error != "", "old manufacturing encoding has no compatibility default");
     println('HoleClearanceBudgetTests: $assertions assertions passed');
   }
 

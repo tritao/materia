@@ -225,8 +225,7 @@ class ConnectionAudit {
         targets.push(u.id + "/ridge-track");
         targets.push(u.id + "/lattice/end/top-track");
       } else {
-        final slash = local.findLast("/");
-        final part = slash == null ? local : local.slice(local.startIndex(), slash);
+        final part = local.splitOnceLast("/")?.before ?? local;
         targets.push(u.id + "/" + part);
         final clip = nodes.get(targets[0]);
         final wall = clip == null ? "" : clip.entry.member.bayEnd;

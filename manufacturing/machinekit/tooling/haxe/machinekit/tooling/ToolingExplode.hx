@@ -35,10 +35,7 @@ class ToolingExplode {
       if (delta == null) continue;
       var parent:Null<String> = null;
       for (joint in flat.joints) if (joint.role == "tree" && joint.child == part.id) parent = joint.parent;
-      if (parent == null) {
-        var slash = part.id.findLast("/");
-        if (slash != null) parent = part.id.slice(part.id.startIndex(), slash);
-      }
+      if (parent == null) parent = part.id.splitOnceLast("/")?.before;
       var pose = parent == null ? null : poses.get(parent);
       var local = pose == null
         ? delta : AssemblyVector.of(F.transformVector(F.inverse(pose), delta.x, delta.y, delta.z));

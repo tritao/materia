@@ -229,8 +229,8 @@ class HumanKitTests {
     var refused = new HumanJob(plainBody).add(new ApproachFor([0.6, 0.0, 0.62], ArmR, 1.0, false, null, bench));
     refused.advance(1.0 / 60.0);
     var refusedFailure = refused.failure();
-    if (refusedFailure == null || refusedFailure.indexOf("crouching is unsupported")
-      < 0) throw 'A bench was not refused by the worker that cannot crouch: $refusedFailure';
+    if (refusedFailure == null || !refusedFailure.contains("crouching is unsupported"))
+      throw 'A bench was not refused by the worker that cannot crouch: $refusedFailure';
     plain.dispose();
     // The checks that name no joints hold on the library character too.
     var again = AnimationAsset.load(assetDir() + "/quaternius-ual/ual-standard.glb");
@@ -352,7 +352,7 @@ class HumanKitTests {
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"point":[0.8,0.2]}}]}')
     catch (error:Exception) pointError
       = '$error';
-    if (pointError.indexOf("[x, y, z]") < 0) throw 'Press point error is unclear: $pointError';
+    if (!pointError.contains("[x, y, z]")) throw 'Press point error is unclear: $pointError';
     for (bad in [
       '{"version":2,"loop":false,"steps":[]}',
       '{"version":1,"loop":false,"steps":[{"action":"dance"}]}',
@@ -372,20 +372,19 @@ class HumanKitTests {
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick"}]}') catch (error:Exception)
       missingPickError =
       '$error';
-    if (missingPickError.indexOf("step 0.object")
-      < 0) throw 'Missing pick error lost its field path: $missingPickError';
+    if (!missingPickError.contains("step 0.object")) throw 'Missing pick error lost its field path: $missingPickError';
     var unknownStepError = "";
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1,"unexpected":true}]}')
     catch (error:Exception) unknownStepError
       = '$error';
-    if (unknownStepError.indexOf('step 0 has unknown field "unexpected"')
-      < 0) throw 'Unknown step field error lost its field path: $unknownStepError';
+    if (!unknownStepError.contains('step 0 has unknown field "unexpected"'))
+      throw 'Unknown step field error lost its field path: $unknownStepError';
     var warningSpec =
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"missing"}},{"action":"playClip","clip":"NoSuchClip","seconds":1}]}');
     var warnings = HumanJobSpec.check(warningSpec, targets, body);
-    if (warnings.length != 2 || warnings[0].indexOf('step 0: unknown object "missing"') < 0
-      || warnings[1].indexOf('step 1: character lacks clip "NoSuchClip"')
-      < 0) throw 'Wrong edit-time warnings: $warnings';
+    if (warnings.length != 2 || !warnings[0].contains('step 0: unknown object "missing"')
+      || !warnings[1].contains('step 1: character lacks clip "NoSuchClip"'))
+      throw 'Wrong edit-time warnings: $warnings';
     targets.boxes.set("high", {center: [0.0, 0.0, 3.0], halfExtents: [0.1, 0.1, 0.1], yaw: 0.0});
     targets.boxes.set("low", {center: [0.0, 0.0, 0.1], halfExtents: [0.1, 0.1, 0.1], yaw: 0.0});
     var heights =
@@ -484,8 +483,8 @@ class HumanKitTests {
       if (distance(before, after) > 0.05) throw 'Unreachable Place moved the hand: $before to $after';
     }
     var failure = job.failure();
-    if (failure == null || failure.indexOf("Place target out of reach")
-      < 0) throw 'Unreachable Place did not fail clearly: $failure';
+    if (failure == null
+      || !failure.contains("Place target out of reach")) throw 'Unreachable Place did not fail clearly: $failure';
     human.dispose();
   }
 
@@ -1219,8 +1218,8 @@ class HumanKitTests {
     var tooLow = new HumanJob(body).add(new ApproachFor([0.6, 0.0, 0.05], ArmR));
     tooLow.advance(1.0 / 60.0);
     var tooLowFailure = tooLow.failure();
-    if (tooLowFailure == null || tooLowFailure.indexOf("even kneeling")
-      < 0) throw 'A point on the floor did not say it is out of reach kneeling: $tooLowFailure';
+    if (tooLowFailure == null || !tooLowFailure.contains("even kneeling"))
+      throw 'A point on the floor did not say it is out of reach kneeling: $tooLowFailure';
     // A kneel stands back up: the body is not left kneeling when it walks.
     body.setKneel(1.0);
     for (_ in 0...200) body.advance(1.0 / 60.0);
@@ -1504,7 +1503,7 @@ class HumanKitTests {
     malformed.advance(step);
     var malformedFailure = malformed.failure();
     if (malformedFailure == null
-      || malformedFailure.indexOf("finite x and y") < 0) throw "Malformed route point was accepted";
+      || !malformedFailure.contains("finite x and y")) throw "Malformed route point was accepted";
     human.dispose();
 
     var unreachableHuman = new HumanCharacter(scene, asset, rig, null, "UnreachableWorker");
@@ -1512,13 +1511,13 @@ class HumanKitTests {
     var unreachable = new HumanJob(unreachableBody).add(new ApproachFor([0.5, 0.0, 5.0], ArmR));
     unreachable.advance(step);
     var reason = unreachable.failure();
-    if (!unreachable.isDone() || reason == null || reason.indexOf("Action 0") < 0 || reason.indexOf("above reachable")
-      < 0) throw 'An unreachable approach did not explain its failure: ${unreachable.failure()}';
+    if (!unreachable.isDone() || reason == null || !reason.contains("Action 0") || !reason.contains("above reachable"))
+      throw 'An unreachable approach did not explain its failure: ${unreachable.failure()}';
     var tooLow = new HumanJob(unreachableBody).add(new ApproachFor([0.5, 0.0, 0.1], ArmR));
     tooLow.advance(step);
     var lowReason = tooLow.failure();
-    if (lowReason == null || lowReason.indexOf("below standing arm reach")
-      < 0) throw 'A low target did not explain its failure: $lowReason';
+    if (lowReason == null
+      || !lowReason.contains("below standing arm reach")) throw 'A low target did not explain its failure: $lowReason';
     var cancel = new HumanJob(unreachableBody).add(new Reach(ArmR,
       [0.4, -0.2, 1.3], 0.1)).add(new Wait(1.0)).add(new ReleaseLimb(ArmR,
       0.1));

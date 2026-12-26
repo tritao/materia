@@ -104,12 +104,12 @@ class HobberFrameChecks {
       faces: ["scale-head-carrier"]
     });
     order.push({member: "Ymodule/scaleHead", fastened: ["Ymodule/carriage"], faces: ["seat", "outboard-carrier"]});
-    for (cover in machine.zBellows) if (cover.id.indexOf("Upper") >= 0) for (member in [
+    for (cover in machine.zBellows) if (cover.id.contains("Upper")) for (member in [
       cover.fixedMember,
       cover.id + "FixedMount"
     ])
       order.push({member: member, fastened: ["railZLeft", "railZRight"]});
-    for (member in machine.zBellowsMounts) if (member.indexOf("Moving") >= 0) order.push({
+    for (member in machine.zBellowsMounts) if (member.contains("Moving")) order.push({
       member: "column/",
       fastened: [member],
       faces: ["saddle"]
@@ -134,8 +134,8 @@ class HobberFrameChecks {
     for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support")
       println(item.code + " " + item.message);
     return [for (item in report.errors()) item.code + " " + item.message].concat([for (item in report.diagnostics.items)
-      if (item.code == "fasteners.edge-support" && (item.message.indexOf("Ymodule/") >= 0
-      || item.message.indexOf("ZdriveFloatingBar") >= 0)) item.code + " " + item.message]);
+      if (item.code == "fasteners.edge-support" && (item.message.contains("Ymodule/")
+      || item.message.contains("ZdriveFloatingBar"))) item.code + " " + item.message]);
   }
 
   /** Every declared service path is checked against the parts left installed.
@@ -148,7 +148,7 @@ class HobberFrameChecks {
     }];
     var errors = checkedIntegrity ?? [for (e in AssemblyIntegrity.service(machine).errors()) e.code + " " + e.message];
     for (id in declared) {
-      var mine = [for (e in errors) if (e.indexOf("integrity.service." + id + " ") == 0) e];
+      var mine = [for (e in errors) if (e.startsWith("integrity.service." + id + " ")) e];
       lines.push(mine.length == 0 ? 'service $id: clear' : 'service $id: BLOCKED ${mine.join("; ")}');
     }
     if (errors.length > 0) throw "Declared service removals are blocked: " + errors.join("; ");
@@ -318,7 +318,7 @@ class HobberFrameChecks {
       for (joint in resolvedDerived.joints) if (joint.clampedMember.startsWith("Zbellows")
         && (joint.clampedMember.endsWith("-fixed")
         || joint.clampedMember.endsWith("-moving"))) {
-        var q = joint.clampedMember.indexOf("Upper") >= 0
+        var q = joint.clampedMember.contains("Upper")
           ? HobberSkeleton.reference().zTravelMin : HobberSkeleton.reference().zTravelMax;
         state.setJoint("Z", q);
         state.forwardKinematics();
@@ -403,7 +403,7 @@ class HobberFrameChecks {
   public static function newErrors(machine:FlexsplineHobber, sweep:Bool):Array<String> {
     var found = integrity(machine, sweep);
     function open(error:String):Bool {
-      for (member in OPEN_MEMBERS) if (error.indexOf(member) >= 0) return true;
+      for (member in OPEN_MEMBERS) if (error.contains(member)) return true;
       return false;
     }
     return [for (error in found) if (!open(error)) error];
@@ -1268,7 +1268,7 @@ class HobberFrameChecks {
         serviceProcedures: [],
         fasteners: false
       });
-      var own = [for (e in report.errors()) if (e.message.indexOf("Zbellows") >= 0) e];
+      var own = [for (e in report.errors()) if (e.message.contains("Zbellows")) e];
       for (e in report.errors()) println(e.code + " " + e.message);
       println('ZB travel: ${states.length} specified poses including Z overtravel; ${own.length} Z-bellows errors; ${report.errors().length} whole-machine findings (Y fit remains an LM5 gate).');
       if (own.length > 0) throw "Z bellows travel interference";
@@ -1293,7 +1293,7 @@ class HobberFrameChecks {
       for (e in report.errors()) println(e.code + " " + e.message);
       println('fastener fit: ${report.errors().length} errors');
       for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support"
-        && (item.message.indexOf("Ymodule/") >= 0 || item.message.indexOf("ZdriveFloatingBar") >= 0))
+        && (item.message.contains("Ymodule/") || item.message.contains("ZdriveFloatingBar")))
         throw "Made Y module edge support: " + item.message;
       report.require();
     }

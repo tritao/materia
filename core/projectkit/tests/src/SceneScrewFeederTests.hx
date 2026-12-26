@@ -51,7 +51,7 @@ class SceneScrewFeederTests {
       var tuple = pair.asList();
       if (tuple == null) continue;
       var label = tuple[0].asText();
-      if (label != null && label.indexOf(":bufferCapacity") >= 0) capacity = tuple;
+      if (label != null && label.contains(":bufferCapacity")) capacity = tuple;
     }
     if (capacity == null) throw "Generated feeder schema lost its capacity ID";
     capacity[1] = std.json.JsonValue.Text("2");

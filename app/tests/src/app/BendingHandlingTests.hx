@@ -16,7 +16,7 @@ class BendingHandlingTests {
       var parent = ({var _p = Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
+      if (parent == root || parent == "") throw "Could not locate Materia repository";
       root = parent;
     }
     Files.setWorkingDirectory(root).unwrap();
@@ -98,7 +98,7 @@ class BendingHandlingTests {
         if (intended) intendedContacts++;
         else {
           collisions++;
-          if (firstCollision.length == 0) {
+          if (firstCollision == "") {
             var body = robot.model.links[contact.linkIndex].id;
             var other = contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink
               ? 'robot ${contact.otherRobot}, link ${contact.otherLink}' : 'object ${contact.otherObject}';

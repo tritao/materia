@@ -33,7 +33,7 @@ class HotWirePostTests {
   static function refuses(action:Void->Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+    check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
 
   public static function run():Int {
@@ -70,16 +70,16 @@ class HotWirePostTests {
       var result = CncCompiler.compileHotWire(text, controller, start);
       check(result.diagnostics.length == 0,
         'Posted $flavour imports without diagnostics: ${[for (d in result.diagnostics) d.toString()]}');
-      check((flavour == MarlinFoam || text.indexOf("G93") >= 0) && text.indexOf("G2 ") < 0 && text.indexOf("G3 ") < 0,
+      check((flavour == MarlinFoam || text.contains("G93")) && !text.contains("G2 ") && !text.contains("G3 "),
         "paired arcs use bounded synchronized chords");
-      if (flavour == LinuxCnc) check(text.indexOf("(AXIS,XY_Z_POS,-750)") >= 0
-        && text.indexOf("(AXIS,UV_Z_POS,750)") >= 0,
+      if (flavour == LinuxCnc) check(text.contains("(AXIS,XY_Z_POS,-750)")
+        && text.contains("(AXIS,UV_Z_POS,750)"),
         "LinuxCNC preview receives actual tower plane separation");
-      else if (flavour == Mach3) check(text.indexOf(" Z") >= 0 && text.indexOf(" A") >= 0,
+      else if (flavour == Mach3) check(text.contains(" Z") && text.contains(" A"),
         "Mach3 uses the configured linear ZA right tower");
       if (settings.needsMotionFlush()) {
         var lines = text.split("\n"), moves = 0;
-        check(text.indexOf("G61") < 0, "compatibility G61 is not used as an exact-stop guarantee");
+        check(!text.contains("G61"), "compatibility G61 is not used as an exact-stop guarantee");
         for (i in 0...lines.length) if (lines[i].startsWith("G0 ") || lines[i].startsWith("G1 ")) {
           moves++;
           check(i + 1 < lines.length && lines[i + 1] == "G4 P0",

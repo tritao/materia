@@ -60,7 +60,7 @@ class PerceptionTcpIntegration {
           throw "unexpected event";
       };
       if (observation.detections.length != 1
-        || observation.sourceFrameId.length == 0) throw "TCP detection lost image boxes or provenance";
+        || observation.sourceFrameId == "") throw "TCP detection lost image boxes or provenance";
       if (behavior.count < 1) throw "World behavior did not receive TCP observation";
       var replay = new ReplayRobot(remote.id(), recording);
       while (replay.advance()) {}

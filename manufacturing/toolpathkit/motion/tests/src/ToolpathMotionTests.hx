@@ -203,7 +203,7 @@ class ToolpathMotionTests {
       ]);
     var wireError = "";
     try ToolpathMotion.lower(wireProgram, machine) catch (error:Exception) wireError = '$error';
-    if (wireError.indexOf("cam:7") < 0 || wireError.indexOf("wire motion binding") < 0)
+    if (!wireError.contains("cam:7") || !wireError.contains("wire motion binding"))
       throw 'Point motion must refuse paired stations with provenance: $wireError';
     var result = ToolpathMotion.lower(pathProgram([
       ToolpathOp.Spindle(Clockwise, 12000, origin),
@@ -224,7 +224,7 @@ class ToolpathMotionTests {
     try ToolpathMotion.lower(pathProgram([ToolpathOp.Move(Cut,
       PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, origin)]),
       machine) catch (error:Exception) {
-      rejected = '$error'.indexOf("X travel") >= 0;
+      rejected = '$error'.contains("X travel");
     }
     if (!rejected) throw "machine travel was not checked";
     machine.setTravel(null);
@@ -246,7 +246,7 @@ class ToolpathMotionTests {
     ]) {
       rejected = false;
       try ToolpathMotion.lower(pathProgram([printing]),
-        machine) catch (error:Exception) rejected = '$error'.indexOf("need a printer binding") >= 0;
+        machine) catch (error:Exception) rejected = '$error'.contains("need a printer binding");
       if (!rejected) throw "printing operations must be refused until a printer binding lowers them";
     }
     var probeOps = [ToolpathOp.Move(Cut,

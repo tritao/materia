@@ -449,7 +449,7 @@ import materia.assembly.AssemblyFrames;
     check(editor.simulation.rebuild(editor.sensors, editor.scene, session),
       "machine simulation builds: " + editor.simulation.error);
     editor.workspace.activate("machine-control");
-    function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).indexOf(text) >= 0;
+    function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).contains(text);
     check(shows("X · design 25 mm"), "the design position is named as such");
     check(shows("Live · 25 mm"), "a live axis starts at its design position");
     var id = editor.simulation.simulatedRobotIds()[0], robot = Present.of(editor.simulation.world.robot(id));

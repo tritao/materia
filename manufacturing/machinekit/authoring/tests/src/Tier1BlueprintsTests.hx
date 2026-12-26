@@ -532,7 +532,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
     final bp1 = d.build(new Map()).unwrap();
     final bp2 = d.build(new Map()).unwrap();
     Expect.that(!bp1.hasErrors());
-    Expect.equal(bp1.hash().length, 64);
+    Expect.equal(bp1.hash().byteLength(), 64);
     Expect.equal(bp1.hash(), bp2.hash());
   }
 
@@ -548,8 +548,9 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
   source = ComponentAssembly.insertComponent(source, registry, SpindleBlueprint.ID, "Main Spindle",
     new InsertComponentOptions("spindle", "spindle")).unwrap().source;
 
-  final closeIdx = source.lastIndexOf("}");
-  source = source.substr(0, closeIdx)
+  final closing = source.splitOnceLast("}");
+  Expect.that(closing != null);
+  if (closing != null) source = closing.before
     + '  mate "StageOnFrame" #m1 {\n    from = "frame.top_center"\n    to = "x_stage.base_mount"\n    kind = "fixed"\n  }\n'
     + '  mate "SpindleOnCarriage" #m2 {\n    from = "x_stage.carriage"\n    to = "spindle.mount"\n    kind = "fixed"\n  }\n}\n';
 

@@ -69,7 +69,7 @@ class TendingReachGeometry {
       triggerBytes: std.memory.Collector.triggerBytes().toFloat()
     }));
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--profile-census=")) {
-      std.memory.Collector.writeCensus(arg.substr("--profile-census=".length));
+      std.memory.Collector.writeCensus(arg.removePrefix("--profile-census="));
     }
     #end
     _ = std.io.Stdio.stdout().flush();

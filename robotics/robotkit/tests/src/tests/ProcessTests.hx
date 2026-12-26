@@ -280,7 +280,7 @@ class ProcessTests {
     check(sensors.apply(frame) && vacuum.isHolding(), "simulation-clock pressure feedback confirms a pickup");
     var wrongClock = false;
     try sensors.apply(toolSensor("sim/pressure", "tool_vacuum_kpa",
-      2, 12, 0)) catch (error:Exception) wrongClock = '$error'.indexOf("different source clock") >= 0;
+      2, 12, 0)) catch (error:Exception) wrongClock = '$error'.contains("different source clock");
     check(wrongClock, "pressure feedback rejects a clock different from tool selection");
   }
 
@@ -297,7 +297,7 @@ class ProcessTests {
 
     var rejected = false;
     try selection.select(second,
-      Int64.ofInt(20)) catch (error:Exception) rejected = '$error'.indexOf("owns tool") >= 0;
+      Int64.ofInt(20)) catch (error:Exception) rejected = '$error'.contains("owns tool");
     check(rejected && selection.active() == first, "tool identity cannot change while its process still owns outputs");
     rejected = false;
     try selection.apply(new FiredProcessEvent(Int64.ofInt(1),
@@ -305,7 +305,7 @@ class ProcessTests {
       ProcessEventValue.Digital(true),
       Int64.ofInt(11),
       Int64.ofInt(11),
-      1)) catch (error:Exception) rejected = '$error'.indexOf("needs owner") >= 0;
+      1)) catch (error:Exception) rejected = '$error'.contains("needs owner");
     check(rejected && gripper.isOpen(), "unowned output cannot enter a live process");
     rejected = false;
     try selection.applyFor("fastening:screw-4",
@@ -314,7 +314,7 @@ class ProcessTests {
       ProcessEventValue.Digital(true),
       Int64.ofInt(12),
       Int64.ofInt(12),
-      1)) catch (error:Exception) rejected = '$error'.indexOf("does not own") >= 0;
+      1)) catch (error:Exception) rejected = '$error'.contains("does not own");
     check(rejected && gripper.isOpen(), "another process cannot write the leased tool");
 
     selection.applyFor("pick:part-17",
@@ -327,12 +327,12 @@ class ProcessTests {
     check(!gripper.isOpen(), "the owning process can write its selected tool");
     rejected = false;
     try selection.finishProcess("fastening:screw-4") catch (error:Exception) rejected =
-      '$error'.indexOf("cannot release") >= 0;
+      '$error'.contains("cannot release");
     check(rejected && selection.activeProcessOwner() == "pick:part-17",
       "a different process cannot release the tool lease");
     rejected = false;
     try selection.finishProcess("pick:part-17") catch (error:Exception) rejected =
-      '$error'.indexOf("outputs are unsafe") >= 0;
+      '$error'.contains("outputs are unsafe");
     check(rejected && selection.activeProcessOwner() == "pick:part-17",
       "a process cannot release its lease while a tool output remains active");
     selection.applyFor("pick:part-17",
@@ -376,7 +376,7 @@ class ProcessTests {
       "tool exchange safes routing and requests unlock after docking");
     var rejected = false;
     try change.confirmUnlocked(Int64.ofInt(9)) catch (error:Exception) rejected =
-      '$error'.indexOf("event time moved backwards") >= 0;
+      '$error'.contains("event time moved backwards");
     check(rejected && change.phase == ToolChangePhase.UnlockRequested,
       "tool exchange rejects lock feedback events that move backward in time");
     change.confirmUnlocked(Int64.ofInt(10));
@@ -469,13 +469,13 @@ class ProcessTests {
     selection.select(gripper, Int64.ofInt(5));
     var rejectedAge = false;
     try new ToolChangeTransaction(selection, [gripper, screwdriver],
-      Int64.ofInt(0)) catch (error:Exception) rejectedAge = '$error'.indexOf("positive commissioned") >= 0;
+      Int64.ofInt(0)) catch (error:Exception) rejectedAge = '$error'.contains("positive commissioned");
     check(rejectedAge && selection.active() == gripper,
       "tool exchange requires an explicit positive lock-feedback freshness limit");
     var change = new ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(2));
     var rejected = false;
     try change.begin("screwdriver",
-      Int64.ofInt(10)) catch (error:Exception) rejected = '$error'.indexOf("stale") >= 0;
+      Int64.ofInt(10)) catch (error:Exception) rejected = '$error'.contains("stale");
     check(rejected && change.phase == ToolChangePhase.Idle && selection.active() == gripper,
       "stale lock and tool-identity feedback cannot begin a tool exchange");
 
@@ -505,8 +505,7 @@ class ProcessTests {
       Int64.ofInt(10));
     advancing.begin("screwdriver", Int64.ofInt(10));
     rejected = false;
-    try advancing.confirmUnlocked(Int64.ofInt(21)) catch (error:Exception) rejected = '$error'.indexOf("stale")
-      >= 0;
+    try advancing.confirmUnlocked(Int64.ofInt(21)) catch (error:Exception) rejected = '$error'.contains("stale");
     check(rejected && advancing.phase == ToolChangePhase.UnlockRequested && advancingSelection.active() == null,
       "tool exchange rechecks feedback freshness after unlock while preserving its retryable phase");
   }

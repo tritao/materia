@@ -35,7 +35,7 @@ class ToolExchangeTests {
     blocked.planner.obstacle("unexpected-fixture", cube, blocked.cell.pose("gripper/half"));
     var reason:Null<String> = null;
     try blocked.run() catch (error:Exception) reason = '${error}';
-    check(reason != null && reason.indexOf("unexpected-fixture") >= 0 && blocked.cell.timeSeconds == clock,
+    check(reason != null && reason.contains("unexpected-fixture") && blocked.cell.timeSeconds == clock,
       'A new fixture must survive tool observation overlays and refuse movement: $reason');
     for (i in 0...6) check(blocked.planner.coordinates()[i] == before[i],
       "A blocked exchange must preserve the accepted arm pose");

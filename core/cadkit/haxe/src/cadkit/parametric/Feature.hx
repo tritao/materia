@@ -69,6 +69,12 @@ class Feature implements std.Disposable {
     throw new ParametricError("unknown feature parameter: " + name);
   }
 
+  internal function registeredParameters():ReadonlyArray<Parameter> return scalarParameters;
+
+  internal function assignName(value:String):Void name = value;
+
+  internal function markTagIssued():Void tagIssued = true;
+
   public function dependencies():Array<FeatureId> {
     return [];
   }

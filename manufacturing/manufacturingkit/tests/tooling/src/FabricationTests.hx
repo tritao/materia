@@ -27,7 +27,7 @@ class FabricationTests {
   static function rejects(fn:Void->Void, message:String):Void {
     var actual = "";
     try fn() catch (e:Exception) actual = '$e';
-    check(actual.indexOf(message) >= 0, 'Expected "$message", got "$actual"');
+    check(actual.contains(message), 'Expected "$message", got "$actual"');
   }
 
   static function withSpec(s:FabricationSpec,

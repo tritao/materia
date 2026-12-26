@@ -217,7 +217,7 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
 
   // Hash determinism and generator drift detection without version bump
   final repeat = XyzStageBlueprint.descriptor().build(new Map()).unwrap();
-  Expect.equal(bp.hash().length, 64);
+  Expect.equal(bp.hash().byteLength(), 64);
   Expect.equal(bp.hash(), repeat.hash());
   final drifted = XyzStageBlueprint.descriptor("1.0.0", 5.0).build(new Map()).unwrap();
   Expect.equal(drifted.version, bp.version);
@@ -244,9 +244,9 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   source = fixtureInsert.source;
 
   // Author a port-to-port mate connecting fixture.mount to stage.tool_head
-  final closingBrace = source.lastIndexOf("}");
-  Expect.that(closingBrace > 0);
-  source = source.substr(0, closingBrace)
+  final closing = source.splitOnceLast("}");
+  Expect.that(closing != null && closing.before != "");
+  if (closing != null) source = closing.before
     + '  mate "FixtureOnHead" #m1 {\n    from = "stage.tool_head"\n    to = "fixture.mount"\n    kind = "fixed"\n  }\n}\n';
 
   final before = ComponentAssembly.open(source, registry).unwrap();

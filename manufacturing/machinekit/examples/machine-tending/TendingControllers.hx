@@ -421,7 +421,7 @@ class TendingControllerChecks {
 
   static function rejects(scene:SceneArtifact.SceneArtifactData, expected:String, message:String):Void {
     var rejected = false;
-    try SceneArtifact.encode(scene) catch (error:Exception) rejected = '$error'.indexOf(expected) >= 0;
+    try SceneArtifact.encode(scene) catch (error:Exception) rejected = '$error'.contains(expected);
     if (!rejected) throw message;
   }
 }

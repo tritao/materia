@@ -10,6 +10,7 @@ import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
+import componentkit.ComponentDescriptor.InputSpec;
 import componentkit.ComponentRegistry;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.BlueprintIntegrityBridge;
@@ -62,7 +63,8 @@ class Mk2OverlayIntegrityTests {
     testBlueprintIntegrityBridge();
     testSubAssemblyCompileAndIntegrity();
     testKinematicSweepClearance();
-    println("MK2 Pure MachiningOverlay + BlueprintIntegrityBridge + SubAssembly + Kinematic Sweep tests PASSED");
+    testRigidMateParametricIntegrity();
+    println("MK2 Pure MachiningOverlay + BlueprintIntegrityBridge + SubAssembly + Kinematic Sweep + Rigid Mate tests PASSED");
   }
 
   static function holeSquare(pitch:Float):Array<BoltHole> return [
@@ -571,6 +573,115 @@ class Mk2OverlayIntegrityTests {
     Expect.that(revCodes.indexOf("integrity.sweep.overlap") >= 0);
 
     // 4. Deterministic OCCT cleanup: ZERO handle leaks across all passing and failing sweep checks!
+    final afterCounts = CadKit.resourceCountsGetChecked();
+    Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+    Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+    Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
+  }
+
+  /**
+   * Parametric OCCT rigid-mate integrity test:
+   * Child (`riser`) and grandchild (`cap`) omit explicit poses and rely purely on `fixed` mates
+   * to a parametric parent column (`pedestal`). Verify at two different parent heights that
+   * `BlueprintIntegrityBridge` reports 0.000 mm contact gap, 0 overlaps, and 0 OCCT handle leaks.
+   */
+  static function testRigidMateParametricIntegrity():Void {
+    final beforeCounts = CadKit.resourceCountsGetChecked();
+    final reg = new ComponentRegistry();
+
+    final pedestalDesc = new ComponentDescriptor("rigid.occt.pedestal", "Parametric Pedestal", "1.0.0", Code, [
+      new InputSpec("height", "quantity:length", Number(120.0, "length"), "mm")
+    ], [], (inputs, _) -> {
+      final h = switch inputs.get("height") {
+        case Number(n, _): n;
+        default: 120.0;
+      };
+      Ok(new Blueprint("rigid.occt.pedestal", "1.0.0", FeatureGraph([
+        new BlueprintFeature("body", "box", [
+          "x" => Number(100.0, "length"),
+          "y" => Number(100.0, "length"),
+          "z" => Number(h, "length")
+        ])
+      ]), [
+        BlueprintPort.datum("base", "cadkit.mount", BlueprintPose.identity()),
+        BlueprintPort.datum("top", "cadkit.mount", BlueprintPose.translate(0.0, 0.0, h))
+      ], [], []));
+    });
+
+    reg.register(pedestalDesc).unwrap();
+    reg.register(boxDescriptor("rigid.occt.riser", 60.0, 60.0, 30.0)).unwrap();
+    reg.register(boxDescriptor("rigid.occt.cap", 40.0, 40.0, 20.0)).unwrap();
+
+    final asmSource =
+      'assembly "Parametric Auto-Mated Stack" {
+  length_unit = "mm"
+  use "pedestal" { component = "rigid.occt.pedestal" version = "1.0.0" }
+  use "riser" { component = "rigid.occt.riser" version = "1.0.0" }
+  use "cap" { component = "rigid.occt.cap" version = "1.0.0" }
+
+  component "Pedestal" #pedestal {
+    of = "pedestal"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "height" { value = 120mm }
+  }
+
+  component "Riser Block" #riser {
+    of = "riser"
+  }
+
+  component "Top Cap" #cap {
+    of = "cap"
+  }
+
+  mate "RiserOnPedestal" #m1 {
+    from = "pedestal.top"
+    to = "riser.base"
+    kind = "fixed"
+  }
+
+  mate "CapOnRiser" #m2 {
+    from = "riser.top"
+    to = "cap.base"
+    kind = "fixed"
+  }
+}';
+
+    // Configuration 1: pedestal height = 120 mm -> riser at z = 120 mm, cap at z = 150 mm.
+    final eval120 = ComponentAssembly.open(asmSource, reg).unwrap();
+    Expect.that(!eval120.hasErrors());
+    Expect.that(Math.abs((eval120.occurrence("riser")?.pose?.oz ?? -1.0) - 120.0) < 1e-6);
+    Expect.that(Math.abs((eval120.occurrence("cap")?.pose?.oz ?? -1.0) - 150.0) < 1e-6);
+
+    final report120 = BlueprintIntegrityBridge.check(eval120, reg);
+    Expect.that(report120.isOk());
+    Expect.equal(report120.occurrencesChecked, 3);
+    Expect.equal(report120.overlaps.length, 0);
+    Expect.equal(report120.mateContacts.length, 2);
+    for (mc in report120.mateContacts) {
+      Expect.that(mc.touching);
+      Expect.that(mc.distance < 1e-3);
+    }
+
+    // Configuration 2: resize pedestal height to 250 mm -> riser & cap auto-shift +130 mm with zero pose edits!
+    final tallerSource = ComponentAssembly.setInput(asmSource, "pedestal", "height", Number(250.0, "length")).unwrap();
+    final eval250 = ComponentAssembly.open(tallerSource, reg).unwrap();
+    Expect.that(!eval250.hasErrors());
+    Expect.that(Math.abs((eval250.occurrence("riser")?.pose?.oz ?? -1.0) - 250.0) < 1e-6);
+    Expect.that(Math.abs((eval250.occurrence("cap")?.pose?.oz ?? -1.0) - 280.0) < 1e-6);
+
+    final report250 = BlueprintIntegrityBridge.check(eval250, reg);
+    Expect.that(report250.isOk());
+    Expect.equal(report250.occurrencesChecked, 3);
+    Expect.equal(report250.overlaps.length, 0);
+    Expect.equal(report250.mateContacts.length, 2);
+    for (mc in report250.mateContacts) {
+      Expect.that(mc.touching);
+      Expect.that(mc.distance < 1e-3);
+    }
+
+    // Deterministic OCCT cleanup: ZERO handle leaks!
     final afterCounts = CadKit.resourceCountsGetChecked();
     Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
     Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());

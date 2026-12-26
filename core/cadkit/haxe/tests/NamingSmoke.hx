@@ -22,7 +22,7 @@ class NamingSmoke {
     check(named.elementName(CadKit.ShapeKind.Edge, 0) == "rectangle%20edge", "seeded ids are escaped");
     // Face descriptors (what an editor without the B-rep matches mates on) carry the names.
     var descriptors = cadkit.parametric.GeometricConnectors.describeFaces(stamped);
-    check(descriptors.indexOf('"name":"f3:box.+z"') >= 0, "face descriptors carry names");
+    check(descriptors.contains('"name":"f3:box.+z"'), "face descriptors carry names");
     checkSolidsAliasesLabels();
     checkDeleted();
     checkScheme();

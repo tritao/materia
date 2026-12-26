@@ -289,7 +289,7 @@ class TendingReachSceneSetup {
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-gap-mm=")) {
       if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
         throw "--tray-gap-mm is only available for a read-only --diagnose run";
-      edgeGap = Float.parse(argument.substr("--tray-gap-mm=".length).trim()).unwrapOr(Float.NaN);
+      edgeGap = Float.parse(argument.removePrefix("--tray-gap-mm=").trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(edgeGap) || edgeGap < 0) throw "--tray-gap-mm needs a finite non-negative distance";
     }
     var trayOffset = cell.openingWidth / 2 + trayWidth / 2 + edgeGap;
@@ -375,7 +375,7 @@ class TendingReachSceneSetup {
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-front-reserve-mm=")) {
       if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
         throw "--tray-front-reserve-mm is only available for a read-only --diagnose run";
-      frontReserve = Float.parse(argument.substr("--tray-front-reserve-mm=".length).trim()).unwrapOr(Float.NaN);
+      frontReserve = Float.parse(argument.removePrefix("--tray-front-reserve-mm=").trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(frontReserve) || frontReserve < 0)
         throw "--tray-front-reserve-mm needs a finite non-negative distance";
     }
@@ -695,7 +695,7 @@ class TendingReachSceneSetup {
       progress("trying the design candidate nearest the previous placement first; recertifying all poses and paths");
     var placementLimit = candidates.length;
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--max-placements=")) {
-      var limit = (switch Int.parse(argument.substr("--max-placements=".length).trim()) {
+      var limit = (switch Int.parse(argument.removePrefix("--max-placements=").trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -704,7 +704,7 @@ class TendingReachSceneSetup {
     }
     var searchCandidates = candidates.slice(0, placementLimit);
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--placement-index=")) {
-      var index = (switch Int.parse(argument.substr("--placement-index=".length).trim()) {
+      var index = (switch Int.parse(argument.removePrefix("--placement-index=").trim()) {
         case Ok(v): v;
         case Err(_): null;
       });

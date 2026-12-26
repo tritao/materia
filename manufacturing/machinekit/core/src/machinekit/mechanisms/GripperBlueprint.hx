@@ -9,7 +9,6 @@ import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PneumaticFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Angle;
 import std.units.AngularVelocity;
 import std.units.Area;
@@ -25,12 +24,12 @@ import std.units.Voltage;
 
 /** Single-source parameter struct for the parallel 2-jaw gripper blueprint. */
 struct GripperParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 6.0, max: 160.0) @:Doc(text: "Total parallel jaw stroke")
-  public final strokeMm:Float = 50.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 0.0, max: 160.0) @:Doc(text: "Current jaw opening distance")
-  public final openingMm:Float = 25.0;
-  @:Quantity(dimension: "force", unit: "N") @:Range(min: 10.0, max: 2000.0) @:Doc(text: "Rated gripping force")
-  public final gripForceN:Float = 140.0;
+  @:Range(min: 6mm, max: 160mm) @:Doc(text: "Total parallel jaw stroke")
+  public final strokeMm:Length = 50mm;
+  @:Range(min: 0mm, max: 160mm) @:Doc(text: "Current jaw opening distance")
+  public final openingMm:Length = 25mm;
+  @:Range(min: 10N, max: 2000N) @:Doc(text: "Rated gripping force")
+  public final gripForceN:Force = 140N;
   @:Choice(values: "electric,pneumatic") @:Doc(text: "Gripper actuation type")
   public final actuation:String = "electric";
 }
@@ -103,18 +102,20 @@ class GripperBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<GripperParams>(json).mapErr(e -> 'Invalid gripper parameters: $e');
+    final params = try StructDescriptor.fromValueMap<GripperParams>(inputs)
+      .mapErr(e -> 'Invalid gripper parameters: $e');
     if (!actuationChoices().contains(params.actuation)) {
       return Err('Unknown gripper actuation "${params.actuation}"');
     }
 
-    final stroke = params.strokeMm;
-    final opening = params.openingMm;
+    final stroke = MechanismHelpers.round3(params.strokeMm.toMm());
+    final opening = MechanismHelpers.round3(params.openingMm.toMm());
+    final gripForce = params.gripForceN;
+    final gripForceNVal = MechanismHelpers.round3(gripForce.toN());
     final bodyW = Math.max(stroke + 44.0, 64.0);
-    final bodyD = MechanismHelpers.clamp(32.0 + params.gripForceN * 0.04, 32.0, 90.0);
-    final bodyH = MechanismHelpers.clamp(42.0 + params.gripForceN * 0.03, 42.0, 95.0);
-    final jawThick = MechanismHelpers.clamp(10.0 + params.gripForceN * 0.01, 10.0, 24.0);
+    final bodyD = MechanismHelpers.clamp(32.0 + gripForceNVal * 0.04, 32.0, 90.0);
+    final bodyH = MechanismHelpers.clamp(42.0 + gripForceNVal * 0.03, 42.0, 95.0);
+    final jawThick = MechanismHelpers.clamp(10.0 + gripForceNVal * 0.01, 10.0, 24.0);
     final jawDepth = bodyD * 0.65;
     final carrierH = 12.0;
     final jawLen = MechanismHelpers.clamp(36.0 + stroke * 0.35, 36.0, 95.0);
@@ -129,8 +130,7 @@ class GripperBlueprint {
       MechanismHelpers.boxFeature("jaw_right", jawThick, jawDepth, jawLen, jawCenterX, 0.0, bodyH + carrierH)
     ];
 
-    final gripForce = Force.n(params.gripForceN);
-    final mass = estimatedMass(Length.mm(stroke), gripForce, params.actuation);
+    final mass = estimatedMass(params.strokeMm, gripForce, params.actuation);
     final mountPose = MechanismHelpers.poseFacingNegZ(0.0, 0.0, 0.0);
     final tcpPose = BlueprintPose.translate(0.0, 0.0, MechanismHelpers.round3(tcpZ));
 
@@ -143,7 +143,7 @@ class GripperBlueprint {
       BlueprintPort.datum("tcp", "machinekit.tcp", tcpPose, [
         "openingMm" => Number(opening, Length.DIMENSION),
         "strokeMm" => Number(stroke, Length.DIMENSION),
-        "gripForceN" => Number(params.gripForceN, Force.DIMENSION)
+        "gripForceN" => Number(gripForceNVal, Force.DIMENSION)
       ]),
       BlueprintPort.datum("power_in", "electrical.power",
         MechanismHelpers.poseFacingNegY(0.0, -bodyD * 0.5, bodyH * 0.5), [
@@ -169,7 +169,7 @@ class GripperBlueprint {
         "inletPort" => Text("air_in"),
         "nominalPressureKpa" => Number(NOMINAL_AIR_PRESSURE.toKpa(), Pressure.DIMENSION),
         "requiredPistonAreaMm2" => Number(MechanismHelpers.round3(pistonArea.toMm2()), Area.DIMENSION),
-        "gripForceN" => Number(params.gripForceN, Force.DIMENSION)
+        "gripForceN" => Number(gripForceNVal, Force.DIMENSION)
       ]));
     } else {
       final power = actuatorPower(gripForce);
@@ -183,10 +183,10 @@ class GripperBlueprint {
     }
 
     final actCode = params.actuation == "pneumatic" ? "PNE" : "ELC";
-    final sku = 'MK-GRP-$actCode-${Math.round(stroke)}MM-${Math.round(params.gripForceN)}N';
+    final sku = 'MK-GRP-$actCode-${Math.round(stroke)}MM-${Math.round(gripForceNVal)}N';
     final bomItems:Array<Value> = [
       MechanismHelpers.bomItem(sku,
-        'Parallel 2-Jaw ${params.actuation} Gripper (${Math.round(stroke)}mm stroke, ${Math.round(params.gripForceN)}N)',
+        'Parallel 2-Jaw ${params.actuation} Gripper (${Math.round(stroke)}mm stroke, ${Math.round(gripForceNVal)}N)',
         1),
       MechanismHelpers.bomItem('MK-JAW-${Math.round(jawLen)}', 'Machined Parallel Finger Jaw Pair', 2)
     ];
@@ -194,7 +194,7 @@ class GripperBlueprint {
     facets.push(new BlueprintFacet("machinekit.gripper-spec", [
       "strokeMm" => Number(stroke, Length.DIMENSION),
       "openingMm" => Number(opening, Length.DIMENSION),
-      "gripForceN" => Number(params.gripForceN, Force.DIMENSION),
+      "gripForceN" => Number(gripForceNVal, Force.DIMENSION),
       "actuation" => Text(params.actuation),
       "jawCenterOffsetMm" => Number(MechanismHelpers.round3(jawCenterX), Length.DIMENSION),
       "tcpZMm" => Number(MechanismHelpers.round3(tcpZ), Length.DIMENSION)
@@ -204,7 +204,7 @@ class GripperBlueprint {
       "jaws" => Text("steel-4140")
     ]));
     for (f in MechanismHelpers.purchasingAndBomFacets(sku,
-      'Parallel 2-Jaw ${params.actuation} Gripper (${Math.round(stroke)}mm, ${Math.round(params.gripForceN)}N)',
+      'Parallel 2-Jaw ${params.actuation} Gripper (${Math.round(stroke)}mm, ${Math.round(gripForceNVal)}N)',
       "buy", "MachineKit EOAT", mass, bomItems)) {
       facets.push(f);
     }

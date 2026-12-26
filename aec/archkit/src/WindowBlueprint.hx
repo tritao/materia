@@ -7,33 +7,33 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import std.expression.Value;
-import std.json.Json;
+import std.units.Length;
 
 /** Single-source parameter contract for the ADR-006 architectural window component. */
 struct WindowBlueprintParams {
-  @:Quantity("length", "mm") @:Range(400.0, 3600.0) @:Doc("Nominal rough opening width")
-  public final width:Float = 1200.0;
-  @:Quantity("length", "mm") @:Range(400.0, 2600.0) @:Doc("Nominal rough opening height")
-  public final height:Float = 1200.0;
-  @:Quantity("length", "mm") @:Range(0.0, 2400.0) @:Doc("Sill height above finished floor")
-  public final sill:Float = 900.0;
-  @:Quantity("length", "mm") @:Range(0.0, 200.0) @:Doc("Perimeter frame face width (0 for automatic)")
-  public final frameWidth:Float = 55.0;
-  @:Quantity("length", "mm") @:Range(0.0, 400.0) @:Doc("Frame depth in wall (0 adapts to wall depth up to 90 mm)")
-  public final frameDepth:Float = 0.0;
+  @:Range(min: 400mm, max: 3600mm) @:Doc("Nominal rough opening width")
+  public final width:Length = 1200mm;
+  @:Range(min: 400mm, max: 2600mm) @:Doc("Nominal rough opening height")
+  public final height:Length = 1200mm;
+  @:Range(min: 0mm, max: 2400mm) @:Doc("Sill height above finished floor")
+  public final sill:Length = 900mm;
+  @:Range(min: 0mm, max: 200mm) @:Doc("Perimeter frame face width (0 for automatic)")
+  public final frameWidth:Length = 55mm;
+  @:Range(min: 0mm, max: 400mm) @:Doc("Frame depth in wall (0 adapts to wall depth up to 90 mm)")
+  public final frameDepth:Length = 0mm;
   @:Choice("centre,exterior,interior,custom") @:Doc("Frame placement across the wall thickness")
   public final framePosition:String = "centre";
-  @:Quantity("length", "mm") @:Range(0.0, 350.0) @:Doc("Exterior reveal setback when framePosition is custom")
-  public final setback:Float = 0.0;
-  @:Quantity("length", "mm") @:Range(0.0, 120.0) @:Doc("Window sill board thickness")
-  public final sillThickness:Float = 40.0;
-  @:Quantity("length", "mm") @:Range(0.0, 150.0) @:Doc("Exterior sill projection beyond wall face")
-  public final sillProjection:Float = 50.0;
-  @:Quantity("length", "mm") @:Range(0.0, 400.0) @:Doc("Lintel height above window head")
-  public final lintelHeight:Float = 0.0;
-  @:Range(0.0, 6.0) @:Doc("Number of vertical mullions")
+  @:Range(min: 0mm, max: 350mm) @:Doc("Exterior reveal setback when framePosition is custom")
+  public final setback:Length = 0mm;
+  @:Range(min: 0mm, max: 120mm) @:Doc("Window sill board thickness")
+  public final sillThickness:Length = 40mm;
+  @:Range(min: 0mm, max: 150mm) @:Doc("Exterior sill projection beyond wall face")
+  public final sillProjection:Length = 50mm;
+  @:Range(min: 0mm, max: 400mm) @:Doc("Lintel height above window head")
+  public final lintelHeight:Length = 0mm;
+  @:Range(min: 0, max: 6) @:Doc("Number of vertical mullions")
   public final mullions:Int = 0;
-  @:Range(0.0, 6.0) @:Doc("Number of horizontal transoms")
+  @:Range(min: 0, max: 6) @:Doc("Number of horizontal transoms")
   public final transoms:Int = 0;
   @:Choice("fixed,sliding,casement,tilt-and-turn") @:Doc("Window opening operation")
   public final operation:String = "fixed";
@@ -131,39 +131,48 @@ class WindowBlueprint {
     final findings:Array<ComponentDiagnostic> = [];
     collectFindings(params, opening, wallDepth, host, findings);
 
+    final widthMm = params.width.toMm();
+    final heightMm = params.height.toMm();
+    final sillMm = params.sill.toMm();
+    final frameDepthMm = params.frameDepth.toMm();
+    final setbackMm = params.setback.toMm();
+    final sillThicknessMm = params.sillThickness.toMm();
+    final sillProjectionMm = params.sillProjection.toMm();
+    final lintelHeightMm = params.lintelHeight.toMm();
+
     final effectiveFrameDepth = opening.depthIn(wallDepth);
     final exteriorReveal = opening.exteriorReveal(wallDepth);
     final interiorReveal = wallDepth - exteriorReveal - effectiveFrameDepth;
     final frameStart = opening.frameStart(wallDepth);
     final frameDepthGeom = Math.max(1.0, effectiveFrameDepth);
     final nominalFrameWidth = opening.frame();
-    final safeFrameWidth = Math.max(1.0, Math.min(nominalFrameWidth, Math.min(params.width, params.height) * 0.45));
-    final clearWidth = Math.max(1.0, params.width - 2.0 * safeFrameWidth);
-    final clearHeight = Math.max(1.0, params.height - 2.0 * safeFrameWidth);
+    final safeFrameWidth = Math.max(1.0, Math.min(nominalFrameWidth, Math.min(widthMm, heightMm) * 0.45));
+    final clearWidth = Math.max(1.0, widthMm - 2.0 * safeFrameWidth);
+    final clearHeight = Math.max(1.0, heightMm - 2.0 * safeFrameWidth);
     final panelDepth = Math.max(1.0, opening.panelDepth(frameDepthGeom));
 
     final features:Array<BlueprintFeature> = [];
     // Perimeter frame body adapted to the host wall placement and frame depth.
-    features.push(boxFeature("frame", params.width, frameDepthGeom, params.height, 0.0, frameStart, 0.0));
+    features.push(boxFeature("frame", widthMm, frameDepthGeom, heightMm, 0.0, frameStart, 0.0));
     // Clear aperture cut through the perimeter frame box.
     features.push(cutFeature("frame_opening", "frame", clearWidth, frameDepthGeom + 2.0, clearHeight, safeFrameWidth,
       frameStart - 1.0, safeFrameWidth));
 
-    if (params.sillThickness > 0.0) {
-      features.push(boxFeature("sill", params.width, wallDepth + params.sillProjection, params.sillThickness, 0.0,
-        -params.sillProjection, -params.sillThickness));
+    if (sillThicknessMm > 0.0) {
+      features.push(boxFeature("sill", widthMm, wallDepth + sillProjectionMm, sillThicknessMm, 0.0,
+        -sillProjectionMm, -sillThicknessMm));
     }
 
     final mullionCount = params.mullions;
     for (i in 1...(mullionCount + 1)) {
-      final x = (params.width - safeFrameWidth) * i / (mullionCount + 1);
+      final x = (widthMm - safeFrameWidth) * i / (mullionCount + 1);
       features.push(boxFeature('mullion_$i', safeFrameWidth, frameDepthGeom, clearHeight, x, frameStart,
         safeFrameWidth));
     }
 
     final transomCount = params.transoms;
     for (j in 1...(transomCount + 1)) {
-      final z = (params.height - safeFrameWidth) * j / (transomCount + 1);
+      final z = (heightMm - safeFrameWidth) * j / (transomCount + 1);
       features.push(boxFeature('transom_$j', clearWidth, frameDepthGeom, safeFrameWidth, safeFrameWidth, frameStart,
         z));
     }
@@ -171,31 +180,31 @@ class WindowBlueprint {
     features.push(boxFeature("glazing", clearWidth, panelDepth, clearHeight, safeFrameWidth,
       frameStart + (frameDepthGeom - panelDepth) / 2.0, safeFrameWidth));
 
-    if (params.lintelHeight > 0.0) {
-      features.push(boxFeature("lintel", params.width, wallDepth, params.lintelHeight, 0.0, 0.0, params.height));
+    if (lintelHeightMm > 0.0) {
+      features.push(boxFeature("lintel", widthMm, wallDepth, lintelHeightMm, 0.0, 0.0, heightMm));
     }
 
     final wallFace = readText(host, "wallFace");
     final openingMeta:Map<String, Value> = [
-      "width" => Number(params.width, "length"),
-      "height" => Number(params.height, "length"),
-      "sill" => Number(params.sill, "length"),
+      "width" => Number(widthMm, "length"),
+      "height" => Number(heightMm, "length"),
+      "sill" => Number(sillMm, "length"),
       "wallDepth" => Number(wallDepth, "length"),
-      "cutWidth" => Number(params.width, "length"),
-      "cutHeight" => Number(params.height + params.sillThickness, "length"),
+      "cutWidth" => Number(widthMm, "length"),
+      "cutHeight" => Number(heightMm + sillThicknessMm, "length"),
       "cutDepth" => Number(wallDepth + 2.0, "length"),
-      "cutBelow" => Number(params.sillThickness, "length"),
-      "lintelHeight" => Number(params.lintelHeight, "length")
+      "cutBelow" => Number(sillThicknessMm, "length"),
+      "lintelHeight" => Number(lintelHeightMm, "length")
     ];
     if (wallFace != null) openingMeta.set("wallFace", Text(wallFace));
 
     final ports = [
       BlueprintPort.datum("opening", "archkit.wall-opening",
-        BlueprintPose.translate(params.width / 2.0, wallDepth / 2.0, params.height / 2.0), openingMeta),
+        BlueprintPose.translate(widthMm / 2.0, wallDepth / 2.0, heightMm / 2.0), openingMeta),
       BlueprintPort.datum("sill_seat", "archkit.sill-seat",
-        BlueprintPose.translate(params.width / 2.0, wallDepth / 2.0, -params.sillThickness), [
-          "sillThickness" => Number(params.sillThickness, "length"),
-          "sillProjection" => Number(params.sillProjection, "length"),
+        BlueprintPose.translate(widthMm / 2.0, wallDepth / 2.0, -sillThicknessMm), [
+          "sillThickness" => Number(sillThicknessMm, "length"),
+          "sillProjection" => Number(sillProjectionMm, "length"),
           "wallDepth" => Number(wallDepth, "length")
         ]),
       BlueprintPort.topology("exterior_face", "archkit.exterior-face", "frame", Face, "front", [
@@ -207,34 +216,34 @@ class WindowBlueprint {
     // so ADR-001 type schedule grouping stays identical across wall depths.
     final scheduleFacet = new BlueprintFacet("archkit.opening-schedule", [
       "kind" => Text("window"),
-      "width" => Number(params.width, "length"),
-      "height" => Number(params.height, "length"),
-      "sill" => Number(params.sill, "length"),
-      "area" => Number(params.width * 0.001 * params.height * 0.001, "area"),
+      "width" => Number(widthMm, "length"),
+      "height" => Number(heightMm, "length"),
+      "sill" => Number(sillMm, "length"),
+      "area" => Number(widthMm * 0.001 * heightMm * 0.001, "area"),
       "operation" => Text(params.operation),
       "frameWidth" => Number(nominalFrameWidth, "length"),
-      "frameDepth" => Number(params.frameDepth, "length"),
+      "frameDepth" => Number(frameDepthMm, "length"),
       "framePosition" => Text(params.framePosition),
-      "setback" => Number(params.setback, "length"),
+      "setback" => Number(setbackMm, "length"),
       "frameFinish" => Text(params.frameFinish),
       "mullions" => Number(mullionCount, ""),
       "transoms" => Number(transomCount, ""),
       "paneCount" => Number(opening.paneCount(), ""),
-      "sillThickness" => Number(params.sillThickness, "length"),
-      "sillProjection" => Number(params.sillProjection, "length"),
-      "lintelHeight" => Number(params.lintelHeight, "length")
+      "sillThickness" => Number(sillThicknessMm, "length"),
+      "sillProjection" => Number(sillProjectionMm, "length"),
+      "lintelHeight" => Number(lintelHeightMm, "length")
     ]);
 
     final wallOpeningHeight = readLength(host, "wallOpeningHeight");
-    final lintelClearance = wallOpeningHeight != null ? wallOpeningHeight - params.height : params.lintelHeight;
+    final lintelClearance = wallOpeningHeight != null ? wallOpeningHeight - heightMm : lintelHeightMm;
     final wallFitFields:Map<String, Value> = [
       "wallDepth" => Number(wallDepth, "length"),
       "frameDepth" => Number(effectiveFrameDepth, "length"),
       "exteriorReveal" => Number(exteriorReveal, "length"),
       "interiorReveal" => Number(interiorReveal, "length"),
-      "sillDepth" => Number(wallDepth + params.sillProjection, "length"),
-      "sillProjection" => Number(params.sillProjection, "length"),
-      "lintelHeight" => Number(params.lintelHeight, "length"),
+      "sillDepth" => Number(wallDepth + sillProjectionMm, "length"),
+      "sillProjection" => Number(sillProjectionMm, "length"),
+      "lintelHeight" => Number(lintelHeightMm, "length"),
       "lintelClearance" => Number(lintelClearance, "length"),
       "layoutKey" => Text(opening.layoutKey(wallDepth)),
       "fitsWall" => Boolean(opening.detailProblem(wallDepth) == null)
@@ -248,7 +257,7 @@ class WindowBlueprint {
       "role" => Text("frame")
     ]);
 
-    final totalArea = params.width * params.height;
+    final totalArea = widthMm * heightMm;
     final glazingAreaMm2 = clearWidth * clearHeight;
     final frameFraction = totalArea > 0.0 ? Math.max(0.0, 1.0 - glazingAreaMm2 / totalArea) : 1.0;
     final thermalFacet = new BlueprintFacet("archkit.thermal", [
@@ -264,15 +273,15 @@ class WindowBlueprint {
       "predefinedType" => Text("WINDOW"),
       "partitioningType" => Text(ifcPartitioningType(mullionCount, transomCount, params.operation)),
       "operation" => Text(params.operation),
-      "overallWidth" => Number(params.width, "length"),
-      "overallHeight" => Number(params.height, "length")
+      "overallWidth" => Number(widthMm, "length"),
+      "overallHeight" => Number(heightMm, "length")
     ]);
 
     final supplyFacet = new BlueprintFacet("archkit.supply", [
       "category" => Text("window"),
-      "nominalSize" => Text('${Math.round(params.width)}x${Math.round(params.height)}'),
-      "width" => Number(params.width, "length"),
-      "height" => Number(params.height, "length"),
+      "nominalSize" => Text('${Math.round(widthMm)}x${Math.round(heightMm)}'),
+      "width" => Number(widthMm, "length"),
+      "height" => Number(heightMm, "length"),
       "finish" => Text(params.frameFinish),
       "operation" => Text(params.operation),
       "paneCount" => Number(opening.paneCount(), ""),
@@ -291,23 +300,22 @@ class WindowBlueprint {
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<WindowBlueprintParams, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    return switch Json.decode<WindowBlueprintParams>(json) {
-      case Ok(params): Ok(params);
-      case Err(error): Err('Failed to decode WindowBlueprintParams: $error');
-    };
+    return StructDescriptor.fromValueMap<WindowBlueprintParams>(inputs);
   }
 
   static function toOpening(params:WindowBlueprintParams):Opening
-    return new Opening("window", LABEL, "window", 0, Math.round(params.width), Math.round(params.height),
-      Math.round(params.sill), Math.round(params.frameWidth), params.mullions, params.transoms,
-      params.operation, frameFinish: params.frameFinish, frameDepth: Math.round(params.frameDepth),
-      framePosition: params.framePosition, setback: Math.round(params.setback),
-      lintelHeight: Math.round(params.lintelHeight), sillThickness: Math.round(params.sillThickness),
-      sillProjection: Math.round(params.sillProjection));
+    return new Opening("window", LABEL, "window", 0, Math.round(params.width.toMm()), Math.round(params.height.toMm()),
+      Math.round(params.sill.toMm()), Math.round(params.frameWidth.toMm()), params.mullions, params.transoms,
+      params.operation, frameFinish: params.frameFinish, frameDepth: Math.round(params.frameDepth.toMm()),
+      framePosition: params.framePosition, setback: Math.round(params.setback.toMm()),
+      lintelHeight: Math.round(params.lintelHeight.toMm()), sillThickness: Math.round(params.sillThickness.toMm()),
+      sillProjection: Math.round(params.sillProjection.toMm()));
 
   static function collectFindings(params:WindowBlueprintParams, opening:Opening, wallDepth:Null<Float>,
       host:Map<String, Value>, out:Array<ComponentDiagnostic>):Void {
+    final widthMm = params.width.toMm();
+    final heightMm = params.height.toMm();
+    final lintelHeightMm = params.lintelHeight.toMm();
     final specProblem = opening.specificationProblem();
     if (specProblem != null) {
       out.push(new ComponentDiagnostic("window.specification", "window", specProblem, Error));
@@ -327,15 +335,15 @@ class WindowBlueprint {
     }
 
     final hostWidth = readLength(host, "wallOpeningWidth");
-    if (hostWidth != null && params.width > hostWidth) {
+    if (hostWidth != null && widthMm > hostWidth) {
       out.push(new ComponentDiagnostic("window.host-width", "width",
-        'Window width (${params.width}mm) exceeds wall opening width (${hostWidth}mm)', Error));
+        'Window width (${widthMm}mm) exceeds wall opening width (${hostWidth}mm)', Error));
     }
 
     final hostHeight = readLength(host, "wallOpeningHeight");
-    if (hostHeight != null && params.height + params.lintelHeight > hostHeight) {
+    if (hostHeight != null && heightMm + lintelHeightMm > hostHeight) {
       out.push(new ComponentDiagnostic("window.host-height", "height",
-        'Window height plus lintel (${params.height + params.lintelHeight}mm) exceeds wall opening height (${hostHeight}mm)',
+        'Window height plus lintel (${heightMm + lintelHeightMm}mm) exceeds wall opening height (${hostHeight}mm)',
         Error));
     }
   }

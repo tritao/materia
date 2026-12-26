@@ -116,7 +116,7 @@ class FeatureRegistrySmoke {
     var message:Null<String> = null;
     try action() catch (error:Exception) message = '$error';
     if (message == null) throw "FeatureRegistrySmoke: " + what + " did not throw";
-    check(message.indexOf(expected) >= 0, what + ' threw "$message", expected "$expected"');
+    check(message.contains(expected), what + ' threw "$message", expected "$expected"');
   }
 
   static function shapeOf(feature:Feature):Shape {
@@ -177,8 +177,8 @@ class FeatureRegistrySmoke {
     check(rows.filter(row -> row.label == "Corner drill").length == 1, "the history row uses the codec's label");
 
     var text = DocumentCodec.encode(document);
-    check(text.indexOf('"type":"test-corner-drill"') >= 0, "saved under its type");
-    check(text.indexOf('"note":"keeps its own data"') >= 0, "payload saved");
+    check(text.contains('"type":"test-corner-drill"'), "saved under its type");
+    check(text.contains('"note":"keeps its own data"'), "payload saved");
     document.close();
 
     var restored = DocumentCodec.decode(text);

@@ -191,8 +191,10 @@ class PrintingCncExtrusionJourney {
   /** The time the panel says the preview is at. */
   function previewTime():Float {
     var start = "Geometry time ";
-    for (text in editor.labels(AccessibilityRole.Text)) if (text.startsWith(start) && text.indexOf(" s ·") > 0)
-      return Float.parse(text.substring(start.length, text.indexOf(" s ·"))).unwrap();
+    for (text in editor.labels(AccessibilityRole.Text)) if (text.startsWith(start)) {
+      final split = text.removePrefix(start).splitOnce(" s ·");
+      if (split != null) return Float.parse(split.before).unwrap();
+    }
     throw "The panel shows no preview time";
   }
 
@@ -326,7 +328,7 @@ class PrintingCncExtrusionJourney {
     editor.pressKey(UiKey.Enter);
     press("Confirm fixed slot mate");
     editor.click("Hierarchy", AccessibilityRole.Tab);
-    UsabilitySuite.check(editor.hierarchyRows().filter(row -> row.toLowerCase().indexOf("nut") >= 0).length > 0,
+    UsabilitySuite.check(editor.hierarchyRows().filter(row -> row.toLowerCase().contains("nut")).length > 0,
       "the nut is in the scene");
     everywhere("nut mounted");
   }

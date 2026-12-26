@@ -157,7 +157,7 @@ def build(target, arguments):
             "error": None if ok else first_error(output), "output": None if ok else output[-4000:]}
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--jobs", type=int, default=2, help="targets built at once (each uses a compiler worker of ~1.5 GB)")
     parser.add_argument("--only", action="append", help="build only targets whose name contains this text; repeatable")
@@ -167,7 +167,7 @@ def main():
     parser.add_argument("--json", type=Path, help="write the results here")
     parser.add_argument("--scratch", default="/tmp/materia-compile-sweep")
     parser.add_argument("--fail-fast", action="store_true")
-    arguments = parser.parse_args()
+    arguments = parser.parse_args(argv)
     os.makedirs(arguments.scratch, exist_ok=True)
 
     found = targets(arguments)

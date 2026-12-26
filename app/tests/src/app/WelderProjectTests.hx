@@ -561,7 +561,7 @@ class WelderProjectTests {
       previous = fault;
     }
     var failure = mission.failure;
-    check(failure != null && failure.indexOf("restarts") >= 0,
+    check(failure != null && failure.contains("restarts"),
       "a weld in the air gives up after its restarts: " + failure);
     check(faults >= 3, "the supply faulted for want of an arc each time ($faults)");
     check(!welder.reading().arc && beads.beadOf(0).deposited == 0.0, "no arc burned and no metal was laid");

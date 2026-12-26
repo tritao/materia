@@ -24,12 +24,9 @@ assembly "Differential-Drive Mobile Robot" #a0 {
     set "payloadKg" { value = 40kg }
   }
 
-  // Self-describing .part.hxon equipment & sensor deck seated flush on chassis top_deck (Z = 176..188mm).
+  // Self-describing .part.hxon equipment & sensor deck seated flush on chassis top_deck (solved via fixed mate).
   component "Equipment & Sensor Deck" #sensor_deck {
     of = "sensor_deck"
-    x = 0mm
-    y = 0mm
-    z = 176mm
   }
 
   // Modular 2020 payload mast/rack mounted on rear section of equipment deck (Z = 188..608mm),

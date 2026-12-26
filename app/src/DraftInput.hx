@@ -24,8 +24,7 @@ class DraftInput {
   public static function type(text:String, key:UiKey):Null<String> {
     if (key == UiKey.Backspace) return text == "" ? null : text.slice(text.startIndex(),
       text.indexBefore(text.endIndex()));
-    final comma = text.findLast(",");
-    final component = comma == null ? text : text.slice(text.indexAfter(comma));
+    final component = text.splitOnceLast(",")?.after ?? text;
     if (key == UiKey.Comma) return text.contains(",") ? text : text + ",";
     if (key == UiKey.Minus || key == UiKey.KpSubtract) return component == "" ? text + "-" : text;
     if (key == UiKey.M) return component == "" || component.endsWith("mm") ? null : text + "m";

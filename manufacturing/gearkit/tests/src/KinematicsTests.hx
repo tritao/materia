@@ -25,7 +25,7 @@ class KinematicsTests {
   static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Exception) error = '$e';
-    check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
+    check(error.contains(fragment), 'expected "$fragment", got "$error"');
   }
 
   /** The reference flexspline D1's neutral radius as `StrainWavePair` builds it: the root circle (29.625 mm) less half the

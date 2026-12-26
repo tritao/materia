@@ -8,22 +8,18 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.BoltedFaceFacet.BoltHole2D;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Area;
 import std.units.Length;
 import std.units.Mass;
 
 /** Single-source parameter struct for the reusable T-slot aluminum extrusion frame blueprint. */
 struct ExtrusionFrameParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 200.0,
-    max: 3000.0) @:Doc(text: "Outer frame width along X")
-  public final width:Float = 800.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 200.0,
-    max: 3000.0) @:Doc(text: "Outer frame depth along Y")
-  public final depth:Float = 1000.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 150.0,
-    max: 2000.0) @:Doc(text: "Overall frame height along Z from floor to top rail face")
-  public final height:Float = 750.0;
+  @:Range(min: 200mm, max: 3000mm) @:Doc(text: "Outer frame width along X")
+  public final width:Length = 800mm;
+  @:Range(min: 200mm, max: 3000mm) @:Doc(text: "Outer frame depth along Y")
+  public final depth:Length = 1000mm;
+  @:Range(min: 150mm, max: 2000mm) @:Doc(text: "Overall frame height along Z from floor to top rail face")
+  public final height:Length = 750mm;
   @:Catalog(enabled: true) @:Choice(values: "2020,3030,4040") @:Doc(text: "T-slot aluminum extrusion profile series")
   public final series:String = "4040";
   @:Doc(text: "Include four leveling feet beneath the corner posts")
@@ -162,34 +158,36 @@ class ExtrusionFrameBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<ExtrusionFrameParams>(json)
+    final params = try StructDescriptor.fromValueMap<ExtrusionFrameParams>(inputs)
       .mapErr(e -> 'Invalid extrusion frame parameters: $e');
 
     final row = seriesRow(params.series);
     if (row == null) return Err('Unknown extrusion series "${params.series}"');
 
-    final width = Length.mm(params.width);
-    final depth = Length.mm(params.depth);
-    final height = Length.mm(params.height);
+    final width = params.width;
+    final depth = params.depth;
+    final height = params.height;
+    final widthMm = width.toMm();
+    final depthMm = depth.toMm();
+    final heightMm = height.toMm();
     final p = row.profile.toMm();
     final footH = params.hasLevelingFeet ? row.footHeight.toMm() : 0.0;
-    final postH = params.height - footH;
-    final innerX = params.width - 2.0 * p;
-    final innerY = params.depth - 2.0 * p;
+    final postH = heightMm - footH;
+    final innerX = widthMm - 2.0 * p;
+    final innerY = depthMm - 2.0 * p;
 
     if (innerX <= 0.0 || innerY <= 0.0) {
-      return Err('Frame dimensions (${params.width}x${params.depth} mm) are too small for ${row.series} profile');
+      return Err('Frame dimensions (${widthMm}x${depthMm} mm) are too small for ${row.series} profile');
     }
     if (postH < 2.0 * p + 10.0) {
-      return Err('Frame height (${params.height} mm) leaves insufficient clearance between top and bottom rails');
+      return Err('Frame height (${heightMm} mm) leaves insufficient clearance between top and bottom rails');
     }
 
-    final halfW = params.width * 0.5;
-    final halfD = params.depth * 0.5;
+    final halfW = widthMm * 0.5;
+    final halfD = depthMm * 0.5;
     final postX = round3(halfW - p * 0.5);
     final postY = round3(halfD - p * 0.5);
-    final topRailZ = round3(params.height - p);
+    final topRailZ = round3(heightMm - p);
 
     final features:Array<BlueprintFeature> = [];
 
@@ -226,12 +224,12 @@ class ExtrusionFrameBlueprint {
     }
 
     // Exact outer-surface DatumFrame ports so mated parts touch with zero gap and zero overlap.
-    final topRailLeftPose = BlueprintPose.translate(-postX, 0.0, round3(params.height));
-    final topRailRightPose = BlueprintPose.translate(postX, 0.0, round3(params.height));
-    final topCenterPose = BlueprintPose.translate(0.0, 0.0, round3(params.height));
-    final frontRailPose = new BlueprintPose(0.0, round3(-halfD), round3(params.height - p * 0.5), 1.0, 0.0, 0.0, 0.0,
+    final topRailLeftPose = BlueprintPose.translate(-postX, 0.0, round3(heightMm));
+    final topRailRightPose = BlueprintPose.translate(postX, 0.0, round3(heightMm));
+    final topCenterPose = BlueprintPose.translate(0.0, 0.0, round3(heightMm));
+    final frontRailPose = new BlueprintPose(0.0, round3(-halfD), round3(heightMm - p * 0.5), 1.0, 0.0, 0.0, 0.0,
       0.0, 1.0, 0.0, -1.0, 0.0);
-    final rearRailPose = new BlueprintPose(0.0, round3(halfD), round3(params.height - p * 0.5), -1.0, 0.0, 0.0, 0.0,
+    final rearRailPose = new BlueprintPose(0.0, round3(halfD), round3(heightMm - p * 0.5), -1.0, 0.0, 0.0, 0.0,
       0.0, 1.0, 0.0, 1.0, 0.0);
     final baseCenterPose = BlueprintPose.identity();
     final cabinetInPose = new BlueprintPose(0.0, round3(halfD), round3(footH + p * 0.5), -1.0, 0.0, 0.0, 0.0, 0.0,
@@ -241,30 +239,30 @@ class ExtrusionFrameBlueprint {
 
     final ports:Array<BlueprintPort> = [
       BlueprintPort.datum("top_rail_left", "machinekit.rail-mount", topRailLeftPose, [
-        "railLength" => Number(round3(params.depth), Length.DIMENSION),
+        "railLength" => Number(round3(depthMm), Length.DIMENSION),
         "profile" => Number(p, Length.DIMENSION),
         "slotWidth" => Number(row.slotWidth.toMm(), Length.DIMENSION)
       ]),
       BlueprintPort.datum("top_rail_right", "machinekit.rail-mount", topRailRightPose, [
-        "railLength" => Number(round3(params.depth), Length.DIMENSION),
+        "railLength" => Number(round3(depthMm), Length.DIMENSION),
         "profile" => Number(p, Length.DIMENSION),
         "slotWidth" => Number(row.slotWidth.toMm(), Length.DIMENSION)
       ]),
       BlueprintPort.datum("top_center", "machinekit.mount", topCenterPose, [
-        "width" => Number(round3(params.width), Length.DIMENSION),
-        "depth" => Number(round3(params.depth), Length.DIMENSION)
+        "width" => Number(round3(widthMm), Length.DIMENSION),
+        "depth" => Number(round3(depthMm), Length.DIMENSION)
       ]),
       BlueprintPort.datum("front_rail", "machinekit.rail-mount", frontRailPose, [
-        "railLength" => Number(round3(params.width), Length.DIMENSION),
+        "railLength" => Number(round3(widthMm), Length.DIMENSION),
         "profile" => Number(p, Length.DIMENSION)
       ]),
       BlueprintPort.datum("rear_rail", "machinekit.rail-mount", rearRailPose, [
-        "railLength" => Number(round3(params.width), Length.DIMENSION),
+        "railLength" => Number(round3(widthMm), Length.DIMENSION),
         "profile" => Number(p, Length.DIMENSION)
       ]),
       BlueprintPort.datum("base_center", "machinekit.mount", baseCenterPose, [
-        "width" => Number(round3(params.width), Length.DIMENSION),
-        "depth" => Number(round3(params.depth), Length.DIMENSION),
+        "width" => Number(round3(widthMm), Length.DIMENSION),
+        "depth" => Number(round3(depthMm), Length.DIMENSION),
         "hasLevelingFeet" => Boolean(params.hasLevelingFeet)
       ]),
       BlueprintPort.datum("cabinet_in", "machinekit.electrical.cabinet", cabinetInPose, [
@@ -298,9 +296,9 @@ class ExtrusionFrameBlueprint {
       rightBoltedFace.toFacet(),
       new BlueprintFacet("machinekit.frame-spec", [
         "series" => Text(row.series),
-        "width" => Number(round3(params.width), Length.DIMENSION),
-        "depth" => Number(round3(params.depth), Length.DIMENSION),
-        "height" => Number(round3(params.height), Length.DIMENSION),
+        "width" => Number(round3(widthMm), Length.DIMENSION),
+        "depth" => Number(round3(depthMm), Length.DIMENSION),
+        "height" => Number(round3(heightMm), Length.DIMENSION),
         "profileSize" => Number(p, Length.DIMENSION),
         "profileCrossSection" => Number(round3(row.crossSection.toMm2()), Area.DIMENSION),
         "totalExtrusionLength" => Number(round3(cutLen.toMm()), Length.DIMENSION),
@@ -357,7 +355,7 @@ class ExtrusionFrameBlueprint {
   static function partNumber(params:ExtrusionFrameParams):String {
     final ft = params.hasLevelingFeet ? "FT" : "NF";
     final cb = params.hasCrossBrace ? "CB" : "NB";
-    return 'MK-FRM-${params.series}-${Math.round(params.width)}X${Math.round(params.depth)}X${Math.round(params.height)}-$ft-$cb';
+    return 'MK-FRM-${params.series}-${Math.round(params.width.toMm())}X${Math.round(params.depth.toMm())}X${Math.round(params.height.toMm())}-$ft-$cb';
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {

@@ -190,14 +190,14 @@ class MillMissionTests {
       var expected = Present.of(conditions)[0].position;
       Present.of(conditions)[0].position = expected + 0.01;
       simulation.step();
-      check(player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
+      check(player.failure != null && player.failure.contains("Workholding setup changed"),
         id + " rejects an unclamped setup");
       Present.of(conditions)[0].position = expected;
       check(simulation.reset(), id + " recovers after restoring workholding");
       for (_ in 0...20) simulation.step();
       Present.of(conditions)[0].position = expected + 0.01;
       simulation.step();
-      check(player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
+      check(player.failure != null && player.failure.contains("Workholding setup changed"),
         id + " detects setup changes during execution");
       Present.of(conditions)[0].position = expected;
       check(simulation.reset(), id + " resets after setup change during execution");

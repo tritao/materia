@@ -277,7 +277,7 @@ class ProjectFamilyTests {
     final missing = deeper.replace("#a1 {", "#a9 {");
     check(missing != deeper, "Fixture parameter ID was not replaced");
     final warning = savePart(missing) ?? throw new Exception("Accepted a part without its exposed parameter");
-    check(warning.indexOf("#a1") >= 0 && next.assemblyRefreshError == warning, 'Unexpected warning: $warning');
+    check(warning.contains("#a1") && next.assemblyRefreshError == warning, 'Unexpected warning: $warning');
     check(current() == kept && !kept.current.isClosed(), "Failed refresh replaced the assembly");
     sized(kept.current, "c1", 6, 30);
     sized(kept.current, "c2", 8, 30);
@@ -291,7 +291,7 @@ class ProjectFamilyTests {
     edit(unsaved, "c2", 7);
     final refusal = savePart(part.replace("y = 20mm", "y = 25mm"))
       ?? throw new Exception("Refreshed a dirty assembly");
-    check(refusal.indexOf("unsaved changes") >= 0, 'Unexpected refusal: $refusal');
+    check(refusal.contains("unsaved changes"), 'Unexpected refusal: $refusal');
     check(current() == unsaved && next.isDirty() && unsaved.document.canUndo, "Refusal discarded the pending edit");
     sized(unsaved.current, "c1", 6, 40);
     sized(unsaved.current, "c2", 7, 40);

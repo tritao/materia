@@ -49,8 +49,10 @@ class NamingRepairSmoke {
     check(document.brokenReferences().length == 1 && document.brokenReferences()[0] == reference,
       "the document lists the broken reference");
     var right = candidates[0].x > candidates[1].x ? candidates[0] : candidates[1];
-    check(right.describe().indexOf("planar face at (") == 0 && right.describe().indexOf("mm²") > 0,
-      "candidates describe themselves: " + right.describe());
+    final desc = right.describe();
+    final unitAt = desc.find("mm²");
+    check(desc.startsWith("planar face at (") && unitAt != null && !unitAt.equals(desc.startIndex()),
+      "candidates describe themselves: " + desc);
 
     // Choosing the right-hand piece is one change; the next recompute finds it by name.
     reference.retarget(right);

@@ -167,9 +167,9 @@ class SheetDrawingSmoke {
       var drawing = Drawing2D.of(flat);
       compare(drawing, read(Dxf.write(drawing)));
       var svg = Svg.write(drawing);
-      for (owner in Drawing2D.layers()) check(svg.indexOf('id="' + Drawing2D.layerName(owner) + '"') >= 0,
+      for (owner in Drawing2D.layers()) check(svg.contains('id="' + Drawing2D.layerName(owner) + '"'),
         "SVG manufacturing layer");
-      check(svg.indexOf("mm\"") >= 0, "SVG dimensions in millimetres");
+      check(svg.contains("mm\""), "SVG dimensions in millimetres");
     }
     var curves:Array<DrawingEntity> = [];
     for (sweep in [Math.PI / 3,
@@ -183,7 +183,7 @@ class SheetDrawingSmoke {
     ]);
     compare(process, read(Dxf.write(process)));
     check(process.usedLayers().length == 6, "named layers are deduplicated by name");
-    check(Svg.write(process).indexOf('id="POCKET"') >= 0, "named process layer in SVG");
+    check(Svg.write(process).contains('id="POCKET"'), "named process layer in SVG");
     for (name in [
       "OUTLINE",
       "outline",
@@ -207,7 +207,7 @@ class SheetDrawingSmoke {
     try collision.usedLayers() catch (_:Exception) rejected = true;
     check(rejected, "process names are case-insensitively unique");
     var annotated = new Drawing2D([Label(Text, new Vec2(0, 0), 3, "A<&\"'>")]);
-    check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
+    check(Svg.write(annotated).contains("A&lt;&amp;&quot;&apos;&gt;"), "SVG escapes authored text");
     compare(annotated, read(Dxf.write(annotated)));
     var stock = SheetDemoParts.materialA();
     var part = new SheetBuilder(new SheetMaterial(stock.id,
@@ -245,12 +245,12 @@ class SheetDrawingSmoke {
     var holes = [boundary.slice(4)];
     var restored = new WallOutline(outer, holes);
     near(restored.area(), pattern.area(), "decoded outer and hole loops preserve exact material area");
-    check(Svg.write(drawing).indexOf("<circle") >= 0, "SVG preserves a circular hole");
+    check(Svg.write(drawing).contains("<circle"), "SVG preserves a circular hole");
     var refused = false;
     try {
       Dxf.write(new Drawing2D([Label(Text, new Vec2(0, 0), 3, "line\nbreak")]));
     } catch (error:Exception) {
-      refused = '$error'.indexOf("ASCII") >= 0;
+      refused = '$error'.contains("ASCII");
     }
     check(refused, "DXF refuses text that would break its group records");
     return checks;

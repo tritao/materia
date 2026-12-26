@@ -40,11 +40,11 @@ class CncKitTests {
   static function rejects(machine:CncTestRig, source:String, expected:String):Void {
     var error = "";
     try new CncTestCompiler(machine).compile(source) catch (caught:Exception) error = '$caught';
-    check(error.indexOf(expected) >= 0, 'expected "$expected" in "$error"');
+    check(error.contains(expected), 'expected "$expected" in "$error"');
   }
   static function hasError(result:CncTestCompileResult, line:Int, fragment:String):Bool {
     for (diagnostic in result.diagnostics) if (diagnostic.severity == Error
-      && diagnostic.span.line == line && diagnostic.message.indexOf(fragment) >= 0) return true;
+      && diagnostic.span.line == line && diagnostic.message.contains(fragment)) return true;
     return false;
   }
 
@@ -63,7 +63,7 @@ class CncKitTests {
     near(angles[0], Math.PI / 2, "G90 A90 is a quarter turn");
     near(angles[1], Math.PI / 4, "G91 A-45 is relative to the last index");
     var written = cnckit.CncWriter.write(compiled.program, controller);
-    check(written.indexOf("G0 A90") >= 0 && written.indexOf("G0 A45") >= 0,
+    check(written.contains("G0 A90") && written.contains("G0 A45"),
       "A indexes write back as absolute G0 A words");
     var again = cnckit.CncCompiler.compileDetailed(written, controller);
     check(again.diagnostics.length == 0 && again.program.ops.length == compiled.program.ops.length,
@@ -244,7 +244,7 @@ class CncKitTests {
     var partialCompiler = new CncTestCompiler(machine);
     var partial = partialCompiler.compile("G21 G90 G64 P1 F600 G1 X10\nG1 Y10\nG1 Y0\nG1 X20\nM2");
     check(partialCompiler.warnings.length > 0, "unblendable corner warns");
-    check(partialCompiler.warnings[0].indexOf("G-code line 3") >= 0, "blend warning names the corner line");
+    check(partialCompiler.warnings[0].contains("G-code line 3"), "blend warning names the corner line");
     check(partial.ops.length == 1, "fallback keeps the combined path");
     var strictMachine = new CncTestRig("work", "x", "y", "z", 0.2, null, 0.0005, 0.02, CncDialect.LinuxCnc, 0.5);
     var strictCompiler = new CncTestCompiler(strictMachine);
@@ -681,8 +681,8 @@ class CncKitTests {
     var secondSetup = new Setup("2", new Vec3(0.2, 0, 0));
     var gcode = CncWriter.write(new ToolpathProgram(authored, machine.toolLibrary, [setup, secondSetup]),
       machine.controller);
-    check(gcode.indexOf("G54") >= 0
-      && gcode.indexOf("G55") >= 0 && gcode.indexOf("G64 P0.2") >= 0 && gcode.split("G61").length == 3,
+    check(gcode.contains("G54")
+      && gcode.contains("G55") && gcode.contains("G64 P0.2") && gcode.split("G61").length == 3,
       "writer maps setups and per-move tolerance to LinuxCNC");
     var back = machine.compileDetailed(gcode);
     check(back.diagnostics.length == 0, 'hand-built toolpath recompiles: ${back.diagnostics}');
@@ -726,7 +726,7 @@ class CncKitTests {
     near(programmedZ[1], -0.002, "G43 feed holds the programmed tip Z", 1e-12);
     near(programmedZ[2], 0.06, "G49 moves hold the programmed gauge Z", 1e-12);
     var rewritten = CncWriter.write(measured.program, machine.controller);
-    check(rewritten.indexOf("Z-2") >= 0 && rewritten.indexOf("Z10") >= 0,
+    check(rewritten.contains("Z-2") && rewritten.contains("Z10"),
       'writer emits programmed Z under G43: $rewritten');
     var reread = machine.compileDetailed(rewritten);
     var rereadZ:Array<Float> = [];
@@ -739,7 +739,7 @@ class CncKitTests {
     try CncWriter.write(new ToolpathProgram([ToolpathOp.SetSetup("fixture-only", p)],
       machine.toolLibrary,
       [new Setup("fixture-only", new Vec3(0, 0, 0))]),
-      machine.controller) catch (error:Exception) rejected = '$error'.indexOf("cannot map setup") >= 0;
+      machine.controller) catch (error:Exception) rejected = '$error'.contains("cannot map setup");
     check(rejected, "writer rejects setups without a controller mapping");
     rejected = false;
     try CncWriter.write(new ToolpathProgram([ToolpathOp.MachineMove(Cut,
@@ -749,11 +749,11 @@ class CncKitTests {
       p)],
       machine.toolLibrary,
       [setup]),
-      machine.controller) catch (error:Exception) rejected = '$error'.indexOf("line for machine move") >= 0;
+      machine.controller) catch (error:Exception) rejected = '$error'.contains("line for machine move");
     check(rejected, "writer rejects machine arcs it cannot express");
     rejected = false;
     try CncWriter.write(new ToolpathProgram([ToolpathOp.ToolLengthOffset(1, 0.001, p)], machine.toolLibrary, [setup]),
-      machine.controller) catch (error:Exception) rejected = '$error'.indexOf("disagrees") >= 0;
+      machine.controller) catch (error:Exception) rejected = '$error'.contains("disagrees");
     check(rejected, "writer rejects a mismatched H tool length");
     // LinuxCNC has no extruder, heater or fan: any printing operation is refused with its line.
     var printing:Array<ToolpathOp> = [
@@ -770,7 +770,7 @@ class CncKitTests {
       var message = "";
       try CncWriter.write(new ToolpathProgram([op],
         machine.toolLibrary, [setup]), machine.controller) catch (error:Exception) message = '$error';
-      check(message.indexOf("no extruder, heater or fan") >= 0 && message.indexOf("line " + p.line) >= 0,
+      check(message.contains("no extruder, heater or fan") && message.contains("line " + p.line),
         "writer refuses a printing operation: " + message);
     }
   }

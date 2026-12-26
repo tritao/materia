@@ -9,7 +9,6 @@ import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PneumaticFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.AngularVelocity;
 import std.units.Current;
 import std.units.Length;
@@ -23,12 +22,12 @@ import std.units.Voltage;
 struct MillHeadParams {
   @:Choice(values: "ISO20,BT30") @:Doc(text: "Spindle toolholder taper standard")
   public final taper:String = "BT30";
-  @:Quantity(dimension: "power", unit: "W") @:Range(min: 500.0, max: 11000.0) @:Doc(text: "Continuous spindle power")
-  public final powerW:Float = 2200.0;
-  @:Range(min: 3000.0, max: 30000.0) @:Doc(text: "Maximum spindle speed (RPM)")
-  public final maxRpm:Float = 12000.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 40.0, max: 250.0) @:Doc(text: "Quill Z-axis vertical travel")
-  public final quillTravelMm:Float = 120.0;
+  @:Range(min: 500W, max: 11000W) @:Doc(text: "Continuous spindle power")
+  public final powerW:Power = 2200W;
+  @:Range(min: 3000rpm, max: 30000rpm) @:Doc(text: "Maximum spindle speed (RPM)")
+  public final maxRpm:AngularVelocity = 12000rpm;
+  @:Range(min: 40mm, max: 250mm) @:Doc(text: "Quill Z-axis vertical travel")
+  public final quillTravelMm:Length = 120mm;
   @:Doc(text: "Include pneumatic power drawbar")
   public final hasDrawbar:Bool = true;
 }
@@ -91,7 +90,8 @@ class MillHeadBlueprint {
       "taper" => new FieldControl(new ParameterHints(taperChoices(), null, null, false), true, true, Text("BT30")),
       "powerW" => new FieldControl(new ParameterHints([], minPower, maxPower, false), true, true,
         Number(defPower, Power.DIMENSION)),
-      "maxRpm" => new FieldControl(new ParameterHints([], minRpm, maxRpmLimit, false), true, true, Number(defRpm, ""))
+      "maxRpm" => new FieldControl(new ParameterHints([], minRpm, maxRpmLimit, false), true, true,
+        Number(defRpm, AngularVelocity.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
@@ -108,11 +108,17 @@ class MillHeadBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<MillHeadParams>(json).mapErr(e -> 'Invalid mill head parameters: $e');
+    final params = try StructDescriptor.fromValueMap<MillHeadParams>(inputs)
+      .mapErr(e -> 'Invalid mill head parameters: $e');
     if (!taperChoices().contains(params.taper)) {
       return Err('Unknown spindle taper "${params.taper}"');
     }
+
+    final power = params.powerW;
+    final maxSpeed = params.maxRpm;
+    final powerWVal = MechanismHelpers.round3(power.toWatts());
+    final maxRpmVal = MechanismHelpers.round3(maxSpeed.toRpm());
+    final quillTravelMmVal = MechanismHelpers.round3(params.quillTravelMm.toMm());
 
     final isBt30 = params.taper == "BT30";
     final headW = isBt30 ? 160.0 : 120.0;
@@ -121,7 +127,7 @@ class MillHeadBlueprint {
     final spindleD = isBt30 ? 90.0 : 62.0;
     final noseD = isBt30 ? 56.0 : 38.0;
     final noseLen = isBt30 ? 42.0 : 30.0;
-    final cartridgeLen = MechanismHelpers.clamp(params.quillTravelMm * 0.45 + 50.0, 65.0, 150.0);
+    final cartridgeLen = MechanismHelpers.clamp(quillTravelMmVal * 0.45 + 50.0, 65.0, 150.0);
     final motorLen = isBt30 ? 135.0 : 105.0;
     final motorD = spindleD * 1.05;
     final drawbarH = isBt30 ? 95.0 : 72.0;
@@ -142,8 +148,6 @@ class MillHeadBlueprint {
         headH + motorLen, 0.0, 0.0, 1.0, 0.0));
     }
 
-    final power = Power.watts(params.powerW);
-    final maxSpeed = AngularVelocity.rpm(params.maxRpm);
     final ratedSpeed = ratedSpindleSpeed(maxSpeed);
     final ratedTorque = ratedSpindleTorque(power, maxSpeed);
     final peakTorque = ratedTorque * 1.5;
@@ -160,14 +164,14 @@ class MillHeadBlueprint {
       ]),
       BlueprintPort.datum("spindle_nose", "machinekit.spindle-nose", nosePose, [
         "taper" => Text(params.taper),
-        "maxRpm" => Number(params.maxRpm, ""),
-        "powerW" => Number(params.powerW, Power.DIMENSION),
-        "quillTravelMm" => Number(params.quillTravelMm, Length.DIMENSION)
+        "maxRpm" => Number(maxRpmVal, ""),
+        "powerW" => Number(powerWVal, Power.DIMENSION),
+        "quillTravelMm" => Number(quillTravelMmVal, Length.DIMENSION)
       ]),
       BlueprintPort.datum("power_in", "electrical.power",
         MechanismHelpers.poseFacingPosX(headW * 0.5, headD * 0.35, headH * 0.75), [
           "voltage" => Number(BUS_VOLTAGE.toVolts(), Voltage.DIMENSION),
-          "power" => Number(params.powerW, Power.DIMENSION),
+          "power" => Number(powerWVal, Power.DIMENSION),
           "ratedCurrent" => Number(MechanismHelpers.round3(current.toAmps()), Current.DIMENSION)
         ]),
       BlueprintPort.datum("air_blast", "fluid.pneumatic",
@@ -187,11 +191,11 @@ class MillHeadBlueprint {
 
     final drawbarCode = params.hasDrawbar ? "PDB" : "MAN";
     final sku =
-      'MK-MLH-${params.taper}-${Math.round(params.powerW)}W-${Math.round(params.maxRpm / 1000)}K-$drawbarCode';
+      'MK-MLH-${params.taper}-${Math.round(powerWVal)}W-${Math.round(maxRpmVal / 1000)}K-$drawbarCode';
     final bomItems:Array<Value> = [
       MechanismHelpers.bomItem('MK-MLH-CAST-${params.taper}', 'Cast Iron Milling Head Block (${params.taper})', 1),
-      MechanismHelpers.bomItem('MK-SPN-${params.taper}-${Math.round(params.powerW)}W',
-        '${params.taper} Cartridge Spindle Assembly (${Math.round(params.powerW)}W, ${Math.round(params.maxRpm)} RPM)',
+      MechanismHelpers.bomItem('MK-SPN-${params.taper}-${Math.round(powerWVal)}W',
+        '${params.taper} Cartridge Spindle Assembly (${Math.round(powerWVal)}W, ${Math.round(maxRpmVal)} RPM)',
         1)
     ];
     if (params.hasDrawbar) {
@@ -208,10 +212,10 @@ class MillHeadBlueprint {
     }
     facets.push(new BlueprintFacet("machinekit.spindle-spec", [
       "taper" => Text(params.taper),
-      "powerW" => Number(params.powerW, Power.DIMENSION),
-      "maxRpm" => Number(params.maxRpm, ""),
+      "powerW" => Number(powerWVal, Power.DIMENSION),
+      "maxRpm" => Number(maxRpmVal, ""),
       "ratedTorqueNm" => Number(MechanismHelpers.round3(ratedTorque.toNm()), Torque.DIMENSION),
-      "quillTravelMm" => Number(params.quillTravelMm, Length.DIMENSION),
+      "quillTravelMm" => Number(quillTravelMmVal, Length.DIMENSION),
       "hasDrawbar" => Boolean(params.hasDrawbar)
     ]));
     facets.push(new BlueprintFacet("materialkit.material", [
@@ -219,7 +223,7 @@ class MillHeadBlueprint {
       "spindle" => Text("steel-4140")
     ]));
     for (f in MechanismHelpers.purchasingAndBomFacets(sku,
-      'CNC Milling Spindle Head (${params.taper}, ${Math.round(params.powerW)}W, ${Math.round(params.maxRpm)} RPM)',
+      'CNC Milling Spindle Head (${params.taper}, ${Math.round(powerWVal)}W, ${Math.round(maxRpmVal)} RPM)',
       "make-assembly", "MachineKit Machining", mass, bomItems)) {
       facets.push(f);
     }

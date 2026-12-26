@@ -53,8 +53,7 @@ internal class SpaceProjection {
       final owner = base.binding.owner(key);
       final id = owner?.id;
       if (id == null || owner == null || owner.kind != "space") return null;
-      final dot = key.findLast(".");
-      switch (dot == null ? key : key.slice(key.indexAfter(dot))) {
+      switch (key.splitOnceLast(".")?.after ?? key) {
         case "x", "y", "width", "depth": dirty.set(id, Plan.path(owner));
         default: return null;
       }

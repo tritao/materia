@@ -110,7 +110,7 @@ import std.fs.Files;
     reopened.dispose();
     var schedule = new machinekit.extrusion.ExtrusionSchedule();
     schedule.add(model.component(), model.supplierProduct());
-    check(schedule.bomCsv().indexOf('"732"') >= 0 && schedule.bomCsv().indexOf('"S5IBR2020"') >= 0,
+    check(schedule.bomCsv().contains('"732"') && schedule.bomCsv().contains('"S5IBR2020"'),
       "BOM carries SKU and actual article number");
   }
 

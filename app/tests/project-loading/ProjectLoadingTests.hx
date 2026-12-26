@@ -122,7 +122,7 @@ class ProjectLoadingTests {
   static function nativeIdentityTracksBuild(installation:String):Void {
     if (std.process.Environment.operatingSystem() != std.process.OperatingSystem.Linux) return;
     var temporary = std.process.Environment.variable("TMPDIR");
-    if (temporary == null || temporary.length == 0) temporary = "/tmp";
+    if (temporary == null || temporary == "") temporary = "/tmp";
     var root = temporary + "/materia-native-identity-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
@@ -192,7 +192,7 @@ class ProjectLoadingTests {
       std.fs.Files.delete(root + "/occt/occt.identity").unwrap();
       var message:Null<String> = null;
       try identityWith(withOcct, "f") catch (error:Exception) message = '$error';
-      check(message != null && message.indexOf("no native identity") >= 0,
+      check(message != null && message.contains("no native identity"),
         "an OCCT install without a stamp turns the kernel cache off: " + message);
     } catch (error:Exception) {
       // The failure is what to report; a directory left behind is not worth hiding it.
@@ -204,7 +204,7 @@ class ProjectLoadingTests {
 
   static function kernelCacheInGeneration(installation:String):Void {
     var temporary = std.process.Environment.variable("TMPDIR");
-    if (temporary == null || temporary.length == 0) temporary = "/tmp";
+    if (temporary == null || temporary == "") temporary = "/tmp";
     var root = temporary + "/materia-kernel-cache-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
@@ -243,7 +243,7 @@ class ProjectLoadingTests {
    */
   static function generatorInputs(installation:String):Void {
     var temporary = std.process.Environment.variable("TMPDIR");
-    if (temporary == null || temporary.length == 0) temporary = "/tmp";
+    if (temporary == null || temporary == "") temporary = "/tmp";
     var root = temporary + "/materia-reads-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
@@ -293,7 +293,7 @@ class ProjectLoadingTests {
       var store = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(store, 1e9));
       function open():String return Present.of(MateriaProjectRunner.loadProject(manifest).recipeDocument);
-      function runs():Int return std.fs.Files.readText(counter).unwrap().length;
+      function runs():Int return std.fs.Files.readText(counter).unwrap().byteLength();
       check(open() == "onea.txt" && runs() == 1, "first open generates");
       check(open() == "onea.txt" && runs() == 1,
         "an unchanged reopen hits, although the generator wrote a file it had read");
@@ -421,7 +421,7 @@ class ProjectLoadingTests {
       return 0;
     }
     var temporary = std.process.Environment.variable("TMPDIR");
-    if (temporary == null || temporary.length == 0) temporary = "/tmp";
+    if (temporary == null || temporary == "") temporary = "/tmp";
     var root = temporary + "/materia-loading-test-" + std.process.Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
@@ -507,11 +507,11 @@ class ProjectLoadingTests {
       }
       var artifactBytes = payload(stored(artifacts, "output")[0]);
       var digest = Sha256.digest(artifactBytes), artifactHash = new StringBuilder();
-      var digits = "0123456789abcdef";
+      var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
       for (i in 0...digest.length) {
         var value = digest.get(i);
-        artifactHash.append(digits.charAt(value >>> 4));
-        artifactHash.append(digits.charAt(value & 15));
+        artifactHash.append(digits[value >>> 4]);
+        artifactHash.append(digits[value & 15]);
       }
       var artifact = SceneArtifact.decode(artifactBytes);
       var portable = new PreparedProjectCache(artifactHash.toString(),
@@ -637,13 +637,14 @@ class ProjectLoadingTests {
       MateriaProjectRunner.loadProject(manifest);
       MateriaProjectRunner.loadProject(manifest);
       check(stored(artifacts, "output").length == before, "uncached generators never cache output");
-      check(std.fs.Files.readText(counter).unwrap().length == 8, "uncached generator executes on each open");
+      check(std.fs.Files.readText(counter).unwrap().byteLength() == 8, "uncached generator executes on each open");
       var control = new ProjectLoadControl();
       control.cancel();
       var cancelled = false;
       try MateriaProjectRunner.loadProject(manifest,
         null, control) catch (error:Exception) cancelled = '$error' == ProjectLoadControl.CANCELLED;
-      check(cancelled && std.fs.Files.readText(counter).unwrap().length == 8, "cancelled open executes no generator");
+      check(cancelled && std.fs.Files.readText(counter).unwrap().byteLength() == 8,
+        "cancelled open executes no generator");
       // Variants select entrypoints; each keeps its own cached output, and switching never serves the other's.
       std.fs.Files.writeText(manifest,
         'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" defaultVariant = "main" '
@@ -652,7 +653,7 @@ class ProjectLoadingTests {
         + 'variant "main" { label = "Main" entrypoint = "preview" summary = "Main." } '
         + 'variant "other" { label = "Other" entrypoint = "alternate" kind = "study" summary = "Other." } }')
         .unwrap();
-      var runsBeforeVariants = std.fs.Files.readText(counter).unwrap().length;
+      var runsBeforeVariants = std.fs.Files.readText(counter).unwrap().byteLength();
       check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",
         "default variant output");
       check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
@@ -661,10 +662,10 @@ class ProjectLoadingTests {
         "variant switch back hits");
       check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
         "variant hits");
-      check(std.fs.Files.readText(counter).unwrap().length == runsBeforeVariants + 2,
+      check(std.fs.Files.readText(counter).unwrap().byteLength() == runsBeforeVariants + 2,
         "each variant executes once, then reuses its output");
       // Artifacts are store entries like any other: a store over its cap evicts them, and the next open regenerates the same output.
-      var runsBeforeEviction = std.fs.Files.readText(counter).unwrap().length;
+      var runsBeforeEviction = std.fs.Files.readText(counter).unwrap().byteLength();
       var kept = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
       check(stored(artifacts, "output").length > 0 && stored(artifacts, "reads").length > 0,
         "the store holds an output and the files its run read");
@@ -673,7 +674,7 @@ class ProjectLoadingTests {
       check(files(artifacts, ".memo").length == 0, "a store over its cap evicts outputs and their read lists");
       var regenerated = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
       check(regenerated == kept, "after eviction the next open regenerates the same output");
-      check(std.fs.Files.readText(counter).unwrap().length == runsBeforeEviction + 1,
+      check(std.fs.Files.readText(counter).unwrap().byteLength() == runsBeforeEviction + 1,
         "the evicted output was generated again");
     } catch (error:Exception) {
       if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)

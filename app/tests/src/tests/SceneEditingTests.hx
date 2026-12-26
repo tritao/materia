@@ -686,7 +686,7 @@ import tests.UiQuery.PaintMark;
 
     try {
       session.save(file);
-      check(!empty.document.isDirty && session.label().indexOf("*") < 0, "save marks the action result clean");
+      check(!empty.document.isDirty && !session.label().contains("*"), "save marks the action result clean");
       empty.document.undo();
       check(empty.object(duplicateId) != null && empty.document.isDirty,
         "undo across savepoint restores object and dirty state");
@@ -1370,8 +1370,8 @@ import tests.UiQuery.PaintMark;
     status = statusText(root);
     app.simulation.setTimestep(app.simulation.timestep * 2.0);
     root = submit();
-    check(app.simulationStateLabel().indexOf("rebuild pending") >= 0 && stateChip(root) != top
-      && app.statusRuntimeLabel().indexOf("Rebuild pending") >= 0 && statusText(root) != status,
+    check(app.simulationStateLabel().contains("rebuild pending") && stateChip(root) != top
+      && app.statusRuntimeLabel().contains("Rebuild pending") && statusText(root) != status,
       "pending simulation configuration refreshes both state labels");
     app.simulation.error = "Chrome test failure";
     root = submit();

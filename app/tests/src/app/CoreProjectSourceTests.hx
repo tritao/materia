@@ -212,7 +212,7 @@ class CoreProjectSourceTests {
     }
     check(!missing.openingProject() && missing.scene.items().length == 0,
       "a launch project that cannot build ends the wait and leaves the empty scene");
-    check(missing.logLines.any(line -> line.indexOf("Could not open") >= 0),
+    check(missing.logLines.any(line -> line.contains("Could not open")),
       "a failed launch says why in the log");
     missing.dispose();
     for (editorIndex in 1...3) _ = std.fs.Files.remove(std.fs.Path.of(workspace + "-" + editorIndex + ".json"));
@@ -313,7 +313,7 @@ class CoreProjectSourceTests {
     var requirement = MateriaProjectRunner.executionRequirement(machineManifest);
     check(requirement.kind == "requires-project-code"
       && requirement.projectPath == std.fs.Files.canonical(machineManifest).unwrap().toString()
-      && requirement.module.length > 0,
+      && requirement.module != "",
       "project inspection identifies executable generator code without running it");
     var machineScene = MateriaProjectRunner.loadProject(machineManifest);
     var hasAluminium = false, hasSteel = false;
@@ -415,7 +415,7 @@ class CoreProjectSourceTests {
       defaultValue: edge.defaultValue
     });
     var closureRebuilt = machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession);
-    check(!closureRebuilt && machineSimulation.error != null && machineSimulation.error.indexOf("closures") >= 0
+    check(!closureRebuilt && machineSimulation.error != null && machineSimulation.error.contains("closures")
       && machineSimulation.isRunning(),
       'unsupported closure reports a simulation diagnostic (rebuilt $closureRebuilt, running ${machineSimulation.isRunning()}, '
       + 'error ${machineSimulation.error})');
@@ -527,7 +527,7 @@ class CoreProjectSourceTests {
       stage = "transfer unsaved scene";
       var live = session.liveState();
       stage = "restore unsaved scene";
-      check(live.indexOf(Present.of(base.meshSnapshot)) < 0,
+      check(!live.contains(Present.of(base.meshSnapshot)),
         "live state retains the project reference instead of embedding generated geometry");
       var restored = new ProjectDocumentSession();
       {
@@ -560,7 +560,7 @@ class CoreProjectSourceTests {
       var document = std.json.Json.parse(saved).unwrap().asObject();
       var project = document == null ? null : document.object("project");
       check(project != null && project.string("reference") != null, "saved scene keeps its project reference");
-      check(saved.indexOf(Present.of(base.meshSnapshot)) < 0, "saved project excludes generated mesh buffers");
+      check(!saved.contains(Present.of(base.meshSnapshot)), "saved project excludes generated mesh buffers");
       var savedEdits = project == null ? null : project.array("overrides");
       check(project != null && project.int("version") == 2 && savedEdits != null && savedEdits.length > 0,
         "project saves typed sparse edits");

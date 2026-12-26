@@ -157,7 +157,7 @@ class TendingPoses {
     for (tray in [InfeedTray, OutfeedTray]) {
       var prefix = trayName(tray) + " look-";
       if (name.startsWith(prefix)) {
-        var view = (switch Int.parse(name.substr(prefix.length).trim()) {
+        var view = (switch Int.parse(name.removePrefix(prefix).trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -168,7 +168,7 @@ class TendingPoses {
     }
     for (suffix in [{text: "-approach", stance: Approach}, {text: "-clearance", stance: Clearance}])
       if (name.endsWith(suffix.text))
-        return At(parseSite(name.substr(0, name.length - suffix.text.length)), suffix.stance);
+        return At(parseSite(name.removeSuffix(suffix.text)), suffix.stance);
     return At(parseSite(name), Contact);
   }
 
@@ -177,7 +177,8 @@ class TendingPoses {
     if (name == "vise") return Vise;
     if (name == "vise-load") return ViseLoad;
     for (prefix in ["infeed-", "outfeed-"]) if (name.startsWith(prefix)) {
-      var parts = name.substr(prefix.length).split("-");
+      var rest = name.removePrefix(prefix);
+      var parts = rest.split("-");
       var row = parts.length == 2 ? (switch Int.parse(parts[0].trim()) {
         case Ok(v): v;
         case Err(_): null;
@@ -186,7 +187,7 @@ class TendingPoses {
         case Ok(v): v;
         case Err(_): null;
       }) : null;
-      if (row == null || column == null || row < 0 || column < 0 || '$row-$column' != name.substr(prefix.length))
+      if (row == null || column == null || row < 0 || column < 0 || '$row-$column' != rest)
         throw 'Unknown tending site "$name"';
       return prefix == "infeed-" ? Infeed(row, column) : Outfeed(row, column);
     }

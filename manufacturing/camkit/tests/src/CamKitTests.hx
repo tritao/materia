@@ -239,7 +239,7 @@ class CamKitTests {
     tight.setTravelEnvelope([0.0, 0.0, -0.01], [0.02, 0.02, 0.01]);
     var travelMessage = "";
     try CamTestLowering.lower(program, tight) catch (error:Exception) travelMessage = '$error';
-    check(travelMessage.indexOf("X travel") >= 0 && travelMessage.indexOf("cam:1") >= 0,
+    check(travelMessage.contains("X travel") && travelMessage.contains("cam:1"),
       "direct CAM lowering checks machine travel with operation source span");
     var hasProfileSpan = false, hasPocketSpan = false, hasDrillSpan = false;
     for (entry in lowered.sourceMap.entries) {
@@ -283,8 +283,8 @@ class CamKitTests {
     check(cadBack.diagnostics.length == 0, 'CAD-to-CAM round trip recompiles: ${cadBack.diagnostics}');
     check(cadBack.program.ops.length == cadProgram.ops.length, "CAD-to-CAM round trip keeps operation count");
     for (index in 0...cadProgram.ops.length) equalOp(cadProgram.ops[index], cadBack.program.ops[index], index);
-    check(gcode.indexOf("T2 M6") >= 0
-      && gcode.indexOf("S12000 M3") >= 0 && gcode.indexOf("M5") >= 0 && gcode.indexOf("M2") >= 0,
+    check(gcode.contains("T2 M6")
+      && gcode.contains("S12000 M3") && gcode.contains("M5") && gcode.contains("M2"),
       "LinuxCNC export includes tool, spindle, and program commands");
     var switchMachine = new CamTestRig();
     switchMachine.controller.setWorkOffset(54, 0.1, 0.0, 0.0);
@@ -309,7 +309,7 @@ class CamKitTests {
       [new Setup("1", new Vec3(0.1, 0, 0)), new Setup("2", new Vec3(0.2, 0, 0))]);
     var switchCode = switchMachine.export(switchedProgram,
       new Setup("1", new Vec3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005)));
-    check(switchCode.indexOf("G54") >= 0 && switchCode.indexOf("G55") >= 0, "setup switches write G54 and G55");
+    check(switchCode.contains("G54") && switchCode.contains("G55"), "setup switches write G54 and G55");
     var switchedBack = switchMachine.compileDetailed(switchCode);
     check(switchedBack.diagnostics.length == 0, 'G54/G55 round trip recompiles: ${switchedBack.diagnostics}');
     var setupIds:Array<String> = [];

@@ -89,7 +89,7 @@ class MachineAssemblySnapshot {
       throw 'Conflicting purchase owner while copying "${component.designation}"';
     var collision = machinekit.component.CollisionHullFacet.of(component);
     if (collision != null && machinekit.component.CollisionHullFacet.of(result)
-      == null) @:privateAccess result.addFacet(new machinekit.component.CollisionHullFacet(collision.hulls));
+      == null) result.attachFacet(new machinekit.component.CollisionHullFacet(collision.hulls));
     return result;
   }
 

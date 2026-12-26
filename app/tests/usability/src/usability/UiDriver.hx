@@ -177,7 +177,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   /** Whether some visible text or control name contains `fragment`. */
   public function shows(fragment:String):Bool {
-    for (label in labels()) if (label.indexOf(fragment) >= 0) return true;
+    for (label in labels()) if (label.contains(fragment)) return true;
     return false;
   }
 
@@ -246,7 +246,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   /** The name of the timeline's feature `label`, whatever its number and state. */
   public function timelineStep(label:String):String {
-    var found = [for (step in timelineSteps()) if (step.indexOf(". " + label + " (") > 0) step];
+    var found = [for (step in timelineSteps()) if ((step.splitOnce(". " + label + " (")?.before ?? "") != "") step];
     if (found.length != 1) throw 'The timeline shows "$label" ${found.length} times: ' + timelineSteps().join(" | ");
     return found[0];
   }
@@ -344,7 +344,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   }
 
   /** The sketch tool in use, such as "select", as the 3D view names it. */
-  public function activeSketchTool():String return sketchCorner()[0].substr(SKETCH_TOOL.length);
+  public function activeSketchTool():String return sketchCorner()[0].removePrefix(SKETCH_TOOL);
 
   /** What the 3D view says of the solver, such as "Fully defined", "2 degrees of freedom" or "Redundant constraints". */
   public function sketchStatus():String return sketchCorner()[1];
@@ -418,7 +418,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       if (label != null) result.push(label);
     });
     var title = describe(top);
-    if (title.indexOf(CONSTRAINT_LIST + result.length + ")") < 0)
+    if (!title.contains(CONSTRAINT_LIST + result.length + ")"))
       throw title + ' is over ${result.length} rows: ' + result.join(" | ");
     return result;
   }

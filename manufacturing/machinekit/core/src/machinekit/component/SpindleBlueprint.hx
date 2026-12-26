@@ -8,7 +8,6 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.AngularVelocity;
 import std.units.Current;
 import std.units.Length;
@@ -19,16 +18,14 @@ import std.units.Voltage;
 
 /** Single-source parameter struct for the reusable CNC milling spindle blueprint. */
 struct SpindleParams {
-  @:Quantity(dimension: "power", unit: "W") @:Range(min: 300.0,
-    max: 6000.0) @:Doc(text: "Continuous rated spindle power")
-  public final powerW:Float = 2200.0;
+  @:Range(min: 300W, max: 6000W) @:Doc(text: "Continuous rated spindle power")
+  public final powerW:Power = 2200W;
   @:Catalog(enabled: true) @:Choice(values: "ER11,ER16,ER20") @:Doc(text: "Tool holder collet series")
   public final collet:String = "ER20";
   @:Choice(values: "air,water") @:Doc(text: "Spindle thermal cooling method")
   public final cooling:String = "water";
-  @:Quantity(dimension: "angular-velocity", unit: "rpm") @:Range(min: 6000.0,
-    max: 36000.0) @:Doc(text: "Maximum rated spindle speed")
-  public final maxRpm:Float = 24000.0;
+  @:Range(min: 6000rpm, max: 36000rpm) @:Doc(text: "Maximum rated spindle speed")
+  public final maxRpm:AngularVelocity = 24000rpm;
 }
 
 /** Dimensional data for an ER collet nut series. */
@@ -137,7 +134,7 @@ class SpindleBlueprint {
       "cooling" => new FieldControl(new ParameterHints(coolingChoices(), null, null, false), true, true,
         Text(defaultCooling)),
       "maxRpm" => new FieldControl(new ParameterHints([], 6000.0, 36000.0, false), true, true,
-        Number(24000.0, "angular-velocity"))
+        Number(24000.0, AngularVelocity.DIMENSION))
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
@@ -156,25 +153,27 @@ class SpindleBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<SpindleParams>(json).mapErr(e -> 'Invalid spindle parameters: $e');
+    final params = try StructDescriptor.fromValueMap<SpindleParams>(inputs)
+      .mapErr(e -> 'Invalid spindle parameters: $e');
 
     final colletSpec = colletRow(params.collet);
     if (colletSpec == null) return Err('Unknown collet series "${params.collet}"');
     if (!coolingChoices().contains(params.cooling)) return Err('Unknown cooling method "${params.cooling}"');
 
-    final power = Power.watts(params.powerW);
-    final maxSpeed = AngularVelocity.rpm(params.maxRpm);
+    final power = params.powerW;
+    final maxSpeed = params.maxRpm;
+    final powerWVal = power.toWatts();
+    final maxRpmVal = maxSpeed.toRpm();
     final allowedCollets = allowedColletsFor(power);
     if (!allowedCollets.contains(params.collet)) {
-      return Err('Collet "${params.collet}" is not permitted for ${params.powerW} W spindle (allowed: ${allowedCollets.join(", ")})');
+      return Err('Collet "${params.collet}" is not permitted for ${powerWVal} W spindle (allowed: ${allowedCollets.join(", ")})');
     }
 
     // Power-scaled housing and mounting clamp dimensions.
-    final bodyDia = params.powerW < 1000.0 ? 65.0 : (params.powerW >= 3500.0 ? 100.0 : 80.0);
-    final bodyLen = params.powerW < 1000.0 ? 170.0 : (params.powerW < 2000.0 ? 205.0 : (params.powerW >= 3500.0
+    final bodyDia = powerWVal < 1000.0 ? 65.0 : (powerWVal >= 3500.0 ? 100.0 : 80.0);
+    final bodyLen = powerWVal < 1000.0 ? 170.0 : (powerWVal < 2000.0 ? 205.0 : (powerWVal >= 3500.0
       ? 260.0 : 230.0));
-    final clampH = params.powerW < 1000.0 ? 45.0 : (params.powerW < 2000.0 ? 55.0 : 65.0);
+    final clampH = powerWVal < 1000.0 ? 45.0 : (powerWVal < 2000.0 ? 55.0 : 65.0);
     final clampW = bodyDia + 24.0;
     final clampPlateThick = 18.0;
     final noseLen = 22.0;
@@ -212,7 +211,7 @@ class SpindleBlueprint {
     final voltage = supplyVoltage(power);
     final current = ratedCurrent(power);
     final sealing = params.cooling == "water" ? "IP65" : "IP54";
-    final estMass = Mass.kg(params.powerW < 1000.0 ? 2.4 : (params.powerW < 2000.0 ? 4.2 : (params.powerW >= 3500.0
+    final estMass = Mass.kg(powerWVal < 1000.0 ? 2.4 : (powerWVal < 2000.0 ? 4.2 : (powerWVal >= 3500.0
       ? 8.5 : 5.6)));
     final sku = partNumber(params);
 
@@ -225,11 +224,11 @@ class SpindleBlueprint {
       BlueprintPort.datum("tool_tip", "machinekit.tcp.spindle", toolTipPose, [
         "collet" => Text(colletSpec.collet),
         "maxShank" => Number(colletSpec.maxShank.toMm(), Length.DIMENSION),
-        "maxRpm" => Number(round3(params.maxRpm), "angular-velocity")
+        "maxRpm" => Number(round3(maxRpmVal), "angular-velocity")
       ]),
       BlueprintPort.datum("power_in", "machinekit.electrical.power", powerInPose, [
         "voltage" => Number(voltage.toVolts(), Voltage.DIMENSION),
-        "power" => Number(round3(params.powerW), Power.DIMENSION),
+        "power" => Number(round3(powerWVal), Power.DIMENSION),
         "ratedCurrent" => Number(round3(current.toAmps()), Current.DIMENSION)
       ]),
       BlueprintPort.datum("coolant", "machinekit.fluid.coolant", coolantPose, [
@@ -249,10 +248,10 @@ class SpindleBlueprint {
       motorFacet.toFacet(),
       mountBoltedFace.toFacet(),
       new BlueprintFacet("machinekit.spindle-spec", [
-        "powerW" => Number(round3(params.powerW), Power.DIMENSION),
+        "powerW" => Number(round3(powerWVal), Power.DIMENSION),
         "collet" => Text(colletSpec.collet),
         "cooling" => Text(params.cooling),
-        "maxRpm" => Number(round3(params.maxRpm), "angular-velocity"),
+        "maxRpm" => Number(round3(maxRpmVal), "angular-velocity"),
         "ratedTorqueNm" => Number(round3(torqueRated.toNm()), Torque.DIMENSION),
         "maxShankMm" => Number(colletSpec.maxShank.toMm(), Length.DIMENSION),
         "bodyDiameter" => Number(bodyDia, Length.DIMENSION),
@@ -291,7 +290,7 @@ class SpindleBlueprint {
 
   static function partNumber(params:SpindleParams):String {
     final coolCode = params.cooling == "water" ? "WC" : "AC";
-    return 'MK-SPD-${Math.round(params.powerW)}W-${params.collet}-$coolCode-${Math.round(params.maxRpm / 1000.0)}K';
+    return 'MK-SPD-${Math.round(params.powerW.toWatts())}W-${params.collet}-$coolCode-${Math.round(params.maxRpm.toRpm() / 1000.0)}K';
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {

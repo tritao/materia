@@ -152,7 +152,7 @@ class SceneBlowFeedTests {
       var field = pair.asList();
       if (field == null) continue;
       var label = field[0].asText();
-      if (label != null && label.indexOf(":bufferCapacity") >= 0) capacity = field;
+      if (label != null && label.contains(":bufferCapacity")) capacity = field;
     }
     if (capacity == null) throw "Blow feed lost capacity wire ID";
     capacity[1] = std.json.JsonValue.Text("2");

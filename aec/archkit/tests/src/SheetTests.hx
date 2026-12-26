@@ -293,7 +293,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 
 @:test function pinnedDimensionsOnSheets():Void {
   final source = Embed.text("../../examples/enclosure.hxon");
-  final base = Plan.load(source.substr(0, source.lastIndexOf("}"))
+  final base = Plan.load((source.splitOnceLast("}")?.before ?? source)
     + '
     sheet "Pinned" #b01 {
       number = "A101"
@@ -340,7 +340,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
 
 @:test function recessedWallDimensions():Void {
   final source = Embed.text("../../examples/enclosure.hxon");
-  var plan = Plan.load(source.substr(0, source.lastIndexOf("}"))
+  var plan = Plan.load((source.splitOnceLast("}")?.before ?? source)
     + '
     sheet "Corner" #b01 {
       number = "A101"

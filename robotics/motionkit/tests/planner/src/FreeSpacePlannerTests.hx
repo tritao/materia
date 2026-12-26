@@ -256,7 +256,7 @@ class FreeSpacePlannerTests {
     var reason = "";
     check(!motionkit.robot.JointPathTiming.certified(scene.space, blocked, speed, 16, value -> reason = value),
       "compiled motion rejects a fixture between clear pickup endpoints");
-    check(reason.indexOf("wall-high") >= 0 && reason.indexOf("ns:") >= 0,
+    check(reason.contains("wall-high") && reason.contains("ns:"),
       "motion certificate identifies the obstructing member and its time interval");
     var badDimension = false, badSpeed = false;
     try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [0.5],
@@ -533,11 +533,11 @@ class FreeSpacePlannerTests {
     var planner = new RrtConnect(scene.space, 3);
     var inWall = [0.0, 0.6];
     var a = planner.plan(inWall, [0.8, 0.5]);
-    check(!a.found() && a.failure.indexOf("start in collision") >= 0
-      && a.failure.indexOf("ball") >= 0 && a.failure.indexOf("wall-high") >= 0,
+    check(!a.found() && a.failure.contains("start in collision")
+      && a.failure.contains("ball") && a.failure.contains("wall-high"),
       'a start in the wall is named, not planned (${a.failure})');
     var b = planner.plan([-0.8, 0.6], inWall);
-    check(!b.found() && b.failure.indexOf("goal in collision") >= 0, 'so is a goal (${b.failure})');
+    check(!b.found() && b.failure.contains("goal in collision"), 'so is a goal (${b.failure})');
     scene.world.dispose();
   }
 

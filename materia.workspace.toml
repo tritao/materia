@@ -140,6 +140,7 @@ sensorkit-laser = { path = "robotics/sensorkit/laser" }
 sensorkit-render = { path = "robotics/sensorkit/render" }
 sensorkit-wire = { path = "robotics/sensorkit/sensor_io" }
 simkit = { path = "sim/simkit" }
+simkit-assembly = { path = "sim/simkit/assembly" }
 spatialkit = { path = "core/spatialkit" }
 stockkit = { path = "manufacturing/stockkit" }
 stockkit-cad = { path = "manufacturing/stockkit/cad" }
@@ -162,7 +163,7 @@ layers = [
   ["core/*", "sensorkit-laser", "sensorkit-wire"],
   ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator", "machinekit-core"],
   ["manufacturing/*", "machinekit-operator", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
-  ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
+  ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly"],
   ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
   ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
   ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
@@ -210,10 +211,6 @@ integer-text = [
   "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
   "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
-]
-# Private helpers called via @:privateAccess from non-workspace benchmark/example scripts (ArtifactDecodingBenchmark, MillMachiningChecks).
-unreachable = [
-  "core/projectkit/src/materia/project/SceneArtifact.hx",
 ]
 
 [[projects]]
@@ -491,6 +488,11 @@ tags = ["native"]
 [[projects]]
 path = "sim/simkit/sim_mujoco/tests/haxeon/haxeon.toml"
 name = "simkit-mujoco"
+tags = ["mujoco"]
+
+[[projects]]
+path = "sim/simkit/assembly/tests/haxeon.toml"
+name = "simkit-assembly"
 tags = ["mujoco"]
 
 [[projects]]

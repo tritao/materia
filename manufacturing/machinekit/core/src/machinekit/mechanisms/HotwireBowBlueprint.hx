@@ -7,7 +7,6 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Area;
 import std.units.Current;
 import std.units.Length;
@@ -17,12 +16,12 @@ import std.units.Voltage;
 
 /** Single-source parameter struct for the CNC hotwire foam-cutting bow blueprint. */
 struct HotwireBowParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 200.0, max: 3000.0) @:Doc(text: "Clear cutting wire span")
-  public final wireSpanMm:Float = 1300.0;
-  @:Quantity(dimension: "power", unit: "W") @:Range(min: 20.0, max: 1200.0) @:Doc(text: "Wire resistive heating power")
-  public final wirePowerW:Float = 180.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 0.15, max: 1.2) @:Doc(text: "NiCr wire diameter")
-  public final wireDiameterMm:Float = 0.35;
+  @:Range(min: 200mm, max: 3000mm) @:Doc(text: "Clear cutting wire span")
+  public final wireSpanMm:Length = 1300mm;
+  @:Range(min: 20W, max: 1200W) @:Doc(text: "Wire resistive heating power")
+  public final wirePowerW:Power = 180W;
+  @:Range(min: 0.15mm, max: 1.2mm) @:Doc(text: "NiCr wire diameter")
+  public final wireDiameterMm:Length = 0.35mm;
 }
 
 /**
@@ -110,10 +109,15 @@ class HotwireBowBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<HotwireBowParams>(json).mapErr(e -> 'Invalid hotwire bow parameters: $e');
+    final params = try StructDescriptor.fromValueMap<HotwireBowParams>(inputs)
+      .mapErr(e -> 'Invalid hotwire bow parameters: $e');
 
-    final span = params.wireSpanMm;
+    final spanQty = params.wireSpanMm;
+    final diaQty = params.wireDiameterMm;
+    final powerQty = params.wirePowerW;
+    final span = MechanismHelpers.round3(spanQty.toMm());
+    final wireDiaMm = MechanismHelpers.round3(diaQty.toMm());
+    final wirePowerWVal = MechanismHelpers.round3(powerQty.toWatts());
     final halfSpan = span * 0.5;
     final bw = BLOCK_W.toMm();
     final bd = BLOCK_D.toMm();
@@ -124,7 +128,7 @@ class HotwireBowBlueprint {
     final armCenterX = -(bw * 0.5 + armL * 0.5);
     final spineCenterX = -(bw * 0.5 + armL + armSection * 0.5);
     final spineLen = span + bd + armSection;
-    final renderedWireD = Math.max(params.wireDiameterMm, 0.2);
+    final renderedWireD = Math.max(wireDiaMm, 0.2);
 
     final features:Array<BlueprintFeature> = [
       MechanismHelpers.boxFeature("anchor_left", bw, bd, bh, 0.0, -blockCenterY, -bh * 0.5),
@@ -138,9 +142,6 @@ class HotwireBowBlueprint {
       MechanismHelpers.cylinderFeature("hot_wire", renderedWireD, span, 0.0, -halfSpan, 0.0, 0.0, 1.0, 0.0, 0.0)
     ];
 
-    final spanQty = Length.mm(span);
-    final diaQty = Length.mm(params.wireDiameterMm);
-    final powerQty = Power.watts(params.wirePowerW);
     final resistance = wireResistanceOhm(spanQty, diaQty);
     final current = wireCurrent(spanQty, diaQty, powerQty);
     final voltage = wireVoltage(spanQty, diaQty, powerQty);
@@ -160,12 +161,12 @@ class HotwireBowBlueprint {
       ]),
       BlueprintPort.datum("wire_mid", "machinekit.tool-datum", BlueprintPose.identity(), [
         "wireSpanMm" => Number(span, Length.DIMENSION),
-        "wireDiameterMm" => Number(params.wireDiameterMm, Length.DIMENSION),
-        "wirePowerW" => Number(params.wirePowerW, Power.DIMENSION),
+        "wireDiameterMm" => Number(wireDiaMm, Length.DIMENSION),
+        "wirePowerW" => Number(wirePowerWVal, Power.DIMENSION),
         "linearPowerWPerM" => Number(MechanismHelpers.round3(density), "")
       ]),
       BlueprintPort.datum("power_in", "electrical.power", powerInPose, [
-        "power" => Number(params.wirePowerW, Power.DIMENSION),
+        "power" => Number(wirePowerWVal, Power.DIMENSION),
         "voltage" => Number(MechanismHelpers.round3(voltage.toVolts()), Voltage.DIMENSION),
         "current" => Number(MechanismHelpers.round3(current.toAmps()), Current.DIMENSION)
       ])
@@ -178,13 +179,13 @@ class HotwireBowBlueprint {
       BoltedFaceFacet.rectangularHoles(Length.mm(28.0), Length.mm(24.0)), Length.mm(5.5), Length.mm(12.0), "M5", null,
       true, false, null, "mount_right");
 
-    final sku = 'MK-HWB-${Math.round(span)}MM-${Math.round(params.wirePowerW)}W';
+    final sku = 'MK-HWB-${Math.round(span)}MM-${Math.round(wirePowerWVal)}W';
     final bomItems:Array<Value> = [
       MechanismHelpers.bomItem("MK-HWB-ANC-PEEK", "PEEK Insulated Wire Anchor Block", 2),
       MechanismHelpers.bomItem('MK-HWB-SPN-${Math.round(span)}',
         'Spring-Tensioned Aluminium Bow Frame (${Math.round(span)}mm span)', 1),
-      MechanismHelpers.bomItem('MK-NICR-${Math.round(params.wireDiameterMm * 100)}',
-        'NiCr 80/20 Resistance Wire (${params.wireDiameterMm}mm dia x ${Math.round(span)}mm)', 1)
+      MechanismHelpers.bomItem('MK-NICR-${Math.round(wireDiaMm * 100)}',
+        'NiCr 80/20 Resistance Wire (${wireDiaMm}mm dia x ${Math.round(span)}mm)', 1)
     ];
 
     final facets:Array<BlueprintFacet> = [
@@ -192,8 +193,8 @@ class HotwireBowBlueprint {
       rightBoltFace.toFacet(),
       new BlueprintFacet("machinekit.hotwire-spec", [
         "wireSpanMm" => Number(span, Length.DIMENSION),
-        "wireDiameterMm" => Number(params.wireDiameterMm, Length.DIMENSION),
-        "wirePowerW" => Number(params.wirePowerW, Power.DIMENSION),
+        "wireDiameterMm" => Number(wireDiaMm, Length.DIMENSION),
+        "wirePowerW" => Number(wirePowerWVal, Power.DIMENSION),
         "wireResistanceOhm" => Number(MechanismHelpers.round3(resistance), ""),
         "driveVoltageV" => Number(MechanismHelpers.round3(voltage.toVolts()), Voltage.DIMENSION),
         "driveCurrentA" => Number(MechanismHelpers.round3(current.toAmps()), Current.DIMENSION),
@@ -205,7 +206,7 @@ class HotwireBowBlueprint {
         "wire" => Text("nichrome-80-20")
       ])
     ].concat(MechanismHelpers.purchasingAndBomFacets(sku,
-      'CNC Hotwire Cutting Bow (${Math.round(span)}mm span, ${Math.round(params.wirePowerW)}W)', "make-assembly",
+      'CNC Hotwire Cutting Bow (${Math.round(span)}mm span, ${Math.round(wirePowerWVal)}W)', "make-assembly",
       "MachineKit Thermal", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;

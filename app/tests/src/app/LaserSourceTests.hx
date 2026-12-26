@@ -261,14 +261,15 @@ class LaserSourceTests {
           restoreSupply = false;
         }
         if (host.failure != null) throw host.failure;
-        if (mission.failure != null) {
+        final failure = mission.failure;
+        if (failure != null) {
           if (injected && (scenario == "missing" || scenario == "stale" || scenario == "noise")) {
             var expected = scenario == "missing" ? "Missing fresh laser" : "Stale laser";
-            var qualityStop = mission.failure.indexOf("Measured laser root fit uncertainty") >= 0
-              || mission.failure.indexOf("Ambiguous measured laser") >= 0
-              || mission.failure.indexOf("Measured laser faces do not match") >= 0;
-            if (scenario == "noise" ? !qualityStop : mission.failure.indexOf(expected) < 0)
-              throw 'Wrong CAD optical stop reason: ${mission.failure}';
+            var qualityStop = failure.contains("Measured laser root fit uncertainty")
+              || failure.contains("Ambiguous measured laser")
+              || failure.contains("Measured laser faces do not match");
+            if (scenario == "noise" ? !qualityStop : !failure.contains(expected))
+              throw 'Wrong CAD optical stop reason: $failure';
             for (_ in 0...50) simulation.step();
             if (welder.reading().arc || faultRunner == null || !faultRunner.tracking.atRest())
               throw "CAD optical fault did not end with the arc off and observed native rest";

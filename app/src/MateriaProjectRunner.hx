@@ -731,9 +731,9 @@ class MateriaProjectRunner {
   }
 
   static function directory(path:String):String {
-    var separator = path.findLast("/");
-    if (separator == null) return "";
-    return separator.equals(path.startIndex()) ? "/" : path.slice(path.startIndex(), separator);
+    var pair = path.splitOnceLast("/");
+    if (pair == null) return "";
+    return pair.before == "" ? "/" : pair.before;
   }
 
   static function parseJsonObject(text:String):JsonObject {

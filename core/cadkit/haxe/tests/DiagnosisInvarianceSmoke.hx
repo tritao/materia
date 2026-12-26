@@ -57,7 +57,7 @@ class DiagnosisInvarianceSmoke {
 
   /** A failure reads "fixture/check: detail"; `KNOWN` holds the part before the colon. */
   static function key(failure:String):String
-    return failure.substr(0, failure.indexOf(":"));
+    return failure.splitOnce(":")?.before ?? failure;
 
   // ---- Sketches -------------------------------------------------------------------------------------------
 
@@ -89,7 +89,7 @@ class DiagnosisInvarianceSmoke {
 
   static function checkSketch(fixture:SketchFixture, failures:Array<String>):Void {
     var base = sketchSummary(fixture.build());
-    if ((fixture.expected.indexOf(" ids=") >= 0 ? base : classification(base)) != fixture.expected)
+    if ((fixture.expected.contains(" ids=") ? base : classification(base)) != fixture.expected)
       failures.push('${fixture.name}/expected: want ${fixture.expected}, got $base');
     var transforms:Array<{name:String, apply:ConstrainedSketch->ConstrainedSketch}> = [
       {name: "scale-1e-6", apply: s -> transformSketch(s, 1e-6, 0, 0, 0, false, 0)},
@@ -150,10 +150,8 @@ class DiagnosisInvarianceSmoke {
   }
 
   /** Status and degrees of freedom, without the constraint IDs. */
-  static function classification(summary:String):String {
-    var ids = summary.indexOf(" ids=");
-    return ids < 0 ? summary : summary.substr(0, ids);
-  }
+  static function classification(summary:String):String
+    return summary.splitOnce(" ids=")?.before ?? summary;
 
   /** Four points, horizontal/vertical sides, origin fixed, width 10; height 5 when `closed`; optionally a top length. */
   static function rectangle(closed:Bool, topLength:Null<Float>, prefix:String = "", dx:Float = 0):ConstrainedSketch {

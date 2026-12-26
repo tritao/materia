@@ -253,8 +253,8 @@ class CabinetChecks {
       var index = id == "controller-screw1" ? 1 : 2;
       require(connection.clamped.member == "controller" && connection.threaded.member == 'controller-support$index',
         "A controller screw must clamp its module to its own threaded support");
-      require(connection.screw.faceName.length > 0 && connection.clamped.faceName.length > 0
-        && connection.threaded.faceName.length > 0,
+      require(connection.screw.faceName != "" && connection.clamped.faceName != ""
+        && connection.threaded.faceName != "",
         "Each fastening must retain occurrence-qualified named faces");
       require(connection.thread.majorDiameter == 3 && connection.thread.pitch == 0.5 && connection.thread.starts == 1,
         "Controller fastening must preserve the actual M3 thread lead");

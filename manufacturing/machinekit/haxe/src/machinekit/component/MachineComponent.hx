@@ -183,6 +183,8 @@ class MachineComponent {
     cachedBom = null;
   }
 
+  internal function attachFacet(facet:ComponentFacet):Void addFacet(facet);
+
   /** Declare that this modeled piece is supplied with another purchase. */
   public function includedInPurchase(ownerPartNumber:String):Void {
     if (IncludedInPurchase.of(this) != null) throw 'Duplicate purchase owner on "$designation"';

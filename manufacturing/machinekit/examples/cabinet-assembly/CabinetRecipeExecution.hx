@@ -69,7 +69,7 @@ class CabinetRecipeExecution {
   }
   static function productId(member:String):String {
     if (!(member).startsWith("work/")) throw "Cabinet recipe needs a product occurrence";
-    return member.substr(5);
+    return member.removePrefix("work/");
   }
   public function requireReady(operation:String):Void {
     if ([for (op in run.ready()) if (op.id == operation) op].length != 1)

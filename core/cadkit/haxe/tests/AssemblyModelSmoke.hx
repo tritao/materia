@@ -169,7 +169,7 @@ class AssemblyModelSmoke {
     try {
       action();
     } catch (error:Exception) {
-      if ('$error'.indexOf(fragment) >= 0) return;
+      if ('$error'.contains(fragment)) return;
       throw error;
     }
     throw 'Expected error containing "$fragment"';

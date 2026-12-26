@@ -64,9 +64,9 @@ import materia.assembly.AssemblyDefinition;
     if (source != null) return objectPath(PROJECT + source.occurrence).concat([key]);
     if (key == "scene") return ["scene"];
     var path = [key], cursor = key;
-    var marker = cursor.find(":feature:");
-    if (marker != null) {
-      cursor = cursor.slice(cursor.startIndex(), marker);
+    var pair = cursor.splitOnce(":feature:");
+    if (pair != null) {
+      cursor = pair.before;
       path.unshift(cursor);
     }
     while (parentOf.exists(cursor)) {
@@ -119,8 +119,7 @@ import materia.assembly.AssemblyDefinition;
   /** Resolve the whole subtree, independent of filtering and expansion. CAD features have no separate object visibility. */
   public function visibilityMembers(key:String):Array<String> {
     syncProvider();
-    var marker = key.find(":feature:");
-    if (marker != null) key = key.slice(key.startIndex(), marker);
+    key = key.splitOnce(":feature:")?.before ?? key;
     if (key == "scene") return [for (item in scene.items()) item.id];
     var set = setMembers.get(key);
     if (set != null) return set.copy();
@@ -262,10 +261,10 @@ import materia.assembly.AssemblyDefinition;
     if (source != null) return source.label;
     var item = scene.object(key);
     if (item != null) return item.label;
-    var marker = key.find(":feature:");
-    if (marker != null) {
-      var id = key.slice(key.startIndex(), marker),
-        index = (switch Int.parse(key.slice(marker).removePrefix(":feature:").trim()) {
+    var pair = key.splitOnce(":feature:");
+    if (pair != null) {
+      var id = pair.before,
+        index = (switch Int.parse(pair.after.trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -463,7 +462,7 @@ import materia.assembly.AssemblyDefinition;
     this.provider = provider;
     scene.selectionObjects = selectedObjects;
     scene.sourceSelection = sourceFeatures;
-    if (definition == null) {
+    if (provider != null || definition == null) {
       if (provider != null) {
         rebuildFromProvider();
         if (groups.keys().hasNext()) {

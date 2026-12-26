@@ -28,7 +28,7 @@ class BlueprintDomain implements EditorDomain {
   }
   public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {}
   public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool return !isActive(session);
-  public function supportsSimulation():Bool return false;
+  public function supportsSimulation():Bool return true;
   public function statusSummary(session:ProjectDocumentSession):Null<String> {
     final bp = session.blueprintAssembly;
     final assembly = bp?.assembly;

@@ -6,7 +6,7 @@ import std.bytes.BytesBuffer;
 class HttpRequest {
   /** The `Host` header's authority for a host and port: an IPv6 literal (it has a colon) goes in brackets. */
   public static function authority(host:String,
-      port:Int):String return (host.indexOf(":") >= 0 ? "[" + host + "]" : host) + ":" + port;
+      port:Int):String return (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
 
   public final method:String;
   public final target:String;
@@ -113,10 +113,10 @@ class HttpFrameStream {
     var headers = new Map<String, String>();
     for (index in 1...lines.length) {
       var line = lines[index];
-      if (line.length == 0) continue;
-      var colon = line.indexOf(":");
-      if (colon <= 0) throw 'HTTP header line "$line" has no name';
-      headers.set(line.substr(0, colon).trim(), line.substr(colon + 1).trim());
+      if (line == "") continue;
+      var header = line.splitOnce(":");
+      if (header == null || header.before == "") throw 'HTTP header line "$line" has no name';
+      headers.set(header.before.trim(), header.after.trim());
     }
     return headers;
   }
@@ -128,8 +128,8 @@ class HttpFrameStream {
       var name = key.toLowerCase();
       var value = headers.get(key);
       if (value == null) continue;
-      if (name == "transfer-encoding" && value.toLowerCase().indexOf("chunked")
-        >= 0) throw "HTTP chunked transfer coding is not supported";
+      if (name == "transfer-encoding"
+        && value.toLowerCase().contains("chunked")) throw "HTTP chunked transfer coding is not supported";
       if (name == "content-length") {
         var parsed = (switch Int.parse(value.trim()) {
           case Ok(v): v;

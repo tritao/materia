@@ -108,8 +108,8 @@ import haxeon.ui.host.*;
       return 0;
     }
     var data = fixture();
-    check(data.quality().indexOf("ISO class not qualified") >= 0, "incomplete measurement never claims ISO class");
-    check(data.quality().indexOf("incomplete or worse than 11") >= 0, "ambiguous grade retains both possible meanings");
+    check(data.quality().contains("ISO class not qualified"), "incomplete measurement never claims ISO class");
+    check(data.quality().contains("incomplete or worse than 11"), "ambiguous grade retains both possible meanings");
     var warnings = data.warnings();
     var sampling = warnings.get("Sampling"),
       coverage = warnings.get("Coverage"),
@@ -120,7 +120,7 @@ import haxeon.ui.host.*;
     var csv = data.csv().split("\n");
     check(csv.length == 322, "CSV includes all 320 samples plus header and terminal newline");
     check(csv[0] == "trace,tooth,flank,position_mm,raw_um,filtered_um", "CSV labels raw and filtered units");
-    check(data.csv().indexOf("lead,1,1,") >= 0, "CSV includes teeth beyond plot preview");
+    check(data.csv().contains("lead,1,1,"), "CSV includes teeth beyond plot preview");
     var fonts = FontCollection.create();
     fonts.add(TestPaths.font());
     var ui = new UiContext(null, fonts), frame = new LayoutFrame(507, 900);
@@ -129,10 +129,10 @@ import haxeon.ui.host.*;
       fonts.dispose();
     }
     var root = ui.submit(new HobbingGearReport(data), frame), text = words(root), plots = charts(root);
-    check(text.indexOf("Estimated cutting load  573 N") >= 0, "estimated load visible without opening details");
-    check(text.indexOf("source spacing") < 0, "warning bodies collapsed by default");
-    check(text.indexOf("effective edge width") < 0, "load assumptions collapsed by default");
-    check(text.indexOf("raw ") < 0, "raw table collapsed by default");
+    check(text.contains("Estimated cutting load  573 N"), "estimated load visible without opening details");
+    check(!text.contains("source spacing"), "warning bodies collapsed by default");
+    check(!text.contains("effective edge width"), "load assumptions collapsed by default");
+    check(!text.contains("raw "), "raw table collapsed by default");
     check(plots.length == 2, "profile and lead charts exist");
     check(plots[0].globalBounds().width > 400 && plots[0].globalBounds().height == 160,
       "chart has useful nonzero size");
@@ -149,16 +149,16 @@ import haxeon.ui.host.*;
     }
     activate(ui, root, "Expand Sampling (1)");
     root = ui.submit(new HobbingGearReport(data), frame);
-    check(words(root).indexOf("Profile source spacing") >= 0, "keyboard expands diagnostic group");
+    check(words(root).contains("Profile source spacing"), "keyboard expands diagnostic group");
     activate(ui, root, "Collapse Sampling (1)");
     root = ui.submit(new HobbingGearReport(data), frame);
-    check(words(root).indexOf("Profile source spacing") < 0, "keyboard collapses diagnostic group");
+    check(!words(root).contains("Profile source spacing"), "keyboard collapses diagnostic group");
     activate(ui, root, "Expand Raw samples");
     root = ui.submit(new HobbingGearReport(data), frame);
-    check(words(root).indexOf("Page 1 / 7") >= 0, "raw preview is paginated");
+    check(words(root).contains("Page 1 / 7"), "raw preview is paginated");
     activate(ui, root, "Next");
     root = ui.submit(new HobbingGearReport(data), frame);
-    check(words(root).indexOf("Page 2 / 7") >= 0, "next page changes samples");
+    check(words(root).contains("Page 2 / 7"), "next page changes samples");
     frame = new LayoutFrame(1050, 900);
     root = ui.submit(new HobbingGearReport(data), frame);
     root = ui.submit(new HobbingGearReport(data), frame);
@@ -195,14 +195,14 @@ import haxeon.ui.host.*;
     check(afterScroll != null && afterScroll.globalBounds().y < beforeScroll, "short panes scroll to details");
     var empty = new HobbingReportData();
     root = ui.submit(new HobbingGearReport(empty), frame);
-    check(charts(root).length == 0 && words(root).indexOf("Inspection pending") >= 0,
+    check(charts(root).length == 0 && words(root).contains("Inspection pending"),
       "running report has honest pending state");
     var emptyTelemetry = empty.telemetry;
     emptyTelemetry.complete = true;
     emptyTelemetry.inspectionFailure = "Missing tooth flank";
     empty.telemetry = emptyTelemetry;
     root = ui.submit(new HobbingGearReport(empty), frame);
-    check(words(root).indexOf("Missing tooth flank") >= 0, "inspection failure stays visible");
+    check(words(root).contains("Missing tooth flank"), "inspection failure stays visible");
     var measured = data.measurement;
     if (measured == null) throw "Missing test measurement";
     measured.overallGrade = 7;

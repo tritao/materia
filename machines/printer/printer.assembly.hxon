@@ -31,9 +31,6 @@ assembly "Enclosed CoreXY 3D Printer" #a0 {
   // Internal 2020 motion frame seated flush inside the enclosure base perimeter (Z = 0..560mm).
   component "CoreXY Motion Frame" #frame {
     of = "frame"
-    x = 0mm
-    y = 0mm
-    z = 0mm
     set "width" { value = 540mm }
     set "depth" { value = 600mm }
     set "height" { value = 560mm }
@@ -45,9 +42,6 @@ assembly "Enclosed CoreXY 3D Printer" #a0 {
   // CoreXY XY belt-drive gantry riding atop the motion frame at Z = 560mm (outerX = 540mm, outerY = 460mm).
   component "CoreXY XY Gantry" #gantry {
     of = "gantry"
-    x = 0mm
-    y = 0mm
-    z = 560mm
     set "spanX" { value = 430mm }
     set "spanY" { value = 350mm }
     set "beltType" { value = "GT2-6" }

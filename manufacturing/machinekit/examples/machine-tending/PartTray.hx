@@ -79,7 +79,7 @@ class PartTray extends MachineAssembly {
       || !positive(pitchX) || !positive(pitchY) || pitchX < partWidth + PAD_EDGE_WIDTH || pitchY < partDepth
       + PAD_EDGE_DEPTH)
       throw 'Part tray ${rows}x${columns} needs positive stock sizes and room for its chamfered seats';
-    if (seatConnector == null || seatConnector.trim().length == 0) throw "Tray seat needs a named connector";
+    if (seatConnector == null || seatConnector.trim() == "") throw "Tray seat needs a named connector";
     this.seatConnector = seatConnector;
     this.rows = rows;
     this.columns = columns;

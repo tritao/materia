@@ -250,7 +250,7 @@ class SketchHudSmoke {
     h.click(0, 0).move(5, 5);
     editor.hud.type("abc");
     var result = editor.hud.tab();
-    expect(!result.ok && result.message.indexOf("unknown parameter abc") >= 0, "an unknown name: " + result.message);
+    expect(!result.ok && result.message.contains("unknown parameter abc"), "an unknown name: " + result.message);
     expect(editor.hud.focus() == 0 && field(editor, "length").error != "" && !field(editor, "length").locked,
       "focus stays, the error is shown, nothing locked");
     editor.hud.type("-4");
@@ -259,7 +259,7 @@ class SketchHudSmoke {
     editor.hud.focusField(0);
     editor.hud.type("5 deg");
     var wrongKind = editor.hud.tab();
-    expect(!wrongKind.ok && wrongKind.message.indexOf("expected a length") >= 0,
+    expect(!wrongKind.ok && wrongKind.message.contains("expected a length"),
       "an angle typed into a length: " + wrongKind.message);
     // A named parameter, when the editor knows one.
     editor.hud.resolve = (name:String) -> name == "reach" ? new cadkit.parametric.ExpressionValue(30,

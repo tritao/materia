@@ -35,7 +35,7 @@ class ContinuousControllerTests {
       var failure:Null<String> = null;
       try sequence.run() catch (error:Exception) failure = '${error}';
       if (missingSecond) {
-        check(failure != null && failure.indexOf("no screw") >= 0,
+        check(failure != null && failure.contains("no screw"),
           'Missing screw must refuse through the shared runner: $failure');
         check(sequence.results.length == 1 && exchange.cell.parent(first.screw) == first.frame
           && sequence.attached(first), "Fault must preserve the completed first attachment");

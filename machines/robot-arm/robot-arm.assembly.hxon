@@ -22,9 +22,6 @@ assembly "6-Axis Industrial Robot Arm" #ra_asm {
 
   component "6-Axis Serial Robot Arm" #arm {
     of = "robot_arm"
-    x = 0mm
-    y = 0mm
-    z = 700mm
     set "armClass" { value = "serial" }
     set "reachMm" { value = param.reach_mm.value }
     set "payloadKg" { value = 10kg }

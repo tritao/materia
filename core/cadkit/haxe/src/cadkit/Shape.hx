@@ -390,13 +390,13 @@ class Shape implements std.Disposable {
     var bytes = CadKit.shapeCopyElementAliasesBytesChecked(native.borrow(), kind);
     if (bytes.length == 0) return result;
     for (line in bytes.getString(0, bytes.length).split("\n")) {
-      var tab = line.find("\t");
-      if (tab == null || tab.equals(line.startIndex())) continue;
-      var index = (switch Int.parse(line.slice(line.startIndex(), tab).trim()) {
+      var pair = line.splitOnce("\t");
+      if (pair == null || pair.before == "") continue;
+      var index = (switch Int.parse(pair.before.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
-      if (index != null && index >= 0 && index < result.length) result[index].push(line.slice(line.indexAfter(tab)));
+      if (index != null && index >= 0 && index < result.length) result[index].push(pair.after);
     }
     return result;
   }

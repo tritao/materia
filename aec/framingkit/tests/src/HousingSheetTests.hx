@@ -35,11 +35,13 @@ function labels(view:Viewport):Array<String> {
   var figures = 0;
   for (m in view.marks) {
     final box = switch m {
-      case Label(x, y, text, size, _): {x: x, y: y, text: text, w: text.length * size * 0.6, h: size};
-      case VerticalLabel(x, y, text, size, _): {x: x, y: y, text: text, w: size, h: text.length * size * 0.6};
+      case Label(x, y, text, size, _): {x: x, y: y, text: text, w: text.codePointCount() * size * 0.6, h: size};
+      case VerticalLabel(x, y, text, size, _): {x: x, y: y, text: text, w: size, h: text.codePointCount() * size * 0.6};
       default: continue;
     };
-    if (box.text.charCodeAt(0) < "0".code || box.text.charCodeAt(0) > "9".code) continue;
+    if (box.text == "") continue;
+    final first = box.text.codePointAt(box.text.startIndex());
+    if (first < "0".code || first > "9".code) continue;
     figures++;
     for (t in tags) Expect.that(Math.abs(t.x - box.x) >= (t.width + box.w) / 2
       || Math.abs(t.y - box.y) >= (t.height + box.h) / 2, '${t.text} covers ${box.text}');

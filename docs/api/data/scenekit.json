@@ -2019,6 +2019,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Whether the view carries a studio environment (setStudioEnvironment)."
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():nkscene_render_view",
+       "doc": "Low-level native render view struct for cross-kit FFI bindings."
       }
      ]
     },

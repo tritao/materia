@@ -312,9 +312,8 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     final frame = geometry.framing;
     final steel:Map<String, Bool> = [], hosts:Map<String, Bool> = [], skins:Map<String, Bool> = [];
     function part(key:String):String {
-      final i = key.find("/");
-      return i == null ? "hxon:" + key : "hxon:" + key.slice(key.startIndex(),
-        i) + ":derived:" + key.slice(key.indexAfter(i));
+      final pair = key.splitOnce("/");
+      return "hxon:" + (pair == null ? key : pair.before + ":derived:" + pair.after);
     }
     if (frame != null) {
       for (run in frame.walls) {

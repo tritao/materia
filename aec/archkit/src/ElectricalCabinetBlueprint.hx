@@ -6,23 +6,23 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import std.expression.Value;
-import std.json.Json;
+import std.units.Length;
 
 /** Single-source parameter contract for the ADR-006 electrical distribution and ITED ATI cabinet component. */
 struct ElectricalCabinetBlueprintParams {
   @:Choice("distribution,ited_ati") @:Doc("Cabinet discipline kind")
   public final kind:String = "distribution";
-  @:Quantity("length", "mm") @:Range(200.0, 900.0) @:Doc("Exterior cabinet width")
-  public final width:Float = 400.0;
-  @:Quantity("length", "mm") @:Range(250.0, 1200.0) @:Doc("Exterior cabinet height")
-  public final height:Float = 600.0;
-  @:Quantity("length", "mm") @:Range(80.0, 300.0) @:Doc("Exterior cabinet depth")
-  public final depth:Float = 140.0;
+  @:Range(min: 200mm, max: 900mm) @:Doc("Exterior cabinet width")
+  public final width:Length = 400mm;
+  @:Range(min: 250mm, max: 1200mm) @:Doc("Exterior cabinet height")
+  public final height:Length = 600mm;
+  @:Range(min: 80mm, max: 300mm) @:Doc("Exterior cabinet depth")
+  public final depth:Length = 140mm;
   @:Doc("Whether the cabinet is recessed into the host wall")
   public final recessed:Bool = true;
-  @:Range(0.0, 72.0) @:Doc("Number of electrical circuits served by a distribution board")
+  @:Range(min: 0, max: 72) @:Doc("Number of electrical circuits served by a distribution board")
   public final circuits:Int = 16;
-  @:Range(0.0, 48.0) @:Doc("Number of telecom outlets served by an ITED ATI cabinet")
+  @:Range(min: 0, max: 48) @:Doc("Number of telecom outlets served by an ITED ATI cabinet")
   public final outlets:Int = 8;
 }
 
@@ -86,32 +86,36 @@ class ElectricalCabinetBlueprint {
     final findings:Array<ComponentDiagnostic> = [];
     collectFindings(params, hostWallDepth, findings);
 
+    final widthMm = params.width.toMm();
+    final heightMm = params.height.toMm();
+    final depthMm = params.depth.toMm();
+
     final isIted = params.kind == "ited_ati";
-    final enclosureY = params.recessed ? -params.depth : 0.0;
-    final doorY = params.recessed ? 0.0 : params.depth;
-    final innerW = Math.max(0.0, params.width - 2.0 * WALL_THICKNESS_SIDE_MM);
-    final innerH = Math.max(0.0, params.height - 2.0 * WALL_THICKNESS_SIDE_MM);
-    final innerD = Math.max(0.0, params.depth - WALL_THICKNESS_BACK_MM);
+    final enclosureY = params.recessed ? -depthMm : 0.0;
+    final doorY = params.recessed ? 0.0 : depthMm;
+    final innerW = Math.max(0.0, widthMm - 2.0 * WALL_THICKNESS_SIDE_MM);
+    final innerH = Math.max(0.0, heightMm - 2.0 * WALL_THICKNESS_SIDE_MM);
+    final innerD = Math.max(0.0, depthMm - WALL_THICKNESS_BACK_MM);
     final internalVolumeDm3 = round3((innerW * innerH * innerD) / 1000000.0);
 
     final features:Array<BlueprintFeature> = [
-      boxFeature("enclosure", params.width, params.depth, params.height, 0.0, enclosureY, DEFAULT_MOUNTING_Z),
-      boxFeature("door", params.width, 18.0, params.height, 0.0, doorY, DEFAULT_MOUNTING_Z),
+      boxFeature("enclosure", widthMm, depthMm, heightMm, 0.0, enclosureY, DEFAULT_MOUNTING_Z),
+      boxFeature("door", widthMm, 18.0, heightMm, 0.0, doorY, DEFAULT_MOUNTING_Z),
       boxFeature(isIted ? "patch_bay" : "din_rail", Math.max(100.0, innerW - 20.0), 35.0, isIted ? 120.0 : 45.0,
         WALL_THICKNESS_SIDE_MM + 10.0, enclosureY + WALL_THICKNESS_BACK_MM,
-        DEFAULT_MOUNTING_Z + params.height * 0.5)
+        DEFAULT_MOUNTING_Z + heightMm * 0.5)
     ];
 
-    final portY = round3(enclosureY + params.depth * 0.5);
+    final portY = round3(enclosureY + depthMm * 0.5);
     final ports:Array<BlueprintPort> = [
       BlueprintPort.datum("mains_in", "archkit.mep.electrical",
-        BlueprintPose.translate(round3(params.width * 0.25), portY, DEFAULT_MOUNTING_Z), [
+        BlueprintPose.translate(round3(widthMm * 0.25), portY, DEFAULT_MOUNTING_Z), [
           "voltage" => Number(230.0, "voltage"),
           "role" => Text(isIted ? "ati_grounded_socket" : "mains_feeder"),
           "conduitDiameterMm" => Number(isIted ? 20.0 : 32.0, "length")
         ]),
       BlueprintPort.datum("circuits_out", isIted ? "archkit.mep.telecom" : "archkit.mep.electrical",
-        BlueprintPose.translate(round3(params.width * 0.5), portY, round3(DEFAULT_MOUNTING_Z + params.height)), [
+        BlueprintPose.translate(round3(widthMm * 0.5), portY, round3(DEFAULT_MOUNTING_Z + heightMm)), [
           "count" => Number(isIted ? params.outlets : params.circuits, ""),
           "conduitDiameterMm" => Number(isIted ? 25.0 : 20.0, "length")
         ])
@@ -119,12 +123,12 @@ class ElectricalCabinetBlueprint {
 
     if (isIted) {
       ports.push(BlueprintPort.datum("street_conduit", "archkit.mep.telecom",
-        BlueprintPose.translate(round3(params.width * 0.75), portY, DEFAULT_MOUNTING_Z), [
+        BlueprintPose.translate(round3(widthMm * 0.75), portY, DEFAULT_MOUNTING_Z), [
           "entry" => Text("street"),
           "diameterMm" => Number(40.0, "length")
         ]));
       ports.push(BlueprintPort.datum("roof_conduit", "archkit.mep.telecom",
-        BlueprintPose.translate(round3(params.width * 0.75), portY, round3(DEFAULT_MOUNTING_Z + params.height)), [
+        BlueprintPose.translate(round3(widthMm * 0.75), portY, round3(DEFAULT_MOUNTING_Z + heightMm)), [
           "entry" => Text("roof"),
           "diameterMm" => Number(40.0, "length")
         ]));
@@ -132,10 +136,10 @@ class ElectricalCabinetBlueprint {
 
     ports.push(BlueprintPort.topology("wall_mount", "archkit.mount", "enclosure", Face, "back", [
       "recessed" => Boolean(params.recessed),
-      "depth" => Number(params.depth, "length")
+      "depth" => Number(depthMm, "length")
     ]));
 
-    final fitsWall = !params.recessed || hostWallDepth == null || params.depth <= hostWallDepth;
+    final fitsWall = !params.recessed || hostWallDepth == null || depthMm <= hostWallDepth;
     final dinModules = isIted ? 0 : Math.ceil(params.circuits * 1.5);
     final electricalFields:Map<String, Value> = [
       "kind" => Text(params.kind),
@@ -150,7 +154,7 @@ class ElectricalCabinetBlueprint {
     if (hostWallDepth != null) electricalFields.set("wallDepth", Number(hostWallDepth, "length"));
 
     final sku = isIted
-      ? 'ARCH-ATI-${Math.round(params.width)}x${Math.round(params.height)}x${Math.round(params.depth)}-${params.recessed ? "REC" : "SRF"}'
+      ? 'ARCH-ATI-${Math.round(widthMm)}x${Math.round(heightMm)}x${Math.round(depthMm)}-${params.recessed ? "REC" : "SRF"}'
       : 'ARCH-DB-${dinModules}M-${params.recessed ? "REC" : "SRF"}';
 
     final facets:Array<BlueprintFacet> = [
@@ -175,24 +179,23 @@ class ElectricalCabinetBlueprint {
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<ElectricalCabinetBlueprintParams, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    return switch Json.decode<ElectricalCabinetBlueprintParams>(json) {
-      case Ok(params): Ok(params);
-      case Err(error): Err('Failed to decode ElectricalCabinetBlueprintParams: $error');
-    };
+    return StructDescriptor.fromValueMap<ElectricalCabinetBlueprintParams>(inputs);
   }
 
   static function collectFindings(params:ElectricalCabinetBlueprintParams, wallDepth:Null<Float>,
       out:Array<ComponentDiagnostic>):Void {
+    final widthMm = params.width.toMm();
+    final heightMm = params.height.toMm();
+    final depthMm = params.depth.toMm();
     if (params.recessed && wallDepth != null && Math.isFinite(wallDepth) && wallDepth > 0.0
-      && params.depth > wallDepth) {
+      && depthMm > wallDepth) {
       out.push(new ComponentDiagnostic("electrical-cabinet.recess-depth", "depth",
-        'Recessed cabinet depth (${params.depth} mm) exceeds host wall depth (${wallDepth} mm)', Error));
+        'Recessed cabinet depth (${depthMm} mm) exceeds host wall depth (${wallDepth} mm)', Error));
     }
     if (params.kind == "ited_ati") {
-      final innerW = Math.max(0.0, params.width - 2.0 * WALL_THICKNESS_SIDE_MM);
-      final innerH = Math.max(0.0, params.height - 2.0 * WALL_THICKNESS_SIDE_MM);
-      final innerD = Math.max(0.0, params.depth - WALL_THICKNESS_BACK_MM);
+      final innerW = Math.max(0.0, widthMm - 2.0 * WALL_THICKNESS_SIDE_MM);
+      final innerH = Math.max(0.0, heightMm - 2.0 * WALL_THICKNESS_SIDE_MM);
+      final innerD = Math.max(0.0, depthMm - WALL_THICKNESS_BACK_MM);
       final volumeDm3 = round3((innerW * innerH * innerD) / 1000000.0);
       if (volumeDm3 < ITED_MIN_VOLUME_DM3) {
         out.push(new ComponentDiagnostic("electrical-cabinet.ited-volume", "depth",

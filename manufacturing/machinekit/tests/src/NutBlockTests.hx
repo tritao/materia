@@ -38,7 +38,13 @@ class NutBlockTests {
       var tool = face.tool(10);
       check(tool.volume() > 0, "the nut's cut-out has volume");
       tool.close();
-      var block = new NutBlock("NB-" + nut.designation.substr(0, 20), nut, 25);
+      var designation = nut.designation;
+      var cut = designation.startIndex(), count = 0;
+      while (count < 20 && !cut.equals(designation.endIndex())) {
+        cut = designation.indexAfter(cut);
+        count++;
+      }
+      var block = new NutBlock("NB-" + designation.slice(designation.startIndex(), cut), nut, 25);
       check(block.centreHeight == 25 && block.width >= nut.flangeDiameter + 2 * NutBlock.EDGE,
         "block sized from the nut");
       var sound = AssemblyIntegrity.check(seated(nut, block, block.nutPose()), {strict: true});

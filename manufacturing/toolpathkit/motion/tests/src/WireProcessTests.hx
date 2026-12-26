@@ -117,7 +117,7 @@ class WireProcessTests {
     reject([Heat("wire", Power(25), true, source)], "WIRE_HEATER", null, named);
     reject([Heat("wire", Power(1000), true, source)], "WIRE_SUPPLY");
     try inspect([cut]) catch (error:WireProcessError)
-      check(error.toString().indexOf("line 12 column 3") >= 0, "heat diagnostic retains G-code source");
+      check(error.toString().contains("line 12 column 3"), "heat diagnostic retains G-code source");
     println('Wire process preflight tests passed ($checks assertions)');
     return checks;
   }

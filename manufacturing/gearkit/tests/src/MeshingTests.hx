@@ -52,7 +52,7 @@ class MeshingTests {
     }
     // D2 bottoms in the root above kappa ~1.12 (root clearance hf - ha = 0.122 m); named as kappa too large.
     var d2hi = MeshingAnalysis.run(new StrainWavePair(ToothDesigns.d2Scaled(1.2)), THRESHOLD, 16);
-    check(d2hi.interference.length > 0 && d2hi.interference[0].indexOf("kappa too large") >= 0,
+    check(d2hi.interference.length > 0 && d2hi.interference[0].contains("kappa too large"),
       "D2 at kappa 1.2 is refused, naming kappa");
 
     // D4: a deliberately bad design is refused, naming kappa, with tooth index and wave-generator angle.
@@ -61,9 +61,9 @@ class MeshingTests {
     println('  ' + row(r4, HobCheck.problem(d4.flex)));
     println('    D4 reasons: ${r4.interference.join(" | ")}');
     check(r4.interference.length > 0, "D4 is rejected");
-    check(r4.interference[0].indexOf("kappa too large") >= 0, "D4 names kappa");
+    check(r4.interference[0].contains("kappa too large"), "D4 names kappa");
     check(r4.penetrationTooth >= 0 && r4.penetration > 0, "D4 reports where it interferes");
-    check(r4.interference[0].indexOf("tooth " + r4.penetrationTooth) >= 0, "D4 reports the tooth index");
+    check(r4.interference[0].contains("tooth " + r4.penetrationTooth), "D4 reports the tooth index");
 
     // Flank engagement and tip edge contact versus kappa for D1 (informational; see TOOTH_DESIGN_PLAN.md).
     for (k in [1.0, 1.1, 1.2]) {

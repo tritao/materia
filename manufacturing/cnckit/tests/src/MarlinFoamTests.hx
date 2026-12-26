@@ -60,14 +60,14 @@ class MarlinFoamTests {
 
   static function reject(source:String, value:HotWireSettings, fragment:String, line:Int = 1):Void {
     var result = CncCompiler.compileDetailed(source, controller(value)), found = false;
-    for (error in result.diagnostics) if (error.span.line == line && error.message.indexOf(fragment) >= 0) found = true;
+    for (error in result.diagnostics) if (error.span.line == line && error.message.contains(fragment)) found = true;
     check(found, 'Missing "$fragment" at line $line: ${[for (e in result.diagnostics) e.toString()]}');
   }
 
   static function refuses(action:Void->Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+    check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
 
   static function zeros(count:Int):String return [for (_ in 0...count) "0"].join("");
@@ -142,8 +142,8 @@ class MarlinFoamTests {
         controller(value),
         [0.0, 0.0, 0.0, 0.0],
         new HotWirePostSettings(1e-5, 100000, null, 1e-6, 0.02));
-      check(text.indexOf("G93") < 0 && text.indexOf("G54") < 0 && text.indexOf("G61") < 0 && text.indexOf("M2") < 0
-        && text.indexOf("M30") < 0,
+      check(!text.contains("G93") && !text.contains("G54") && !text.contains("G61") && !text.contains("M2")
+        && !text.contains("M30"),
         "Marlin header/end never use another firmware's commands");
       near(duration(read(text, value)), 1, "posted explicit G0 rate matches the declared firmware mode");
     }

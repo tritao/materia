@@ -174,10 +174,10 @@ class QuantityState implements std.Observable {
     for (id in row.elements) {
       final ceiling = id.contains(":derived:ceiling-");
       final skirting = id.contains(":derived:skirting-");
-      final marker = id.find(skirting ? ":derived:skirting-" : ceiling ? ":derived:ceiling-" : ":derived:finish-");
+      final pair = id.splitOnce(skirting ? ":derived:skirting-" : ceiling ? ":derived:ceiling-" : ":derived:finish-");
       final plan = current;
-      final parts = marker == null || plan == null ? null : (skirting ? plan.building.skirtings : ceiling
-        ? plan.building.roomCeilings : plan.building.floorFinishes).get(id.slice(id.startIndex(), marker));
+      final parts = pair == null || plan == null ? null : (skirting ? plan.building.skirtings : ceiling
+        ? plan.building.roomCeilings : plan.building.floorFinishes).get(pair.before);
       if (parts == null) ids.push("hxon:" + id);
       else for (part in parts) ids.push("hxon:" + part.id);
     }

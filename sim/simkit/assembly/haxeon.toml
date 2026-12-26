@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "simkit.assembly"
+
+[package]
+name = "simkit-assembly"
+
+[dependencies]
+componentkit = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+scenekit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }

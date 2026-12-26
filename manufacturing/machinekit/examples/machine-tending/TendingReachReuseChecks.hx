@@ -109,7 +109,7 @@ class TendingReachReuseChecks {
     try TendingReach.revalidate(new EnclosedBenchMill(),
       TendingCyclePlan.bearingBlocks(), proposal) catch (error:Exception) {
       var message = '$error';
-      if (message.indexOf("Saved reach cannot be reused:") < 0 || message.indexOf(reason) < 0) throw error;
+      if (!message.contains("Saved reach cannot be reused:") || !message.contains(reason)) throw error;
       caught = true;
     }
     require(caught, 'invalid saved data must be refused: $reason');

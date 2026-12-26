@@ -20,7 +20,7 @@ class AnchorCapacityTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (value:Exception) error = '$value';
-    check(error.indexOf(expected) >= 0, "Expected " + expected + ", got " + error);
+    check(error.contains(expected), "Expected " + expected + ", got " + error);
   }
   static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return new AssemblyFrame(x, frame.y, frame.z,
     frame.qx, frame.qy, frame.qz, frame.qw);
@@ -260,7 +260,7 @@ class AnchorCapacityTests {
     var unknown = Checks.materialChecks(insert, facts, Unresolved("Bearing test"), Unresolved("Tensile test"));
     check(unknown.length == 4 && unknown.filter(row -> row.status == Pending).length == 4,
       "unknown mix strengths keep exactly the two checks per anchor Pending");
-    check(unknown[0].message.indexOf("Bearing test") >= 0 || unknown[0].message.indexOf("Tensile test") >= 0,
+    check(unknown[0].message.contains("Bearing test") || unknown[0].message.contains("Tensile test"),
       "typed unresolved strength retains its missing-input reason");
     var pass = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
     check(pass.length == 4 && pass.filter(row -> row.status != Pass).length == 0,
@@ -295,14 +295,14 @@ class AnchorCapacityTests {
       withHoleFrame(insert.holes[0], withFrameX(insert.holes[0].frame, 0)),
       withHoleFrame(insert.holes[1], withFrameX(insert.holes[1].frame, 16.6 - 1e-14))
     ]);
-    var boundary = Checks.check(insert).filter(row -> row.rule.indexOf(".spacing.") >= 0);
+    var boundary = Checks.check(insert).filter(row -> row.rule.contains(".spacing."));
     check(boundary.length == 1 && boundary[0].status == Pass,
       "exact minimum flange spacing admits floating-point roundoff");
     insert = withInsert(insert, [
       insert.holes[0],
       withHoleFrame(insert.holes[1], withFrameX(insert.holes[1].frame, insert.holes[1].frame.x - 0.0001))
     ]);
-    var below = Checks.check(insert).filter(row -> row.rule.indexOf(".spacing.") >= 0);
+    var below = Checks.check(insert).filter(row -> row.rule.contains(".spacing."));
     check(below.length == 1 && below[0].status == Fail, "a real flange-spacing shortfall still fails");
     println('AnchorCapacityTests: $assertions assertions passed');
   }

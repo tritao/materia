@@ -73,8 +73,8 @@ class ScrewdrivingAccessTests {
         design.scene.metresPerUnit,
         tool);
       var unreachable = badAccess.problem(fastening);
-      if (unreachable == null || unreachable.indexOf("replacement pickup") < 0 || unreachable.indexOf("unreachable")
-        < 0) throw 'Unreachable reserve has no named access diagnostic: $unreachable';
+      if (unreachable == null || !unreachable.contains("replacement pickup") || !unreachable.contains("unreachable"))
+        throw 'Unreachable reserve has no named access diagnostic: $unreachable';
       var controller = state.worldPose("controller");
       var presenter = selected.presenter;
       if (presenter == null) throw "Presented access fixture lost its presenter";
@@ -86,8 +86,8 @@ class ScrewdrivingAccessTests {
       state.setRootPose("controller", AssemblyFrames.translation(pick.x, pick.y, pick.z));
       var blocked = access.problem(fastening);
       state.setRootPose("controller", controller);
-      if (blocked == null || blocked.indexOf("controller") < 0
-        || blocked.indexOf("hits") < 0) throw 'Cell obstruction has no named access diagnostic: $blocked';
+      if (blocked == null || !blocked.contains("controller")
+        || !blocked.contains("hits")) throw 'Cell obstruction has no named access diagnostic: $blocked';
       for (i in 1...7) if (state.joint('arm/j$i') != before[i - 1]) throw "Access changed its saved arm pose";
       if (state.joint(feedJoint) != beforeFeed) throw "Access changed its saved feed coordinate";
     });

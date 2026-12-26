@@ -84,7 +84,7 @@ class CadPlateWorkflowTests {
     var measuredHeight = height.y("p2") - height.y("p1");
     check((toggle(scene, "Reference height (measured)", true)).isApplied(),
       "the height can become a reference");
-    check(Present.of(scene.sketchEditSummary()).indexOf("1 degree") >= 0,
+    check(Present.of(scene.sketchEditSummary()).contains("1 degree"),
       'a reference height frees the rectangle: ${scene.sketchEditSummary()}');
     var row = [for (descriptor in scene.properties()) if (descriptor.label == "Reference height") descriptor];
     check(row.length == 1 && row[0].readOnly, "the reference height is shown read-only");
@@ -121,7 +121,7 @@ class CadPlateWorkflowTests {
       "a finished drag becomes the draft");
 
     check((toggle(scene, "Reference height (measured)", false)).isApplied(), "and driving again");
-    check(Present.of(scene.sketchEditSummary()).indexOf("0 degrees of freedom") >= 0,
+    check(Present.of(scene.sketchEditSummary()).contains("0 degrees of freedom"),
       'which fixes the rectangle again: ${scene.sketchEditSummary()}');
   }
 
@@ -163,7 +163,7 @@ class CadPlateWorkflowTests {
     var id = scene.selectedId;
     check(scene.createSketch(), "start a new sketch draft in an empty part");
     check(scene.hasActiveSketchEdit()
-      && Present.of(scene.sketchEditSummary()).indexOf("empty") >= 0
+      && Present.of(scene.sketchEditSummary()).contains("empty")
       && scene.cadSession(id).document.featureCount() == 0,
       "an empty sketch remains a transient draft without creating an invalid feature");
     check(!scene.canApplySelectedSketchEdit(), "an empty draft cannot be applied as a profile");
@@ -192,7 +192,7 @@ class CadPlateWorkflowTests {
     check(scene.clearSketchDraft(), "clear an interactively drawn sketch before starting another profile");
     check(scene.addSketchDraftRectangle(), "add starter geometry to the empty draft");
     check(scene.canApplySelectedSketchEdit()
-      && Present.of(scene.sketchEditSummary()).indexOf("0 degrees of freedom") >= 0,
+      && Present.of(scene.sketchEditSummary()).contains("0 degrees of freedom"),
       "the draft exposes solver state and enables apply after it forms a closed profile");
     check(edit(scene, "Dimension width", 30).isApplied(),
       "starter sketch width can be edited before the feature is created");
@@ -342,8 +342,8 @@ class CadPlateWorkflowTests {
           "flat viewport has stock thickness");
       }
       scene.exportSelectedSheet(file);
-      check(std.fs.Files.readText(file).unwrap().indexOf("AC1009") >= 0
-        && std.fs.Files.readText(file).unwrap().indexOf("BEND_UP") >= 0,
+      check(std.fs.Files.readText(file).unwrap().contains("AC1009")
+        && std.fs.Files.readText(file).unwrap().contains("BEND_UP"),
         "editor exports P2 DXF with bend layer");
       scene.setSelectedSheetFlatView(false);
       check(!scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
@@ -539,7 +539,9 @@ class CadPlateWorkflowTests {
       check(pickIssues.length == 1 && pickIssues[0].pickable && pickIssues[0].kind == "face",
         "the picked face can repair the broken reference: " + '$pickIssues');
       var picked = scene.selectedElementLabel();
-      check(picked != null && picked.indexOf("\u203A") > 0, "the picked face reads as words: " + picked);
+      final arrowAt = picked?.find("\u203A");
+      check(picked != null && arrowAt != null && !arrowAt.equals(picked.startIndex()),
+        "the picked face reads as words: " + picked);
       step = "repair the support face";
       check(scene.repairSelectedSketchSupportFace() && reference.isResolved(),
         "repair rebinds the sketch to the explicit face selection");
@@ -625,10 +627,12 @@ class CadPlateWorkflowTests {
       check(scene.selectTreeKey(id + ":feature:" + sketchIndex), "select the broken sketch");
       var issues = scene.selectedReferenceIssues();
       check(issues.length == 1
-        && issues[0].broken && issues[0].candidates.length == 2 && issues[0].message.indexOf("2 elements") >= 0,
+        && issues[0].broken && issues[0].candidates.length == 2 && issues[0].message.contains("2 elements"),
         "the inspector lists the two pieces: " + '$issues');
       // TN9: candidates read as words, the feature tags as the features.
-      check(issues[0].candidates[0].indexOf("block ") == 0 && issues[0].candidates[0].indexOf("top (piece)") > 0,
+      final topPieceAt = issues[0].candidates[0].find("top (piece)");
+      check(issues[0].candidates[0].startsWith("block ") && topPieceAt != null
+        && !topPieceAt.equals(issues[0].candidates[0].startIndex()),
         "candidates name their feature and role: " + issues[0].candidates[0]);
 
       step = "choose the right-hand piece";
@@ -702,7 +706,7 @@ class CadPlateWorkflowTests {
       var asked = scene.pendingReferenceChoice();
       check(failed && asked != null, "the edit stops and asks which piece the sketch means");
       var pending:{message:String, candidates:Array<String>} = Present.of(asked);
-      check(pending.candidates.length == 2 && pending.message.indexOf("2 elements") >= 0,
+      check(pending.candidates.length == 2 && pending.message.contains("2 elements"),
         "it offers the two pieces: " + '$pending');
 
       step = "cancel the edit";
@@ -794,8 +798,10 @@ class CadPlateWorkflowTests {
       var issues = scene.selectedReferenceIssues();
       check(issues.length == 1 && issues[0].kind == "edge" && issues[0].pickable,
         "the picked edge can repair it: " + '$issues');
-      check(Present.of(scene.selectedElementLabel()).indexOf("block ") == 0
-        && Present.of(scene.selectedElementLabel()).indexOf("edge between back and top") > 0,
+      final selectedEdgeLabel = Present.of(scene.selectedElementLabel());
+      final edgeRoleAt = selectedEdgeLabel.find("edge between back and top");
+      check(selectedEdgeLabel.startsWith("block ") && edgeRoleAt != null
+        && !edgeRoleAt.equals(selectedEdgeLabel.startIndex()),
         "the pick reads as words: " + scene.selectedElementLabel());
 
       step = "repair with the picked edge";
@@ -915,7 +921,7 @@ class CadPlateWorkflowTests {
     scene.select(id);
     scene.exportSelectedCad(exportFile);
     check(std.fs.Files.metadata(exportFile).isOk()
-      && std.fs.Files.readText(exportFile).unwrap().indexOf("ISO-10303-21") >= 0,
+      && std.fs.Files.readText(exportFile).unwrap().contains("ISO-10303-21"),
       "generic imported body exports STEP after reopening");
   }
 
@@ -1023,7 +1029,7 @@ class CadPlateWorkflowTests {
       near(parameter(scene, CadPlateModel.HOLE_X), 0.02, "reopen restores hole position");
       scene.exportSelectedCad(stepFile);
       check(std.fs.Files.metadata(stepFile).isOk()
-        && std.fs.Files.readText(stepFile).unwrap().indexOf("ISO-10303-21") >= 0,
+        && std.fs.Files.readText(stepFile).unwrap().contains("ISO-10303-21"),
         "selected plate exports STEP");
       check(!session.isDirty(), "STEP export does not dirty the document");
     } catch (error:Exception) {

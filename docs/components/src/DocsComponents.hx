@@ -35,9 +35,6 @@ class DocsComponents {
   static inline var ENVIRONMENTS = "../site/public/components/environment";
   static inline var THREADS = "../site/public/components/threads";
 
-  /** Cosmetic thread textures, by file below MODELS, shared by every model with that thread form. */
-  static final threadTextures:Map<String, Bytes> = [];
-
   /** The catalogue's views: one turn about the vertical, and the angles down from it a part can get (see `view`). */
   static inline var THETA = 35.0;
 
@@ -49,7 +46,11 @@ class DocsComponents {
 
   public static function main():Void {
     var write = std.process.Environment.variable("DOCS_COMPONENTS_WRITE") == "1";
-    var entries:Array<JsonValue> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
+    var entries:Array<JsonValue> = [],
+      models = new Map<String, Bytes>(),
+      threadTextures = new Map<String, Bytes>(),
+      modelCount = 0,
+      failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
     machinekit.enclosure.EnclosureComponents.register(registry);
     machinekit.extrusion.ExtrusionComponents.register(registry);
@@ -67,7 +68,7 @@ class DocsComponents {
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {
       try {
-        var exported = export(type, registry);
+        var exported = export(type, registry, threadTextures);
         entries.push(exported.entry);
         var model = exported.model;
         if (model != null) {
@@ -131,7 +132,11 @@ class DocsComponents {
       .text("category", registry.category(type.id))
       .text("kind", registry.kind(type.id));
 
-  static function export(type:ComponentType, registry:ComponentRegistry):{entry:JsonValue, model:Null<Bytes>} {
+  static function export(type:ComponentType, registry:ComponentRegistry,
+      threadTextures:Map<String, Bytes>):{
+        entry:JsonValue,
+        model:Null<Bytes>
+      } {
     var component = type.create();
     var parameters = [for (parameter in type.parameters()) describeParameter(parameter)];
     var connectors = [for (connector in component.connectors()) new JsonBuilder().text("name", connector.name)

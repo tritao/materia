@@ -75,11 +75,11 @@ class ProjectSourceSuite {
       for (entry in defaults) println(entry.name);
       return 0;
     }
-    var only = Present.of(std.process.Environment.variable("PROJECT_SOURCE_ONLY")),
+    var only = std.process.Environment.variable("PROJECT_SOURCE_ONLY"),
       from = std.process.Environment.variable("PROJECT_SOURCE_FROM");
     if (nonEmpty(only) && nonEmpty(from)) throw "PROJECT_SOURCE_ONLY and PROJECT_SOURCE_FROM are exclusive";
     var selected:Array<ProjectSourceCase> = [];
-    if (nonEmpty(only)) {
+    if (only != null && nonEmpty(only)) {
       for (name in only.split(",")) {
         var entry = byName.get(name.trim());
         if (entry == null) throw 'Unknown project-source case "$name"; cases: ' + [for (c in cases) c.name].join(", ");
@@ -120,7 +120,7 @@ class ProjectSourceSuite {
     var status = std.fs.Files.readText("/proc/self/status").unwrapOr("");
     var blanks = materia.project.Patterns.compile("\\s+");
     for (line in status.split("\n")) {
-      var fields = [for (field in blanks.split(line)) if (field.length > 0) field];
+      var fields = [for (field in blanks.split(line)) if (field != "") field];
       if (fields.length < 2) continue;
       if (fields[0] == "VmRSS:") rss = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
       if (fields[0] == "VmHWM:") peak = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
@@ -128,5 +128,5 @@ class ProjectSourceSuite {
     return {rss: rss, peak: peak};
   }
 
-  static inline function nonEmpty(value:Null<String>):Bool return value != null && value.length > 0;
+  static inline function nonEmpty(value:Null<String>):Bool return value != null && value != "";
 }

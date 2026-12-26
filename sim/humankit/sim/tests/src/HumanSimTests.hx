@@ -271,12 +271,12 @@ class HumanSimTests {
     worker.runSpec(spec, targets, objects);
     var nonDynamicFailure = worker.currentJobFailure();
     if (nonDynamicFailure == null
-      || nonDynamicFailure.indexOf("dynamic") < 0) throw "A non-dynamic job object did not fail";
+      || !nonDynamicFailure.contains("dynamic")) throw "A non-dynamic job object did not fail";
     var missing = HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"gone"}]}');
     worker.runSpec(missing, targets, objects);
     var missingFailure = worker.currentJobFailure();
     if (missingFailure == null
-      || missingFailure.indexOf("gone") < 0) throw "An unresolved job object did not fail";
+      || !missingFailure.contains("gone")) throw "An unresolved job object did not fail";
     var loop =
       HumanJobSpec.parse('{"version":1,"loop":true,"steps":[{"action":"walkTo","target":{"point":[0,0]}},{"action":"walkTo","target":{"point":[1,0]}}]}');
     worker.runSpec(loop, targets, objects);

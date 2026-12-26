@@ -45,7 +45,7 @@ class PinnedAssetSmoke {
 
     // The document holds the reference, not the model, and evaluates the same after a save.
     var text = DocumentCodec.encode(unit);
-    check(text.indexOf(sha) >= 0 && text.indexOf("ISO-10303") < 0,
+    check(text.contains(sha) && !text.contains("ISO-10303"),
       "the document names the digest and carries no STEP text");
     var reloaded = DocumentCodec.decode(text);
     reloaded.recompute();

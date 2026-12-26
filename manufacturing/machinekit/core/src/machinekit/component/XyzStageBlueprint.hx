@@ -10,7 +10,6 @@ import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.BoltedFaceFacet.BoltHole2D;
 import machinekit.facets.PinnedFaceFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Area;
 import std.units.Current;
 import std.units.Length;
@@ -20,12 +19,12 @@ import std.units.Volume;
 
 /** Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint. */
 struct XyzStageBlueprintParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 100.0, max: 1000.0) @:Doc(text: "X-axis usable stroke")
-  public final travelX:Float = 200.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 100.0, max: 800.0) @:Doc(text: "Y-axis usable stroke")
-  public final travelY:Float = 150.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 50.0, max: 400.0) @:Doc(text: "Z-axis usable stroke")
-  public final travelZ:Float = 100.0;
+  @:Range(min: 100mm, max: 1000mm) @:Doc(text: "X-axis usable stroke")
+  public final travelX:Length = 200mm;
+  @:Range(min: 100mm, max: 800mm) @:Doc(text: "Y-axis usable stroke")
+  public final travelY:Length = 150mm;
+  @:Range(min: 50mm, max: 400mm) @:Doc(text: "Z-axis usable stroke")
+  public final travelZ:Length = 100mm;
   @:Catalog(enabled: true) @:Choice(values: "40mm,60mm,80mm") @:Doc(text: "Drive servo frame size series")
   public final servoSeries:String = "60mm";
   @:Doc(text: "Include holding brake on the vertical Z-axis servo")
@@ -154,15 +153,15 @@ class XyzStageBlueprint {
 
   static function build(version:String, frameMarginDelta:Length, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<XyzStageBlueprintParams>(json).mapErr(e -> 'Invalid XYZ stage parameters: $e');
+    final params = try StructDescriptor.fromValueMap<XyzStageBlueprintParams>(inputs)
+      .mapErr(e -> 'Invalid XYZ stage parameters: $e');
 
     final row = ServoBlueprint.frame(params.servoSeries);
     if (row == null) return Err('Unknown servo frame series "${params.servoSeries}"');
 
-    final travelX = Length.mm(params.travelX);
-    final travelY = Length.mm(params.travelY);
-    final travelZ = Length.mm(params.travelZ);
+    final travelX = params.travelX;
+    final travelY = params.travelY;
+    final travelZ = params.travelZ;
 
     final fp = footprint(travelX, travelY, row, frameMarginDelta);
     final footprintX = round3(fp.x.toMm());

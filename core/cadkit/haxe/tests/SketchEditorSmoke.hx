@@ -335,7 +335,7 @@ class SketchEditorSmoke {
 
   static function expectError(result:DimensionInput, contains:String):Void {
     var error = result.error;
-    expect(!result.ok && (contains == "" || (error != null && error.indexOf(contains) >= 0)),
+    expect(!result.ok && (contains == "" || (error != null && error.contains(contains))),
       "expected an error containing \"" + contains + "\", got "
       + (result.ok ? "a value " + result.canonical : error));
   }

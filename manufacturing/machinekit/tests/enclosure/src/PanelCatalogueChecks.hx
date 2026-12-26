@@ -11,7 +11,7 @@ class PanelCatalogueChecks {
   static function rejected(build:Void->Void, fragment:String):Void {
     var message = "";
     try build() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'Expected rejection containing "$fragment", got "$message"');
+    check(message.contains(fragment), 'Expected rejection containing "$fragment", got "$message"');
   }
   public static function main():Void {
     EnclosureRuleChecks.run();

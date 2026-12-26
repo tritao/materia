@@ -19,8 +19,8 @@ class HobberFootChecks {
     check(machine.bed.insertLocations().filter(p -> p.id.startsWith("foot")).length == 0,
       "no permanently embedded foot anchors");
     var features = machine.bed.body.castingFeatures();
-    check(features.filter(feature -> feature.id.indexOf("plate-register") >= 0
-      || feature.id.indexOf("stem-upper") >= 0).length == 0,
+    check(features.filter(feature -> feature.id.contains("plate-register")
+      || feature.id.contains("stem-upper")).length == 0,
       "no cast plate registers or upper stud passages");
     var restored = MachineAssembly.decode(machine.encode(), HobberComponents.registry());
     check(restored.components().length == members.length, "separate foot hardware persists");

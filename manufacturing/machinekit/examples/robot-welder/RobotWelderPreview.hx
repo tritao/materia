@@ -263,9 +263,9 @@ class RobotWelderChecks {
     cell.validate();
     function chain(instance:String, port:String):String return cell.upstreamChain(instance, port).join(" < ");
     var power = chain("arm/tool/torch", "power");
-    if (power.indexOf("source/weldPositive") < 0) throw 'Torch power should come from the power source, got $power';
+    if (!power.contains("source/weldPositive")) throw 'Torch power should come from the power source, got $power';
     var gas = chain("arm/tool/torch", "gas");
-    if (gas.indexOf("cylinder/gas") < 0) throw 'Torch gas should come from the cylinder, got $gas';
+    if (!gas.contains("cylinder/gas")) throw 'Torch gas should come from the cylinder, got $gas';
     if (!cell.upstream("arm/tool/torch", "control").external) throw "Torch control should come from the controller";
     if (!cell.upstream("source", "mains").external) throw "The power source should run from the wall";
     if (cell.port("mains").instanceId != "source") throw "The cell should expose the power source's mains";
@@ -450,15 +450,15 @@ class RobotWelderChecks {
       || rejected.steps.length != 0) throw "A seam that cannot be welded should stop the mission";
     var message = "";
     try rejected.require() catch (error:Exception) message = '$error';
-    if (message.indexOf(refused) < 0
-      || message.indexOf("out of reach") < 0) throw 'The error should name the seam and why: $message';
+    if (!message.contains(refused)
+      || !message.contains("out of reach")) throw 'The error should name the seam and why: $message';
 
     // A declared joint with no seam is reported too: the plate and the beam lie apart.
     var broken = cell.weldment().join("work/basePlate", "work/beam", 5);
     var missing = RobotWelderPreview.mission(cell, 0.001, null, broken);
     var text = "";
     try missing.require() catch (error:Exception) text = '$error';
-    if (text.indexOf("work/beam") < 0
+    if (!text.contains("work/beam")
       || missing.steps.length != 0) throw 'A joint with no seam should stop the mission, naming the members: $text';
     println('robot welder: the default mission welds ${found.length} seams (${Math.round(expected)} mm) in ${generated.runs.length} runs; '
       + 'air travel ${Math.round(ordered.air)} mm and ${Math.round(ordered.turned * 180 / Math.PI)} degrees of turning against ${Math.round(baseline.air)} mm and ${Math.round(baseline.turned * 180 / Math.PI)} in the order found');

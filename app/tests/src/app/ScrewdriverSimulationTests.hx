@@ -679,7 +679,7 @@ class ScrewdriverSimulationTests {
     skill.update(state, 0.01);
     skill.update(state, 2.01);
     var staleResult = skill.result();
-    check(staleResult != null && staleResult.message.indexOf("fresh frame") >= 0 && !checked.running(),
+    check(staleResult != null && staleResult.message.contains("fresh frame") && !checked.running(),
       "Repeated cached sensor frames time out and stop the screwdriver skill");
     harness.simulation.removeStepObserver(id);
   }

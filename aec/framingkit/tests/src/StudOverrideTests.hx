@@ -11,8 +11,8 @@ import framingkit.authoring.FramingPipeline;
 
 function overrideSource():String return Embed.text("../../examples/stud-overrides.hxon");
 
-function withoutOverrides(source:String):String return source.substring(0,
-  source.indexOf('      moveStud')) + "    }\n  }\n}\n";
+function withoutOverrides(source:String):String return (source.splitOnce('      moveStud')?.before ?? source)
+  + "    }\n  }\n}\n";
 
 function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
   return schedule.find(entry -> entry.member.component.id == id) ?? throw new Exception('Missing member $id');
@@ -76,8 +76,8 @@ function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
 
 function withoutWitness(source:String):String return source.replace("        spacing = 400mm\n", "");
 
-function withoutSuppression(source:String):String return source.substring(0,
-  source.indexOf("      suppressStud")) + "    }\n  }\n}\n";
+function withoutSuppression(source:String):String return (source.splitOnce("      suppressStud")?.before ?? source)
+  + "    }\n  }\n}\n";
 
 function respaced(source:String):String return source.replace('assembly = "a0"', 'assembly = "a0" studSpacing = 600mm');
 
@@ -89,8 +89,9 @@ function problem(result:Result<Plan, String>):String return switch result {
 @:test function spacingChangeMakesOverridesStale():Void {
   final source = overrideSource();
   final moveOnly = withoutSuppression(source);
-  final suppressOnly = source.substring(0, source.indexOf("      moveStud"))
-    + source.substring(source.indexOf("      suppressStud"));
+  final fromSuppress = source.splitOnce("      suppressStud");
+  final suppressOnly = (source.splitOnce("      moveStud")?.before ?? source)
+    + (fromSuppress == null ? "" : "      suppressStud" + fromSuppress.after);
   // Each member still exists in the same bay at 600 mm, as a different stud.
   final wide =
     new ResolvedFraming(FramingPipeline.load(respaced(withoutOverrides(source))).unwrap().building).walls[0].schedule;

@@ -90,7 +90,7 @@ class PanelTests {
     } catch (e:Exception) {
       message = '$e';
     }
-    check(message.length > 0 && message.indexOf(expected) >= 0, 'Expected $expected, got $message');
+    check(message != "" && message.contains(expected), 'Expected $expected, got $message');
   }
 
   public static function run():Void {

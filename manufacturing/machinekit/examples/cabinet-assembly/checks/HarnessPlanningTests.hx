@@ -16,7 +16,7 @@ class HarnessPlanningTests {
   public static function main():Void {
     var product = new CabinetProduct(), plan = new CabinetHarnessPlan(product), parts:Array<CabinetExchangePart> = [];
     for (entry in product.members) if (entry.id == "backplate" || product.modules.indexOf(entry.id) >= 0
-      || entry.id.indexOf("-support") >= 0 && entry.id.indexOf("plate-") != 0) {
+      || entry.id.contains("-support") && !entry.id.startsWith("plate-")) {
       var facet = CollisionHullFacet.of(entry.component);
       if (facet == null) throw "Harness fixture lost product CAD";
       parts.push({

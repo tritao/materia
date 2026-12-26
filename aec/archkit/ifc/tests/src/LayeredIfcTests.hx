@@ -11,43 +11,48 @@ function countIfc(data:String, kind:String):Int return data.split("=" + kind + "
 function distinctMemberFaceSets(data:String):Int {
   final byId = new Map<String, String>();
   for (line in data.split("\n")) {
-    final eq = line.indexOf("=");
-    if (eq > 0 && line.startsWith("#")) byId.set(line.substr(0, eq), line.substr(eq + 1));
+    final pair = line.splitOnce("=");
+    if (pair != null && pair.before != "" && pair.before.startsWith("#")) byId.set(pair.before, pair.after);
   }
   function refs(text:String):Array<String> {
     final out:Array<String> = [];
-    var i = 0;
-    while ((i = text.indexOf("#", i)) >= 0) {
-      var end = i + 1;
-      while (end < text.length) {
-        final c = text.charCodeAt(end);
-        if (c == null || c < 48 || c > 57) break;
-        end++;
+    var at = text.startIndex();
+    while (true) {
+      final hash = text.find("#", at);
+      if (hash == null) break;
+      var end = text.indexAfter(hash);
+      final firstDigit = end;
+      while (!end.equals(text.endIndex())) {
+        final c = text.codePointAt(end);
+        if (c < 48 || c > 57) break;
+        end = text.indexAfter(end);
       }
-      if (end > i + 1) out.push(text.substring(i, end));
-      i = end;
+      if (!end.equals(firstDigit)) out.push(text.slice(hash, end));
+      at = end;
     }
     return out;
   }
   function field(args:String, index:Int):String {
-    var col = 0, start = 0, quoted = false;
-    for (i in 0...args.length) {
-      final c = args.charCodeAt(i);
+    var col = 0, start = args.startIndex(), quoted = false;
+    var i = args.startIndex();
+    while (!i.equals(args.endIndex())) {
+      final c = args.codePointAt(i);
+      final next = args.indexAfter(i);
       if (c == "'".code) quoted = !quoted;
       else if (c == ",".code && !quoted) {
-        if (col == index) return args.substring(start, i);
+        if (col == index) return args.slice(start, i);
         col++;
-        start = i + 1;
+        start = next;
       }
+      i = next;
     }
-    return col == index ? args.substring(start) : "";
+    return col == index ? args.slice(start) : "";
   }
   final seen = new Map<String, Bool>();
   for (line in data.split("\n")) {
-    final tag = "=IFCMEMBER(";
-    final pos = line.indexOf(tag);
-    if (pos < 0) continue;
-    final prodDef = byId.get(field(line.substr(pos + tag.length), 6));
+    final split = line.splitOnce("=IFCMEMBER(");
+    if (split == null) continue;
+    final prodDef = byId.get(field(split.after, 6));
     if (prodDef == null || !prodDef.startsWith("IFCPRODUCTDEFINITIONSHAPE(")) continue;
     for (repId in refs(prodDef)) {
       final rep = byId.get(repId);

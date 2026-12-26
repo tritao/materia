@@ -41,7 +41,7 @@ class PolicyRuntimeTests {
     if (spec.kp[3] != 150.0 || spec.kd[3] != 4.0
       || spec.defaultPose[3] != 0.3 || spec.actionScale != 0.25) throw "the G1 spec gains or default pose are wrong";
     var licence = spec.source.get("licence");
-    if (licence == null || licence.indexOf("BSD-3-Clause") < 0) throw "the spec must name the policy's licence";
+    if (licence == null || !licence.contains("BSD-3-Clause")) throw "the spec must name the policy's licence";
     var text = std.fs.Files.readText(specPath()).unwrap();
     expectThrow(() -> PolicySpec.parse(text.replace("\"version\": 1", "\"version\": 2")),
       "an unknown version");

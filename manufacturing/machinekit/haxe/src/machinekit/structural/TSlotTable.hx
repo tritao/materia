@@ -221,14 +221,8 @@ class TSlotTable extends MachineAssembly {
     }
     for (prefix in ["base-side-",
       "upper-side-", "lower-side-", "base-joint-"]) if (id.startsWith(prefix)) {
-      if (id.endsWith("--1")) {
-        var cut = id.findLast("--1");
-        if (cut != null) return id.slice(id.startIndex(), cut) + "-left";
-      }
-      if (id.endsWith("-1")) {
-        var cut = id.findLast("-1");
-        if (cut != null) return id.slice(id.startIndex(), cut) + "-right";
-      }
+      if (id.endsWith("--1")) return id.removeSuffix("--1") + "-left";
+      if (id.endsWith("-1")) return id.removeSuffix("-1") + "-right";
     }
     for (prefix in ["upper-cross-", "lower-cross-"]) if (id.startsWith(prefix)) return prefix
       + (id.removePrefix(prefix) == "-1" ? "front" : "rear");
@@ -267,9 +261,9 @@ class TSlotTable extends MachineAssembly {
     for (path in paths) {
       var parent = path;
       while (true) {
-        var slash = parent.findLast("/");
-        if (slash == null) break;
-        parent = parent.slice(parent.startIndex(), slash);
+        var split = parent.splitOnceLast("/");
+        if (split == null) break;
+        parent = split.before;
         if (!groups.exists(parent)) groups.set(parent, new MachineAssembly());
       }
     }
@@ -279,11 +273,11 @@ class TSlotTable extends MachineAssembly {
     for (path in paths) {
       var group = groups.get(path);
       if (group == null) continue;
-      var slash = path.findLast("/");
-      if (slash == null) include(path, group);
+      var split = path.splitOnceLast("/");
+      if (split == null) include(path, group);
       else {
-        var parentGroup = groups.get(path.slice(path.startIndex(), slash));
-        if (parentGroup != null) parentGroup.include(path.slice(path.indexAfter(slash)), group);
+        var parentGroup = groups.get(split.before);
+        if (parentGroup != null) parentGroup.include(split.after, group);
       }
     }
   }
@@ -461,10 +455,8 @@ class TSlotTable extends MachineAssembly {
     }];
 
   function collisionPath(id:String):String {
-    for (suffix in ["-horizontal", "-vertical"]) if (id.endsWith(suffix)) {
-      var cut = id.findLast(suffix);
-      if (cut != null) return partPath(id.slice(id.startIndex(), cut)) + suffix;
-    }
+    for (suffix in ["-horizontal", "-vertical"])
+      if (id.endsWith(suffix)) return partPath(id.removeSuffix(suffix)) + suffix;
     return partPath(id);
   }
 

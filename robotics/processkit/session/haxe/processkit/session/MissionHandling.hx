@@ -425,11 +425,10 @@ class MissionHandling {
         if (at == null || relative == null) throw "Gripper place has no measured grasp orientation";
         var placed = placementRotation(at, step.yaw).multiply(relative);
         var correction = toolYawDelta(channel, step.toolYaw);
+        if (correction == 0.0) return placed;
         var approach = heldApproaches.get(channel);
         if (approach == null) throw "Gripper place has no grasp approach frame";
-        return correction == 0.0 ? placed : Grasp.rolledOrientation(placed,
-          placementRotation(at, step.yaw).rotate(approach),
-          correction);
+        return Grasp.rolledOrientation(placed, placementRotation(at, step.yaw).rotate(approach), correction);
       };
       return null;
     }

@@ -21,7 +21,7 @@ class CamCastingContourTests {
   static function rejects(action:Void->Void, expected:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "' + expected + '", got "' + message + '"');
+    check(message.contains(expected), 'Expected "' + expected + '", got "' + message + '"');
   }
 
   static function profileJson(profile:Array<CastingSegment>):String {

@@ -221,6 +221,29 @@
      ]
     },
     {
+     "name": "FieldRange",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/Schema.hx",
+     "fields": [
+      {
+       "name": "canonicalUnit",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Compile-time `@:Range(min, max)` bounds derived from a struct field, in canonical SI (or scalar) units."
+    },
+    {
      "name": "FieldRule",
      "kind": "typedef",
      "file": "haxeon/packages/schema/src/Schema.hx",
@@ -234,6 +257,12 @@
        "name": "fallback",
        "kind": "var",
        "signature": ":Null<Expression>"
+      },
+      {
+       "name": "range",
+       "kind": "var",
+       "signature": ":Null<FieldRange>",
+       "optional": true
       },
       {
        "name": "required",
@@ -260,7 +289,7 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "<T>(value:T, ?schema:Schema):Result<String, String>",
+       "signature": "<T>(value:T, ?schema:Schema, ?context:Context):Result<String, String>",
        "static": true,
        "doc": "Serialize a plain record as a single HXON block. Use one authoritative schema per call."
       },

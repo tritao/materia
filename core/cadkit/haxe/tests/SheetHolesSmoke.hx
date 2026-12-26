@@ -57,7 +57,7 @@ class SheetHolesSmoke {
     near(FlatPattern.of(drilled.sheet()).area(), flat - area(6) - area(4), "the flat pattern carries the holes");
 
     var text = DocumentCodec.encode(document);
-    check(text.indexOf('"type":"sheet-holes"') >= 0 && text.indexOf("flange.h1") >= 0, "holes saved with their names");
+    check(text.contains('"type":"sheet-holes"') && text.contains("flange.h1"), "holes saved with their names");
     var restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     restored.parameter("thickness").set(3);

@@ -359,14 +359,6 @@ typedef ExampleEntry = {
       kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxon")
     },
     {
-      id: "gantry-welder",
-      title: "Gantry welder",
-      description: ["A Cartesian gantry", "carrying a welding torch"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/gantry-welder/materia.project.hxon")
-    },
-    {
       id: "track-welder",
       title: "Coordinated track welding",
       description: ["An arm on a linear track", "with coordinated welding motion"],

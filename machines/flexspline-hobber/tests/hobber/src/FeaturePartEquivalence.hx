@@ -113,8 +113,8 @@ class FeaturePartEquivalence {
 
   static function fields(rest:String):Array<{name:String,
     value:String}> return [for (t in rest.split(" ")) if (t != "") {
-      var eq = t.indexOf("=");
-      eq < 0 ? {name: t, value: ""} : {name: t.substr(0, eq), value: t.substr(eq + 1)};
+      var pair = t.splitOnce("=");
+      pair == null ? {name: t, value: ""} : {name: pair.before, value: pair.after};
     }];
 
   static function sameValue(name:String, a:String, b:String):Bool {

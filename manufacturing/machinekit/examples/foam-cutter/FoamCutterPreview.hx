@@ -110,7 +110,7 @@ class FoamCutterChecks {
   static function liveApart(cutter:FoamCutter):Array<{live:String, ground:String}> {
     var live = [
       for (entry in cutter.components())
-        if (entry.id.indexOf("comb") == 0 || entry.id.indexOf("springSlot") == 0) entry.id
+        if (entry.id.startsWith("comb") || entry.id.startsWith("springSlot")) entry.id
     ];
     if (live.length != 2 + cutter.wireSlots.length) throw 'Foam cutter live parts: $live';
     return [for (id in live) {live: id, ground: "frame"}];
@@ -254,13 +254,14 @@ class FoamCutterChecks {
     // enable; the switchgear carries the transformer's full mains draw and each comb's cable six wires' current.
     cutter.check().throwIfErrors();
     var mains = cutter.upstreamChain("wireSupply", "mains").join(" ");
-    for (step in ["regulator/load", "contactor/load", "isolator/load"]) if (mains.indexOf(step) < 0)
+    for (step in ["regulator/load", "contactor/load", "isolator/load"]) if (!mains.contains(step))
       throw 'The transformer\'s mains must come through $step: $mains';
-    if (mains.indexOf("regulator/") > mains.indexOf("contactor/")
-      || mains.indexOf("contactor/") > mains.indexOf("isolator/"))
+    var regulator = mains.find("regulator/"), contactor = mains.find("contactor/"), isolator = mains.find("isolator/");
+    if (regulator == null || contactor == null || isolator == null || contactor.isBefore(regulator)
+      || isolator.isBefore(contactor))
       throw 'The mains runs isolator, contactor, regulator to the transformer: $mains';
     var coil = cutter.upstreamChain("contactor", "control");
-    if (coil.join(" ").indexOf("emergencyStopBox/out") < 0 || coil[coil.length - 1] != "controller/output1")
+    if (!coil.join(" ").contains("emergencyStopBox/out") || coil[coil.length - 1] != "controller/output1")
       throw 'The contactor\'s coil must be held through the emergency stop by the controller\'s enable: $coil';
     var mainsAmps = supply.spec.maxVolts * supply.spec.ratedCurrent / supply.spec.mainsVolts;
     for (id in ["isolator", "contactor", "regulator"]) {
@@ -286,7 +287,7 @@ class FoamCutterChecks {
     var undersized = frameStudy(cutter, new RectTube(40, 40, 2));
     var refused = "";
     try requireFrameBudgets(undersized) catch (error:Exception) refused = '$error';
-    if (refused.indexOf("column") < 0)
+    if (!refused.contains("column"))
       throw 'A 40 x 40 x 2 column must fail the frame budgets, naming the column: $refused';
     // The aluminium extrusion frame: put together and joined like the steel one, and measured the same way.
     var extrusion = new FoamCutter(null, BoltedAluminium);
@@ -298,7 +299,7 @@ class FoamCutterChecks {
     var extrusionStudy = frameStudy(extrusion);
     var rejected = "";
     try requireFrameBudgets(extrusionStudy) catch (error:Exception) rejected = '$error';
-    if (rejected.indexOf("moves the cut") < 0)
+    if (!rejected.contains("moves the cut"))
       throw 'The extrusion frame of the steel one\'s sizes should miss the cut budget: $rejected';
     var mass = cutter.massProperties().mass;
     println('foam cutter: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '

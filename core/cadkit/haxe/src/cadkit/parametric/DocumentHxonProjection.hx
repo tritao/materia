@@ -47,13 +47,13 @@ class DocumentHxonProjection {
     // shape just as opening the edited file would, before publishing it.
     var canApplyInPlace = !hasProjections;
     for (key in evaluated) {
-      final dot = key.findLast(".");
-      if (dot == null || dot.equals(key.startIndex())) {
+      final pair = key.splitOnceLast(".");
+      if (pair == null || pair.before == "") {
         canApplyInPlace = false;
         continue;
       }
-      final prefix = key.slice(key.startIndex(), dot);
-      final fieldName = key.slice(key.indexAfter(dot));
+      final prefix = pair.before;
+      final fieldName = pair.after;
       var fieldSet = dirtyFieldsByPath.get(prefix);
       if (fieldSet == null) {
         fieldSet = new Map<String, Bool>();

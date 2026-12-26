@@ -376,7 +376,7 @@ class MachineAndWorkbenchJourneys {
     session.save(path);
     session.dispose();
     var saved = std.fs.Files.readText(path).unwrap();
-    UsabilitySuite.check(saved.indexOf("lidar 2") >= 0, "the scene is saved with two LiDARs");
+    UsabilitySuite.check(saved.contains("lidar 2"), "the scene is saved with two LiDARs");
     std.fs.Files.writeText(path, saved.replace("lidar 2", "lidar 1")).unwrap();
 
     var editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));

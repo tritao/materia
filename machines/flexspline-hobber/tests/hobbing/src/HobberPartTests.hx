@@ -288,8 +288,8 @@ class HobberPartTests {
     check(spindle.billOfMaterials().quantity(Bt30SpindleData.DESIGNATION) == 1, "one complete cartridge purchase");
     check(spindle.billOfMaterials().quantity("BT30-D80-INCLUDED-ROTOR") == 0,
       "rotor is included in the cartridge purchase");
-    check(spindle.billOfMaterials().lines().filter(l -> l.partNumber.indexOf("7305") >= 0
-      || l.partNumber.indexOf("6205") >= 0).length == 0,
+    check(spindle.billOfMaterials().lines().filter(l -> l.partNumber.contains("7305")
+      || l.partNumber.contains("6205")).length == 0,
       "no separately purchased invented cartridge internals");
     check(spindle.interfaceName() == spindle.arbor.interfaceName(), "BT30 interfaces agree");
     check(spindle.interfaceName() == "BT30", "cartridge uses the standard BT30 taper");
@@ -413,7 +413,7 @@ class HobberPartTests {
       check(tensor.xx > 0 && tensor.yy > 0 && tensor.zz > 0, "casting inertia is volumetric");
       shape.close();
       check(foundation.billOfMaterials().lines().length > 4, "casting and steel inserts separately itemised");
-      check(foundation.body.bom.description.indexOf(" kg") >= 0, "casting BOM shows purchasing weight");
+      check(foundation.body.bom.description.contains(" kg"), "casting BOM shows purchasing weight");
       var bad = FoundationIntegrity.checkMounts(foundation, [{name: "bad rail mount", parent: "casting"}]);
       check(bad.hasErrors() && bad.items[0].subject == "bad rail mount", "bad precision mount named");
       var fixture = new MachineAssembly();

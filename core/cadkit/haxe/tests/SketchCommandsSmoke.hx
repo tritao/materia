@@ -140,9 +140,9 @@ class SketchCommandsSmoke {
     expect(SketchDimensions.setValue(editor, dimension.id, "1 in").ok, "typing 1 in");
     near(solved(editor).x("p1") - solved(editor).x("p0"), 25.4, "inches convert");
     var bad = SketchDimensions.setValue(editor, dimension.id, "abc");
-    expect(!bad.ok && bad.message.indexOf("unknown parameter") >= 0, "an unknown name: " + bad.message);
+    expect(!bad.ok && bad.message.contains("unknown parameter"), "an unknown name: " + bad.message);
     var negative = SketchDimensions.setValue(editor, dimension.id, "-3");
-    expect(!negative.ok && negative.message.indexOf("larger than zero") >= 0,
+    expect(!negative.ok && negative.message.contains("larger than zero"),
       "a distance must be positive: " + negative.message);
     near(solved(editor).x("p1") - solved(editor).x("p0"), 25.4, "a refused value changes nothing");
 
@@ -150,7 +150,7 @@ class SketchCommandsSmoke {
     editor.selection.clear();
     editor.selection.addEntity("line0");
     var again = SketchDimensions.create(editor);
-    expect(again.ok && again.message.indexOf("reference") >= 0,
+    expect(again.ok && again.message.contains("reference"),
       "a second dimension of a dimensioned line becomes a reference: " + again.message);
     expect([for (constraint in editor.sketch().constraints()) if (constraint.reference) constraint].length == 1,
       "marked as one");

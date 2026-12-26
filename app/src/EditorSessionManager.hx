@@ -1162,6 +1162,7 @@ import std.json.Json;
       app.recentInspectors = [];
     }
     if (app.projectVariants != null) app.projectVariants.update();
+    app.syncHxonWatcher();
     app.observeScene();
     app.updateCommandContext();
     app.paletteVisible = false;

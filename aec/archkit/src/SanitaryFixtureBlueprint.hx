@@ -6,20 +6,20 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import std.expression.Value;
-import std.json.Json;
+import std.units.Length;
 
 /** Single-source parameter contract for the ADR-006 sanitary and wet-zone fixture component. */
 struct SanitaryFixtureBlueprintParams {
   @:Choice("wc,basin,shower,towel_heater,washer,water_heater") @:Doc("Sanitary or wet-zone fixture kind")
   public final kind:String = "basin";
-  @:Quantity("length", "mm") @:Range(250.0, 1800.0) @:Doc("Nominal fixture width")
-  public final width:Float = 600.0;
-  @:Quantity("length", "mm") @:Range(80.0, 1200.0) @:Doc("Nominal fixture depth")
-  public final depth:Float = 460.0;
-  @:Quantity("length", "mm") @:Range(100.0, 2200.0) @:Doc("Nominal fixture height")
-  public final height:Float = 850.0;
-  @:Quantity("length", "mm") @:Range(0.0, 1800.0) @:Doc("Mounting elevation above finished floor")
-  public final mountingHeight:Float = 0.0;
+  @:Range(min: 250mm, max: 1800mm) @:Doc("Nominal fixture width")
+  public final width:Length = 600mm;
+  @:Range(min: 80mm, max: 1200mm) @:Doc("Nominal fixture depth")
+  public final depth:Length = 460mm;
+  @:Range(min: 100mm, max: 2200mm) @:Doc("Nominal fixture height")
+  public final height:Length = 850mm;
+  @:Range(min: 0mm, max: 1800mm) @:Doc("Mounting elevation above finished floor")
+  public final mountingHeight:Length = 0mm;
   @:Choice("white_ceramic,matte_white,brushed_steel,anthracite") @:Doc("Exterior fixture finish")
   public final finish:String = "white_ceramic";
 }
@@ -96,48 +96,53 @@ class SanitaryFixtureBlueprint {
     final findings:Array<ComponentDiagnostic> = [];
     collectFindings(params, findings);
 
+    final widthMm = params.width.toMm();
+    final depthMm = params.depth.toMm();
+    final heightMm = params.height.toMm();
+    final mountingHeightMm = params.mountingHeight.toMm();
+
     final features:Array<BlueprintFeature> = [
-      boxFeature("body", params.width, params.depth, params.height, 0.0, 0.0, params.mountingHeight)
+      boxFeature("body", widthMm, depthMm, heightMm, 0.0, 0.0, mountingHeightMm)
     ];
     switch params.kind {
       case "wc":
-        features.push(boxFeature("cistern", params.width, 130.0, 360.0, 0.0, 0.0, params.mountingHeight + 350.0));
+        features.push(boxFeature("cistern", widthMm, 130.0, 360.0, 0.0, 0.0, mountingHeightMm + 350.0));
       case "shower":
-        features.push(boxFeature("tray", params.width, params.depth, 45.0, 0.0, 0.0, params.mountingHeight));
+        features.push(boxFeature("tray", widthMm, depthMm, 45.0, 0.0, 0.0, mountingHeightMm));
       case "basin":
-        features.push(boxFeature("bowl", Math.max(200.0, params.width - 80.0), Math.max(200.0, params.depth - 120.0),
-          140.0, 40.0, 60.0, params.mountingHeight + params.height - 140.0));
+        features.push(boxFeature("bowl", Math.max(200.0, widthMm - 80.0), Math.max(200.0, depthMm - 120.0),
+          140.0, 40.0, 60.0, mountingHeightMm + heightMm - 140.0));
       case "towel_heater":
-        features.push(boxFeature("rails", params.width, 40.0, Math.max(100.0, params.height - 80.0), 0.0, 40.0,
-          params.mountingHeight + 40.0));
+        features.push(boxFeature("rails", widthMm, 40.0, Math.max(100.0, heightMm - 80.0), 0.0, 40.0,
+          mountingHeightMm + 40.0));
       case "washer":
         features.push(new BlueprintFeature("drum_door", "cylinder", [
-          "diameter" => Number(Math.min(params.width, params.height) * 0.55, "length"),
+          "diameter" => Number(Math.min(widthMm, heightMm) * 0.55, "length"),
           "length" => Number(40.0, "length"),
-          "ox" => Number(params.width * 0.5, "length"),
-          "oy" => Number(params.depth, "length"),
-          "oz" => Number(params.mountingHeight + params.height * 0.5, "length")
+          "ox" => Number(widthMm * 0.5, "length"),
+          "oy" => Number(depthMm, "length"),
+          "oz" => Number(mountingHeightMm + heightMm * 0.5, "length")
         ]));
       case "water_heater":
         features.push(new BlueprintFeature("tank", "cylinder", [
-          "diameter" => Number(Math.min(params.width, params.depth), "length"),
-          "length" => Number(params.height, "length"),
-          "ox" => Number(params.width * 0.5, "length"),
-          "oy" => Number(params.depth * 0.5, "length"),
-          "oz" => Number(params.mountingHeight, "length")
+          "diameter" => Number(Math.min(widthMm, depthMm), "length"),
+          "length" => Number(heightMm, "length"),
+          "ox" => Number(widthMm * 0.5, "length"),
+          "oy" => Number(depthMm * 0.5, "length"),
+          "oz" => Number(mountingHeightMm, "length")
         ]));
       default:
     }
 
-    final midX = round3(params.width * 0.5);
-    final supplyZ = round3(params.mountingHeight + switch params.kind {
+    final midX = round3(widthMm * 0.5);
+    final supplyZ = round3(mountingHeightMm + switch params.kind {
       case "wc": 250.0;
       case "shower": 1100.0;
       case "washer": 650.0;
       case "water_heater": 0.0;
       default: 580.0;
     });
-    final wasteZ = round3(params.mountingHeight + switch params.kind {
+    final wasteZ = round3(mountingHeightMm + switch params.kind {
       case "wc": 220.0;
       case "shower": 0.0;
       case "washer": 600.0;
@@ -161,7 +166,7 @@ class SanitaryFixtureBlueprint {
         ]));
     }
     if (p.hasWaste) {
-      final wasteY = params.kind == "shower" ? round3(params.depth * 0.5) : 0.0;
+      final wasteY = params.kind == "shower" ? round3(depthMm * 0.5) : 0.0;
       ports.push(BlueprintPort.datum("waste", "archkit.mep.waste", BlueprintPose.translate(midX, wasteY, wasteZ), [
         "diameterMm" => Number(p.wasteDiaMm, "length"),
         "gravityDrain" => Boolean(true)
@@ -169,17 +174,17 @@ class SanitaryFixtureBlueprint {
     }
     if (p.hasPower) {
       ports.push(BlueprintPort.datum("power", "archkit.mep.electrical",
-        BlueprintPose.translate(round3(params.width - 80.0), 0.0, round3(params.mountingHeight + 300.0)), [
+        BlueprintPose.translate(round3(widthMm - 80.0), 0.0, round3(mountingHeightMm + 300.0)), [
           "voltage" => Number(230.0, "voltage"),
           "ratedPowerW" => Number(p.powerW, "power"),
           "ipZone" => Text("wet")
         ]));
     }
     ports.push(BlueprintPort.topology("wall_mount", "archkit.mount", "body", Face, "back", [
-      "mountingHeight" => Number(params.mountingHeight, "length")
+      "mountingHeight" => Number(mountingHeightMm, "length")
     ]));
 
-    final sku = 'ARCH-SAN-${params.kind.toUpperCase()}-${Math.round(params.width)}x${Math.round(params.depth)}';
+    final sku = 'ARCH-SAN-${params.kind.toUpperCase()}-${Math.round(widthMm)}x${Math.round(depthMm)}';
     final facets:Array<BlueprintFacet> = [
       new BlueprintFacet("archkit.plumbing", [
         "kind" => Text(params.kind),
@@ -210,21 +215,19 @@ class SanitaryFixtureBlueprint {
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<SanitaryFixtureBlueprintParams, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    return switch Json.decode<SanitaryFixtureBlueprintParams>(json) {
-      case Ok(params): Ok(params);
-      case Err(error): Err('Failed to decode SanitaryFixtureBlueprintParams: $error');
-    };
+    return StructDescriptor.fromValueMap<SanitaryFixtureBlueprintParams>(inputs);
   }
 
   static function collectFindings(params:SanitaryFixtureBlueprintParams, out:Array<ComponentDiagnostic>):Void {
-    if (params.kind == "shower" && (params.width < 750.0 || params.depth < 750.0)) {
+    final widthMm = params.width.toMm();
+    final depthMm = params.depth.toMm();
+    if (params.kind == "shower" && (widthMm < 750.0 || depthMm < 750.0)) {
       out.push(new ComponentDiagnostic("sanitary.shower-footprint", "width",
-        'Shower footprint (${params.width} x ${params.depth} mm) is below recommended 750 x 750 mm minimum', Warning));
+        'Shower footprint (${widthMm} x ${depthMm} mm) is below recommended 750 x 750 mm minimum', Warning));
     }
-    if (params.kind == "wc" && params.depth < 480.0) {
+    if (params.kind == "wc" && depthMm < 480.0) {
       out.push(new ComponentDiagnostic("sanitary.wc-depth", "depth",
-        'WC projection (${params.depth} mm) is unusually short', Warning));
+        'WC projection (${depthMm} mm) is unusually short', Warning));
     }
   }
 

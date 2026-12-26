@@ -116,8 +116,10 @@ class HobberDesignChecks {
         if (cache.local(m.component).solidCount() != 1) throw 'disconnected designed weldment ${m.id}';
       }
       for (m in members) if ((m.component is machinekit.motion.LinearRailBlock)) {
-        var axis = m.id.startsWith("Ymodule/") ? "Y" : m.id.substr(5, 1),
-          railId = HobberDrives.railMember(axis, m.id.indexOf("Left") >= 0 ? "Left" : "Right");
+        var blockRest = m.id.removePrefix("block");
+        var axis = m.id.startsWith("Ymodule/") ? "Y" : blockRest == "" ? "" : blockRest.slice(blockRest.startIndex(),
+          blockRest.indexAfter(blockRest.startIndex())),
+          railId = HobberDrives.railMember(axis, m.id.contains("Left") ? "Left" : "Right");
         var rail = cast(members.filter(p -> p.id == railId)[0].component, machinekit.motion.LinearRail);
         var block = cast(m.component, machinekit.motion.LinearRailBlock);
         count++;

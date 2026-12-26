@@ -88,7 +88,7 @@ class ExtrusionLibraryTests {
       "Matching offcut used before purchased stock");
     near(reuse.purchasedLength, 1000, "Unused inventory and consumed offcuts are excluded from purchasing");
     near(reuse.reusableLength, 697, "Reusable tail retains its actual remaining length");
-    check(reuse.csv().indexOf('"400"') >= 0 && reuse.csv().indexOf("offcut") >= 0,
+    check(reuse.csv().contains('"400"') && reuse.csv().contains("offcut"),
       "CSV includes actual cutting sequence and source");
     reject(() -> {
       new machinekit.extrusion.ExtrusionStockPlan(input, [], 3);
@@ -365,7 +365,7 @@ class ExtrusionLibraryTests {
     var report = new app.editor.ExtrusionProjectSchedule(session);
     check(report.schedule.componentCount == 1 && report.unitemized == 0,
       "Supplier STEP is itemized in the project BOM");
-    check(report.schedule.bomCsv().indexOf('"Motedis","1076","20x20 I-Typ Nut 5"') >= 0,
+    check(report.schedule.bomCsv().contains('"Motedis","1076","20x20 I-Typ Nut 5"'),
       "Export includes real purchasing identity");
     check(session.document.undo() && session.scene.object(id) == null, "Supplier import is one undoable edit");
     check(session.document.redo() && session.scene.object(id) != null,
@@ -421,14 +421,14 @@ class ExtrusionLibraryTests {
     near(schedule.totalLength, 3680, "Cut total sums actual stock lengths");
     check(schedule.cutList().length == 3 && schedule.bom.lines().length == 7,
       "Equal profiles and hardware aggregate");
-    check(schedule.cutCsv().indexOf('"I5-1x1",300,4,1200\r\n') >= 0
+    check(schedule.cutCsv().contains('"I5-1x1",300,4,1200\r\n')
       && schedule.cutCsv().endsWith("TOTAL,,12,3680\r\n"),
       "Cut CSV contains lengths, quantities and totals");
     check(schedule.bomCsv().endsWith("TOTAL,,100,,,,,\r\n"),
       "BOM CSV includes the total physical part count");
     var quoted = new machinekit.extrusion.ExtrusionSchedule();
     quoted.add(new QuotedTestComponent('A,"B', 'Quoted "part", two\nlines', "steel"));
-    check(quoted.bomCsv().indexOf('"A,""B","Quoted ""part"", two\nlines",1,"steel"') >= 0,
+    check(quoted.bomCsv().contains('"A,""B","Quoted ""part"", two\nlines",1,"steel"'),
       "CSV quotes commas, quotes and embedded newlines");
     var session = new app.ProjectDocumentSession(false);
     defer session.dispose();
@@ -847,7 +847,7 @@ class ExtrusionLibraryTests {
     editor.openPathInNewTab(house);
     check(editor.session.architecture != null, "The building opened");
     var reason = ExtrusionLibraryPanel.lockReason(editor);
-    check(reason != null && reason.indexOf("building") >= 0, "The lock names the document type: " + reason);
+    check(reason != null && reason.contains("building"), "The lock names the document type: " + reason);
   }
 
   static function controls():Void {

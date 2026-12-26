@@ -205,7 +205,7 @@ class BimDeliverablesJourney {
       editor.click("Code", AccessibilityRole.Tab);
       var accepted = editor.fieldValue(CODE);
       for (part in ['Building "Apartment"', 'schedule "$SAVED"', 'sheet "Floor plans"'])
-        UsabilitySuite.check(accepted.indexOf(part) >= 0, 'Code shows $part' + at);
+        UsabilitySuite.check(accepted.contains(part), 'Code shows $part' + at);
       UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text), "Code matches the building" + at);
       suite.step("code" + at);
 
@@ -287,7 +287,7 @@ class BimDeliverablesJourney {
       var semantics = node.semantics;
       if (semantics == null || semantics.role != AccessibilityRole.Button) return;
       var label = semantics.label;
-      if (label != null && label.indexOf(fragment) >= 0) result.push(label);
+      if (label != null && label.contains(fragment)) result.push(label);
     });
     return result;
   }

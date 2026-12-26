@@ -339,7 +339,7 @@ function servoUnits():Context {
   final bpDrifted = v1Drifted.build(new Map()).unwrap();
 
   Expect.equal(bpOriginal.version, bpDrifted.version);
-  Expect.equal(bpOriginal.hash().length, 64);
+  Expect.equal(bpOriginal.hash().byteLength(), 64);
   Expect.that(bpOriginal.hash() != bpDrifted.hash());
 
   // Identical generator & inputs produce identical hash deterministically

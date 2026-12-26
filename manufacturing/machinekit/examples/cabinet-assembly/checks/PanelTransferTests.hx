@@ -118,7 +118,7 @@ class PanelTransferTests {
       ]) v];
     owner.addProcessPart({id: "panel-test-obstruction", pose: head, hulls: [cube]});
     var q = owner.planner.coordinates();
-    check(!owner.planner.certify(q, q) && owner.planner.failure != null && owner.planner.failure.indexOf(screw) >= 0,
+    check(!owner.planner.certify(q, q) && owner.planner.failure != null && owner.planner.failure.contains(screw),
       "Arm collision queries must follow accepted screw geometry on the lifted panel: " + owner.planner.failure);
     owner.cell.observe("panel-test-obstruction", Transform3.from(new Vec3(5, 5, 5), spatialkit.Quat.identity()));
     owner.planner.observationsChanged();

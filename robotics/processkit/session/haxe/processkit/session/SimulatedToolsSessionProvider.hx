@@ -79,8 +79,8 @@ class SimulatedToolsSessionProvider implements SessionProvider {
             sensor,
             toolRobot.blueprint,
             driver.channels,
-            @:privateAccess driver.feedJoint,
-            @:privateAccess driver.spindleJoint);
+            driver.feedJoint,
+            driver.spindleJoint);
         }
         build.simulation.addStepObserver(tools.addScrewdriver(driver));
         driverByChannel.set(tool.channel, driver);

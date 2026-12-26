@@ -170,7 +170,7 @@ class AssemblyDefinitionCodecResultTests {
     };
     switch AssemblyDefinitionCodec.tryValidate(badDef) {
       case Err(ValidationFailed(message)):
-        check(message.length > 0, "ValidationFailed carries message");
+        check(message != "", "ValidationFailed carries message");
       case other:
         throw 'expected ValidationFailed from tryValidate, got $other';
     }
@@ -182,19 +182,19 @@ class AssemblyDefinitionCodecResultTests {
     };
     switch AssemblyDefinitionCodec.tryValidateState(def, badState) {
       case Err(ValidationFailed(message)):
-        check(message.length > 0, "state ValidationFailed carries message");
+        check(message != "", "state ValidationFailed carries message");
       case other:
         throw 'expected ValidationFailed from tryValidateState, got $other';
     }
     switch AssemblyDefinitionCodec.tryValidateStateForValidatedDefinition(def, badState) {
       case Err(ValidationFailed(message)):
-        check(message.length > 0, "validated-def state ValidationFailed carries message");
+        check(message != "", "validated-def state ValidationFailed carries message");
       case other:
         throw 'expected ValidationFailed from tryValidateStateForValidatedDefinition, got $other';
     }
 
     // Format helper sanity
-    check(AssemblyDefinitionErrors.format(UnsupportedVersion(1, 13)).indexOf("v1") >= 0,
+    check(AssemblyDefinitionErrors.format(UnsupportedVersion(1, 13)).contains("v1"),
       "format includes found version");
   }
 }

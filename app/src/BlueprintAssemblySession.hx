@@ -355,8 +355,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       for (compId in extractUseComponentIds(src)) {
         if (registry.has(compId) || !compId.startsWith(prefix)) continue;
         final rest = compId.removePrefix(prefix);
-        final dotIndex = rest.find(".");
-        final siblingName = dotIndex == null ? rest : rest.slice(rest.startIndex(), dotIndex);
+        final siblingName = rest.splitOnce(".")?.before ?? rest;
         if (siblingName == "" || visited.exists(siblingName)) continue;
         visited.set(siblingName, true);
         final siblingDir = parentPath.join(siblingName).toString();
@@ -412,8 +411,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final registered:Array<String> = [];
     for (entry in found) {
       final fileName = Path.of(entry.filePath).name();
-      final stem = fileName.slice(fileName.startIndex(),
-        fileName.utf8Bytes().textIndex(fileName.byteLength() - ".part.hxon".byteLength()));
+      final stem = fileName.removeSuffix(".part.hxon");
       final candidateIds = partCandidateIds(entry.id, folderName, parentName, stem);
       var needsAny = false;
       for (cid in candidateIds) {
@@ -451,8 +449,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     for (entry in found) {
       if (excludedCanonical != null && canonicalOrRaw(entry.filePath) == excludedCanonical) continue;
       final fileName = Path.of(entry.filePath).name();
-      final stem = fileName.slice(fileName.startIndex(),
-        fileName.utf8Bytes().textIndex(fileName.byteLength() - ".assembly.hxon".byteLength()));
+      final stem = fileName.removeSuffix(".assembly.hxon");
       final ids = assemblyCandidateIds(entry.id, folderName, parentName, stem);
       var needsAny = false;
       for (cid in ids) {
@@ -479,12 +476,10 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       for (item in candidates) {
         for (cid in item.ids) {
           if (registry.has(cid, version)) continue;
-          switch ComponentAssembly.asDescriptor(cid, version, item.text, registry) {
-            case Ok(desc):
-              _ = try registry.register(desc);
-              registered.push(cid);
-              progress = true;
-            case Err(_):
+          if (ComponentAssembly.asDescriptor(cid, version, item.text, registry) is Ok(desc)) {
+            _ = try registry.register(desc);
+            registered.push(cid);
+            progress = true;
           }
         }
       }
@@ -514,6 +509,34 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       if (!ids.contains(machineId)) ids.push(machineId);
     }
     return ids;
+  }
+
+  /** Directories of any existing cross-machine sibling projects referenced by `use` declarations. */
+  public static function referencedSiblingDirs(rootDir:String, assemblySource:String):Array<String> {
+    final rootPath = Path.of(rootDir);
+    final ownFolder = rootPath.name();
+    final parentPath = rootPath.parent();
+    if (parentPath == null) return [];
+    final parentName = parentPath.name();
+    if (parentName == "") return [];
+    final prefix = parentName + ".";
+    final visited = new Map<String, Bool>();
+    if (ownFolder != "") visited.set(ownFolder, true);
+    final dirs:Array<String> = [];
+    for (compId in extractUseComponentIds(assemblySource)) {
+      if (!compId.startsWith(prefix)) continue;
+      final rest = compId.removePrefix(prefix);
+      final siblingName = rest.splitOnce(".")?.before ?? rest;
+      if (siblingName == "" || visited.exists(siblingName)) continue;
+      visited.set(siblingName, true);
+      final siblingDir = parentPath.join(siblingName).toString();
+      final isDir = switch Files.metadata(siblingDir) {
+        case Ok(meta): meta.isDirectory();
+        case Err(_): false;
+      };
+      if (isDir) dirs.push(siblingDir);
+    }
+    return dirs;
   }
 
   static function extractUseComponentIds(source:String):Array<String> {
@@ -1323,6 +1346,41 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   /**
+   * Reload an externally edited `.assembly.hxon` source string from disk against `nextRegistry`,
+   * atomically swapping the evaluated assembly and compiled solids in-place while preserving the
+   * live viewport/session. Leaves existing state untouched if the external edit does not validate.
+   */
+  public function reloadExternal(diskSource:String, nextRegistry:ComponentRegistry,
+      ?nextAssetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final scoped = nextRegistry.fork();
+    final resolver = nextAssetResolver ?? assetResolver;
+    final built = switch evaluateAndCompile(diskSource, scoped, resolver) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final oldCompiled = compiledById;
+    registry = scoped;
+    assetResolver = resolver;
+    source = diskSource;
+    savedSource = diskSource;
+    undoStack = [];
+    redoStack = [];
+    assembly = built.assembly;
+    compiledById = built.compiled;
+    refreshLockfileCache();
+    lastError = null;
+    revision++;
+    integrityState = null;
+    integrityRevision++;
+    disposeMap(oldCompiled);
+    notifyChanged();
+    return Ok(built.assembly);
+  }
+
+  /**
    * Re-evaluate and recompile the current accepted source against `nextRegistry` (e.g. after
    * installing a previously missing package), preserving all edits and undo/redo history.
    */
@@ -1518,8 +1576,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         if (entry.name == "build" || entry.name == "vendor") continue;
         _ = try collectFilesWithSuffix(fullPath, relPath, idPrefix, suffix, out);
       } else if (entry.kind == EntryKind.File && entry.name.endsWith(suffix)) {
-        final stem = relPath.slice(relPath.startIndex(),
-          relPath.utf8Bytes().textIndex(relPath.byteLength() - suffix.byteLength()));
+        final stem = relPath.removeSuffix(suffix);
         final id = idPrefix == "" ? stem : (idPrefix + "/" + stem);
         out.push({id: id, filePath: fullPath});
       }

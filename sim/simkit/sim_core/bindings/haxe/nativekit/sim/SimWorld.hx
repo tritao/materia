@@ -131,7 +131,31 @@ class SimWorld implements std.Disposable {
     return shape;
   }
 
+  /** Stages body and joint additions before the first world step. */
+  public function beginTopologyUpdate():Void {
+    ensureLive();
+    check(NativeKitSim.nksim_world_begin_topology_update(owner.borrow()), "world.beginTopologyUpdate");
+  }
+
+  /** Commits a staged topology update with one backend rebuild. */
+  public function endTopologyUpdate():Void {
+    ensureLive();
+    check(NativeKitSim.nksim_world_end_topology_update(owner.borrow()), "world.endTopologyUpdate");
+  }
+
+  /** Restores body state and the fixed-step clock to their initial values. */
+  public function reset():Void {
+    ensureLive();
+    pendingJointTargets = [];
+    check(NativeKitSim.nksim_world_reset(owner.borrow()), "world.reset");
+  }
+
   public function createBody(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body {
+    return createBodyWithOptions(node, motion, mass, shape, null);
+  }
+
+  public function createBodyWithOptions(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape,
+      ?options:SimBodyOptions):Body {
     ensureLive();
     var desc = new nksim_body_desc();
     desc.set_struct_size(nksim_body_desc.byteSize());
@@ -143,8 +167,13 @@ class SimWorld implements std.Disposable {
     var shapeValue = new nksim_shape();
     if (shape != null) shapeValue = shape.nativeHandle();
     desc.set_shape(shapeValue);
-    desc.set_collision_layer(1);
-    desc.set_collision_mask(1);
+    desc.set_collision_layer(options != null && options.collisionLayer != null ? options.collisionLayer : 1);
+    desc.set_collision_mask(options != null && options.collisionMask != null ? options.collisionMask : 1);
+    if (options != null && options.restContactGroup != null) {
+      if (options.restContactGroup < 0) throw "Simulation restContactGroup must be nonnegative";
+      desc.set_rest_contact_group(std.Int64.ofInt(options.restContactGroup));
+    }
+    if (options != null && options.inertial != null) options.inertial.writeBodyNative(desc);
     var result = NativeKitSim.nksim_body_create(owner.borrow(), desc);
     check(result.status, "world.createBody");
     var body = new Body(this, result.out_body);
@@ -155,6 +184,12 @@ class SimWorld implements std.Disposable {
   /** Joint frames in the two bodies' local rest coordinates must describe
    * the same world pivot. The hinge/slide axis is body A's local +Z. */
   public function createJoint(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint {
+    return createJointWithOptions(type, bodyA, bodyB, frameA, frameB, null);
+  }
+
+  /** Creates a joint with explicit local frames, axis in body A's frame, SI limits, and drive parameters. */
+  public function createJointWithOptions(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3,
+      ?options:SimJointOptions):Joint {
     ensureLive();
     if (frameA == null || frameB == null) throw "Joint creation requires both local rest frames";
     var desc = new nksim_joint_desc();
@@ -172,7 +207,29 @@ class SimWorld implements std.Disposable {
       desc.set_rotation_a(index, a.get_rotation(index));
       desc.set_rotation_b(index, b.get_rotation(index));
     }
-    desc.set_axis_a(2, 1.0);
+    var axis = options != null && options.axisA != null ? options.axisA : [0.0, 0.0, 1.0];
+    if (axis.length != 3) throw "Joint axisA requires three components";
+    var axisLen = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    if (!Math.isFinite(axisLen) || axisLen <= 1e-12) throw "Joint axisA must be a finite nonzero vector";
+    desc.set_axis_a(0, axis[0] / axisLen);
+    desc.set_axis_a(1, axis[1] / axisLen);
+    desc.set_axis_a(2, axis[2] / axisLen);
+    if (options != null) {
+      final lower = options.lowerLimit;
+      final upper = options.upperLimit;
+      if (lower != null && upper != null) {
+        desc.set_lower_limit(lower);
+        desc.set_upper_limit(upper);
+      }
+      final maxForce = options.maxForce;
+      if (maxForce != null) desc.set_max_force(maxForce);
+      final armature = options.armature;
+      if (armature != null) desc.set_armature(armature);
+      final damping = options.damping;
+      if (damping != null) desc.set_damping(damping);
+      final frictionLoss = options.frictionLoss;
+      if (frictionLoss != null) desc.set_friction_loss(frictionLoss);
+    }
     var result = NativeKitSim.nksim_joint_create(owner.borrow(), desc);
     check(result.status, "world.createJoint");
     var joint = new Joint(this, result.out_joint);

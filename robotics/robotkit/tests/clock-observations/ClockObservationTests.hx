@@ -88,7 +88,7 @@ class ClockObservationTests {
     try {
       for (_ in 0...30) harness.step();
       var first = robot.snapshot();
-      check(first.sourceClockId.indexOf(device ? "robotkit.device." : "robotkit.simulation.") == 0,
+      check(first.sourceClockId.startsWith(device ? "robotkit.device." : "robotkit.simulation."),
         "The endpoint factory declares the actual joint clock");
       check(first.sourceClockId == runtime.endpoint.sourceClockId(), "Robot adapter retains endpoint clock identity");
       if (device) check(Int64.toFloat(first.sourceTimestampNs) > 340000000.0,

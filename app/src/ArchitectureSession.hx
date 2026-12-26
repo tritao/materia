@@ -505,10 +505,7 @@ class ArchitectureSession implements Observable {
   /** The authored element behind the selection, or why that selection cannot be deleted by itself. */
   function deletable():Result<String, String> {
     final key = session.scene.treeSelectionKey();
-    if (key.startsWith("arch:space:")) {
-      final colon = key.findLast(":");
-      return Ok(colon == null ? key : key.slice(key.indexAfter(colon)));
-    }
+    if (key.startsWith("arch:space:")) return Ok(key.splitOnceLast(":")?.after ?? key);
     if (key.startsWith("arch:storey:"))
       return Err("Use " + (simpleMode ? "Structure" : "Modify") + ", Remove, Remove level to delete a level");
     if (key == "scene" && code.localRoom != "") return Ok(code.localRoom);
@@ -648,9 +645,8 @@ class ArchitectureSession implements Observable {
       return;
     }
     if (selected.startsWith("arch:space:")) {
-      var rest = selected.removePrefix("arch:space:");
-      var sep = rest.find(":");
-      if (sep != null && !sep.equals(rest.startIndex())) selectFloor(rest.slice(rest.startIndex(), sep));
+      var split = selected.removePrefix("arch:space:").splitOnce(":");
+      if (split != null && split.before != "") selectFloor(split.before);
       return;
     }
     if (!selected.startsWith("hxon:")) return;

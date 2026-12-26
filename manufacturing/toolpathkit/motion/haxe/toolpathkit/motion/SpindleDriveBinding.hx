@@ -14,9 +14,8 @@ class SpindleDriveBinding {
   function new(drive:RobotRuntimeVelocityDriveBlueprint, ratio:Float) {
     this.drive = drive;
     var suffix = ".speed";
-    var suffixIndex = drive.speedChannel.endsWith(suffix) ? drive.speedChannel.findLast(suffix) : null;
-    if (suffixIndex == null) throw "Spindle needs named speed/direction channels";
-    name = drive.speedChannel.slice(drive.speedChannel.startIndex(), suffixIndex);
+    if (!drive.speedChannel.endsWith(suffix)) throw "Spindle needs named speed/direction channels";
+    name = drive.speedChannel.removeSuffix(suffix);
     if (name == "" || drive.directionChannel != name + ".direction")
       throw "Spindle channels must share their declared name";
     radiansPerSpeedUnit = ratio * drive.radiansPerSpeedUnit;

@@ -17,7 +17,7 @@ inside one function, which moves what follows it along its line. Either one, not
 a difference in the output.
 
   tools/check-determinism.py
-  tools/check-determinism.py --edit shift --project app/tests/performance/haxeon.toml --file haxeon/packages/ui/haxe/haxeon/ui/core/BuildContext.hx
+  tools/check-determinism.py --edit shift --project app/tests/performance/haxeon.toml --file haxeon/packages/ui/src/core/BuildContext.hx
 """
 import argparse
 import os
@@ -82,8 +82,9 @@ def explain(hldump, incremental, cold):
     body = lambda binary: [line for line in dump(hldump, binary).splitlines() if not line.startswith("section")]
     identities = lambda binary: [line for line in dump(hldump, binary, "--raw", "--identities").splitlines() if line.startswith("identity")]
     spans = lambda binary: [line for line in dump(hldump, binary, "--spans").splitlines() if not line.startswith("section")]
-    if body(incremental) != body(cold):
-        first = next(((a, b) for a, b in zip(body(incremental), body(cold)) if a != b), None)
+    inc_body, cold_body = body(incremental), body(cold)
+    if inc_body != cold_body:
+        first = next(((a, b) for a, b in zip(inc_body, cold_body) if a != b), None)
         lines.append("code, types, globals or strings differ" + (f"; first difference:\n    incremental: {first[0][:160]}\n    cold:        {first[1][:160]}" if first else ""))
     if identities(incremental) != identities(cold):
         lines.append("function identities differ (stable ids or source spans of generated functions)")
@@ -93,19 +94,19 @@ def explain(hldump, incremental, cold):
 
 
 def check(project, target, edit, hldump, scratch):
-    original = target.read_text()
-    port_a, port_b = random.randint(40000, 59000), random.randint(40000, 59000)
+    original = target.read_text(encoding="utf-8")
+    port_a, port_b = random.sample(range(40000, 59001), 2)
     outputs = {name: scratch / f"{edit}-{name}.hl" for name in ("start", "incremental", "cold")}
     try:
         seconds = build(project, outputs["start"], port_a)
         print(f"[{edit}] cold build of the starting source (worker {port_a}): {seconds:.0f}s")
-        target.write_text(EDITS[edit](original))
+        target.write_text(EDITS[edit](original), encoding="utf-8")
         incremental = build(project, outputs["incremental"], port_a)
         print(f"[{edit}] incremental build after the edit: {incremental:.0f}s")
         seconds = build(project, outputs["cold"], port_b)
         print(f"[{edit}] cold build of the edited source (worker {port_b}): {seconds:.0f}s")
     finally:
-        target.write_text(original)
+        target.write_text(original, encoding="utf-8")
     a, b = outputs["incremental"].read_bytes(), outputs["cold"].read_bytes()
     if a == b:
         print(f"[{edit}] PASS: incremental and cold builds are byte-identical ({len(a)} bytes)")
@@ -116,15 +117,15 @@ def check(project, target, edit, hldump, scratch):
     return False
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--project", type=Path, default=ROOT / "app/tests/performance/haxeon.toml")
-    parser.add_argument("--file", type=Path, default=ROOT / "haxeon/packages/ui/haxe/haxeon/ui/core/BuildContext.hx",
+    parser.add_argument("--file", type=Path, default=ROOT / "haxeon/packages/ui/src/core/BuildContext.hx",
                         help="the source file the edits are made to (restored afterwards)")
     parser.add_argument("--edit", choices=["shift", "literal", "all"], default="all")
     parser.add_argument("--hldump", type=Path, help="the hldump binary (default: $HLDUMP, or the one built in haxeon)")
     parser.add_argument("--scratch", type=Path, default=Path("/tmp/materia-determinism"))
-    arguments = parser.parse_args()
+    arguments = parser.parse_args(argv)
     arguments.scratch.mkdir(parents=True, exist_ok=True)
     project, target = arguments.project.resolve(), arguments.file.resolve()
     hldump = find_hldump(arguments.hldump)

@@ -173,7 +173,7 @@ class CorePackageTests {
     if (runner.lastCancelError() != "cancel boom")
       throw "SkillRunner did not record secondary cancel failure diagnostic";
     switch status {
-      case Failed(msg) if (msg.indexOf("primary boom") >= 0 && msg.indexOf("cancel boom") >= 0):
+      case Failed(msg) if (msg.contains("primary boom") && msg.contains("cancel boom")):
       case _:
         throw 'SkillRunner did not preserve both primary and cancel failure diagnostics: $status';
     }

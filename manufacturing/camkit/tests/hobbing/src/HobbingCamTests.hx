@@ -22,7 +22,7 @@ class HobbingCamTests {
     } catch (e:Exception) {
       error = '$e';
     }
-    check(error.indexOf(text) >= 0, 'expected $text, got $error');
+    check(error.contains(text), 'expected $text, got $error');
   }
   static function make(spec:GearSpec):HobDesign return new HobDesign(ConjugateRack.of(spec.profile()),
     1,

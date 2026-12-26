@@ -324,7 +324,7 @@ class PresentationTests {
     check(viewObject != null && !viewObject.has("$haxeonObservableState"),
       "Observable wire source stays out of reflected presentation fields");
     var encodedView = std.wire.JsonWire.encode(value.views[0]);
-    check(encodedView.indexOf("haxeonObservableState") < 0,
+    check(!encodedView.contains("haxeonObservableState"),
       "Observable wire source stays out of presentation JSON");
     var decodedView:materia.presentation.AssemblyPresentation.PresentationView =
       switch std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation.PresentationView>(encodedView) {

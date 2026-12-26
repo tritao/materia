@@ -476,13 +476,13 @@ class SketchEditController implements Observable {
         if (pattern == null || points.length != 1) SketchActionResult.failure("Select one point to use as the center");
         else SketchArrays.setStep(current, argument, pattern.first(current.peek()).value, points[0]);
       case "pattern-count", "pattern-angle":
-        final split = argument.find("=");
-        final id = split == null ? "" : argument.slice(argument.startIndex(), split);
+        final pair = argument.splitOnce("=");
+        final id = pair == null ? "" : pair.before;
         final count = name == "pattern-count";
-        final input = DimensionInput.parse(split == null ? argument : argument.slice(argument.indexAfter(split)),
+        final input = DimensionInput.parse(pair == null ? argument : pair.after,
           count ? ParameterKind.Count : ParameterKind.Angle,
           current.peek().units);
-        if (split == null || split.equals(argument.startIndex()) || !input.ok)
+        if (pair == null || pair.before == "" || !input.ok)
           SketchActionResult.failure(input.error ?? "Enter a pattern value");
         else if (!count) SketchArrays.setStep(current, id, input.canonical);
         else if (input.canonical > 256) SketchActionResult.failure("Choose a total between 2 and 256");
@@ -510,10 +510,9 @@ class SketchEditController implements Observable {
         current.toggleConstruction() ? SketchActionResult.success()
           : SketchActionResult.failure("select curves to make construction");
       case "dimension":
-        var split = argument.find("=");
-        split == null ? SketchActionResult.failure("a dimension edit is id=value")
-          : SketchDimensions.setValue(current, argument.slice(argument.startIndex(), split),
-          argument.slice(argument.indexAfter(split)));
+        var pair = argument.splitOnce("=");
+        pair == null ? SketchActionResult.failure("a dimension edit is id=value")
+          : SketchDimensions.setValue(current, pair.before, pair.after);
       default: SketchActionResult.failure("unknown sketch command: " + name);
     };
     message = sentence(result.message);

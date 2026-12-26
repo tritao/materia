@@ -189,7 +189,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       OrientationPolicy.Fixed)]),
       seed,
       Int64.ofInt(30)) catch (error:Exception) diagnostic = '$error';
-    check(diagnostic.indexOf("orientation residual") >= 0,
+    check(diagnostic.contains("orientation residual"),
       "A fixed-orientation MoveL cannot silently discard a tilted endpoint");
     var path = new PosePath("work",
       [new PoseLine(new PoseWaypoint(target, 1e-4, 1e-4),
@@ -201,12 +201,12 @@ class ToolFreedomTests extends MotionKitTestSupport {
     diagnostic = "";
     try compiler.compile(new MotionProgram([MotionOp.FollowPath(path,
       "work", 0.1, [])]), seed, Int64.ofInt(31)) catch (error:Exception) diagnostic = '$error';
-    check(diagnostic.indexOf("orientation residual") >= 0 && diagnostic.indexOf("position residual") >= 0,
+    check(diagnostic.contains("orientation residual") && diagnostic.contains("position residual"),
       'Unreachable fixed tilt names both hard residuals: $diagnostic');
     check(solver.solveDifferential(seed, new Twist6(1, 0, 0, 0.4, 0, 0), null, OrientationPolicy.Fixed) == null,
       "XYZ rejects an impossible hard angular rate");
     var lastFailure = solver.lastFailure;
-    check(lastFailure != null && lastFailure.indexOf("orientation velocity residual") >= 0,
+    check(lastFailure != null && lastFailure.contains("orientation velocity residual"),
       "Impossible differential IK names its angular residual");
     check(solver.solvePose(target, seed, new IkTolerance(), OrientationPolicy.Free) != null,
       "Position-only XYZ ignores the same tilt");

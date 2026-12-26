@@ -9,7 +9,6 @@ import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.facets.PneumaticFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Angle;
 import std.units.AngularVelocity;
 import std.units.Area;
@@ -22,14 +21,14 @@ import std.units.Voltage;
 
 /** Single-source parameter struct for the automated robotic screwdriver head blueprint. */
 struct ScrewdriverHeadParams {
-  @:Quantity(dimension: "torque", unit: "Nm") @:Range(min: 0.2, max: 25.0) @:Doc(text: "Maximum fastening torque")
-  public final maxTorqueNm:Float = 3.5;
+  @:Range(min: 0.2Nm, max: 25Nm) @:Doc(text: "Maximum fastening torque")
+  public final maxTorqueNm:Torque = 3.5Nm;
   @:Choice(values: "M3,M4,M5,M6") @:Doc(text: "Target metric screw size")
   public final screwSize:String = "M4";
   @:Doc(text: "Include vacuum screw-retention nosepiece")
   public final hasVacuumNose:Bool = true;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 15.0, max: 150.0) @:Doc(text: "Compliance feed slide stroke")
-  public final strokeMm:Float = 40.0;
+  @:Range(min: 15mm, max: 150mm) @:Doc(text: "Compliance feed slide stroke")
+  public final strokeMm:Length = 40mm;
 }
 
 /** Catalog envelope for a metric screw size. */
@@ -132,17 +131,21 @@ class ScrewdriverHeadBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<ScrewdriverHeadParams>(json).mapErr(e -> 'Invalid screwdriver parameters: $e');
+    final params = try StructDescriptor.fromValueMap<ScrewdriverHeadParams>(inputs)
+      .mapErr(e -> 'Invalid screwdriver parameters: $e');
     final spec = screwSpec(params.screwSize);
     if (spec == null) return Err('Unknown screw size "${params.screwSize}"');
 
+    final ratedTorque = params.maxTorqueNm;
+    final maxTorqueNmVal = MechanismHelpers.round3(ratedTorque.toNm());
+    final strokeMmVal = MechanismHelpers.round3(params.strokeMm.toMm());
+
     final mountH = 16.0;
-    final slideH = params.strokeMm + 52.0;
+    final slideH = strokeMmVal + 52.0;
     final driverLen = 112.0;
-    final driverD = MechanismHelpers.clamp(34.0 + params.maxTorqueNm * 1.4, 34.0, 58.0);
+    final driverD = MechanismHelpers.clamp(34.0 + maxTorqueNmVal * 1.4, 34.0, 58.0);
     final chuckLen = 28.0;
-    final noseLen = params.strokeMm + 24.0;
+    final noseLen = strokeMmVal + 24.0;
     final noseD = params.hasVacuumNose ? Math.max(spec.headDiameter.toMm() + 9.0, 15.0)
       : Math.max(spec.headDiameter.toMm() + 4.0, 10.0);
     final bitLen = 16.0;
@@ -164,11 +167,10 @@ class ScrewdriverHeadBlueprint {
         0.0, 1.0, 0.0)
     ];
 
-    final ratedTorque = Torque.nm(params.maxTorqueNm);
     final peakTorque = ratedTorque * 1.4;
     final power = ratedSpindlePower(ratedTorque);
     final current:Current = power / BUS_VOLTAGE;
-    final mass = estimatedMass(ratedTorque, Length.mm(params.strokeMm), params.hasVacuumNose);
+    final mass = estimatedMass(ratedTorque, params.strokeMm, params.hasVacuumNose);
 
     final mountPose = MechanismHelpers.poseFacingNegZ(0.0, 0.0, 0.0);
     final bitTipPose = BlueprintPose.translate(0.0, spindleY, MechanismHelpers.round3(bitTipZ));
@@ -181,7 +183,7 @@ class ScrewdriverHeadBlueprint {
       ]),
       BlueprintPort.datum("bit_tip", "machinekit.tcp", bitTipPose, [
         "screwSize" => Text(params.screwSize),
-        "maxTorqueNm" => Number(params.maxTorqueNm, Torque.DIMENSION)
+        "maxTorqueNm" => Number(maxTorqueNmVal, Torque.DIMENSION)
       ]),
       BlueprintPort.datum("air_in", "fluid.pneumatic",
         MechanismHelpers.poseFacingPosX(26.0, slideY, mountH + 20.0), [
@@ -206,12 +208,12 @@ class ScrewdriverHeadBlueprint {
       RATED_SPEED, MAX_SPEED, false, "IP40", BUS_VOLTAGE, current, "bit_tip", "mount");
 
     final noseCode = params.hasVacuumNose ? "VAC" : "BLW";
-    final sku = 'MK-SCR-${params.screwSize}-${Math.round(params.maxTorqueNm * 10)}DNM-$noseCode';
+    final sku = 'MK-SCR-${params.screwSize}-${Math.round(maxTorqueNmVal * 10)}DNM-$noseCode';
     final bomItems:Array<Value> = [
       MechanismHelpers.bomItem(sku,
-        'EC Servo Screwdriver Spindle (${params.screwSize}, ${params.maxTorqueNm}Nm max)', 1),
-      MechanismHelpers.bomItem('MK-SLD-${Math.round(params.strokeMm)}',
-        'Linear Compliance Feed Slide (${Math.round(params.strokeMm)}mm stroke)', 1),
+        'EC Servo Screwdriver Spindle (${params.screwSize}, ${maxTorqueNmVal}Nm max)', 1),
+      MechanismHelpers.bomItem('MK-SLD-${Math.round(strokeMmVal)}',
+        'Linear Compliance Feed Slide (${Math.round(strokeMmVal)}mm stroke)', 1),
       MechanismHelpers.bomItem('MK-BIT-${params.screwSize}', '${params.screwSize} Hardened Driver Bit & Nosepiece', 1)
     ];
 
@@ -225,8 +227,8 @@ class ScrewdriverHeadBlueprint {
     }
     facets.push(new BlueprintFacet("machinekit.screwdriver-spec", [
       "screwSize" => Text(params.screwSize),
-      "maxTorqueNm" => Number(params.maxTorqueNm, Torque.DIMENSION),
-      "strokeMm" => Number(params.strokeMm, Length.DIMENSION),
+      "maxTorqueNm" => Number(maxTorqueNmVal, Torque.DIMENSION),
+      "strokeMm" => Number(strokeMmVal, Length.DIMENSION),
       "hasVacuumNose" => Boolean(params.hasVacuumNose),
       "bitTipZMm" => Number(MechanismHelpers.round3(bitTipZ), Length.DIMENSION)
     ]));
@@ -235,7 +237,7 @@ class ScrewdriverHeadBlueprint {
       "bit" => Text("tool-steel-s2")
     ]));
     for (f in MechanismHelpers.purchasingAndBomFacets(sku,
-      'Automated Screwdriver Head (${params.screwSize}, ${params.maxTorqueNm}Nm)', "make-assembly",
+      'Automated Screwdriver Head (${params.screwSize}, ${maxTorqueNmVal}Nm)', "make-assembly",
       "MachineKit Fastening", mass, bomItems)) {
       facets.push(f);
     }

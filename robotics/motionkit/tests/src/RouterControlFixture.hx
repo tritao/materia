@@ -101,7 +101,7 @@ class RouterControlFixture {
   static function text(raw:Null<JsonObject>, name:String):String {
     var value = raw == null ? null : raw.string(name);
     if (value == null) throw 'Missing text curved runner field $name';
-    if (value.trim().length == 0) throw 'Empty curved runner field $name';
+    if (value.trim() == "") throw 'Empty curved runner field $name';
     return value;
   }
 }

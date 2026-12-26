@@ -119,7 +119,7 @@ class SketchExternalsSmoke {
     // An edge along the plane's normal is a point.
     var refused = false;
     try ExternalProjection.edge(Curve.line(new Vector(1, 1, 0), new Vector(1, 1, 5)).shape, plane,
-      1) catch (error:Exception) refused = '$error'.indexOf("projects to a point") >= 0;
+      1) catch (error:Exception) refused = '$error'.contains("projects to a point");
     expect(refused, "an edge perpendicular to the plane is refused, with a reason");
     // Arcs: centre, radius and direction.
     var counter = ExternalProjection.edge(Curve.arc(new Vector(5, 0, 0), new Vector(0, 5, 0),
@@ -136,11 +136,11 @@ class SketchExternalsSmoke {
     // A circle tilted to the plane is an ellipse: not supported, and said so.
     var tilted = false;
     try ExternalProjection.edge(Curve.circle(2, new Plane(new Vector(), Vector.X(), Vector.Y())).shape, plane,
-      1) catch (error:Exception) tilted = '$error'.indexOf("ellipse") >= 0;
+      1) catch (error:Exception) tilted = '$error'.contains("ellipse");
     expect(tilted, "a tilted circle is refused as an ellipse");
     var spline = false;
     try ExternalProjection.edge(Curve.spline([new Vector(0, 0, 0), new Vector(1, 2, 0), new Vector(3, 1, 0)]).shape,
-      plane, 1) catch (error:Exception) spline = '$error'.indexOf("only lines, circles and arcs") >= 0;
+      plane, 1) catch (error:Exception) spline = '$error'.contains("only lines, circles and arcs");
     expect(spline, "a spline is refused");
   }
 
@@ -219,7 +219,7 @@ class SketchExternalsSmoke {
     var message = "";
     try side.addExternalEdge(cylinder, need(circle, "circle"),
       "reference") catch (error:Exception) message = '$error';
-    expect(message.indexOf("ellipse") >= 0 && side.externals().length == 0,
+    expect(message.contains("ellipse") && side.externals().length == 0,
       "a circle seen edge-on is refused and nothing is added: " + message);
     document.close();
   }
@@ -256,17 +256,34 @@ class SketchExternalsSmoke {
     var again = DocumentCodec.decode(text);
     var second = DocumentCodec.encode(again);
     again.close();
-    var at = 0;
-    while (at < text.length && at < second.length && text.charAt(at) == second.charAt(at))
-      at++;
-    expect(second == text, "saving what was loaded changes nothing; first difference at " + at + ": "
-      + text.substr(Math.max(0, at - 60).toInt(), 140) + " <> " + second.substr(Math.max(0, at - 60).toInt(), 140));
+    var diff = "";
+    if (second != text) {
+      var at = 0;
+      var ti = text.startIndex();
+      var si = second.startIndex();
+      while (!ti.equals(text.endIndex()) && !si.equals(second.endIndex())
+        && text.codePointAt(ti) == second.codePointAt(si)) {
+        ti = text.indexAfter(ti);
+        si = second.indexAfter(si);
+        at++;
+      }
+      var tStart = ti;
+      for (_ in 0...60) if (!tStart.equals(text.startIndex())) tStart = text.indexBefore(tStart);
+      var tEnd = tStart;
+      for (_ in 0...140) if (!tEnd.equals(text.endIndex())) tEnd = text.indexAfter(tEnd);
+      var sStart = si;
+      for (_ in 0...60) if (!sStart.equals(second.startIndex())) sStart = second.indexBefore(sStart);
+      var sEnd = sStart;
+      for (_ in 0...140) if (!sEnd.equals(second.endIndex())) sEnd = second.indexAfter(sEnd);
+      diff = "; first difference at " + at + ": " + text.slice(tStart, tEnd) + " <> " + second.slice(sStart, sEnd);
+    }
+    expect(second == text, "saving what was loaded changes nothing" + diff);
     reloaded.close();
     document.close();
     // A sketch without externals saves no externals field.
     var plain = new Document();
     plain.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
-    expect(DocumentCodec.encode(plain).indexOf('"externals"') < 0, "no externals, no field");
+    expect(!DocumentCodec.encode(plain).contains('"externals"'), "no externals, no field");
     plain.close();
   }
 
@@ -342,7 +359,7 @@ class SketchExternalsSmoke {
       new Vector(1, 0, 0), new Vector(0, 1, 0)))));
     var refusedPoint = false;
     try section.addExternalEdge(box, edge,
-      "reference") catch (error:Exception) refusedPoint = '$error'.indexOf("projects to a point") >= 0;
+      "reference") catch (error:Exception) refusedPoint = '$error'.contains("projects to a point");
     edge.close();
     expect(refusedPoint, "an edge seen end-on from a plane perpendicular to it is a point, and is refused");
     document.close();
@@ -399,7 +416,7 @@ class SketchExternalsSmoke {
     near(solved.x("x2.b") - solved.x("x2.a"), 0, "the y axis runs along y");
     expect(solved.diagnostic.status == "fully-constrained", "all of it is held still: " + solved.diagnostic.status);
     var refused = false;
-    try feature.addModelAxis(2) catch (error:Exception) refused = '$error'.indexOf("perpendicular") >= 0;
+    try feature.addModelAxis(2) catch (error:Exception) refused = '$error'.contains("perpendicular");
     expect(refused, "the z axis is a point seen from above, and is refused");
     document.close();
   }

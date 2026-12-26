@@ -46,7 +46,7 @@ class CameraEvidence implements SimulationStepObserver {
   /** With MATERIA_CAMERA_DUMP naming a folder, each look's colour and raw float32 depth frames are written there. */
   function dump(step:Int, camera:String):Void {
     var folder = std.process.Environment.variable("MATERIA_CAMERA_DUMP");
-    if (folder == null || folder.length == 0) return;
+    if (folder == null || folder == "") return;
     var frame = mission.perception.latest(camera + "/" + SimulatedCameras.COLOR);
     var sequence = frame == null ? Int64.ofInt(0) : frame.sequence;
     var image = frame == null ? null : frame.image;

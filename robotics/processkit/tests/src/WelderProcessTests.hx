@@ -286,7 +286,7 @@ class WelderProcessTests {
     run.update(0.0, 0.2);
     check(run.state == ProcessRunState.Failed, "and then the run fails");
     var reason = run.failure;
-    check(reason != null && reason.indexOf("stuck") >= 0, "with the welder's fault as the reason: " + reason);
+    check(reason != null && reason.contains("stuck"), "with the welder's fault as the reason: " + reason);
     expectFailure(() -> run.takeProgram(), "a failed run gives no program");
     // A healthy welder is ready at once, whatever the timeout.
     var healthy = new ProcessRun(recipe,

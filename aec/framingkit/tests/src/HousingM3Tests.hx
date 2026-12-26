@@ -17,7 +17,7 @@ import framingkit.authoring.FramingPipeline;
   final devices = names(after);
   for (row in names(before)) Expect.that(devices.contains(row));
   function waste(p:Plan):String return ServiceLayout.csv(p).split("\n").filter(l -> l.contains('"waste"')).join("\n");
-  Expect.that(waste(before).length > 0);
+  Expect.that(waste(before) != "");
   Expect.equal(waste(after), waste(before));
   final routes = ServiceLayout.resolve(after).unwrap();
   Expect.equal(new ServiceReview(routes).peak, 3);

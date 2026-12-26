@@ -16,7 +16,7 @@ class CastingDraftSectionTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
+    check(message.contains(expected), "Expected " + expected + ", got " + message);
   }
   static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
     frame.qx, frame.qy, frame.qz, frame.qw);
@@ -119,11 +119,11 @@ class CastingDraftSectionTests {
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "edge collapses");
     feature = withFeature(feature, null, null, {degrees: 2, axis: {x: 0.6, y: 0, z: 0.8}});
     var obliqueReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
-    check(obliqueReason != null && obliqueReason.indexOf("oblique") >= 0,
+    check(obliqueReason != null && obliqueReason.contains("oblique"),
       "an unrealized oblique draft has an explicit capability reason");
     feature = withFeature(feature, null, null, withDraft(feature.draft, null, {x: 0, y: 0, z: 1}));
     var unavailableReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
-    check(unavailableReason != null && unavailableReason.indexOf("declared planar withdrawal opening") >= 0,
+    check(unavailableReason != null && unavailableReason.contains("declared planar withdrawal opening"),
       "an unavailable withdrawal plane stays explicitly unsupported");
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "Casting feature side-former");
     println("CastingDraftSectionTests: " + assertions + " assertions passed");

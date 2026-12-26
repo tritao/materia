@@ -57,10 +57,10 @@ class WireTrajectoryTests {
     runCheck([[0.0], [0.0], [0.0, 0.4, -0.4], [0.0]], new WireBinding(geometry(1, 0.002)), "WIRE_CERTIFICATE_BUDGET",
       24, 1);
     var cam = new WireProcessError("WIRE_SPRING", Provenance.cam(12, "wing-tip"), "spring test", 0.5);
-    check(cam.toString().indexOf("cam:12") >= 0 && cam.toString().indexOf("wing-tip") >= 0,
+    check(cam.toString().contains("cam:12") && cam.toString().contains("wing-tip"),
       "compiled CAM diagnostic retains its operation and feature");
     var gcode = new WireProcessError("WIRE_TRAVEL", new Provenance(23, 4, 10), "axis test", 0.5);
-    check(gcode.toString().indexOf("line 23 column 4") >= 0 && gcode.toString().indexOf("0.5") >= 0,
+    check(gcode.toString().contains("line 23 column 4") && gcode.toString().contains("0.5"),
       "compiled G-code diagnostic retains source and time");
     println('Continuous wire trajectory tests passed ($checks assertions)');
     return checks;

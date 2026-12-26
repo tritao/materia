@@ -188,7 +188,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
           new std.json.JsonField("radius", std.json.JsonValue.Number(arc.radius))
         ]));
       case weave is motionkit.path.PoseWeave:
-        return @:privateAccess std.json.JsonValue.Object(std.json.JsonObject.of([
+        return std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("type", std.json.JsonValue.Text("weave")),
           new std.json.JsonField("base", geometryPrimitive(weave.base)),
           new std.json.JsonField("from", std.json.JsonValue.Number(weave.from)),

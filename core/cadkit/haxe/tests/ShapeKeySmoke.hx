@@ -66,7 +66,7 @@ class ShapeKeySmoke {
     var first = Shape.box(10, 10, 10).cut(Shape.box(4, 4, 20));
     OpCache.simulateNoCanonicalForm = false;
     var s1 = OpCache.snapshot();
-    check(first.key == null && first.gap != null && first.gap.indexOf("canonical form") >= 0,
+    check(first.key == null && first.gap != null && first.gap.contains("canonical form"),
       "a result with no canonical form is unkeyed with that reason");
     check(Math.abs(first.volume() - reference) < 1e-9, "and it is the same solid the cache would have given");
     check(s1.unkeyedCount == 1 && s1.misses == 0 && s1.hits == 0,
@@ -295,7 +295,7 @@ class ShapeKeySmoke {
     var message = "";
     try shank().cut(cutter(-10)) catch (error:Exception) message = '$error';
     DiskStore.forceVerify(null);
-    check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong entry for an attributed cut: " + message);
+    check(message.contains("stale"), "verify mode refuses a planted wrong entry for an attributed cut: " + message);
     DiskStore.useProcess(null);
     store.clear();
   }
@@ -337,7 +337,7 @@ class ShapeKeySmoke {
     var message = "";
     try block(10) catch (error:Exception) message = '$error';
     DiskStore.forceVerify(null);
-    check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong entry: " + message);
+    check(message.contains("stale"), "verify mode refuses a planted wrong entry: " + message);
     store.clear();
     DiskStore.forceVerify(true);
     var honest = block(10);
@@ -545,7 +545,7 @@ class ShapeKeySmoke {
       for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
       var message = "";
       try loftKeptBytes(0.1) catch (error:Exception) message = '$error';
-      check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong loft entry: " + message);
+      check(message.contains("stale"), "verify mode refuses a planted wrong loft entry: " + message);
     } catch (error:Exception) {
       DiskStore.forceVerify(null);
       DiskStore.useProcess(null);
@@ -627,13 +627,13 @@ class ShapeKeySmoke {
       var message = "";
       try block(10).massProperties() catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
-      check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mass entry: " + message);
+      check(message.contains("stale"), "verify mode refuses a planted wrong mass entry: " + message);
       store.write(kfaces, std.bytes.Bytes.ofString("[]"));
       DiskStore.forceVerify(true);
       message = "";
       try GeometricConnectors.describeFaces(block(10)) catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
-      check(message.indexOf("stale") >= 0, "verify mode refuses planted wrong descriptors: " + message);
+      check(message.contains("stale"), "verify mode refuses planted wrong descriptors: " + message);
       // Damaged bytes are a miss, recomputed and rewritten.
       store.write(kmass, std.bytes.Bytes.ofString("junk"));
       check(sameProps(block(10).massProperties(), p1), "a damaged entry is a miss");
@@ -761,7 +761,7 @@ class ShapeKeySmoke {
       var message = "";
       try block(10).tessellate(0.05, 0.5) catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
-      check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mesh: " + message);
+      check(message.contains("stale"), "verify mode refuses a planted wrong mesh: " + message);
       store.write(key, Bytes.ofString("junk"));
       check(meshHex(block(10).tessellate(0.05, 0.5)) == meshHex(m1), "a damaged entry is a miss");
       check(meshHex(block(10).tessellate(0.05, 0.5)) == meshHex(m1), "and was rewritten whole");

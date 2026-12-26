@@ -47,7 +47,7 @@ class DesignInterfaceTests {
       "counterbore leaves sufficient full-thread engagement for the declared screw");
     counterbored.replaceComponent("clamp", SocketHeadCapScrew.metric("M6", 12));
     var shortCounterbore = AssemblyDesignChecks.check(counterbored);
-    check(shortCounterbore.items.filter(item -> item.message.indexOf("thread engagement") >= 0).length > 0,
+    check(shortCounterbore.items.filter(item -> item.message.contains("thread engagement")).length > 0,
       "counterbore depth cannot count as full-thread engagement");
     var rebuilt = MachineAssembly.decode(pump.encode(), registry);
     check(rebuilt.designRequirements().length == pump.designRequirements().length,
@@ -73,7 +73,7 @@ class DesignInterfaceTests {
     var guard = F.compose(pose, F.translation(12, 0, 25));
     nested.addComponent("guard", new DesignFixturePart(new ComponentValues().setBoolean("plate", true)), guard);
     var blocked = AssemblyDesignChecks.check(nested);
-    check(blocked.items.filter(e -> e.code == "design.access-blocked" && e.subject.indexOf("guard") >= 0).length > 0,
+    check(blocked.items.filter(e -> e.code == "design.access-blocked" && e.subject.contains("guard")).length > 0,
       "parent guard obstructs nested lubrication port");
     for (mode in [
       "short",
@@ -153,7 +153,7 @@ class DesignInterfaceTests {
       [],
       InstalledMembers(["pump/housing"])));
     var benchAudit = AssemblyDesignChecks.check(bench);
-    check(benchAudit.items.filter(e -> e.subject.indexOf("bench/") == 0).length == 0,
+    check(benchAudit.items.filter(e -> e.subject.startsWith("bench/")).length == 0,
       "declared bench phase uses only installed parts");
     var moving = fixture([{joint: "guard-slide", value: 100}]), posed = new MachineAssembly();
     posed.include("unit", moving, pose);
@@ -175,7 +175,7 @@ class DesignInterfaceTests {
     };
     var rejected = false;
     try MachineAssembly.fromDescription(legacy,
-      registry) catch (error:Exception) rejected = '$error'.indexOf("unsupported") >= 0;
+      registry) catch (error:Exception) rejected = '$error'.contains("unsupported");
     check(rejected, "previous assembly schema is rejected");
     var baseMalformed = old.describe();
     var malformedMachine = baseMalformed.machine;
@@ -204,14 +204,14 @@ class DesignInterfaceTests {
     };
     rejected = false;
     try MachineAssembly.fromDescription(malformed,
-      registry) catch (error:Exception) rejected = '$error'.indexOf("Missing machine design requirements") >= 0;
+      registry) catch (error:Exception) rejected = '$error'.contains("Missing machine design requirements");
     check(rejected, "current schema requires design requirements even when empty");
     var emptyText = old.encode();
     var nullRequirements = emptyText.replace('["14:designRequirements",[]]', '["14:designRequirements",null]');
     check(nullRequirements != emptyText, "negative wire fixture changes only the required array");
     var wireError = "";
     try MachineAssembly.decode(nullRequirements, registry) catch (error:Exception) wireError = '$error';
-    check(wireError.indexOf("Expected JSON wire") >= 0,
+    check(wireError.contains("Expected JSON wire"),
       "wire input cannot replace the required requirements array with null: " + wireError);
     var refs = rebuilt.designRequirements();
     refs.pop();

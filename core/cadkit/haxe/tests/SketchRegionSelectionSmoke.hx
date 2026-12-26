@@ -120,9 +120,9 @@ class SketchRegionSelectionSmoke {
     gap.set(12);
     var message = "";
     try document.recompute() catch (error:Exception) message = '$error';
-    expect(message.indexOf("no longer exists") >= 0 && message.indexOf(lensName[0]) >= 0,
+    expect(message.contains("no longer exists") && message.contains(lensName[0]),
       "a vanished region is reported by name: " + message);
-    expect(message.indexOf("the sketch has") >= 0, "with the regions it has now: " + message);
+    expect(message.contains("the sketch has"), "with the regions it has now: " + message);
     gap.set(6);
     near(volume(document), LENS, "bringing them back brings the lens back", 1e-4);
     document.close();
@@ -139,7 +139,7 @@ class SketchRegionSelectionSmoke {
     var extrusion = document.add(ExtrudeFeature.along(feature, 3, Vector.Z()));
     document.setOutput(extrusion);
     near(volume(document), (100 - 4 * Math.PI) * 3, "the default: the box with its hole", 1e-6);
-    expect(DocumentCodec.encode(document).indexOf('"regions"') < 0, "no choice, no field in the saved text");
+    expect(!DocumentCodec.encode(document).contains('"regions"'), "no choice, no field in the saved text");
     // And choosing every region makes the plain box.
     feature.selectRegions([for (region in feature.availableRegions()) region.name]);
     near(volume(document), 100 * 3, "all regions together are the whole box", 1e-6);

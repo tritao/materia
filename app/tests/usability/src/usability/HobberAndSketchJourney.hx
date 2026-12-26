@@ -316,8 +316,9 @@ class HobberAndSketchJourney {
     clickSheetSide();
     check(editor.shows("Selected face "), "a side of the new sheet is in sight and can be picked");
     press(CREATE_FLANGE);
-    check([for (label in editor.labels(AccessibilityRole.Text)) if (label.indexOf(" · up · ") > 0
-      || label.indexOf(" · down · ") > 0) label].length > 0, "the flange is bent from it");
+    check([for (label in editor.labels(AccessibilityRole.Text))
+      if ((label.splitOnce(" · up · ")?.before ?? "") != ""
+      || (label.splitOnce(" · down · ")?.before ?? "") != "") label].length > 0, "the flange is bent from it");
     everywhere("flange");
   }
 

@@ -48,8 +48,7 @@ class ArchitectureGeometry {
 
   public static function sourceId(sceneId:String):String {
     final id = sceneId.removePrefix("hxon:");
-    final separator = id.find(":derived:");
-    return separator == null ? id : id.slice(id.startIndex(), separator);
+    return id.splitOnce(":derived:")?.before ?? id;
   }
 
   static function afterHost(id:String, host:String):String {

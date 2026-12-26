@@ -1,0 +1,648 @@
+package simkit.assembly;
+
+import componentkit.Blueprint;
+import componentkit.ComponentRegistry;
+import nativekit.sim.MotionType;
+import projectkit.authoring.ComponentAssembly.AssemblyMate;
+import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import simkit.assembly.AssemblySimModel.AssemblyBodySpec;
+import simkit.assembly.AssemblySimModel.AssemblyJointKind;
+import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
+import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
+import simkit.assembly.AssemblySimModel.AssemblySimOptions;
+import spatialkit.Transform3;
+import std.expression.Value;
+
+/**
+ * Pure-data compiler transforming an `EvaluatedAssembly` directly into an SI `AssemblySimModel`
+ * (rigid body hierarchy, kinematic joints with SI limits & axes, expanded `SubAssembly` trees,
+ * proxy boxes, and SPD inertia tensors) with zero MachineKit or CAD dependencies.
+ */
+class AssemblyArticulationCompiler {
+  static inline final MAX_SUBASSEMBLY_DEPTH = 16;
+  static inline final MIN_HALF_EXTENT_M = 0.005;
+  static inline final MIN_INERTIA_KG_M2 = 1e-4;
+
+  public static function compile(assembly:EvaluatedAssembly, ?registry:ComponentRegistry,
+      ?options:AssemblySimOptions):Result<AssemblySimModel, String> {
+    if (assembly.resolved.length == 0)
+      return Err('Assembly "${assembly.name}" has no resolved occurrences to simulate');
+
+    final expandSub = options?.expandSubAssemblies ?? true;
+    final rootMotion = options?.rootMotionType ?? MotionType.Static;
+    final density = positiveOr(options?.defaultDensityKgM3, 500.0);
+    final minMass = positiveOr(options?.minMassKg, 0.25);
+    final maxMass = Math.max(minMass, positiveOr(options?.maxMassKg, 500.0));
+    final defaultHalf = Math.max(MIN_HALF_EXTENT_M, positiveOr(options?.defaultHalfExtentM, 0.04));
+    final jointDamping = nonNegOr(options?.defaultJointDamping, 0.05);
+    final jointArmature = nonNegOr(options?.defaultJointArmature, 0.01);
+    final maxForce = options?.defaultMaxForce ?? 0.0;
+    final useHome = options?.useHomeAsInitial ?? false;
+
+    final warnings:Array<String> = [];
+    if (assembly.unresolved.length > 0) {
+      warnings.push('Assembly "${assembly.name}" has ${assembly.unresolved.length} unresolved occurrence(s); simulating resolved occurrences only');
+    }
+
+    // Recover exact all-joints-zero rest poses so SimKit/MuJoCo q=0 matches EvaluatedAssembly rest poses.
+    final restAssembly = try resolveRestAssembly(assembly, registry);
+    final restOccById = new Map<String, ResolvedOccurrence>();
+    for (occ in restAssembly.resolved) restOccById.set(occ.id, occ);
+
+    final occOrder:Array<String> = [for (occ in restAssembly.resolved) occ.id];
+
+    // Parse mates referencing two distinct resolved occurrences.
+    final parsedMates:Array<{
+      index:Int,
+      mate:AssemblyMate,
+      kind:AssemblyJointKind,
+      fromOcc:String,
+      fromPort:String,
+      toOcc:String,
+      toPort:String
+    }> = [];
+    for (i in 0...assembly.mates.length) {
+      final m = assembly.mates[i];
+      final f = splitPortRef(m.from);
+      final t = splitPortRef(m.to);
+      if (f == null || t == null) {
+        warnings.push('Skipping mate "${mateDisplayName(m, i)}" with invalid port reference');
+        continue;
+      }
+      if (f.occId == t.occId) {
+        warnings.push('Skipping self-mate "${mateDisplayName(m, i)}" on #${f.occId}');
+        continue;
+      }
+      if (!restOccById.exists(f.occId) || !restOccById.exists(t.occId)) {
+        warnings.push('Skipping mate "${mateDisplayName(m, i)}" referencing unresolved occurrence');
+        continue;
+      }
+      final kind = parseJointKind(m.kind);
+      if (kind == null) {
+        warnings.push('Skipping mate "${mateDisplayName(m, i)}" with unsupported kind "${m.kind}"');
+        continue;
+      }
+      parsedMates.push({
+        index: i,
+        mate: m,
+        kind: kind,
+        fromOcc: f.occId,
+        fromPort: f.portName,
+        toOcc: t.occId,
+        toPort: t.portName
+      });
+    }
+
+    // Build an acyclic tree forest over top-level occurrences: kinematic mates first, then fixed mates.
+    final parentEdgeByChild = new Map<String, {
+      index:Int,
+      mate:AssemblyMate,
+      kind:AssemblyJointKind,
+      parentId:String,
+      parentPort:String,
+      childId:String,
+      childPort:String
+    }>();
+    final childrenByParent = new Map<String, Array<String>>();
+
+    function wouldCycle(parentId:String, childId:String):Bool {
+      var cur:Null<String> = parentId;
+      while (cur != null) {
+        if (cur == childId) return true;
+        cur = parentEdgeByChild.get(cur)?.parentId;
+      }
+      return false;
+    }
+
+    function addTreeEdge(parentId:String, parentPort:String, childId:String, childPort:String,
+        kind:AssemblyJointKind, mate:AssemblyMate, index:Int):Void {
+      parentEdgeByChild.set(childId, {
+        index: index,
+        mate: mate,
+        kind: kind,
+        parentId: parentId,
+        parentPort: parentPort,
+        childId: childId,
+        childPort: childPort
+      });
+      var kids = childrenByParent.get(parentId);
+      if (kids == null) {
+        kids = [];
+        childrenByParent.set(parentId, kids);
+      }
+      kids.push(childId);
+    }
+
+    for (entry in parsedMates) {
+      if (entry.kind == Fixed) continue;
+      if (parentEdgeByChild.exists(entry.toOcc)) {
+        return Err('Kinematic mate "${mateDisplayName(entry.mate, entry.index)}" gives occurrence #${entry.toOcc} a second parent joint');
+      }
+      if (wouldCycle(entry.fromOcc, entry.toOcc)) {
+        return Err('Kinematic mate "${mateDisplayName(entry.mate, entry.index)}" closes a kinematic cycle between #${entry.fromOcc} and #${entry.toOcc}');
+      }
+      addTreeEdge(entry.fromOcc, entry.fromPort, entry.toOcc, entry.toPort, entry.kind, entry.mate, entry.index);
+    }
+
+    for (entry in parsedMates) {
+      if (entry.kind != Fixed) continue;
+      if (!parentEdgeByChild.exists(entry.toOcc) && !wouldCycle(entry.fromOcc, entry.toOcc)) {
+        addTreeEdge(entry.fromOcc, entry.fromPort, entry.toOcc, entry.toPort, Fixed, entry.mate, entry.index);
+      } else if (!parentEdgeByChild.exists(entry.fromOcc) && !wouldCycle(entry.toOcc, entry.fromOcc)) {
+        addTreeEdge(entry.toOcc, entry.toPort, entry.fromOcc, entry.fromPort, Fixed, entry.mate, entry.index);
+      } else {
+        warnings.push('Skipping redundant fixed mate "${mateDisplayName(entry.mate, entry.index)}" between #${entry.fromOcc} and #${entry.toOcc} (loop closure)');
+      }
+    }
+
+    // Topological order (parents before children), preserving declaration order among siblings.
+    final topoOrder:Array<String> = [];
+    final visited = new Map<String, Bool>();
+    function visitTree(id:String):Void {
+      if (visited.exists(id)) return;
+      visited.set(id, true);
+      topoOrder.push(id);
+      final kids = childrenByParent.get(id);
+      if (kids != null) for (kid in kids) visitTree(kid);
+    }
+    for (id in occOrder) if (!parentEdgeByChild.exists(id)) visitTree(id);
+    for (id in occOrder) visitTree(id);
+
+    // Emit body specs, tree joint specs, and expanded SubAssembly hierarchies.
+    final bodySpecs:Array<AssemblyBodySpec> = [];
+    final bodyPoseById = new Map<String, Transform3>();
+    final jointSpecs:Array<AssemblyJointSpec> = [];
+    final usedJointIds = new Map<String, Bool>();
+
+    function allocJointId(preferred:String):String {
+      final base = preferred.trim() != "" ? preferred.trim() : "joint";
+      if (!usedJointIds.exists(base)) {
+        usedJointIds.set(base, true);
+        return base;
+      }
+      var n = 2;
+      while (usedJointIds.exists('${base}_$n')) n++;
+      final next = '${base}_$n';
+      usedJointIds.set(next, true);
+      return next;
+    }
+
+    function appendSubAssemblyChildren(parentId:String, parentWorldBpPose:BlueprintPose, parentWorldT:Transform3,
+        children:std.collections.ReadonlyArray<BlueprintChild>, depth:Int):Void {
+      if (depth >= MAX_SUBASSEMBLY_DEPTH) {
+        warnings.push('Sub-assembly expansion depth limit ($MAX_SUBASSEMBLY_DEPTH) reached under #$parentId');
+        return;
+      }
+      for (child in children) {
+        final childId = '$parentId/${child.id}';
+        final childWorldBp = AssemblyPoseMath.composeBlueprintPose(parentWorldBpPose, child.pose);
+        final childWorldT = AssemblyPoseMath.blueprintPoseToTransform3(childWorldBp);
+
+        var childBp:Null<Blueprint> = null;
+        if (registry != null) {
+          if (registry.resolve(child.componentId, child.version) is Ok(desc)) {
+            if (desc.build(child.inputs, new Map()) is Ok(bp)) {
+              childBp = bp;
+            }
+          }
+        }
+
+        final nestedChildren = extractSubAssemblyChildren(childBp);
+        final isContainer = nestedChildren != null && nestedChildren.length > 0;
+        final proxy:Null<AssemblyProxyBox> = isContainer
+          ? null
+          : deriveProxyBox(childBp, child.inputs, defaultHalf);
+        final inertial = deriveInertial(childBp, child.inputs, proxy, MotionType.Dynamic, density, minMass, maxMass);
+
+        bodySpecs.push(new AssemblyBodySpec(childId, child.id, child.componentId, parentId, isContainer,
+          MotionType.Dynamic, childWorldT, inertial.massKg, inertial.centerOfMassM, inertial.inertiaTensorKgM2,
+          proxy));
+        bodyPoseById.set(childId, childWorldT);
+
+        // Fixed weld at child origin: frameA = parentWorld^-1 * childWorld, frameB = identity.
+        final frameA = parentWorldT.inverse().compose(childWorldT);
+        final frameB = Transform3.identity();
+        final axisInParent = frameA.transformVector(0.0, 0.0, 1.0);
+        jointSpecs.push(new AssemblyJointSpec(allocJointId('sub_$childId'), null, 'SubAssembly $childId', Fixed,
+          parentId, childId, frameA, frameB, [0.0, 0.0, 1.0], [axisInParent.x, axisInParent.y, axisInParent.z],
+          false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
+
+        if (nestedChildren != null && nestedChildren.length > 0) {
+          appendSubAssemblyChildren(childId, childWorldBp, childWorldT, nestedChildren, depth + 1);
+        }
+      }
+    }
+
+    for (occId in topoOrder) {
+      final occ = restOccById.get(occId);
+      if (occ == null) continue;
+      final incoming = parentEdgeByChild.get(occId);
+      final hasParent = incoming != null;
+      final motion = hasParent ? MotionType.Dynamic : rootMotion;
+      final worldT = AssemblyPoseMath.blueprintPoseToTransform3(occ.pose);
+
+      final subChildren = expandSub ? extractSubAssemblyChildren(occ.blueprint) : null;
+      final isContainer = subChildren != null && subChildren.length > 0;
+      final proxy:Null<AssemblyProxyBox> = isContainer
+        ? null
+        : deriveProxyBox(occ.blueprint, occ.resolvedInputs, defaultHalf);
+      final inertial = deriveInertial(occ.blueprint, occ.resolvedInputs, proxy, motion, density, minMass, maxMass);
+
+      bodySpecs.push(new AssemblyBodySpec(occ.id, occ.label, occ.componentId, incoming?.parentId, isContainer,
+        motion, worldT, inertial.massKg, inertial.centerOfMassM, inertial.inertiaTensorKgM2, proxy));
+      bodyPoseById.set(occ.id, worldT);
+
+      if (incoming != null) {
+        final parentOcc = restOccById.get(incoming.parentId);
+        final parentT = bodyPoseById.get(incoming.parentId);
+        if (parentOcc != null && parentT != null) {
+          final jointWorldBp = resolveJointFrame(parentOcc, incoming.parentPort, parentOcc.pose, occ,
+            incoming.childPort, occ.pose);
+          final jointWorldT = AssemblyPoseMath.blueprintPoseToTransform3(jointWorldBp);
+          final frameA = parentT.inverse().compose(jointWorldT);
+          final frameB = worldT.inverse().compose(jointWorldT);
+
+          final axRaw = incoming.mate.axisX;
+          final ayRaw = incoming.mate.axisY;
+          final azRaw = incoming.mate.axisZ;
+          final aLen = Math.sqrt(axRaw * axRaw + ayRaw * ayRaw + azRaw * azRaw);
+          final ax = aLen > 1e-12 ? axRaw / aLen : 0.0;
+          final ay = aLen > 1e-12 ? ayRaw / aLen : 0.0;
+          final az = aLen > 1e-12 ? azRaw / aLen : 1.0;
+          final axisParentVec = frameA.transformVector(ax, ay, az);
+          final axisParentLen = Math.sqrt(axisParentVec.x * axisParentVec.x + axisParentVec.y * axisParentVec.y
+            + axisParentVec.z * axisParentVec.z);
+          final apx = axisParentLen > 1e-12 ? axisParentVec.x / axisParentLen : 0.0;
+          final apy = axisParentLen > 1e-12 ? axisParentVec.y / axisParentLen : 0.0;
+          final apz = axisParentLen > 1e-12 ? axisParentVec.z / axisParentLen : 1.0;
+
+          final scale = switch incoming.kind {
+            case Revolute, Continuous: AssemblyPoseMath.DEG_TO_RAD;
+            case Prismatic: AssemblyPoseMath.MM_TO_M;
+            case Fixed: 0.0;
+          };
+          final hasValidLimits = (incoming.kind == Revolute || incoming.kind == Prismatic)
+            && incoming.mate.min != null && incoming.mate.max != null
+            && Math.isFinite(incoming.mate.min) && Math.isFinite(incoming.mate.max)
+            && incoming.mate.max > incoming.mate.min;
+          final lowerSi = hasValidLimits ? (incoming.mate.min ?? 0.0) * scale : 0.0;
+          final upperSi = hasValidLimits ? (incoming.mate.max ?? 0.0) * scale : 0.0;
+          final rawInit = useHome ? incoming.mate.home : incoming.mate.value;
+          final initSi = incoming.kind == Fixed ? 0.0 : rawInit * scale;
+          final homeSi = incoming.kind == Fixed ? 0.0 : incoming.mate.home * scale;
+
+          final mateId = incoming.mate.id;
+          final preferredId = mateId != null && mateId.trim() != ""
+            ? mateId.trim()
+            : (incoming.kind == Fixed ? 'fixed_${incoming.parentId}_${incoming.childId}' : incoming.childId);
+
+          jointSpecs.push(new AssemblyJointSpec(allocJointId(preferredId), incoming.mate.id,
+            mateDisplayName(incoming.mate, incoming.index), incoming.kind, incoming.parentId, incoming.childId,
+            frameA, frameB, [ax, ay, az], [apx, apy, apz], hasValidLimits, lowerSi, upperSi, initSi, homeSi,
+            incoming.kind == Fixed ? 0.0 : maxForce, incoming.kind == Fixed ? 0.0 : jointDamping,
+            incoming.kind == Fixed ? 0.0 : jointArmature));
+        }
+      }
+
+      if (subChildren != null && subChildren.length > 0) {
+        appendSubAssemblyChildren(occ.id, occ.pose, worldT, subChildren, 1);
+      }
+    }
+
+    return Ok(new AssemblySimModel(assembly.name, bodySpecs, jointSpecs, warnings));
+  }
+
+  static function resolveRestAssembly(assembly:EvaluatedAssembly,
+      registry:Null<ComponentRegistry>):Result<EvaluatedAssembly, String> {
+    var hasNonZero = false;
+    final zeroOverrides = new Map<String, Float>();
+    for (m in assembly.mates) {
+      if (!m.isKinematic()) continue;
+      if (m.value != 0.0) hasNonZero = true;
+      final key = mateOverrideKey(m);
+      if (key != null && !zeroOverrides.exists(key)) zeroOverrides.set(key, 0.0);
+    }
+    if (!hasNonZero) return Ok(assembly);
+    return assembly.withJointValues(zeroOverrides, registry ?? new ComponentRegistry());
+  }
+
+  static function mateOverrideKey(mate:AssemblyMate):Null<String> {
+    if (mate.id != null && mate.id.trim() != "") return mate.id;
+    final to = splitPortRef(mate.to);
+    if (to != null) return to.occId;
+    if (mate.label.trim() != "") return mate.label;
+    return null;
+  }
+
+  static function parseJointKind(rawKind:String):Null<AssemblyJointKind> {
+    return switch rawKind.trim().toLowerCase() {
+      case "fixed": Fixed;
+      case "revolute": Revolute;
+      case "continuous": Continuous;
+      case "prismatic": Prismatic;
+      default: null;
+    };
+  }
+
+  static function mateDisplayName(mate:AssemblyMate, index:Int):String {
+    if (mate.id != null && mate.id.trim() != "") return mate.id.trim();
+    if (mate.label.trim() != "") return mate.label.trim();
+    return 'mate_$index';
+  }
+
+  static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
+    final dot = ref.find(".");
+    if (dot == null || dot.equals(ref.startIndex())) return null;
+    final afterDot = ref.indexAfter(dot);
+    if (afterDot.equals(ref.endIndex())) return null;
+    final occId = ref.slice(ref.startIndex(), dot).trim();
+    final portName = ref.slice(afterDot).trim();
+    if (occId == "" || portName == "" || portName.contains(".")) return null;
+    return {occId: occId, portName: portName};
+  }
+
+  static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
+      childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose):BlueprintPose {
+    final fromPort = parentOcc.blueprint?.port(fromPortName);
+    if (fromPort != null) {
+      if (fromPort.anchor is DatumFrame(localFrom))
+        return AssemblyPoseMath.composeBlueprintPose(parentPose, localFrom);
+    }
+    final toPort = childOcc.blueprint?.port(toPortName);
+    if (toPort != null) {
+      if (toPort.anchor is DatumFrame(localTo))
+        return AssemblyPoseMath.composeBlueprintPose(childPose, localTo);
+    }
+    return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz, parentPose.xx, parentPose.xy, parentPose.xz,
+      parentPose.yx, parentPose.yy, parentPose.yz, parentPose.zx, parentPose.zy, parentPose.zz);
+  }
+
+  static function extractSubAssemblyChildren(bp:Null<Blueprint>):Null<std.collections.ReadonlyArray<BlueprintChild>> {
+    if (bp == null) return null;
+    if (bp.body is SubAssembly(children)) return children;
+    return null;
+  }
+
+  static function deriveProxyBox(bp:Null<Blueprint>, inputs:Map<String, Value>,
+      defaultHalfM:Float):AssemblyProxyBox {
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
+    var hasBounds = false;
+
+    function expand(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Void {
+      if (!Math.isFinite(x0) || !Math.isFinite(y0) || !Math.isFinite(z0)
+        || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) return;
+      final lx = Math.min(x0, x1), hx = Math.max(x0, x1);
+      final ly = Math.min(y0, y1), hy = Math.max(y0, y1);
+      final lz = Math.min(z0, z1), hz = Math.max(z0, z1);
+      if (!hasBounds) {
+        minX = lx;
+        maxX = hx;
+        minY = ly;
+        maxY = hy;
+        minZ = lz;
+        maxZ = hz;
+        hasBounds = true;
+      } else {
+        if (lx < minX) minX = lx;
+        if (hx > maxX) maxX = hx;
+        if (ly < minY) minY = ly;
+        if (hy > maxY) maxY = hy;
+        if (lz < minZ) minZ = lz;
+        if (hz > maxZ) maxZ = hz;
+      }
+    }
+
+    // 1. FeatureGraph primitives (in millimetres).
+    if (bp != null) {
+      switch bp.body {
+        case FeatureGraph(features):
+          for (feat in features) {
+            switch feat.kind.trim().toLowerCase() {
+              case "box":
+                final sx = readPositiveMm(feat.fields, ["x", "width", "length"]);
+                final sy = readPositiveMm(feat.fields, ["y", "depth", "width"]);
+                final sz = readPositiveMm(feat.fields, ["z", "height", "thickness"]);
+                if (sx != null && sy != null && sz != null) {
+                  final ox = readMm(feat.fields, "ox") ?? 0.0;
+                  final oy = readMm(feat.fields, "oy") ?? 0.0;
+                  final oz = readMm(feat.fields, "oz") ?? 0.0;
+                  expand(ox - sx * 0.5, oy - sy * 0.5, oz, ox + sx * 0.5, oy + sy * 0.5, oz + sz);
+                }
+              case "cylinder":
+                final diam = readPositiveMm(feat.fields, ["diameter"]);
+                final rad = readPositiveMm(feat.fields, ["radius"]) ?? (diam != null ? diam * 0.5 : null);
+                final len = readPositiveMm(feat.fields, ["length", "height"]);
+                if (rad != null && len != null) {
+                  final ox = readMm(feat.fields, "ox") ?? 0.0;
+                  final oy = readMm(feat.fields, "oy") ?? 0.0;
+                  final oz = readMm(feat.fields, "oz") ?? 0.0;
+                  final from = readMm(feat.fields, "from") ?? 0.0;
+                  final axis = readVector3(feat.fields.get("axis")) ?? [0.0, 0.0, 1.0];
+                  final ax = axis[0], ay = axis[1], az = axis[2];
+                  final p0x = ox + ax * from, p0y = oy + ay * from, p0z = oz + az * from;
+                  final p1x = p0x + ax * len, p1y = p0y + ay * len, p1z = p0z + az * len;
+                  expand(Math.min(p0x, p1x) - rad, Math.min(p0y, p1y) - rad, Math.min(p0z, p1z) - rad,
+                    Math.max(p0x, p1x) + rad, Math.max(p0y, p1y) + rad, Math.max(p0z, p1z) + rad);
+                }
+              case "sphere":
+                final diam = readPositiveMm(feat.fields, ["diameter"]);
+                final rad = readPositiveMm(feat.fields, ["radius"]) ?? (diam != null ? diam * 0.5 : null);
+                if (rad != null) {
+                  final ox = readMm(feat.fields, "ox") ?? 0.0;
+                  final oy = readMm(feat.fields, "oy") ?? 0.0;
+                  final oz = readMm(feat.fields, "oz") ?? 0.0;
+                  expand(ox - rad, oy - rad, oz - rad, ox + rad, oy + rad, oz + rad);
+                }
+              default:
+            }
+          }
+        case HxonPart(_, _, params):
+          final sx = readDimensionHintMm(params, inputs, [
+            "width",
+            "widthMm",
+            "length",
+            "tote_length",
+            "tray_width",
+            "bed_width",
+            "base_size",
+            "x"
+          ]);
+          final sy = readDimensionHintMm(params, inputs, [
+            "depth",
+            "depthMm",
+            "tote_width",
+            "tray_depth",
+            "bed_depth",
+            "base_size",
+            "y"
+          ]);
+          final sz = readDimensionHintMm(params, inputs, [
+            "height",
+            "heightMm",
+            "tote_height",
+            "tray_height",
+            "bed_height",
+            "pedestal_height",
+            "thickness",
+            "z"
+          ]);
+          if (sx != null && sy != null && sz != null) {
+            expand(-sx * 0.5, -sy * 0.5, 0.0, sx * 0.5, sy * 0.5, sz);
+          }
+        case PinnedAsset(_, _, _), SubAssembly(_):
+      }
+    }
+
+    // 2. Fallback: datum port bounding box + origin.
+    if (!hasBounds && bp != null && bp.ports.length > 0) {
+      expand(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+      for (port in bp.ports) {
+        if (port.anchor is DatumFrame(p)) {
+          expand(p.ox, p.oy, p.oz, p.ox, p.oy, p.oz);
+        }
+      }
+    }
+
+    if (!hasBounds) {
+      return new AssemblyProxyBox(0.0, 0.0, 0.0, defaultHalfM, defaultHalfM, defaultHalfM);
+    }
+
+    final cxM = (minX + maxX) * 0.5 * AssemblyPoseMath.MM_TO_M;
+    final cyM = (minY + maxY) * 0.5 * AssemblyPoseMath.MM_TO_M;
+    final czM = (minZ + maxZ) * 0.5 * AssemblyPoseMath.MM_TO_M;
+    final hxM = Math.max(MIN_HALF_EXTENT_M, (maxX - minX) * 0.5 * AssemblyPoseMath.MM_TO_M);
+    final hyM = Math.max(MIN_HALF_EXTENT_M, (maxY - minY) * 0.5 * AssemblyPoseMath.MM_TO_M);
+    final hzM = Math.max(MIN_HALF_EXTENT_M, (maxZ - minZ) * 0.5 * AssemblyPoseMath.MM_TO_M);
+    return new AssemblyProxyBox(cxM, cyM, czM, hxM, hyM, hzM);
+  }
+
+  static function deriveInertial(bp:Null<Blueprint>, inputs:Map<String, Value>, proxy:Null<AssemblyProxyBox>,
+      motion:MotionType, densityKgM3:Float, minMassKg:Float, maxMassKg:Float):{
+        massKg:Float,
+        centerOfMassM:Array<Float>,
+        inertiaTensorKgM2:Array<Float>
+      } {
+    if (motion == MotionType.Static) {
+      return {
+        massKg: 0.0,
+        centerOfMassM: [0.0, 0.0, 0.0],
+        inertiaTensorKgM2: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      };
+    }
+
+    var mass:Null<Float> = null;
+    if (bp != null) {
+      for (facet in bp.facets) {
+        for (key in ["mass", "massKg"]) {
+          final v = readFinitePositive(facet.fields.get(key));
+          if (v != null) {
+            mass = v;
+            break;
+          }
+        }
+        if (mass != null) break;
+      }
+    }
+    if (mass == null) {
+      for (key in ["mass", "massKg"]) {
+        final v = readFinitePositive(inputs.get(key));
+        if (v != null) {
+          mass = v;
+          break;
+        }
+      }
+    }
+
+    final hx = proxy != null ? proxy.halfX : 0.02;
+    final hy = proxy != null ? proxy.halfY : 0.02;
+    final hz = proxy != null ? proxy.halfZ : 0.02;
+    if (mass == null) {
+      final volumeM3 = (2.0 * hx) * (2.0 * hy) * (2.0 * hz);
+      mass = clamp(volumeM3 * densityKgM3, minMassKg, maxMassKg);
+    }
+    final finalMass = Math.max(1e-3, mass);
+
+    final sx = 2.0 * hx;
+    final sy = 2.0 * hy;
+    final sz = 2.0 * hz;
+    final ixx = Math.max(MIN_INERTIA_KG_M2, (finalMass / 12.0) * (sy * sy + sz * sz));
+    final iyy = Math.max(MIN_INERTIA_KG_M2, (finalMass / 12.0) * (sx * sx + sz * sz));
+    final izz = Math.max(MIN_INERTIA_KG_M2, (finalMass / 12.0) * (sx * sx + sy * sy));
+    final com = proxy != null ? [proxy.centerX, proxy.centerY, proxy.centerZ] : [0.0, 0.0, 0.0];
+    return {
+      massKg: finalMass,
+      centerOfMassM: com,
+      inertiaTensorKgM2: [ixx, 0.0, 0.0, 0.0, iyy, 0.0, 0.0, 0.0, izz]
+    };
+  }
+
+  static function readDimensionHintMm(primary:Map<String, Value>, secondary:Map<String, Value>,
+      keys:Array<String>):Null<Float> {
+    for (k in keys) {
+      final v = readFinitePositive(primary.get(k)) ?? readFinitePositive(secondary.get(k));
+      if (v != null) return v;
+    }
+    return null;
+  }
+
+  static function readPositiveMm(fields:Map<String, Value>, keys:Array<String>):Null<Float> {
+    for (k in keys) {
+      final v = readFinitePositive(fields.get(k));
+      if (v != null) return v;
+    }
+    return null;
+  }
+
+  static function readMm(fields:Map<String, Value>, key:String):Null<Float> {
+    final val = fields.get(key);
+    if (val == null) return null;
+    if (val is Number(n, _)) return Math.isFinite(n) ? n : null;
+    return null;
+  }
+
+  static function readFinitePositive(val:Null<Value>):Null<Float> {
+    if (val == null) return null;
+    if (val is Number(n, _)) return (Math.isFinite(n) && n > 0.0) ? n : null;
+    return null;
+  }
+
+  static function readVector3(val:Null<Value>):Null<Array<Float>> {
+    if (val == null) return null;
+    if (val is List(items)) {
+      if (items.length != 3) return null;
+      final out:Array<Float> = [];
+      for (item in items) {
+        if (item is Number(n, _)) {
+          if (!Math.isFinite(n)) return null;
+          out.push(n);
+        } else {
+          return null;
+        }
+      }
+      final len = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+      if (len <= 1e-12) return null;
+      return [out[0] / len, out[1] / len, out[2] / len];
+    }
+    return null;
+  }
+
+  static function positiveOr(v:Null<Float>, fallback:Float):Float {
+    return (v != null && Math.isFinite(v) && v > 0.0) ? v : fallback;
+  }
+
+  static function nonNegOr(v:Null<Float>, fallback:Float):Float {
+    return (v != null && Math.isFinite(v) && v >= 0.0) ? v : fallback;
+  }
+
+  static function clamp(v:Float, lo:Float, hi:Float):Float {
+    if (v < lo) return lo;
+    if (v > hi) return hi;
+    return v;
+  }
+}

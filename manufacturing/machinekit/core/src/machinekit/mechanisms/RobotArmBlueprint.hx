@@ -9,7 +9,6 @@ import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import machinekit.mechanisms.MechanismHelpers.PoseFrame;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Angle;
 import std.units.AngularVelocity;
 import std.units.Current;
@@ -22,26 +21,26 @@ import std.units.Voltage;
 
 /** Single-source parameter struct for the 6-axis industrial / collaborative robot arm blueprint. */
 struct RobotArmParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 400.0, max: 2200.0) @:Doc(text: "Nominal spherical reach")
-  public final reachMm:Float = 850.0;
-  @:Quantity(dimension: "mass", unit: "kg") @:Range(min: 1.0, max: 80.0) @:Doc(text: "Rated wrist payload")
-  public final payloadKg:Float = 5.0;
+  @:Range(min: 400mm, max: 2200mm) @:Doc(text: "Nominal spherical reach")
+  public final reachMm:Length = 850mm;
+  @:Range(min: 1kg, max: 80kg) @:Doc(text: "Rated wrist payload")
+  public final payloadKg:Mass = 5kg;
   @:Choice(values: "serial,cobot") @:Doc(text: "Robot arm class")
   public final armClass:String = "cobot";
   @:Doc(text: "Ceiling-mounted inverted installation")
   public final inverted:Bool = false;
-  @:Quantity(dimension: "angle", unit: "deg") @:Range(min: -180.0, max: 180.0) @:Doc(text: "Joint 1 base yaw angle")
-  public final j1Deg:Float = 0.0;
-  @:Quantity(dimension: "angle", unit: "deg") @:Range(min: -135.0, max: 135.0) @:Doc(text: "Joint 2 shoulder pitch")
-  public final j2Deg:Float = -20.0;
-  @:Quantity(dimension: "angle", unit: "deg") @:Range(min: -155.0, max: 155.0) @:Doc(text: "Joint 3 elbow pitch")
-  public final j3Deg:Float = 65.0;
-  @:Quantity(dimension: "angle", unit: "deg") @:Range(min: -180.0, max: 180.0) @:Doc(text: "Joint 4 forearm roll")
-  public final j4Deg:Float = 0.0;
-  @:Quantity(dimension: "angle", unit: "deg") @:Range(min: -135.0, max: 135.0) @:Doc(text: "Joint 5 wrist pitch")
-  public final j5Deg:Float = 45.0;
-  @:Quantity(dimension: "angle", unit: "deg") @:Range(min: -360.0, max: 360.0) @:Doc(text: "Joint 6 flange roll")
-  public final j6Deg:Float = 0.0;
+  @:Range(min: -180deg, max: 180deg) @:Doc(text: "Joint 1 base yaw angle")
+  public final j1Deg:Angle = 0deg;
+  @:Range(min: -135deg, max: 135deg) @:Doc(text: "Joint 2 shoulder pitch")
+  public final j2Deg:Angle = -20deg;
+  @:Range(min: -155deg, max: 155deg) @:Doc(text: "Joint 3 elbow pitch")
+  public final j3Deg:Angle = 65deg;
+  @:Range(min: -180deg, max: 180deg) @:Doc(text: "Joint 4 forearm roll")
+  public final j4Deg:Angle = 0deg;
+  @:Range(min: -135deg, max: 135deg) @:Doc(text: "Joint 5 wrist pitch")
+  public final j5Deg:Angle = 45deg;
+  @:Range(min: -360deg, max: 360deg) @:Doc(text: "Joint 6 flange roll")
+  public final j6Deg:Angle = 0deg;
 }
 
 /** ISO 9409-1 tool flange bolt-circle specification. */
@@ -111,7 +110,7 @@ class RobotArmBlueprint {
     final armMass = estimatedMass(reach, payload, armClass);
     final payloadForce = Force.n(payload.toKg() * GRAVITY_MPS2);
     final armForce = Force.n(armMass.toKg() * 0.35 * GRAVITY_MPS2);
-    return payloadForce * reach + armForce * (reach * 0.45);
+    return Torque.fromLever(payloadForce, reach) + Torque.fromLever(armForce, reach * 0.45);
   }
 
   /** Continuous electrical/mechanical drive power rating for the arm joint pack. */
@@ -135,7 +134,8 @@ class RobotArmBlueprint {
 
   /** Compute exact link geometry and analytical 6-DOF forward kinematics. */
   public static function forwardKinematics(params:RobotArmParams):RobotArmKinematics {
-    final reach = params.reachMm;
+    final reach = params.reachMm.toMm();
+    final payloadKgVal = params.payloadKg.toKg();
     final baseH = MechanismHelpers.clamp(reach * 0.09, 55.0, 140.0);
     final shoulderZ = MechanismHelpers.clamp(reach * 0.22, 135.0, 320.0);
     final upperLen = reach * 0.48;
@@ -143,7 +143,7 @@ class RobotArmBlueprint {
     final wristLen = reach * 0.12;
     final flangeH = MechanismHelpers.clamp(wristLen * 0.22, 10.0, 22.0);
 
-    final scale = MechanismHelpers.clamp(0.75 + 0.015 * params.payloadKg + (params.armClass == "serial" ? 0.15 : 0.0),
+    final scale = MechanismHelpers.clamp(0.75 + 0.015 * payloadKgVal + (params.armClass == "serial" ? 0.15 : 0.0),
       0.75, 1.85);
     final rBase = MechanismHelpers.clamp(72.0 * scale, 58.0, 175.0);
     final rTurret = rBase * 0.76;
@@ -157,18 +157,18 @@ class RobotArmBlueprint {
     final maxJ5FromWrist = (wristLen - flangeH - 6.0) * 0.55;
     final rJ5 = MechanismHelpers.clamp(rJ3 * 0.74, 14.0, Math.min(maxJ5FromWrist, forearmLen * 0.15));
     final rW6 = rJ5 * 0.74;
-    final iso = isoFlangeSpec(Mass.kg(params.payloadKg));
+    final iso = isoFlangeSpec(params.payloadKg);
     final rFlange = Math.max(iso.pcd.toMm() * 0.5 + 11.0, rW6 * 1.08);
     final forearmSplit = rJ3 + (forearmLen - rJ3 - rJ5) * 0.55;
 
-    final baseFrame = params.inverted ? PoseFrame.identity().rotateLocalX(Angle.deg(180.0)) : PoseFrame.identity();
-    final shoulderFrame = baseFrame.translateLocal(0.0, 0.0, shoulderZ).rotateLocalZ(Angle.deg(params.j1Deg));
-    final upperFrame = shoulderFrame.rotateLocalY(Angle.deg(params.j2Deg));
-    final elbowFrame = upperFrame.translateLocal(0.0, 0.0, upperLen).rotateLocalY(Angle.deg(params.j3Deg));
-    final forearmRollFrame = elbowFrame.translateLocal(0.0, 0.0, forearmSplit).rotateLocalZ(Angle.deg(params.j4Deg));
-    final wristPrePitch = elbowFrame.translateLocal(0.0, 0.0, forearmLen).rotateLocalZ(Angle.deg(params.j4Deg));
-    final wristFrame = wristPrePitch.rotateLocalY(Angle.deg(params.j5Deg));
-    final flangeFrame = wristFrame.translateLocal(0.0, 0.0, wristLen).rotateLocalZ(Angle.deg(params.j6Deg));
+    final baseFrame = params.inverted ? PoseFrame.identity().rotateLocalX(180deg) : PoseFrame.identity();
+    final shoulderFrame = baseFrame.translateLocal(0.0, 0.0, shoulderZ).rotateLocalZ(params.j1Deg);
+    final upperFrame = shoulderFrame.rotateLocalY(params.j2Deg);
+    final elbowFrame = upperFrame.translateLocal(0.0, 0.0, upperLen).rotateLocalY(params.j3Deg);
+    final forearmRollFrame = elbowFrame.translateLocal(0.0, 0.0, forearmSplit).rotateLocalZ(params.j4Deg);
+    final wristPrePitch = elbowFrame.translateLocal(0.0, 0.0, forearmLen).rotateLocalZ(params.j4Deg);
+    final wristFrame = wristPrePitch.rotateLocalY(params.j5Deg);
+    final flangeFrame = wristFrame.translateLocal(0.0, 0.0, wristLen).rotateLocalZ(params.j6Deg);
 
     return new RobotArmKinematics(baseH, shoulderZ, upperLen, forearmLen, forearmSplit, wristLen, flangeH, rBase,
       rTurret, rJ2, rUpper, rJ3, rForearm, rW4, rJ5, rW6, rFlange, baseFrame, shoulderFrame, upperFrame, elbowFrame,
@@ -222,8 +222,8 @@ class RobotArmBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<RobotArmParams>(json).mapErr(e -> 'Invalid robot arm parameters: $e');
+    final params = try StructDescriptor.fromValueMap<RobotArmParams>(inputs)
+      .mapErr(e -> 'Invalid robot arm parameters: $e');
     if (!armClasses().contains(params.armClass)) {
       return Err('Unknown robot arm class "${params.armClass}"');
     }
@@ -269,8 +269,10 @@ class RobotArmBlueprint {
         kin.wristFrame.az.z, kin.wristLen - kin.flangeH)
     ];
 
-    final reach = Length.mm(params.reachMm);
-    final payload = Mass.kg(params.payloadKg);
+    final reach = params.reachMm;
+    final payload = params.payloadKg;
+    final reachMmVal = MechanismHelpers.round3(reach.toMm());
+    final payloadKgVal = MechanismHelpers.round3(payload.toKg());
     final iso = isoFlangeSpec(payload);
     final mass = estimatedMass(reach, payload, params.armClass);
     final ratedTorque = ratedJointTorque(reach, payload, params.armClass);
@@ -298,8 +300,8 @@ class RobotArmBlueprint {
         "isoPcd" => Number(iso.pcd.toMm(), Length.DIMENSION),
         "boltCount" => Number(iso.boltCount * 1.0, ""),
         "boltSize" => Text(iso.boltSize),
-        "payloadKg" => Number(params.payloadKg, Mass.DIMENSION),
-        "reachMm" => Number(params.reachMm, Length.DIMENSION)
+        "payloadKg" => Number(payloadKgVal, Mass.DIMENSION),
+        "reachMm" => Number(reachMmVal, Length.DIMENSION)
       ]),
       BlueprintPort.datum("tool_io", "electrical.io", toolIoFrame.toBlueprintPose(), [
         "connector" => Text("M8-8pin"),
@@ -325,13 +327,13 @@ class RobotArmBlueprint {
 
     final classCode = params.armClass == "serial" ? "SER" : "COB";
     final mountCode = params.inverted ? "INV" : "FLR";
-    final sku = 'MK-ARM-$classCode-${Math.round(params.reachMm)}-${Math.round(params.payloadKg)}KG-$mountCode';
+    final sku = 'MK-ARM-$classCode-${Math.round(reachMmVal)}-${Math.round(payloadKgVal)}KG-$mountCode';
     final bomItems:Array<Value> = [
       MechanismHelpers.bomItem(sku,
-        '6-Axis ${params.armClass} Robot Arm (${Math.round(params.reachMm)}mm reach, ${params.payloadKg}kg)', 1),
+        '6-Axis ${params.armClass} Robot Arm (${Math.round(reachMmVal)}mm reach, ${payloadKgVal}kg)', 1),
       MechanismHelpers.bomItem('MK-FLG-ISO9409-${Math.round(iso.pcd.toMm())}',
         'ISO 9409-1 Tool Flange (${iso.boltCount}x${iso.boltSize} on ${iso.pcd.toMm()}mm PCD)', 1),
-      MechanismHelpers.bomItem('MK-HARNESS-${Math.round(params.reachMm)}', 'Internal 6-Axis Dress Pack Harness', 1)
+      MechanismHelpers.bomItem('MK-HARNESS-${Math.round(reachMmVal)}', 'Internal 6-Axis Dress Pack Harness', 1)
     ];
 
     final facets:Array<BlueprintFacet> = [
@@ -340,8 +342,8 @@ class RobotArmBlueprint {
       flangeBoltFace.toFacet(),
       new BlueprintFacet("machinekit.robot-kinematics", [
         "armClass" => Text(params.armClass),
-        "reachMm" => Number(params.reachMm, Length.DIMENSION),
-        "payloadKg" => Number(params.payloadKg, Mass.DIMENSION),
+        "reachMm" => Number(reachMmVal, Length.DIMENSION),
+        "payloadKg" => Number(payloadKgVal, Mass.DIMENSION),
         "inverted" => Boolean(params.inverted),
         "upperLenMm" => Number(MechanismHelpers.round3(kin.upperLen), Length.DIMENSION),
         "forearmLenMm" => Number(MechanismHelpers.round3(kin.forearmLen), Length.DIMENSION),
@@ -355,7 +357,7 @@ class RobotArmBlueprint {
         "flange" => Text("steel-4140")
       ])
     ].concat(MechanismHelpers.purchasingAndBomFacets(sku,
-      '6-Axis ${params.armClass} Robot Arm (${Math.round(params.reachMm)}mm / ${params.payloadKg}kg)', "buy",
+      '6-Axis ${params.armClass} Robot Arm (${Math.round(reachMmVal)}mm / ${payloadKgVal}kg)', "buy",
       "MachineKit Robotics", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;

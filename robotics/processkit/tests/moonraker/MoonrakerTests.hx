@@ -45,10 +45,10 @@ class MoonrakerTests {
 
   static function framing():Void {
     // A response split anywhere is one response; two in one read are two.
-    var text = 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{"ok":true}'
-      + 'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n';
+    var firstResponse = 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{"ok":true}';
+    var text = firstResponse + 'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n';
     var bytes = Bytes.ofString(text);
-    var firstEnd = text.indexOf("HTTP/1.1 404");
+    var firstEnd = firstResponse.byteLength();
     for (cut in [1, 17, 60, firstEnd - 1, firstEnd, firstEnd + 1, bytes.length - 1]) {
       var stream = new HttpFrameStream();
       stream.feed(bytes.sub(0, cut));
@@ -91,18 +91,20 @@ class MoonrakerTests {
   }
 
   static function hex(bytes:Bytes):String {
-    var digits = "0123456789abcdef", out = new StringBuilder();
+    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
+    var out = new StringBuilder();
     for (index in 0...bytes.length) {
-      out.append(digits.charAt(bytes.get(index) >> 4));
-      out.append(digits.charAt(bytes.get(index) & 15));
+      out.append(digits[bytes.get(index) >> 4]);
+      out.append(digits[bytes.get(index) & 15]);
     }
     return out.toString();
   }
 
   static function fromHex(text:String):Bytes {
-    var out = Bytes.alloc(text.length >> 1);
+    var raw = Bytes.ofString(text);
+    var out = Bytes.alloc(raw.length >> 1);
     for (index in 0...out.length) {
-      var parsed = (switch Int.parse(text.substr(index * 2, 2).trim(), 16) {
+      var parsed = (switch Int.parse(raw.getString(index * 2, 2).trim(), 16) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -201,7 +203,7 @@ class MoonrakerTests {
     check(status.extruder.temperature == 209.8
       && status.extruder.target == 210 && status.bed.temperature == 59.5 && status.bed.target == 60,
       "heaters");
-    check(MoonrakerStatus.QUERY.indexOf("motion_report=live_position,live_velocity,live_extruder_velocity") >= 0,
+    check(MoonrakerStatus.QUERY.contains("motion_report=live_position,live_velocity,live_extruder_velocity"),
       "the query asks for the live position");
     var rawFields = MoonrakerStatus.subscription().array("motion_report");
     var fields:Array<String> = [];
@@ -247,9 +249,9 @@ class MoonrakerTests {
       .asObject(),
       [Object(JsonObject.of([new JsonField("message", Text("pin is odd"))]))]);
     check(off.length == 4, 'a value, a flag, a missing key and a warning are four differences, got $off');
-    check(off.join("|").indexOf("rotation_distance is 39.9, the file says 40") >= 0
-      && off.join("|").indexOf("endstop_pin is not in the running") >= 0
-      && off.join("|").indexOf("Klipper warns: pin is odd") >= 0,
+    check(off.join("|").contains("rotation_distance is 39.9, the file says 40")
+      && off.join("|").contains("endstop_pin is not in the running")
+      && off.join("|").contains("Klipper warns: pin is odd"),
       "and each says what differs");
     check(ConfigReadback.compare(expected, Json.parse("{}").unwrap().asObject(), [])[0]
       == "[stepper_x] is not in the running configuration",
@@ -431,15 +433,15 @@ class MoonrakerTests {
     var expected = new Map<String, Map<String, String>>();
     var section:Null<Map<String, String>> = null;
     for (line in text.split("\n")) {
-      if (line.length == 0) continue;
-      if (line.charAt(0) == "[") {
+      if (line == "") continue;
+      if (line.startsWith("[")) {
         section = new Map<String, String>();
-        expected.set(line.substr(1, line.length - 2), section);
+        expected.set(line.removePrefix("[").removeSuffix("]"), section);
         continue;
       }
-      var colon = line.indexOf(":");
+      var entry = line.splitOnce(":");
       var own = section;
-      if (own != null) own.set(line.substr(0, colon), line.substr(colon + 1).trim());
+      if (own != null && entry != null) own.set(entry.before, entry.after.trim());
     }
     function install(what:String):ConfigInstaller {
       var made = new ConfigInstaller(client, "printer.cfg", text, expected, 0.01, 3.0);
@@ -463,8 +465,8 @@ class MoonrakerTests {
     var differs = install("install with a deviation");
     check(fake.restarts == 2 && differs.mismatches.length == 2,
       'a value that differs and a warning are reported: ${differs.mismatches}');
-    check(differs.mismatches.join("|").indexOf("[stepper_x] rotation_distance is 39.5, the file says 40") >= 0
-      && differs.mismatches.join("|").indexOf("deprecated") >= 0,
+    check(differs.mismatches.join("|").contains("[stepper_x] rotation_distance is 39.5, the file says 40")
+      && differs.mismatches.join("|").contains("deprecated"),
       "with what differs");
     // The restart did not wait for nothing: Klippy answered startup before it was ready.
     check(fake.klippyState == "ready", "Klippy ended ready");
@@ -481,13 +483,13 @@ class MoonrakerTests {
     fake.refusals.set("/server/files/upload", "disk full");
     var restartsBefore = fake.restarts;
     var unkept = install("install without a backup");
-    check(unkept.failure != null && unkept.failure.indexOf("disk full") >= 0 && !unkept.written,
+    check(unkept.failure != null && unkept.failure.contains("disk full") && !unkept.written,
       'no backup, no install: ${unkept.failure}');
     fake.refusals.clear();
     for (state in ["printing", "paused"]) {
       fake.state = state;
       var blocked = install("install while " + state);
-      check(blocked.failure != null && blocked.failure.indexOf(state) >= 0 && !blocked.written,
+      check(blocked.failure != null && blocked.failure.contains(state) && !blocked.written,
         'refused while $state: ${blocked.failure}');
     }
     check(fake.configFiles.get("printer.cfg") == "[present]\n" && fake.restarts == restartsBefore,
@@ -501,7 +503,7 @@ class MoonrakerTests {
     failed.start(std.time.Clock.unixTime());
     run(() -> failed.done, "install without printer.cfg");
     check(failed.mismatches.length == 1
-      && failed.mismatches[0].indexOf("Klippy did not start") >= 0 && failed.mismatches[0].indexOf("printer.cfg") >= 0,
+      && failed.mismatches[0].contains("Klippy did not start") && failed.mismatches[0].contains("printer.cfg"),
       'Klippy refusing the config is reported: ${failed.mismatches}');
     installer = null;
 
@@ -521,7 +523,7 @@ class MoonrakerTests {
       runtime.events.wait(0.001);
     }
     check(unsent.done && unsent.mismatches.length == 1
-      && unsent.mismatches[0].indexOf("Moonraker connection failed") >= 0,
+      && unsent.mismatches[0].contains("Moonraker connection failed"),
       'a failed upload ends the install: ${unsent.mismatches}');
     nowhere.close();
     var quiet = false;
@@ -532,7 +534,7 @@ class MoonrakerTests {
       client.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
-    check(client.fault != null && client.fault.indexOf("timed out") >= 0 && !quiet, "a silent server times out");
+    check(client.fault != null && client.fault.contains("timed out") && !quiet, "a silent server times out");
     fake.drop();
     limit = std.time.Clock.unixTime() + 3.0;
     while (socket.fault == null && std.time.Clock.unixTime() < limit) turn();
@@ -607,13 +609,13 @@ class MoonrakerTests {
     function failed(error:MoonrakerError):Void why = MoonrakerErrors.format(error);
     client.start("nothing.gcode", () -> answered = true, failed);
     run(() -> why != "", "a file that is not there");
-    check(why.indexOf("file not found") >= 0 && why.indexOf("404") >= 0 && !answered,
+    check(why.contains("file not found") && why.contains("404") && !answered,
       'the refusal gives the machine\'s reason: $why');
     fake.refusals.set("/printer/print/pause", "Macro PAUSE failed");
     why = "";
     client.pause(() -> answered = true, failed);
     run(() -> why != "", "a refused pause");
-    check(why.indexOf("Macro PAUSE failed") >= 0 && !answered, 'a refused pause says why: $why');
+    check(why.contains("Macro PAUSE failed") && !answered, 'a refused pause says why: $why');
     client.pause(() -> answered = true);
     run(() -> client.idle(), "a refusal that nobody listens to");
     check(client.lastFailure != null && client.fault == null, "is kept, and does not end the client");
@@ -633,7 +635,7 @@ class MoonrakerTests {
     check(!uploaded && !answered && why == "", "neither of which has ended");
     // The pause gives up after its own time, longer than a question's; the upload has longer still.
     run(() -> why != "", "a pause that is never answered");
-    check(why.indexOf("timed out") >= 0 && client.fault == null, 'fails alone: $why');
+    check(why.contains("timed out") && client.fault == null, 'fails alone: $why');
     check(upload.timeout > 60.0 && MoonrakerClient.transferTimeout(50000000) > 600.0,
       "an upload's time grows with its size");
     check(client.abort(upload) && !client.abort(upload) && client.idle(), "an upload can be dropped, once");
@@ -657,7 +659,7 @@ class MoonrakerTests {
     }
     watch(() -> early.answered(), "a refused subscription");
     var problem = early.klippyProblem;
-    check(early.status == null && problem != null && problem.indexOf("not connected") >= 0, 'it says why: $problem');
+    check(early.status == null && problem != null && problem.contains("not connected"), 'it says why: $problem');
     fake.subscriptionRefusal = null;
     fake.announceKlippy("notify_klippy_ready");
     watch(() -> early.status != null && early.klippyProblem == null, "Klippy ready behind an open socket");

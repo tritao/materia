@@ -208,13 +208,13 @@ class EndEffectorBridgeTests {
     missingTensor.addComponent("declared", new BridgeMassPart(false));
     var rejected = false;
     try MachineAssemblyMassBridge.applyToLink(missingTensor,
-      new Link("missing")) catch (error:Exception) rejected = '$error'.indexOf("declared") >= 0;
+      new Link("missing")) catch (error:Exception) rejected = '$error'.contains("declared");
     check(rejected, "missing declared inertia identifies the member");
 
     assembly.addBomItem({partNumber: "UNMODELLED-LINE", description: "line", quantity: 1, material: "steel"});
     rejected = false;
     try MachineAssemblyMassBridge.payloadViolation(assembly,
-      limits, 0.5, 0.2, 0.2, 0.2) catch (error:Exception) rejected = '$error'.indexOf("UNMODELLED-LINE") >= 0;
+      limits, 0.5, 0.2, 0.2, 0.2) catch (error:Exception) rejected = '$error'.contains("UNMODELLED-LINE");
     check(rejected, "unaccounted BOM mass prevents a payload decision");
   }
 
@@ -395,7 +395,7 @@ class EndEffectorBridgeTests {
       "suction bridge follows the actual vacuum service chain");
     var rejected = false;
     try SuctionCapacityBridge.toGrip(effector,
-      "cup", 70, 0.5, 2) catch (error:Exception) rejected = '$error'.indexOf("rating") >= 0;
+      "cup", 70, 0.5, 2) catch (error:Exception) rejected = '$error'.contains("rating");
     check(rejected, "cup vacuum cannot exceed upstream generator rating");
   }
 
