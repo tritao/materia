@@ -380,5 +380,6 @@ NKSIM_API nksim_result create_world_with_backend(
 bool valid_struct_size(std::uint32_t provided, std::size_t required) noexcept;
 void copy_surface(const nksim_surface &surface, BackendShapePart &part) noexcept;
 bool finite_positive(double value) noexcept;
+void normalize_quaternion(std::array<double, 4> &quaternion) noexcept;
 
 } // namespace nksim

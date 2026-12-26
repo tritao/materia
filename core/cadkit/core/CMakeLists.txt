@@ -10,6 +10,7 @@ add_library(cadkit-core ${CADKIT_CORE_LIBRARY_TYPE}
     src/cadkit_core.cpp
     src/cadkit_io.cpp
     src/cadkit_features.cpp
+    src/cadkit_booleans.cpp
     src/cadkit_modeling.cpp
     src/cadkit_queries.cpp
     src/cadkit_mesh.cpp

@@ -8,6 +8,7 @@ set(NKSIM_PHYSICS_BACKEND_SOURCES
 
 add_library(nativekit_sim_core ${NK_LIBRARY_TYPE}
     src/world.cpp
+    src/world_entities.cpp
     src/clock.cpp
     src/body.cpp
     src/joint.cpp
