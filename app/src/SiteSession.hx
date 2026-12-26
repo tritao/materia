@@ -1,5 +1,7 @@
 package app;
 
+import app.HxonCodePanel.HxonCodeState;
+import app.HxonSourceLinks.HxonSourceLocation;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.WorkbenchRegistry;
 import bimkit.core.Site;
@@ -101,6 +103,28 @@ class SiteSession implements Observable implements std.Disposable {
     var total = 0;
     for (cache in previewCaches) total += cache.hits;
     return total;
+  }
+
+  /** Resolves a site element `#id` (or `site:building:<id>:*` scene record key) to its HXON source location. */
+  public function sourceLocation(id:String):Null<HxonSourceLocation> {
+    var clean = id.trim();
+    if (clean.startsWith(BUILDING_PREFIX)) {
+      final parts = clean.split(":");
+      if (parts.length >= 3) clean = parts[2];
+    }
+    return HxonSourceLinks.sourceLocationInText(source, clean, sourcePath);
+  }
+
+  /** Returns the innermost site block `#id` enclosing 1-based `line` in this site document. */
+  public function blockIdAtLine(line:Int):Null<String>
+    return HxonSourceLinks.blockIdAtLineInText(source, line);
+
+  /** Focuses site element `#id` in `codeState` using shared `HxonSourceLinks` span resolution. */
+  public function focusBlock(id:String, ?codeState:HxonCodeState):Bool {
+    final loc = sourceLocation(id);
+    if (loc == null) return false;
+    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, source, loc);
+    return true;
   }
 
   /**

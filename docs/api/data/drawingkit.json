@@ -70,6 +70,50 @@
      ]
     },
     {
+     "name": "MarkStyle",
+     "kind": "class",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "doc": "Optional SVG/stroke metadata attached to a mark by index without altering Mark's geometry enum.",
+     "fields": [
+      {
+       "name": "dashArray",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "lineCap",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "styleName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "faceName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "textAnchor",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(dashArray:Null<String> = null, lineCap:Null<String> = null, styleName:Null<String> = null, faceName:Null<String> = null, textAnchor:Null<String> = null)",
+       "doc": "Optional SVG/stroke metadata attached to a mark by index without altering Mark's geometry enum."
+      }
+     ]
+    },
+    {
      "name": "PaperContent",
      "kind": "class",
      "file": "core/drawingkit/src/Sheet.hx",
@@ -94,9 +138,15 @@
        "final": true
       },
       {
+       "name": "markStyles",
+       "kind": "var",
+       "signature": ":Null<Map<Int, MarkStyle>>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Float, height:Float, marks:Array<Mark>)",
+       "signature": "(width:Float, height:Float, marks:Array<Mark>, markStyles:Null<Map<Int, MarkStyle>> = null)",
        "doc": "Already laid out in local paper millimetres."
       }
      ]
@@ -175,6 +225,12 @@
        "final": true
       },
       {
+       "name": "markStyles",
+       "kind": "var",
+       "signature": ":Map<Int, MarkStyle>",
+       "final": true
+      },
+      {
        "name": "size",
        "kind": "method",
        "signature": "(format:String):Result<{h:Int, w:Int}, String>",
@@ -183,7 +239,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool, ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision)"
+       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool, ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision, ?customSize:{h:Int, w:Int})"
+      },
+      {
+       "name": "addMark",
+       "kind": "method",
+       "signature": "(mark:Mark, ?style:MarkStyle):Void"
       },
       {
        "name": "problem",
@@ -253,6 +314,13 @@
      "file": "core/drawingkit/src/SheetPdf.hx",
      "doc": "Host-only adapter that writes PDF/A, the archive format permit offices ask for. Validate every page before starting the renderer or touching the destination.",
      "fields": [
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(pages:Array<Sheet>, title:String = \"Sheets\"):Result<Bytes, String>",
+       "static": true,
+       "doc": "Renders one or more validated sheets into PDF/A-2b bytes."
+      },
       {
        "name": "write",
        "kind": "method",
@@ -362,6 +430,12 @@
        "final": true
       },
       {
+       "name": "markStyles",
+       "kind": "var",
+       "signature": ":Map<Int, MarkStyle>",
+       "final": true
+      },
+      {
        "name": "paper",
        "kind": "method",
        "signature": "(id:String, x:Float, y:Float, content:PaperContent):Viewport",
@@ -393,6 +467,11 @@
        "name": "rect",
        "kind": "method",
        "signature": "(west:Float, south:Float, east:Float, north:Float, ink:String, stroke:Float = 0.18):Void"
+      },
+      {
+       "name": "addMark",
+       "kind": "method",
+       "signature": "(mark:Mark, ?style:MarkStyle):Void"
       },
       {
        "name": "contains",

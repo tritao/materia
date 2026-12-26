@@ -3372,6 +3372,50 @@
    "name": "materia.drawing",
    "types": [
     {
+     "name": "DrawingBomRow",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/drawing/DrawingSvgExporter.hx",
+     "doc": "One row in a mechanical drawing parts list / bill of materials table.",
+     "fields": [
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "partId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(item:String, partId:String, description:String, quantity:String, material:String = \"\")",
+       "doc": "One row in a mechanical drawing parts list / bill of materials table."
+      }
+     ]
+    },
+    {
      "name": "DrawingBounds",
      "kind": "class",
      "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
@@ -3544,13 +3588,56 @@
      "name": "DrawingSvgExporter",
      "kind": "class",
      "file": "core/projectkit/src/materia/drawing/DrawingSvgExporter.hx",
-     "doc": "Physical-size SVG export for an already projected engineering drawing view.",
+     "doc": "Composes projected mechanical drawing views onto DrawingKit sheets and exports SVG / PDF via SheetSvg and SheetPdf.",
      "fields": [
+      {
+       "name": "toViewport",
+       "kind": "method",
+       "signature": "(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0, ?title:String, showDimensions:Bool = false, ?viewportId:String):Result<Viewport, String>",
+       "static": true,
+       "doc": "Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres."
+      },
+      {
+       "name": "toSheet",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<Sheet, String>",
+       "static": true,
+       "doc": "Composes one or more projected views onto a full DrawingKit Sheet with title block and optional BOM Table."
+      },
+      {
+       "name": "singleViewSheet",
+       "kind": "method",
+       "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148, ?options:MechanicalSheetOptions):Result<Sheet, String>",
+       "static": true,
+       "doc": "Builds a single-view DrawingKit Sheet sized to the requested physical width and height in millimetres."
+      },
       {
        "name": "svg",
        "kind": "method",
        "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148):String",
-       "static": true
+       "static": true,
+       "doc": "Renders a single projected mechanical view to physical-size SVG via DrawingKit SheetSvg."
+      },
+      {
+       "name": "svgSheet",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<String, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and renders SVG text via SheetSvg."
+      },
+      {
+       "name": "pdf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<Bytes, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and renders PDF/A-2b bytes via SheetPdf."
+      },
+      {
+       "name": "writePdf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, destination:String, ?options:MechanicalSheetOptions):Result<Void, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and writes a PDF/A-2b file via SheetPdf."
       }
      ]
     },
@@ -3588,6 +3675,98 @@
       }
      ],
      "doc": "Orthographic view inputs use the part's model units; direction points toward the viewer."
+    },
+    {
+     "name": "MechanicalSheetOptions",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/drawing/DrawingSvgExporter.hx",
+     "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet.",
+     "fields": [
+      {
+       "name": "sheetId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "portrait",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "titleBlock",
+       "kind": "var",
+       "signature": ":Null<TitleBlock>",
+       "final": true
+      },
+      {
+       "name": "details",
+       "kind": "var",
+       "signature": ":Null<SheetDetails>",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Null<DrawingRevision>",
+       "final": true
+      },
+      {
+       "name": "bomTitle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bomRows",
+       "kind": "var",
+       "signature": ":Null<Array<DrawingBomRow>>",
+       "final": true
+      },
+      {
+       "name": "showDimensions",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheetId:String = \"M101\", project:String = \"Materia\", title:String = \"\", number:String = \"M101\", format:String = \"A4\", portrait:Bool = false, scale:Null<Float> = null, titleBlock:Null<TitleBlock> = null, details:Null<SheetDetails> = null, revision:Null<DrawingRevision> = null, bomTitle:String = \"PARTS LIST\", bomRows:Null<Array<DrawingBomRow>> = null, showDimensions:Bool = false)",
+       "doc": "Options for composing one or more projected mechanical views onto a DrawingKit Sheet."
+      }
+     ]
     },
     {
      "name": "ProjectedDrawingView",
