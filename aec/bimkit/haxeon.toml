@@ -6,18 +6,6 @@ name = "bimkit"
 
 [dependencies]
 cadkit = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
-spatialkit = { workspace = true }
-
-[[generate]]
-kind = "hxon-schema"
-input = "schemas/facility.schema.hxon"
-package = "bimkit"
-name = "BimHxonSchema"
-prefix = "Hxon"
-unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
 
 [format]
 indent = "spaces"

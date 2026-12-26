@@ -7,7 +7,7 @@ import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
 
-/** Regression suite for `app.HxonDocumentSession` across `.part.hxon`, `.assembly.hxon`, and facility `.hxon`. */
+/** Regression suite for `app.HxonDocumentSession` across `.part.hxon` and `.assembly.hxon`. */
 class HxonDocumentSessionTests {
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw new Exception("HxonDocumentSessionTests failed: " + message);
@@ -51,7 +51,7 @@ class HxonDocumentSessionTests {
       check(session.path == path, "session records opened path");
       check(!session.dirty, "freshly opened part session is clean");
       check(!session.canUndo && !session.canRedo, "fresh part session has empty undo/redo stack");
-      check(session.partDocument != null && session.assemblyDocument == null && session.facilityDocument == null,
+      check(session.partDocument != null && session.assemblyDocument == null,
         "only partDocument accessor is populated");
 
       final initialSource = session.source;
@@ -344,102 +344,6 @@ class HxonDocumentSessionTests {
       final redoneAsm = session.assemblyDocument;
       check(redoneAsm != null && AssemblyDefinitionCodec.same(redoneAsm.definition, finalDef),
         "full redo restores exact final AssemblyDefinition parity");
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
-    }
-    session.dispose();
-  }
-
-  static function testStudioFacilitySession(root:String):Void {
-    final path = root + "/aec/bimkit/examples/studio.hxon";
-    final session = HxonDocumentSession.openPath(path).unwrap();
-    try {
-      check(session.kind == HxonDocumentKind.Facility, "openPath dispatches studio.hxon by header to Facility");
-      check(!session.dirty && session.facilityDocument != null, "facility session opens cleanly");
-
-      final initialSource = session.source;
-      final initialFac = session.facilityDocument;
-      check(initialFac != null, "facilityDocument present");
-      if (initialFac == null) return;
-      final initialGround = initialFac.elementByBlockId("0301");
-      check(initialGround != null && initialFac.model.containedElements(initialGround.id).length == 9,
-        "studio ground storey starts with 9 contained elements");
-
-      // 1. Scene tree & multi-hop formula inspector rows
-      final tree = session.sceneTree();
-      check(tree.length == 24, 'studio.hxon scene tree has 24 blocks, got ${tree.length}');
-      final win2Along = session.inspectorRow("0602", "along");
-      check(win2Along != null && win2Along.isFormula
-        && win2Along.rawExpression == "wall.north_exterior_wall.length - 2.4m"
-        && win2Along.displayValue == "3600mm",
-        "North Window 02 along formula evaluates to 3600mm");
-      if (win2Along != null) {
-        check(win2Along.drivingTargets.length == 1
-          && win2Along.drivingTargets[0].blockId == "0501"
-          && win2Along.drivingTargets[0].blockLabel == "North Exterior Wall"
-          && win2Along.drivingTargets[0].fieldName == "length",
-          "jump-to-driving-field resolves window #0602.along -> wall #0501.length");
-      }
-
-      final win2Sill = session.inspectorRow("0602", "sill");
-      check(win2Sill != null && win2Sill.isFormula && win2Sill.drivingTargets.length == 1
-        && win2Sill.drivingTargets[0].blockId == "0601" && win2Sill.drivingTargets[0].fieldName == "sill",
-        "jump-to-driving-field resolves window #0602.sill -> window #0601.sill");
-
-      // 2. Drag preview on North Exterior Wall length (#0501) -> commit
-      session.beginDrag("0501", "length").unwrap();
-      session.updateDrag(Units.lengthMm(6500.0)).unwrap();
-      session.updateDrag(Units.lengthMm(7000.0)).unwrap();
-      check(session.source == initialSource && session.undoCount == 0,
-        "facility drag preview does not modify committed source or undo history");
-      session.commitDrag().unwrap();
-      check(session.undoCount == 1 && session.dirty, "facility commitDrag pushes ONE undo entry");
-      check(session.source.contains("length = 7m // primary building span"),
-        "facility commitDrag preserves metres suffix and inline comment");
-
-      // 3. setFieldExpression on unset optional field (`load_bearing = true` on #0501)
-      final lbBefore = session.inspectorRow("0501", "load_bearing");
-      check(lbBefore != null && !lbBefore.isSet, "wall load_bearing starts unset");
-      session.setFieldExpression("0501", "load_bearing", "true").unwrap();
-      final lbAfter = session.inspectorRow("0501", "load_bearing");
-      check(lbAfter != null && lbAfter.isSet && lbAfter.displayValue == "true",
-        "setFieldExpression sets load_bearing on North Exterior Wall");
-
-      // 4. renameBlock (#0501 -> "North Main Wall"), moveBlock (Lobby Door #0603 -> South Exterior Wall #0502),
-      //    deleteBlock (Workshop space #0402)
-      session.renameBlock("0501", "North Main Wall").unwrap();
-      check(countOccurrences(session.source, "wall.north_main_wall.length") == 7,
-        "renameBlock rewrites all 7 wall.north_exterior_wall references");
-      session.moveBlock("0603", "0502").unwrap();
-      check(session.sceneNode("0603")?.parentId == "0502",
-        "moveBlock rehosts Lobby Door onto South Exterior Wall");
-
-      check(session.deleteBlock("0501").isErr(), "deleteBlock rejects deleting referenced North Main Wall");
-      session.deleteBlock("0402").unwrap();
-      final afterDeleteFac = session.facilityDocument;
-      check(afterDeleteFac != null, "facilityDocument valid after deleting Workshop space");
-      if (afterDeleteFac != null) {
-        final groundAfter = afterDeleteFac.elementByBlockId("0301");
-        check(groundAfter != null && afterDeleteFac.model.containedElements(groundAfter.id).length == 8,
-          "deleting Workshop space reduces ground storey containment from 9 to 8");
-      }
-
-      // 5. Undo all 5 edits -> verify exact source & BIM containment parity -> Redo all 5
-      final finalSource = session.source;
-      check(session.undoCount == 5, 'expected 5 undo entries, got ${session.undoCount}');
-      while (session.canUndo) check(session.undo().unwrap(), "facility undo step succeeds");
-      check(session.source == initialSource && !session.dirty, "full undo restores exact studio.hxon source");
-      final restoredFac = session.facilityDocument;
-      check(restoredFac != null, "facilityDocument valid after full undo");
-      if (restoredFac != null) {
-        final groundRestored = restoredFac.elementByBlockId("0301");
-        check(groundRestored != null && restoredFac.model.containedElements(groundRestored.id).length == 9,
-          "full undo restores all 9 ground storey elements");
-      }
-
-      while (session.canRedo) check(session.redo().unwrap(), "facility redo step succeeds");
-      check(session.source == finalSource && session.dirty, "full redo restores exact final facility source");
     } catch (error:Exception) {
       session.dispose();
       throw error;
@@ -3200,7 +3104,6 @@ part "Mini Block" #c001 {
     testSketchInput(root);
     testMountingPlatePartSession(root);
     testBracketAssemblySession(root);
-    testStudioFacilitySession(root);
     testDirectEditAndOpenSourceDispatch();
   }
 
