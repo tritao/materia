@@ -1340,7 +1340,7 @@ assembly "Locked Drive Cell" {
   static function adr006MachineControlAndPlaySimulation():Void {
     // 1. picking-station: kinematic prismatic X-axis #j_tote_shuttle (0..250mm) -> Machine Control + Undo/Redo + MuJoCo Play.
     final pickingPath = TestPaths.of("machines/picking-station/materia.project.hxon");
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.openProject(pickingPath), "open machines/picking-station");
     check(session.projectAssemblyDefinition != null && session.projectAssemblyState != null
@@ -1398,7 +1398,7 @@ assembly "Locked Drive Cell" {
     sim.clear();
 
     // 2. machine-tending: cross-machine sub-assembly + prismatic Y-axis #j_tending_drawer (0..200mm) + MuJoCo Play.
-    final tendingSession = new ProjectDocumentSession(null, false);
+    final tendingSession = new ProjectDocumentSession(false);
     defer tendingSession.dispose();
     check(tendingSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
       "open machines/machine-tending");
@@ -1424,7 +1424,7 @@ assembly "Locked Drive Cell" {
     tendingSim.clear();
 
     // 3. xyz-stage: 0-DOF fixed-mate ADR-006 assembly enters & steps MuJoCo Play cleanly.
-    final xyzSession = new ProjectDocumentSession(null, false);
+    final xyzSession = new ProjectDocumentSession(false);
     defer xyzSession.dispose();
     check(xyzSession.openProject(TestPaths.of("machines/xyz-stage/materia.project.hxon")),
       "open machines/xyz-stage");
@@ -1471,7 +1471,7 @@ assembly "Locked Drive Cell" {
       + '}\n';
     Files.writeText(assemblyPath, initialAssembly).unwrap();
 
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
     final bp = session.blueprintAssembly ?? throw new Exception("Expected blueprintAssembly");

@@ -137,7 +137,12 @@ class ArchitectureGeometry {
     return material == null ? fallback : materialkit.MaterialProperties.rgb(material);
   }
 
-  function terrainMesh(site:terrainkit.Terrain, work:Null<terrainkit.Earthworks>, walls:Bool = false):CachedMesh {
+  public static function buildTerrainMesh(key:String, site:terrainkit.Terrain, work:Null<terrainkit.Earthworks>,
+      walls:Bool = false):{final key:String;
+  final mesh:GeometryData;
+  final center:Array<Float>;
+  final size:Array<Float>;
+  } {
     final soil = walls ? null : work?.soil;
     final faces = work == null ? site.faces : walls ? work.wallFaces : soil == null ? work.faces : soil.faces;
     final vertices = work == null ? site.vertices : walls ? work.wallVertices : soil == null
@@ -158,14 +163,15 @@ class ArchitectureGeometry {
       final y = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
       final z = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
       final length = Math.sqrt(x * x + y * y + z * z);
+      final inv = length > 1e-12 ? 1.0 / length : 0.0;
       for (p in [a, b, c]) {
         final k = index * 12;
         positions.setFloat(k, (p.x - center[0]) / 1000);
         positions.setFloat(k + 4, (p.y - center[1]) / 1000);
         positions.setFloat(k + 8, (p.z - center[2]) / 1000);
-        normals.setFloat(k, x / length);
-        normals.setFloat(k + 4, y / length);
-        normals.setFloat(k + 8, z / length);
+        normals.setFloat(k, x * inv);
+        normals.setFloat(k + 4, y * inv);
+        normals.setFloat(k + 8, z * inv);
         indices.setInt32(index * 4, index);
         index++;
       }
@@ -174,8 +180,11 @@ class ArchitectureGeometry {
     mesh.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, count, 12);
     mesh.setIndexBuffer(indices, count);
     mesh.setBounds(-size[0] / 2, -size[1] / 2, -size[2] / 2, size[0] / 2, size[1] / 2, size[2] / 2);
-    return {key: "archkit:" + revision + (walls ? ":retaining" : ":site"), mesh: mesh, center: center, size: size};
+    return {key: key, mesh: mesh, center: center, size: size};
   }
+
+  function terrainMesh(site:terrainkit.Terrain, work:Null<terrainkit.Earthworks>, walls:Bool = false):CachedMesh
+    return buildTerrainMesh("archkit:" + revision + (walls ? ":retaining" : ":site"), site, work, walls);
 
   /** `services` are the routes to show with the building, if any. */
   public function prepare(live:LiveModel, building:Building, ?scene:EditorScene,

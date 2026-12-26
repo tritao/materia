@@ -463,6 +463,8 @@ import robotkit.core.RobotStatus;
     // The status bar has one line, so a long stack is shortened there. The project browser and the tab's tooltip list it whole.
     final stack = layers == null ? "" : shortenLabel(layers.summary(), app.viewportWidth >= 900.0 ? 72 : 28);
     if (app.session.architecture != null) return stack == "" ? "Building" : "Building · " + stack;
+    final openSite = app.session.site;
+    if (openSite != null) return 'Site · ${openSite.document.site.buildings.length} buildings';
     if (stack != "") return "Variant · " + stack;
     var mode = app.simulation.isRunning() ? "Running" : app.simulation.isActive() ? "Paused" : "Design";
     if (app.simulation.isActive() && app.simulation.pending(app.sensors, app.scene)) mode += " · Rebuild pending";

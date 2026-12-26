@@ -2,6 +2,7 @@ package app.editor;
 
 import app.AecDeliveryState;
 import app.ArchitectureSession;
+import deliverykit.SiteBudget;
 import deliverykit.SiteCheck;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
@@ -77,7 +78,7 @@ class AecDeliveryPanel {
 
     final siteCheck = state.siteCheck;
     if (siteCheck != null) {
-      appendSiteSection(rows, siteCheck, tokens, wrap, caption);
+      appendSiteSection(rows, state, siteCheck, tokens, wrap, caption);
     } else if (state.siteError != null) {
       rows.push(new Keyed("site-error", new Text(state.siteError ?? "", null, tokens.danger, wrap)));
     } else if (!state.hasBuildingReport) {
@@ -99,8 +100,8 @@ class AecDeliveryPanel {
     return new ScrollView(new Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
   }
 
-  static function appendSiteSection(rows:Array<Keyed>, check:SiteCheck, tokens:ThemeTokens, wrap:TextStyleOverride,
-      caption:TextStyleOverride):Void {
+  static function appendSiteSection(rows:Array<Keyed>, state:AecDeliveryState, check:SiteCheck, tokens:ThemeTokens,
+      wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(new Keyed("site-div", divider(tokens)));
     rows.push(new Keyed("site-heading", new Text("Multi-Building Site Check", null, tokens.textPrimary)));
 
@@ -121,8 +122,47 @@ class AecDeliveryPanel {
       + '${Numbers.fixed(check.fillM3, 1)} m³ · Net ${Numbers.fixed(check.netBalanceM3, 1)} m³',
       null, tokens.textSecondary, caption)));
 
+    // Setbacks & inter-building clearances
+    final setbacks = check.site.setbackChecks;
+    final setbacksOk = setbacks.filter(c -> c.compliant()).length;
+    final conflicts = check.site.buildingConflicts;
+    final conflictCount = conflicts.filter(c -> c.hasConflict()).length;
+    rows.push(new Keyed("site-clearances",
+      new Text('Setbacks · $setbacksOk/${setbacks.length} compliant · Inter-building clearances · '
+      + (conflictCount == 0 ? '${conflicts.length} pairs clear' : '$conflictCount conflict(s)'),
+      null, conflictCount == 0 && setbacksOk == setbacks.length ? tokens.textSecondary : tokens.warning, caption)));
+
+    // Truck access corridors
+    if (check.accessChecks.length > 0) {
+      rows.push(new Keyed("site-access-div", divider(tokens)));
+      final accessPassed = check.accessChecks.filter(c -> c.compliant()).length;
+      rows.push(new Keyed("site-access-header", new Row([
+        new Keyed("heading", new Text("Truck Access Corridors", null, tokens.textPrimary)),
+        new Keyed("badge", badge('$accessPassed/${check.accessChecks.length} clear',
+          accessPassed == check.accessChecks.length ? tokens.success : tokens.warning, tokens))
+      ], rowStyle(6.0))));
+      for (i in 0...check.accessChecks.length) {
+        final corridor = check.accessChecks[i];
+        final doors = corridor.servedDoorCount > 0 ? ' · ${corridor.servedDoorCount} loading door(s)' : "";
+        rows.push(new Keyed('site-access-$i',
+          new Text('${corridor.label} · ${Numbers.fixed(corridor.routeLengthM, 1)} m · '
+          + '${Numbers.fixed(corridor.widthMm / 1000.0, 1)} m wide · '
+          + 'R ${Numbers.fixed(corridor.turningRadiusMm / 1000.0, 1)} m$doors',
+          null, corridor.compliant() ? tokens.textSecondary : tokens.danger, caption)));
+      }
+    }
+
+    // Combined Site Budget breakdown
+    final budget = state.siteBudget;
+    if (budget != null) {
+      appendSiteBudgetSection(rows, budget, tokens, caption);
+    } else if (state.siteBudgetError != null) {
+      rows.push(new Keyed("site-budget-err",
+        new Text('Site budget unavailable: ${state.siteBudgetError ?? ""}', null, tokens.warning, wrap)));
+    }
+
     if (check.problems.length == 0) {
-      rows.push(new Keyed("site-ok", new Text("No site setback, separation, or drainage issues.", null,
+      rows.push(new Keyed("site-ok", new Text("No site setback, separation, access, or drainage issues.", null,
         tokens.success, caption)));
     } else {
       final shown = check.problems.length > 8 ? 8 : check.problems.length;
@@ -134,6 +174,34 @@ class AecDeliveryPanel {
           new Text('... and ${check.problems.length - shown} more', null, tokens.textSecondary, caption)));
       }
     }
+  }
+
+  static function appendSiteBudgetSection(rows:Array<Keyed>, budget:SiteBudget, tokens:ThemeTokens,
+      caption:TextStyleOverride):Void {
+    rows.push(new Keyed("sb-div", divider(tokens)));
+    final unresolved = budget.account.unresolved().length;
+    rows.push(new Keyed("sb-header", new Row([
+      new Keyed("heading", new Text("Site Budget", null, tokens.textPrimary)),
+      new Keyed("badge", badge(unresolved == 0 ? "Reconciled" : '$unresolved unresolved',
+        unresolved == 0 ? tokens.success : tokens.warning, tokens))
+    ], rowStyle(6.0))));
+    rows.push(new Keyed("sb-kpis", new Row([
+      new Keyed("self", metricCard("Self / Team", euros(budget.totalSelfEur), tokens)),
+      new Keyed("hired", metricCard("Hired", euros(budget.totalHiredEur), tokens)),
+      new Keyed("steel", metricCard("Steel", '${Numbers.fixed(budget.totalSteelKg, 0)} kg', tokens)),
+      new Keyed("concrete", metricCard("Concrete", '${Numbers.fixed(budget.totalConcreteM3, 1)} m³', tokens))
+    ], wrapRowStyle(6.0))));
+    for (i in 0...budget.buildings.length) {
+      final entry = budget.buildings[i];
+      rows.push(new Keyed('sb-building-$i',
+        new Text('${entry.label} (${entry.kind.rawValue}) · ${Numbers.fixed(entry.floorAreaM2, 0)} m² · '
+        + '${euros(entry.selfHouseEur)} self / ${euros(entry.hiredHouseEur)} hired',
+        null, tokens.textSecondary, caption)));
+    }
+    rows.push(new Keyed("sb-account",
+      new Text('Unified account · ${budget.account.items.length} items · $unresolved unresolved'
+      + (budget.totalWallLiningEur > 0 ? ' · Wall linings ${euros(budget.totalWallLiningEur)}' : ""),
+      null, tokens.textSecondary, caption)));
   }
 
   static function appendHouseCheckSection(rows:Array<Keyed>, state:AecDeliveryState, tokens:ThemeTokens,

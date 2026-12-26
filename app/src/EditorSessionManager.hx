@@ -88,7 +88,8 @@ import std.json.Json;
 
   public static function isEmptyUntitledTab(app:ReferenceEditorApp):Bool
     return app.session.path == null && app.session.projectReference == null && !app.session.isDirty()
-      && app.session.architecture == null && app.session.blueprintAssembly == null && app.scene.records().length == 0;
+      && app.session.architecture == null && app.session.site == null && app.session.blueprintAssembly == null
+      && app.scene.records().length == 0;
 
   /** New: reuses an empty untitled tab, and otherwise opens another one, so no document is replaced. */
   public static function requestNewInTab(app:ReferenceEditorApp):Void {

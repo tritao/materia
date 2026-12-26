@@ -454,6 +454,9 @@ import spatialkit.Radians;
     if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, app.files);
     if (architecture != null) return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxon-source"),
       app.files, context.theme.tokens);
+    final openSite = app.session.site;
+    if (openSite != null) return AecDeliveryPanel.build(openSite.delivery, null, context.theme.tokens,
+      app.session.path);
     _ = app.perspectiveViewport;
     var style = ReferenceEditorApp.fillStyle();
     style.padding = new Insets(10.0, 10.0, 10.0, 10.0);

@@ -238,6 +238,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public private(set) var architecture:Null<ArchitectureSession>;
+  public private(set) var site:Null<SiteSession> = null;
+  @:unobservable var fileWatcher:Null<HxonFileWatcher> = null;
 
   final standardWorkbenches = BuiltinWorkbenches.standard();
 
@@ -280,8 +282,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** Reads a design with the files it builds on. Null for a complete document. */
-  static function loadVariant(absolute:String):Null<DocumentVariant> {
-    final loaded = DocumentVariant.load(absolute, path -> std.fs.Files.readText(path).mapErr(error -> {
+  static function loadVariantSafe(absolute:String):Result<Null<DocumentVariant>, String> {
+    return DocumentVariant.load(absolute, path -> std.fs.Files.readText(path).mapErr(error -> {
       final reason = 'Could not read $path: ${error.describe()}';
       if (path == absolute) return reason;
       #if wasm
@@ -291,7 +293,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       return reason;
       #end
     }));
-    return switch loaded {
+  }
+
+  /** Reads a design with the files it builds on. Null for a complete document. */
+  static function loadVariant(absolute:String):Null<DocumentVariant> {
+    return switch loadVariantSafe(absolute) {
       case Ok(found): found;
       case Err(reason): throw new Exception(reason);
     };
@@ -300,15 +306,17 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   /** Opens a design file or, for a variant, the document that its files make together. */
   function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>,
       ?parts:Map<String, String>, ?isPart:Bool, ?owner:DesignProject):Void {
+    final importBase = layers != null && layers.layers.length > 0 ? layers.layers[0].path : absolute;
     try {
       if (isPart ?? absolute.endsWith(".part.hxon")) openPart(absolute, source);
-      else openDesign(absolute, source, parts, owner);
+      else openDesign(absolute, source, parts, owner, importBase);
     } catch (failure:Exception) {
       if (layers == null) throw failure;
       throw new Exception(layers.explain(failure.message));
     }
     variant = layers;
     savedSource = layers == null ? source : null;
+    _ = syncFileWatch();
   }
 
   /** The text of the design file when it was last read or written here. A variant keeps the text of each layer instead. */
@@ -320,8 +328,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     default: null;
   };
 
-  function openBuilding(absolute:Null<String>, source:String):Void {
-    final editing = new ArchitectureSession(this, source);
+  function openBuilding(absolute:Null<String>, source:String, ?importBase:String):Void {
+    final editing = new ArchitectureSession(this, source, importBase ?? absolute);
     final owner = createDocument();
     var next:Null<EditorScene> = null;
     var sensors:SensorConfiguration;
@@ -332,14 +340,37 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       sensors = new SensorConfiguration(null, owner);
     } catch (error:Exception) {
       if (next != null) next.dispose();
-      editing.live.close();
+      editing.dispose();
       throw error;
     }
     try replace(next, sensors, absolute, null, owner) catch (error:Exception) {
-      editing.live.close();
+      editing.dispose();
       throw error;
     }
     architecture = editing;
+  }
+
+  function openSite(absolute:Null<String>, source:String):Void {
+    final siteSession = new SiteSession(source, absolute);
+    final owner = createDocument();
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<SensorConfiguration> = null;
+    var handedOff = false;
+    try {
+      final prepared = siteSession.prepareScene();
+      next = new EditorScene(prepared.records, owner, null, prepared.meshes, viewOnly: true);
+      nextSensors = new SensorConfiguration(null, owner);
+      handedOff = true;
+      replace(next, nextSensors, absolute, null, owner);
+      site = siteSession;
+    } catch (error:Exception) {
+      if (!handedOff) {
+        if (next != null) next.dispose();
+        if (nextSensors != null) nextSensors.dispose();
+      }
+      siteSession.dispose();
+      throw error;
+    }
   }
 
   public private(set) var mechanical:Null<RecipeProject>;
@@ -507,7 +538,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return project.apply(base, project.current.motorMounts().placeBoltStack(plate, connector));
   }
 
-  function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject):Void {
+  function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
+      ?importBase:String):Void {
     final parsed = switch std.document.Document.parse(source) {
       case Ok(document): document;
       case Err(problem): throw new Exception('Could not read the design: ${problem.describe(source)}');
@@ -515,7 +547,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (parsed.roots.length != 1) throw new Exception("Expected one HXON document root");
     final root = parsed.roots[0];
     if (root.kind == "Building") {
-      openBuilding(absolute, source);
+      openBuilding(absolute, source, importBase);
+      return;
+    }
+    if (root.kind == "Site") {
+      openSite(absolute, source);
       return;
     }
     if (BlueprintAssemblySession.isBlueprintAssemblyDocument(parsed)) {
@@ -618,11 +654,49 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   /** Dismiss any pending external-file-change notice without overwriting unsaved edits. */
   public function dismissExternalChangeNotice():Void externalChangeNotice = null;
 
+  /**
+   * Start (or update) a session-owned native OS `HxonFileWatcher` watching all directories for the
+   * open `.hxon` document (and its imported kits, variant layers, or site buildings).
+   */
+  public function startFileWatch(?onWake:Void->Void):Bool {
+    if (fileWatcher == null) fileWatcher = new HxonFileWatcher(onWake);
+    return fileWatcher.watch(watchedHxonDirectories());
+  }
+
+  /** Synchronize the session-owned watcher, if active, with the current document's watched directories. */
+  public function syncFileWatch():Bool {
+    final active = fileWatcher;
+    return active == null ? false : active.watch(watchedHxonDirectories());
+  }
+
+  /** Whether a session-owned OS file watcher is currently active. */
+  public function isWatchingFiles():Bool return fileWatcher != null && fileWatcher.isWatching();
+
+  /** Stop the session-owned OS file watcher without disposing the session. */
+  public function stopFileWatch():Void {
+    fileWatcher?.stop();
+  }
+
+  /** Drain and apply any queued OS file-watcher changes on the caller's tick. */
+  public function pollFileWatch():Bool {
+    final active = fileWatcher;
+    if (active == null || !active.isWatching()) return false;
+    final pending = active.takePending();
+    if (pending.paths.length == 0 && !pending.rescan) return false;
+    final changed = applyExternalHxonChanges(pending.paths, pending.rescan);
+    if (changed) _ = syncFileWatch();
+    return changed;
+  }
+
   /** Directories watched for live external HXON hot-reload of the currently open document. */
   public function watchedHxonDirectories():Array<String> {
     final currentPath = path;
     if (currentPath == null || !currentPath.endsWith(".hxon")) return [];
     final dirs:Array<String> = [];
+    function addParent(filePath:String):Void {
+      final parent = std.fs.Path.of(filePath).parent()?.toString();
+      if (parent != null && parent != "" && !dirs.contains(parent)) dirs.push(parent);
+    }
     final bp = blueprintAssembly;
     if (bp != null) {
       final projectDir = designProject == null ? null : std.fs.Path.of(designProject.path).parent()?.toString();
@@ -636,9 +710,24 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       }
       return dirs;
     }
-    if (architecture != null || scene.part != null) {
-      final parent = std.fs.Path.of(currentPath).parent()?.toString();
-      if (parent != null) dirs.push(parent);
+    final openSite = site;
+    if (openSite != null) {
+      addParent(currentPath);
+      for (dep in openSite.referencedBuildingPaths) addParent(dep);
+      return dirs;
+    }
+    final editing = architecture;
+    if (editing != null) {
+      addParent(currentPath);
+      final layers = variant;
+      if (layers != null) for (layer in layers.layers) addParent(layer.path);
+      for (imp in editing.importedFilePaths()) addParent(imp);
+      return dirs;
+    }
+    if (scene.part != null) {
+      addParent(currentPath);
+      final layers = variant;
+      if (layers != null) for (layer in layers.layers) addParent(layer.path);
     }
     return dirs;
   }
@@ -665,12 +754,59 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       }
       return false;
     }
-    if (architecture != null || scene.part != null) {
+    final openSite = site;
+    if (openSite != null) {
+      final diskText = switch std.fs.Files.readText(currentPath) {
+        case Ok(content): content;
+        case Err(_): return false;
+      };
+      switch openSite.reloadExternal(diskText, currentPath) {
+        case Ok(prepared):
+          scene.replaceGeneratedGeometry(prepared.records, prepared.meshes);
+          savedSource = diskText;
+          document.markSaved();
+          scene.markSaved();
+          externalChangeNotice = null;
+          _ = syncFileWatch();
+          return true;
+        case Err(_):
+          return false;
+      }
+    }
+    final editing = architecture;
+    if (editing != null) {
+      if (reloadBuildingFromDisk(editing, currentPath)) {
+        _ = syncFileWatch();
+        return true;
+      }
+      return false;
+    }
+    if (scene.part != null) {
       open(currentPath);
       externalChangeNotice = null;
       return true;
     }
     return false;
+  }
+
+  function reloadBuildingFromDisk(editing:ArchitectureSession, currentPath:String):Bool {
+    final nextVariant = switch loadVariantSafe(currentPath) {
+      case Ok(v): v;
+      case Err(_): return false;
+    };
+    final nextSource = if (nextVariant != null) nextVariant.source else switch std.fs.Files.readText(currentPath) {
+      case Ok(content): content;
+      case Err(_): return false;
+    };
+    final nextImportBase = nextVariant != null && nextVariant.layers.length > 0 ? nextVariant.layers[0].path
+      : currentPath;
+    if (editing.reloadExternal(nextSource, nextImportBase).isErr()) return false;
+    variant = nextVariant;
+    savedSource = nextVariant == null ? nextSource : null;
+    document.markSaved();
+    scene.markSaved();
+    externalChangeNotice = null;
+    return true;
   }
 
   /**
@@ -688,11 +824,14 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var dependencyChanged = rescan;
     var lockChanged = rescan;
     final bp = blueprintAssembly;
-    final lockPath = bp?.lockfilePath;
+    final lockPath = bp != null ? bp.lockfilePath
+      : (architecture != null ? BlueprintAssemblySession.siblingLockfilePath(currentPath) : null);
     final lockCanonical = lockPath == null ? null : canonicalPathOrRaw(lockPath);
+    final canonicalChanges:Array<String> = [];
 
     for (changed in changedPaths) {
       final canon = canonicalPathOrRaw(changed);
+      canonicalChanges.push(canon);
       if (canon == rootCanonical) rootChanged = true;
       else if (lockCanonical != null && canon == lockCanonical) lockChanged = true;
       else dependencyChanged = true;
@@ -734,30 +873,112 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       return updated;
     }
 
-    if (!rootChanged) return false;
+    final openSite = site;
+    if (openSite != null) {
+      var relevant = rootChanged;
+      if (!relevant) {
+        for (dep in openSite.referencedBuildingPaths) {
+          if (canonicalChanges.contains(canonicalPathOrRaw(dep))) {
+            relevant = true;
+            break;
+          }
+        }
+      }
+      if (!relevant || !openSite.hasExternalDiskChanges(currentPath)) return false;
+      if (isDirty()) {
+        final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
+        if (externalChangeNotice != notice) {
+          externalChangeNotice = notice;
+          return true;
+        }
+        return false;
+      }
+      final diskText = switch std.fs.Files.readText(currentPath) {
+        case Ok(content): content;
+        case Err(_): return false;
+      };
+      return switch openSite.reloadExternal(diskText, currentPath) {
+        case Ok(prepared):
+          scene.replaceGeneratedGeometry(prepared.records, prepared.meshes);
+          savedSource = diskText;
+          document.markSaved();
+          scene.markSaved();
+          externalChangeNotice = null;
+          true;
+        case Err(_):
+          false;
+      };
+    }
+
     final editing = architecture;
     if (editing != null) {
-      switch std.fs.Files.readText(currentPath) {
-        case Ok(diskText) if (diskText != editing.accepted):
-          if (!isDirty()) {
-            try {
-              open(currentPath);
-              externalChangeNotice = null;
-              return true;
-            } catch (_:Exception) {
-              return false;
-            }
+      var relevant = rootChanged;
+      final layers = variant;
+      if (!relevant && layers != null) {
+        for (layer in layers.layers) {
+          if (canonicalChanges.contains(canonicalPathOrRaw(layer.path))) {
+            relevant = true;
+            break;
           }
-          final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
-          if (externalChangeNotice != notice) {
-            externalChangeNotice = notice;
-            return true;
+        }
+      }
+      if (!relevant) {
+        for (imp in editing.importedFilePaths()) {
+          if (canonicalChanges.contains(canonicalPathOrRaw(imp))) {
+            relevant = true;
+            break;
           }
-        default:
+        }
+      }
+      if (!relevant) {
+        if (lockChanged && editing.delivery.hasBuildingReport) {
+          editing.delivery.refreshFromPlan(editing.plan, currentPath);
+          return true;
+        }
+        return false;
+      }
+
+      final nextVariant = switch loadVariantSafe(currentPath) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+      final nextSource = if (nextVariant != null) nextVariant.source else switch std.fs.Files.readText(currentPath) {
+        case Ok(content): content;
+        case Err(_): return false;
+      };
+      final sourceChanged = nextSource != editing.accepted;
+      final importsChanged = editing.hasExternalImportChanges();
+      if (!sourceChanged && !importsChanged) {
+        if (lockChanged && editing.delivery.hasBuildingReport) {
+          editing.delivery.refreshFromPlan(editing.plan, currentPath);
+          return true;
+        }
+        return false;
+      }
+
+      if (isDirty() || editing.hasUnappliedDraft()) {
+        final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
+        if (externalChangeNotice != notice) {
+          externalChangeNotice = notice;
+          return true;
+        }
+        return false;
+      }
+
+      final nextImportBase = nextVariant != null && nextVariant.layers.length > 0 ? nextVariant.layers[0].path
+        : currentPath;
+      if (editing.reloadExternal(nextSource, nextImportBase).isOk()) {
+        variant = nextVariant;
+        savedSource = nextVariant == null ? nextSource : null;
+        document.markSaved();
+        scene.markSaved();
+        externalChangeNotice = null;
+        return true;
       }
       return false;
     }
 
+    if (!rootChanged) return false;
     final part = scene.part;
     if (part != null) {
       switch std.fs.Files.readText(currentPath) {
@@ -1540,8 +1761,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       throw failure;
     }
     final previousArchitecture = architecture;
+    final previousSite = site;
     final previousMechanical = mechanical;
     final previousBlueprint = blueprintAssembly;
+    fileWatcher?.stop();
     invalidateInterference();
     assemblyRefreshError = null;
     externalChangeNotice = null;
@@ -1555,6 +1778,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     recipeDraft = null;
     placementError = null;
     architecture = null;
+    site = null;
     var previous = scene;
     var previousSensors = sensors;
     var previousOwnership = scriptOwnership;
@@ -1607,7 +1831,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     placementReport = null;
     insertion = null;
     generation++;
-    if (previousArchitecture != null) previousArchitecture.live.close();
+    if (previousArchitecture != null) previousArchitecture.dispose();
+    if (previousSite != null) previousSite.dispose();
     previous.part?.close();
     previousMechanical?.close();
     previousBlueprint?.close();
@@ -1712,9 +1937,15 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public function dispose():Void {
+    final activeWatcher = fileWatcher;
+    fileWatcher = null;
+    if (activeWatcher != null) activeWatcher.dispose();
     final currentArch = architecture;
-    if (currentArch != null) currentArch.live.close();
+    if (currentArch != null) currentArch.dispose();
     architecture = null;
+    final currentSite = site;
+    if (currentSite != null) currentSite.dispose();
+    site = null;
     scene.part?.close();
     mechanical?.close();
     blueprintAssembly?.close();

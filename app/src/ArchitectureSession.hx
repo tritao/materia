@@ -22,6 +22,7 @@ typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
 @:access(app.AssemblyPanel) @:access(app.OpeningLibrary) @:access(app.ArchitectureInspector)
 class ArchitectureSession implements Observable {
   public final live:LiveModel;
+  public private(set) var sourcePath:Null<String>;
   public var frameSelection:Null<Void->Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
   public private(set) var plan:Plan;
@@ -49,6 +50,39 @@ class ArchitectureSession implements Observable {
 
   /** The last report of a tool, a panel or a refused edit. */
   public private(set) var status:String = "";
+
+  /** Non-blocking notice when an external disk edit conflicted with unsaved local changes or draft. */
+  public var externalChangeNotice:Null<String> {
+    get return session.externalChangeNotice;
+  }
+
+  /** Whether the Code tab holds unapplied text that differs from the accepted plan. */
+  public function hasUnappliedDraft():Bool return draft != accepted;
+
+  /** Resolved disk paths of any `import "..."` kit files loaded with this building. */
+  public function importedFilePaths():Array<String> {
+    final files = plan.binding.document.files;
+    final result:Array<String> = [];
+    for (i in 1...files.length) {
+      final p = files[i].path;
+      if (p != "" && !result.contains(p)) result.push(p);
+    }
+    return result;
+  }
+
+  /** Whether any imported kit file currently differs on disk from the loaded snapshot. */
+  public function hasExternalImportChanges():Bool {
+    final files = plan.binding.document.files;
+    for (i in 1...files.length) {
+      final f = files[i];
+      if (f.path == "") continue;
+      switch std.fs.Files.readText(f.path) {
+        case Ok(text) if (text != f.text): return true;
+        default:
+      }
+    }
+    return false;
+  }
 
   /** What Code shows and a refused save reports: the draft's own problem before any tool status. */
   public var message:String {
@@ -778,10 +812,19 @@ class ArchitectureSession implements Observable {
     status = text;
   }
 
-  public function new(session:ProjectDocumentSession, source:String) {
+  static function loadPlan(source:String, sourcePath:Null<String>,
+      framing:Null<archkit.FramingExtension>):Result<Plan, String> {
+    if (sourcePath == null || sourcePath.trim() == "") return Plan.load(source, framing);
+    final normalized = sourcePath.replace("\\", "/");
+    return Plan.loadWithImports(source,
+      target -> std.fs.Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), normalized, framing);
+  }
+
+  public function new(session:ProjectDocumentSession, source:String, ?sourcePath:String) {
     this.session = session;
+    this.sourcePath = sourcePath;
     geometry = new ArchitectureGeometry(workbenches);
-    plan = switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
+    plan = switch loadPlan(source, sourcePath, framingkit.authoring.FramingAuthoring.extension()) {
       case Ok(loaded): loaded;
       case Err(reason): throw new Exception('Could not load the building: $reason');
     };
@@ -793,6 +836,34 @@ class ArchitectureSession implements Observable {
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
       && plan.levels[0].polygons.length == 0) setTool("Room");
   }
+
+  /**
+   * Reload an externally edited building (or imported kit / variant layer) in-place, rebuilding
+   * `plan`, `LiveModel`, `EditorScene`, and `AecDeliveryState`. Leaves existing state untouched on error.
+   */
+  public function reloadExternal(diskSource:String, ?diskPath:String):Result<Plan, String> {
+    final resolvedPath = diskPath ?? sourcePath;
+    final candidate = switch loadPlan(diskSource, resolvedPath, plan.framing) {
+      case Ok(loaded): loaded;
+      case Err(reason):
+        status = 'External reload failed: $reason';
+        return Err(reason);
+    };
+    try install(candidate) catch (error:Exception) {
+      status = 'External reload failed: ${error.message}';
+      return Err(error.message);
+    }
+    sourcePath = resolvedPath;
+    draft = accepted;
+    draftError = "";
+    pending = false;
+    restored = false;
+    deadline = 0;
+    if (tool != "Delivery") delivery.refreshFromPlan(plan, session.path);
+    return Ok(plan);
+  }
+
+  public function dispose():Void live.close();
 
   function chooseAssembly():Void {
     final input = plan.binding.value;
@@ -868,6 +939,7 @@ class ArchitectureSession implements Observable {
   }
 
   public function tick():Void {
+    _ = session.pollFileWatch();
     if (!pending || std.time.Clock.unixTime() < deadline) return;
     if (!restored) {
       submit();
@@ -882,7 +954,7 @@ class ArchitectureSession implements Observable {
   }
 
   function resolveDraft():Result<Plan, String>
-    return archkit.OpeningMarks.preserve(plan, try Plan.load(draft, plan.framing));
+    return archkit.OpeningMarks.preserve(plan, try loadPlan(draft, sourcePath, plan.framing));
 
   public function submit():Void {
     pending = false;
