@@ -22,10 +22,8 @@ import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
-import machinekit.component.ServoBlueprint;
-import machinekit.component.XyzStageBlueprint;
+import machinekit.component.MachineKitBlueprints;
 import machinekit.document.MachineKitRecipes;
-import machinekit.welding.GantryWelderBlueprint;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -589,15 +587,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     resolver:String->Result<String, String>
   }, String> {
     final registry = new ComponentRegistry();
-    final builtins = [
-      ServoBlueprint.descriptor(),
-      XyzStageBlueprint.descriptor(),
-      GantryWelderBlueprint.descriptor(),
-      WindowBlueprint.descriptor()
-    ];
-    for (descriptor in builtins) {
-      _ = try registry.register(descriptor);
-    }
+    _ = try MachineKitBlueprints.registerAll(registry);
+    _ = try registry.register(WindowBlueprint.descriptor());
     final projectDir = owner == null ? null : std.fs.Path.of(owner.path).parent()?.toString();
     final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();
     final scanDir = projectDir ?? assemblyDir;
