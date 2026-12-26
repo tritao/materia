@@ -1592,7 +1592,14 @@
        "kind": "method",
        "signature": "(plan:Plan, revision:String = \"\"):Result<HousingPackageResult, String>",
        "static": true,
-       "doc": "Resolves all sheets, schedules, steel registers, budgets, and BOM in memory from `plan`."
+       "doc": "Resolves all sheets, DXF drawings, schedules, steel registers, budgets, and BOM in memory from `plan`."
+      },
+      {
+       "name": "sheetFileName",
+       "kind": "method",
+       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
+       "static": true,
+       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
       },
       {
        "name": "write",

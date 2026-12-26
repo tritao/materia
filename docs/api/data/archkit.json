@@ -11877,6 +11877,20 @@
        "kind": "method",
        "signature": "(plan:Plan, id:Null<String>, path:String):Result<Void, String>",
        "static": true
+      },
+      {
+       "name": "dxfText",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Result<String, String>",
+       "static": true,
+       "doc": "Composes sheet `id` and renders it as AutoCAD R12 (`AC1009`) ASCII DXF text."
+      },
+      {
+       "name": "dxf",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, path:String):Result<Void, String>",
+       "static": true,
+       "doc": "Composes sheet `id` and writes AutoCAD R12 (`AC1009`) ASCII DXF to `path`."
       }
      ]
     },
