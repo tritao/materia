@@ -1,12 +1,17 @@
 package app.editor;
 
-import app.RepositoryFiles;
-import haxeon.animation.AnimationAsset;
-import haxeon.animation.AnimationInstance;
 import app.CadDocumentSession;
 import app.EditorScene;
+import app.RepositoryFiles;
 import app.SceneObjectData;
 import app.WorkerObjectData;
+import haxeon.animation.AnimationAsset;
+import haxeon.animation.AnimationInstance;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import humankit.HumanBody;
 import humankit.job.HumanJobSpec;
 import humankit.job.HumanJobSpec.HumanJobStep;
@@ -15,11 +20,6 @@ import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyValue.PropertyOption;
-import haxeon.ui.properties.PropertyValue.PropertyType;
-import haxeon.ui.properties.PropertyValue;
 
 /** Scene object and inspector for an authored human worker. */
 class HumanWorkerKind implements ObjectKindProvider {

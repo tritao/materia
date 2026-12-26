@@ -53,8 +53,8 @@ struct RenderRegistry {
 };
 
 RenderRegistry &registry() {
-    static RenderRegistry value;
-    return value;
+    static auto *const value = new RenderRegistry();
+    return *value;
 }
 
 /**

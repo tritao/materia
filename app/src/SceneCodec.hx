@@ -2,8 +2,8 @@ package app;
 
 import cadkit.parametric.DocumentCodec;
 import humankit.job.HumanJobSpec;
-import materia.project.Appearance.Appearances;
 import materia.project.Appearance;
+import materia.project.Appearance.Appearances;
 import materia.project.JsonText;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;

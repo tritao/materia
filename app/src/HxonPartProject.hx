@@ -1,17 +1,17 @@
 package app;
 
-import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.sketch.FaceWorkplane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentHxon.HxonFaceIndex;
+import cadkit.parametric.DocumentHxon.HxonTimelineStep;
 import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.HxonReferenceRepair;
 import cadkit.parametric.HxonReferenceRepair.HxonPickTarget;
-import cadkit.parametric.DocumentHxon.HxonTimelineStep;
-import cadkit.parametric.DocumentHxon.HxonFaceIndex;
-import cadkit.modeling.Vector;
+import cadkit.parametric.HxonSketchPatch;
+import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.sketch.FaceWorkplane;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
 import std.expression.Value;
-import cadkit.parametric.HxonSketchPatch;
 
 /** A refused edit, kept until it is repaired, replaced or discarded. */
 private class PartFailure {

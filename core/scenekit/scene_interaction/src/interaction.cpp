@@ -231,8 +231,8 @@ struct InteractionRegistry {
 };
 
 InteractionRegistry &registry() {
-    static InteractionRegistry value;
-    return value;
+    static auto *const value = new InteractionRegistry();
+    return *value;
 }
 
 std::shared_ptr<CInteractionState> resolve(std::uint32_t handle) {

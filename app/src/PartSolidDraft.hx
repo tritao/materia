@@ -1,22 +1,22 @@
 package app;
 
+import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxon.HxonTimelineStep;
 import cadkit.parametric.Feature;
 import cadkit.parametric.HxonFaceSupport;
-import cadkit.parametric.features.ShellFeature;
-import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.ParameterKind;
-import cadkit.modeling.Vector;
-import cadkit.parametric.features.LinearPatternFeature;
-import cadkit.parametric.features.PolarPatternFeature;
-import cadkit.parametric.features.MirrorFeature;
 import cadkit.parametric.features.BooleanFeature;
+import cadkit.parametric.features.DraftFeature;
+import cadkit.parametric.features.LinearPatternFeature;
+import cadkit.parametric.features.LoftFeature;
+import cadkit.parametric.features.MirrorFeature;
+import cadkit.parametric.features.PolarPatternFeature;
 import cadkit.parametric.features.RevolveFeature;
+import cadkit.parametric.features.ShellFeature;
+import cadkit.parametric.features.SweepFeature;
 import cadkit.sketch.edit.DimensionInput;
 import std.json.Json;
-import cadkit.parametric.features.LoftFeature;
-import cadkit.parametric.features.SweepFeature;
 
 typedef SolidOption = {
   final value:String;

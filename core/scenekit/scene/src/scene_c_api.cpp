@@ -14,8 +14,8 @@
 namespace nkscene {
 
 RuntimeRegistry &registry() {
-    static RuntimeRegistry value;
-    return value;
+    static auto *const value = new RuntimeRegistry();
+    return *value;
 }
 
 namespace {

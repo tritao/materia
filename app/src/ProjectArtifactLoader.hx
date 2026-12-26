@@ -7,15 +7,15 @@ import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;
+import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materia.project.SceneArtifact;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
-import toolpathkit.motion.CncJob.CncJobStock;
 import toolpathkit.motion.CncJob;
+import toolpathkit.motion.CncJob.CncJobStock;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 

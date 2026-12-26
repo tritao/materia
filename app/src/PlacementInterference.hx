@@ -2,15 +2,15 @@ package app;
 
 import app.RecipeProject.RecipeProjection;
 import cadkit.Shape;
-import machinekit.authoring.RecipeDocument;
-import materia.assembly.AssemblyFrames;
-import spatialkit.Transform3;
 import cadkit.parametric.PlacementFrames;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.BoundedSolid;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
+import machinekit.authoring.RecipeDocument;
+import materia.assembly.AssemblyFrames;
+import spatialkit.Transform3;
 
 /**
  * Exact interference for a draft insertion or placement. Reports name pairs by occurrence path. Geometry failures make a report incomplete. A stale or invalid request throws.
