@@ -5,6 +5,7 @@ import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
 import app.RecipeProject;
 import app.RecipeProject.RecipeProjection;
+import cadkit.parametric.PartComponent;
 import machinekit.authoring.ProjectPartFamily;
 import machinekit.authoring.RecipeDocument;
 import machinekit.component.ComponentRegistry;
@@ -103,6 +104,15 @@ class ProjectFamilyTests {
     Files.writeText(template, part).unwrap();
     draft.publish();
     check(draft.published, draft.message);
+    check(!origin.isDirty(), "Part stayed dirty after publishing interface");
+    final publishedPart = Files.readText(template).unwrap();
+    check(publishedPart != part, "Publishing did not update .part.hxon");
+    check(!Files.readText(partRoot).unwrap().contains("family"),
+      "Publishing wrote a legacy family block into .project.hxon");
+    final publishedIface = PartComponent.readInterface(publishedPart).unwrap();
+    check(publishedIface.exportedParams.length == 1 && publishedIface.exportedParams[0].id == "a1"
+      && publishedIface.exportedParams[0].name == "thickness" && publishedIface.hasBasePort,
+      "Published .part.hxon missing expected exported input or base port");
     final manifest = origin.designProject ?? throw new Exception("Missing project");
     final pair = manifest.read("a1").item.link;
     EditorSessionManager.openProjectLink(publisher, manifest, pair);
@@ -110,6 +120,23 @@ class ProjectFamilyTests {
     sized(opened.current, "c1", 5);
     connectorAt(opened.current, "c2", 50, 90);
     check(!machinekit.component.MachineKitComponents.defaultRegistry().has("project:b1"), "Published globally");
+
+    // Copying the self-describing .part.hxon into a separate project automatically carries its inputs and base port.
+    final copiedDir = directory + "/copied-project";
+    Files.createDirectory(copiedDir).unwrap();
+    Files.writeText(copiedDir + "/spacer.part.hxon", publishedPart).unwrap();
+    Files.writeText(copiedDir + "/spacer-pair.assembly.hxon", assembly).unwrap();
+    final copiedManifest = copiedDir + "/copied.project.hxon";
+    Files.writeText(copiedManifest,
+      Embed.text("../../../../manufacturing/machinekit/tests/authoring/spacer.project.hxon")).unwrap();
+    final portable = new ProjectDocumentSession(null, false);
+    defer portable.dispose();
+    check(portable.tryOpenDesign(copiedManifest), "Copied project with self-describing part failed to open");
+    final portableMech = portable.mechanical ?? throw new Exception("Missing portable assembly");
+    sized(portableMech.current, "c1", 5);
+    connectorAt(portableMech.current, "c2", 50, 90);
+    check(!Files.readText(copiedManifest).unwrap().contains("family"),
+      "Copied manifest should not need a family block");
 
     final restricted = new ProjectDocumentSession(null, false, new ComponentRegistry());
     defer restricted.dispose();
@@ -126,6 +153,8 @@ class ProjectFamilyTests {
     final target = restart.session;
     final recipe = target.mechanical ?? throw new Exception("Missing mixed assembly");
     final first = recipe.current.source;
+    check(app.SubassemblyEdit.families(target).exists(link -> link.id == "b1"),
+      "Self-describing part not discovered in SubassemblyEdit.families");
     check(app.SubassemblyEdit.insertFamily(target, recipe, first, "a2").isErr(), "Inserted an unpublished family");
     final one = app.SubassemblyEdit.insertFamily(target, recipe, first, "b1").unwrap();
     sized(recipe.current, one, 5);
@@ -193,7 +222,7 @@ class ProjectFamilyTests {
     // Saved HXON keeps both the shared value and the override.
     final saved = project.current.source.document.source;
     session.save();
-    check(Files.readText(directory + "/spacer.part.hxon").unwrap() == part, "Edited the part template");
+    check(Files.readText(directory + "/spacer.part.hxon").unwrap() == publishedPart, "Edited the part template");
     check(Files.readText(directory + "/spacer-pair.assembly.hxon").unwrap() == saved, "Lost assembly edits");
     final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json",
       projectPath: path, recipeRegistry: selection());
