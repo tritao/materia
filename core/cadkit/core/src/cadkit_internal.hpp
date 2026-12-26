@@ -13,6 +13,7 @@
 #include <NCollection_List.hxx>
 #include <Standard_Failure.hxx>
 #include <TopAbs_ShapeEnum.hxx>
+#include <TopAbs_State.hxx>
 #include <TopExp.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
@@ -23,6 +24,7 @@
 #include <gp_Dir.hxx>
 #include <gp_Pnt.hxx>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <exception>
@@ -247,6 +249,43 @@ cad_result collect_operation_history(
 // Queries helpers (defined in cadkit_queries.cpp)
 bool shape_kind_to_occt(cad_shape_kind kind, TopAbs_ShapeEnum& out_kind);
 cad_shape_kind shape_kind_from_occt(TopAbs_ShapeEnum kind);
+
+inline bool boxes_overlap(
+    double ax0, double ay0, double az0, double ax1, double ay1, double az1,
+    double bx0, double by0, double bz0, double bx1, double by1, double bz1,
+    double pad) {
+    return !(ax1 + pad < bx0 || bx1 + pad < ax0 ||
+             ay1 + pad < by0 || by1 + pad < ay0 ||
+             az1 + pad < bz0 || bz1 + pad < az0);
+}
+
+inline double box_min_dist(
+    double ax0, double ay0, double az0, double ax1, double ay1, double az1,
+    double bx0, double by0, double bz0, double bx1, double by1, double bz1) {
+    const double dx = std::max(0.0, std::max(ax0 - bx1, bx0 - ax1));
+    const double dy = std::max(0.0, std::max(ay0 - by1, by0 - ay1));
+    const double dz = std::max(0.0, std::max(az0 - bz1, bz0 - az1));
+    return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+inline bool point_in_box(const gp_Pnt& p, double x0, double y0, double z0, double x1, double y1, double z1, double pad) {
+    return p.X() >= x0 - pad && p.X() <= x1 + pad &&
+           p.Y() >= y0 - pad && p.Y() <= y1 + pad &&
+           p.Z() >= z0 - pad && p.Z() <= z1 + pad;
+}
+
+void ensure_tol_bounds(const TopoDS_Shape& shape, ShapeSpatialCache& cache);
+void ensure_exact_bounds(const TopoDS_Shape& shape, ShapeSpatialCache& cache);
+void ensure_faces(const TopoDS_Shape& shape, ShapeSpatialCache& cache);
+void ensure_solids(const TopoDS_Shape& shape, ShapeSpatialCache& cache);
+void ensure_solid_faces_locked(SolidBoxInfo& s);
+int ray_bilinear_hits(
+    const SolidFaceInter& fi,
+    const gp_Pnt& o, const gp_Dir& dir,
+    double t_min, double t_max, double t_margin,
+    double min_cos_angle);
+TopAbs_State ray_parity_point_in_solid_locked(SolidBoxInfo& s, const gp_Pnt& pt, double tol);
+TopAbs_State classify_point_in_solids(const TopoDS_Shape& shape, ShapeSpatialCache& cache, const gp_Pnt& pt, double tol);
 
 // Modeling helpers (defined in cadkit_core.cpp)
 struct ModelingFailure { cad_result code; std::string message; };
