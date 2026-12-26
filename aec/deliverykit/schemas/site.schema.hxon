@@ -1,0 +1,107 @@
+schema "Site" {
+  block "Site" {
+    children = ["terrain", "building"]
+    field "label" { type = "String" default = "" }
+    field "title" { type = "String" default = "" }
+    field "excavationClearance" {
+      type = "quantity:length"
+      required = false
+      description = "Default working clearance around building foundations when a building does not override it."
+    }
+    field "earthworkStage" {
+      type = "String"
+      values = ["excavation", "finished"]
+      default = "excavation"
+    }
+    field "minBuildingSeparation" {
+      type = "quantity:length"
+      default = 0mm
+      description = "Minimum clear horizontal separation between placed building footprints."
+    }
+  }
+  block "terrain" {
+    children = ["origin", "surveyPoint", "benchmark", "parcel", "platform", "channel", "outlet"]
+    field "interval" { type = "quantity:length" default = 500mm }
+    field "crs" { type = "String" default = "" }
+    field "faces" { type = "String" default = "" }
+    field "siteBoundary" { type = "String" default = "" }
+    field "breaklines" { type = "String" default = "" }
+    field "surveyExclusions" { type = "String" default = "" }
+    field "showRunoff" { type = "Bool" default = false }
+    field "channelWidth" { type = "quantity:length" required = false }
+    field "channelDepth" { type = "quantity:length" required = false }
+    field "channelBatter" { type = "Float" default = 0 }
+  }
+  block "origin" {
+    field "easting" { type = "quantity:length" default = 0mm }
+    field "northing" { type = "quantity:length" default = 0mm }
+    field "datum" { type = "quantity:length" default = 0mm }
+    field "gridAngle" { type = "Float" default = 0 }
+  }
+  block "surveyPoint" {
+    field "easting" { type = "quantity:length" }
+    field "northing" { type = "quantity:length" }
+    field "elevation" { type = "quantity:length" }
+    field "code" { type = "String" default = "" }
+  }
+  block "benchmark" {
+    field "easting" { type = "quantity:length" }
+    field "northing" { type = "quantity:length" }
+    field "elevation" { type = "quantity:length" }
+  }
+  block "parcel" {
+    children = ["corner"]
+  }
+  block "corner" {
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "setback" { type = "quantity:length" default = 0mm }
+  }
+  block "platform" {
+    field "elevation" { type = "quantity:length" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "width" { type = "quantity:length" default = 0mm }
+    field "depth" { type = "quantity:length" default = 0mm }
+    field "rings" { type = "String" default = "" }
+    field "slopeX" { type = "Float" default = 0 }
+    field "slopeY" { type = "Float" default = 0 }
+    field "edge" {
+      type = "String"
+      values = ["vertical", "batter", "retained"]
+      default = "vertical"
+    }
+    field "batter" { type = "Float" default = 2 }
+    field "wallThickness" { type = "quantity:length" default = 200mm }
+    field "wallBase" { type = "Bool" default = false }
+    field "wallBaseThickness" { type = "quantity:length" default = 250mm }
+    field "wallToe" { type = "quantity:length" default = 250mm }
+    field "wallHeel" { type = "quantity:length" default = 500mm }
+    field "pitBatter" { type = "Float" default = 0 }
+  }
+  block "channel" {
+    field "points" { type = "List<reference:surveyPoint>" }
+    field "width" { type = "quantity:length" required = false }
+    field "depth" { type = "quantity:length" required = false }
+    field "batter" { type = "Float" required = false }
+  }
+  block "outlet" {
+    field "point" { type = "reference:surveyPoint" }
+  }
+  block "building" {
+    field "source" {
+      type = "String"
+      description = "Path to a building or variant .hxon file, resolved relative to the site document."
+    }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "elevation" { type = "quantity:length" default = 0mm }
+    field "rotation" {
+      type = "Float"
+      default = 0
+      description = "Counterclockwise rotation in degrees."
+    }
+    field "label" { type = "String" default = "" }
+    field "excavationClearance" { type = "quantity:length" required = false }
+  }
+}
