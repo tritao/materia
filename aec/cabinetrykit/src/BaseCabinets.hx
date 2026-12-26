@@ -6,6 +6,8 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallContribution;
 import bimkit.core.WallContribution.WallComponent;
+import cabinetrykit.CabinetModel;
+import cabinetrykit.KitchenCabinetBlueprint.KitchenCabinetBlueprintParams;
 import std.text.StringBuilder;
 
 struct CabinetPart {
@@ -19,17 +21,23 @@ struct CabinetPart {
 
   /** Panels with the same key are cut from interchangeable blanks. */
   public function blank():String return '$material/${length}x${width}x$thickness';
+
+  /** Gross cut-blank surface area in square metres. */
+  public function areaM2():Float return length * width / 1e6;
 }
 
-/** One straight run of frameless base carcasses using Cabinetry's panel defaults. */
+/** One blueprint-backed cabinet entry for CNC CSV cut-list export. */
+struct BlueprintCabinetEntry {
+  public final id:String;
+  public final label:String;
+  public final params:KitchenCabinetBlueprintParams;
+  public final storey:String = "";
+  public final wall:String = "";
+}
+
+/** Straight base-cabinet runs and CNC panel-blank extraction powered by `CabinetModel`. */
 class BaseCabinets implements WallContribution {
-  static inline final WIDTH = 600;
-  static inline final HEIGHT = 720;
-  static inline final DEPTH = 560;
-  static inline final PANEL = 18;
-  static inline final BACK = 6;
-  static inline final TOE = 100;
-  static inline final SETBACK = 60;
+  static final STANDARD_PLAN = CabinetModel.plan(CabinetModel.standardBaseSpec());
 
   public function new() {}
 
@@ -40,19 +48,22 @@ class BaseCabinets implements WallContribution {
     final result:Array<CabinetPart> = [];
     final run = wall.cabinetRun;
     if (run == null) return result;
+    final width = CabinetModel.STANDARD_WIDTH_MM;
+    final height = CabinetModel.STANDARD_HEIGHT_MM;
     final start = run.along - wall.startTrim;
-    final span = run.count * 1.0 * WIDTH;
-    if (run.count < 1 || start < 0 || start + span > wall.span() || HEIGHT > storey.clearHeight)
+    final span = run.count * 1.0 * width;
+    if (run.count < 1 || start < 0 || start + span > wall.span() || height > storey.clearHeight)
       throw new Exception('${name(run)} does not fit its host wall');
     for (opening in wall.openings) {
       final x = opening.along - wall.startTrim;
-      if (opening.sill < HEIGHT && x < start + span && x + opening.width > start)
+      if (opening.sill < height && x < start + span && x + opening.width > start)
         throw new Exception('${name(run)} intersects opening #${opening.id}');
     }
     final sign = run.positiveSide ? 1 : -1;
     for (i in 0...run.count) {
       final id = run.id + "/cabinet/" + (i + 1);
-      append(result, i + 1, id, run.label + " / " + (i + 1), start + i * WIDTH, wall.assembly.thickness / 2, sign);
+      appendPlan(result, STANDARD_PLAN, i + 1, id, run.label + " / " + (i + 1), start + i * width,
+        wall.assembly.thickness / 2, sign);
     }
     return result;
   }
@@ -61,36 +72,67 @@ class BaseCabinets implements WallContribution {
   static function name(run:CabinetRun):String return run.label == "" ? 'Base run #${run.id}' : run.label;
 
   /** A single standard cabinet in local coordinates for independent cut schedules. */
-  public static function standardParts(id:String, label:String):Array<CabinetPart> {
-    final parts:Array<CabinetPart> = [];
-    append(parts, 1, id, label, 0, 0, 1);
-    return parts;
+  public static function standardParts(id:String, label:String):Array<CabinetPart>
+    return fromPlan(STANDARD_PLAN, id, label);
+
+  /** Project any canonical `CabinetPlan` into CNC `CabinetPart` panel blanks in wall-local or cabinet-local space. */
+  public static function fromPlan(plan:CabinetPlan, id:String, label:String, cabinet:Int = 1, along:Float = 0.0,
+      wallFace:Float = 0.0, sign:Int = 1):Array<CabinetPart> {
+    final result:Array<CabinetPart> = [];
+    appendPlan(result, plan, cabinet, id, label, along, wallFace, sign);
+    return result;
   }
 
-  static function append(result:Array<CabinetPart>, cabinet:Int, id:String, labelPrefix:String, along:Float,
-      wallFace:Float, sign:Int):Void {
-    final inside = WIDTH - 2 * PANEL;
-    function part(key:String, label:String, x:Float, z:Float, y:Float, width:Float, height:Float,
-        depth:Float, cutLength:Float, cutWidth:Float, thickness:Float, material:String):Void {
-      final offset = sign * (wallFace + y + depth / 2);
-      final component = new WallComponent(id + "/" + key, labelPrefix + " / " + label,
-        along + x, z, width, height, depth, offset:);
-      result.push(new CabinetPart(component, cutLength, cutWidth, thickness, material, cabinet));
+  /** Derive CNC `CabinetPart` panel blanks from any `CabinetSpec`. */
+  public static function fromSpec(spec:CabinetSpec, id:String, label:String, cabinet:Int = 1, along:Float = 0.0,
+      wallFace:Float = 0.0, sign:Int = 1):Array<CabinetPart>
+    return fromPlan(CabinetModel.plan(spec), id, label, cabinet, along, wallFace, sign);
+
+  /** Derive CNC `CabinetPart` panel blanks directly from ADR-006 `KitchenCabinetBlueprintParams`. */
+  public static function fromBlueprint(params:KitchenCabinetBlueprintParams, id:String = "cabinet/1",
+      label:String = "Kitchen Cabinet", cabinet:Int = 1):Array<CabinetPart>
+    return fromPlan(CabinetModel.plan(CabinetModel.fromBlueprintParams(params)), id, label, cabinet);
+
+  /** Total gross board area in square metres across a list of `CabinetPart` blanks. */
+  public static function boardAreaM2(parts:Array<CabinetPart>):Float {
+    var total = 0.0;
+    for (part in parts) total += part.areaM2();
+    return CabinetModel.round3(total);
+  }
+
+  static function appendPlan(result:Array<CabinetPart>, plan:CabinetPlan, cabinet:Int, id:String, labelPrefix:String,
+      along:Float, wallFace:Float, sign:Int):Void {
+    for (panel in plan.panels) {
+      final offset = sign * (wallFace + panel.y + panel.sizeY / 2);
+      final component = new WallComponent(id + "/" + panel.key, labelPrefix + " / " + panel.label, along + panel.x,
+        panel.z, panel.sizeX, panel.sizeZ, panel.sizeY, offset:);
+      result.push(new CabinetPart(component, panel.cutLength, panel.cutWidth, panel.thickness, panel.material,
+        cabinet));
     }
-    part("left", "Left side", 0, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
-    part("right", "Right side", WIDTH - PANEL, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
-    part("bottom", "Bottom", PANEL, TOE, 0, inside, PANEL, DEPTH, inside, DEPTH, PANEL, "carcass");
-    part("top", "Top", PANEL, HEIGHT - PANEL, 0, inside, PANEL, DEPTH, inside, DEPTH, PANEL, "carcass");
-    part("back", "Back", PANEL, TOE, 0, inside, HEIGHT - TOE, BACK, inside, HEIGHT - TOE, BACK, "back");
-    part("plinth", "Plinth rail", PANEL, 0, DEPTH - SETBACK, inside, TOE, PANEL, inside, TOE,
-      PANEL, "carcass");
   }
 
+  static function appendCsvRows(csv:StringBuilder, storey:String, wall:String, parts:Array<CabinetPart>):Void {
+    for (part in parts)
+      csv.append('$storey,$wall,${part.component.id},${part.material},${part.length},${part.width},${part.thickness}\n');
+  }
+
+  /** CSV cut list for all wall-hosted base cabinet runs in a `Building`. */
   public static function cutList(building:Building):String {
     final csv = new StringBuilder();
     csv.append("storey,wall,part,material,length_mm,width_mm,thickness_mm\n");
-    for (storey in building.storeys) for (wall in storey.walls) for (part in parts(wall, storey))
-      csv.append('${storey.id},${wall.id},${part.component.id},${part.material},${part.length},${part.width},${part.thickness}\n');
+    for (storey in building.storeys) for (wall in storey.walls)
+      appendCsvRows(csv, storey.id, wall.id, parts(wall, storey));
+    return csv.toString();
+  }
+
+  /** CSV cut list for one or more ADR-006 `KitchenCabinetBlueprint` entries using the exact same schema. */
+  public static function cutListForBlueprints(entries:Array<BlueprintCabinetEntry>):String {
+    final csv = new StringBuilder();
+    csv.append("storey,wall,part,material,length_mm,width_mm,thickness_mm\n");
+    for (i in 0...entries.length) {
+      final entry = entries[i];
+      appendCsvRows(csv, entry.storey, entry.wall, fromBlueprint(entry.params, entry.id, entry.label, i + 1));
+    }
     return csv.toString();
   }
 }

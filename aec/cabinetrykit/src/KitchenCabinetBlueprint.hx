@@ -1,5 +1,7 @@
 package cabinetrykit;
 
+import cabinetrykit.BaseCabinets;
+import cabinetrykit.CabinetModel;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
@@ -32,10 +34,6 @@ class KitchenCabinetBlueprint {
   public static final LABEL = "Kitchen Cabinet";
   public static final VERSION = "1.0";
 
-  static inline final WALL_UNIT_ELEVATION_MM = 1450.0;
-  static inline final PLINTH_RECESS_MM = 50.0;
-  static inline final DOOR_THICKNESS_MM = 18.0;
-
   public static function descriptor():ComponentDescriptor {
     final inputs = switch StructDescriptor.inputsFrom(typeInfo<KitchenCabinetBlueprintParams>()) {
       case Ok(specs): specs;
@@ -44,8 +42,32 @@ class KitchenCabinetBlueprint {
     return new ComponentDescriptor(ID, LABEL, VERSION, Code, inputs, [], build, describe);
   }
 
+  /** Canonical default parameters for a cabinet kind (`base`, `sink_base`, `hob_base`, `tall`, `wall_unit`). */
+  public static function defaultParams(kind:String = "base"):KitchenCabinetBlueprintParams {
+    return switch kind {
+      case "wall_unit": new KitchenCabinetBlueprintParams(kind: "wall_unit", depth: 350mm, plinthHeight: 0mm);
+      case "tall": new KitchenCabinetBlueprintParams(kind: "tall", height: 2100mm);
+      default: new KitchenCabinetBlueprintParams(kind: kind);
+    };
+  }
+
+  /** Derive the canonical `CabinetPlan` (panels, cutouts, areas, hardware) for a blueprint parameter set. */
+  public static function plan(params:KitchenCabinetBlueprintParams):CabinetPlan
+    return CabinetModel.plan(CabinetModel.fromBlueprintParams(params));
+
+  /** Derive deterministic CNC `CabinetPart` panel blanks directly from blueprint parameters. */
+  public static function panelParts(params:KitchenCabinetBlueprintParams, id:String = "cabinet/1",
+      label:String = "Kitchen Cabinet", cabinet:Int = 1):Array<CabinetPart>
+    return BaseCabinets.fromBlueprint(params, id, label, cabinet);
+
+  /** Render a single-cabinet CNC CSV cut list directly from blueprint parameters. */
+  public static function cutList(params:KitchenCabinetBlueprintParams, id:String = "cabinet/1",
+      label:String = "Kitchen Cabinet", storey:String = "", wall:String = ""):String
+    return BaseCabinets.cutListForBlueprints([new BlueprintCabinetEntry(id, label, params, storey, wall)]);
+
   static function describe(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
     final kind = readText(inputs, "kind") ?? "base";
+    final defaults = defaultParams(kind);
     final controls = new Map<String, FieldControl>();
 
     final minWidth = switch kind {
@@ -57,16 +79,16 @@ class KitchenCabinetBlueprint {
     final isTall = kind == "tall";
 
     controls.set("width", new FieldControl(new ParameterHints([], minWidth, 1200.0), true, true,
-      Number(600.0, "length")));
+      Number(defaults.width.toMm(), "length")));
     controls.set("depth",
       new FieldControl(new ParameterHints([], isWall ? 280.0 : 500.0, isWall ? 420.0 : 700.0), true, true,
-      Number(isWall ? 350.0 : 600.0, "length")));
+      Number(defaults.depth.toMm(), "length")));
     controls.set("height",
       new FieldControl(new ParameterHints([], isTall ? 1800.0 : 360.0, isTall ? 2400.0 : 1200.0), true, true,
-      Number(isTall ? 2100.0 : 720.0, "length")));
+      Number(defaults.height.toMm(), "length")));
     controls.set("plinthHeight",
       new FieldControl(new ParameterHints([], isWall ? 0.0 : 50.0, isWall ? 0.0 : 200.0), !isWall, !isWall,
-      Number(isWall ? 0.0 : 150.0, "length")));
+      Number(defaults.plinthHeight.toMm(), "length")));
 
     final findings:Array<ComponentDiagnostic> = [];
     if (decodeParams(inputs) is Ok(params)) {
@@ -80,48 +102,39 @@ class KitchenCabinetBlueprint {
     final findings:Array<ComponentDiagnostic> = [];
     collectFindings(params, findings);
 
-    final widthMm = params.width.toMm();
-    final depthMm = params.depth.toMm();
-    final heightMm = params.height.toMm();
-    final plinthHeightMm = params.plinthHeight.toMm();
-
-    final isWall = params.kind == "wall_unit";
-    final isCounterBase = params.kind == "base" || params.kind == "sink_base" || params.kind == "hob_base";
-    final baseZ = isWall ? WALL_UNIT_ELEVATION_MM : plinthHeightMm;
+    final cab = plan(params);
+    final widthMm = cab.spec.widthMm;
+    final depthMm = cab.spec.depthMm;
+    final heightMm = cab.spec.heightMm;
+    final baseZ = cab.baseZMm;
     final features:Array<BlueprintFeature> = [];
 
-    if (!isWall && plinthHeightMm > 0.0) {
-      features.push(boxFeature("plinth", widthMm, Math.max(100.0, depthMm - PLINTH_RECESS_MM),
-        plinthHeightMm, 0.0, 0.0, 0.0));
+    if (!cab.isWall && cab.effectivePlinthHeightMm > 0.0) {
+      features.push(boxFeature("plinth", widthMm, Math.max(100.0, depthMm - cab.spec.plinthSetbackMm),
+        cab.effectivePlinthHeightMm, 0.0, 0.0, 0.0));
     }
     features.push(boxFeature("carcass", widthMm, depthMm, heightMm, 0.0, 0.0, baseZ));
-    features.push(boxFeature("door_front", Math.max(100.0, widthMm - 4.0), DOOR_THICKNESS_MM,
-      Math.max(100.0, heightMm - 4.0), 2.0, depthMm, baseZ + 2.0));
+    for (panel in cab.panels) {
+      if (panel.key.startsWith("shelf_") || panel.key.startsWith("door_")) {
+        features.push(boxFeature(panel.key, panel.sizeX, panel.sizeY, panel.sizeZ, panel.x, panel.y, panel.z));
+      }
+    }
 
-    if (params.kind == "sink_base") {
-      features.push(new BlueprintFeature("sink_cutout", "cut", [
+    final cutout = cab.cutout;
+    if (cutout != null) {
+      features.push(new BlueprintFeature(cutout.id, "cut", [
         "target" => Text("carcass"),
-        "x" => Number(Math.max(350.0, widthMm - 100.0), "length"),
-        "y" => Number(Math.max(350.0, depthMm - 140.0), "length"),
-        "z" => Number(200.0, "length"),
-        "ox" => Number(50.0, "length"),
-        "oy" => Number(70.0, "length"),
-        "oz" => Number(baseZ + heightMm - 190.0, "length")
-      ]));
-    } else if (params.kind == "hob_base") {
-      features.push(new BlueprintFeature("hob_cutout", "cut", [
-        "target" => Text("carcass"),
-        "x" => Number(Math.max(480.0, widthMm - 60.0), "length"),
-        "y" => Number(490.0, "length"),
-        "z" => Number(80.0, "length"),
-        "ox" => Number(30.0, "length"),
-        "oy" => Number(55.0, "length"),
-        "oz" => Number(baseZ + heightMm - 70.0, "length")
+        "x" => Number(cutout.x, "length"),
+        "y" => Number(cutout.y, "length"),
+        "z" => Number(cutout.z, "length"),
+        "ox" => Number(cutout.ox, "length"),
+        "oy" => Number(cutout.oy, "length"),
+        "oz" => Number(cutout.oz, "length")
       ]));
     }
 
-    final midX = round3(widthMm * 0.5);
-    final worktopZ = round3(baseZ + heightMm);
+    final midX = CabinetModel.round3(widthMm * 0.5);
+    final worktopZ = CabinetModel.round3(baseZ + heightMm);
     final ports:Array<BlueprintPort> = [
       BlueprintPort.topology("wall_mount", "archkit.mount", "carcass", Face, "back", [
         "facing" => Text(params.facing),
@@ -129,9 +142,9 @@ class KitchenCabinetBlueprint {
       ])
     ];
 
-    if (isCounterBase) {
+    if (cab.isCounterBase) {
       ports.push(BlueprintPort.datum("counter_top", "archkit.worktop",
-        BlueprintPose.translate(midX, round3(depthMm * 0.5), worktopZ), [
+        BlueprintPose.translate(midX, CabinetModel.round3(depthMm * 0.5), worktopZ), [
           "width" => Number(widthMm, "length"),
           "depth" => Number(depthMm, "length"),
           "worktopHeight" => Number(worktopZ, "length"),
@@ -141,23 +154,23 @@ class KitchenCabinetBlueprint {
 
     if (params.kind == "sink_base") {
       ports.push(BlueprintPort.datum("cold_water", "archkit.mep.cold_water",
-        BlueprintPose.translate(round3(midX + 75.0), 0.0, round3(baseZ + 430.0)), [
+        BlueprintPose.translate(CabinetModel.round3(midX + 75.0), 0.0, CabinetModel.round3(baseZ + 430.0)), [
           "diameterMm" => Number(15.0, "length"),
           "flowRateLpm" => Number(9.0, "")
         ]));
       ports.push(BlueprintPort.datum("hot_water", "archkit.mep.hot_water",
-        BlueprintPose.translate(round3(midX - 75.0), 0.0, round3(baseZ + 430.0)), [
+        BlueprintPose.translate(CabinetModel.round3(midX - 75.0), 0.0, CabinetModel.round3(baseZ + 430.0)), [
           "diameterMm" => Number(15.0, "length"),
           "flowRateLpm" => Number(9.0, "")
         ]));
       ports.push(BlueprintPort.datum("waste", "archkit.mep.waste",
-        BlueprintPose.translate(midX, 0.0, round3(baseZ + 350.0)), [
+        BlueprintPose.translate(midX, 0.0, CabinetModel.round3(baseZ + 350.0)), [
           "diameterMm" => Number(50.0, "length"),
           "gravityDrain" => Boolean(true)
         ]));
     } else if (params.kind == "hob_base") {
       ports.push(BlueprintPort.datum("power", "archkit.mep.electrical",
-        BlueprintPose.translate(midX, 0.0, round3(baseZ + 400.0)), [
+        BlueprintPose.translate(midX, 0.0, CabinetModel.round3(baseZ + 400.0)), [
           "voltage" => Number(230.0, "voltage"),
           "ratedPowerW" => Number(7200.0, "power"),
           "breakerA" => Number(32.0, "current"),
@@ -165,25 +178,24 @@ class KitchenCabinetBlueprint {
         ]));
     }
 
-    final doorCount = widthMm > 600.0 ? 2 : 1;
-    final hingeCount = doorCount * (params.kind == "tall" ? 4 : 2);
-    final boardAreaM2 = round3((2.0 * depthMm * heightMm + 2.0 * widthMm * depthMm
-      + widthMm * heightMm) / 1000000.0);
-    final overallHeight = round3(heightMm + (isWall ? 0.0 : plinthHeightMm));
-    final sku = 'CAB-${params.kind.toUpperCase()}-${Math.round(widthMm)}-${params.doorStyle.toUpperCase()}';
-
     final facets:Array<BlueprintFacet> = [
       new BlueprintFacet("cabinetrykit.cabinetry", [
         "kind" => Text(params.kind),
         "width" => Number(widthMm, "length"),
         "depth" => Number(depthMm, "length"),
         "height" => Number(heightMm, "length"),
-        "plinthHeight" => Number(isWall ? 0.0 : plinthHeightMm, "length"),
-        "overallHeight" => Number(overallHeight, "length"),
+        "plinthHeight" => Number(cab.effectivePlinthHeightMm, "length"),
+        "overallHeight" => Number(cab.overallHeightMm, "length"),
         "doorStyle" => Text(params.doorStyle),
         "facing" => Text(params.facing),
-        "doorCount" => Number(doorCount, ""),
-        "boardAreaM2" => Number(boardAreaM2, "area")
+        "doorCount" => Number(cab.doorCount, ""),
+        "shelfCount" => Number(cab.shelfCount, ""),
+        "panelCount" => Number(cab.panelCount, ""),
+        "boardAreaM2" => Number(cab.boardAreaM2, "area"),
+        "carcassAreaM2" => Number(cab.carcassAreaM2, "area"),
+        "backAreaM2" => Number(cab.backAreaM2, "area"),
+        "frontAreaM2" => Number(cab.frontAreaM2, "area"),
+        "edgeBandingM" => Number(cab.edgeBandingM, "length")
       ]),
       new BlueprintFacet("archkit.ifc", [
         "entity" => Text("IfcFurniture"),
@@ -192,12 +204,16 @@ class KitchenCabinetBlueprint {
       ]),
       new BlueprintFacet("cabinetrykit.supply", [
         "category" => Text("cabinetry"),
-        "sku" => Text(sku),
+        "sku" => Text(cab.sku),
         "unit" => Text("ea"),
         "quantity" => Number(1.0, ""),
         "doorStyle" => Text(params.doorStyle),
-        "hingeCount" => Number(hingeCount, ""),
-        "boardAreaM2" => Number(boardAreaM2, "area")
+        "hingeCount" => Number(cab.hingeCount, ""),
+        "shelfCount" => Number(cab.shelfCount, ""),
+        "shelfPinCount" => Number(cab.shelfPinCount, ""),
+        "panelCount" => Number(cab.panelCount, ""),
+        "boardAreaM2" => Number(cab.boardAreaM2, "area"),
+        "edgeBandingM" => Number(cab.edgeBandingM, "length")
       ])
     ];
 
@@ -239,6 +255,4 @@ class KitchenCabinetBlueprint {
       default: null;
     };
   }
-
-  static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
 }
