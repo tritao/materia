@@ -139,7 +139,7 @@ class InterferenceTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     std.fs.Files.writeText(directory + "/" + name + ".hxon", assembly).unwrap();
     std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     check(session.tryOpenDesign(manifest), "Assembly did not open: " + name);
     return session;
   }

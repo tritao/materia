@@ -11,7 +11,7 @@ import std.fs.Files;
 /** Sketch drafting, constraint, pattern, and profile editing tests for `app.HxonDocumentSession`. */
 class HxonSketchSessionTests {
   public static function patternsAndSplit(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
@@ -174,7 +174,7 @@ class HxonSketchSessionTests {
   }
 
   public static function chamferMirrorOffset(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     final path =
       std.process.Environment.temporaryDirectory().join("offset-" + std.time.Clock.unixTime()
@@ -237,7 +237,7 @@ class HxonSketchSessionTests {
   }
 
   public static function modifySketch(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     final path =
       std.process.Environment.temporaryDirectory().join("modify-" + std.time.Clock.unixTime()
@@ -304,7 +304,7 @@ class HxonSketchSessionTests {
   }
 
   public static function defineAndFillet(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
@@ -350,7 +350,7 @@ class HxonSketchSessionTests {
   }
 
   public static function drivingDimensions(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
@@ -414,7 +414,7 @@ class HxonSketchSessionTests {
   }
 
   public static function dimensionsAndClipboard(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
@@ -496,7 +496,7 @@ class HxonSketchSessionTests {
   }
 
   public static function tangentChain(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
@@ -543,7 +543,7 @@ class HxonSketchSessionTests {
     final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
@@ -595,7 +595,7 @@ class HxonSketchSessionTests {
   }
 
   public static function geometricConstraints(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
@@ -637,7 +637,7 @@ class HxonSketchSessionTests {
     final source = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
@@ -723,7 +723,7 @@ class HxonSketchSessionTests {
     final source = cm ? fixture.replace("#aa03 {", '#aa03 { length_unit = "cm"') : fixture;
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
@@ -771,7 +771,7 @@ class HxonSketchSessionTests {
   }
 
   public static function sketchMoves(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final scene = session.scene;
@@ -840,7 +840,7 @@ class HxonSketchSessionTests {
   }
 
   public static function sketchRelationships(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/lug.part.hxon");
     final part = session.scene.part ?? throw new Exception("Missing part host");
@@ -928,7 +928,7 @@ class HxonSketchSessionTests {
   }
 
   public static function sketchProfiles(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw new Exception("Missing part host");

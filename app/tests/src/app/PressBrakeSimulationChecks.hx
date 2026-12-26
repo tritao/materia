@@ -100,7 +100,7 @@ class PressBrakeSimulationChecks {
       blue = 0.6,
       visible = true
     });
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
     defer {

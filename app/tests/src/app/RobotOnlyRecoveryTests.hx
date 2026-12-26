@@ -18,7 +18,7 @@ class RobotOnlyRecoveryTests {
         kind: "waitFor",
         waitFor: {name: "operator-start", value: true, timeout: 30}
       }];
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();

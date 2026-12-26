@@ -168,7 +168,7 @@ class FastenerStackTests {
 
     session.save();
     check(Files.readText(path).unwrap() == text, "Save");
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");

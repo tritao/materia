@@ -47,7 +47,7 @@ class BendingRegripTests {
       }
     };
     generated.missions = [{controllerId: original.controllerId, steps: [pickup, regrip]}];
-    var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();

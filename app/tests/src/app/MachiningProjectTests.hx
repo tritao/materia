@@ -334,7 +334,7 @@ class MachiningProjectTests {
       if (id == "machine/spindle/B") check(process[i], "hob B is process velocity owned");
       if (id == "machine/table/C") check(!process[i], "table C remains servo controlled before EGB");
     }
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -432,7 +432,7 @@ class MachiningProjectTests {
       limits.push('${joint.id}: ${Math.round(rapid * 6000) / 100} m/min, ${Math.round(acceleration * 100) / 100} m/s²');
     }
     println('bench mill derived limits: ${limits.join("; ")}');
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,
@@ -559,7 +559,7 @@ class MachiningProjectTests {
     var job = generated.cncJob;
     if (job == null) throw "Drill-tap project has no CNC job";
     check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,
@@ -627,7 +627,7 @@ class MachiningProjectTests {
     var generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var state = new AssemblyState(definition, generated.assemblyState);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -694,7 +694,7 @@ class MachiningProjectTests {
     check(opening.y < datum.y && opening.z < datum.z, "door opening and vise datum survive project generation");
     if (doorActuator == null || viseActuator == null) throw "Enclosed mill lost its pneumatic drives";
     checkPneumaticDynamics(model, doorActuator, viseActuator);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,
@@ -771,7 +771,7 @@ class MachiningProjectTests {
         ],
         "mill/x")
     ];
-    var trackedSession = new ProjectDocumentSession(null, false);
+    var trackedSession = new ProjectDocumentSession(false);
     trackedSession.openGeneratedProject(generated, manifest);
     var tracked = new ApplicationSimulation(new RobotWorld());
     tracked.setBackend(ApplicationSimulation.MUJOCO);
@@ -1203,7 +1203,7 @@ class MachiningProjectTests {
         "CNC process scope is explicit and independent of the spindle part path");
       job.channelScope = originalScope;
     }
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,
@@ -1383,7 +1383,7 @@ class MachiningProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/cnc-router/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
       manifest,

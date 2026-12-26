@@ -151,7 +151,7 @@ class WireCutConfigurationTests {
     job.program.target = "wire-target";
     data.wireCutting = job;
     var generated = new ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(data));
-    var document = new ProjectDocumentSession(null, false);
+    var document = new ProjectDocumentSession(false);
     defer document.dispose();
     document.openGeneratedProject(generated, null);
     var resolved = document.wireJob;

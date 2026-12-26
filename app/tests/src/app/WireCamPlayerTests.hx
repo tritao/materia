@@ -131,7 +131,7 @@ class WireCamPlayerTests {
   }
 
   static function play(name:String, generated:GeneratedAssemblyScene):Void {
-    var document = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var document = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

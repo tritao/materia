@@ -134,7 +134,7 @@ class LaserSourceTests {
     while (!ready && std.time.Clock.unixTime() < deadline) runtime.events.poll();
     if (!ready) throw "Laser source GPU surface did not become ready";
     var gpu = Renderer.create(surface).unwrap();
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     // Both cases are registered as physical checks.
     simulation.setBackend(ApplicationSimulation.MUJOCO);

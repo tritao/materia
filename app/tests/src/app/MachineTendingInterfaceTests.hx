@@ -207,7 +207,7 @@ class MachineTendingInterfaceTests {
     // This scenario isolates cabinet outputs, physical valves and belt refresh when no CNC player
     // owns the spindle; the full physical cut is covered by checkTendingRobotInterface.
     generated.cncJob = null;
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -431,7 +431,7 @@ class MachineTendingInterfaceTests {
     var manifest =
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxon").unwrap().toString();
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -737,7 +737,7 @@ class MachineTendingInterfaceTests {
       throw 'Generated tending CNC project changed Y from ${cellState.joint("mill/mill/y")} to ${generatedState.joint("mill/mill/y")}';
     var manifest = std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/machine-tending/materia.controllers.project.hxon").unwrap().toString();
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);

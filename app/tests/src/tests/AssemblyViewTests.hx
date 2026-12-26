@@ -515,7 +515,7 @@ class AssemblyViewTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     std.fs.Files.writeText(directory + "/pair.hxon", pair).unwrap();
     std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Linked assembly did not open");
     final project = session.mechanical ?? throw new Exception("Missing assembly");
@@ -547,7 +547,7 @@ class AssemblyViewTests {
     refreshed(1.5);
     partSession.document.undo();
     refreshed(1);
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen failed");
     final saved = reopened.mechanical ?? throw new Exception("Missing reopened assembly");

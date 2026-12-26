@@ -226,7 +226,7 @@ class ToolProcessRuntimeTests {
   }
 
   static function mountedProcess(backend:Int, mounted:String):Void {
-    var document = new ProjectDocumentSession(null, false);
+    var document = new ProjectDocumentSession(false);
     var application = new ApplicationSimulation(new RobotWorld(), backend);
     defer {
       application.dispose();

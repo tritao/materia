@@ -38,7 +38,7 @@ import materia.project.SceneArtifact;
       },
       navigation: [{occurrence: "casting", label: "Back to Machine", variant: "machine", target: "frame/casting"}]
     };
-    var bytes = SceneArtifact.encode(artifact), session = new app.ProjectDocumentSession(null, false);
+    var bytes = SceneArtifact.encode(artifact), session = new app.ProjectDocumentSession(false);
     session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;

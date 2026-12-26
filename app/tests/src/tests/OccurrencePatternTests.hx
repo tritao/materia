@@ -124,7 +124,7 @@ class OccurrencePatternTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     std.fs.Files.writeText(directory + "/patterns.hxon", example).unwrap();
     std.fs.Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Patterned assembly did not open");
     final project = session.mechanical ?? throw new Exception("Missing assembly");
@@ -135,7 +135,7 @@ class OccurrencePatternTests {
     final saved = std.fs.Files.readText(directory + "/patterns.hxon").unwrap();
     check(saved.contains("suppress = [2]") && !saved.contains("f1/1 ") && !saved.contains("#f1/"),
       "Save expanded the pattern");
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen failed");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");

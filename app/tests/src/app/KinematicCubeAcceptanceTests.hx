@@ -14,7 +14,7 @@ class KinematicCubeAcceptanceTests {
       std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/cube/materia.project.hxon").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var project = new ProjectDocumentSession(null, false);
+    var project = new ProjectDocumentSession(false);
     project.openGeneratedProject(generated, manifest);
     var preview = new ProjectKinematicPreview(project, project.scene, 0.01, 0.00005);
     defer {

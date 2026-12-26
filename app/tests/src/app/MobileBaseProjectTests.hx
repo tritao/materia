@@ -30,7 +30,7 @@ class MobileBaseProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var limitSession = new ProjectDocumentSession(null, false);
+    var limitSession = new ProjectDocumentSession(false);
     limitSession.openGeneratedProject(generated, manifest);
     var wheelSection = limitSession.mobileBase;
     if (wheelSection == null) throw "the mobile base project should declare its drive";
@@ -61,7 +61,7 @@ class MobileBaseProjectTests {
       1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       check(session.mobileBase != null, "opening the mobile base project installs its drive");
       var world = new RobotWorld();
@@ -175,7 +175,7 @@ class MobileBaseProjectTests {
     }
     for (backend in [ApplicationSimulation.MUJOCO]) {
       var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
@@ -267,7 +267,7 @@ class MobileBaseProjectTests {
     var halfLength:Float = Present.of(section.footprintLength), halfWidth:Float = Present.of(section.footprintWidth);
     halfLength /= 2;
     halfWidth /= 2;
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     check(session.robotSensors.length == 1 && session.robotSensors[0].kind == "lidar",
       "the mobile base cell mounts one lidar on the robot");

@@ -28,7 +28,7 @@ import std.collections.ReadonlyArray;
       + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var authored:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
@@ -157,7 +157,7 @@ import std.collections.ReadonlyArray;
     var backends:Array<Int> = onlyBackend == null ? [ApplicationSimulation.DETERMINISTIC,
       ApplicationSimulation.MUJOCO] : [onlyBackend];
     for (backend in backends) {
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
@@ -373,7 +373,7 @@ import std.collections.ReadonlyArray;
     };
     generated.missions = [{steps: [first]}];
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var physical = session.projectPhysical;
       if (physical == null) throw "Mobile weld scene lost its physical component properties";
@@ -455,7 +455,7 @@ import std.collections.ReadonlyArray;
     var backends:Array<Int> = onlyBackend == null ? [ApplicationSimulation.DETERMINISTIC,
       ApplicationSimulation.MUJOCO] : [onlyBackend];
     for (backend in backends) {
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
@@ -735,7 +735,7 @@ import std.collections.ReadonlyArray;
       + "/manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
@@ -777,7 +777,7 @@ import std.collections.ReadonlyArray;
       + "materia.seam.project.hxon").unwrap().toString());
     generated.missions = seam.missions;
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);

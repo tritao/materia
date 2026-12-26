@@ -60,30 +60,41 @@ class ArchitectureGeometry {
   function placed(live:LiveModel, id:String, shared:Null<CachedMesh>, opening:Null<bimkit.core.Opening>,
       casingCount:Int):CachedMesh {
     if (opening == null) return meshOf(live.element(id).shape(), id, shared);
-    // OpeningDefinition emits all infill solids after the frame and sash solids.
-    final whole = live.element(opening.id).shape();
+    // OpeningDefinition orders BlueprintCompiler solids as [frame..., casing..., threshold..., trim..., infill...].
+    final element = live.element(opening.id);
+    final whole = element.shape();
     final count = whole.subshapeCount(CadKit.ShapeKind.Solid);
-    final split = count - opening.paneCount();
-    final trim = split - (opening.lintelHeight > 0 ? 1 : 0) - (opening.sillThickness > 0 ? 1 : 0);
-    final threshold = trim - (opening.trim != null && opening.trim.threshold != "none" ? 1 : 0);
-    final casing = threshold - casingCount;
+    final inst = element as? cadkit.parametric.InstanceElement;
+    final def = inst == null ? null : live.cad.definition(inst.definitionId);
+    function countProp(key:String, fallback:Int):Int {
+      final p = def?.property(key);
+      return p == null ? fallback : p.value.asInt();
+    }
+    final infillCount = countProp("ifc.ArchKit.InfillCount", opening.paneCount());
+    final trimCount = countProp("ifc.ArchKit.TrimCount",
+      (opening.lintelHeight > 0 ? 1 : 0) + (opening.sillThickness > 0 ? 1 : 0));
+    final thresholdCount = countProp("ifc.ArchKit.ThresholdCount",
+      opening.trim != null && opening.trim.threshold != "none" ? 1 : 0);
+    final actualCasingCount = countProp("ifc.ArchKit.CasingCount", casingCount);
+    final split = Math.max(0, count - infillCount).toInt();
+    final trim = Math.max(0, split - trimCount).toInt();
+    final threshold = Math.max(0, trim - thresholdCount).toInt();
+    final casing = Math.max(0, threshold - actualCasingCount).toInt();
     var first = 0, last = casing;
     if (id == opening.id) {
       first = split;
       last = count;
-    }
-      else if (id.endsWith(":derived:trim")) {
+    } else if (id.endsWith(":derived:trim")) {
       first = trim;
       last = split;
-    }
-      else if (id.endsWith(":derived:threshold")) {
+    } else if (id.endsWith(":derived:threshold")) {
       first = threshold;
       last = trim;
-    }
-      else if (id.endsWith(":derived:casing")) {
+    } else if (id.endsWith(":derived:casing")) {
       first = casing;
       last = threshold;
     }
+    if (last <= first) return meshOf(whole, id, shared);
     final solids:Array<cadkit.Shape> = [];
     defer {
       for (solid in solids) solid.close();

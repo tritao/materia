@@ -37,7 +37,7 @@ class WireCamJobTests {
       check(ProjectVariants.entrypoint(manifest, fixture.name) == fixture.name,
         "selected CAM variant resolves its authored entrypoint");
       var generated = new ProjectArtifactLoader().load(fixture.make());
-      var document = new ProjectDocumentSession(null, false);
+      var document = new ProjectDocumentSession(false);
       defer document.dispose();
       document.openGeneratedProject(generated, null);
       var loaded = document.wireJob;

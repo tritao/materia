@@ -22,7 +22,7 @@ import spatialkit.Transform3;
     // Like G17, handling needs MuJoCo's compound-body contacts: the table is
     // part of the fixed gantry body, rather than an independent box obstacle.
     for (backend in [ApplicationSimulation.MUJOCO]) {
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);

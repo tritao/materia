@@ -110,7 +110,7 @@ class EnclosureRuntimeTests {
       rejected = true;
     }
     check(rejected, "Artifact rejects hazardous-motion feedback bound to the door itself");
-    var project = new ProjectDocumentSession(null, false),
+    var project = new ProjectDocumentSession(false),
       simulation = new ApplicationSimulation(new RobotWorld(),
         ApplicationSimulation.MUJOCO);
     project.openGeneratedProject(loaded, "guard-runtime-test");

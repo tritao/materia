@@ -128,7 +128,7 @@ class MillMissionTests {
       println(id + " source loaded");
       _ = std.io.Stdio.stdout().flush();
       check(scene.cncJob != null && scene.cncJob.mission != null, "machining mission survives artifact loading");
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       // This test exercises CNC motion and stock removal, not physical contact qualification.
       // Keep actual machine joints/masses/geometry; the CNC kernel checks cutter/holder contacts.
       for (object in scene.objects) object.collisionEnabled = false;

@@ -74,7 +74,7 @@ import materia.assembly.AssemblyFrames;
     }];
     var centers:Map<String, Array<Float>> = [];
     for (id in ["base", "slide", "screw", "head", "rotor"]) centers.set(id, [0, 0, 0]);
-    var session = existing == null ? new ProjectDocumentSession(null, false) : existing;
+    var session = existing == null ? new ProjectDocumentSession(false) : existing;
     session.openGeneratedScene(data,
       null,
       null,
@@ -464,7 +464,7 @@ import materia.assembly.AssemblyFrames;
     check(shows("Live · " + panel.live.get("x")), "the panel shows the new position in the next frame");
     near(MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value, 25, "the design pose stays");
 
-    editor.openTabs.push(editor.makeTab(new ProjectDocumentSession(null, false)));
+    editor.openTabs.push(editor.makeTab(new ProjectDocumentSession(false)));
     var button = haxeon.ui.semantics.Semantics.AccessibilityRole.Button;
     function press(label:String):Void
       UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), label, button));
@@ -774,7 +774,7 @@ import materia.assembly.AssemblyFrames;
       spindleView(args[1]);
       return 0;
     }
-    var empty = new ProjectDocumentSession(null, false);
+    var empty = new ProjectDocumentSession(false);
     check(MachineControlModel.axes(empty).length == 0, "empty documents have no axes");
     empty.dispose();
     for (unit in ["mm", "m"]) {

@@ -121,7 +121,7 @@ class PrinterProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the printer has no assembly to build a robot from";
@@ -243,7 +243,7 @@ class PrinterProjectTests {
       + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
       if (definition == null || physical == null) throw "the printer has no assembly";
@@ -428,7 +428,7 @@ class PrinterProjectTests {
       + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     for (dt in [0.01, 0.0025]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
       if (definition == null || physical == null) throw "the printer has no assembly";
@@ -473,7 +473,7 @@ class PrinterProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the printer has no assembly";
@@ -772,7 +772,7 @@ class PrinterProjectTests {
     var manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/" + project
       + "/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
@@ -898,7 +898,7 @@ class PrinterProjectTests {
       else for (shaper in job.shaping) shaper.frequency *= variant.detune;
       // Only motion: a move to the start, a pause, then the 50 mm move that is measured; no heating, no extrusion.
       job.source = 'G21\nG90\nM83\nG0 X${start*1000} Y30 F9000\nG4 P1000\nG1 X${(start+0.05)*1000} Y30 F9000\n';
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
       if (definition == null || physical == null) throw "the printer has no assembly";
@@ -1031,7 +1031,7 @@ class PrinterProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/printer/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var job = session.printJob, definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to send";
@@ -1461,7 +1461,7 @@ class PrinterProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/corexy/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the plotter has no assembly to build a robot from";

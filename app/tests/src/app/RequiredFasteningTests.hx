@@ -17,7 +17,7 @@ class RequiredFasteningTests {
       var recovery = first == null ? null : first.recovery;
       if (first == null || recovery == null) throw "Required-fastening check needs two distinct qualified supplies";
       definition.steps = [{kind: "screw", screw: Required(first)}, definition.steps[1]];
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();

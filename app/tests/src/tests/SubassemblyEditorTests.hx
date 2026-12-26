@@ -139,7 +139,7 @@ class SubassemblyEditorTests {
     final saved = Files.readText(directory + "/rows.hxon").unwrap();
     check(!session.isDirty() && saved == project.current.source.document.source && saved.contains("20mm * 2")
       && saved.contains("// Both rows are the whole of"), "Save lost source text");
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
@@ -348,7 +348,7 @@ class SubassemblyEditorTests {
     session.save();
     final saved = project.current.source.document.source;
     check(!session.isDirty() && Files.readText(directory + "/stack.hxon").unwrap() == saved, "Replacement save");
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Replacement reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened stack");
@@ -618,7 +618,7 @@ class SubassemblyEditorTests {
     session.save();
     final saved = Files.readText(directory + "/kit.hxon").unwrap();
     check(!session.isDirty() && saved == trimmed.document.source && saved.contains("x = 20mm * 2"), "Save");
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest) && reopened.scene.items().length == 5
       && reopened.scene.object(RecipeScene.objectId(id)) != null
@@ -705,7 +705,7 @@ class SubassemblyEditorTests {
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = write(directory, Embed.text("../../../examples/lug-rows.assembly.hxon"), lug);
     Files.writeText(manifest, Files.readText(manifest).unwrap().replace('root = "a1"', 'root = "f9"')).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Motor did not open");
     final project = session.mechanical ?? throw new Exception("Missing motor");
@@ -729,7 +729,7 @@ class SubassemblyEditorTests {
     final directory = Files.canonical(temp.path).unwrap().toString();
     final rows = single("b1").replace("\n}", '\n  linkedAssembly "Row" #e1 { document = "c1" }\n}');
     final manifest = write(directory, rows, lug);
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Mixed project failed to open");
     final project = session.mechanical ?? throw new Exception("Missing project");

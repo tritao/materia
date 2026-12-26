@@ -79,7 +79,7 @@ import robotkit.world.RobotWorld;
         ? "materia.housing-handling.project.hxon" : "materia.pick-place.project.hxon")).unwrap().toString();
       printProgress('Assembly cell: begin backend $backend, housing-only $housingOnly');
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       try {
         session.openGeneratedProject(generated, manifest);
@@ -292,7 +292,7 @@ import robotkit.world.RobotWorld;
     if (unload < 0 || jobs.length != 4) throw "Unload diagnostic lost its CAD assembly or handling route";
     handler.steps = handler.steps.slice(unload);
     generated.missions = [handler];
-    var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);
     defer {
       simulation.dispose();
@@ -375,7 +375,7 @@ import robotkit.world.RobotWorld;
       + "/manufacturing/machinekit/examples/robot-screwdriver/materia.housing-handling.project.hxon").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);
     defer {
       simulation.dispose();
