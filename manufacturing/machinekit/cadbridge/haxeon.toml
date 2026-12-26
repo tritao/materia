@@ -16,3 +16,5 @@ robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
 spatialkit = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }

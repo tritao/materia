@@ -10,16 +10,10 @@ class MachineKitComponents {
     machinekit.standard.StandardComponents.register(registry);
     machinekit.motion.MotionComponents.register(registry);
     machinekit.transmission.TransmissionComponents.register(registry);
-    machinekit.robotics.RoboticsComponents.register(registry);
-    machinekit.pneumatic.PneumaticComponents.register(registry);
     registry.register(machinekit.fluid.FluidCylinderRod.recipeType());
     registry.register(machinekit.fluid.FluidManifold.recipeType());
-    registry.register(machinekit.cover.WayCoverSection.recipeType());
-    registry.register(machinekit.cover.WayCoverMount.recipeType());
     machinekit.power.PowerComponents.register(registry);
     machinekit.assembly.AssemblyComponents.register(registry);
-    machinekit.control.ControlComponents.register(registry);
-    machinekit.vision.VisionComponents.register(registry);
     registry.register(machinekit.structural.LevelingFoot.recipeType());
     registry.register(machinekit.power.Vfd.recipeType());
     registry.register(machinekit.power.BrakeResistor.recipeType());

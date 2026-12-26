@@ -38,11 +38,11 @@ class FluidCylinderRod extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  /** Chamfered rod with its threaded tip (`PneumaticBodies.rod`). Envelope detail is the bar, which also sets the mass. */
+  /** Chamfered rod with its threaded tip (`FluidBodies.rod`). Envelope detail is the bar, which also sets the mass. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return detail == Envelope ? b.label(b.cylinderZ(diameter / 2, -length, 0),
-      "Envelope") : machinekit.pneumatic.PneumaticBodies.rod(b, diameter, length);
+      "Envelope") : FluidBodies.rod(b, diameter, length);
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.vision"
+
+[package]
+name = "machinekit-vision"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }

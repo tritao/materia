@@ -41,6 +41,7 @@ class GearboxTests {
     return machine;
   }
   public static function run():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var standard = new Gearbox(10, 0.9, 60, 40, 8, true);
     var compact = new Gearbox(10, 0.9, 30, 20, 8, true);
     check(Math.abs(standard.inputInertia - 0.000005) < 1e-12

@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.robotics"
+
+[package]
+name = "machinekit-robotics"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-vision = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }

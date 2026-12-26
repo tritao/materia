@@ -19,6 +19,7 @@ materia-sourcing = { workspace = true }
 processkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
+machinekit-cover = { workspace = true }
 
 [format]
 indent = "spaces"

@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.cover"
+
+[package]
+name = "machinekit-cover"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }

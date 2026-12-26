@@ -33,6 +33,7 @@ class AssemblySimulationBridgeTests {
   }
 
   static function testAssemblySimulationBridge():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var sourceAssembly = new MachineAssembly();
     sourceAssembly.addComponent("base", new machinekit.robotics.RobotFlange(63));
     sourceAssembly.addComponent("arm", new machinekit.robotics.RobotFlange(31.5));

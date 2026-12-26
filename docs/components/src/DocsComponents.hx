@@ -52,6 +52,8 @@ class DocsComponents {
       modelCount = 0,
       failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
+    machinekit.control.ControlComponents.register(registry);
+    machinekit.cover.CoverComponents.register(registry);
     machinekit.enclosure.EnclosureComponents.register(registry);
     machinekit.extrusion.ExtrusionComponents.register(registry);
     machinekit.foam.FoamComponents.register(registry);
@@ -60,10 +62,13 @@ class DocsComponents {
     machinekit.hydraulic.HydraulicComponents.register(registry);
     machinekit.milling.MillingComponents.register(registry);
     machinekit.pendant.PendantComponents.register(registry);
+    machinekit.pneumatic.PneumaticComponents.register(registry);
     machinekit.pressbrake.PressBrakeComponents.register(registry);
     machinekit.printing.PrintingComponents.register(registry);
+    machinekit.robotics.RoboticsComponents.register(registry);
     machinekit.routing.RoutingComponents.register(registry);
     machinekit.tooling.ToolingComponents.register(registry);
+    machinekit.vision.VisionComponents.register(registry);
     var types = registry.all().copy();
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {

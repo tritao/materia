@@ -85,7 +85,7 @@ class BoltedFace {
   public final lowHead:Bool;
   public final slot:Null<BoltSlot>;
 
-  @:allow(machinekit.cover.WayCoverMount) function new(id:String, frame:AssemblyFrame, role:BoltedRole,
+  function new(id:String, frame:AssemblyFrame, role:BoltedRole,
       holes:Null<Array<BoltHole>>, width:Float, height:Float,
       ?thicknessAt:(Float, Float) -> Float, drawn:Bool = true, washer:Bool = false, ?alternative:String,
       rated:Bool = false, lowHead:Bool = false, ?slot:BoltSlot) {
@@ -166,6 +166,12 @@ class BoltedFace {
       ?size:String, ?recess:BoltRecess, drawn:Bool = true, washer:Bool = false,
       ?alternative:String):BoltedFace return new BoltedFace(id, frame,
     Clamped(size, clearance, grip, recess), holes, 0, 0, null, drawn, washer, alternative);
+
+  /** Reconstructs a clamped bolted face from a serialized attachment record (fixed holes or drilled-to-suit footprint). */
+  public static function clampedRecord(id:String, frame:AssemblyFrame, size:Null<String>, clearance:Float, grip:Float,
+      recess:Null<BoltRecess>, holes:Null<Array<BoltHole>>, width:Float, height:Float, drawn:Bool, washer:Bool,
+      alternative:Null<String>, rated:Bool):BoltedFace return new BoltedFace(id, frame,
+    Clamped(size, clearance, grip, recess), holes, width, height, null, drawn, washer, alternative, rated);
 
   /** A plate the bolt passes through, with a nut and washer on its far side (`BoltedRole.Through`). */
   public static function through(id:String, frame:AssemblyFrame, holes:Array<BoltHole>, clearance:Float,

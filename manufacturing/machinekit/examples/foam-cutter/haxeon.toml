@@ -27,3 +27,4 @@ robotkit-sim = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
+machinekit-control = { workspace = true }

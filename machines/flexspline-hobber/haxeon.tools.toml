@@ -22,3 +22,4 @@ materia-sourcing = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
+machinekit-cover = { workspace = true }

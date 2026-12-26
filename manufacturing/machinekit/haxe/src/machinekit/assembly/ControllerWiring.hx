@@ -1,7 +1,8 @@
 package machinekit.assembly;
 
-import machinekit.control.ControllerCabinet;
-import machinekit.control.DigitalSensor;
+import machinekit.component.ControllerCabinetFacet;
+import machinekit.component.DigitalSensorFacet;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -14,11 +15,16 @@ typedef CellWiring = {
 /** Derives control domains from cabinet terminals, drive inputs and valve coils. */
 class ControllerWiring {
   public static function of(assembly:MachineAssembly, definition:AssemblyDefinition):Null<CellWiring> {
-    var cabinets = new Map<String, ControllerCabinet>();
-    var heads = new Map<String, DigitalSensor>();
-    for (member in assembly.components()) if ((member.component is ControllerCabinet)) cabinets.set(member.id,
-      member.component);
-    else if (member.component is DigitalSensor) heads.set(member.id, member.component);
+    var cabinets = new Map<String, {component:MachineComponent, facet:ControllerCabinetFacet}>();
+    var heads = new Map<String, DigitalSensorFacet>();
+    for (member in assembly.components()) {
+      var cabinet = ControllerCabinetFacet.of(member.component);
+      if (cabinet != null) cabinets.set(member.id, {component: member.component, facet: cabinet});
+      else {
+        var sensor = DigitalSensorFacet.of(member.component);
+        if (sensor != null) heads.set(member.id, sensor);
+      }
+    }
     var ids = [for (id in cabinets.keys()) id];
     std.Comparison.sort(ids);
     if (ids.length == 0) return null;
@@ -30,7 +36,7 @@ class ControllerWiring {
       var cabinet = cabinets.get(id);
       var entry:SceneArtifactCellController = {
         id: id,
-        kind: cabinet.kind,
+        kind: cabinet.facet.kind,
         joints: [],
         sensors: [],
         channels: [],
@@ -90,7 +96,7 @@ class ControllerWiring {
         && cabinets.exists(wire.toInstance)) {
         var targetCabinet = cabinets.get(wire.toInstance);
         if (targetCabinet == null) continue;
-        var input = targetCabinet.port(wire.toPort);
+        var input = targetCabinet.component.port(wire.toPort);
         if (input.kind != machinekit.component.PortKind.Signal || input.role != machinekit.component.PortRole.Consumer)
           throw 'Joint switch "${source.sensor}" is not wired to a controller input';
         if (cabinet != null && cabinet != wire.toInstance)
@@ -178,9 +184,9 @@ class ControllerWiring {
     // Tool and field commands belong to the cabinet's actual general output terminal.
     for (wire in flat.connections) if (!cabinets.exists(wire.toInstance)) {
       var cabinet = cabinets.get(wire.fromInstance);
-      if (cabinet != null && cabinet.signalOutputs().indexOf(wire.fromPort) >= 0) {
+      if (cabinet != null && cabinet.facet.signalOutputs().indexOf(wire.fromPort) >= 0) {
         owned(wire.fromInstance).channels.push(wire.id);
-        if (cabinet.analogTerminal(wire.fromPort)) owned(wire.fromInstance).analogChannels.push(wire.id);
+        if (cabinet.facet.analogTerminal(wire.fromPort)) owned(wire.fromInstance).analogChannels.push(wire.id);
       }
     }
     var signals:Array<SceneArtifactCellSignal> = [];
@@ -188,13 +194,13 @@ class ControllerWiring {
       var fromCabinet = cabinets.get(wire.fromInstance);
       var toCabinet = cabinets.get(wire.toInstance);
       if (fromCabinet == null || toCabinet == null) continue;
-      var source = fromCabinet.port(wire.fromPort);
-      var target = toCabinet.port(wire.toPort);
+      var source = fromCabinet.component.port(wire.fromPort);
+      var target = toCabinet.component.port(wire.toPort);
       if (source.kind != machinekit.component.PortKind.Signal || target.kind != machinekit.component.PortKind.Signal
         || source.role != machinekit.component.PortRole.Supply || target.role != machinekit.component
         .PortRole.Consumer) throw 'Cell signal "${wire.id}" must connect a controller output to a controller input';
-      var analog = fromCabinet.analogTerminal(wire.fromPort);
-      if (analog != toCabinet.analogTerminal(wire.toPort))
+      var analog = fromCabinet.facet.analogTerminal(wire.fromPort);
+      if (analog != toCabinet.facet.analogTerminal(wire.toPort))
         throw 'Cell signal "${wire.id}" connects an analog terminal to a digital one';
       owned(wire.fromInstance).channels.push(wire.id);
       if (analog) owned(wire.fromInstance).analogChannels.push(wire.id);

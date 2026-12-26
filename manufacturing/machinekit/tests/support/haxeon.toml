@@ -9,3 +9,4 @@ name = "machinekit-testing"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-gantry = { workspace = true }

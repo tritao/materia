@@ -11,3 +11,5 @@ machinekit = { workspace = true }
 manufacturingkit = { workspace = true }
 materialkit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-pneumatic = { workspace = true }

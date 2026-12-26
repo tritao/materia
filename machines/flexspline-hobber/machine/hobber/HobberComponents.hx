@@ -7,6 +7,7 @@ import machinekit.component.MachineKitComponents;
 /** Application recipes keep their stable catalogue IDs while living with the machine. */
 class HobberComponents {
   public static function register(registry:ComponentRegistry):Void {
+    machinekit.cover.CoverComponents.register(registry);
     machinekit.enclosure.EnclosureComponents.register(registry);
     machinekit.hobbing.HobbingComponents.register(registry);
     for (recipe in [

@@ -152,7 +152,7 @@ class EndEffectorSetTests {
     sxtTool.exposePort("air", "half", "airIn1");
     sxtSet.addTool("manual", sxtTool);
     var savedSxt = sxtSet.encode();
-    var rebuiltSxt = EndEffectorSet.decode(savedSxt);
+    var rebuiltSxt = EndEffectorSet.decode(savedSxt, machinekit.robotics.RoboticsComponents.registry());
     if (JsonWire.encode(sxtSet.describe()) != JsonWire.encode(rebuiltSxt.describe()))
       throw "SXT changer description changed after wire round trip";
     sxtTool.addComponent("late", new BayonetChangerTool("10.07.13.00018"));

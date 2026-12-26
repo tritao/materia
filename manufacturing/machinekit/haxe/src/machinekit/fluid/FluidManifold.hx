@@ -82,7 +82,7 @@ class FluidManifold extends MachineComponent {
     var width = kind == Hydraulic ? 24 : 20, depth = kind == Hydraulic ? 24 : 10;
     var length = kind == Hydraulic ? 16 + 12 * outlets : 12 + 8 * outlets;
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, depth,
-      length) : machinekit.pneumatic.PneumaticBodies.manifold(b, width, depth, length, outlets);
+      length) : FluidBodies.manifold(b, width, depth, length, outlets);
   }
 
   override public function massGeometry():Null<Part> return geometry(Envelope);

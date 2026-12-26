@@ -125,6 +125,8 @@ class MachineAssemblyDescriptionTests {
   }
 
   public static function run():Void {
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var assembly = new MachineAssembly();
     assembly.addComponent("first", new RobotFlange(50));
     assembly.addComponent("second", new RobotFlange(50));

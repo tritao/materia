@@ -31,6 +31,8 @@ class EndEffectorExampleChecks {
   }
 
   public static function run():Void {
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var set = EndEffectorExample.build();
     var rebuiltSet = EndEffectorSet.decode(set.encode());
     check(JsonWire.encode(set.describe()) == JsonWire.encode(rebuiltSet.describe()),

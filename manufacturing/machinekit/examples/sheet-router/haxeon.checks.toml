@@ -25,3 +25,6 @@ stockkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
 trajectorykit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-gantry = { workspace = true }
+machinekit-pneumatic = { workspace = true }

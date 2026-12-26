@@ -18,6 +18,8 @@ import std.wire.JsonWire;
 /** Machine assemblies saved in CadKit documents: round trips, edits, undo and recipe reconciliation. */
 class MachineAssemblyDocumentTests {
   public static function documentRoundTrip():Void {
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var assembly = new MachineAssembly();
     assembly.addComponent("manifold", new FluidManifold(Pneumatic, 2));
     assembly.addComponent("generator", new VacuumGenerator());
@@ -47,6 +49,8 @@ class MachineAssemblyDocumentTests {
   }
 
   public static function changerDocumentRoundTrip():Void {
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var set = new EndEffectorSet();
     set.addComponent("master", new BayonetChangerMaster("10.07.13.00013"));
     set.mount("master", "robot");
@@ -89,6 +93,8 @@ class MachineAssemblyDocumentTests {
   }
 
   public static function fullEoatDocumentRoundTrip():Void {
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var original = eoat.EndEffectorExample.build();
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, original);
@@ -115,6 +121,7 @@ class MachineAssemblyDocumentTests {
   }
 
   public static function documentEditsAndUndo():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var assembly = new MachineAssembly();
     assembly.addComponent("base", new RobotFlange(50));
     assembly.addComponent("slider", new RobotFlange(50));

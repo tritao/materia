@@ -17,3 +17,7 @@ machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-welding = { workspace = true }
 projectkit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }
+machinekit-screwdriving = { workspace = true }

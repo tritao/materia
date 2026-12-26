@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.gantry"
+
+[package]
+name = "machinekit-gantry"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-robotics = { workspace = true }
+materialkit = { workspace = true }
+projectkit = { workspace = true }

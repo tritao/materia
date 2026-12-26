@@ -16,6 +16,7 @@ class HydraulicPartTests {
   public static function run():Void {
     var millingRegistry = machinekit.milling.MillingComponents.registry();
     machinekit.hydraulic.HydraulicComponents.register(millingRegistry);
+    machinekit.pneumatic.PneumaticComponents.register(millingRegistry);
     for (distributed in [false, true]) for (reversed in [false, true]) {
       var assembly = fixture(reversed, 10000000, distributed);
       var drive = compiled(assembly);

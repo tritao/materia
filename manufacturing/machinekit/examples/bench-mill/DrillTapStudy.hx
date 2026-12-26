@@ -236,6 +236,9 @@ class DrillTapStudy {
     }
     posed.close();
     var registry = MillingComponents.registry();
+    machinekit.control.ControlComponents.register(registry);
+    machinekit.cover.CoverComponents.register(registry);
+    machinekit.pneumatic.PneumaticComponents.register(registry);
     registry.register(DrillTapToolPart.recipeType());
     var poses:Map<String, AssemblyFrame> = a.solvedPoses();
     // Z drive on BK25/BF25 (DT3b): the screw's datums meet the audited support seats, the coupling grips shaft and

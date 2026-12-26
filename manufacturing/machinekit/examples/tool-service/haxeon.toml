@@ -10,3 +10,4 @@ name = "machinekit-tool-service"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-robotics = { workspace = true }

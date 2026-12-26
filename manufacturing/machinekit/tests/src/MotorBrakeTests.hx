@@ -47,6 +47,7 @@ class MotorBrakeTests {
   }
 
   public static function run():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var assembly = fixture();
     checkBinding(assembly, "");
     MachineAssemblyDescriptionTests.roundTrip(assembly, "braked servo");

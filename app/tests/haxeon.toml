@@ -28,3 +28,6 @@ materialkit = { workspace = true }
 processkit = { workspace = true }
 processkit-testing = { workspace = true }
 robotkit-autonomy = { workspace = true }
+machinekit-document = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }

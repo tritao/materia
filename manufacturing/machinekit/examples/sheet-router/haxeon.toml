@@ -17,4 +17,7 @@ machinekit-welding = { workspace = true }
 motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
 toolpathkit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-gantry = { workspace = true }
+machinekit-pneumatic = { workspace = true }
 

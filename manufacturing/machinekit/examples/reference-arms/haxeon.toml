@@ -10,3 +10,6 @@ name = "machinekit-reference-arms"
 cadbridge = { workspace = true }
 motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }

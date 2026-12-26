@@ -1,36 +1,37 @@
-import materia.assembly.AssemblyDefinition.AssemblyVector;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import std.wire.WireFailure;
-import std.wire.JsonWire;
-import machinekit.component.Same;
-import machinekit.motion.MotorDriver;
-import std.Equality;
-import machinekit.assembly.MachineAssembly;
-import machinekit.robotics.RobotFlange;
-import cadkit.parametric.Document;
-import cadkit.parametric.InstanceElement;
-import machinekit.document.MachineAssemblyDocuments;
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import machinekit.transmission.GearPair;
-import machinekit.transmission.SpurGear;
-import machinekit.assembly.Transmission;
-import machinekit.assembly.Sense;
-import machinekit.transmission.TimingBelt;
-import machinekit.motion.NemaStepper;
+import cadkit.parametric.Document;
+import cadkit.parametric.InstanceElement;
+import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyDescription;
 import machinekit.assembly.MachineAssemblyDescription.SavedValue;
+import machinekit.assembly.Sense;
+import machinekit.assembly.Transmission;
+import machinekit.component.Same;
+import machinekit.document.MachineAssemblyDocuments;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
 import machinekit.motion.LeadScrewThread;
-import machinekit.transmission.TimingPulley;
+import machinekit.motion.MotorDriver;
+import machinekit.motion.NemaStepper;
+import machinekit.robotics.RobotFlange;
+import machinekit.transmission.GearPair;
+import machinekit.transmission.SpurGear;
+import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBeltProfile;
+import machinekit.transmission.TimingPulley;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.Equality;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** Couplings that follow their parts, their allowances, and belt reductions. */
 class MachineAssemblyTransmissionTests {
   /** A coupling's ratio comes from the parts that drive it, so editing a part changes it. */
   public static function transmissionsFollowTheirParts():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     for (version in 2...MachineAssembly.SCHEMA_VERSION) {
       var oldRejected = false;
       var oldVersion:machinekit.assembly.MachineAssemblyDescription.DescriptionVersion = {schemaVersion: version};
@@ -185,6 +186,7 @@ class MachineAssemblyTransmissionTests {
   }
 
   public static function beltReductions():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     function close(actual:Float, expected:Float, label:String):Void {
       if (Math.abs(actual - expected) > 1e-8) throw '$label: $actual versus $expected';
     }
@@ -349,6 +351,7 @@ class MachineAssemblyTransmissionTests {
   }
 
   public static function transmissionsCarryAllowances():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     function near(actual:Null<Float>, expected:Float, what:String, tolerance:Float = 1e-9):Void {
       if (actual == null) throw '$what: missing value';
       if (!(Math.abs(actual - expected) <= tolerance * Math.max(1,

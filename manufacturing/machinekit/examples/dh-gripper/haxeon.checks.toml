@@ -10,3 +10,4 @@ name = "machinekit-dh-gripper-checks"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-robotics = { workspace = true }

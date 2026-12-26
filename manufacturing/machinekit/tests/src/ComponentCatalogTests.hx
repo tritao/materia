@@ -60,6 +60,11 @@ import std.test.Shards;
 /** Component recipes, their documents, and the metadata of the catalogues. */
 class ComponentCatalogTests {
   public static function componentRecipes():Void {
+    machinekit.control.ControlComponents.registerDefault();
+    machinekit.cover.CoverComponents.registerDefault();
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
+    machinekit.robotics.RoboticsComponents.registerDefault();
+    machinekit.vision.VisionComponents.registerDefault();
     for (recipe in MachineKitComponents.defaultRegistry().all()) {
       // A recipe with a required input and no fixture is only made from given values (its source part's).
       if (!recipe.hasDefaultPart() && !ComponentRecipeFixtures.hasFixture(recipe)) continue;
@@ -185,6 +190,11 @@ class ComponentCatalogTests {
   }
 
   public static function documentRecipes():Void {
+    machinekit.control.ControlComponents.registerDefault();
+    machinekit.cover.CoverComponents.registerDefault();
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
+    machinekit.robotics.RoboticsComponents.registerDefault();
+    machinekit.vision.VisionComponents.registerDefault();
     MachineKitRecipes.register();
     MachineKitRecipes.register();
     var registryDocument = new Document();

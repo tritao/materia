@@ -1,27 +1,28 @@
-import materia.assembly.AssemblyDefinition.AssemblyVector;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import std.wire.JsonWire;
-import machinekit.component.Same;
-import machinekit.motion.MotorDriver;
-import machinekit.assembly.MachineAssembly;
-import machinekit.robotics.RobotFlange;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import machinekit.document.MachineAssemblyDocuments;
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import machinekit.assembly.Transmission;
-import machinekit.motion.NemaStepper;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
+import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyDescription;
 import machinekit.assembly.MachineAssemblyDescription.SavedValue;
+import machinekit.assembly.Transmission;
+import machinekit.component.Same;
+import machinekit.document.MachineAssemblyDocuments;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
 import machinekit.motion.LeadScrewThread;
+import machinekit.motion.MotorDriver;
+import machinekit.motion.NemaStepper;
+import machinekit.robotics.RobotFlange;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.wire.JsonWire;
 
 /** Motors, drivers and trip switches as saved with an assembly, and the electrical sizing they give. */
 class MachineAssemblyDriveTests {
   public static function tripSwitchRoundTrip():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var inner = new MachineAssembly();
     inner.addComponent("base", new RobotFlange(50));
     var slider = new RobotFlange(50);
@@ -78,6 +79,7 @@ class MachineAssemblyDriveTests {
 
   /** A stepper's actuator comes from its ratings and supply, and follows the motor part. */
   public static function motorsDriveJoints():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     function near(actual:Float, expected:Float, what:String, tolerance:Float = 1e-12):Void if (!(Math.abs(actual
       - expected) < tolerance)) throw '$what: $actual, expected $expected';
     var genericServo = machinekit.motion.ServoMotor.model("GENERIC-SERVO-50W");
