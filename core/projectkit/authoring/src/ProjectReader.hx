@@ -10,8 +10,8 @@ import projectkit.authoring.ProjectModel.ProjectVariant;
 import std.document.Block as DocumentBlock;
 import std.document.Document;
 import std.expression.Context;
-import std.expression.Evaluator;
 import std.schema.BlockHeader;
+import std.schema.Hxon;
 import std.schema.Schema;
 import std.schema.meta.Block;
 import std.schema.meta.Choice;
@@ -50,6 +50,7 @@ struct ProjectEntrypointSchema {
   @:Labels(1)
   public final header:BlockHeader;
   public final module:String;
+  @:rename("function")
   public final method:String;
   public final cache:Bool = false;
   public final documentInput:Bool = false;
@@ -149,61 +150,62 @@ class ProjectReader {
         default: return Err('Expected literal ${field.name} at byte ${field.start}');
       }
     }
-    final model = try parsedSchema.validate(doc, new Context(), path);
-    if (!(try model.resolve("project.version")).match(Number(1, ""))) return Err("Unsupported project version");
-    if (project.field("root") == null && !project.children.exists(child -> child.kind == "document"))
-      return generator(project, model);
-    if (project.field("root") == null) return Err("Missing root document ID");
-    if (project.children.length == 0) return Err("Expected at least one document");
-    for (field in project.fields) if (field.name != "version" && field.name != "root")
-      return Err('Unexpected ${field.name} in a document project');
-    for (child in project.children) if (child.kind != "document")
-      return Err('Unexpected ${child.kind} in a document project');
-    final rootId = try literal(project, "root");
+    final bound = try Hxon.bindDocument<ProjectSchemaInput>(doc, parsedSchema, new Context(), path);
+    final input = bound.value;
+    if (input.version != 1) return Err("Unsupported project version");
+    if (input.root == null && input.document.length == 0) return generator(input);
+    if (input.root == null) return Err("Missing root document ID");
+    if (input.document.length == 0) return Err("Expected at least one document");
+    if (input.manifest != null) return Err("Unexpected manifest in a document project");
+    if (input.defaultEntrypoint != null) return Err("Unexpected defaultEntrypoint in a document project");
+    if (input.defaultVariant != null) return Err("Unexpected defaultVariant in a document project");
+    if (input.dynamicParts != null) return Err("Unexpected dynamicParts in a document project");
+    if (input.robotMotions != null) return Err("Unexpected robotMotions in a document project");
+    if (input.entrypoint.length > 0) return Err("Unexpected entrypoint in a document project");
+    if (input.variant.length > 0) return Err("Unexpected variant in a document project");
+    if (input.uiExtension.length > 0) return Err("Unexpected uiExtension in a document project");
+    final rootId = try nonEmpty(input.root, "root");
     final paths = new Map<String, String>();
     final documents:Array<ProjectLink> = [];
-    for (block in project.children) {
-      final id = block.id;
-      if (id == null) return Err('Missing document #ID at byte ${block.start}');
-      final source = try literal(block, "source");
-      final kind = try literal(block, "kind");
-      final linkKind:DocumentKind = switch kind {
+    for (entry in input.document) {
+      final id = entry.header.id;
+      if (id == null) return Err('Missing document #ID for "${entry.header.labels[0]}"');
+      final source = try nonEmpty(entry.source, 'Document #$id source');
+      final linkKind:DocumentKind = switch entry.kind {
         case "building": Building;
         case "assembly": Assembly;
         case "part": Part;
-        default: return Err('Document #$id has unknown kind "$kind"');
+        default: return Err('Document #$id has unknown kind "${entry.kind}"');
       };
       _ = try checkSource(source).mapErr(e -> 'Document #$id $e');
       if (source.endsWith(".part.hxon") != (linkKind == Part))
-        return Err('Document #$id has an invalid $kind filename: $source');
+        return Err('Document #$id has an invalid ${entry.kind} filename: $source');
       if (paths.exists(source)) return Err('Duplicate source "$source" for #${paths.get(source)} and #$id');
       paths.set(source, id);
-      final declared = block.children.filter(child -> child.kind == "family");
-      if (declared.length > 1) return Err('Document #$id has a duplicate family');
-      if (declared.length == 1 && linkKind != Part) return Err('Document #$id: only a part can declare a family');
-      final declaredFamily:Null<ProjectFamily> = declared.length == 0 ? null
-        : try family(declared[0]).mapErr(e -> 'Document #$id family: $e');
-      documents.push({id: id, label: block.labels[0], source: source, kind: linkKind, family: declaredFamily});
+      if (entry.family.length > 1) return Err('Document #$id has a duplicate family');
+      if (entry.family.length == 1 && linkKind != Part) return Err('Document #$id: only a part can declare a family');
+      final declaredFamily:Null<ProjectFamily> = entry.family.length == 0 ? null
+        : try family(entry.family[0]).mapErr(e -> 'Document #$id family: $e');
+      documents.push({id: id, label: entry.header.labels[0], source: source, kind: linkKind, family: declaredFamily});
     }
     final root = documents.find(link -> link.id == rootId);
     if (root == null) return Err('Unknown root document "$rootId"');
-    return Ok(new ProjectModel(project.labels[0], Documents(root, documents)));
+    return Ok(new ProjectModel(input.header.labels[0], Documents(root, documents)));
   }
 
-  static function family(block:DocumentBlock):Result<ProjectFamily, String> {
+  static function family(decl:ProjectFamilySchema):Result<ProjectFamily, String> {
     final inputs:Map<String, String> = [], bound:Map<String, String> = [];
-    for (input in block.children) {
-      final name = input.labels[0];
+    for (item in decl.input) {
+      final name = item.header.labels[0];
       if (!inputName.matchesWhole(name) || name == "type" || name == "material") return Err('Invalid input "$name"');
       if (inputs.exists(name)) return Err('Duplicate input "$name"');
-      final param = try literal(input, "param");
+      final param = try nonEmpty(item.param, 'input "$name" param');
       if (!paramId.matchesWhole(param)) return Err('Invalid parameter ID "$param" for input "$name"');
       if (bound.exists(param)) return Err('Duplicate binding for #$param');
       inputs.set(name, param);
       bound.set(param, name);
     }
-    final base = block.field("base") ?? block.inherited("base");
-    return Ok({inputs: inputs, base: base != null && base.expression.match(Boolean(true))});
+    return Ok({inputs: inputs, base: decl.base});
   }
 
   internal static function checkSource(source:String):Result<Void, String> {
@@ -223,64 +225,54 @@ class ProjectReader {
     };
   }
 
-  static function strings(block:DocumentBlock, key:String):Result<Array<String>, String> {
-    final result:Array<String> = [];
-    if (block.field(key) == null) return Ok(result);
-    switch block.field(key)?.expression {
-      case Items(values):
-        for (item in values) switch item {
-          case Text(value) if (value.trim() != ""): result.push(value);
-          default: return Err("Invalid string in " + key);
-        }
-      default: return Err("Expected a list for " + key);
-    }
-    return Ok(result);
-  }
-
-  static function generator(root:DocumentBlock, model:Evaluator):Result<ProjectModel, String> {
+  static function generator(input:ProjectSchemaInput):Result<ProjectModel, String> {
     final entries:Array<ProjectEntry> = [];
+    for (entry in input.entrypoint) {
+      final id = entry.header.labels[0];
+      entries.push({
+        id: id,
+        module: try nonEmpty(entry.module, 'entrypoint "$id" module'),
+        method: try nonEmpty(entry.method, 'entrypoint "$id" function'),
+        cache: entry.cache,
+        documentInput: entry.documentInput,
+        reconcilesSavedRecipe: entry.reconcilesSavedRecipe
+      });
+    }
     final variants:Array<ProjectVariant> = [];
+    for (variant in input.variant) {
+      final id = variant.header.labels[0];
+      variants.push({
+        id: id,
+        label: try nonEmpty(variant.label, 'variant "$id" label'),
+        entrypoint: try nonEmpty(variant.entrypoint, 'variant "$id" entrypoint'),
+        kind: variant.kind,
+        summary: try nonEmpty(variant.summary, 'variant "$id" summary')
+      });
+    }
     var extension:Null<ProjectUiExtension> = null;
-    for (block in root.children) {
-      final prefix = path(block) + ".";
-      switch block.kind {
-        case "entrypoint":
-          final cache = (try model.resolve(prefix + "cache")).match(Boolean(true));
-          entries.push({
-            id: block.labels[0],
-            module: try literal(block, "module"),
-            method: try literal(block, "function"),
-            cache: cache,
-            documentInput: (try model.resolve(prefix + "documentInput")).match(Boolean(true)),
-            reconcilesSavedRecipe: (try model.resolve(prefix + "reconcilesSavedRecipe")).match(Boolean(true))
-          });
-        case "variant":
-          final kind = switch try model.resolve(prefix + "kind") {
-            case Text(value): value;
-            default: return Err("Invalid variant kind");
-          };
-          variants.push({
-            id: block.labels[0],
-            label: try literal(block, "label"),
-            entrypoint: try literal(block, "entrypoint"),
-            kind: kind,
-            summary: try literal(block, "summary")
-          });
-        case "uiExtension":
-          extension = {
-            kind: try literal(block, "kind"),
-            protocol: try literal(block, "protocol"),
-            manifest: try literal(block, "manifest"),
-            command: try literal(block, "command")
-          };
-        default: return Err("Unexpected " + block.kind);
+    for (ext in input.uiExtension) {
+      extension = {
+        kind: try nonEmpty(ext.kind, "uiExtension kind"),
+        protocol: try nonEmpty(ext.protocol, "uiExtension protocol"),
+        manifest: try nonEmpty(ext.manifest, "uiExtension manifest"),
+        command: try nonEmpty(ext.command, "uiExtension command")
+      };
+    }
+    final dynamicParts:Array<String> = [];
+    if (input.dynamicParts != null) {
+      for (item in input.dynamicParts) {
+        if (item.trim() == "") return Err("Invalid string in dynamicParts");
+        dynamicParts.push(item);
       }
     }
-    return ProjectModel.generator(root.labels[0], {
-      manifest: try literal(root, "manifest"), defaultEntrypoint: try literal(root, "defaultEntrypoint"),
-      defaultVariant: root.field("defaultVariant") == null ? null : try literal(root, "defaultVariant"),
-      entrypoints: entries, variants: variants, dynamicParts: try strings(root, "dynamicParts"),
-      robotMotions: root.field("robotMotions") == null ? null : try literal(root, "robotMotions"),
+    return ProjectModel.generator(input.header.labels[0], {
+      manifest: try nonEmpty(input.manifest, "manifest"),
+      defaultEntrypoint: try nonEmpty(input.defaultEntrypoint, "defaultEntrypoint"),
+      defaultVariant: input.defaultVariant == null ? null : try nonEmpty(input.defaultVariant, "defaultVariant"),
+      entrypoints: entries,
+      variants: variants,
+      dynamicParts: dynamicParts,
+      robotMotions: input.robotMotions == null ? null : try nonEmpty(input.robotMotions, "robotMotions"),
       uiExtension: extension
     });
   }
@@ -293,11 +285,7 @@ class ProjectReader {
     };
   }
 
-  static function literal(block:DocumentBlock, key:String):Result<String, String> {
-    return switch block.field(key)?.expression {
-      case Text(value) if (value.trim() != ""): Ok(value);
-      case Reference(id): Ok(id);
-      default: Err('Expected non-empty "$key" at byte ${block.start}');
-    };
+  static function nonEmpty(value:Null<String>, key:String):Result<String, String> {
+    return value != null && value.trim() != "" ? Ok(value) : Err('Expected non-empty "$key"');
   }
 }

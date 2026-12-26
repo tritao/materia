@@ -8,9 +8,9 @@ import std.collections.ReadonlyArray;
 import std.document.Block as DocumentBlock;
 import std.document.Document;
 import std.expression.Context;
-import std.expression.Evaluator;
 import std.json.Json;
 import std.schema.BlockHeader;
+import std.schema.Hxon;
 import std.schema.Schema;
 import std.schema.meta.Block;
 import std.schema.meta.Choice;
@@ -55,6 +55,7 @@ struct LockfileSchemaInput {
   public final header:BlockHeader;
   @:Doc("Lockfile format version (currently 1).")
   public final version:Int;
+  @:rename("package")
   public final packages:Array<LockPackageSchemaInput>;
   public final occurrence:Array<LockOccurrenceSchemaInput>;
 }
@@ -215,53 +216,38 @@ class ComponentLockfile {
       }
     }
 
-    final pathFn = lockBlockPaths();
-    final model = try parsedSchema.validate(doc, new Context(), pathFn);
-
-    final version = switch try model.resolve("lockfile.version") {
-      case Number(v, "") if (v == FORMAT_VERSION): FORMAT_VERSION;
-      case Number(v, _): return Err('Unsupported lockfile version: $v');
-      default: return Err("Invalid lockfile version");
-    };
+    final bound = try Hxon.bindDocument<LockfileSchemaInput>(doc, parsedSchema, new Context(), lockBlockPaths());
+    final input = bound.value;
+    if (input.version != FORMAT_VERSION) return Err('Unsupported lockfile version: ${input.version}');
 
     final packages:Array<LockedPackage> = [];
     final seenPackages = new Map<String, Bool>();
-    final occurrences:Array<LockedOccurrence> = [];
-    final seenOccurrences = new Map<String, Bool>();
-
-    for (block in root.children) {
-      final prefix = pathFn(block);
-      switch block.kind {
-        case "package":
-          final label = block.labels[0];
-          if (seenPackages.exists(label)) return Err('Duplicate package entry "$label" in lockfile');
-          seenPackages.set(label, true);
-          final componentId = try resolveRequiredString(model, prefix + ".component", 'package "$label" component');
-          final pkgVersion = try resolveRequiredString(model, prefix + ".version", 'package "$label" version');
-          final kindText = try resolveRequiredString(model, prefix + ".sourceKind", 'package "$label" sourceKind');
-          final sourceKind = try parseSourceKind(kindText);
-          final assetSha = resolveOptionalString(model, block, prefix, "assetSha256");
-          if (assetSha != null && assetSha.trim() == "")
-            return Err('Empty assetSha256 on package "$label"');
-          packages.push(new LockedPackage(label, componentId, pkgVersion, sourceKind, assetSha));
-
-        case "occurrence":
-          final id = block.labels[0];
-          if (seenOccurrences.exists(id)) return Err('Duplicate occurrence entry "$id" in lockfile');
-          seenOccurrences.set(id, true);
-          final componentId = try resolveRequiredString(model, prefix + ".component",
-            'occurrence "$id" component');
-          final occVersion = try resolveRequiredString(model, prefix + ".version", 'occurrence "$id" version');
-          final blueprintSha = try resolveRequiredString(model, prefix + ".blueprintSha256",
-            'occurrence "$id" blueprintSha256');
-          occurrences.push(new LockedOccurrence(id, componentId, occVersion, blueprintSha));
-
-        default:
-          return Err('Unexpected block "${block.kind}" in lockfile');
-      }
+    for (pkg in input.packages) {
+      final label = pkg.header.labels[0];
+      if (seenPackages.exists(label)) return Err('Duplicate package entry "$label" in lockfile');
+      seenPackages.set(label, true);
+      if (pkg.component.trim() == "") return Err('Missing or empty package "$label" component');
+      if (pkg.version.trim() == "") return Err('Missing or empty package "$label" version');
+      if (pkg.sourceKind.trim() == "") return Err('Missing or empty package "$label" sourceKind');
+      final sourceKind = try parseSourceKind(pkg.sourceKind);
+      if (pkg.assetSha256 != null && pkg.assetSha256.trim() == "")
+        return Err('Empty assetSha256 on package "$label"');
+      packages.push(new LockedPackage(label, pkg.component, pkg.version, sourceKind, pkg.assetSha256));
     }
 
-    return Ok(new LockfileData(version, packages, occurrences));
+    final occurrences:Array<LockedOccurrence> = [];
+    final seenOccurrences = new Map<String, Bool>();
+    for (occ in input.occurrence) {
+      final id = occ.header.labels[0];
+      if (seenOccurrences.exists(id)) return Err('Duplicate occurrence entry "$id" in lockfile');
+      seenOccurrences.set(id, true);
+      if (occ.component.trim() == "") return Err('Missing or empty occurrence "$id" component');
+      if (occ.version.trim() == "") return Err('Missing or empty occurrence "$id" version');
+      if (occ.blueprintSha256.trim() == "") return Err('Missing or empty occurrence "$id" blueprintSha256');
+      occurrences.push(new LockedOccurrence(id, occ.component, occ.version, occ.blueprintSha256));
+    }
+
+    return Ok(new LockfileData(input.version, packages, occurrences));
   }
 
   /**
@@ -783,22 +769,6 @@ class ComponentLockfile {
         return "lockfile";
       }
       return cache.get(block) ?? (block.kind + ".at_" + block.start);
-    };
-  }
-
-  static function resolveRequiredString(model:Evaluator, key:String, label:String):Result<String, String> {
-    return switch try model.resolve(key) {
-      case Text(s) if (s.trim() != ""): Ok(s);
-      default: Err('Missing or empty $label');
-    };
-  }
-
-  static function resolveOptionalString(model:Evaluator, block:DocumentBlock, prefix:String,
-      key:String):Null<String> {
-    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
-    return switch model.resolve(prefix + "." + key) {
-      case Ok(Text(s)): s;
-      default: null;
     };
   }
 

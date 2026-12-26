@@ -2,8 +2,11 @@ import projectkit.authoring.ProjectFiles;
 import projectkit.authoring.ProjectModel;
 import projectkit.authoring.ProjectModel.ProjectGenerator;
 import projectkit.authoring.ProjectReader;
+import projectkit.authoring.ProjectReader.ProjectSchemaInput;
+import std.expression.Context;
 import std.fs.Files;
 import std.fs.TempDir;
+import std.schema.Hxon;
 import std.schema.Schema;
 import std.test.Expect;
 
@@ -374,4 +377,44 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
       Expect.equal(field.description ?? "", other.description ?? "");
     }
   }
+}
+
+@:test function projectStructBindAndInheritedDefaults():Void {
+  // Direct Hxon.bind<ProjectSchemaInput> decodes both document and generator manifests (including renamed `function`).
+  final docBound = Hxon.bind<ProjectSchemaInput>(mixed, ProjectReader.schema(), new Context(),
+    b -> b.kind == "document" ? 'document.id_${b.id ?? "x"}' : b.kind).unwrap();
+  Expect.equal(docBound.value.version, 1);
+  Expect.equal(docBound.value.root ?? "", "a1");
+  Expect.equal(docBound.value.document.length, 3);
+  Expect.equal(docBound.value.document[0].header.id ?? "", "a1");
+
+  final genBound = Hxon.bind<ProjectSchemaInput>(generator, ProjectReader.schema(), new Context(),
+    b -> b.kind == "project" || b.kind == "uiExtension" ? b.kind : '${b.kind}.${b.labels[0]}').unwrap();
+  Expect.equal(genBound.value.version, 1);
+  Expect.equal(genBound.value.entrypoint.length, 2);
+  Expect.equal(genBound.value.entrypoint[1].method, "hobberY");
+  Expect.equal(genBound.value.variant.length, 2);
+
+  // Inherited `defaults family { base = true }` flows through Hxon.bindDocument.
+  final withDefaults =
+    'project "Defaults" {
+  defaults family { base = true }
+  version = 1
+  root = #c1
+  document "Plate" #c1 {
+    kind = "part"
+    source = "plate.part.hxon"
+    family { input "t" { param = "a1" } }
+  }
+}';
+  switch ProjectReader.parseHxon(withDefaults).unwrap().content {
+    case Documents(root, _):
+      Expect.that(root.family?.base == true);
+      Expect.equal(root.family?.inputs?.get("t") ?? "", "a1");
+    case Generator(_): throw new Exception("Expected documents");
+  }
+
+  // Whitespace-only entries in dynamicParts are rejected.
+  rejects(ProjectReader.parse("robot.project.hxon",
+    generator.replace("version = 1", 'version = 1\ndynamicParts = ["  "]')), "Invalid string in dynamicParts");
 }

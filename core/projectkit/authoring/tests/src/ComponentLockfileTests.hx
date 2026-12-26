@@ -4,7 +4,10 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
+import projectkit.authoring.ComponentLockfile.LockfileSchemaInput;
+import std.expression.Context;
 import std.expression.Value;
+import std.schema.Hxon;
 import std.schema.Schema;
 import std.test.Expect;
 
@@ -527,4 +530,51 @@ assembly "Project A" {
   Expect.that(back.assemblySource.contains("#p_base_power.value * 2"));
   Expect.that(back.assemblySource.contains("#p_shaft.value"));
   Expect.equal(back.lockSource, lock1);
+}
+
+@:test function lockfileStructBindAndEdgeValidation():Void {
+  // Empty lockfile with no packages or occurrences binds cleanly.
+  final empty = ComponentLockfile.parse("lockfile {\n  version = 1\n}\n").unwrap();
+  Expect.equal(empty.version, 1);
+  Expect.equal(empty.packages.length, 0);
+  Expect.equal(empty.occurrences.length, 0);
+
+  // Reject whitespace-only required strings and empty assetSha256.
+  Expect.that(ComponentLockfile.parse('lockfile {
+  version = 1
+  package "servo" { component = "  " version = "1.0.0" sourceKind = "code" }
+}')
+    .isErr());
+  Expect.that(ComponentLockfile.parse('lockfile {
+  version = 1
+  package "bearing" { component = "supplier.bearing" version = "1.0.0" sourceKind = "pinnedAsset" assetSha256 = "  " }
+}')
+    .isErr());
+
+  // Direct Hxon.bind<LockfileSchemaInput> decodes renamed `package` blocks and `occurrence` blocks.
+  final sample =
+    'lockfile {
+  version = 1
+  package "bearing" {
+    component = "supplier.bearing"
+    version = "1.0.0"
+    sourceKind = "pinnedAsset"
+    assetSha256 = "deadbeef"
+  }
+  occurrence "b1" {
+    component = "supplier.bearing"
+    version = "1.0.0"
+    blueprintSha256 = "cafebabe"
+  }
+}';
+  final bound = Hxon.bind<LockfileSchemaInput>(sample, ComponentLockfile.schema(), new Context(),
+    b -> b.kind == "lockfile" ? "lockfile" : '${b.kind}.${b.start}').unwrap();
+  Expect.equal(bound.value.version, 1);
+  Expect.equal(bound.value.packages.length, 1);
+  Expect.equal(bound.value.packages[0].header.labels[0], "bearing");
+  Expect.equal(bound.value.packages[0].component, "supplier.bearing");
+  Expect.equal(bound.value.packages[0].assetSha256 ?? "", "deadbeef");
+  Expect.equal(bound.value.occurrence.length, 1);
+  Expect.equal(bound.value.occurrence[0].header.labels[0], "b1");
+  Expect.equal(bound.value.occurrence[0].blueprintSha256, "cafebabe");
 }
