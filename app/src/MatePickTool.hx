@@ -171,7 +171,7 @@ class MatePickTool {
       final project = session.mechanical ?? throw new Exception("Missing assembly");
       return Cylinder(project.current.cylinder(sceneId, index));
     }
-    if (sceneId == null || index < 0 || !sceneId.startsWith("project:"))
+    if (sceneId == null || index < 0 || session.assemblyOccurrenceId(sceneId) == null)
       throw new Exception("Pick a face of an assembly part");
     final feature = session.assemblyFaceFeature(sceneId, index)
       ?? throw new Exception("That face offers nothing to mate; pick a flat or round face");

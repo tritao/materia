@@ -130,7 +130,7 @@ class ProjectVariantController implements Observable {
     };
   }
   public function navigation(occurrence:String):Null<materia.project.SceneSourceMap.SceneNavigation> {
-    var id = occurrence.removePrefix("project:");
+    var id = app.editor.ViewportPresentation.occurrenceId(occurrence);
     var state = snapshot(), links = session.navigation;
     if (links != null) for (link in links) if (link.occurrence == id
       && state.variants.filter(variant -> variant.id == link.variant).length == 1) return link;
@@ -184,9 +184,9 @@ class ProjectVariantController implements Observable {
       if (path == null) throw "Project source is missing";
       var target = targetSelection;
       if (target != null && candidate.objects.filter(item -> item.id
-        == "project:" + target).length != 1) throw "Linked project occurrence is missing: " + target;
+        == ProjectSceneId.of(target)).length != 1) throw "Linked project occurrence is missing: " + target;
       session.openGeneratedProject(candidate, path);
-      if (target != null) session.scene.select("project:" + target);
+      if (target != null) session.scene.select(session.assemblySceneId(target));
       targetSelection = null;
       sync();
       installed();

@@ -56,7 +56,7 @@ class ScenePropertyProvider {
     if (partNumber != null) {
       for (field in [
         {key: "partNumber", label: "Part number", value: partNumber},
-        {key: "occurrencePath", label: "Occurrence path", value: id.removePrefix("project:")}
+        {key: "occurrencePath", label: "Occurrence path", value: ViewportPresentation.occurrenceId(id)}
       ]) {
         var identity = new PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
         var text = field.value;

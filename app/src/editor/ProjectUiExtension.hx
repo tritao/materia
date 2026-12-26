@@ -102,7 +102,7 @@ class ProjectUiExtension implements std.Disposable {
   }
 
   public function select(sceneId:String):Void {
-    if (sceneId == null || !sceneId.startsWith("project:")) {
+    if (sceneId == null || !ViewportPresentation.isAssemblyObject(sceneId)) {
       lastSelection = "";
       return;
     }

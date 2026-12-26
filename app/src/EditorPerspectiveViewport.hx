@@ -166,10 +166,11 @@ class EditorPerspectiveViewport implements View implements Observable implements
   public function beginPresentationOffsetEdit(id:Null<String>, save:ExplodeOffset->Void):Bool {
     cancelPresentationOffsetEdit();
     var controller = presentation;
-    if (!editingEnabled() || controller == null || id == null || !id.startsWith("project:")) return false;
+    if (!editingEnabled() || controller == null || id == null || !ViewportPresentation.isAssemblyObject(id))
+      return false;
     var item = scene.object(id);
     if (item == null) return false;
-    var occurrence = id.removePrefix("project:");
+    var occurrence = ViewportPresentation.occurrenceId(id);
     var draft = ViewportPresentation.offsetDraft(controller.record, occurrence, item, presentationScale);
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
@@ -250,7 +251,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   internal function offsetHandle(width:Float, height:Float):Null<Array<Float>> {
     var draft = offsetDraft;
     if (draft == null || offsetAxis.length != 3) return null;
-    var item = scene.object("project:" + draft.select.occurrence);
+    var item = ViewportPresentation.occurrenceItem(scene, draft.select.occurrence);
     if (item == null) return null;
     var pose = presentationPoseById.get(item.id), at = pose == null ? [item.x, item.y, item.z] : pose.position;
     var start = camera.project(at[0], at[1], at[2], width, height);
