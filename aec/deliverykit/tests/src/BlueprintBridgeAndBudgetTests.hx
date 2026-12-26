@@ -597,9 +597,9 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(countKind(ElectricalCabinetBlueprint.ID), 3);
   Expect.equal(countKind(HvacUnitBlueprint.ID), 2);
   Expect.equal(countKind(SanitaryFixtureBlueprint.ID), 5);
-  Expect.equal(countKind(KitchenCabinetBlueprint.ID), 7);
+  Expect.equal(countKind(KitchenCabinetBlueprint.ID), 8);
   Expect.equal(countKind(ServiceFrameBlueprint.ID), 1);
-  Expect.equal(pins.length, 30);
+  Expect.equal(pins.length, 31);
 
   // Deterministic lockfile capture and clean verification.
   final lockA = KitLockfile.capturePlan(plan).unwrap();
@@ -607,10 +607,10 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(lockA, lockB);
   final parsed = ComponentLockfile.parse(lockA).unwrap();
   Expect.equal(parsed.packages.length, 7);
-  Expect.equal(parsed.occurrences.length, 30);
+  Expect.equal(parsed.occurrences.length, 31);
   final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
   Expect.that(cleanReport.clean);
-  Expect.equal(cleanReport.cleanEntries().length, 30);
+  Expect.equal(cleanReport.cleanEntries().length, 31);
 
   // Mutate one component in each category (door, electrical box, sanitary fixture, kitchen cabinet, HVAC outdoor unit)
   // and verify exact drift detection while all untouched components stay Clean.
@@ -639,18 +639,18 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(driftedIds.contains("10/a4/f_wc"));
   Expect.that(driftedIds.contains("10/a1/k_sink"));
   Expect.that(driftedIds.contains("10/hvac/ac_out"));
-  Expect.equal(driftReport.cleanEntries().length, 25);
+  Expect.equal(driftReport.cleanEntries().length, 26);
 
   // Upgrade lockfile to mutated plan and confirm clean re-verification.
   final upgraded = KitLockfile.upgradePlan(mutatedPlan, lockA).unwrap();
   Expect.equal(upgraded.updatedIds.length, 5);
-  Expect.equal(upgraded.unchangedIds.length, 25);
+  Expect.equal(upgraded.unchangedIds.length, 26);
   Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource).unwrap().clean);
 
-  // BlueprintBomBridge.fromPlan feeds all 30 blueprints + 2 ServiceFrame children into QuantityAccount.
+  // BlueprintBomBridge.fromPlan feeds all 31 blueprints + 2 ServiceFrame children into QuantityAccount.
   final rawAccount = BlueprintBomBridge.fromPlan(plan, new BlueprintBomOptions(revision: "T2-raw")).unwrap();
-  Expect.equal(rawAccount.items.length, 32);
-  Expect.equal(rawAccount.unresolved().length, 32);
+  Expect.equal(rawAccount.items.length, 33);
+  Expect.equal(rawAccount.unresolved().length, 33);
   Expect.that(rawAccount.verifyComplete().isErr());
   Expect.equal(requireItem(rawAccount, "10/w_south/d_entry").quantity.unit, "un");
   Expect.equal(requireItem(rawAccount, "10/w_south/w_liv_s").quantity.unit, "un");
@@ -675,9 +675,9 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   ], revision: "T2-reconciled");
   final fullAccount = BlueprintBomBridge.fromPlan(plan, suppliedOpts).unwrap();
   Expect.that(fullAccount.verifyComplete().isOk());
-  Expect.equal(fullAccount.items.length, 32);
+  Expect.equal(fullAccount.items.length, 33);
   approx(fullAccount.total("un", QuantityBasis.Net), 12.0);
-  approx(fullAccount.total("ea", QuantityBasis.Net), 18.0);
+  approx(fullAccount.total("ea", QuantityBasis.Net), 19.0);
   Expect.equal(requireItem(fullAccount, "10/service_box/sb_db").status, SupplyStatus.Supplied("LOT-ELEC-ITED"));
   Expect.equal(requireItem(fullAccount, "10/component/c_ac_liv").status, SupplyStatus.Supplied("LOT-HVAC"));
   Expect.equal(requireItem(fullAccount, "10/a5/f_wash").status, SupplyStatus.Supplied("LOT-SANITARY"));
@@ -704,12 +704,12 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   final pins = KitLockfile.pinsFromPlan(plan).unwrap();
   final serviceFramePins = [for (p in pins) if (p.blueprint.componentId == ServiceFrameBlueprint.ID) p];
   Expect.equal(serviceFramePins.length, 1);
-  Expect.equal(pins.length, 30);
+  Expect.equal(pins.length, 31);
 
   final lock = KitLockfile.capturePlan(plan).unwrap();
   final parsed = ComponentLockfile.parse(lock).unwrap();
   Expect.equal(parsed.packages.length, 7);
-  Expect.equal(parsed.occurrences.length, 30);
+  Expect.equal(parsed.occurrences.length, 31);
   Expect.that(KitLockfile.verifyPlan(plan, lock).unwrap().clean);
 
   // Mutate Bath wet-wall #c_sf_bath width and verify drift on 10/component/c_sf_bath.
@@ -736,14 +736,14 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   ], revision: "T2-panels");
   final account = BlueprintBomBridge.fromPlan(plan, opts).unwrap();
   Expect.that(account.verifyComplete().isOk());
-  // 30 top-level blueprints + 2 recursive ServiceFrame SubAssembly children = 32 physical items.
-  Expect.equal(account.items.length, 32);
+  // 31 top-level blueprints + 2 recursive ServiceFrame SubAssembly children = 33 physical items.
+  Expect.equal(account.items.length, 33);
   Expect.equal(requireItem(account, "10/component/c_sf_bath").status, SupplyStatus.Supplied("LOT-PREFAB-SF"));
   Expect.equal(requireItem(account, "10/component/c_sf_bath/wc").status, SupplyStatus.Included("LOT-PREFAB-SF"));
   Expect.equal(requireItem(account, "10/component/c_sf_bath/basin").status, SupplyStatus.Included("LOT-PREFAB-SF"));
-  // Supplied totals exclude Included subassembly children (no double-counting!): 12 un + 18 ea supplied.
+  // Supplied totals exclude Included subassembly children (no double-counting!): 12 un + 19 ea supplied.
   approx(account.total("un", QuantityBasis.Net), 12.0);
-  approx(account.total("ea", QuantityBasis.Net), 18.0);
+  approx(account.total("ea", QuantityBasis.Net), 19.0);
 }
 
 // ============================================================================
