@@ -75,7 +75,7 @@ jobs:
               'machines/flexspline-hobber/session/*.hx' 'machines/flexspline-hobber/tools/*.hx' 'tools/*.hx' \
               ':!*/tests/*' ':!*/examples/*' ':!aec/archkit/ifc/*' ':!robotics/robotkit/robotd/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unreachable --no-server --workspace materia.workspace.toml
-      # Guards non-test, non-example core/, aec/, sim/, tools/, machines/, and robotics/ sources against integer-based String indexing and sizing (ADR 0012).
+      # Guards non-test, non-example core/, aec/, sim/, tools/, machines/, robotics/, and app/ sources against integer-based String indexing and sizing (ADR 0012).
       - run: |
-          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'sim/*.hx' 'tools/*.hx' 'machines/*.hx' 'robotics/*.hx' ':!*/tests/*' ':!*/examples/*' \
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'sim/*.hx' 'tools/*.hx' 'machines/*.hx' 'robotics/*.hx' 'app/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only integer-text --no-server --workspace materia.workspace.toml
