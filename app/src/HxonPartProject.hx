@@ -710,8 +710,9 @@ class HxonPartProject implements std.Observable {
         case Err(_): return null;
       };
     prefixCacheHits++;
-    return new CachedFastTemplate(length.id, length.kind, prepared, 1, true, false, solvedProf.profile.plane.origin,
-      solvedProf.profile.plane.normal, isPocket ? 0.02 : 0.01);
+    final lp = solvedProf.profile.plane;
+    return new CachedFastTemplate(length.id, length.kind, prepared, 1, true, false,
+      new Vector(lp.ox, lp.oy, lp.oz), new Vector(lp.nx, lp.ny, lp.nz), isPocket ? 0.02 : 0.01);
   }
 
   function tryCacheLoweredTemplate(doc:cadkit.parametric.DocumentHxon, draft:PartFeatureDraft,

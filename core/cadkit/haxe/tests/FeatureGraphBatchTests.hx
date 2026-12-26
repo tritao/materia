@@ -1536,9 +1536,8 @@ part "Filleted Base" #fb1 {
       final parentMesh = baseShape.tessellate(0.08, 0.4);
 
       // 2. Inject the filleted parent mesh into Manifold via OP_MESH_INPUT and cut a 10x10x5mm pocket.
-      final pocketProfile:cadkit.parametric.FeatureGraphLowerer.LoweredProfile2D = {
-        plane: new cadkit.modeling.Plane(new cadkit.modeling.Vector(0.0, 0.0, 12.0), cadkit.modeling.Vector.X(),
-          cadkit.modeling.Vector.Z()),
+      final pocketProfile:componentkit.FeatureGraphLowerer.LoweredProfile2D = {
+        plane: componentkit.FeatureGraphLowerer.LoweredPlane3D.planeXY(0.0, 0.0, 12.0),
         shapeKind: "",
         isRectangle: false,
         isCircle: false,

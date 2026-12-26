@@ -4,7 +4,7 @@ import cadkit.Geometry;
 import cadkit.Mesh;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
-import cadkit.parametric.FeatureGraphLowerer.LoweredProfile2D;
+import componentkit.FeatureGraphLowerer.LoweredProfile2D;
 
 /**
  * Reusable, zero-reparse Manifold FeatureGraph command buffer.
@@ -215,11 +215,13 @@ class PreparedManifoldGraph {
     }
 
     final plane = profile.plane;
+    final planeOrigin = new Vector(plane.ox, plane.oy, plane.oz);
+    final planeNormal = new Vector(plane.nx, plane.ny, plane.nz);
     final sign = (isCut ? -1.0 : 1.0) * (reversed ? -1.0 : 1.0);
     final nudge = isCut ? 0.02 : 0.01;
     final origin = symmetric
-      ? plane.origin.add(plane.normal.scale(-amountMm * 0.5))
-      : plane.origin.add(plane.normal.scale(-sign * nudge));
+      ? planeOrigin.add(planeNormal.scale(-amountMm * 0.5))
+      : planeOrigin.add(planeNormal.scale(-sign * nudge));
     final totalHeight = symmetric ? amountMm : (amountMm + nudge) * sign;
 
     final opParent = new CadKit.FeatureOp();
@@ -234,8 +236,8 @@ class PreparedManifoldGraph {
     opTool.set_target(NO_INPUT);
     opTool.set_tool(NO_INPUT);
     opTool.set_a(Geometry.vec3(origin.x, origin.y, origin.z));
-    opTool.set_b(Geometry.vec3(plane.xDirection.x, plane.xDirection.y, plane.xDirection.z));
-    opTool.set_c(Geometry.vec3(plane.normal.x, plane.normal.y, plane.normal.z));
+    opTool.set_b(Geometry.vec3(plane.xx, plane.xy, plane.xz));
+    opTool.set_c(Geometry.vec3(plane.nx, plane.ny, plane.nz));
     opTool.set_p0(totalHeight);
     opTool.set_profileLoopOffset(0);
     opTool.set_profileLoopCount(profileLoopCounts.length);
