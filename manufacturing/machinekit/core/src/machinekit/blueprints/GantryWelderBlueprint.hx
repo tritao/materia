@@ -254,6 +254,64 @@ class GantryWelderBlueprint {
     return Ok(new Blueprint(ID, version, SubAssembly(children), ports, facets, findings));
   }
 
+  /** Return pure-data subcomponent descriptors referenced by `GantryWelderBlueprint`'s `SubAssembly`. */
+  public static function subcomponentDescriptors():Array<ComponentDescriptor> {
+    final readFloat = (inputs:Map<String, Value>, key:String, fallback:Float) -> switch inputs.get(key) {
+      case Number(n, _): n;
+      default: fallback;
+    };
+    return [new ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", DEFAULT_VERSION, Code, [], [],
+      (inputs, _h) -> {
+        final fx = readFloat(inputs, "footprintX", 1440.0);
+        final fy = readFloat(inputs, "footprintY", 1240.0);
+        Ok(new Blueprint("machinekit.gantry.frame", DEFAULT_VERSION, FeatureGraph([
+          new BlueprintFeature("base", "box", [
+            "x" => Number(fx, Length.DIMENSION),
+            "y" => Number(fy, Length.DIMENSION),
+            "z" => Number(40.0, Length.DIMENSION)
+          ])
+        ]), [
+          BlueprintPort.datum("mount", "machinekit.mount", BlueprintPose.identity())
+        ], [], []));
+      }),
+        new ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", DEFAULT_VERSION, Code, [], [],
+        (inputs, _h) -> {
+      final travel = readFloat(inputs, "travel", 1000.0);
+      final dia = readFloat(inputs, "screwDiameter", 16.0);
+      Ok(new Blueprint("machinekit.gantry.ball-screw-axis", DEFAULT_VERSION, FeatureGraph([
+        new BlueprintFeature("screw", "cylinder", [
+          "diameter" => Number(dia, Length.DIMENSION),
+          "length" => Number(travel, Length.DIMENSION)
+        ])
+      ]), [
+        BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
+      ], [], []));
+    }),
+      new ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", DEFAULT_VERSION, Code, [], [],
+      (_inputs, _h) -> {
+      Ok(new Blueprint("machinekit.welding.ca-torch-head", DEFAULT_VERSION, FeatureGraph([
+        new BlueprintFeature("nozzle", "cylinder", [
+          "diameter" => Number(20.0, Length.DIMENSION),
+          "length" => Number(120.0, Length.DIMENSION)
+        ])
+      ]), [
+        BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
+      ], [], []));
+    }),
+      new ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", DEFAULT_VERSION, Code, [], [],
+      (_inputs, _h) -> {
+      Ok(new Blueprint("machinekit.welding.wire-feeder", DEFAULT_VERSION, FeatureGraph([
+        new BlueprintFeature("housing", "box", [
+          "x" => Number(160.0, Length.DIMENSION),
+          "y" => Number(120.0, Length.DIMENSION),
+          "z" => Number(140.0, Length.DIMENSION)
+        ])
+      ]), [
+        BlueprintPort.datum("wire_out", "welding.wire", BlueprintPose.translate(0.0, 0.0, 70.0))
+      ], [], []));
+    })];
+  }
+
   static function partNumber(params:GantryWelderParams):String {
     final feedCode = switch params.wireFeed {
       case "integrated": "INT";

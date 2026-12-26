@@ -89,7 +89,7 @@ class WireStockVisuals implements std.Disposable {
     // Publish only a fresh array: UI code cannot race a mutation of this list.
     var ready:Array<String> = [];
     for (piece in current) {
-      var source = "project:" + piece.occurrence;
+      var source = ProjectSceneId.of(piece.occurrence);
       if (ready.indexOf(source) >= 0) continue;
       var complete = true;
       for (view in pieces) if (view.piece.occurrence == piece.occurrence && current.indexOf(view.piece) >= 0) {
@@ -104,11 +104,12 @@ class WireStockVisuals implements std.Disposable {
     // This avoids flashing the uncut CAD solid while a split is meshing.
     var retiring = [
       for (view in pieces)
-        if (current.indexOf(view.piece) < 0 && ready.indexOf("project:" + view.piece.occurrence) >= 0) view
+        if (current.indexOf(view.piece) < 0 && ready.indexOf(ProjectSceneId.of(view.piece.occurrence)) >= 0) view
     ];
     var showing = [
       for (view in pieces)
-        if (!view.shown && current.indexOf(view.piece) >= 0 && ready.indexOf("project:" + view.piece.occurrence) >= 0)
+        if (!view.shown && current.indexOf(view.piece) >= 0
+        && ready.indexOf(ProjectSceneId.of(view.piece.occurrence)) >= 0)
         view
     ];
     if (retiring.length > 0 || showing.length > 0) {
@@ -133,7 +134,7 @@ class WireStockVisuals implements std.Disposable {
     }
     var bindings:Array<{source:String, node:NodeId}> = [];
     for (view in pieces) if (view.shown) {
-      var source = "project:" + view.piece.occurrence;
+      var source = ProjectSceneId.of(view.piece.occurrence);
       if (ready.indexOf(source) < 0) ready.push(source);
       for (node in view.nodes) bindings.push({source: source, node: node});
     }

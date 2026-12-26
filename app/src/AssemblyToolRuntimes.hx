@@ -97,7 +97,8 @@ class AssemblyToolRuntimes implements SessionMember {
       var changer = program.toolChanger;
       if (changer == null) continue;
       var owners = [
-        for (robot in robots) for (part in robot.parts) if (part.id == "project:" + changer.master.occurrence) robot
+        for (robot in robots) for (part in robot.parts)
+          if (part.id == ProjectSceneId.of(changer.master.occurrence)) robot
       ];
       if (owners.length != 1) throw "Changer master needs exactly one physical runtime owner";
       var source = new AssemblyChangerFeedback(program,
@@ -154,11 +155,11 @@ class AssemblyToolRuntimes implements SessionMember {
       var at = entry.tool.id == changer.initialToolId ? changer.master : entry.tool.dock;
       entry.atMaster = entry.tool.id == changer.initialToolId;
       var carrier:Null<AssemblyPart> = null;
-      for (owner in robots) for (part in owner.parts) if (part.id == "project:" + at.occurrence) {
+      for (owner in robots) for (part in owner.parts) if (part.id == ProjectSceneId.of(at.occurrence)) {
         if (carrier != null) throw 'Tool support "${at.occurrence}" has multiple physical owners';
         carrier = part;
       }
-      var body = objects.get("project:" + at.occurrence);
+      var body = objects.get(ProjectSceneId.of(at.occurrence));
       var world:AssemblyFrame;
       if (carrier != null) {
         var pose = AssemblyRobot.partPose(simulation, carrier);
@@ -170,7 +171,7 @@ class AssemblyToolRuntimes implements SessionMember {
         world = AssemblyFrames.compose(new AssemblyFrame(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
           AssemblyFrames.translation(-offset[0] * metres, -offset[1] * metres, -offset[2] * metres));
       } else throw 'Tool support "${at.occurrence}" has no physical body';
-      var root = robot.part("project:" + entry.tool.occurrence);
+      var root = robot.part(ProjectSceneId.of(entry.tool.occurrence));
       var mount = AssemblyFrames.compose(root.offset,
         local({occurrence: entry.tool.occurrence, connector: entry.tool.connector}));
       var base = AssemblyFrames.compose(AssemblyFrames.compose(world, local(at)), AssemblyFrames.inverse(mount));

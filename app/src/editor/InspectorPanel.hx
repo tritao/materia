@@ -413,15 +413,15 @@ class InspectorPanel {
     if (simulation.isActive()) rows.push(new Keyed("simulation-hint",
       HierarchyPanel.simulationLockHint(app, context)));
     var assembly = session.projectAssemblyDefinition;
-    if (assembly != null && selected.id.startsWith("project:")) {
-      var instanceId = selected.id.removePrefix("project:");
+    var instanceId = session.assemblyOccurrenceId(selected.id);
+    if (assembly != null && instanceId != null) {
       var jointLines:Array<String> = [];
       for (joint in assembly.joints) if (joint.parent == instanceId
         || joint.child == instanceId) jointLines.push(joint.id
         + " · " + joint.type + " · " + joint.parentConnector + " → " + joint.childConnector);
       if (jointLines.length > 0) rows.push(new Keyed("assembly-joints", ReferenceEditorApp.textLines(jointLines)));
     }
-    if (selected.id.startsWith("project:")) {
+    if (instanceId != null) {
       // When the part's mates leave it one turn or slide, offer the joint they amount to.
       var mateJoint = session.assemblyMateJoint(selected.id);
       var mateJointType = mateJoint == null ? null : mateJoint.type;

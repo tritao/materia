@@ -10,6 +10,8 @@ import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
+import haxeon.ui.editing.EditHistory;
+import haxeon.ui.editing.EditHistory.EditOperation;
 import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityOptions;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
@@ -131,8 +133,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   @:unobservable var jointOverrides:Map<String, Float> = new Map();
   @:unobservable var parameterErrors:Map<String, String> = new Map();
   @:unobservable var compiledById:Map<String, CompiledBlueprint> = new Map();
-  @:unobservable var undoStack:Array<SessionSnapshot> = [];
-  @:unobservable var redoStack:Array<SessionSnapshot> = [];
+  @:unobservable var history:EditHistory;
   @:unobservable var savedSource:Null<String>;
   @:unobservable var savedLockfileSource:Null<String> = null;
   @:unobservable var previousLockfileSource:Null<String> = null;
@@ -142,28 +143,28 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public var canUndo:Bool {
     get {
       _ = revision;
-      return undoStack.length > 0;
+      return history.canUndo;
     }
   }
 
   public var canRedo:Bool {
     get {
       _ = revision;
-      return redoStack.length > 0;
+      return history.canRedo;
     }
   }
 
   public var undoCount:Int {
     get {
       _ = revision;
-      return undoStack.length;
+      return history.undoCount;
     }
   }
 
   public var redoCount:Int {
     get {
       _ = revision;
-      return redoStack.length;
+      return history.redoCount;
     }
   }
 
@@ -181,9 +182,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
   }
 
-  public function new(?registry:ComponentRegistry, ?assetResolver:String->Result<String, String>) {
+  public function new(?registry:ComponentRegistry, ?assetResolver:String->Result<String, String>,
+      ?history:EditHistory) {
     this.registry = registry == null ? new ComponentRegistry() : registry.fork();
     this.assetResolver = assetResolver;
+    this.history = history ?? new EditHistory();
   }
 
   /**
@@ -629,8 +632,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.snapFromPort = null;
     this.snapToPort = null;
     this.compiledById = built.compiled;
-    this.undoStack = [];
-    this.redoStack = [];
+    this.history.clear();
     this.lastError = null;
     this.closed = false;
     this.revision++;
@@ -1407,10 +1409,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         lastError = reason;
         return Err(reason);
     };
-    undoStack.push(currentSnapshot());
-    redoStack = [];
+    final before = currentSnapshot();
     if (lockfileSource != null && lockfileSource != captured) previousLockfileSource = lockfileSource;
     lockfileSource = captured;
+    final after = currentSnapshot();
+    recordHistoryStep("Capture lockfile", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;
@@ -1527,13 +1530,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
 
     final oldCompiled = compiledById;
-    undoStack.push(currentSnapshot());
-    redoStack = [];
+    final before = currentSnapshot();
     previousLockfileSource = currentLock;
     source = workingSource;
     lockfileSource = capturedLock;
+    final after = currentSnapshot();
     installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
+    recordHistoryStep("Upgrade lockfile", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;
@@ -1682,48 +1686,48 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   /** Undo the previous accepted edit, restoring exact source, lockfile, blueprint hashes, and compiled solids. */
   public function undo():Result<Bool, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
-    if (undoStack.length == 0) return Ok(false);
-    final previous = undoStack[undoStack.length - 1];
-    final built = switch evaluateAndCompile(previous.source, registry, assetResolver) {
-      case Ok(v): v;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
-    final oldCompiled = compiledById;
-    undoStack.pop();
-    redoStack.push(currentSnapshot());
-    source = previous.source;
-    lockfileSource = previous.lockfileSource;
-    previousLockfileSource = previous.previousLockfileSource;
-    installAuthoredAssembly(built.assembly);
-    compiledById = built.compiled;
-    clearAllParameterErrors();
-    refreshLockfileCache();
-    lastError = null;
-    revision++;
-    disposeMap(oldCompiled);
-    notifyChanged();
-    return Ok(true);
+    if (!history.canUndo) return Ok(false);
+    try {
+      return Ok(history.undo());
+    } catch (error:Exception) {
+      lastError = error.message;
+      return Err(error.message);
+    }
   }
 
   /** Redo the most recently undone edit, restoring exact source, lockfile, blueprint hashes, and compiled solids. */
   public function redo():Result<Bool, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
-    if (redoStack.length == 0) return Ok(false);
-    final next = redoStack[redoStack.length - 1];
-    final built = switch evaluateAndCompile(next.source, registry, assetResolver) {
+    if (!history.canRedo) return Ok(false);
+    try {
+      return Ok(history.redo());
+    } catch (error:Exception) {
+      lastError = error.message;
+      return Err(error.message);
+    }
+  }
+
+  function restoreSnapshot(target:SessionSnapshot):Void {
+    if (target.source == source) {
+      lockfileSource = target.lockfileSource;
+      previousLockfileSource = target.previousLockfileSource;
+      clearAllParameterErrors();
+      refreshLockfileCache();
+      lastError = null;
+      revision++;
+      notifyChanged();
+      return;
+    }
+    final built = switch evaluateAndCompile(target.source, registry, assetResolver) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
-        return Err(reason);
+        throw new Exception(reason);
     };
     final oldCompiled = compiledById;
-    redoStack.pop();
-    undoStack.push(currentSnapshot());
-    source = next.source;
-    lockfileSource = next.lockfileSource;
-    previousLockfileSource = next.previousLockfileSource;
+    source = target.source;
+    lockfileSource = target.lockfileSource;
+    previousLockfileSource = target.previousLockfileSource;
     installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
     clearAllParameterErrors();
@@ -1732,7 +1736,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     revision++;
     disposeMap(oldCompiled);
     notifyChanged();
-    return Ok(true);
+  }
+
+  function recordHistoryStep(label:String, before:SessionSnapshot, after:SessionSnapshot):Void {
+    final bytes = (before.source.length + after.source.length) * 2
+      + (before.lockfileSource == null ? 0 : before.lockfileSource.length * 2)
+      + (after.lockfileSource == null ? 0 : after.lockfileSource.length * 2);
+    history.record(new EditOperation(label, () -> restoreSnapshot(after), () -> restoreSnapshot(before),
+      estimatedRetainedBytes: bytes));
   }
 
   /**
@@ -1756,8 +1767,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     assetResolver = resolver;
     source = diskSource;
     savedSource = diskSource;
-    undoStack = [];
-    redoStack = [];
+    history.clear();
     authoredAssembly = built.assembly;
     assembly = built.assembly;
     jointOverrides = new Map();
@@ -1834,8 +1844,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final oldCompiled = compiledById;
     compiledById = new Map();
     disposeMap(oldCompiled);
-    undoStack = [];
-    redoStack = [];
+    history.clear();
     authoredAssembly = null;
     assembly = null;
     jointOverrides = new Map();
@@ -1893,13 +1902,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         return Err(reason);
     };
     final oldCompiled = compiledById;
-    undoStack.push(currentSnapshot());
-    redoStack = [];
+    final before = currentSnapshot();
     source = candidateSource;
     lockfileSource = nextLockSource;
     previousLockfileSource = nextPreviousLock;
+    final after = currentSnapshot();
     installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
+    recordHistoryStep("Blueprint assembly transition", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;
@@ -1925,11 +1935,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         return Err(reason);
     };
     final oldCompiled = compiledById;
-    undoStack.push(currentSnapshot());
-    redoStack = [];
+    final before = currentSnapshot();
     source = candidateSource;
+    final after = currentSnapshot();
     installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
+    recordHistoryStep("Edit blueprint assembly", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;

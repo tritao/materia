@@ -23,6 +23,7 @@ class MachineKitBlueprints {
       BeltDriveBlueprint.descriptor(),
       SpindleBlueprint.descriptor()
     ];
+    for (sub in GantryWelderBlueprint.subcomponentDescriptors()) descriptors.push(sub);
     for (mechanism in MechanismBlueprints.all()) descriptors.push(mechanism);
     return descriptors;
   }

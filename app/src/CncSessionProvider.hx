@@ -86,7 +86,8 @@ class CncSessionProvider implements SessionProvider {
     var pending = build.get(PENDING), document = build.get(AppSessionProviders.DOCUMENT), tools = build.tools;
     if (pending == null) return;
     var robot = pending.robot, job = document == null ? null : document.cncJob, context = build.context;
-    if (robot == null || job == null || tools == null || context == null) throw "CNC job lost its controller";
+    if (robot == null || job == null || tools == null || context == null || document == null)
+      throw "CNC job lost its controller";
     var parts = new SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), context,
       build.get(processkit.session.MissionSessionProvider.PART_CARRIERS));
     var player = new CncProgramPlayer(job,
@@ -100,8 +101,9 @@ class CncSessionProvider implements SessionProvider {
       pending.interfaceManaged);
     if (pending.interfaceManaged) {
       var cutterOccurrence = job.toolPart == null ? job.spindle : job.toolPart;
-      var cutter = robot.part("project:" + cutterOccurrence);
-      for (stock in job.stocks) parts.get("project:" + stock).excludeContactWith(cutter.robotIndex, cutter.linkIndex);
+      var cutter = robot.part(document.assemblySceneId(cutterOccurrence));
+      for (stock in job.stocks)
+        parts.get(document.assemblySceneId(stock)).excludeContactWith(cutter.robotIndex, cutter.linkIndex);
     }
     build.add(ID, player, SessionOrder.CNC);
   }

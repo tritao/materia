@@ -66,7 +66,7 @@ class EditorSessionManager {
         app.commands.execute("scene.fit-all");
       }, () -> tabDocuments.blocked() || app.kinematicPreview != null, () -> app.hostContext?.events);
     var tabMission = new MissionController(tabSession, app.simulation, app.invalidateView, id -> {
-      app.scene.selectTreeKey("project:" + id);
+      app.scene.selectTreeKey(tabSession.assemblySceneId(id));
       app.invalidateView();
     });
     tabDocuments.busy = () -> app.startLoading != null
@@ -898,12 +898,13 @@ class EditorSessionManager {
 
   public static function addPresentationStep(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport):Void {
     var controller = viewport.presentation, item = app.scene.object(app.scene.selectedId);
-    if (controller == null || item == null || !item.id.startsWith("project:")) {
+    var occurrence = item == null ? null : app.session.assemblyOccurrenceId(item.id);
+    if (controller == null || item == null || occurrence == null) {
       app.log("Select an assembly part before adding a procedure step.");
       return;
     }
     var select:materia.presentation.AssemblyPresentation.PartSelector = {
-      occurrence: item.id.removePrefix("project:"),
+      occurrence: occurrence,
       subtree: false
     };
     var selected = controller.selectedProcedure();
