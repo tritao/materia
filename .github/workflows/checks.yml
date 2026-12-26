@@ -123,7 +123,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/policy/**', 'robotics/robotkit/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**', 'robotics/visionkit/native/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/policy/**', 'robotics/robotkit/inference/**', 'robotics/robotkit/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**', 'robotics/visionkit/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -236,7 +236,7 @@ jobs:
             nativekit_sim_mujoco_tests nativekit_sim_mujoco_contact_patch_tests nativekit_sim_mujoco_session_tests
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^sim_mujoco'
-      - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON)
+      - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON, NKSIM_BUILD_MUJOCO=ON)
         run: |
           set -euo pipefail
           mkdir -p build/ci/robotkit-simkit-src
@@ -251,23 +251,27 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DMATERIA_ROOT="$PWD" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DNK_BUILD_TESTS=OFF -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF \
+            -DNK_BUILD_TESTS=OFF -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON \
             -DRK_BUILD_SIMKIT=ON -DRK_BUILD_TESTS=ON \
             -DRK_BUILD_SERIAL_DEVICE=OFF
-          cmake --build build/ci/robotkit-simkit --parallel "$(nproc)" --target robotkit_simkit_tests
-          ctest --test-dir build/ci/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
-      - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim)
+          cmake --build build/ci/robotkit-simkit --parallel "$(nproc)" --target \
+            robotkit_simkit_tests robotkit_brake_simulation_tests robotkit_mujoco_tests \
+            robotkit_mixed_scene_tests robotkit_mjcf_import
+          ctest --test-dir build/ci/robotkit-simkit --output-on-failure --parallel "$(nproc)" \
+            -R '^(robotkit_simkit|robotkit_brake_simulation|robotkit_mujoco|robotkit_mixed_scene|robotkit_mjcf_import)$'
+      - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim, sensor_render)
         run: |
           # sensor_wire_haxe needs a built Haxeon; haxe-unit runs that check as the sensorkit-wire-vectors project.
           # robotics/sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
           cmake -S robotics/sensorkit -B build/ci/sensorkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=OFF
+            -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=ON
           cmake --build build/ci/sensorkit --parallel "$(nproc)" --target \
-            nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
+            nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests \
+            nativekit_sensor_sim_tests nativekit_sensor_render_tests
           ctest --test-dir build/ci/sensorkit --output-on-failure --parallel "$(nproc)" \
-            -R '^sensor_(core|wire|wire_codegen|stream|sim)$'
+            -R '^sensor_(core|wire|wire_codegen|stream|sim|render)$'
       - name: Build VisionKit's OpenCV
         if: steps.visionkit-opencv.outputs.cache-hit != 'true'
         run: |
@@ -321,6 +325,8 @@ jobs:
             apt_packages: ninja-build ccache libgl-dev
             submodules: >-
               haxeon
+              robotics/robotkit/vendor/mcap
+              robotics/robotkit/vendor/lz4
               sim/simkit/vendor/mujoco
               sim/simkit/vendor/mujoco-deps/ccd
               sim/simkit/vendor/mujoco-deps/lodepng
@@ -368,7 +374,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**') }}
+          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/trajectorykit/native/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/tools/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-mujoco-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -567,7 +573,7 @@ jobs:
           cmake --build build/ci-asan/robotkit-simkit --parallel "$(nproc)" --target robotkit_simkit_tests
           ASAN_OPTIONS="$ASAN_OPTIONS:halt_on_error=1" \
             ctest --test-dir build/ci-asan/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
-      - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim) (ASan+UBSan)
+      - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim, sensor_render) (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
           # robotics/sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
@@ -578,11 +584,17 @@ jobs:
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
-            -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=OFF
+            -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=ON
           cmake --build build/ci-asan/sensorkit --parallel "$(nproc)" --target \
-            nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
-          ctest --test-dir build/ci-asan/sensorkit --output-on-failure --parallel "$(nproc)" \
-            -R '^sensor_(core|wire|stream|sim)$'
+            nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests \
+            nativekit_sensor_sim_tests nativekit_sensor_render_tests
+          cat > /tmp/gtk_lsan.supp <<'SUPP'
+          leak:libfontconfig.so
+          leak:libpangoft2-1.0.so
+          SUPP
+          LSAN_OPTIONS="suppressions=/tmp/gtk_lsan.supp" \
+            ctest --test-dir build/ci-asan/sensorkit --output-on-failure --parallel "$(nproc)" \
+              -R '^sensor_(core|wire|stream|sim|render)$'
       - name: Build and test simkit/sim_mujoco (ASan+UBSan)
         if: matrix.shard == 'mujoco'
         run: |
@@ -603,6 +615,35 @@ jobs:
           UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/mujoco_ubsan.supp" \
             ctest --test-dir build/ci-asan/simkit-mujoco --output-on-failure --parallel "$(nproc)" \
               -R '^sim_mujoco'
+      - name: Build and test robotkit_simkit MuJoCo suites (RK_BUILD_SIMKIT=ON, NKSIM_BUILD_MUJOCO=ON, ASan+UBSan)
+        if: matrix.shard == 'mujoco'
+        run: |
+          set -euo pipefail
+          mkdir -p build/ci-asan/robotkit-mujoco-src
+          cat > build/ci-asan/robotkit-mujoco-src/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.21)
+          project(ci_robotkit_simkit_mujoco LANGUAGES C CXX)
+          include(CTest)
+          add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/robotics/robotkit" robotkit)
+          CMAKE
+          cmake -S build/ci-asan/robotkit-mujoco-src -B build/ci-asan/robotkit-mujoco -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_ROOT="$PWD" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DNK_BUILD_TESTS=OFF -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON \
+            -DRK_BUILD_SIMKIT=ON -DRK_BUILD_TESTS=ON \
+            -DRK_BUILD_SERIAL_DEVICE=OFF
+          cmake --build build/ci-asan/robotkit-mujoco --parallel "$(nproc)" --target \
+            robotkit_brake_simulation_tests robotkit_mujoco_tests \
+            robotkit_mixed_scene_tests robotkit_mjcf_import
+          ASAN_OPTIONS="$ASAN_OPTIONS:halt_on_error=1" \
+          UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/mujoco_ubsan.supp" \
+            ctest --test-dir build/ci-asan/robotkit-mujoco --output-on-failure --parallel "$(nproc)" \
+              -R '^(robotkit_brake_simulation|robotkit_mujoco|robotkit_mixed_scene|robotkit_mjcf_import)$'
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats

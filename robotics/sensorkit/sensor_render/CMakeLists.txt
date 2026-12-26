@@ -31,7 +31,7 @@ if(NK_BUILD_TESTS AND UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
         add_test(NAME sensor_render
             COMMAND ${NKSENSOR_RENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_sensor_render_tests>)
         set_tests_properties(sensor_render PROPERTIES LABELS "sensor;render;graphics;gpu"
-            TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+            TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
     endif()
 endif()
 
