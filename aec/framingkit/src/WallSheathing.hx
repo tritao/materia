@@ -20,6 +20,9 @@ struct SheathingPiece {
   /** Closes an open strip that a workshop layer leaves for the site. */
   public final closing:Bool = false;
 
+  /** Globally unique physical piece ID across storeys and hosts. */
+  public function pieceId(storey:String, host:String):String return PieceIdentity.board(storey, host, component.id);
+
   /** Corner returns cross the joint between two walls, so they always wait for the site. */
   public function inWorkshop():Bool
     return source != null && source.workshop && !closing && face != "wrap-face" && face != "wrap-return";
@@ -155,7 +158,6 @@ class WallSheathing {
         final bottom = rows[band], top = rows[band + 1];
         if (top <= bottom) continue;
         var start = left;
-        var part = 0;
         function boards(end:Float):Void {
           final length = end - start;
           final closing = layer.waits(joints, (start + end) / 2, (bottom + top) / 2);
@@ -166,7 +168,7 @@ class WallSheathing {
           final balance = full > 0 && remainder > 0.000001 && remainder < 300;
           for (panel in 0...count) {
             final panelWidth = panel == count - 1 ? end - start : balance ? length / count : 1200;
-            final id = 'sheathing/${layer.id}/$band/${part++}';
+            final id = PieceIdentity.boardComponentId(layer.id, start, bottom, panelWidth, top - bottom);
             final component = new WallComponent(id, layer.material + " " + layer.face, start, bottom,
               panelWidth, top - bottom, layer.thickness, offset:);
             result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer,
@@ -225,6 +227,9 @@ class WallSheathing {
     final ridge = head.ridge;
     final edges = [left, end];
     if (ridge != null && ridge > left && ridge < end) edges.insert(1, ridge);
+    final layer = piece.source;
+    final fieldPiece = layer != null
+      && (piece.face == "interior" || piece.face == "exterior" || piece.face == "cavity");
     var index = 0;
     for (i in 1...edges.length) {
       final a = edges[i - 1], b = edges[i];
@@ -241,10 +246,13 @@ class WallSheathing {
         final x = cuts[j - 1], y = cuts[j];
         final low = at(x), high = at(y), height = Math.max(low, high);
         if (height < 0.000001 || y - x < 0.000001) continue;
-        final id = index == 0 ? c.id : c.id + "/cut/" + index;
+        final rise = high - low;
+        final id = fieldPiece && layer != null
+          ? PieceIdentity.boardComponentId(layer.id, x, c.base, y - x, height, rise)
+          : index == 0 ? c.id : c.id + "/x" + PieceIdentity.coord(x);
         index++;
         final part = c.with(id:, along: x, width: y - x, height:);
-        out.push(piece.with(component: part, rise: high - low));
+        out.push(piece.with(component: part, rise:));
       }
     }
   }

@@ -5,55 +5,28 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import framingkit.FramingMachining.MachiningOperation;
+import framingkit.MemberPose;
+import framingkit.MemberPose.Vec3;
 
 /** Local profile axes are across the web, along the member, and up the flange. */
 class MachinedProfile {
+  public static function toVector(v:Vec3):Vector return new Vector(v.x, v.y, v.z);
+
+  public static function fromVector(v:Vector):Vec3 return new Vec3(v.x, v.y, v.z);
+
+  public static function toPlane(pose:MemberPose):Plane
+    return new Plane(toVector(pose.origin), toVector(pose.xDirection), toVector(pose.normal));
+
+  public static function fromPlane(plane:Plane):MemberPose
+    return new MemberPose(fromVector(plane.origin), fromVector(plane.xDirection), fromVector(plane.normal));
+
   /** Orient a profile about the centre of its nominal box in a wall or horizontal frame. */
   public static function placement(web:Float, flange:Float, length:Float, horizontal:Bool, flipped:Bool,
-      verticalWall:Bool, floor:Bool = false):Plane {
-    final along = verticalWall ? Vector.Y() : Vector.X();
-    final up = floor ? Vector.Y() : Vector.Z();
-    final station = horizontal ? along : up;
-    final normal = (horizontal ? up : along).scale(flipped ? -1 : 1);
-    final across = station.cross(normal);
-    final origin = across.scale(-web / 2).add(station.scale(-length / 2)).add(normal.scale(-flange / 2));
-    return new Plane(origin, across, normal);
-  }
+      verticalWall:Bool, floor:Bool = false):Plane
+    return toPlane(MemberPose.placement(web, flange, length, horizontal, flipped, verticalWall, floor));
 
-  public static function placementFor(member:framingkit.SteelFraming.CutMember, verticalWall:Bool):Plane {
-    final item = member.component;
-    final section = item.section ?? throw new Exception('Missing section for ${item.id}');
-    final line = member.strap;
-    if (line != null) {
-      final along = verticalWall ? Vector.Y() : Vector.X();
-      return new Plane(new Vector(), along.scale(line.dx).add(Vector.Z().scale(line.dz)),
-        Vector.Z().scale(line.dx).add(along.scale(-line.dz)));
-    }
-    if (member.role == "opening-header") return placement(item.width, item.height, member.length, true, true, true);
-    if (member.role == "block-clip")
-      return new Plane(new Vector(), verticalWall ? Vector.X().scale(-1) : Vector.Y(), Vector.Z());
-    if (member.sheetPiece != null) return Plane.XY();
-    if (member.braceRise != 0) {
-      final dx = member.braceRun() / member.length;
-      final dz = member.braceRise / member.length;
-      final axis = new Vector(dx, 0, dz);
-      final side = new Vector(dz, 0, -dx);
-      final web = axis.cross(side);
-      return new Plane(web.scale(-item.depth / 2).add(axis.scale(-member.length / 2))
-        .add(side.scale(-item.width / 2)), web, side);
-    }
-    if (member.trackSlope == 0)
-      return placement(item.depth, section.horizontal ? item.height : item.width,
-        member.length, section.horizontal, section.flipped, verticalWall,
-        member.role == "joist" || member.role == "rim-track");
-    final along = verticalWall ? Vector.Y() : Vector.X();
-    final cosine = 1 / member.trackFactor();
-    final sine = member.trackSlope * cosine;
-    final station = along.scale(cosine).add(Vector.Z().scale(sine));
-    final normal = along.scale(sine).add(Vector.Z().scale(-cosine));
-    final across = station.cross(normal);
-    return new Plane(across.scale(-item.depth / 2).add(station.scale(-member.length / 2)), across, normal);
-  }
+  public static function placementFor(member:framingkit.SteelFraming.CutMember, verticalWall:Bool):Plane
+    return toPlane(MemberPose.forMember(member, verticalWall));
 
   public static function forMember(entry:framingkit.FramingMachining.MemberSchedule):Part {
     final stock = undrilled(entry);
