@@ -1,0 +1,1636 @@
+package componentkit;
+
+import componentkit.Blueprint.BlueprintFeature;
+import componentkit.FeatureGraphProgram.FeatureGraphOpCode;
+import componentkit.FeatureGraphProgram.FeatureGraphProgramData;
+import std.collections.ReadonlyArray;
+import std.document.Block;
+import std.document.Document;
+import std.expression.Context;
+import std.expression.Evaluator;
+import std.expression.Expression;
+import std.expression.Units;
+import std.expression.Value;
+import std.schema.HxonPath;
+
+/** Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR. */
+struct LoweredFeatureGraph {
+  public final features:ReadonlyArray<BlueprintFeature>;
+  public final outputFeatureId:String;
+  public final tagPrefix:String;
+}
+
+/** Kernel-free 2D point in millimetres. */
+typedef LoweredPoint2D = {
+  x:Float,
+  y:Float
+}
+
+/** Kernel-free 3D workplane (origin + orthonormal `x`, `y`, `normal` basis in millimetres). */
+struct LoweredPlane3D {
+  public final ox:Float;
+  public final oy:Float;
+  public final oz:Float;
+  public final xx:Float;
+  public final xy:Float;
+  public final xz:Float;
+  public final yx:Float;
+  public final yy:Float;
+  public final yz:Float;
+  public final nx:Float;
+  public final ny:Float;
+  public final nz:Float;
+
+  public static function planeXY(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D
+    return new LoweredPlane3D(ox, oy, oz, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
+
+  public static function planeXZ(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D
+    return new LoweredPlane3D(ox, oy, oz, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0);
+
+  public static function planeYZ(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D
+    return new LoweredPlane3D(ox, oy, oz, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
+
+  /** Shift plane origin along its normal by `distance`. */
+  public function offsetAlongNormal(distance:Float):LoweredPlane3D {
+    if (distance == 0.0) return this;
+    return new LoweredPlane3D(ox + nx * distance, oy + ny * distance, oz + nz * distance, xx, xy, xz, yx, yy, yz,
+      nx, ny, nz);
+  }
+
+  /** Translate plane origin by `(dx, dy, dz)` in world space. */
+  public function translateOrigin(dx:Float, dy:Float, dz:Float):LoweredPlane3D {
+    if (dx == 0.0 && dy == 0.0 && dz == 0.0) return this;
+    return new LoweredPlane3D(ox + dx, oy + dy, oz + dz, xx, xy, xz, yx, yy, yz, nx, ny, nz);
+  }
+
+  /** Construct an orthonormal plane from origin, xDirection, and normal (matching `cadkit.modeling.Plane`). */
+  public static function fromOriginXNormal(ox:Float, oy:Float, oz:Float, xDirX:Float, xDirY:Float, xDirZ:Float,
+      nX:Float, nY:Float, nZ:Float):LoweredPlane3D {
+    final nLen = Math.sqrt(nX * nX + nY * nY + nZ * nZ);
+    final fnx = nLen > 1e-12 ? nX / nLen : 0.0;
+    final fny = nLen > 1e-12 ? nY / nLen : 0.0;
+    final fnz = nLen > 1e-12 ? nZ / nLen : 1.0;
+
+    final dotXN = xDirX * fnx + xDirY * fny + xDirZ * fnz;
+    final px = xDirX - fnx * dotXN;
+    final py = xDirY - fny * dotXN;
+    final pz = xDirZ - fnz * dotXN;
+    final pLen = Math.sqrt(px * px + py * py + pz * pz);
+    final fxx = pLen > 1e-12 ? px / pLen : 1.0;
+    final fxy = pLen > 1e-12 ? py / pLen : 0.0;
+    final fxz = pLen > 1e-12 ? pz / pLen : 0.0;
+
+    final fyx = fny * fxz - fnz * fxy;
+    final fyy = fnz * fxx - fnx * fxz;
+    final fyz = fnx * fxy - fny * fxx;
+    return new LoweredPlane3D(ox, oy, oz, fxx, fxy, fxz, fyx, fyy, fyz, fnx, fny, fnz);
+  }
+}
+
+/** Pure-data 2D sketch or profile description anchored on a `LoweredPlane3D`. */
+typedef LoweredProfile2D = {
+  final plane:LoweredPlane3D;
+  final shapeKind:String;
+  final isRectangle:Bool;
+  final isCircle:Bool;
+  final width:Float;
+  final height:Float;
+  final radius:Float;
+  final outer:Array<LoweredPoint2D>;
+  final holes:Array<Array<LoweredPoint2D>>;
+}
+
+/** Pre-solved constrained sketch profile supplied during live drag fast previews. */
+typedef SolvedSketchProfile = {
+  final profile:LoweredProfile2D;
+  final supportId:Null<String>;
+}
+
+private typedef Vec3 = {
+  x:Float,
+  y:Float,
+  z:Float
+}
+
+private typedef DatumAxisData = {
+  origin:Vec3,
+  direction:Vec3
+}
+
+private typedef FaceHoleRecord = {
+  final u:Float;
+  final v:Float;
+  final r:Float;
+}
+
+private typedef BoxTrackMeta = {
+  final xmin:Float;
+  final xmax:Float;
+  final ymin:Float;
+  final ymax:Float;
+  final zmin:Float;
+  final zmax:Float;
+  final faceHoles:Map<String, Array<FaceHoleRecord>>;
+}
+
+/**
+ * Pure-data Layer-1 lowerer from `.part.hxon` documents (`block`, `cylinder`, primitive `sketch`
+ * including `rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude`/`revolve`, polygonal
+ * `profile` + `extrude`/`revolve`, unconstrained closed-loop `constrained` sketches with optional
+ * inner cutouts + `extrude`/`revolve`, `plain`/`counterbore` `hole`, `boolean`, `linearPattern`,
+ * `circularPattern`) into unified `FeatureGraph` IR.
+ *
+ * Documents using B-Rep-only operations outside the flat batch IR (constraint-solved sketches,
+ * arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors,
+ * sheet-metal, pinned assets, countersunk holes, non-mm units, or suppressed features) return
+ * `Ok(null)` so `cadkit` falls back cleanly to `DocumentHxon`.
+ */
+class FeatureGraphLowerer {
+  /**
+   * Parse and lower a `.part.hxon` source string into pure-data `BlueprintFeature` IR.
+   *
+   * Optional `params` override matching `param` block values directly in the expression evaluator.
+   * Optional `solvedProfiles` supply pre-solved constrained sketches for live-drag fast previews.
+   * Optional `targetOutputId` selects a mid-history feature instead of the final part output.
+   */
+  public static function tryLowerSource(source:String, ?params:Map<String, Value>,
+      ?solvedProfiles:Map<String, SolvedSketchProfile>,
+      ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String> {
+    final doc = switch Document.parse(source) {
+      case Ok(parsed): parsed;
+      case Err(problem): return Err(problem.message);
+    };
+    return Ok(tryLowerParsedDocument(doc, params, solvedProfiles, targetOutputId));
+  }
+
+  /**
+   * Parse, lower, and encode a `.part.hxon` source string directly into a `FeatureGraphProgramData`.
+   * Returns `Ok(null)` when the document requires full B-Rep (`DocumentHxon`) evaluation.
+   */
+  public static function lowerHxonPart(source:String, ?params:Map<String, Value>, circularSegments:Int = 0,
+      ?solvedProfiles:Map<String, SolvedSketchProfile>,
+      ?targetOutputId:String):Result<Null<FeatureGraphProgramData>, String> {
+    final lowered = try tryLowerSource(source, params, solvedProfiles, targetOutputId);
+    if (lowered == null) return Ok(null);
+    final program = try FeatureGraphProgram.fromFeatures(lowered.features, circularSegments, lowered.tagPrefix,
+      lowered.outputFeatureId, "HxonPart");
+    return Ok(program);
+  }
+
+  /** Attempt to lower an already-parsed `std.document.Document` into `LoweredFeatureGraph`. */
+  public static function tryLowerParsedDocument(doc:Document, ?params:Map<String, Value>,
+      ?solvedProfiles:Map<String, SolvedSketchProfile>,
+      ?targetOutputId:String):Null<LoweredFeatureGraph> {
+    if (doc.roots.length != 1 || doc.roots[0].kind != "part") return null;
+    final root = doc.roots[0];
+
+    final ctx = Units.metricMm();
+    final bindings = new Map<String, Expression>();
+    final aliases = new Map<String, String>();
+    final prefixOf = new Map<Block, String>();
+    final counts = new Map<String, Int>();
+    final allNodes:Array<Block> = [];
+
+    final queue:Array<Block> = [root];
+    var qIdx = 0;
+    while (qIdx < queue.length) {
+      final b = queue[qIdx++];
+      allNodes.push(b);
+      final base = HxonPath.blockPath(b);
+      counts.set(base, (counts.get(base) ?? 0) + 1);
+      for (ch in b.children) queue.push(ch);
+    }
+
+    final seen = new Map<String, Int>();
+    for (b in allNodes) {
+      final base = HxonPath.blockPath(b);
+      final total = counts.get(base) ?? 1;
+      final prefix = if (total == 1) {
+        base;
+      } else {
+        final idx = (seen.get(base) ?? 0) + 1;
+        seen.set(base, idx);
+        '$base~$idx';
+      };
+      prefixOf.set(b, prefix);
+      if (b.id != null) aliases.set(b.id, prefix);
+      for (field in b.fields) {
+        bindings.set('$prefix.${field.name}', field.expression);
+      }
+    }
+
+    if (params != null && hasAnyEntry(params)) {
+      applyParamOverrides(root, prefixOf, params, ctx, bindings, aliases);
+    }
+
+    final eval = new Evaluator(ctx, bindings, aliases);
+    final rootPrefix = prefixOf.get(root) ?? HxonPath.blockPath(root);
+    if (resolveText(eval, '$rootPrefix.length_unit', "mm") != "mm") return null;
+
+    final datumLookup = new Map<String, {node:Block, prefix:String, blockPath:String}>();
+    final datumPlanes = new Map<String, LoweredPlane3D>();
+    final datumAxes = new Map<String, DatumAxisData>();
+    final datumVisiting = new Map<String, Bool>();
+
+    function registerDatum(node:Block):Void {
+      final prefix = prefixOf.get(node) ?? HxonPath.blockPath(node);
+      final blockPath = HxonPath.blockPath(node);
+      final rec = {node: node, prefix: prefix, blockPath: blockPath};
+      datumLookup.set(prefix, rec);
+      datumLookup.set(blockPath, rec);
+      if (node.id != null) datumLookup.set(node.id, rec);
+    }
+    for (child in root.children) {
+      if (child.kind == "datumPlane" || child.kind == "datumAxis") {
+        registerDatum(child);
+      } else if (child.kind == "body") {
+        for (featNode in child.children) {
+          if (featNode.kind == "datumPlane" || featNode.kind == "datumAxis") registerDatum(featNode);
+        }
+      }
+    }
+
+    var resolveDatumPlaneRef:String->Null<LoweredPlane3D> = _ -> null;
+    resolveDatumPlaneRef = function(key:String):Null<LoweredPlane3D> {
+      final existing = datumPlanes.get(key);
+      if (existing != null) return existing;
+      final rec = datumLookup.get(key);
+      if (rec == null || rec.node.kind != "datumPlane" || datumVisiting.exists(rec.prefix)) return null;
+      if (!resolveBool(eval, '${rec.prefix}.active', true)) return null;
+      datumVisiting.set(rec.prefix, true);
+      final resolved = resolveDatumPlaneBlock(eval, rec.node, rec.prefix, resolveDatumPlaneRef);
+      datumVisiting.remove(rec.prefix);
+      if (resolved == null) return null;
+      datumPlanes.set(rec.prefix, resolved);
+      datumPlanes.set(rec.blockPath, resolved);
+      if (rec.node.id != null) datumPlanes.set(rec.node.id, resolved);
+      return resolved;
+    };
+
+    function resolveDatumAxisRef(key:String):Null<DatumAxisData> {
+      final existing = datumAxes.get(key);
+      if (existing != null) return existing;
+      final rec = datumLookup.get(key);
+      if (rec == null || rec.node.kind != "datumAxis") return null;
+      if (!resolveBool(eval, '${rec.prefix}.active', true)) return null;
+      final resolved = resolveDatumAxisBlock(eval, rec.prefix);
+      if (resolved == null) return null;
+      datumAxes.set(rec.prefix, resolved);
+      datumAxes.set(rec.blockPath, resolved);
+      if (rec.node.id != null) datumAxes.set(rec.node.id, resolved);
+      return resolved;
+    }
+
+    final nodesInOrder:Array<{node:Block, prefix:String, blockPath:String}> = [];
+    final nodeLookup = new Map<String, {node:Block, prefix:String, blockPath:String}>();
+    final profileLookup = new Map<String, LoweredProfile2D>();
+    final profileSupportLookup = new Map<String, String>();
+
+    function registerProfile(prefix:String, blockPath:String, id:Null<String>, profile:LoweredProfile2D,
+        ?supportId:String):Void {
+      profileLookup.set(prefix, profile);
+      profileLookup.set(blockPath, profile);
+      if (id != null) profileLookup.set(id, profile);
+      if (supportId != null) {
+        profileSupportLookup.set(prefix, supportId);
+        profileSupportLookup.set(blockPath, supportId);
+        if (id != null) profileSupportLookup.set(id, supportId);
+      }
+    }
+
+    function resolveBlockPlane(node:Block, prefix:String):Null<LoweredPlane3D> {
+      final x = resolveNum(eval, '$prefix.x', 0.0);
+      final y = resolveNum(eval, '$prefix.y', 0.0);
+      final z = resolveNum(eval, '$prefix.z', 0.0);
+      if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
+      final dpRef = fieldRefId(node, "datum_plane");
+      if (node.field("datum_plane") != null) {
+        if (dpRef == null) return null;
+        final dp = resolveDatumPlaneRef(dpRef);
+        return dp == null ? null : dp.translateOrigin(x, y, z);
+      }
+      return resolveSketchPlane(resolveText(eval, '$prefix.plane', "XY"), x, y, z);
+    }
+
+    function registerNode(node:Block):Bool {
+      if (node.kind == "datumPlane" || node.kind == "datumAxis") return true;
+      final prefix = prefixOf.get(node) ?? HxonPath.blockPath(node);
+      final blockPath = HxonPath.blockPath(node);
+      if (!resolveBool(eval, '$prefix.active', true)) return false;
+
+      switch node.kind {
+        case "sketch":
+          final plane = resolveBlockPlane(node, prefix);
+          if (plane == null) return false;
+          final lowered = lowerSketchBlock(eval, prefix, plane);
+          if (lowered == null) return false;
+          registerProfile(prefix, blockPath, node.id, lowered);
+          return true;
+
+        case "profile":
+          final plane = resolveBlockPlane(node, prefix);
+          if (plane == null) return false;
+          final lowered = lowerProfileBlock(eval, node, prefix, prefixOf, plane);
+          if (lowered == null) return false;
+          registerProfile(prefix, blockPath, node.id, lowered);
+          return true;
+
+        case "constrained":
+          var cached:Null<SolvedSketchProfile> = null;
+          if (solvedProfiles != null) {
+            if (node.id != null) cached = solvedProfiles.get(node.id);
+            if (cached == null) cached = solvedProfiles.get(blockPath);
+            if (cached == null) cached = solvedProfiles.get(prefix);
+          }
+          if (cached != null) {
+            registerProfile(prefix, blockPath, node.id, cached.profile, cached.supportId);
+            return true;
+          }
+          final plane = resolveBlockPlane(node, prefix);
+          if (plane == null) return false;
+          final lowered = lowerUnconstrainedPolygonSketch(eval, node, prefix, prefixOf, plane);
+          if (lowered == null) return false;
+          registerProfile(prefix, blockPath, node.id, lowered);
+          return true;
+
+        case "block", "cylinder", "extrude", "revolve", "hole", "boolean", "linearPattern", "circularPattern":
+          final rec = {node: node, prefix: prefix, blockPath: blockPath};
+          nodesInOrder.push(rec);
+          nodeLookup.set(prefix, rec);
+          nodeLookup.set(blockPath, rec);
+          if (node.id != null) nodeLookup.set(node.id, rec);
+          return true;
+
+        default:
+          return false;
+      }
+    }
+
+    for (child in root.children) {
+      if (child.kind == "param" || child.kind == "port" || child.kind == "facet") continue;
+      if (child.kind == "pinnedAsset") return null;
+      if (child.kind == "body") {
+        final bodyPrefix = prefixOf.get(child) ?? HxonPath.blockPath(child);
+        if (!resolveBool(eval, '$bodyPrefix.active', true)) return null;
+        for (featNode in child.children) {
+          if (!registerNode(featNode)) return null;
+        }
+        continue;
+      }
+      if (!registerNode(child)) return null;
+    }
+
+    if (nodesInOrder.length == 0) return null;
+
+    final loweredFeatures:Array<BlueprintFeature> = [];
+    final idByPrefix = new Map<String, String>();
+    final idByRef = new Map<String, String>();
+    final boxMetaById = new Map<String, BoxTrackMeta>();
+    final consumed = new Map<String, Bool>();
+    final visiting = new Map<String, Bool>();
+    var lastSolidId:Null<String> = null;
+    var failed = false;
+
+    var lowerRecord:({node: Block, prefix: String, blockPath: String}) -> Null<String> = _ -> null;
+
+    function resolveRef(key:Null<String>):Null<String> {
+      if (key == null) return null;
+      final existing = idByRef.get(key);
+      if (existing != null) return existing;
+      final targetRec = nodeLookup.get(key);
+      if (targetRec == null) return null;
+      return lowerRecord(targetRec);
+    }
+
+    lowerRecord = function(rec:{node:Block, prefix:String, blockPath:String}):Null<String> {
+      if (failed) return null;
+      final existing = idByPrefix.get(rec.prefix);
+      if (existing != null) return existing;
+      if (visiting.exists(rec.prefix)) {
+        failed = true;
+        return null;
+      }
+      visiting.set(rec.prefix, true);
+
+      final node = rec.node;
+      final prefix = rec.prefix;
+      final featId = node.id ?? rec.blockPath;
+
+      switch node.kind {
+        case "block":
+          final sx = resolveOptNum(eval, '$prefix.x');
+          final sy = resolveOptNum(eval, '$prefix.y');
+          final sz = resolveOptNum(eval, '$prefix.z');
+          if (sx == null || sy == null || sz == null || !(sx > 0.0 && sy > 0.0 && sz > 0.0)) {
+            failed = true;
+            return null;
+          }
+          final align = resolveStringList(eval, '$prefix.align') ?? ["centre", "centre", "min"];
+          if (align.length != 3) {
+            failed = true;
+            return null;
+          }
+          final x0 = alignStart(sx, align[0]);
+          final y0 = alignStart(sy, align[1]);
+          final z0 = alignStart(sz, align[2]);
+          if (x0 == null || y0 == null || z0 == null) {
+            failed = true;
+            return null;
+          }
+          final ox = resolveNum(eval, '$prefix.x0', resolveNum(eval, '$prefix.ox', 0.0));
+          final oy = resolveNum(eval, '$prefix.y0', resolveNum(eval, '$prefix.oy', 0.0));
+          final oz = resolveNum(eval, '$prefix.z0', resolveNum(eval, '$prefix.oz', 0.0));
+          if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) {
+            failed = true;
+            return null;
+          }
+          final boxFields:Map<String, Value> = [
+            "x" => Number(sx, "length"),
+            "y" => Number(sy, "length"),
+            "z" => Number(sz, "length"),
+            "align" => List([Text(align[0]), Text(align[1]), Text(align[2])])
+          ];
+          if (ox != 0.0) boxFields.set("ox", Number(ox, "length"));
+          if (oy != 0.0) boxFields.set("oy", Number(oy, "length"));
+          if (oz != 0.0) boxFields.set("oz", Number(oz, "length"));
+          loweredFeatures.push(new BlueprintFeature(featId, "box", boxFields));
+          boxMetaById.set(featId, {
+            xmin: x0 + ox,
+            xmax: x0 + ox + sx,
+            ymin: y0 + oy,
+            ymax: y0 + oy + sy,
+            zmin: z0 + oz,
+            zmax: z0 + oz + sz,
+            faceHoles: new Map()
+          });
+
+        case "cylinder":
+          final radOpt = eval.hasBinding('$prefix.radius')
+            ? resolveOptNum(eval, '$prefix.radius')
+            : (eval.hasBinding('$prefix.diameter') ? scaleOpt(resolveOptNum(eval, '$prefix.diameter'), 0.5) : null);
+          final fromVal = resolveNum(eval, '$prefix.from', 0.0);
+          final toOpt = eval.hasBinding('$prefix.to')
+            ? resolveOptNum(eval, '$prefix.to')
+            : (eval.hasBinding('$prefix.length') ? addOpt(resolveOptNum(eval, '$prefix.length'), fromVal) : null);
+          final daRef = fieldRefId(node, "datum_axis");
+          final da = daRef != null ? resolveDatumAxisRef(daRef) : null;
+          if (node.field("datum_axis") != null && da == null) {
+            failed = true;
+            return null;
+          }
+          final axis = da != null ? da.direction : resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+          if (radOpt == null || toOpt == null || axis == null || !Math.isFinite(fromVal)
+            || !(radOpt > 0.0) || !(toOpt > fromVal)) {
+            failed = true;
+            return null;
+          }
+          final ox = da != null
+            ? da.origin.x
+            : resolveNum(eval, '$prefix.origin_x', resolveNum(eval, '$prefix.ox',
+            resolveNum(eval, '$prefix.x', 0.0)));
+          final oy = da != null
+            ? da.origin.y
+            : resolveNum(eval, '$prefix.origin_y', resolveNum(eval, '$prefix.oy',
+            resolveNum(eval, '$prefix.y', 0.0)));
+          final oz = da != null
+            ? da.origin.z
+            : resolveNum(eval, '$prefix.origin_z', resolveNum(eval, '$prefix.oz',
+            resolveNum(eval, '$prefix.z', 0.0)));
+          if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) {
+            failed = true;
+            return null;
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "cylinder", [
+            "radius" => Number(radOpt, "length"),
+            "from" => Number(fromVal, "length"),
+            "to" => Number(toOpt, "length"),
+            "origin_x" => Number(ox, "length"),
+            "origin_y" => Number(oy, "length"),
+            "origin_z" => Number(oz, "length"),
+            "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")])
+          ]));
+
+        case "extrude":
+          final srcKey = fieldRefId(node, "source");
+          final prof = srcKey != null ? profileLookup.get(srcKey) : null;
+          final amount = resolveOptNum(eval, '$prefix.amount');
+          if (prof == null || amount == null || !Math.isFinite(amount) || amount <= 0.0) {
+            failed = true;
+            return null;
+          }
+          final operation = resolveText(eval, '$prefix.operation', "new");
+          final isPad = operation == "pad";
+          final isPocket = operation == "pocket";
+          if (operation != "new" && !isPad && !isPocket) {
+            failed = true;
+            return null;
+          }
+          final supportRef = (isPad || isPocket) && srcKey != null ? profileSupportLookup.get(srcKey) : null;
+          final supportSolidId = supportRef == null ? null : resolveRef(supportRef);
+          if ((isPad || isPocket) && supportSolidId == null) {
+            failed = true;
+            return null;
+          }
+          final plane = prof.plane;
+          final planeNormal:Vec3 = {x: plane.nx, y: plane.ny, z: plane.nz};
+          final rawDir = (isPad || isPocket)
+            ? planeNormal
+            : resolveUnitVec3(eval, '$prefix.direction', {x: 0.0, y: 0.0, z: 1.0});
+          if (rawDir == null) {
+            failed = true;
+            return null;
+          }
+          final dirDotNormal = dot3(rawDir, planeNormal);
+          if (Math.abs(dirDotNormal) < 1.0 - 1e-9) {
+            failed = true;
+            return null;
+          }
+          final reversed = resolveBool(eval, '$prefix.reversed', false);
+          final symmetric = resolveBool(eval, '$prefix.symmetric', false);
+          final sign = (isPocket ? -1.0 : 1.0) * (reversed ? -1.0 : 1.0);
+          final extrudeDir = scale3(rawDir, sign);
+          final snappedDir = snapCardinalAxis(rawDir);
+          final toolId = (isPad || isPocket) ? featId + "__tool" : featId;
+          final planeOrigin:Vec3 = {x: plane.ox, y: plane.oy, z: plane.oz};
+          final planeXDir:Vec3 = {x: plane.xx, y: plane.xy, z: plane.xz};
+          final planeYDir:Vec3 = {x: plane.yx, y: plane.yy, z: plane.yz};
+
+          if (prof.isRectangle && snappedDir != null && !isPad && !isPocket) {
+            final w = prof.width;
+            final h = prof.height;
+            final snappedExtrude = scale3(snappedDir, sign);
+            final halfSpan = add3(scale3(planeXDir, w * 0.5), scale3(planeYDir, h * 0.5));
+            final hx = Math.abs(halfSpan.x);
+            final hy = Math.abs(halfSpan.y);
+            final hz = Math.abs(halfSpan.z);
+            final startVec = symmetric ? scale3(snappedExtrude, -amount * 0.5) : {x: 0.0, y: 0.0, z: 0.0};
+            final endVec = symmetric ? scale3(snappedExtrude, amount * 0.5) : scale3(snappedExtrude, amount);
+            final xmin = planeOrigin.x - hx + Math.min(startVec.x, endVec.x);
+            final xmax = planeOrigin.x + hx + Math.max(startVec.x, endVec.x);
+            final ymin = planeOrigin.y - hy + Math.min(startVec.y, endVec.y);
+            final ymax = planeOrigin.y + hy + Math.max(startVec.y, endVec.y);
+            final zmin = planeOrigin.z - hz + Math.min(startVec.z, endVec.z);
+            final zmax = planeOrigin.z + hz + Math.max(startVec.z, endVec.z);
+            loweredFeatures.push(new BlueprintFeature(toolId, "box", [
+              "x" => Number(xmax - xmin, "length"),
+              "y" => Number(ymax - ymin, "length"),
+              "z" => Number(zmax - zmin, "length"),
+              "ox" => Number(xmin, "length"),
+              "oy" => Number(ymin, "length"),
+              "oz" => Number(zmin, "length"),
+              "align" => List([Text("min"), Text("min"), Text("min")])
+            ]));
+            boxMetaById.set(toolId, {
+              xmin: xmin,
+              xmax: xmax,
+              ymin: ymin,
+              ymax: ymax,
+              zmin: zmin,
+              zmax: zmax,
+              faceHoles: new Map()
+            });
+          } else if (prof.isCircle && !isPad && !isPocket) {
+            final radius = prof.width;
+            final fromVal = symmetric ? -amount * 0.5 : 0.0;
+            final toVal = symmetric ? amount * 0.5 : amount;
+            loweredFeatures.push(new BlueprintFeature(toolId, "cylinder", [
+              "radius" => Number(radius, "length"),
+              "from" => Number(fromVal, "length"),
+              "to" => Number(toVal, "length"),
+              "origin_x" => Number(planeOrigin.x, "length"),
+              "origin_y" => Number(planeOrigin.y, "length"),
+              "origin_z" => Number(planeOrigin.z, "length"),
+              "axis" => List([Number(extrudeDir.x, ""), Number(extrudeDir.y, ""), Number(extrudeDir.z, "")])
+            ]));
+          } else if (prof.shapeKind == "rounded_rect" || prof.shapeKind == "slot") {
+            final signedNormalDir = dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
+            final origin = symmetric ? add3(planeOrigin, scale3(planeNormal, -amount * 0.5)) : planeOrigin;
+            final heightVal = symmetric ? amount : amount * signedNormalDir;
+            final featFields:Map<String, Value> = [
+              "height" => Number(heightVal, "length"),
+              "x" => Number(origin.x, "length"),
+              "y" => Number(origin.y, "length"),
+              "z" => Number(origin.z, "length"),
+              "xAxis" => List([Number(planeXDir.x, ""), Number(planeXDir.y, ""), Number(planeXDir.z, "")]),
+              "axis" => List([Number(planeNormal.x, ""), Number(planeNormal.y, ""), Number(planeNormal.z, "")])
+            ];
+            if (prof.shapeKind == "rounded_rect") {
+              featFields.set("profile", Record([
+                "shape" => Text("rounded_rect"),
+                "width" => Number(prof.width, "length"),
+                "height" => Number(prof.height, "length"),
+                "radius" => Number(prof.radius, "length")
+              ]));
+            } else {
+              featFields.set("shape", Text("slot"));
+              featFields.set("length", Number(prof.width, "length"));
+              featFields.set("width", Number(prof.height, "length"));
+            }
+            loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
+          } else {
+            final signedNormalDir = dot3(extrudeDir, planeNormal) >= 0.0 ? 1.0 : -1.0;
+            final nudge = isPocket ? 0.02 : (isPad ? 0.01 : 0.0);
+            final baseOrigin = symmetric
+              ? add3(planeOrigin, scale3(planeNormal, -amount * 0.5))
+              : add3(planeOrigin, scale3(planeNormal, -signedNormalDir * nudge));
+            final totalAmt = symmetric ? amount : (amount + nudge);
+            final heightVal = symmetric ? totalAmt : totalAmt * signedNormalDir;
+            final featFields:Map<String, Value> = [
+              "points" => encodePoint2DList(prof.outer),
+              "height" => Number(heightVal, "length"),
+              "x" => Number(baseOrigin.x, "length"),
+              "y" => Number(baseOrigin.y, "length"),
+              "z" => Number(baseOrigin.z, "length"),
+              "xAxis" => List([Number(planeXDir.x, ""), Number(planeXDir.y, ""), Number(planeXDir.z, "")]),
+              "axis" => List([Number(planeNormal.x, ""), Number(planeNormal.y, ""), Number(planeNormal.z, "")])
+            ];
+            if (prof.holes.length > 0) {
+              featFields.set("holes", List([for (holeLoop in prof.holes) encodePoint2DList(holeLoop)]));
+            }
+            loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
+          }
+          if ((isPad || isPocket) && supportSolidId != null) {
+            loweredFeatures.push(new BlueprintFeature(featId, isPad ? "fuse" : "cut", [
+              "first" => Text(supportSolidId),
+              "second" => Text(toolId)
+            ]));
+            consumed.set(supportSolidId, true);
+            consumed.set(toolId, true);
+          }
+
+        case "revolve":
+          final srcKey = fieldRefId(node, "source");
+          final prof = srcKey != null ? profileLookup.get(srcKey) : null;
+          if (prof == null) {
+            failed = true;
+            return null;
+          }
+          final profOuter:Array<LoweredPoint2D> = if (prof.outer.length >= 3) {
+            prof.outer;
+          } else if (prof.shapeKind == "rounded_rect") {
+            [for (pt in FeatureGraphProgram.tessellateRoundedRect(prof.width, prof.height, prof.radius)) {
+              x: pt.x,
+              y: pt.y
+            }];
+          } else if (prof.shapeKind == "slot") {
+            [for (pt in FeatureGraphProgram.tessellateSlot(prof.width, prof.height)) {x: pt.x, y: pt.y}];
+          } else if (prof.shapeKind == "circle") {
+            [for (pt in FeatureGraphProgram.tessellateCircle(prof.width)) {x: pt.x, y: pt.y}];
+          } else {
+            [];
+          };
+          if (profOuter.length < 3) {
+            failed = true;
+            return null;
+          }
+          final daRef = fieldRefId(node, "datum_axis");
+          final da = daRef != null ? resolveDatumAxisRef(daRef) : null;
+          if (node.field("datum_axis") != null && da == null) {
+            failed = true;
+            return null;
+          }
+          var axisDir = da != null ? da.direction : resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+          var angleDeg = resolveAngleDeg(eval, '$prefix.angle', 360.0);
+          if (axisDir == null || !Math.isFinite(angleDeg) || Math.abs(angleDeg) <= 1e-6) {
+            failed = true;
+            return null;
+          }
+          if (angleDeg < 0.0) {
+            axisDir = scale3(axisDir, -1.0);
+            angleDeg = -angleDeg;
+          }
+          if (angleDeg > 360.0 + 1e-6) {
+            failed = true;
+            return null;
+          }
+          if (angleDeg > 360.0) angleDeg = 360.0;
+
+          final axOrigin:Vec3 = da != null
+            ? da.origin
+            : {
+              x: resolveNum(eval, '$prefix.origin_x', 0.0),
+              y: resolveNum(eval, '$prefix.origin_y', 0.0),
+              z: resolveNum(eval, '$prefix.origin_z', 0.0)
+            };
+          if (!Math.isFinite(axOrigin.x) || !Math.isFinite(axOrigin.y) || !Math.isFinite(axOrigin.z)) {
+            failed = true;
+            return null;
+          }
+          final plane = prof.plane;
+          final planeNormal:Vec3 = {x: plane.nx, y: plane.ny, z: plane.nz};
+          final planeOrigin:Vec3 = {x: plane.ox, y: plane.oy, z: plane.oz};
+          final planeXDir:Vec3 = {x: plane.xx, y: plane.xy, z: plane.xz};
+          final planeYDir:Vec3 = {x: plane.yx, y: plane.yy, z: plane.yz};
+          if (Math.abs(dot3(axisDir, planeNormal)) > 1e-9
+            || Math.abs(dot3(sub3(axOrigin, planeOrigin), planeNormal)) > 1e-6) {
+            failed = true;
+            return null;
+          }
+          var radialDir = norm3(cross3(planeNormal, axisDir));
+          var allNonNeg = true;
+          var allNonPos = true;
+          final rawOuter:Array<LoweredPoint2D> = [];
+          for (pt in profOuter) {
+            final world = add3(add3(planeOrigin, scale3(planeXDir, pt.x)), scale3(planeYDir, pt.y));
+            final rel = sub3(world, axOrigin);
+            final r = dot3(rel, radialDir);
+            final z = dot3(rel, axisDir);
+            if (r < -1e-9) allNonNeg = false;
+            if (r > 1e-9) allNonPos = false;
+            rawOuter.push({x: r, y: z});
+          }
+          if (!allNonNeg && !allNonPos) {
+            failed = true;
+            return null;
+          }
+          final flipRadial = !allNonNeg && allNonPos;
+          if (flipRadial) radialDir = scale3(radialDir, -1.0);
+          final rzOuter:Array<LoweredPoint2D> = [];
+          for (pt in rawOuter) {
+            final r = flipRadial ? -pt.x : pt.x;
+            rzOuter.push({x: r < 0.0 ? 0.0 : r, y: pt.y});
+          }
+          final rzHoles:Array<Array<LoweredPoint2D>> = [];
+          for (holeLoop in prof.holes) {
+            final projected:Array<LoweredPoint2D> = [];
+            for (pt in holeLoop) {
+              final world = add3(add3(planeOrigin, scale3(planeXDir, pt.x)), scale3(planeYDir, pt.y));
+              final rel = sub3(world, axOrigin);
+              final r = dot3(rel, radialDir);
+              final z = dot3(rel, axisDir);
+              if (r <= 1e-9) {
+                failed = true;
+                return null;
+              }
+              projected.push({x: r, y: z});
+            }
+            rzHoles.push(projected);
+          }
+
+          final revFields:Map<String, Value> = [
+            "points" => encodePoint2DList(rzOuter),
+            "angle" => Number(angleDeg, ""),
+            "x" => Number(axOrigin.x, "length"),
+            "y" => Number(axOrigin.y, "length"),
+            "z" => Number(axOrigin.z, "length"),
+            "axis" => List([Number(axisDir.x, ""), Number(axisDir.y, ""), Number(axisDir.z, "")]),
+            "xAxis" => List([Number(radialDir.x, ""), Number(radialDir.y, ""), Number(radialDir.z, "")])
+          ];
+          if (rzHoles.length > 0) {
+            revFields.set("holes", List([for (holeLoop in rzHoles) encodePoint2DList(holeLoop)]));
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "revolve", revFields));
+
+        case "hole":
+          final doCut = resolveBool(eval, '$prefix.cut', true);
+          final style = resolveText(eval, '$prefix.style', "plain");
+          final mode = resolveText(eval, '$prefix.mode', "through-all");
+          final facePos = resolveText(eval, '$prefix.face_position', "max");
+          if (!doCut || (style != "plain" && style != "counterbore") || node.field("face_name") != null
+            || (mode != "through-all" && mode != "blind") || (facePos != "max" && facePos != "min")) {
+            failed = true;
+            return null;
+          }
+          final targetId = resolveRef(fieldRefId(node, "target"));
+          final targetBox = targetId != null ? boxMetaById.get(targetId) : null;
+          final rawAxis = resolveUnitVec3(eval, '$prefix.face_axis', {x: 0.0, y: 0.0, z: 1.0});
+          final snappedAxis = rawAxis != null ? snapCardinalAxis(rawAxis) : null;
+          if (targetId == null || targetBox == null || snappedAxis == null) {
+            failed = true;
+            return null;
+          }
+          final normal = facePos == "max" ? snappedAxis : scale3(snappedAxis, -1.0);
+          final oppNormal = scale3(normal, -1.0);
+          final faceKey = cardinalFaceKey(normal);
+          final oppFaceKey = cardinalFaceKey(oppNormal);
+
+          final cx = (targetBox.xmin + targetBox.xmax) * 0.5;
+          final cy = (targetBox.ymin + targetBox.ymax) * 0.5;
+          final cz = (targetBox.zmin + targetBox.zmax) * 0.5;
+          final hx = (targetBox.xmax - targetBox.xmin) * 0.5;
+          final hy = (targetBox.ymax - targetBox.ymin) * 0.5;
+          final hz = (targetBox.zmax - targetBox.zmin) * 0.5;
+
+          final xDir = holeXDirection(normal);
+          final yDir = cross3(normal, xDir);
+          final faceCenter:Vec3 = {x: cx + normal.x * hx, y: cy + normal.y * hy, z: cz + normal.z * hz};
+          final halfU = Math.abs(xDir.x) * hx + Math.abs(xDir.y) * hy + Math.abs(xDir.z) * hz;
+          final halfV = Math.abs(yDir.x) * hx + Math.abs(yDir.y) * hy + Math.abs(yDir.z) * hz;
+          final span = 2.0 * (Math.abs(normal.x) * hx + Math.abs(normal.y) * hy + Math.abs(normal.z) * hz);
+
+          final isCounterbore = style == "counterbore";
+          final diameter = resolveOptNum(eval, '$prefix.diameter');
+          final hxOff = resolveNum(eval, '$prefix.x', 0.0);
+          final hyOff = resolveNum(eval, '$prefix.y', 0.0);
+          final depth = resolveNum(eval, '$prefix.depth', 1.0);
+          final recessDia = isCounterbore ? resolveNum(eval, '$prefix.recess_diameter', 1.0) : 0.0;
+          final recessDepth = isCounterbore ? resolveNum(eval, '$prefix.recess_depth', 1.0) : 0.0;
+          if (diameter == null || !Math.isFinite(diameter) || diameter <= 0.0
+            || !Math.isFinite(hxOff) || !Math.isFinite(hyOff)) {
+            failed = true;
+            return null;
+          }
+          final hr = diameter * 0.5;
+          final rr = recessDia * 0.5;
+          if (mode == "blind" && (!Math.isFinite(depth) || depth <= 0.0 || depth >= span - 1e-3)) {
+            failed = true;
+            return null;
+          }
+          if (isCounterbore) {
+            final maxRecessDepth = mode == "blind" ? depth - 1e-3 : span - 1e-3;
+            if (!Math.isFinite(recessDia) || recessDia <= diameter || !Math.isFinite(recessDepth)
+              || recessDepth <= 0.0 || recessDepth >= maxRecessDepth) {
+              failed = true;
+              return null;
+            }
+          }
+          final entryRadius = isCounterbore ? rr : hr;
+
+          final existingHoles = targetBox.faceHoles.get(faceKey) ?? [];
+          final faceArea = 4.0 * halfU * halfV;
+          var removedArea = 0.0;
+          var sumAu = 0.0;
+          var sumAv = 0.0;
+          for (h in existingHoles) {
+            final a = Math.PI * h.r * h.r;
+            removedArea += a;
+            sumAu += a * h.u;
+            sumAv += a * h.v;
+          }
+          final remainingArea = faceArea - removedArea;
+          if (remainingArea <= 1e-6) {
+            failed = true;
+            return null;
+          }
+          final centroidU = -sumAu / remainingArea;
+          final centroidV = -sumAv / remainingArea;
+          final hu = centroidU + hxOff;
+          final hv = centroidV + hyOff;
+
+          if (Math.abs(hu) + entryRadius >= halfU - 1e-3 || Math.abs(hv) + entryRadius >= halfV - 1e-3) {
+            failed = true;
+            return null;
+          }
+          for (h in existingHoles) {
+            final du = hu - h.u;
+            final dv = hv - h.v;
+            if (Math.sqrt(du * du + dv * dv) <= entryRadius + h.r + 1e-3) {
+              failed = true;
+              return null;
+            }
+          }
+
+          final margin = Math.max(1e-7 * Math.max(1.0, span), 1e-7);
+          final boreLength = mode == "blind" ? depth + margin : span + 2.0 * margin;
+          final localOrigin = add3(add3(faceCenter, scale3(xDir, hu)), add3(scale3(yDir, hv),
+            scale3(normal, margin)));
+
+          if (isCounterbore) {
+            final boreId = featId + "$bore";
+            loweredFeatures.push(new BlueprintFeature(boreId, "hole", [
+              "target" => Text(targetId),
+              "radius" => Number(hr, "length"),
+              "ox" => Number(localOrigin.x, "length"),
+              "oy" => Number(localOrigin.y, "length"),
+              "oz" => Number(localOrigin.z, "length"),
+              "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
+              "from" => Number(0.0, "length"),
+              "to" => Number(boreLength, "length")
+            ]));
+            consumed.set(targetId, true);
+            loweredFeatures.push(new BlueprintFeature(featId, "hole", [
+              "target" => Text(boreId),
+              "radius" => Number(rr, "length"),
+              "ox" => Number(localOrigin.x, "length"),
+              "oy" => Number(localOrigin.y, "length"),
+              "oz" => Number(localOrigin.z, "length"),
+              "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
+              "from" => Number(0.0, "length"),
+              "to" => Number(recessDepth + margin, "length")
+            ]));
+            consumed.set(boreId, true);
+          } else {
+            loweredFeatures.push(new BlueprintFeature(featId, "hole", [
+              "target" => Text(targetId),
+              "radius" => Number(hr, "length"),
+              "ox" => Number(localOrigin.x, "length"),
+              "oy" => Number(localOrigin.y, "length"),
+              "oz" => Number(localOrigin.z, "length"),
+              "axis" => List([Number(oppNormal.x, ""), Number(oppNormal.y, ""), Number(oppNormal.z, "")]),
+              "from" => Number(0.0, "length"),
+              "to" => Number(boreLength, "length")
+            ]));
+            consumed.set(targetId, true);
+          }
+
+          final nextMeta = cloneBoxMeta(targetBox);
+          final nextFaceList = nextMeta.faceHoles.get(faceKey) ?? [];
+          nextFaceList.push({u: hu, v: hv, r: entryRadius});
+          nextMeta.faceHoles.set(faceKey, nextFaceList);
+          if (mode == "through-all") {
+            final oppCenter:Vec3 = {x: cx + oppNormal.x * hx, y: cy + oppNormal.y * hy, z: cz + oppNormal.z * hz};
+            final oppXDir = holeXDirection(oppNormal);
+            final oppYDir = cross3(oppNormal, oppXDir);
+            final rel = sub3(add3(faceCenter, add3(scale3(xDir, hu), scale3(yDir, hv))), oppCenter);
+            final oppList = nextMeta.faceHoles.get(oppFaceKey) ?? [];
+            oppList.push({u: dot3(rel, oppXDir), v: dot3(rel, oppYDir), r: hr});
+            nextMeta.faceHoles.set(oppFaceKey, oppList);
+          }
+          boxMetaById.set(featId, nextMeta);
+
+        case "linearPattern":
+          final rawCount = resolveOptNum(eval, '$prefix.count');
+          final spacing = resolveOptNum(eval, '$prefix.spacing');
+          final dir = resolveUnitVec3(eval, '$prefix.direction', {x: 1.0, y: 0.0, z: 0.0});
+          final centered = resolveBool(eval, '$prefix.centered', true);
+          if (rawCount == null || spacing == null || dir == null || !Math.isFinite(rawCount)
+            || Math.floor(rawCount) != rawCount || rawCount < 2.0
+            || rawCount > FeatureGraphOpCode.MAX_PATTERN_INSTANCES || !Math.isFinite(spacing)) {
+            failed = true;
+            return null;
+          }
+          final sourceId = resolveRef(fieldRefId(node, "source"));
+          if (sourceId == null) {
+            failed = true;
+            return null;
+          }
+          final step = scale3(dir, spacing);
+          loweredFeatures.push(new BlueprintFeature(featId, "linear_pattern", [
+            "source" => Text(sourceId),
+            "count" => Number(rawCount, ""),
+            "step" => List([Number(step.x, "length"), Number(step.y, "length"), Number(step.z, "length")]),
+            "centered" => Boolean(centered)
+          ]));
+          consumed.set(sourceId, true);
+
+        case "circularPattern":
+          final rawCount = resolveOptNum(eval, '$prefix.count');
+          final radius = resolveOptNum(eval, '$prefix.radius');
+          var spanDeg = resolveAngleDeg(eval, '$prefix.span', 360.0);
+          var startDeg = resolveAngleDeg(eval, '$prefix.start', 0.0);
+          final daRef = fieldRefId(node, "datum_axis");
+          final da = daRef != null ? resolveDatumAxisRef(daRef) : null;
+          if (node.field("datum_axis") != null && da == null) {
+            failed = true;
+            return null;
+          }
+          var axis = da != null ? da.direction : resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+          final patOrigin:Vec3 = da != null ? da.origin : {x: 0.0, y: 0.0, z: 0.0};
+          if (rawCount == null || radius == null || axis == null || !Math.isFinite(rawCount)
+            || Math.floor(rawCount) != rawCount || rawCount < 2.0
+            || rawCount > FeatureGraphOpCode.MAX_PATTERN_INSTANCES || !Math.isFinite(radius) || radius < 0.0
+            || !Math.isFinite(spanDeg) || !Math.isFinite(startDeg) || Math.abs(spanDeg) <= 1e-6
+            || Math.abs(spanDeg) > 360.0 + 1e-6) {
+            failed = true;
+            return null;
+          }
+          final rawRadial = eval.hasBinding('$prefix.radial')
+            ? resolveUnitVec3(eval, '$prefix.radial', {x: 1.0, y: 0.0, z: 0.0})
+            : (Math.abs(axis.x) > 0.999 ? {x: 0.0, y: 1.0, z: 0.0} : {x: 1.0, y: 0.0, z: 0.0});
+          if (rawRadial == null) {
+            failed = true;
+            return null;
+          }
+          final projRadial = sub3(rawRadial, scale3(axis, dot3(rawRadial, axis)));
+          final projLen = Math.sqrt(dot3(projRadial, projRadial));
+          if (projLen <= 1e-9) {
+            failed = true;
+            return null;
+          }
+          final radial = scale3(projRadial, 1.0 / projLen);
+          if (spanDeg < 0.0) {
+            axis = scale3(axis, -1.0);
+            spanDeg = -spanDeg;
+            startDeg = -startDeg;
+          }
+          if (spanDeg > 360.0) spanDeg = 360.0;
+          final orient = resolveBool(eval, '$prefix.orient', true);
+          final sourceId = resolveRef(fieldRefId(node, "source"));
+          if (sourceId == null) {
+            failed = true;
+            return null;
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "circular_pattern", [
+            "source" => Text(sourceId),
+            "count" => Number(rawCount, ""),
+            "angle" => Number(spanDeg, ""),
+            "startAngle" => Number(startDeg, ""),
+            "radius" => Number(radius, "length"),
+            "ox" => Number(patOrigin.x, "length"),
+            "oy" => Number(patOrigin.y, "length"),
+            "oz" => Number(patOrigin.z, "length"),
+            "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
+            "radial" => List([Number(radial.x, ""), Number(radial.y, ""), Number(radial.z, "")]),
+            "orient" => Boolean(orient)
+          ]));
+          consumed.set(sourceId, true);
+
+        case "boolean":
+          final opKind = resolveText(eval, '$prefix.operation', "");
+          if (opKind != "fuse" && opKind != "cut" && opKind != "common") {
+            failed = true;
+            return null;
+          }
+          final firstId = resolveRef(fieldRefId(node, "first"));
+          final secondId = resolveRef(fieldRefId(node, "second"));
+          if (firstId == null || secondId == null) {
+            failed = true;
+            return null;
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, opKind, [
+            "first" => Text(firstId),
+            "second" => Text(secondId)
+          ]));
+          consumed.set(firstId, true);
+          consumed.set(secondId, true);
+
+        default:
+          failed = true;
+          return null;
+      }
+
+      visiting.remove(rec.prefix);
+      idByPrefix.set(prefix, featId);
+      idByRef.set(prefix, featId);
+      idByRef.set(rec.blockPath, featId);
+      if (node.id != null) idByRef.set(node.id, featId);
+      lastSolidId = featId;
+      return featId;
+    };
+
+    for (rec in nodesInOrder) {
+      if (lowerRecord(rec) == null || failed) return null;
+    }
+
+    final outputRef = fieldRefId(root, "output");
+    final outputId = if (targetOutputId != null) {
+      idByRef.get(targetOutputId) ?? idByPrefix.get(targetOutputId);
+    } else if (outputRef != null) {
+      idByRef.get(outputRef);
+    } else {
+      lastSolidId;
+    };
+    if (outputId == null || loweredFeatures.length == 0) return null;
+
+    if (targetOutputId == null) {
+      var unconsumedCount = 0;
+      var soleUnconsumed:Null<String> = null;
+      for (feat in loweredFeatures) {
+        if (!consumed.exists(feat.id)) {
+          unconsumedCount++;
+          soleUnconsumed = feat.id;
+        }
+      }
+      if (unconsumedCount != 1 || soleUnconsumed != outputId) return null;
+    }
+
+    return new LoweredFeatureGraph(loweredFeatures, outputId, "hxon-");
+  }
+
+  static function applyParamOverrides(root:Block, prefixOf:Map<Block, String>, params:Map<String, Value>,
+      ctx:Context, bindings:Map<String, Expression>, aliases:Map<String, String>):Void {
+    final baseEval = new Evaluator(ctx, bindings, aliases);
+    for (child in root.children) {
+      if (child.kind != "param") continue;
+      final prefix = prefixOf.get(child) ?? HxonPath.blockPath(child);
+      final slug = blockLabelSlug(child);
+      var rawVal:Null<Value> = params.get(slug);
+      if (rawVal == null && child.id != null) rawVal = params.get(child.id);
+      if (rawVal == null) continue;
+
+      final fieldName = child.field("value") != null ? "value" : (child.field("number") != null ? "number" : "value");
+      var origDim = "";
+      if (baseEval.hasBinding('$prefix.$fieldName')) {
+        if (baseEval.resolve('$prefix.$fieldName') is Ok(Number(_, dim))) {
+          origDim = dim;
+        }
+      }
+      final expr = valueToExpression(rawVal, origDim, ctx);
+      if (expr != null) bindings.set('$prefix.$fieldName', expr);
+    }
+  }
+
+  static function valueToExpression(value:Value, fallbackDim:String, ctx:Context):Null<Expression> {
+    return switch value {
+      case Number(n, dim) if (Math.isFinite(n)):
+        final effDim = dim != "" ? dim : fallbackDim;
+        final suffix = effDim == "" ? "" : (Units.canonicalSuffix(ctx, effDim) ?? "");
+        if (n < 0.0) Negative(Decimal('${-n}', suffix)) else Decimal('$n', suffix);
+      case Text(s):
+        Text(s);
+      case Boolean(b):
+        Boolean(b);
+      case Nil:
+        Nil;
+      default:
+        null;
+    };
+  }
+
+  static function blockLabelSlug(block:Block):String {
+    final label = block.labels.length > 0 ? block.labels[0] : (block.id ?? block.kind);
+    return HxonPath.slug(label);
+  }
+
+  static function resolveSketchPlane(name:String, x:Float, y:Float, z:Float):Null<LoweredPlane3D> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
+    return switch name {
+      case "XY": LoweredPlane3D.planeXY(x, y, z);
+      case "XZ": LoweredPlane3D.planeXZ(x, y, z);
+      case "YZ": LoweredPlane3D.planeYZ(x, y, z);
+      default: null;
+    };
+  }
+
+  static function resolveDatumPlaneBlock(eval:Evaluator, node:Block, prefix:String,
+      datumPlaneByRef:String->Null<LoweredPlane3D>):Null<LoweredPlane3D> {
+    final mode = resolveText(eval, '$prefix.mode', "offset");
+    final flipped = resolveBool(eval, '$prefix.flipped', false);
+    var result:LoweredPlane3D;
+    if (mode == "threePoint") {
+      final p0 = resolveRawVec3(eval, '$prefix.origin');
+      final p1 = resolveRawVec3(eval, '$prefix.x_point');
+      final p2 = resolveRawVec3(eval, '$prefix.y_point');
+      if (p0 == null || p1 == null || p2 == null) return null;
+      final vx = sub3(p1, p0);
+      final vy = sub3(p2, p0);
+      final normal = cross3(vx, vy);
+      if (Math.sqrt(dot3(vx, vx)) < 1e-12 || Math.sqrt(dot3(normal, normal)) < 1e-12) return null;
+      result = LoweredPlane3D.fromOriginXNormal(p0.x, p0.y, p0.z, vx.x, vx.y, vx.z, normal.x, normal.y, normal.z);
+    } else {
+      if (node.field("support") != null) return null;
+      final base:Null<LoweredPlane3D> = if (node.field("from") != null) {
+        final fromRef = fieldRefId(node, "from");
+        fromRef == null ? null : datumPlaneByRef(fromRef);
+      } else {
+        resolveSketchPlane(resolveText(eval, '$prefix.base', "XY"), 0.0, 0.0, 0.0);
+      };
+      if (base == null) return null;
+      final offset = resolveNum(eval, '$prefix.offset', 0.0);
+      if (!Math.isFinite(offset)) return null;
+      result = switch mode {
+        case "offset":
+          base.offsetAlongNormal(offset);
+        case "midplane":
+          final second = resolveNum(eval, '$prefix.second_offset', 0.0);
+          if (!Math.isFinite(second)) return null;
+          base.offsetAlongNormal((offset + second) * 0.5);
+        case "angle":
+          final rotAxis:Null<Vec3> = eval.hasBinding('$prefix.axis')
+            ? resolveUnitVec3(eval, '$prefix.axis', {x: base.xx, y: base.xy, z: base.xz})
+            : {x: base.xx, y: base.xy, z: base.xz};
+          if (rotAxis == null) return null;
+          final shifted = base.offsetAlongNormal(offset);
+          final angleDeg = resolveAngleDeg(eval, '$prefix.angle', 0.0);
+          if (!Math.isFinite(angleDeg)) return null;
+          final theta = angleDeg * (Math.PI / 180.0);
+          final newNormal = norm3(rotateAround({x: shifted.nx, y: shifted.ny, z: shifted.nz}, rotAxis, theta));
+          final newX = norm3(rotateAround({x: shifted.xx, y: shifted.xy, z: shifted.xz}, rotAxis, theta));
+          LoweredPlane3D.fromOriginXNormal(shifted.ox, shifted.oy, shifted.oz, newX.x, newX.y, newX.z,
+            newNormal.x, newNormal.y, newNormal.z);
+        default:
+          return null;
+      };
+    }
+    return flipped
+      ? LoweredPlane3D.fromOriginXNormal(result.ox, result.oy, result.oz, result.xx, result.xy, result.xz,
+      -result.nx, -result.ny, -result.nz)
+      : result;
+  }
+
+  static function resolveDatumAxisBlock(eval:Evaluator, prefix:String):Null<DatumAxisData> {
+    final dir = resolveUnitVec3(eval, '$prefix.direction', {x: 0.0, y: 0.0, z: 1.0});
+    if (dir == null) return null;
+    final ox = resolveNum(eval, '$prefix.origin_x', 0.0);
+    final oy = resolveNum(eval, '$prefix.origin_y', 0.0);
+    final oz = resolveNum(eval, '$prefix.origin_z', 0.0);
+    if (!Math.isFinite(ox) || !Math.isFinite(oy) || !Math.isFinite(oz)) return null;
+    return {origin: {x: ox, y: oy, z: oz}, direction: dir};
+  }
+
+  static function lowerSketchBlock(eval:Evaluator, prefix:String, plane:LoweredPlane3D):Null<LoweredProfile2D> {
+    final profile = resolveText(eval, '$prefix.profile', "");
+    switch profile {
+      case "rectangle":
+        final w = resolveOptNum(eval, '$prefix.width');
+        final h = resolveNum(eval, '$prefix.height', 1.0);
+        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) return null;
+        final hw = w * 0.5;
+        final hh = h * 0.5;
+        return {
+          plane: plane,
+          shapeKind: "rectangle",
+          isRectangle: true,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: 0.0,
+          outer: [
+            {x: -hw, y: -hh},
+            {x: hw, y: -hh},
+            {x: hw, y: hh},
+            {x: -hw, y: hh}
+          ],
+          holes: []
+        };
+      case "circle":
+        final r = resolveOptNum(eval, '$prefix.width');
+        if (r == null || !Math.isFinite(r) || r <= 0.0) return null;
+        return {
+          plane: plane,
+          shapeKind: "circle",
+          isRectangle: false,
+          isCircle: true,
+          width: r,
+          height: r,
+          radius: r,
+          outer: [],
+          holes: []
+        };
+      case "rounded-rectangle", "rounded_rect", "rounded_rectangle":
+        final w = resolveOptNum(eval, '$prefix.width');
+        final h = resolveNum(eval, '$prefix.height', 1.0);
+        final r = resolveNum(eval, '$prefix.radius', 0.0);
+        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || !Math.isFinite(r) || w <= 0.0 || h <= 0.0
+          || r <= 0.0 || r * 2.0 >= Math.min(w, h)) return null;
+        return {
+          plane: plane,
+          shapeKind: "rounded_rect",
+          isRectangle: false,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: r,
+          outer: [],
+          holes: []
+        };
+      case "slot":
+        final w = resolveOptNum(eval, '$prefix.width');
+        final h = resolveNum(eval, '$prefix.height', 1.0);
+        if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0 || w < h) return null;
+        if (Math.abs(w - h) <= 1e-9) {
+          final r = h * 0.5;
+          return {
+            plane: plane,
+            shapeKind: "circle",
+            isRectangle: false,
+            isCircle: true,
+            width: r,
+            height: r,
+            radius: r,
+            outer: [],
+            holes: []
+          };
+        }
+        return {
+          plane: plane,
+          shapeKind: "slot",
+          isRectangle: false,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: 0.0,
+          outer: [],
+          holes: []
+        };
+      default:
+        return null;
+    }
+  }
+
+  static function lowerProfileBlock(eval:Evaluator, node:Block, prefix:String,
+      prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredProfile2D> {
+    final outer:Array<LoweredPoint2D> = [];
+    for (ch in node.children) {
+      if (ch.kind != "vertex") return null;
+      final vp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
+      final u = resolveOptNum(eval, '$vp.u');
+      final v = resolveOptNum(eval, '$vp.v');
+      if (u == null || v == null || !Math.isFinite(u) || !Math.isFinite(v)) return null;
+      outer.push({x: u, y: v});
+    }
+    if (!isValidSimpleLoop(outer)) return null;
+    return {
+      plane: plane,
+      shapeKind: "",
+      isRectangle: false,
+      isCircle: false,
+      width: 0.0,
+      height: 0.0,
+      radius: 0.0,
+      outer: outer,
+      holes: []
+    };
+  }
+
+  static function lowerUnconstrainedPolygonSketch(eval:Evaluator, node:Block, prefix:String,
+      prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredProfile2D> {
+    if (resolveBool(eval, '$prefix.open_path', false) || node.field("support") != null) return null;
+
+    final ptsById = new Map<String, LoweredPoint2D>();
+    final lineBlocks:Array<Block> = [];
+    for (ch in node.children) {
+      if (ch.kind == "point") {
+        final pid = ch.id;
+        if (pid == null) return null;
+        final pp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
+        final px = resolveOptNum(eval, '$pp.x');
+        final py = resolveOptNum(eval, '$pp.y');
+        if (px == null || py == null || !Math.isFinite(px) || !Math.isFinite(py)) return null;
+        ptsById.set(pid, {x: px, y: py});
+      } else if (ch.kind == "line") {
+        lineBlocks.push(ch);
+      } else {
+        // Any constraint, arc, circle, spline, conic, or projected edge requires DocumentHxon.
+        return null;
+      }
+    }
+
+    final adjacency = new Map<String, Array<String>>();
+    var edgeCount = 0;
+    for (l in lineBlocks) {
+      final lp = prefixOf.get(l) ?? HxonPath.blockPath(l);
+      if (resolveBool(eval, '$lp.construction', false)) continue;
+      final start = resolveText(eval, '$lp.start', "");
+      final end = resolveText(eval, '$lp.end', "");
+      if (start == "" || end == "" || !ptsById.exists(start) || !ptsById.exists(end) || start == end) return null;
+      final aList = adjacency.get(start) ?? [];
+      aList.push(end);
+      adjacency.set(start, aList);
+      final bList = adjacency.get(end) ?? [];
+      bList.push(start);
+      adjacency.set(end, bList);
+      edgeCount++;
+    }
+    if (edgeCount < 3) return null;
+
+    for (neighbors in adjacency) {
+      if (neighbors.length != 2) return null;
+    }
+
+    final visited = new Map<String, Bool>();
+    final loops:Array<Array<LoweredPoint2D>> = [];
+    for (startId in adjacency.keys()) {
+      if (visited.exists(startId)) continue;
+      final loop:Array<LoweredPoint2D> = [];
+      var prev = "";
+      var curr = startId;
+      while (true) {
+        visited.set(curr, true);
+        final pt = ptsById.get(curr);
+        if (pt == null) return null;
+        loop.push(pt);
+        final nbrs = adjacency.get(curr);
+        if (nbrs == null || nbrs.length != 2) return null;
+        final next = (nbrs[0] == prev) ? nbrs[1] : nbrs[0];
+        if (next == startId) break;
+        if (visited.exists(next)) return null;
+        prev = curr;
+        curr = next;
+      }
+      if (!isValidSimpleLoop(loop)) return null;
+      loops.push(loop);
+    }
+    if (loops.length == 0) return null;
+
+    var outerIdx = 0;
+    var maxArea = Math.abs(FeatureGraphProgram.signedArea2D(loops[0]));
+    for (i in 1...loops.length) {
+      final a = Math.abs(FeatureGraphProgram.signedArea2D(loops[i]));
+      if (a > maxArea) {
+        maxArea = a;
+        outerIdx = i;
+      }
+    }
+    final outer = FeatureGraphProgram.normalizeLoopWinding(loops[outerIdx], true);
+    final holes:Array<Array<LoweredPoint2D>> = [];
+    for (i in 0...loops.length) {
+      if (i == outerIdx) continue;
+      final candidate = loops[i];
+      for (pt in candidate) {
+        if (!pointInsideLoop2D(pt.x, pt.y, outer)) return null;
+      }
+      holes.push(FeatureGraphProgram.normalizeLoopWinding(candidate, false));
+    }
+
+    return {
+      plane: plane,
+      shapeKind: "",
+      isRectangle: false,
+      isCircle: false,
+      width: 0.0,
+      height: 0.0,
+      radius: 0.0,
+      outer: outer,
+      holes: holes
+    };
+  }
+
+  /** Validate that a 2D loop has `>= 3` non-degenerate edges and non-zero area. */
+  public static function isValidSimpleLoop(pts:Array<LoweredPoint2D>):Bool {
+    if (pts.length < 3) return false;
+    final n = pts.length;
+    for (i in 0...n) {
+      final a = pts[i];
+      final b = pts[(i + 1) % n];
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      if (dx * dx + dy * dy <= 1e-18) return false;
+    }
+    return Math.abs(FeatureGraphProgram.signedArea2D(pts)) > 1e-12;
+  }
+
+  static function pointInsideLoop2D(px:Float, py:Float, loop:Array<LoweredPoint2D>):Bool {
+    var inside = false;
+    final n = loop.length;
+    var j = n - 1;
+    for (i in 0...n) {
+      final xi = loop[i].x;
+      final yi = loop[i].y;
+      final xj = loop[j].x;
+      final yj = loop[j].y;
+      if (((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) {
+        inside = !inside;
+      }
+      j = i;
+    }
+    return inside;
+  }
+
+  static function encodePoint2DList(pts:Array<LoweredPoint2D>):Value {
+    return List([for (pt in pts) List([Number(pt.x, "length"), Number(pt.y, "length")])]);
+  }
+
+  static function hasAnyEntry(map:Map<String, Value>):Bool {
+    for (_ in map.keys()) return true;
+    return false;
+  }
+
+  static function scaleOpt(v:Null<Float>, factor:Float):Null<Float> return v == null ? null : v * factor;
+  static function addOpt(v:Null<Float>, offset:Float):Null<Float> return v == null ? null : v + offset;
+
+  static function fieldRefId(block:Block, fieldName:String):Null<String> {
+    final field = block.field(fieldName);
+    if (field == null) return null;
+    return switch field.expression {
+      case Reference(id): id;
+      case ReferencePath(id, _): id;
+      case Text(id): id;
+      default: null;
+    };
+  }
+
+  static function resolveOptNum(eval:Evaluator, key:String):Null<Float> {
+    if (!eval.hasBinding(key)) return null;
+    return switch eval.resolve(key) {
+      case Ok(Number(n, _)) if (Math.isFinite(n)): n;
+      default: null;
+    };
+  }
+
+  static function resolveNum(eval:Evaluator, key:String, fallback:Float):Float
+    return resolveOptNum(eval, key) ?? fallback;
+
+  static function resolveAngleDeg(eval:Evaluator, key:String, fallback:Float):Float {
+    if (!eval.hasBinding(key)) return fallback;
+    return switch eval.resolve(key) {
+      case Ok(Number(n, dim)) if (Math.isFinite(n)): dim == "angle" ? n * (180.0 / Math.PI) : n;
+      default: fallback;
+    };
+  }
+
+  static function resolveBool(eval:Evaluator, key:String, fallback:Bool):Bool {
+    if (!eval.hasBinding(key)) return fallback;
+    if (eval.resolve(key) is Ok(Boolean(b))) return b;
+    return fallback;
+  }
+
+  static function resolveText(eval:Evaluator, key:String, fallback:String):String {
+    if (!eval.hasBinding(key)) return fallback;
+    if (eval.resolve(key) is Ok(Text(s))) return s;
+    return fallback;
+  }
+
+  static function resolveStringList(eval:Evaluator, key:String):Null<Array<String>> {
+    if (!eval.hasBinding(key)) return null;
+    if (eval.resolve(key) is Ok(List(items))) {
+      final out:Array<String> = [];
+      for (it in items) {
+        if (it is Text(s)) out.push(s) else return null;
+      }
+      return out;
+    }
+    return null;
+  }
+
+  static function resolveRawVec3(eval:Evaluator, key:String):Null<Vec3> {
+    if (!eval.hasBinding(key)) return null;
+    if (eval.resolve(key) is Ok(List(items))) {
+      if (items.length != 3) return null;
+      final nums:Array<Float> = [];
+      for (item in items) {
+        if (item is Number(n, _)) {
+          if (!Math.isFinite(n)) return null;
+          nums.push(n);
+        } else {
+          return null;
+        }
+      }
+      return {x: nums[0], y: nums[1], z: nums[2]};
+    }
+    return null;
+  }
+
+  static function resolveUnitVec3(eval:Evaluator, key:String, fallback:Vec3):Null<Vec3> {
+    if (!eval.hasBinding(key)) return fallback;
+    if (eval.resolve(key) is Ok(List(items))) {
+      if (items.length != 3) return null;
+      final nums:Array<Float> = [];
+      for (item in items) {
+        if (item is Number(n, _)) {
+          if (!Math.isFinite(n)) return null;
+          nums.push(n);
+        } else {
+          return null;
+        }
+      }
+      final len = Math.sqrt(nums[0] * nums[0] + nums[1] * nums[1] + nums[2] * nums[2]);
+      if (len < 1e-12) return null;
+      return {x: nums[0] / len, y: nums[1] / len, z: nums[2] / len};
+    }
+    return null;
+  }
+
+  static function alignStart(size:Float, align:String):Null<Float> {
+    return switch align {
+      case "min": 0.0;
+      case "centre": -size * 0.5;
+      case "max": -size;
+      default: null;
+    };
+  }
+
+  static function cloneBoxMeta(meta:BoxTrackMeta):BoxTrackMeta {
+    final copied = new Map<String, Array<FaceHoleRecord>>();
+    for (k => list in meta.faceHoles) copied.set(k, list.copy());
+    return {
+      xmin: meta.xmin,
+      xmax: meta.xmax,
+      ymin: meta.ymin,
+      ymax: meta.ymax,
+      zmin: meta.zmin,
+      zmax: meta.zmax,
+      faceHoles: copied
+    };
+  }
+
+  static function add3(a:Vec3, b:Vec3):Vec3 return {x: a.x + b.x, y: a.y + b.y, z: a.z + b.z};
+  static function sub3(a:Vec3, b:Vec3):Vec3 return {x: a.x - b.x, y: a.y - b.y, z: a.z - b.z};
+  static function scale3(a:Vec3, s:Float):Vec3 return {x: a.x * s, y: a.y * s, z: a.z * s};
+  static function dot3(a:Vec3, b:Vec3):Float return a.x * b.x + a.y * b.y + a.z * b.z;
+
+  static function cross3(a:Vec3, b:Vec3):Vec3 {
+    return {
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x
+    };
+  }
+
+  static function norm3(v:Vec3):Vec3 {
+    final len = Math.sqrt(dot3(v, v));
+    return (Math.isFinite(len) && len > 1e-12)
+      ? {x: v.x / len, y: v.y / len, z: v.z / len}
+      : {x: 0.0, y: 0.0, z: 1.0};
+  }
+
+  static function rotateAround(v:Vec3, axis:Vec3, angleRad:Float):Vec3 {
+    final c = Math.cos(angleRad);
+    final s = Math.sin(angleRad);
+    return add3(add3(scale3(v, c), scale3(cross3(axis, v), s)), scale3(axis, dot3(axis, v) * (1.0 - c)));
+  }
+
+  static function holeXDirection(normal:Vec3):Vec3 {
+    final helper:Vec3 = Math.abs(normal.z) < 0.9 ? {x: 0.0, y: 0.0, z: 1.0} : {x: 1.0, y: 0.0, z: 0.0};
+    return norm3(sub3(helper, scale3(normal, dot3(helper, normal))));
+  }
+
+  static function snapCardinalAxis(v:Vec3):Null<Vec3> {
+    if (Math.abs(v.x) > 1.0 - 1e-9 && Math.abs(v.y) < 1e-9 && Math.abs(v.z) < 1e-9)
+      return {x: v.x > 0.0 ? 1.0 : -1.0, y: 0.0, z: 0.0};
+    if (Math.abs(v.y) > 1.0 - 1e-9 && Math.abs(v.x) < 1e-9 && Math.abs(v.z) < 1e-9)
+      return {x: 0.0, y: v.y > 0.0 ? 1.0 : -1.0, z: 0.0};
+    if (Math.abs(v.z) > 1.0 - 1e-9 && Math.abs(v.x) < 1e-9 && Math.abs(v.y) < 1e-9)
+      return {x: 0.0, y: 0.0, z: v.z > 0.0 ? 1.0 : -1.0};
+    return null;
+  }
+
+  static function cardinalFaceKey(n:Vec3):String {
+    if (n.x > 0.5) return "+x";
+    if (n.x < -0.5) return "-x";
+    if (n.y > 0.5) return "+y";
+    if (n.y < -0.5) return "-y";
+    if (n.z > 0.5) return "+z";
+    return "-z";
+  }
+}

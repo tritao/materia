@@ -1,4 +1,5 @@
 import componentkit.Blueprint.BlueprintFeature;
+import componentkit.FeatureGraphProgram.FeatureGraphOpCode;
 import machines.web.ConfiguratorWasm;
 import machines.web.FeatureGraphProgramEncoder;
 import machines.web.MachineConfigurator;
@@ -322,7 +323,7 @@ class MachinesWebConfiguratorTests {
     if (linProg != null) {
       Expect.equal(linProg.ops.length, 3);
       final lp1 = linProg.ops[1];
-      Expect.equal(lp1.opcode, FeatureGraphProgramEncoder.OP_LINEAR_PATTERN);
+      Expect.equal(lp1.opcode, FeatureGraphOpCode.LINEAR_PATTERN);
       Expect.equal(lp1.target, 0);
       Expect.that(Math.abs(lp1.ax - 30.0) < 1e-6);
       Expect.that(Math.abs(lp1.cx - (-45.0)) < 1e-6);
@@ -330,7 +331,7 @@ class MachinesWebConfiguratorTests {
       Expect.that(Math.abs(lp1.p1 - 1.0) < 1e-6);
 
       final lp2 = linProg.ops[2];
-      Expect.equal(lp2.opcode, FeatureGraphProgramEncoder.OP_LINEAR_PATTERN);
+      Expect.equal(lp2.opcode, FeatureGraphOpCode.LINEAR_PATTERN);
       Expect.that(Math.abs(lp2.ax - 20.0) < 1e-6);
       Expect.that(Math.abs(lp2.by - 15.0) < 1e-6);
       Expect.that(Math.abs(lp2.cx - 5.0) < 1e-6);
@@ -376,7 +377,7 @@ class MachinesWebConfiguratorTests {
     if (circProg != null) {
       Expect.equal(circProg.ops.length, 5);
       final cp = circProg.ops[2];
-      Expect.equal(cp.opcode, FeatureGraphProgramEncoder.OP_CIRCULAR_PATTERN);
+      Expect.equal(cp.opcode, FeatureGraphOpCode.CIRCULAR_PATTERN);
       Expect.equal(cp.flags, 0);
       Expect.equal(cp.target, 1);
       Expect.that(Math.abs(cp.p0 - 6.0) < 1e-6);
@@ -385,13 +386,13 @@ class MachinesWebConfiguratorTests {
       Expect.that(Math.abs(cp.p3 - 30.0) < 1e-6);
 
       final cutOp = circProg.ops[3];
-      Expect.equal(cutOp.opcode, FeatureGraphProgramEncoder.OP_CUT);
+      Expect.equal(cutOp.opcode, FeatureGraphOpCode.CUT);
       Expect.equal(cutOp.target, 0);
       Expect.equal(cutOp.tool, 2);
 
       final cpNoOrient = circProg.ops[4];
-      Expect.equal(cpNoOrient.opcode, FeatureGraphProgramEncoder.OP_CIRCULAR_PATTERN);
-      Expect.equal(cpNoOrient.flags, FeatureGraphProgramEncoder.FLAG_CIRCULAR_NO_ORIENT);
+      Expect.equal(cpNoOrient.opcode, FeatureGraphOpCode.CIRCULAR_PATTERN);
+      Expect.equal(cpNoOrient.flags, FeatureGraphOpCode.FLAG_CIRCULAR_NO_ORIENT);
     }
 
     // 3. .part.hxon lowering: linearPattern & circularPattern blocks
@@ -406,8 +407,8 @@ class MachinesWebConfiguratorTests {
     Expect.that(hxonLinProg != null);
     if (hxonLinProg != null) {
       Expect.equal(hxonLinProg.ops.length, 4);
-      Expect.equal(hxonLinProg.ops[2].opcode, FeatureGraphProgramEncoder.OP_LINEAR_PATTERN);
-      Expect.equal(hxonLinProg.ops[3].opcode, FeatureGraphProgramEncoder.OP_FUSE);
+      Expect.equal(hxonLinProg.ops[2].opcode, FeatureGraphOpCode.LINEAR_PATTERN);
+      Expect.equal(hxonLinProg.ops[3].opcode, FeatureGraphOpCode.FUSE);
       Expect.equal(hxonLinProg.outputOpIndex, 3);
     }
 
@@ -422,11 +423,11 @@ class MachinesWebConfiguratorTests {
     Expect.that(hxonCircProg != null);
     if (hxonCircProg != null) {
       Expect.equal(hxonCircProg.ops.length, 4);
-      Expect.equal(hxonCircProg.ops[2].opcode, FeatureGraphProgramEncoder.OP_CIRCULAR_PATTERN);
+      Expect.equal(hxonCircProg.ops[2].opcode, FeatureGraphOpCode.CIRCULAR_PATTERN);
       Expect.equal(hxonCircProg.ops[2].flags, 0);
       Expect.that(Math.abs(hxonCircProg.ops[2].p0 - 6.0) < 1e-6);
       Expect.that(Math.abs(hxonCircProg.ops[2].p3 - 30.0) < 1e-6);
-      Expect.equal(hxonCircProg.ops[3].opcode, FeatureGraphProgramEncoder.OP_CUT);
+      Expect.equal(hxonCircProg.ops[3].opcode, FeatureGraphOpCode.CUT);
     }
   }
 
@@ -451,7 +452,7 @@ class MachinesWebConfiguratorTests {
     Expect.that(rrProg != null);
     if (rrProg != null) {
       Expect.equal(rrProg.ops.length, 1);
-      Expect.equal(rrProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.equal(rrProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
       Expect.equal(rrProg.ops[0].profileLoopCount, 2);
       Expect.equal(rrProg.profileLoopCounts.length, 2);
       Expect.that(rrProg.profileLoopCounts[0] >= 12);
@@ -476,8 +477,8 @@ class MachinesWebConfiguratorTests {
     Expect.that(slotProg != null);
     if (slotProg != null) {
       Expect.equal(slotProg.ops.length, 2);
-      Expect.equal(slotProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
-      Expect.equal(slotProg.ops[1].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.equal(slotProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
+      Expect.equal(slotProg.ops[1].opcode, FeatureGraphOpCode.EXTRUDE);
       // Verify exact ±25 X and ±8 Y bounds on the tessellated slot outer loop
       var minX = 1e9;
       var maxX = -1e9;
@@ -513,7 +514,7 @@ class MachinesWebConfiguratorTests {
     Expect.that(bulgeProg != null);
     if (bulgeProg != null) {
       Expect.equal(bulgeProg.ops.length, 1);
-      Expect.equal(bulgeProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.equal(bulgeProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
       Expect.that(bulgeProg.profileLoopCounts[0] > 16);
       var maxX = -1e9;
       var minX = 1e9;
@@ -537,7 +538,7 @@ class MachinesWebConfiguratorTests {
     Expect.that(hxonRoundedProg != null);
     if (hxonRoundedProg != null) {
       Expect.equal(hxonRoundedProg.ops.length, 1);
-      Expect.equal(hxonRoundedProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.equal(hxonRoundedProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
       Expect.that(hxonRoundedProg.profileLoopCounts[0] >= 12);
     }
 
@@ -550,7 +551,7 @@ class MachinesWebConfiguratorTests {
     Expect.that(hxonSlotProg != null);
     if (hxonSlotProg != null) {
       Expect.equal(hxonSlotProg.ops.length, 1);
-      Expect.equal(hxonSlotProg.ops[0].opcode, FeatureGraphProgramEncoder.OP_EXTRUDE);
+      Expect.equal(hxonSlotProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
       Expect.that(hxonSlotProg.profileLoopCounts[0] >= 10);
     }
   }

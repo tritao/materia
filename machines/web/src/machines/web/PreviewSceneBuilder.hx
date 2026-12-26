@@ -2,6 +2,7 @@ package machines.web;
 
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
+import componentkit.FeatureGraphProgram.FeatureGraphProgramData;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import std.document.Block;
 import std.document.Document;
@@ -93,12 +94,12 @@ class PreviewSceneBuilder {
             FeatureGraphProgramEncoder.encodeFallbackBox(fb.sx, fb.sy, fb.sz, fb.cx, fb.cy, fb.cz)));
         }
 
-      case HxonPart(_, source, _):
+      case HxonPart(_, source, params):
         final emitted = emitHxonPartPrimitives(pathId, source, worldPose, color, opacity, primitives, bounds);
         if (emitted == 0) {
           emitFallbackFromPorts(pathId, blueprint, worldPose, color, opacity, primitives, bounds);
         }
-        final encoded = FeatureGraphProgramEncoder.lowerHxonPart(source);
+        final encoded = FeatureGraphProgramEncoder.lowerHxonPart(source, params);
         if (encoded != null) {
           parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity, encoded));
         } else {
@@ -130,7 +131,7 @@ class PreviewSceneBuilder {
   }
 
   static function partProgramJson(occId:String, partName:String, componentId:String, worldPose:BlueprintPose,
-      color:String, opacity:Float, program:FeatureGraphProgramEncoder.EncodedFeatureProgram):JsonValue {
+      color:String, opacity:Float, program:FeatureGraphProgramData):JsonValue {
     final fields:Array<JsonField> = [
       new JsonField("occurrenceId", Text(occId)),
       new JsonField("partName", Text(partName)),

@@ -2,6 +2,8 @@ package simkit.assembly;
 
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
+import componentkit.FeatureGraphLowerer;
+import componentkit.FeatureGraphProgram;
 import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -12,13 +14,7 @@ import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import simkit.assembly.AssemblySimModel.AssemblySimOptions;
 import spatialkit.Transform3;
-import std.document.Block;
-import std.document.Document;
-import std.expression.Evaluator;
-import std.expression.Expression;
-import std.expression.Units;
 import std.expression.Value;
-import std.schema.HxonPath;
 import std.units.Angle;
 import std.units.Length;
 
@@ -486,59 +482,21 @@ class AssemblyArticulationCompiler {
       }
     }
 
-    // 1. FeatureGraph primitives (in millimetres).
+    // 1. Unified FeatureGraph & HxonPart bounds via Layer-1 componentkit (in millimetres).
     if (bp != null) {
       switch bp.body {
         case FeatureGraph(features):
-          for (feat in features) {
-            switch feat.kind.trim().toLowerCase() {
-              case "box":
-                final sx = readPositiveMm(feat.fields, ["x", "width", "length"]);
-                final sy = readPositiveMm(feat.fields, ["y", "depth", "width"]);
-                final sz = readPositiveMm(feat.fields, ["z", "height", "thickness"]);
-                if (sx != null && sy != null && sz != null) {
-                  final ox = readMm(feat.fields, "ox") ?? 0.0;
-                  final oy = readMm(feat.fields, "oy") ?? 0.0;
-                  final oz = readMm(feat.fields, "oz") ?? readMm(feat.fields, "zMin") ?? 0.0;
-                  expand(ox - sx * 0.5, oy - sy * 0.5, oz, ox + sx * 0.5, oy + sy * 0.5, oz + sz);
-                }
-              case "cylinder":
-                final diam = readPositiveMm(feat.fields, ["diameter"]);
-                final rad = readPositiveMm(feat.fields, ["radius"]) ?? (diam != null ? diam * 0.5 : null);
-                if (rad != null) {
-                  final ox = readMm(feat.fields, "ox") ?? 0.0;
-                  final oy = readMm(feat.fields, "oy") ?? 0.0;
-                  final oz = readMm(feat.fields, "oz") ?? 0.0;
-                  final from = readMm(feat.fields, "from") ?? readMm(feat.fields, "zMin") ?? 0.0;
-                  final toOpt = readMm(feat.fields, "to");
-                  final lenOpt = readPositiveMm(feat.fields, ["length", "height"]);
-                  final endStation = toOpt ?? (lenOpt != null ? from + lenOpt : null);
-                  if (endStation != null && Math.abs(endStation - from) > 1e-6) {
-                    final axis = readVector3(feat.fields.get("axis")) ?? [0.0, 0.0, 1.0];
-                    final ax = axis[0], ay = axis[1], az = axis[2];
-                    final p0x = ox + ax * from, p0y = oy + ay * from, p0z = oz + az * from;
-                    final p1x = ox + ax * endStation, p1y = oy + ay * endStation, p1z = oz + az * endStation;
-                    final rx = rad * Math.sqrt(Math.max(0.0, 1.0 - ax * ax));
-                    final ry = rad * Math.sqrt(Math.max(0.0, 1.0 - ay * ay));
-                    final rz = rad * Math.sqrt(Math.max(0.0, 1.0 - az * az));
-                    expand(Math.min(p0x, p1x) - rx, Math.min(p0y, p1y) - ry, Math.min(p0z, p1z) - rz,
-                      Math.max(p0x, p1x) + rx, Math.max(p0y, p1y) + ry, Math.max(p0z, p1z) + rz);
-                  }
-                }
-              case "sphere":
-                final diam = readPositiveMm(feat.fields, ["diameter"]);
-                final rad = readPositiveMm(feat.fields, ["radius"]) ?? (diam != null ? diam * 0.5 : null);
-                if (rad != null) {
-                  final ox = readMm(feat.fields, "ox") ?? 0.0;
-                  final oy = readMm(feat.fields, "oy") ?? 0.0;
-                  final oz = readMm(feat.fields, "oz") ?? 0.0;
-                  expand(ox - rad, oy - rad, oz - rad, ox + rad, oy + rad, oz + rad);
-                }
-              default:
-            }
+          if (FeatureGraphProgram.fromFeatures(features) is Ok(program)) {
+            final b = FeatureGraphProgram.estimateBounds(program);
+            if (b != null) expand(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
           }
         case HxonPart(_, source, params):
-          expandHxonPartBounds(source, params, inputs, expand);
+          if (FeatureGraphLowerer.lowerHxonPart(source, params) is Ok(program)) {
+            if (program != null) {
+              final b = FeatureGraphProgram.estimateBounds(program);
+              if (b != null) expand(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+            }
+          }
           if (!hasBounds) {
             final sx = readDimensionHintMm(params, inputs, [
               "width",
@@ -680,44 +638,9 @@ class AssemblyArticulationCompiler {
     return null;
   }
 
-  static function readPositiveMm(fields:Map<String, Value>, keys:Array<String>):Null<Float> {
-    for (k in keys) {
-      final v = readFinitePositive(fields.get(k));
-      if (v != null) return v;
-    }
-    return null;
-  }
-
-  static function readMm(fields:Map<String, Value>, key:String):Null<Float> {
-    final val = fields.get(key);
-    if (val == null) return null;
-    if (val is Number(n, _)) return Math.isFinite(n) ? n : null;
-    return null;
-  }
-
   static function readFinitePositive(val:Null<Value>):Null<Float> {
     if (val == null) return null;
     if (val is Number(n, _)) return (Math.isFinite(n) && n > 0.0) ? n : null;
-    return null;
-  }
-
-  static function readVector3(val:Null<Value>):Null<Array<Float>> {
-    if (val == null) return null;
-    if (val is List(items)) {
-      if (items.length != 3) return null;
-      final out:Array<Float> = [];
-      for (item in items) {
-        if (item is Number(n, _)) {
-          if (!Math.isFinite(n)) return null;
-          out.push(n);
-        } else {
-          return null;
-        }
-      }
-      final len = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
-      if (len <= 1e-12) return null;
-      return [out[0] / len, out[1] / len, out[2] / len];
-    }
     return null;
   }
 
@@ -735,219 +658,6 @@ class AssemblyArticulationCompiler {
 
   static function nonNegOr(v:Null<Float>, fallback:Float):Float {
     return (v != null && Math.isFinite(v) && v >= 0.0) ? v : fallback;
-  }
-
-  static function expandHxonPartBounds(source:String, _params:Map<String, Value>, _inputs:Map<String, Value>,
-      expand:(Float, Float, Float, Float, Float, Float) -> Void):Void {
-    final doc = switch Document.parse(source) {
-      case Ok(parsed): parsed;
-      case Err(_): return;
-    };
-    if (doc.roots.length != 1 || doc.roots[0].kind != "part") return;
-    final root = doc.roots[0];
-
-    final bindings = new Map<String, Expression>();
-    final aliases = new Map<String, String>();
-    final sketchesById = new Map<String, String>();
-    final cutTargets = new Map<String, Bool>();
-    final prefixOf = new Map<Block, String>();
-    final counts = new Map<String, Int>();
-
-    for (child in root.children) {
-      final base = HxonPath.blockPath(child);
-      counts.set(base, (counts.get(base) ?? 0) + 1);
-    }
-    final seen = new Map<String, Int>();
-    for (child in root.children) {
-      final base = HxonPath.blockPath(child);
-      final total = counts.get(base) ?? 1;
-      final prefix = if (total == 1) {
-        base;
-      } else {
-        final idx = (seen.get(base) ?? 0) + 1;
-        seen.set(base, idx);
-        '$base~$idx';
-      };
-      prefixOf.set(child, prefix);
-      if (child.id != null) aliases.set(child.id, prefix);
-      for (field in child.fields) {
-        bindings.set('$prefix.${field.name}', field.expression);
-      }
-      if (child.kind == "sketch" && child.id != null) {
-        sketchesById.set(child.id, prefix);
-      }
-    }
-
-    final eval = new Evaluator(Units.metricMm(), bindings, aliases);
-
-    // Skip secondary solids subtracted by `boolean { operation = "cut" second = #id }`.
-    for (child in root.children) {
-      if (child.kind != "boolean") continue;
-      final prefix = prefixOf.get(child) ?? "";
-      final op = resolveEvalText(eval, '$prefix.operation', "");
-      if (op != "cut") continue;
-      final secondField = child.field("second");
-      if (secondField != null) {
-        final refId = extractBlockRefId(secondField.expression);
-        if (refId != null) cutTargets.set(refId, true);
-      }
-    }
-
-    for (child in root.children) {
-      if (child.id != null && cutTargets.exists(child.id)) continue;
-      final prefix = prefixOf.get(child) ?? "";
-      switch child.kind {
-        case "block":
-          final sx = resolveEvalNum(eval, '$prefix.x', 0.0);
-          final sy = resolveEvalNum(eval, '$prefix.y', 0.0);
-          final sz = resolveEvalNum(eval, '$prefix.z', 0.0);
-          if (sx > 0.0 && sy > 0.0 && sz > 0.0) {
-            final ox = resolveEvalNum(eval, '$prefix.x0', resolveEvalNum(eval, '$prefix.ox', 0.0));
-            final oy = resolveEvalNum(eval, '$prefix.y0', resolveEvalNum(eval, '$prefix.oy', 0.0));
-            final oz = resolveEvalNum(eval, '$prefix.z0', resolveEvalNum(eval, '$prefix.oz', 0.0));
-            final align = resolveEvalAlign(eval, '$prefix.align');
-            final xRange = alignedRange(ox, sx, align[0]);
-            final yRange = alignedRange(oy, sy, align[1]);
-            final zRange = alignedRange(oz, sz, align[2]);
-            expand(xRange.lo, yRange.lo, zRange.lo, xRange.hi, yRange.hi, zRange.hi);
-          }
-
-        case "cylinder":
-          final rad = eval.hasBinding('$prefix.radius')
-            ? resolveEvalNum(eval, '$prefix.radius', 0.0)
-            : resolveEvalNum(eval, '$prefix.diameter', 0.0) * 0.5;
-          final fromVal = resolveEvalNum(eval, '$prefix.from', 0.0);
-          final toVal = eval.hasBinding('$prefix.to')
-            ? resolveEvalNum(eval, '$prefix.to', 0.0)
-            : fromVal + resolveEvalNum(eval, '$prefix.length', 0.0);
-          if (rad > 0.0 && Math.abs(toVal - fromVal) > 1e-6) {
-            final ox = resolveEvalNum(eval, '$prefix.origin_x',
-              resolveEvalNum(eval, '$prefix.ox', resolveEvalNum(eval, '$prefix.x', 0.0)));
-            final oy = resolveEvalNum(eval, '$prefix.origin_y',
-              resolveEvalNum(eval, '$prefix.oy', resolveEvalNum(eval, '$prefix.y', 0.0)));
-            final oz = resolveEvalNum(eval, '$prefix.origin_z',
-              resolveEvalNum(eval, '$prefix.oz', resolveEvalNum(eval, '$prefix.z', 0.0)));
-            final axis = resolveEvalVec3(eval, '$prefix.axis', 0.0, 0.0, 1.0);
-            final p0x = ox + axis[0] * fromVal, p0y = oy + axis[1] * fromVal, p0z = oz + axis[2] * fromVal;
-            final p1x = ox + axis[0] * toVal, p1y = oy + axis[1] * toVal, p1z = oz + axis[2] * toVal;
-            final rx = rad * Math.sqrt(Math.max(0.0, 1.0 - axis[0] * axis[0]));
-            final ry = rad * Math.sqrt(Math.max(0.0, 1.0 - axis[1] * axis[1]));
-            final rz = rad * Math.sqrt(Math.max(0.0, 1.0 - axis[2] * axis[2]));
-            expand(Math.min(p0x, p1x) - rx, Math.min(p0y, p1y) - ry, Math.min(p0z, p1z) - rz,
-              Math.max(p0x, p1x) + rx, Math.max(p0y, p1y) + ry, Math.max(p0z, p1z) + rz);
-          }
-
-        case "extrude":
-          final sourceField = child.field("source");
-          final sketchId = sourceField != null ? extractBlockRefId(sourceField.expression) : null;
-          final sketchPrefix = sketchId != null ? sketchesById.get(sketchId) : null;
-          if (sketchPrefix != null) {
-            final amount = resolveEvalNum(eval, '$prefix.amount', 0.0);
-            if (Math.abs(amount) > 1e-6) {
-              final w = resolveEvalNum(eval, '$sketchPrefix.width', 0.0);
-              final h = resolveEvalNum(eval, '$sketchPrefix.height', 0.0);
-              final sx = resolveEvalNum(eval, '$sketchPrefix.x', 0.0);
-              final sy = resolveEvalNum(eval, '$sketchPrefix.y', 0.0);
-              final sz = resolveEvalNum(eval, '$sketchPrefix.z', 0.0);
-              final plane = resolveEvalText(eval, '$sketchPrefix.plane', "XY").toUpperCase();
-              final dir = resolveEvalVec3(eval, '$prefix.direction', 0.0, 0.0, 1.0);
-              if (w > 0.0 && h > 0.0) {
-                final absAmt = Math.abs(amount);
-                final halfStep = amount * 0.5;
-                final cx = sx + dir[0] * halfStep;
-                final cy = sy + dir[1] * halfStep;
-                final cz = sz + dir[2] * halfStep;
-                if (plane == "XZ") {
-                  expand(cx - w * 0.5, cy - absAmt * 0.5, cz - h * 0.5, cx + w * 0.5, cy + absAmt * 0.5,
-                    cz + h * 0.5);
-                } else if (plane == "YZ") {
-                  expand(cx - absAmt * 0.5, cy - w * 0.5, cz - h * 0.5, cx + absAmt * 0.5, cy + w * 0.5,
-                    cz + h * 0.5);
-                } else {
-                  expand(cx - w * 0.5, cy - h * 0.5, cz - absAmt * 0.5, cx + w * 0.5, cy + h * 0.5,
-                    cz + absAmt * 0.5);
-                }
-              }
-            }
-          }
-
-        default:
-      }
-    }
-  }
-
-  static function alignedRange(origin:Float, size:Float, mode:String):{lo:Float, hi:Float} {
-    return switch mode {
-      case "min": {lo: origin, hi: origin + size};
-      case "max": {lo: origin - size, hi: origin};
-      default: {lo: origin - size * 0.5, hi: origin + size * 0.5};
-    };
-  }
-
-  static function resolveEvalAlign(eval:Evaluator, key:String):Array<String> {
-    if (!eval.hasBinding(key)) return ["centre", "centre", "min"];
-    final resolved = eval.resolve(key);
-    if (resolved is Ok(val)) {
-      if (val is List(items)) {
-        if (items.length == 3) {
-          final out = ["centre", "centre", "min"];
-          for (i in 0...3) {
-            if (items[i] is Text(s)) out[i] = s.trim().toLowerCase();
-          }
-          return out;
-        }
-      }
-    }
-    return ["centre", "centre", "min"];
-  }
-
-  static function resolveEvalNum(eval:Evaluator, key:String, fallback:Float):Float {
-    if (!eval.hasBinding(key)) return fallback;
-    final resolved = eval.resolve(key);
-    if (resolved is Ok(val)) {
-      if (val is Number(n, _)) return Math.isFinite(n) ? n : fallback;
-    }
-    return fallback;
-  }
-
-  static function resolveEvalText(eval:Evaluator, key:String, fallback:String):String {
-    if (!eval.hasBinding(key)) return fallback;
-    final resolved = eval.resolve(key);
-    if (resolved is Ok(val)) {
-      if (val is Text(s)) return s;
-    }
-    return fallback;
-  }
-
-  static function resolveEvalVec3(eval:Evaluator, key:String, dx:Float, dy:Float, dz:Float):Array<Float> {
-    if (!eval.hasBinding(key)) return [dx, dy, dz];
-    final resolved = eval.resolve(key);
-    if (resolved is Ok(val)) {
-      if (val is List(items)) {
-        if (items.length == 3) {
-          final out:Array<Float> = [];
-          for (item in items) {
-            if (item is Number(n, _)) {
-              if (!Math.isFinite(n)) return [dx, dy, dz];
-              out.push(n);
-            } else {
-              return [dx, dy, dz];
-            }
-          }
-          final len = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
-          if (len > 1e-12) return [out[0] / len, out[1] / len, out[2] / len];
-        }
-      }
-    }
-    return [dx, dy, dz];
-  }
-
-  static function extractBlockRefId(expr:Expression):Null<String> {
-    return switch expr {
-      case Reference(id): id;
-      case ReferencePath(id, _): id;
-      default: null;
-    };
   }
 
   static function isFiniteTransform(t:Transform3):Bool {
