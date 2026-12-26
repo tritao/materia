@@ -2557,6 +2557,10 @@ assembly "Locked Drive Cell" {
       // Baseline after initial OCCT compile of all 3 occurrences (ExtrusionFrame + Servo + .part.hxon drilled plate).
       check(!bp.fastPreviewActive && bp.fastPreviewCompileCount == 0, "starts with exact OCCT (no fast preview)");
       check(bp.compileCount == 3, 'initial open compiled 3 distinct parts (got ${bp.compileCount})');
+      final geomCache = docSession.blueprintGeometryCache
+        ?? throw new Exception("Missing blueprintGeometryCache on ProjectDocumentSession");
+      check(geomCache.occtTessellations == 3 && geomCache.previewBuilds == 0,
+        'initial open tessellated 3 OCCT parts (got occt=${geomCache.occtTessellations}, preview=${geomCache.previewBuilds})');
       final baselineCounts = CadKit.resourceCountsGetChecked();
       final baselineCompileCount = bp.compileCount;
       final frameSceneId = BlueprintScene.objectId("frm1");
@@ -2596,7 +2600,10 @@ assembly "Locked Drive Cell" {
           "EditorScene uses direct Manifold fast-preview mesh key during drag");
       }
 
-      // Also scrub the lowerable .part.hxon drilled plate parameter -> still ZERO OCCT shapes!
+      // Also scrub the lowerable .part.hxon drilled plate parameter -> still ZERO OCCT shapes or re-tessellations!
+      check(geomCache.occtTessellations == 3 && geomCache.hits >= 8,
+        '4 drag ticks triggered 0 OCCT re-tessellations and hit cached geometry for unchanged parts '
+        + '(occt=${geomCache.occtTessellations}, hits=${geomCache.hits})');
       check(bp.previewParameter("plt1", "plate_w", Value.Number(180.0, "length")).unwrap(),
         "previewParameter plt1.plate_w=180mm succeeded");
       check(bp.fastPreviewCompileCount == 5,
@@ -2625,6 +2632,9 @@ assembly "Locked Drive Cell" {
       near(revertedPlate.width, 0.120, "cancelParameterPreview restored plt1 width to 120mm", 1e-3);
       check(!(revertedFrame.meshSnapshot ?? "").contains(":preview:"),
         "cancelParameterPreview restored exact OCCT mesh snapshot");
+      check(geomCache.occtTessellations == 3,
+        'cancelParameterPreview restored original OCCT meshes from cache with 0 re-tessellations '
+        + '(got ${geomCache.occtTessellations})');
       final afterCancelCounts = CadKit.resourceCountsGetChecked();
       check(afterCancelCounts.get_shapeCount() == baselineCounts.get_shapeCount()
         && afterCancelCounts.get_meshCount() == baselineCounts.get_meshCount()
@@ -2645,6 +2655,8 @@ assembly "Locked Drive Cell" {
       check(bp.isDirty && bp.undoCount == 1, "commitParameterPreview marked dirty with 1 undo step");
       check(bp.compileCount == baselineCompileCount + 2,
         'commit compiled only the 2 modified parts in OCCT (got ${bp.compileCount})');
+      check(geomCache.occtTessellations == 5,
+        'commit tessellated only the 2 modified OCCT parts (srv1 hit cache, got ${geomCache.occtTessellations})');
       final committedFrame = scene.object(frameSceneId) ?? throw new Exception("Missing committed frm1");
       final committedPlate = scene.object(plateSceneId) ?? throw new Exception("Missing committed plt1");
       near(committedFrame.width, 1.054, "committed frm1 outer width is 1054mm in EditorScene", 2e-3);

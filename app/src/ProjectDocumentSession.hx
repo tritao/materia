@@ -1,5 +1,6 @@
 package app;
 
+import app.BlueprintSimulationBridge.BlueprintGeometryCache;
 import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ScriptOwnership.ScriptMaterialization;
@@ -190,6 +191,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
   internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
   internal function setBlueprintAssembly(value:Null<BlueprintAssemblySession>):Void blueprintAssembly = value;
+  internal function setBlueprintGeometryCache(value:Null<BlueprintGeometryCache>):Void blueprintGeometryCache = value;
   internal function setBlueprintSimModel(value:Null<simkit.assembly.AssemblySimModel>):Void blueprintSimModel = value;
   internal function setExternalChangeNotice(value:Null<String>):Void externalChangeNotice = value;
   internal function setAssemblyMates(value:ProjectAssemblyMates):Void assemblyMates = value;
@@ -424,6 +426,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public private(set) var mechanical:Null<RecipeProject>;
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
+  @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
   public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
   @:unobservable internal var blueprintSceneRevision:Int = 0;
   public var insertion:Null<PartInsertion>;
@@ -1291,6 +1294,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     variant = null;
     mechanical = null;
     blueprintAssembly = null;
+    blueprintGeometryCache?.clear();
+    blueprintGeometryCache = null;
     blueprintSimModel = null;
     savedSource = null;
     pendingRefresh = [];
@@ -1469,6 +1474,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     mechanical?.close();
     blueprintAssembly?.close();
     blueprintAssembly = null;
+    blueprintGeometryCache?.clear();
+    blueprintGeometryCache = null;
     blueprintSimModel = null;
     releaseFrameRecipes(recipeDocument);
     scene.dispose();

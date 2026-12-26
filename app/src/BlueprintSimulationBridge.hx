@@ -59,6 +59,59 @@ private typedef CachedPartGeometry = {
 }
 
 /**
+ * Content-hash cache of tessellated `GeometryData`, bounding boxes, mass properties, and
+ * convex collision hulls reused across `BlueprintSimulationBridge.prepare(...)` calls.
+ *
+ * Holds only managed geometry buffers (zero native OCCT handles), so live Manifold parameter
+ * drags, kinematic joint drags, and single-part edits skip OCCT re-tessellation, convex-hull
+ * recomputation, and mass-property queries for every unchanged occurrence.
+ */
+class BlueprintGeometryCache {
+  var entries:Map<String, CachedPartGeometry> = new Map();
+  public private(set) var hits:Int = 0;
+  public private(set) var occtTessellations:Int = 0;
+  public private(set) var previewBuilds:Int = 0;
+
+  public function new() {}
+
+  public function size():Int {
+    var count = 0;
+    for (_ in entries.keys()) count++;
+    return count;
+  }
+
+  public function resetStats():Void {
+    hits = 0;
+    occtTessellations = 0;
+    previewBuilds = 0;
+  }
+
+  public function clear():Void entries = new Map();
+
+  internal function get(key:String):Null<CachedPartGeometry> {
+    final existing = entries.get(key);
+    if (existing != null) hits++;
+    return existing;
+  }
+
+  internal function put(key:String, entry:CachedPartGeometry, isPreview:Bool):Void {
+    entries.set(key, entry);
+    if (isPreview) previewBuilds++;
+    else occtTessellations++;
+  }
+
+  internal function prune(activeKeys:Map<String, Bool>, keepCommittedOcct:Bool):Void {
+    final stale:Array<String> = [];
+    for (key in entries.keys()) {
+      if (activeKeys.exists(key)) continue;
+      if (keepCommittedOcct && key.startsWith("occt:")) continue;
+      stale.push(key);
+    }
+    for (key in stale) entries.remove(key);
+  }
+}
+
+/**
  * Projects a live ADR-006 `BlueprintAssemblySession` into local-frame `EditorScene` geometry,
  * Layer 3 `simkit.assembly.AssemblySimModel` (compiled via `AssemblyArticulationCompiler` with
  * real OCCT-measured collision bounds and resolved port frames), `AssemblyDefinition`,
@@ -70,7 +123,8 @@ class BlueprintSimulationBridge {
   static inline final DEFAULT_DENSITY = 2700.0;
   static inline final MIN_HULL_THICKNESS_MM = 1.0;
 
-  public static function prepare(session:BlueprintAssemblySession, generation:Int):PreparedBlueprintScene {
+  public static function prepare(session:BlueprintAssemblySession, generation:Int,
+      ?geometryCache:BlueprintGeometryCache):PreparedBlueprintScene {
     final records:Array<SceneObjectData> = [];
     final meshes = new Map<String, GeometryData>();
     final localCenters = new Map<String, Array<Float>>();
@@ -117,8 +171,9 @@ class BlueprintSimulationBridge {
     }
 
     // Measure exact OCCT CAD geometry or direct Manifold fast-preview meshes, bounding boxes (SI metres),
-    // and resolved port frames.
-    final geometryCache = new Map<String, CachedPartGeometry>();
+    // and resolved port frames, reusing cached managed geometry across unchanged hashes.
+    final cache = geometryCache ?? new BlueprintGeometryCache();
+    final activeCacheKeys = new Map<String, Bool>();
     final cachedByOccId = new Map<String, CachedPartGeometry>();
     final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
     final resolvedPortPoses = new Map<String, BlueprintPose>();
@@ -128,10 +183,11 @@ class BlueprintSimulationBridge {
       final compiled = entry.compiled;
       if (preview != null) {
         final cacheKey = "preview:" + preview.blueprintHash;
-        var cached = geometryCache.get(cacheKey);
+        activeCacheKeys.set(cacheKey, true);
+        var cached = cache.get(cacheKey);
         if (cached == null) {
           cached = buildPreviewPartGeometry(preview);
-          geometryCache.set(cacheKey, cached);
+          cache.put(cacheKey, cached, true);
         }
         cachedByOccId.set(occ.id, cached);
         compiledBoundsByOccId.set(occ.id, cached.proxyBox);
@@ -151,10 +207,11 @@ class BlueprintSimulationBridge {
         }
       } else if (compiled != null) {
         final cacheKey = "occt:" + compiled.blueprintHash;
-        var cached = geometryCache.get(cacheKey);
+        activeCacheKeys.set(cacheKey, true);
+        var cached = cache.get(cacheKey);
         if (cached == null) {
           cached = buildPartGeometry(compiled.part.shape);
-          geometryCache.set(cacheKey, cached);
+          cache.put(cacheKey, cached, false);
         }
         cachedByOccId.set(occ.id, cached);
         compiledBoundsByOccId.set(occ.id, cached.proxyBox);
@@ -163,6 +220,7 @@ class BlueprintSimulationBridge {
         }
       }
     }
+    cache.prune(activeCacheKeys, session.fastPreviewActive);
 
     // Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic tree joints
     // through Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`).

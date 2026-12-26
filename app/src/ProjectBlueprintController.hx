@@ -1,5 +1,6 @@
 package app;
 
+import app.BlueprintSimulationBridge.BlueprintGeometryCache;
 import cadkit.modeling.AssemblyState;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
@@ -27,13 +28,15 @@ class ProjectBlueprintController {
       }
       if (absolute != null) bpSession.attachPath(absolute, owner == null ? null : [owner.path]);
       session.blueprintSceneRevision = session.generation + 1;
-      final prepared = BlueprintSimulationBridge.prepare(bpSession, session.blueprintSceneRevision);
+      final geomCache = new BlueprintGeometryCache();
+      final prepared = BlueprintSimulationBridge.prepare(bpSession, session.blueprintSceneRevision, geomCache);
       next = new EditorScene(prepared.records, ownerDoc, null, prepared.meshes, viewOnly: true);
       next.prepareCadDetails();
       nextSensors = new SensorConfiguration(null, ownerDoc);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, ownerDoc);
       session.setBlueprintAssembly(bpSession);
+      session.setBlueprintGeometryCache(geomCache);
       installBlueprintAssembly(session, prepared, next);
       final targetScene = next;
       bpSession.onChanged = () -> syncBlueprintScene(session, bpSession, targetScene);
@@ -73,7 +76,8 @@ class ProjectBlueprintController {
   public static function syncBlueprintScene(session:ProjectDocumentSession, bpSession:BlueprintAssemblySession,
       target:EditorScene):Void {
     if (session.blueprintAssembly != bpSession || bpSession.closed) return;
-    final prepared = BlueprintSimulationBridge.prepare(bpSession, ++session.blueprintSceneRevision);
+    final prepared = BlueprintSimulationBridge.prepare(bpSession, ++session.blueprintSceneRevision,
+      session.blueprintGeometryCache);
     for (record in prepared.records) {
       final previous = target.object(record.id);
       if (previous != null) {
