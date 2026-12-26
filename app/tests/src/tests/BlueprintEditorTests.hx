@@ -23,6 +23,7 @@ import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import robotkit.world.RobotWorld;
+import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
@@ -1440,6 +1441,167 @@ assembly "Locked Drive Cell" {
     xyzSim.clear();
   }
 
+  static function adr006RevoluteAndCompiledBoundsPlaySimulation():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+    Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
+
+    final source =
+      'assembly "Revolute & Continuous Lug Cell" #rev_cell {
+  length_unit = "mm"
+  use "lug" { component = "parts/pivot-lug" version = "1.0.0" }
+
+  component "Base Lug" #lug_base {
+    of = "lug"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "thickness" { value = 12mm }
+    set "reach" { value = 60mm }
+  }
+
+  component "Rotating Arm Lug" #lug_arm {
+    of = "lug"
+    set "thickness" { value = 16mm }
+    set "reach" { value = 80mm }
+  }
+
+  component "Spinner Lug" #lug_spinner {
+    of = "lug"
+    set "thickness" { value = 10mm }
+    set "reach" { value = 40mm }
+  }
+
+  mate "Pivot Revolute" #j_pivot {
+    from = "lug_base.top_face"
+    to = "lug_arm.base"
+    kind = "revolute"
+    axis = "z"
+    min = -90deg
+    max = 90deg
+    value = 30deg
+    home = 0deg
+  }
+
+  mate "Tip Continuous Spin" #j_spin {
+    from = "lug_arm.top_face"
+    to = "lug_spinner.base"
+    kind = "continuous"
+    axis = "z"
+    value = 15deg
+    home = 0deg
+  }
+}
+';
+    final assemblyPath = Path.of(dir).join("revolute-cell.assembly.hxon").toString();
+    Files.writeText(assemblyPath, source).unwrap();
+
+    final session = new ProjectDocumentSession(false);
+    defer session.dispose();
+    session.open(assemblyPath);
+
+    final bp = session.blueprintAssembly
+      ?? throw new Exception("Expected blueprintAssembly for revolute ADR-006 assembly");
+    final simModel = session.blueprintSimModel
+      ?? throw new Exception("Expected blueprintSimModel compiled via AssemblyArticulationCompiler");
+
+    // 1. Verify OCCT-measured CAD bounding boxes flowed into AssemblyArticulationCompiler proxy boxes!
+    for (occId in ["lug_base", "lug_arm", "lug_spinner"]) {
+      final compiled = bp.compiled(occId) ?? throw new Exception('Missing OCCT compiled blueprint for $occId');
+      final occtBounds = compiled.part.shape.bounds();
+      final lo = occtBounds.get_min(), hi = occtBounds.get_max();
+      final bodySpec = simModel.body(occId) ?? throw new Exception('Missing simModel body for $occId');
+      final proxy = bodySpec.proxyBox ?? throw new Exception('Missing proxyBox for $occId');
+      near(proxy.halfX, (hi.get_x() - lo.get_x()) * 0.5 * 0.001, '$occId proxy halfX matches OCCT', 1e-5);
+      near(proxy.halfY, (hi.get_y() - lo.get_y()) * 0.5 * 0.001, '$occId proxy halfY matches OCCT', 1e-5);
+      near(proxy.halfZ, (hi.get_z() - lo.get_z()) * 0.5 * 0.001, '$occId proxy halfZ matches OCCT', 1e-5);
+      near(proxy.centerX, (lo.get_x() + hi.get_x()) * 0.5 * 0.001, '$occId proxy centerX matches OCCT', 1e-5);
+      near(proxy.centerY, (lo.get_y() + hi.get_y()) * 0.5 * 0.001, '$occId proxy centerY matches OCCT', 1e-5);
+      near(proxy.centerZ, (lo.get_z() + hi.get_z()) * 0.5 * 0.001, '$occId proxy centerZ matches OCCT', 1e-5);
+    }
+
+    // 2. Verify revolute & continuous joint specs in AssemblySimModel and MachineControlModel.
+    final jPivot = simModel.joint("j_pivot") ?? throw new Exception("Missing j_pivot in blueprintSimModel");
+    check(jPivot.kind == AssemblyJointKind.Revolute && jPivot.limited, "j_pivot is limited Revolute");
+    near(jPivot.lowerLimitAngle()?.toDeg() ?? 0.0, -90.0, "j_pivot min -90deg", 1e-6);
+    near(jPivot.upperLimitAngle()?.toDeg() ?? 0.0, 90.0, "j_pivot max 90deg", 1e-6);
+    near(jPivot.initialAngle()?.toDeg() ?? 0.0, 30.0, "j_pivot initial 30deg", 1e-6);
+
+    final jSpin = simModel.joint("j_spin") ?? throw new Exception("Missing j_spin in blueprintSimModel");
+    check(jSpin.kind == AssemblyJointKind.Continuous && !jSpin.limited, "j_spin is unlimited Continuous");
+    near(jSpin.initialAngle()?.toDeg() ?? 0.0, 15.0, "j_spin initial 15deg", 1e-6);
+
+    final axes = MachineControlModel.axes(session);
+    check(axes.length == 2, 'expected 2 rotary axes, got ${axes.length}');
+    final pivotAxis = axes.find(a -> a.id == "j_pivot") ?? throw new Exception("Missing j_pivot axis");
+    final spinAxis = axes.find(a -> a.id == "j_spin") ?? throw new Exception("Missing j_spin axis");
+    check(pivotAxis.unit == "deg" && spinAxis.unit == "deg", "rotary axes expose degrees");
+    near(pivotAxis.value, 30.0, "j_pivot starts at 30deg", 1e-4);
+    near(pivotAxis.minimum ?? 0.0, -90.0, "j_pivot axis min -90deg", 1e-4);
+    near(pivotAxis.maximum ?? 0.0, 90.0, "j_pivot axis max 90deg", 1e-4);
+    near(spinAxis.value, 15.0, "j_spin starts at 15deg", 1e-4);
+    check(spinAxis.minimum == null && spinAxis.maximum == null, "j_spin continuous axis is unbounded");
+
+    // 3. Drive revolute joint to 60deg -> live 3D scene rotates +30deg around Z, undo/redo restores!
+    final armBefore = session.scene.object(BlueprintScene.objectId("lug_arm"))
+      ?? throw new Exception("Missing blueprint:lug_arm");
+    final ax0 = armBefore.x, ay0 = armBefore.y;
+    final rot0 = armBefore.rotation ?? [0.0, 0.0, 0.0, 1.0];
+
+    check(MachineControlModel.set(session, "j_pivot", 60.0, true), "drive j_pivot to 60deg");
+    final armAfter = session.scene.object(BlueprintScene.objectId("lug_arm"))
+      ?? throw new Exception("Missing blueprint:lug_arm after drive");
+    final rot1 = armAfter.rotation ?? [0.0, 0.0, 0.0, 1.0];
+    final qDot = Math.min(1.0,
+      Math.abs(rot0[0] * rot1[0] + rot0[1] * rot1[1] + rot0[2] * rot1[2] + rot0[3] * rot1[3]));
+    final rotDeltaDeg = 2.0 * Math.acos(qDot) * 180.0 / Math.PI;
+    near(rotDeltaDeg, 30.0, "j_pivot rotated lug_arm by +30deg (30deg->60deg)", 0.05);
+    final movedDist = Math.sqrt((armAfter.x - ax0) * (armAfter.x - ax0) + (armAfter.y - ay0) * (armAfter.y - ay0));
+    check(movedDist > 0.002, 'rotating j_pivot 30deg->60deg displaced lug_arm (dist=${movedDist}m)');
+    final ax60 = armAfter.x, ay60 = armAfter.y, az60 = armAfter.z;
+
+    check(session.canUndo() && session.undo(), "undo j_pivot drive");
+    final armUndone = session.scene.object(BlueprintScene.objectId("lug_arm"))
+      ?? throw new Exception("Missing blueprint:lug_arm after undo");
+    near(armUndone.x, ax0, "undo restored lug_arm X", 1e-4);
+    near(armUndone.y, ay0, "undo restored lug_arm Y", 1e-4);
+
+    check(session.canRedo() && session.redo(), "redo j_pivot drive");
+    final armRedone = session.scene.object(BlueprintScene.objectId("lug_arm"))
+      ?? throw new Exception("Missing blueprint:lug_arm after redo");
+    near(armRedone.x, ax60, "redo restored lug_arm 60deg X", 1e-4);
+    near(armRedone.y, ay60, "redo restored lug_arm 60deg Y", 1e-4);
+
+    // 4. Enter MuJoCo Play via ApplicationSimulation and verify live poses hold cleanly!
+    final world = new RobotWorld();
+    defer world.close();
+    final sim = new ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+    defer sim.dispose();
+    check(sim.rebuild(session.sensors, session.scene, session),
+      'revolute ADR-006 MuJoCo rebuild failed: ${sim.error}');
+    check(sim.error == null, 'revolute ADR-006 MuJoCo error: ${sim.error}');
+    for (_ in 0...10) sim.step();
+    final snap = sim.capturePresentationSnapshot();
+    final baseVis = snap.environment.find(p -> p.id == BlueprintScene.objectId("lug_base"));
+    final armVis = snap.environment.find(p -> p.id == BlueprintScene.objectId("lug_arm"));
+    final spinVis = snap.environment.find(p -> p.id == BlueprintScene.objectId("lug_spinner"));
+    check(baseVis != null && armVis != null && spinVis != null,
+      "MuJoCo snapshot publishes live poses for lug_base, lug_arm, and lug_spinner");
+    if (armVis != null) {
+      check(Math.isFinite(armVis.position[0]) && Math.isFinite(armVis.position[1])
+        && Math.isFinite(armVis.position[2]), "lug_arm MuJoCo pose is finite");
+      near(armVis.position[0], ax60, "lug_arm holds 60deg X in MuJoCo", 0.01);
+      near(armVis.position[1], ay60, "lug_arm holds 60deg Y in MuJoCo", 0.01);
+      near(armVis.position[2], az60, "lug_arm holds 60deg Z in MuJoCo", 0.01);
+    }
+    sim.start();
+    check(sim.isActive(), "revolute ADR-006 assembly enters realtime Play cleanly");
+    sim.stop();
+    sim.clear();
+  }
+
   static function waitForWatcherEvent(watcher:HxonFileWatcher, wakeSignal:std.thread.Semaphore,
       timeoutSeconds:Float = 2.0):app.HxonFileWatcher.PendingHxonChanges {
     final deadline = std.time.Clock.unixTime() + timeoutSeconds;
@@ -1854,6 +2016,7 @@ assembly "Locked Drive Cell" {
     integrityBridgeValidOverlapGapAndPanel();
     openAllTwentyAdr006Machines();
     adr006MachineControlAndPlaySimulation();
+    adr006RevoluteAndCompiledBoundsPlaySimulation();
     externalHxonFileWatcherHotReload();
     quantityParsingFormattingAndDisplayUnitToggle();
     rigidSnapMatePoseToggleAndParametricFollow();

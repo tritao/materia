@@ -11,6 +11,7 @@ import simkit.assembly.AssemblySimBridge;
 import simkit.assembly.AssemblySimModel.AssemblyBackend;
 import simkit.assembly.AssemblySimModel.AssemblyCollisionMode;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
+import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import spatialkit.Transform3;
 import std.expression.Value;
 import std.test.Expect;
@@ -38,6 +39,7 @@ class AssemblySimBridgeTests {
     testSyntheticMultiJointCompileAndSim();
     testTypedUnitsBoundaryAndErrors();
     testSubAssemblyExpansionAndMotion();
+    testCompiledBoundsOverridePropagation();
     testRedundantFixedMateAndCollisionModes();
     testRealPickingStationMujoco();
     testRealMachineTendingMujoco();
@@ -92,6 +94,113 @@ class AssemblySimBridgeTests {
       approx(back.zx, orig.zx, 1e-6, 'sample $i zx');
       approx(back.zy, orig.zy, 1e-6, 'sample $i zy');
       approx(back.zz, orig.zz, 1e-6, 'sample $i zz');
+    }
+
+    // Verify Layer 1 BlueprintPose delegation helpers on AssemblyPoseMath.
+    final bpA = BlueprintPose.fromEulerDeg(10.0, 20.0, 30.0, 90.0, 0.0, 0.0);
+    final bpB = BlueprintPose.translate(100.0, 0.0, 0.0);
+    final composed = AssemblyPoseMath.composeBlueprintPose(bpA, bpB);
+    approx(composed.ox, 10.0, 1e-6, "composeBlueprintPose ox");
+    approx(composed.oy, 120.0, 1e-6, "composeBlueprintPose oy");
+    approx(composed.oz, 30.0, 1e-6, "composeBlueprintPose oz");
+    Expect.that(AssemblyPoseMath.blueprintPosePositionError(bpA, composed).approxEqual(100mm, 1um));
+    Expect.that(AssemblyPoseMath.blueprintPoseRotationError(BlueprintPose.identity(), bpA).approxEqual(90deg, 1e-6rad));
+  }
+
+  static function testCompiledBoundsOverridePropagation():Void {
+    final registry = buildSyntheticRegistry();
+    // Register a part with NO explicit mass facet so we verify overridden bounds also drive mass/inertia.
+    final noMassBp = new Blueprint("test.cad_plate", "1.0.0", PinnedAsset("plate.step", "deadbeef", "step"), [
+      BlueprintPort.datum("in", "mount", BlueprintPose.identity())
+    ], [], []);
+    registry.register(new ComponentDescriptor("test.cad_plate", "CAD Plate", "1.0.0", Code, [], [],
+      (_inputs, _host) -> Ok(noMassBp), (_inputs, _host) -> new InterfaceState(new Map(), []))).unwrap();
+
+    final evaluated = ComponentAssembly.open(SYNTHETIC_CHAIN_HXON, registry).unwrap();
+    final overrides:Map<String, AssemblyProxyBox> = [
+      "base" => new AssemblyProxyBox(0.015, -0.025, 0.06, 0.125, 0.140, 0.065),
+      "link1" => new AssemblyProxyBox(0.14, 0.0, 0.02, 0.16, 0.045, 0.035),
+      "slider" => new AssemblyProxyBox(0.0, 0.01, 0.045, 0.055, 0.050, 0.048)
+    ];
+
+    final model = AssemblyArticulationCompiler.compile(evaluated, registry, null, overrides).unwrap();
+    final baseBox = model.body("base")?.proxyBox;
+    Expect.that(baseBox != null);
+    if (baseBox != null) {
+      approx(baseBox.centerX, 0.015, 1e-9, "overridden base centerX");
+      approx(baseBox.centerY, -0.025, 1e-9, "overridden base centerY");
+      approx(baseBox.centerZ, 0.06, 1e-9, "overridden base centerZ");
+      approx(baseBox.halfX, 0.125, 1e-9, "overridden base halfX");
+      approx(baseBox.halfY, 0.140, 1e-9, "overridden base halfY");
+      approx(baseBox.halfZ, 0.065, 1e-9, "overridden base halfZ");
+    }
+    final linkSpec = model.body("link1");
+    Expect.that(linkSpec != null && linkSpec.proxyBox != null);
+    if (linkSpec != null && linkSpec.proxyBox != null) {
+      approx(linkSpec.proxyBox.centerX, 0.14, 1e-9, "overridden link1 centerX");
+      approx(linkSpec.proxyBox.halfX, 0.16, 1e-9, "overridden link1 halfX");
+      approx(linkSpec.proxyBox.halfY, 0.045, 1e-9, "overridden link1 halfY");
+      approx(linkSpec.proxyBox.halfZ, 0.035, 1e-9, "overridden link1 halfZ");
+      approx(linkSpec.centerOfMassM[0], 0.14, 1e-9, "overridden link1 CoM X");
+      approx(linkSpec.centerOfMassM[2], 0.02, 1e-9, "overridden link1 CoM Z");
+    }
+    // Non-overridden occurrence falls back cleanly to heuristic deriveProxyBox.
+    final wristBox = model.body("wrist")?.proxyBox;
+    Expect.that(wristBox != null);
+    if (wristBox != null) {
+      approx(wristBox.halfX, 0.025, 1e-6, "fallback wrist halfX");
+      approx(wristBox.halfZ, 0.06, 1e-6, "fallback wrist halfZ");
+    }
+
+    // Verify overridden bounds flow into live MuJoCo bridge and drive kinematics accurately.
+    final bridge = AssemblySimBridge.fromEvaluated(evaluated, registry, AssemblyBackend.Mujoco, null, {
+      timestep: 0.005,
+      physicsSubsteps: 2,
+      gravity: [0.0, 0.0, -9.81]
+    }, overrides).unwrap();
+    defer bridge.dispose();
+    final sliderBox = bridge.model.body("slider")?.proxyBox;
+    Expect.that(sliderBox != null);
+    if (sliderBox != null) {
+      approx(sliderBox.halfX, 0.055, 1e-9, "bridge slider halfX");
+      approx(sliderBox.halfY, 0.050, 1e-9, "bridge slider halfY");
+      approx(sliderBox.halfZ, 0.048, 1e-9, "bridge slider halfZ");
+    }
+    Expect.that(bridge.driveToTargetsAuthoring(["j_yaw" => 45.0, "j_slide" => 120.0], 400, 1e-3));
+    Expect.that(bridge.isFinite());
+
+    // Verify overridden bounds drive mass & inertia when no explicit mass facet is declared.
+    final plateAsm =
+      '
+assembly "Plate Override Mass" #plate_asm {
+  length_unit = "mm"
+  use "base" { component = "test.base" version = "1.0.0" }
+  use "plate" { component = "test.cad_plate" version = "1.0.0" }
+  component "Base" #base { of = "base" x = 0mm y = 0mm z = 0mm }
+  component "Plate" #plate { of = "plate" }
+  mate "Hinge" #j_hinge {
+    from = "base.top"
+    to = "plate.in"
+    kind = "revolute"
+    axis = "z"
+    min = -90deg
+    max = 90deg
+    value = 0deg
+  }
+}
+';
+    final plateEval = ComponentAssembly.open(plateAsm, registry).unwrap();
+    final plateOverrides:Map<String, AssemblyProxyBox> = [
+      "plate" => new AssemblyProxyBox(0.05, 0.0, 0.01, 0.1, 0.05, 0.02)
+    ];
+    final plateModel = AssemblyArticulationCompiler.compile(plateEval, registry, {defaultDensityKgM3: 2000.0},
+      plateOverrides).unwrap();
+    final plateBody = plateModel.body("plate");
+    Expect.that(plateBody != null && plateBody.proxyBox != null);
+    if (plateBody != null && plateBody.proxyBox != null) {
+      // Box volume = (0.2 * 0.1 * 0.04) m^3 = 0.0008 m^3; mass = 0.0008 * 2000 = 1.6 kg.
+      approx(plateBody.massKg, 1.6, 1e-6, "plate mass derived from overridden CAD bounds");
+      approx(plateBody.centerOfMassM[0], 0.05, 1e-9, "plate CoM from overridden CAD bounds");
     }
   }
 

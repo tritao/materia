@@ -783,7 +783,7 @@ internal class ComponentAssemblyEval {
           neighbor: f.occId,
           myPort: toPortPose,
           neighborPort: fromPortPose,
-          alignPose: invertPose(alignPose),
+          alignPose: alignPose.invert(),
           fixed: true,
           reversed: true
         });
@@ -830,8 +830,7 @@ internal class ComponentAssemblyEval {
           if (step.reversed) continue;
           final nbId = step.neighbor;
           if (!solved.exists(nbId)) {
-            final nbPose = composePose(composePose(composePose(curPose, step.myPort), step.alignPose),
-              invertPose(step.neighborPort));
+            final nbPose = curPose.compose(step.myPort).compose(step.alignPose).compose(step.neighborPort.invert());
             poses.set(nbId, nbPose);
             solved.set(nbId, true);
             usedMate.set(step.mateIndex, true);
@@ -854,8 +853,7 @@ internal class ComponentAssemblyEval {
         for (step in steps) {
           final nbId = step.neighbor;
           if (!solved.exists(nbId)) {
-            final nbPose = composePose(composePose(composePose(curPose, step.myPort), step.alignPose),
-              invertPose(step.neighborPort));
+            final nbPose = curPose.compose(step.myPort).compose(step.alignPose).compose(step.neighborPort.invert());
             poses.set(nbId, nbPose);
             solved.set(nbId, true);
             if (step.reversed) solvedViaReverse.set(nbId, true);
@@ -896,9 +894,9 @@ internal class ComponentAssemblyEval {
       final fromPose = poses.get(edge.fromOcc);
       final toPose = poses.get(edge.toOcc);
       if (fromPose == null || toPose == null) continue;
-      final worldA = composePose(composePose(fromPose, edge.fromPose), edge.alignPose);
-      final worldB = composePose(toPose, edge.toPose);
-      if (!posesClose(worldA, worldB)) {
+      final worldA = fromPose.compose(edge.fromPose).compose(edge.alignPose);
+      final worldB = toPose.compose(edge.toPose);
+      if (!worldA.closeTo(worldB)) {
         final ownerId = edge.mate.id ?? (edge.mate.label.trim() != "" ? edge.mate.label : edge.toOcc);
         diagnostics.push(new ComponentDiagnostic("assembly.overConstrainedMate", ownerId,
           'Fixed mate "$ownerId" conflicts with already-solved rigid pose between #${edge.fromOcc} and #${edge.toOcc}',
@@ -1028,27 +1026,25 @@ internal class ComponentAssemblyEval {
       if (parentOcc == null || childOcc == null || parentPose == null || childPose == null) continue;
 
       final jointFrame = resolveJointFrame(parentOcc, entry.fromPort, parentPose, childOcc, entry.toPort, childPose);
-      final wx = jointFrame.xx * mate.axisX + jointFrame.yx * mate.axisY + jointFrame.zx * mate.axisZ;
-      final wy = jointFrame.xy * mate.axisX + jointFrame.yy * mate.axisY + jointFrame.zy * mate.axisZ;
-      final wz = jointFrame.xz * mate.axisX + jointFrame.yz * mate.axisY + jointFrame.zz * mate.axisZ;
-      final wLen = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      final w = jointFrame.transformVector(mate.axisX, mate.axisY, mate.axisZ);
+      final wLen = Math.sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
       if (wLen <= 1e-9) continue;
-      final ux = wx / wLen;
-      final uy = wy / wLen;
-      final uz = wz / wLen;
+      final ux = w.x / wLen;
+      final uy = w.y / wLen;
+      final uz = w.z / wLen;
 
       final normKind = mate.kind.trim().toLowerCase();
       final delta:BlueprintPose = if (normKind == "prismatic") {
         BlueprintPose.translate(ux * q, uy * q, uz * q);
       } else {
-        rotationAroundAxis(jointFrame.ox, jointFrame.oy, jointFrame.oz, ux, uy, uz, q);
+        BlueprintPose.rotationAroundAxisDeg(jointFrame.ox, jointFrame.oy, jointFrame.oz, ux, uy, uz, q);
       };
 
       // Propagate rigid transform to child and all downstream occurrences in its kinematic subtree.
       final subtree = collectDownstream(entry.toOcc, entry.fromOcc, childrenByOcc);
       for (id in subtree) {
         final existing = poses.get(id);
-        if (existing != null) poses.set(id, composePose(delta, existing));
+        if (existing != null) poses.set(id, delta.compose(existing));
       }
     }
 
@@ -1093,21 +1089,9 @@ internal class ComponentAssemblyEval {
   }
 
   static function evaluatePose(model:Evaluator, prefix:String):BlueprintPose {
-    final x = resolveFloat(model, prefix + ".x");
-    final y = resolveFloat(model, prefix + ".y");
-    final z = resolveFloat(model, prefix + ".z");
-    final yaw = resolveFloat(model, prefix + ".yaw");
-    final pitch = resolveFloat(model, prefix + ".pitch");
-    final roll = resolveFloat(model, prefix + ".roll");
-    if (yaw == 0.0 && pitch == 0.0 && roll == 0.0) return BlueprintPose.translate(x, y, z);
-    final degToRad = Math.PI / 180.0;
-    final cy = Math.cos(yaw * degToRad), sy = Math.sin(yaw * degToRad);
-    final cp = Math.cos(pitch * degToRad), sp = Math.sin(pitch * degToRad);
-    final cr = Math.cos(roll * degToRad), sr = Math.sin(roll * degToRad);
-    return new BlueprintPose(x, y, z,
-      cy * cp, sy * cp, -sp,
-      cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr,
-      cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr);
+    return BlueprintPose.fromEulerDeg(resolveFloat(model, prefix + ".x"), resolveFloat(model, prefix + ".y"),
+      resolveFloat(model, prefix + ".z"), resolveFloat(model, prefix + ".yaw"), resolveFloat(model, prefix + ".pitch"),
+      resolveFloat(model, prefix + ".roll"));
   }
 
   static function validatePortRef(ref:String, ownerKind:String, ownerId:String, offset:Int,
@@ -1219,7 +1203,7 @@ internal class ComponentAssemblyEval {
       return null;
     }
     final anchor:PortAnchor = switch childPort.anchor {
-      case DatumFrame(localPose): DatumFrame(composePose(occ.pose, localPose));
+      case DatumFrame(localPose): DatumFrame(occ.pose.compose(localPose));
       case TopologyAnchor(sel):
         TopologyAnchor(new TopologySelector(occ.id, sel.kind, sel.selector));
     };
@@ -1435,40 +1419,13 @@ internal class ComponentAssemblyEval {
   static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
       childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose):BlueprintPose {
     final fromPort = parentOcc.blueprint?.port(fromPortName);
-    if (fromPort != null) if (fromPort.anchor is DatumFrame(localFrom)) return composePose(parentPose, localFrom);
+    if (fromPort != null) if (fromPort.anchor is DatumFrame(localFrom)) return parentPose.compose(localFrom);
     final toPort = childOcc.blueprint?.port(toPortName);
-    if (toPort != null) if (toPort.anchor is DatumFrame(localTo)) return composePose(childPose, localTo);
+    if (toPort != null) if (toPort.anchor is DatumFrame(localTo)) return childPose.compose(localTo);
     return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz,
       parentPose.xx, parentPose.xy, parentPose.xz,
       parentPose.yx, parentPose.yy, parentPose.yz,
       parentPose.zx, parentPose.zy, parentPose.zz);
-  }
-
-  static function rotationAroundAxis(px:Float, py:Float, pz:Float, ux:Float, uy:Float, uz:Float,
-      angleDeg:Float):BlueprintPose {
-    final rad = angleDeg * Math.PI / 180.0;
-    final c = Math.cos(rad);
-    final s = Math.sin(rad);
-    final t = 1.0 - c;
-
-    // Columns of Rodrigues rotation matrix R(u, rad).
-    final xx = t * ux * ux + c;
-    final xy = t * ux * uy + s * uz;
-    final xz = t * ux * uz - s * uy;
-
-    final yx = t * ux * uy - s * uz;
-    final yy = t * uy * uy + c;
-    final yz = t * uy * uz + s * ux;
-
-    final zx = t * ux * uz + s * uy;
-    final zy = t * uy * uz - s * ux;
-    final zz = t * uz * uz + c;
-
-    // Origin shift: o = p - R * p so pivot p remains fixed.
-    final rpx = xx * px + yx * py + zx * pz;
-    final rpy = xy * px + yy * py + zy * pz;
-    final rpz = xz * px + yz * py + zz * pz;
-    return new BlueprintPose(px - rpx, py - rpy, pz - rpz, xx, xy, xz, yx, yy, yz, zx, zy, zz);
   }
 
   static function collectDownstream(startOcc:String, parentOcc:String,
@@ -1493,36 +1450,6 @@ internal class ComponentAssemblyEval {
       }
     }
     return out;
-  }
-
-  static function invertPose(p:BlueprintPose):BlueprintPose {
-    final ox = -(p.xx * p.ox + p.xy * p.oy + p.xz * p.oz);
-    final oy = -(p.yx * p.ox + p.yy * p.oy + p.yz * p.oz);
-    final oz = -(p.zx * p.ox + p.zy * p.oy + p.zz * p.oz);
-    return new BlueprintPose(ox, oy, oz, p.xx, p.yx, p.zx, p.xy, p.yy, p.zy, p.xz, p.yz, p.zz);
-  }
-
-  static function posesClose(a:BlueprintPose, b:BlueprintPose, posTol:Float = 1e-3, rotTol:Float = 1e-3):Bool {
-    return Math.abs(a.ox - b.ox) <= posTol && Math.abs(a.oy - b.oy) <= posTol && Math.abs(a.oz - b.oz) <= posTol
-      && Math.abs(a.xx - b.xx) <= rotTol && Math.abs(a.xy - b.xy) <= rotTol && Math.abs(a.xz - b.xz) <= rotTol
-      && Math.abs(a.yx - b.yx) <= rotTol && Math.abs(a.yy - b.yy) <= rotTol && Math.abs(a.yz - b.yz) <= rotTol
-      && Math.abs(a.zx - b.zx) <= rotTol && Math.abs(a.zy - b.zy) <= rotTol && Math.abs(a.zz - b.zz) <= rotTol;
-  }
-
-  static function composePose(parent:BlueprintPose, child:BlueprintPose):BlueprintPose {
-    final ox = parent.ox + parent.xx * child.ox + parent.yx * child.oy + parent.zx * child.oz;
-    final oy = parent.oy + parent.xy * child.ox + parent.yy * child.oy + parent.zy * child.oz;
-    final oz = parent.oz + parent.xz * child.ox + parent.yz * child.oy + parent.zz * child.oz;
-    final xx = parent.xx * child.xx + parent.yx * child.xy + parent.zx * child.xz;
-    final xy = parent.xy * child.xx + parent.yy * child.xy + parent.zy * child.xz;
-    final xz = parent.xz * child.xx + parent.yz * child.xy + parent.zz * child.xz;
-    final yx = parent.xx * child.yx + parent.yx * child.yy + parent.zx * child.yz;
-    final yy = parent.xy * child.yx + parent.yy * child.yy + parent.zy * child.yz;
-    final yz = parent.xz * child.yx + parent.yz * child.yy + parent.zz * child.yz;
-    final zx = parent.xx * child.zx + parent.yx * child.zy + parent.zx * child.zz;
-    final zy = parent.xy * child.zx + parent.yy * child.zy + parent.zy * child.zz;
-    final zz = parent.xz * child.zx + parent.yz * child.zy + parent.zz * child.zz;
-    return new BlueprintPose(ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz);
   }
 
   static function resolveOptionalString(model:Evaluator, block:Block, prefix:String, key:String):Null<String> {

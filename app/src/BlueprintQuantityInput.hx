@@ -1,7 +1,6 @@
 package app;
 
-import componentkit.StructDescriptor;
-import projectkit.authoring.ComponentAssembly;
+import componentkit.QuantityUnits;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import std.expression.Value;
 
@@ -12,20 +11,51 @@ enum DisplayUnitSystem {
 }
 
 private typedef UnitDef = {
-  final factor:Float;
-  final dimension:String;
+  var factor:Float;
+  var dimension:String;
 }
 
 /**
- * Pure physical-quantity parser and formatter for ADR-006 Blueprint Inspector fields.
+ * Physical-quantity parser and formatter for ADR-006 Blueprint Inspector fields.
  *
- * Parses user-entered unit expressions (e.g. `"1.5in"`, `"0.6m"`, `"0.5kW"`, `"0.5rad"`, `"14"`)
- * against `ComponentAssembly.context()` (plus Imperial display units), converts compatible units
- * into canonical assembly units (`mm`, `deg`, `W`, `Nm`, ...), rejects dimension mismatches with
- * clear user-facing errors, and formats values cleanly in Metric or Imperial display units.
+ * Delegates canonical unit lookups, parsing, dimension validation, and rounding to Layer 1
+ * `componentkit.QuantityUnits`, adding only Metric <-> Imperial UI display formatting and
+ * ergonomic UI unit aliases (such as `lbf·ft`, `in/s`, `°`, `hp`, `oz`).
  */
 class BlueprintQuantityInput {
-  static final unitTable:Map<String, UnitDef> = buildUnitTable();
+  /** Ergonomic UI-only suffixes that alias directly onto a canonical `QuantityUnits` suffix. */
+  static final UI_CANONICAL_ALIASES:Map<String, String> = [
+    "°" => "deg",
+    "N·m" => "Nm",
+    "lbf·ft" => "lbf_ft",
+    "lb-ft" => "lbf_ft",
+    "ft-lb" => "lbf_ft",
+    "ft·lb" => "lbf_ft",
+    "lbs" => "lb",
+    "rad/s" => "rad_s",
+    "deg/s" => "deg_s",
+    "m/s" => "m_s",
+    "mm/s" => "mm_s",
+    "km/h" => "km_h"
+  ];
+
+  /** UI-only display/entry units outside the canonical HXON `QuantityUnits` registry. */
+  static final UI_EXTRA_UNITS:Map<String, UnitDef> = [
+    "yd" => {factor: 914.4, dimension: "length"},
+    "mil" => {factor: 0.0254, dimension: "length"},
+    "hp" => {factor: 745.6998715822702, dimension: "power"},
+    "lbf_in" => {factor: 0.1129848290276167, dimension: "torque"},
+    "lbf·in" => {factor: 0.1129848290276167, dimension: "torque"},
+    "in-lb" => {factor: 0.1129848290276167, dimension: "torque"},
+    "oz" => {factor: 0.028349523125, dimension: "mass"},
+    "h" => {factor: 3600.0, dimension: "time"},
+    "hr" => {factor: 3600.0, dimension: "time"},
+    "in_s" => {factor: 0.0254, dimension: "linear_velocity"},
+    "in/s" => {factor: 0.0254, dimension: "linear_velocity"},
+    "ft_s" => {factor: 0.3048, dimension: "linear_velocity"},
+    "ft/s" => {factor: 0.3048, dimension: "linear_velocity"}
+  ];
+
   static final lowercaseAliases:Map<String, String> = buildLowercaseAliases();
 
   /** Short display name for the active unit system. */
@@ -55,8 +85,7 @@ class BlueprintQuantityInput {
   /** Active display unit label for `dimension` under `system`. */
   public static function displayUnit(dimension:String, system:DisplayUnitSystem, ?fallbackUnit:String):String {
     if (dimension == "") return fallbackUnit ?? "";
-    final metricUnit = ComponentAssembly.canonicalUnit(dimension)
-      ?? StructDescriptor.displayUnit(dimension, fallbackUnit);
+    final metricUnit = QuantityUnits.displayUnit(dimension, fallbackUnit);
     return switch system {
       case Metric: metricUnit;
       case Imperial:
@@ -113,36 +142,53 @@ class BlueprintQuantityInput {
   /**
    * Parse a user-entered physical quantity string (e.g. `"1.5in"`, `"0.6m"`, `"400W"`, `"0.5kW"`,
    * `"30deg"`, `"0.5rad"`, or a bare number `"14"` interpreted in the active display unit) into a
-   * canonical `Value.Number(amount, expectedDimension)`. Rejects dimension mismatches cleanly.
+   * canonical `Value.Number(amount, expectedDimension)`. Delegates canonical parsing and dimension
+   * validation to Layer 1 `QuantityUnits.parseDisplayValue`.
    */
   public static function parseQuantity(rawText:String, expectedDimension:String,
       system:DisplayUnitSystem = Metric, ?defaultUnit:String):Result<Value, String> {
     final trimmed = rawText.trim();
     if (trimmed == "") return Err('Value must not be empty for $expectedDimension parameter');
 
-    final split = splitNumberAndUnit(trimmed);
-    if (split == null) return Err('Invalid numeric quantity \'$trimmed\'');
-
-    final numeric = switch Float.parse(split.numberText) {
-      case Ok(n) if (Math.isFinite(n)): n;
-      default: return Err('Invalid numeric quantity \'$trimmed\'');
-    };
-
-    if (split.unitText == "") {
-      final fallback = defaultUnit != null && defaultUnit != "" && system == Metric
-        ? defaultUnit : displayUnit(expectedDimension, system, defaultUnit);
-      final def = lookupUnit(fallback);
-      final factor = (def != null && def.dimension == expectedDimension) ? def.factor : 1.0;
-      return Ok(Value.Number(cleanNumber(numeric * factor), expectedDimension));
+    // Bare number: interpret in the active Metric/Imperial display unit and scale to canonical.
+    switch Float.parse(trimmed) {
+      case Ok(numeric) if (Math.isFinite(numeric)):
+        final fallback = defaultUnit != null && defaultUnit != "" && system == Metric
+          ? defaultUnit : displayUnit(expectedDimension, system, defaultUnit);
+        final def = lookupUnit(fallback);
+        final factor = (def != null && def.dimension == expectedDimension) ? def.factor : 1.0;
+        return Ok(Value.Number(cleanNumber(numeric * factor), expectedDimension));
+      default:
     }
 
-    final unitDef = lookupUnit(split.unitText);
-    if (unitDef == null)
-      return Err('Unknown unit \'${split.unitText}\' for $expectedDimension parameter');
-    if (unitDef.dimension != expectedDimension)
-      return Err('Incompatible unit \'${split.unitText}\' (${unitDef.dimension}) for $expectedDimension parameter');
-
-    return Ok(Value.Number(cleanNumber(numeric * unitDef.factor), expectedDimension));
+    // Canonical unit parsing & dimension validation via Layer 1 QuantityUnits.
+    return switch QuantityUnits.parseDisplayValue(trimmed, expectedDimension) {
+      case Ok(val):
+        Ok(Value.Number(cleanNumber(val), expectedDimension));
+      case Err(msg):
+        final unknownPrefix = 'Unknown unit suffix "';
+        if (!msg.startsWith(unknownPrefix) || !msg.endsWith('"')) return Err(msg);
+        final rawSuffix = msg.removePrefix(unknownPrefix).removeSuffix('"');
+        final numText = trimmed.removeSuffix(rawSuffix).trim();
+        final canonicalAlias = resolveCanonicalAlias(rawSuffix);
+        if (canonicalAlias != null) {
+          return switch QuantityUnits.parseDisplayValue(numText + canonicalAlias, expectedDimension) {
+            case Ok(val): Ok(Value.Number(cleanNumber(val), expectedDimension));
+            case Err(aliasErr): Err(aliasErr);
+          };
+        }
+        final extraDef = lookupExtraUnit(rawSuffix);
+        if (extraDef == null)
+          return Err('Unknown unit \'$rawSuffix\' for $expectedDimension parameter');
+        if (extraDef.dimension != expectedDimension)
+          return Err('Incompatible unit \'$rawSuffix\' (${extraDef.dimension}) for $expectedDimension parameter');
+        return switch Float.parse(numText) {
+          case Ok(numeric) if (Math.isFinite(numeric)):
+            Ok(Value.Number(cleanNumber(numeric * extraDef.factor), expectedDimension));
+          default:
+            Err('Invalid numeric quantity \'$trimmed\'');
+        };
+    };
   }
 
   /** Parse raw inspector text for any `AssemblyParameterState` with unit conversion and validation. */
@@ -195,7 +241,7 @@ class BlueprintQuantityInput {
             switch trimmed.toLowerCase() {
               case "true", "1", "yes": Ok(Value.Boolean(true));
               case "false", "0", "no": Ok(Value.Boolean(false));
-              default: Err('Invalid boolean \'$trimmed\'');
+              default: Err('Invalid boolean \'$trimmed\' (expected true or false)');
             }
           default:
             Ok(Value.Text(rawText));
@@ -306,111 +352,35 @@ class BlueprintQuantityInput {
       ? typeName.removePrefix("Null<").removeSuffix(">") : typeName;
   }
 
-  static function splitNumberAndUnit(trimmed:String):Null<{numberText:String, unitText:String}> {
-    final bytes = trimmed.utf8Bytes();
-    final len = bytes.length;
-    var i = 0;
-    if (i < len && (bytes.get(i) == "+".code || bytes.get(i) == "-".code)) i++;
-    var sawDigits = false;
-    while (i < len && isDigit(bytes.get(i))) {
-      sawDigits = true;
-      i++;
-    }
-    if (i < len && bytes.get(i) == ".".code) {
-      i++;
-      while (i < len && isDigit(bytes.get(i))) {
-        sawDigits = true;
-        i++;
-      }
-    }
-    if (!sawDigits) return null;
-
-    // Optional scientific exponent only when followed by optional sign + at least one digit.
-    if (i < len && (bytes.get(i) == "e".code || bytes.get(i) == "E".code)) {
-      var expIdx = i + 1;
-      if (expIdx < len && (bytes.get(expIdx) == "+".code || bytes.get(expIdx) == "-".code)) expIdx++;
-      var expDigits = false;
-      while (expIdx < len && isDigit(bytes.get(expIdx))) {
-        expDigits = true;
-        expIdx++;
-      }
-      if (expDigits) i = expIdx;
-    }
-
-    final splitIdx = bytes.textIndex(i);
-    final numPart = trimmed.slice(trimmed.startIndex(), splitIdx).trim();
-    final unitPart = trimmed.slice(splitIdx).trim();
-    return {numberText: numPart, unitText: unitPart};
+  static function resolveCanonicalAlias(unitText:String):Null<String> {
+    final direct = UI_CANONICAL_ALIASES.get(unitText);
+    if (direct != null) return direct;
+    final lower = lowercaseAliases.get(unitText.toLowerCase());
+    if (lower == null) return null;
+    final mapped = UI_CANONICAL_ALIASES.get(lower);
+    if (mapped != null) return mapped;
+    return QuantityUnits.unitFactorToDisplay(lower) != null ? lower : null;
   }
 
-  static function isDigit(c:Int):Bool return c >= "0".code && c <= "9".code;
+  static function lookupExtraUnit(unitText:String):Null<UnitDef> {
+    final direct = UI_EXTRA_UNITS.get(unitText);
+    if (direct != null) return direct;
+    final lower = lowercaseAliases.get(unitText.toLowerCase());
+    return lower == null ? null : UI_EXTRA_UNITS.get(lower);
+  }
 
   static function lookupUnit(unitText:String):Null<UnitDef> {
     if (unitText == "") return null;
-    final direct = unitTable.get(unitText);
-    if (direct != null) return direct;
-    final canonicalKey = lowercaseAliases.get(unitText.toLowerCase());
-    return canonicalKey == null ? null : unitTable.get(canonicalKey);
+    final canonical = QuantityUnits.unitFactorToDisplay(unitText);
+    if (canonical != null) return canonical;
+    final alias = resolveCanonicalAlias(unitText);
+    if (alias != null) return QuantityUnits.unitFactorToDisplay(alias);
+    return lookupExtraUnit(unitText);
   }
 
   static function cleanNumber(value:Float):Float {
     if (!Math.isFinite(value)) return value;
-    if (Math.abs(value) < 1e-12) return 0.0;
-    final sign = value < 0.0 ? -1.0 : 1.0;
-    final absVal = Math.abs(value);
-    var p = 1e9;
-    while (absVal * p > 1e12 && p > 1.0) p *= 0.1;
-    final snapped = Math.ffloor(absVal * p + 0.5) / p;
-    return Math.abs(absVal - snapped) <= Math.max(1e-12, absVal * 1e-12) ? sign * snapped : value;
-  }
-
-  static function buildUnitTable():Map<String, UnitDef> {
-    final map = new Map<String, UnitDef>();
-    final ctx = ComponentAssembly.context();
-    for (name => def in ctx.units) {
-      map.set(name, {factor: def.factor, dimension: def.dimension});
-    }
-    // Additional ergonomic and Imperial display units (factors relative to canonical assembly units).
-    map.set("yd", {factor: 914.4, dimension: "length"});
-    map.set("mil", {factor: 0.0254, dimension: "length"});
-    map.set("in2", {factor: 645.16, dimension: "area"});
-    map.set("ft2", {factor: 92903.04, dimension: "area"});
-    map.set("in3", {factor: 16387.064, dimension: "volume"});
-    map.set("ft3", {factor: 28316846.592, dimension: "volume"});
-    map.set("mrad", {factor: 180.0 / (Math.PI * 1000.0), dimension: "angle"});
-    map.set("rev", {factor: 360.0, dimension: "angle"});
-    map.set("°", {factor: 1.0, dimension: "angle"});
-    map.set("MW", {factor: 1e6, dimension: "power"});
-    map.set("hp", {factor: 745.6998715822702, dimension: "power"});
-    map.set("N·m", {factor: 1.0, dimension: "torque"});
-    map.set("lbf_ft", {factor: 1.3558179483314004, dimension: "torque"});
-    map.set("lbf·ft", {factor: 1.3558179483314004, dimension: "torque"});
-    map.set("lb-ft", {factor: 1.3558179483314004, dimension: "torque"});
-    map.set("ft-lb", {factor: 1.3558179483314004, dimension: "torque"});
-    map.set("ft·lb", {factor: 1.3558179483314004, dimension: "torque"});
-    map.set("lbf_in", {factor: 0.1129848290276167, dimension: "torque"});
-    map.set("lbf·in", {factor: 0.1129848290276167, dimension: "torque"});
-    map.set("in-lb", {factor: 0.1129848290276167, dimension: "torque"});
-    map.set("lbf", {factor: 4.4482216152605, dimension: "force"});
-    map.set("psi", {factor: 6.894757293168361, dimension: "pressure"});
-    map.set("GPa", {factor: 1e6, dimension: "pressure"});
-    map.set("lb", {factor: 0.45359237, dimension: "mass"});
-    map.set("lbs", {factor: 0.45359237, dimension: "mass"});
-    map.set("oz", {factor: 0.028349523125, dimension: "mass"});
-    map.set("us", {factor: 1e-6, dimension: "time"});
-    map.set("h", {factor: 3600.0, dimension: "time"});
-    map.set("hr", {factor: 3600.0, dimension: "time"});
-    map.set("rad/s", {factor: 30.0 / Math.PI, dimension: "angular_velocity"});
-    map.set("deg/s", {factor: 1.0 / 6.0, dimension: "angular_velocity"});
-    map.set("m/s", {factor: 1.0, dimension: "linear_velocity"});
-    map.set("mm/s", {factor: 0.001, dimension: "linear_velocity"});
-    map.set("in_s", {factor: 0.0254, dimension: "linear_velocity"});
-    map.set("in/s", {factor: 0.0254, dimension: "linear_velocity"});
-    map.set("ft_s", {factor: 0.3048, dimension: "linear_velocity"});
-    map.set("ft/s", {factor: 0.3048, dimension: "linear_velocity"});
-    map.set("km_h", {factor: 1.0 / 3.6, dimension: "linear_velocity"});
-    map.set("km/h", {factor: 1.0 / 3.6, dimension: "linear_velocity"});
-    return map;
+    return Math.abs(value) < 1e-12 ? 0.0 : QuantityUnits.cleanScaled(value);
   }
 
   static function buildLowercaseAliases():Map<String, String> {

@@ -422,6 +422,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public private(set) var mechanical:Null<RecipeProject>;
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
+  public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
   @:unobservable var blueprintSceneRevision:Int = 0;
   public var insertion:Null<PartInsertion>;
   public function activeInsertion():Null<PartInsertion> return insertion?.live(this) == true ? insertion : null;
@@ -648,6 +649,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   function installBlueprintAssembly(prepared:BlueprintSimulationBridge.PreparedBlueprintScene,
       target:EditorScene):Void {
+    blueprintSimModel = prepared.simModel;
     final definition = prepared.assemblyDefinition;
     final physical = prepared.physical;
     if (definition != null && physical != null) {
@@ -1717,6 +1719,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     variant = null;
     mechanical = null;
     blueprintAssembly = null;
+    blueprintSimModel = null;
     savedSource = null;
     pendingRefresh = [];
     recipeDraft = null;
@@ -1894,6 +1897,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     mechanical?.close();
     blueprintAssembly?.close();
     blueprintAssembly = null;
+    blueprintSimModel = null;
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
     sensors.dispose();

@@ -2,8 +2,10 @@ package app;
 
 import cadkit.ConvexHullVertices;
 import cadkit.Shape;
+import cadkit.modeling.AssemblyState;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import componentkit.Blueprint.BlueprintPose;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -21,9 +23,15 @@ import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import nativekit.scene.GeometryData;
-import projectkit.authoring.ComponentAssembly.AssemblyMate;
+import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import simkit.assembly.AssemblyArticulationCompiler;
+import simkit.assembly.AssemblySimModel;
+import simkit.assembly.AssemblySimModel.AssemblyJointKind;
+import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
+import spatialkit.Transform3;
+import std.units.Length;
 
 typedef PreparedBlueprintScene = {
   final records:Array<SceneObjectData>;
@@ -32,12 +40,14 @@ typedef PreparedBlueprintScene = {
   final assemblyState:Null<AssemblyStateRecord>;
   final localCentersByDefinition:Map<String, Array<Float>>;
   final physical:Null<AssemblyPhysicalData>;
+  final simModel:Null<AssemblySimModel>;
   final metresPerUnit:Float;
 }
 
 private typedef CachedPartGeometry = {
   final localCenter:Array<Float>;
   final size:CadModelDimensions;
+  final proxyBox:AssemblyProxyBox;
   final geometry:GeometryData;
   final volume:Float;
   final centerOfMass:Array<Float>;
@@ -49,8 +59,9 @@ private typedef CachedPartGeometry = {
 
 /**
  * Projects a live ADR-006 `BlueprintAssemblySession` into local-frame `EditorScene` geometry,
- * `AssemblyDefinition` kinematics (tree joints from `mate` blocks), `AssemblyStateRecord`, and
- * `AssemblyPhysicalData` so ADR-006 machines drive Machine Control and enter MuJoCo Play directly.
+ * Layer 3 `simkit.assembly.AssemblySimModel` (compiled via `AssemblyArticulationCompiler` with
+ * real OCCT-measured collision bounds and resolved port frames), `AssemblyDefinition`,
+ * `AssemblyStateRecord`, and `AssemblyPhysicalData` for Machine Control and MuJoCo Play.
  */
 class BlueprintSimulationBridge {
   static inline final DEFAULT_MATERIAL_ID = "neutral";
@@ -72,6 +83,7 @@ class BlueprintSimulationBridge {
         assemblyState: null,
         localCentersByDefinition: localCenters,
         physical: null,
+        simModel: null,
         metresPerUnit: scale
       };
     }
@@ -89,28 +101,54 @@ class BlueprintSimulationBridge {
         assemblyState: null,
         localCentersByDefinition: localCenters,
         physical: null,
+        simModel: null,
         metresPerUnit: scale
       };
     }
 
-    final restFrames = computeRestFrames(session, assembly, compiledOccurrences);
+    // Measure exact OCCT CAD geometry, bounding boxes (SI metres), and resolved port frames.
     final geometryCache = new Map<String, CachedPartGeometry>();
-    final componentDefs = new Map<String, AssemblyComponentDefinition>();
-    final orderedDefs:Array<AssemblyComponentDefinition> = [];
-    final occurrences:Array<AssemblyComponentOccurrence> = [];
-    final physicalParts:Array<AssemblyPhysicalPart> = [];
-    final compiledById = new Map<String, CompiledBlueprint>();
-
+    final cachedByOccId = new Map<String, CachedPartGeometry>();
+    final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
+    final resolvedPortPoses = new Map<String, BlueprintPose>();
     for (entry in compiledOccurrences) {
       final occ = entry.occ;
       final compiled = entry.compiled;
-      compiledById.set(occ.id, compiled);
-
       var cached = geometryCache.get(compiled.blueprintHash);
       if (cached == null) {
         cached = buildPartGeometry(compiled.part.shape);
         geometryCache.set(compiled.blueprintHash, cached);
       }
+      cachedByOccId.set(occ.id, cached);
+      compiledBoundsByOccId.set(occ.id, cached.proxyBox);
+      for (portName => resolvedPort in compiled.ports) {
+        resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
+      }
+    }
+
+    // Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic tree joints
+    // through Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`).
+    final simModel:Null<AssemblySimModel> = switch AssemblyArticulationCompiler.compile(assembly, session.registry, {
+      expandSubAssemblies: false,
+      defaultDensityKgM3: DEFAULT_DENSITY,
+      minMassKg: 1e-3,
+      maxMassKg: 1e6,
+      resolvedPortPoses: resolvedPortPoses
+    }, compiledBoundsByOccId) {
+      case Ok(model): model;
+      case Err(_): null;
+    };
+
+    final componentDefs = new Map<String, AssemblyComponentDefinition>();
+    final orderedDefs:Array<AssemblyComponentDefinition> = [];
+    final occurrences:Array<AssemblyComponentOccurrence> = [];
+    final physicalParts:Array<AssemblyPhysicalPart> = [];
+
+    for (entry in compiledOccurrences) {
+      final occ = entry.occ;
+      final compiled = entry.compiled;
+      final cached = cachedByOccId.get(occ.id);
+      if (cached == null) continue;
 
       final meshKey = BlueprintScene.OBJECT_PREFIX + generation + ":" + occ.id + ":" + compiled.blueprintHash;
       meshes.set(meshKey, cached.geometry);
@@ -118,7 +156,11 @@ class BlueprintSimulationBridge {
       final currentFrame = BlueprintCompiler.poseToFrame(occ.pose);
       final worldCenter = AssemblyFrames.transformPoint(currentFrame, cached.localCenter[0], cached.localCenter[1],
         cached.localCenter[2]);
-      final massKg = cached.volume * DEFAULT_DENSITY * scale * scale * scale;
+      final bodySpec = simModel?.body(occ.id);
+      final occtMassKg = cached.volume * DEFAULT_DENSITY * scale * scale * scale;
+      final massKg = (bodySpec != null && bodySpec.motionType == MotionType.Dynamic && bodySpec.massKg > 0.0)
+        ? bodySpec.massKg : occtMassKg;
+
       final record = new SceneObjectData {
         id = BlueprintScene.objectId(occ.id),
         label = occ.label,
@@ -141,7 +183,7 @@ class BlueprintSimulationBridge {
       };
       records.push(record);
 
-      final restFrame = restFrames.get(occ.id) ?? currentFrame;
+      final restFrame = bodySpec != null ? transform3ToMmFrame(bodySpec.restWorldPose) : currentFrame;
       final def:AssemblyComponentDefinition = {
         id: occ.id,
         connectors: []
@@ -168,7 +210,24 @@ class BlueprintSimulationBridge {
       physicalParts.push(part);
     }
 
-    final projected = buildKinematics(assembly, compiledById, componentDefs, restFrames, orderedDefs, occurrences);
+    final projected = simModel == null
+      ? {definition: null, state: null}
+      : projectSimModel(assembly, simModel, componentDefs, orderedDefs, occurrences);
+    if (projected.definition != null && projected.state != null) {
+      final liveState = new AssemblyState(projected.definition, projected.state);
+      for (record in records) {
+        final occId = record.id.removePrefix(BlueprintScene.OBJECT_PREFIX);
+        final cached = cachedByOccId.get(occId);
+        if (cached == null) continue;
+        final poseFrame = liveState.worldPose(occId);
+        final worldCenter = AssemblyFrames.transformPoint(poseFrame, cached.localCenter[0], cached.localCenter[1],
+          cached.localCenter[2]);
+        record.x = worldCenter.x * scale;
+        record.y = worldCenter.y * scale;
+        record.z = worldCenter.z * scale;
+        record.rotation = [poseFrame.qx, poseFrame.qy, poseFrame.qz, poseFrame.qw];
+      }
+    }
     final physical:AssemblyPhysicalData = {
       metresPerUnit: scale,
       parts: physicalParts
@@ -180,33 +239,9 @@ class BlueprintSimulationBridge {
       assemblyState: projected.state,
       localCentersByDefinition: localCenters,
       physical: projected.definition == null ? null : physical,
+      simModel: simModel,
       metresPerUnit: scale
     };
-  }
-
-  static function computeRestFrames(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
-      compiledOccurrences:Array<{occ:ResolvedOccurrence, compiled:CompiledBlueprint}>):Map<String, AssemblyFrame> {
-    final rest = new Map<String, AssemblyFrame>();
-    var hasNonZeroKinematic = false;
-    final zeroOverrides = new Map<String, Float>();
-    for (mate in assembly.mates) {
-      if (!mate.isKinematic()) continue;
-      if (mate.id != null) zeroOverrides.set(mate.id, 0.0);
-      final toRef = splitPortRef(mate.to);
-      if (toRef != null) zeroOverrides.set(toRef.occId, 0.0);
-      if (mate.value != 0.0) hasNonZeroKinematic = true;
-    }
-    var sourceAssembly = assembly;
-    if (hasNonZeroKinematic) {
-      if (assembly.withJointValues(zeroOverrides, session.registry) is Ok(zeroed)) {
-        sourceAssembly = zeroed;
-      }
-    }
-    for (entry in compiledOccurrences) {
-      final sourceOcc = sourceAssembly.occurrence(entry.occ.id) ?? entry.occ;
-      rest.set(entry.occ.id, BlueprintCompiler.poseToFrame(sourceOcc.pose));
-    }
-    return rest;
   }
 
   static function buildPartGeometry(shape:Shape):CachedPartGeometry {
@@ -225,6 +260,9 @@ class BlueprintSimulationBridge {
     final dx = Math.max(MIN_HULL_THICKNESS_MM, high.get_x() - low.get_x());
     final dy = Math.max(MIN_HULL_THICKNESS_MM, high.get_y() - low.get_y());
     final dz = Math.max(MIN_HULL_THICKNESS_MM, high.get_z() - low.get_z());
+    final proxyBox = new AssemblyProxyBox(Length.mm(localCenter[0]).toM(), Length.mm(localCenter[1]).toM(),
+      Length.mm(localCenter[2]).toM(), Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(),
+      Length.mm(dz * 0.5).toM());
     var volume = dx * dy * dz;
     var com = localCenter.copy();
     var inertia = [
@@ -255,6 +293,7 @@ class BlueprintSimulationBridge {
     return {
       localCenter: localCenter,
       size: size,
+      proxyBox: proxyBox,
       geometry: geometry,
       volume: volume,
       centerOfMass: com,
@@ -265,108 +304,51 @@ class BlueprintSimulationBridge {
     };
   }
 
-  static function buildKinematics(assembly:EvaluatedAssembly, compiledById:Map<String, CompiledBlueprint>,
-      componentDefs:Map<String, AssemblyComponentDefinition>, restFrames:Map<String, AssemblyFrame>,
-      orderedDefs:Array<AssemblyComponentDefinition>,
+  /** Projects a compiled `AssemblySimModel` into `AssemblyDefinition` + `AssemblyStateRecord` for Machine Control & Play. */
+  static function projectSimModel(assembly:EvaluatedAssembly, simModel:AssemblySimModel,
+      componentDefs:Map<String, AssemblyComponentDefinition>, orderedDefs:Array<AssemblyComponentDefinition>,
       occurrences:Array<AssemblyComponentOccurrence>):{
         definition:Null<AssemblyDefinition>,
         state:Null<AssemblyStateRecord>
       } {
     final joints:Array<KinematicJoint> = [];
     final coordinates:Array<AssemblyJointCoordinate> = [];
-    final parentOf = new Map<String, String>();
-    final usedJointIds = new Map<String, Bool>();
 
-    // Prefer kinematic mates over fixed mates so movable joints always win tree ownership.
-    final orderedMates:Array<{mate:AssemblyMate, index:Int}> = [];
-    for (i in 0...assembly.mates.length) {
-      if (assembly.mates[i].isKinematic()) orderedMates.push({mate: assembly.mates[i], index: i});
-    }
-    for (i in 0...assembly.mates.length) {
-      if (!assembly.mates[i].isKinematic()) orderedMates.push({mate: assembly.mates[i], index: i});
-    }
+    for (jointSpec in simModel.joints) {
+      final parentDef = componentDefs.get(jointSpec.parentBodyId);
+      final childDef = componentDefs.get(jointSpec.childBodyId);
+      if (parentDef == null || childDef == null) continue;
 
-    function isAncestor(possibleAncestor:String, node:String):Bool {
-      var cursor:Null<String> = node;
-      while (cursor != null) {
-        if (cursor == possibleAncestor) return true;
-        cursor = parentOf.get(cursor);
-      }
-      return false;
-    }
-
-    function uniqueJointId(mate:AssemblyMate, index:Int):String {
-      final base = (mate.id != null && mate.id.trim() != "") ? mate.id.trim() : ("mate_" + index);
-      if (!usedJointIds.exists(base)) {
-        usedJointIds.set(base, true);
-        return base;
-      }
-      var suffix = 2;
-      while (usedJointIds.exists(base + "_" + suffix)) suffix++;
-      final chosen = base + "_" + suffix;
-      usedJointIds.set(chosen, true);
-      return chosen;
-    }
-
-    for (entry in orderedMates) {
-      final mate = entry.mate;
-      final normKind = mate.kind.trim().toLowerCase();
-      final jointType:Null<AssemblyJointType> = switch normKind {
-        case "fixed": AssemblyJointType.Fixed;
-        case "prismatic": AssemblyJointType.Prismatic;
-        case "revolute": AssemblyJointType.Revolute;
-        case "continuous": AssemblyJointType.Continuous;
-        default: null;
+      final jointType:AssemblyJointType = switch jointSpec.kind {
+        case AssemblyJointKind.Fixed: AssemblyJointType.Fixed;
+        case AssemblyJointKind.Prismatic: AssemblyJointType.Prismatic;
+        case AssemblyJointKind.Revolute: AssemblyJointType.Revolute;
+        case AssemblyJointKind.Continuous: AssemblyJointType.Continuous;
       };
-      if (jointType == null) continue;
 
-      final fromRef = splitPortRef(mate.from);
-      final toRef = splitPortRef(mate.to);
-      if (fromRef == null || toRef == null || fromRef.occId == toRef.occId) continue;
-
-      final parentId = fromRef.occId;
-      final childId = toRef.occId;
-      final parentDef = componentDefs.get(parentId);
-      final childDef = componentDefs.get(childId);
-      final parentRest = restFrames.get(parentId);
-      final childRest = restFrames.get(childId);
-      if (parentDef == null || childDef == null || parentRest == null || childRest == null) continue;
-
-      // Enforce forest/tree invariant: at most one incoming tree joint per child and no cycles.
-      if (parentOf.exists(childId) || isAncestor(childId, parentId)) continue;
-
-      final jointId = uniqueJointId(mate, entry.index);
-      final jointWorld = resolveJointWorldFrame(compiledById.get(parentId), fromRef.portName, parentRest,
-        compiledById.get(childId), toRef.portName, childRest);
-
-      // Express the exact shared world joint frame in each side's rest local frame so q = 0 reproduces
-      // the authored rest pose even when occurrences carry explicit offsets from their mate ports.
-      final parentConnFrame = AssemblyFrames.compose(AssemblyFrames.inverse(parentRest), jointWorld);
-      final childConnFrame = AssemblyFrames.compose(AssemblyFrames.inverse(childRest), jointWorld);
-      final parentConnName = "__bp_" + jointId + "_parent";
-      final childConnName = "__bp_" + jointId + "_child";
-      final parentConn:AssemblyConnector = {name: parentConnName, frame: parentConnFrame};
-      final childConn:AssemblyConnector = {name: childConnName, frame: childConnFrame};
+      final parentConnName = "__bp_" + jointSpec.id + "_parent";
+      final childConnName = "__bp_" + jointSpec.id + "_child";
+      final parentConn:AssemblyConnector = {name: parentConnName, frame: transform3ToMmFrame(jointSpec.frameA)};
+      final childConn:AssemblyConnector = {name: childConnName, frame: transform3ToMmFrame(jointSpec.frameB)};
       parentDef.connectors.push(parentConn);
       childDef.connectors.push(childConn);
 
-      final axisVec = normalizeAxis(mate.axisX, mate.axisY, mate.axisZ);
-      final degToRad = Math.PI / 180.0;
+      final axisVec = new AssemblyVector(jointSpec.axisLocal[0], jointSpec.axisLocal[1], jointSpec.axisLocal[2]);
       var lower:Null<Float> = null;
       var upper:Null<Float> = null;
       var defaultValue = 0.0;
-      switch jointType {
-        case Prismatic:
-          lower = mate.min;
-          upper = mate.max;
-          defaultValue = clampFinite(mate.value, lower, upper);
-        case Revolute:
-          lower = mate.min == null ? null : mate.min * degToRad;
-          upper = mate.max == null ? null : mate.max * degToRad;
-          defaultValue = clampFinite(mate.value * degToRad, lower, upper);
-        case Continuous:
-          defaultValue = Math.isFinite(mate.value) ? mate.value * degToRad : 0.0;
-        default:
+      switch jointSpec.kind {
+        case AssemblyJointKind.Prismatic:
+          lower = jointSpec.lowerLimitLength()?.toMm();
+          upper = jointSpec.upperLimitLength()?.toMm();
+          defaultValue = clampFinite(jointSpec.initialLength()?.toMm() ?? 0.0, lower, upper);
+        case AssemblyJointKind.Revolute:
+          lower = jointSpec.lowerLimitAngle()?.toRad();
+          upper = jointSpec.upperLimitAngle()?.toRad();
+          defaultValue = clampFinite(jointSpec.initialAngle()?.toRad() ?? 0.0, lower, upper);
+        case AssemblyJointKind.Continuous:
+          defaultValue = Math.isFinite(jointSpec.initialValueSi) ? jointSpec.initialValueSi : 0.0;
+        case AssemblyJointKind.Fixed:
       }
 
       final limits:AssemblyJointLimits = {
@@ -376,12 +358,12 @@ class BlueprintSimulationBridge {
         effort: null
       };
       final joint:KinematicJoint = {
-        id: jointId,
+        id: jointSpec.id,
         type: jointType,
         role: AssemblyJointRole.Tree,
-        parent: parentId,
+        parent: jointSpec.parentBodyId,
         parentConnector: parentConnName,
-        child: childId,
+        child: jointSpec.childBodyId,
         childConnector: childConnName,
         axis: axisVec,
         limits: limits,
@@ -389,9 +371,8 @@ class BlueprintSimulationBridge {
         driven: jointType == AssemblyJointType.Fixed ? null : true
       };
       joints.push(joint);
-      parentOf.set(childId, parentId);
       if (AssemblyDefinitionCodec.hasCoordinate(jointType)) {
-        coordinates.push({joint: jointId, value: defaultValue});
+        coordinates.push({joint: jointSpec.id, value: defaultValue});
       }
     }
 
@@ -420,20 +401,8 @@ class BlueprintSimulationBridge {
     }
   }
 
-  static function resolveJointWorldFrame(parentCompiled:Null<CompiledBlueprint>, fromPort:String,
-      parentRest:AssemblyFrame, childCompiled:Null<CompiledBlueprint>, toPort:String,
-      childRest:AssemblyFrame):AssemblyFrame {
-    final parentPort = parentCompiled?.frame(fromPort);
-    if (parentPort != null) return AssemblyFrames.compose(parentRest, parentPort);
-    final childPort = childCompiled?.frame(toPort);
-    if (childPort != null) return AssemblyFrames.compose(childRest, childPort);
-    return childRest;
-  }
-
-  static function normalizeAxis(x:Float, y:Float, z:Float):AssemblyVector {
-    final len = Math.sqrt(x * x + y * y + z * z);
-    if (!Math.isFinite(len) || len <= 1e-9) return new AssemblyVector(0.0, 0.0, 1.0);
-    return new AssemblyVector(x / len, y / len, z / len);
+  static function transform3ToMmFrame(t:Transform3):AssemblyFrame {
+    return new AssemblyFrame(Length.m(t.x).toMm(), Length.m(t.y).toMm(), Length.m(t.z).toMm(), t.qx, t.qy, t.qz, t.qw);
   }
 
   static function clampFinite(value:Float, lower:Null<Float>, upper:Null<Float>):Float {
@@ -441,13 +410,6 @@ class BlueprintSimulationBridge {
     if (lower != null && clamped < lower) clamped = lower;
     if (upper != null && clamped > upper) clamped = upper;
     return clamped;
-  }
-
-  static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
-    final trimmed = ref.trim();
-    final pair = trimmed.splitOnce(".");
-    if (pair == null || pair.before.trim() == "" || pair.after.trim() == "") return null;
-    return {occId: pair.before.trim(), portName: pair.after.trim()};
   }
 
   static function sanitizeAssemblyId(name:String):String {

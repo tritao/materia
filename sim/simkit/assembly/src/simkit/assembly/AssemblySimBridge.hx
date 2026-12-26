@@ -23,6 +23,7 @@ import simkit.assembly.AssemblySimModel.AssemblyBackend;
 import simkit.assembly.AssemblySimModel.AssemblyCollisionMode;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
+import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import simkit.assembly.AssemblySimModel.AssemblySimOptions;
 import spatialkit.Transform3;
 import std.units.Angle;
@@ -72,8 +73,9 @@ class AssemblySimBridge implements std.Disposable {
   /** Compiles an `EvaluatedAssembly` and instantiates a live headless SimKit / MuJoCo simulation. */
   public static function fromEvaluated(assembly:EvaluatedAssembly, ?registry:ComponentRegistry,
       ?backend:AssemblyBackend, ?options:AssemblySimOptions,
-      ?worldOptions:SimWorldOptions):Result<AssemblySimBridge, String> {
-    final compiled = try AssemblyArticulationCompiler.compile(assembly, registry, options);
+      ?worldOptions:SimWorldOptions,
+      ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>):Result<AssemblySimBridge, String> {
+    final compiled = try AssemblyArticulationCompiler.compile(assembly, registry, options, compiledBoundsByOccId);
     return fromModel(compiled, backend, options, worldOptions);
   }
 
