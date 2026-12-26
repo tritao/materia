@@ -4,12 +4,37 @@ import archkit.BuildingInput.ViewportInput;
 import bimkit.core.Orthographic;
 import bimkit.core.Storey;
 import drawingkit.Sheet;
+import drawingkit.Sheet.DrawingRevision;
+import drawingkit.Sheet.PaperContent;
+import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
 import std.text.Numbers;
 
 /** Resolve stable drawing IDs against one immutable building snapshot. */
 class Sheets {
+  public static inline var registerView = "drawingRegister";
+
+  public static function isTable(plan:Plan, view:String):Bool
+    return view == registerView || Schedules.find(plan, view) != null;
+
+  /** Read metadata directly so a register can include its own sheet without composing it again. */
+  static function register(plan:Plan, title:String):Result<PaperContent, String> {
+    final rows:Array<Array<String>> = [];
+    for (sheet in plan.binding.value.sheet) {
+      final revision = sheet.revision.length == 0 ? null : sheet.revision[sheet.revision.length - 1];
+      rows.push([
+        sheet.number,
+        sheet.header.labels[0],
+        sheet.status,
+        revision == null ? "" : revision.header.labels[0],
+        revision == null ? "" : revision.date
+      ]);
+    }
+    final tables = try drawingkit.Table.layout(title, ["Sheet", "Drawing title", "Status", "Rev", "Date"], rows);
+    return Ok(tables[0]);
+  }
+
   internal static function validate(plan:Plan):Result<Plan, String> {
     final numbers = new Map<String, Bool>();
     for (sheet in plan.binding.value.sheet) {
@@ -18,6 +43,23 @@ class Sheets {
       final number = sheet.number.trim();
       if (number == "" || numbers.exists(number)) return Err('Missing or duplicate sheet number "$number"');
       numbers.set(number, true);
+      for (text in [sheet.drawnBy, sheet.checkedBy, sheet.status])
+        if (text.contains("\n") || text.contains("\r")) return Err("Use one line per title block field");
+      final codes = new Map<String, Bool>();
+      var previous = "";
+      for (entry in sheet.revision) {
+        _ = try Plan.identity(entry.header);
+        final code = entry.header.labels[0].trim();
+        if (code.contains("\n") || code.contains("\r") || codes.exists(code.toLowerCase()))
+          return Err('Use a unique revision code on sheet $number');
+        codes.set(code.toLowerCase(), true);
+        if (entry.date.length != 10 || std.time.DateTime.parseIso(entry.date).isErr())
+          return Err("Enter a valid revision date in YYYY-MM-DD format");
+        if (entry.date < previous) return Err('Revision $code predates the preceding revision on $number');
+        previous = entry.date;
+        if (entry.description.trim() == "" || entry.description.contains("\n") || entry.description.contains("\r"))
+          return Err("Enter a one-line revision description");
+      }
       for (v in sheet.viewport) {
         final id = try Plan.identity(v.header);
         _ = try Plan.mm(v.x, 'Viewport #$id x');
@@ -27,8 +69,8 @@ class Sheets {
         if (v.dimensions && !plan.levels.exists(l -> l.id == v.view))
           return Err('Dimension chains require a floor plan on viewport #$id');
         try SectionDetail.validate(v, id, NamedSection.find(plan, v.view) != null);
-        if (Schedules.find(plan, v.view) != null) {
-          if (v.scale != 1) return Err('Schedule viewport #$id uses paper scale 1');
+        if (isTable(plan, v.view)) {
+          if (v.scale != 1) return Err('Table viewport #$id uses paper scale 1');
           continue;
         }
         if (v.scale <= 0) return Err('Viewport #$id needs a positive scale denominator');
@@ -60,9 +102,17 @@ class Sheets {
   public static function compose(plan:Plan, id:String, ?block:TitleBlock):Result<Sheet, String> {
     final def = plan.binding.value.sheet.find(s -> s.header.id == id);
     if (def == null) return Err('Unknown sheet #$id');
-    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, block);
+    final latest = def.revision.length == 0 ? null : def.revision[def.revision.length - 1];
+    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait, block,
+      new SheetDetails(def.drawnBy, def.checkedBy, def.status),
+      latest == null ? null : new DrawingRevision(latest.header.labels[0], latest.date, latest.description));
     var quantities:Null<bimkit.core.QuantitySchedule> = null;
     for (v in def.viewport) {
+      if (v.view == registerView) {
+        final table = try register(plan, v.header.labels[0]);
+        page.views.push(Viewport.paper(v.header.id ?? "", v.x.amount, v.y.amount, table));
+        continue;
+      }
       final schedule = Schedules.find(plan, v.view);
       if (schedule != null && OpeningSchedule.supports(schedule.type)) {
         final openings = new OpeningSchedule(plan, OpeningSchedule.fromDefinition(schedule));

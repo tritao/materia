@@ -1,0 +1,64 @@
+Building "Garden studio" #1 {
+  exterior = "e0" partition = "e3"
+  assembly "Envelope" #e0 { layer "Blockwork" #e01 { thickness = 240mm } }
+  assembly "Partition" #e3 { layer "Stud" #e31 { thickness = 120mm } }
+  material "Oak" #fa1 { color = "#C6935B" density = 700 }
+  material "Porcelain" #fa2 { color = "#8AACB7" density = 2300 }
+  material "Screed" #fa3 { color = "#A49E92" density = 2000 }
+  material "Insulation" #fa4 { color = "#D5BE72" density = 35 }
+  assembly "Oak boards" #e1 {
+    layer "Insulation" #e11 { thickness = 30mm material = "fa4" }
+    layer "Screed" #e12 { thickness = 45mm material = "fa3" }
+    layer "Boards" #e13 { thickness = 15mm material = "fa1" }
+  }
+  assembly "Porcelain tiles" #e2 {
+    layer "Insulation" #e21 { thickness = 30mm material = "fa4" }
+    layer "Screed" #e22 { thickness = 50mm material = "fa3" }
+    layer "Tile" #e23 { thickness = 10mm material = "fa2" }
+  }
+  assembly "Oak skirting" #e4 {
+    layer "Board" #e41 { thickness = 16mm material = "fa1" }
+  }
+  assembly "Acoustic ceiling" #e5 {
+    layer "Lining" #e51 { thickness = 15mm }
+    layer "Insulation" #e52 { thickness = 60mm material = "fa4" }
+  }
+  material "Plaster" #fa5 { color = "#F2DFBE" density = 1100 }
+  assembly "Plaster" #e6 { layer "Gypsum" #e61 { thickness = 12mm material = "fa5" } }
+  assembly "Wall tile" #e7 {
+    layer "Gypsum" #e71 { thickness = 12mm material = "fa5" }
+    layer "Tile" #e72 { thickness = 8mm material = "fa2" }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    space "Studio" #a1 { use = "work" width = 5m depth = 4m wallFinish = "e6" number = "G01" floorFinish = "e1" ceilingAssembly = "e5" ceilingHeight = 2500mm skirtingAssembly = "e4" skirtingHeight = 120mm }
+    space "Kitchen" #a2 { use = "kitchen" x = 5m width = 3m depth = 4m wallFinish = "e7" number = "G02" floorFinish = "e2" skirtingAssembly = "e4" }
+  }
+  wall "Entry" #b1 {
+    owner = "a1" face = "south"
+    door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
+  }
+  wall "Garden" #b3 {
+    owner = "a2" face = "east"
+    window "Kitchen" #b4 { along = 1m width = 1500mm height = 1200mm sill = 900mm }
+  }
+  wall "Kitchen" #c1 {
+    owner = "a1" neighbor = "a2" face = "east"
+    door "Kitchen access" #c2 { along = 1200mm width = 900mm height = 2100mm }
+  }
+  section "A" #d1 { plane = "xz" offset = 800mm }
+  schedule "Skirting" #f2 { type = "materials" category = "skirting" columns = ["name","length","volume","mass"] }
+  schedule "Floor finishes" #f1 { type = "materials" category = "finish" columns = ["name","area","volume"] }
+  schedule "Room finishes" #f3 {
+    type = "rooms"
+    columns = ["number", "name", "floorFinish", "wallFinish", "wallArea", "skirting", "ceiling"]
+  }
+  schedule "Wall materials" #f8 { type = "materials" category = "wallfinish" columns = ["name","area","volume","mass"] }
+  sheet "Room finishes" #f4 {
+    number = "A106" status = "Draft"
+    viewport "Ground" #f5 { view = "10" scale = 60 x = 16mm y = 40mm }
+    viewport "Finish schedule" #f6 { view = "f3" scale = 1 x = 181mm y = 40mm }
+    viewport "Materials" #f9 { view = "f8" scale = 1 x = 16mm y = 164mm }
+    viewport "Section A" #f7 { view = "d1" scale = 50 x = 181mm y = 135mm }
+  }
+}

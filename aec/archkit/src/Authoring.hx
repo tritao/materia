@@ -45,11 +45,12 @@ class Authoring {
   }
 
   internal static function finishText(floor:Null<String>, ceiling:Null<String>, height:Float, skirting:Null<String>,
-      board:Float):String {
+      board:Float, wall:Null<String>):String {
     var text = floor == null ? "" : " floorFinish = " + quote(floor);
     if (ceiling != null) text += " ceilingAssembly = " + quote(ceiling);
     if (height != 0) text += " ceilingHeight = " + height + "mm";
     if (skirting != null) text += " skirtingAssembly = " + quote(skirting);
+    if (wall != null) text += " wallFinish = " + quote(wall);
     if (board != 100) text += " skirtingHeight = " + board + "mm";
     return text;
   }
@@ -57,7 +58,7 @@ class Authoring {
   static function finishOf(plan:Plan, room:String):String {
     for (level in plan.binding.value.level) for (s in level.space) if (s.header.id == room)
       return finishText(s.floorFinish, s.ceilingAssembly, s.ceilingHeight.amount, s.skirtingAssembly,
-      s.skirtingHeight.amount);
+      s.skirtingHeight.amount, s.wallFinish);
     return "";
   }
 
@@ -716,7 +717,7 @@ class Authoring {
       ids.set(try Plan.identity(r.header), id);
       text += "\n  " + roomText(id, r.header.labels[0], r.use, try Plan.mm(r.x, key), try Plan.mm(r.y, key),
         finishText(r.floorFinish, r.ceilingAssembly, r.ceilingHeight.amount, r.skirtingAssembly,
-        r.skirtingHeight.amount));
+        r.skirtingHeight.amount, r.wallFinish));
     }
     if (duplicate) for (s in source.spaces) if (!plan.followsWalls(s.id)) {
       final id = fresh();
@@ -779,7 +780,7 @@ class Authoring {
     }
     if (duplicate) for (room in spec.polygonRoom) {
       text +=
-        '\n  polygonRoom ${quote(room.header.labels[0])} #${fresh()} { thickness = ${room.thickness.amount}mm${finishText(room.floorFinish,room.ceilingAssembly,room.ceilingHeight.amount,room.skirtingAssembly,room.skirtingHeight.amount)}';
+        '\n  polygonRoom ${quote(room.header.labels[0])} #${fresh()} { thickness = ${room.thickness.amount}mm${finishText(room.floorFinish,room.ceilingAssembly,room.ceilingHeight.amount,room.skirtingAssembly,room.skirtingHeight.amount, room.wallFinish)}';
       for (c in room.corner) {
         final openings = try copyOpenings(c.door, c.window);
         text +=

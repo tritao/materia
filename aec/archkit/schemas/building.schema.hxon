@@ -396,14 +396,14 @@ schema "Building" {
     }
     field "groupBy" {
       type = "String"
-      values = ["", "material", "storey", "size", "type", "use", "none"]
+      values = ["", "material", "storey", "size", "type", "summary", "use", "none"]
       default = ""
     }
     field "use" { type = "String" default = "" }
     field "level" { type = "Null<reference:level>" required = false }
     field "category" {
       type = "String"
-      values = ["", "wall", "roof", "deck", "skirting", "ceiling", "finish", "slab", "foundation"]
+      values = ["", "wall", "roof", "deck", "skirting", "ceiling", "finish", "wallfinish", "slab", "foundation"]
       default = ""
     }
     field "assembly" {
@@ -420,11 +420,19 @@ schema "Building" {
   }
   block "sheet" {
     labels = 1
-    children = ["viewport"]
+    children = ["viewport", "revision"]
+    field "drawnBy" { type = "String" default = "" }
+    field "checkedBy" { type = "String" default = "" }
+    field "status" { type = "String" default = "" }
     field "number" { type = "String" }
     field "paper" { type = "String" default = "A3" }
     field "portrait" { type = "Bool" default = false }
     field "discipline" { type = "String" default = "" }
+  }
+  block "revision" {
+    labels = 1
+    field "date" { type = "String" }
+    field "description" { type = "String" }
   }
   block "viewport" {
     labels = 1
@@ -438,7 +446,7 @@ schema "Building" {
       default = ""
     }
     field "dimensions" { type = "Bool" default = false }
-    field "view" { type = "reference" description = "A level, section, elevation or schedule." }
+    field "view" { type = "String" description = "A level, section, elevation, schedule or drawingRegister." }
     field "scale" { type = "Int" }
     field "x" { type = "quantity:length" }
     field "y" { type = "quantity:length" }
@@ -485,6 +493,7 @@ schema "Building" {
     field "y" { type = "quantity:length" }
   }
   block "polygonRoom" {
+    field "wallFinish" { type = "Null<reference:assembly>" required = false }
     field "floorFinish" { type = "Null<reference:assembly>" required = false }
     field "ceilingAssembly" { type = "Null<reference:assembly>" required = false }
     field "ceilingHeight" { type = "quantity:length" default = 0mm }
@@ -618,6 +627,7 @@ schema "Building" {
     field "length" { type = "quantity:length" }
   }
   block "room" {
+    field "wallFinish" { type = "Null<reference:assembly>" required = false }
     field "floorFinish" { type = "Null<reference:assembly>" required = false }
     field "ceilingAssembly" { type = "Null<reference:assembly>" required = false }
     field "ceilingHeight" { type = "quantity:length" default = 0mm }
@@ -710,6 +720,7 @@ schema "Building" {
     }
   }
   block "space" {
+    field "wallFinish" { type = "Null<reference:assembly>" required = false }
     field "floorFinish" { type = "Null<reference:assembly>" required = false }
     field "ceilingAssembly" { type = "Null<reference:assembly>" required = false }
     field "ceilingHeight" { type = "quantity:length" default = 0mm }

@@ -21,6 +21,7 @@ struct FurnitureInput {
 }
 
 struct SpaceInput {
+  public final wallFinish:Null<String>;
   public final floorFinish:Null<String>;
   public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
@@ -81,6 +82,7 @@ struct BaseRunInput {
 }
 
 struct RoomInput {
+  public final wallFinish:Null<String>;
   public final floorFinish:Null<String>;
   public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
@@ -141,6 +143,7 @@ struct CornerInput {
 }
 
 struct PolygonRoomInput {
+  public final wallFinish:Null<String>;
   public final floorFinish:Null<String>;
   public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
@@ -660,7 +663,17 @@ struct ScheduleInput {
   public final columns:Array<String>;
 }
 
+struct RevisionInput {
+  public final header:BlockHeader;
+  public final date:String;
+  public final description:String;
+}
+
 struct SheetInput {
+  public final revision:Array<RevisionInput>;
+  public final drawnBy:String;
+  public final checkedBy:String;
+  public final status:String;
   public final header:BlockHeader;
   public final paper:String;
   public final portrait:Bool;

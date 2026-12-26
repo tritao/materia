@@ -32,7 +32,14 @@ class SheetEdit {
         }
         return text;
       }
-      final settings = fields(original.header.id ?? "", ["paper", "portrait", "discipline"]);
+      final settings = fields(original.header.id ?? "", [
+        "paper",
+        "portrait",
+        "discipline",
+        "drawnBy",
+        "checkedBy",
+        "status"
+      ]);
       if (settings != "") source += " " + settings + "\n";
       for (v in original.viewport) {
         final values = fields(v.header.id ?? "", [
@@ -54,7 +61,7 @@ class SheetEdit {
   }
 
   public static function update(plan:Plan, id:String, number:String, title:String, paper:String,
-      portrait:Bool):Result<Plan, String> {
+      portrait:Bool, ?details:drawingkit.Sheet.SheetDetails):Result<Plan, String> {
     final sheet = plan.binding.value.sheet.find(s -> s.header.id == id);
     final block = plan.binding.document.byId(id);
     if (sheet == null || block == null) return Err("Missing sheet");
@@ -63,6 +70,21 @@ class SheetEdit {
     if (serial == null) return Err("Missing sheet number");
     if (number.trim() != sheet.number) edits.push({field: serial, value: Text(number.trim())});
     var extra = "";
+    if (details != null) {
+      for (item in [
+        {name: "drawnBy", existing: sheet.drawnBy, input: details.drawnBy},
+        {name: "checkedBy", existing: sheet.checkedBy, input: details.checkedBy},
+        {name: "status", existing: sheet.status, input: details.status}
+      ]) {
+        final value = item.input.trim();
+        if (value == item.existing) continue;
+        final fieldName = item.name;
+        final field = block.field(fieldName);
+        if (field == null) extra += ' $fieldName = ' + quote(value);
+        else if (field.expression is Text(_)) edits.push({field: field, value: Text(value)});
+        else return Err('Edit the $fieldName formula in Code');
+      }
+    }
     if (paper != sheet.paper) {
       final field = block.field("paper");
       if (field == null) extra += ' paper = ${quote(paper)}';
@@ -85,6 +107,17 @@ class SheetEdit {
     if (anchor == null) return Err("Missing sheet number");
     final bytes = Bytes.ofString(next.document.source);
     return Plan.load(bytes.getString(0, anchor.end) + extra + bytes.getString(anchor.end, bytes.length - anchor.end));
+  }
+
+  public static function revise(plan:Plan, id:String, code:String, date:String,
+      description:String):Result<Plan, String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null || block.kind != "sheet") return Err("Select a sheet");
+    if (code.trim() == "") return Err("Enter a revision code");
+    final key = Authoring.allocator(plan)();
+    final source =
+      'revision ${quote(code.trim())} #$key { date = ${quote(date.trim())} description = ${quote(description.trim())} }';
+    return Plan.resolve(try plan.binding.restructure([Insert(block, source)]));
   }
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
@@ -116,18 +149,22 @@ class SheetEdit {
   public static function place(plan:Plan, id:String, view:String, scale:Int):Result<Plan, String> {
     final sheet = plan.binding.document.byId(id);
     final target = plan.binding.document.byId(view);
-    if (sheet == null || sheet.kind != "sheet" || target == null) return Err("Missing sheet or view");
-    final table = target.kind == "schedule";
+    if (sheet == null || sheet.kind != "sheet" || (target == null && view != Sheets.registerView))
+      return Err("Missing sheet or view");
+    final title = target == null ? "Drawing register" : target.labels[0];
+    final table = Sheets.isTable(plan, view);
     if (table) scale = 1;
     final key = Authoring.allocator(plan)();
     final option = plan.levels.exists(l -> l.id == view) ? " dimensions = true" : "";
     final text =
-      'viewport ${quote(target.labels[0])} #$key { view = ${quote(view)} scale = $scale$option x = 12mm y = 12mm }';
+      'viewport ${quote(title)} #$key { view = ${quote(view)} scale = $scale$option x = 12mm y = 12mm }';
     final inserted = try Plan.resolve(try plan.binding.restructure([Insert(sheet, text)]));
     final page = try Sheets.compose(inserted, id);
     final item = page.views.pop();
     if (item == null || item.id != key) return Err("Missing new viewport");
     final position = page.available(item.width, item.height);
+    if (position == null && view == Sheets.registerView)
+      return Err("No room for the drawing register. Place it on a new sheet or choose larger paper.");
     if (position == null && table) return Err("No room for this schedule. Move other views or choose a larger sheet.");
     if (position == null) return Err("No room at this scale. Choose a smaller drawing or larger paper.");
     return Sheets.move(inserted, key, position.x, position.y);

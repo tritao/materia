@@ -1,6 +1,7 @@
 import archkit.Plan;
 import archkit.Sheets;
 import drawingkit.Sheet;
+import drawingkit.Sheet.SheetDetails;
 import drawingkit.SheetSvg;
 import std.test.Expect;
 
@@ -232,4 +233,60 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
     .replace("depth = 4m }", 'depth = 4m }\n    space "Back" #bb { use = "room" y = 4m width = 10m depth = 4m }');
   final cut = archkit.NamedSection.list(archkit.DrawingSet.create(Plan.load(source).unwrap()).unwrap())[0];
   Expect.that(cut.alongX && cut.offset != 4000 && (cut.offset - 4000).abs() <= 200);
+}
+
+@:test function exportReview():Void {
+  final plan = sheetHouse();
+  final touched = Sheets.move(plan, "f12", 26, 40).unwrap();
+  final outside = Sheets.move(touched, "f21", 1, 1).unwrap();
+  final report = archkit.SheetExport.review(outside, null);
+  Expect.equal(report.errors.length, 2);
+  Expect.that(report.errors[0].contains("A101") && report.errors[0].contains("Ground floor")
+    && report.errors[0].contains("Upper floor") && report.errors[0].contains("overlap"));
+  Expect.that(report.errors[1].contains("A201") && report.errors[1].contains("South - Street")
+    && report.errors[1].contains("drawing area"));
+  Expect.that(report.write("invalid").isErr());
+  final single = archkit.SheetExport.review(touched, "f20");
+  Expect.equal(single.pages.length, 1);
+  Expect.equal(single.errors.length, 0);
+  Expect.equal(single.warnings.length, 1);
+  Expect.that(single.warnings[0].contains("A201") && single.warnings[0].contains("revision"));
+  Expect.that(archkit.SheetExport.review(plan, "missing").errors.length == 1);
+}
+
+@:test function issueDetails():Void {
+  final plan = archkit.SheetEdit.create(sheetHouse()).unwrap();
+  final id = plan.binding.value.sheet[2].header.id ?? "";
+  final blank = archkit.SheetExport.review(plan, id);
+  Expect.equal(blank.errors.length, 0);
+  Expect.that(blank.warnings.join(" ").contains("No views") && blank.warnings.join(" ").contains("title"));
+  final updated = archkit.SheetEdit.update(plan, id, "A000", "Index", "A3", false,
+    new SheetDetails("JS", "AM", "Draft")).unwrap();
+  final revised = archkit.SheetEdit.revise(updated, id, "P01", "2026-12-23", "Review").unwrap();
+  final ready = archkit.SheetEdit.place(revised, id, Sheets.registerView, 1).unwrap();
+  final review = archkit.SheetExport.review(ready, id);
+  Expect.equal(review.errors.length, 0);
+  Expect.equal(review.warnings.length, 0);
+}
+
+@:test function batchSelection():Void {
+  final plan = sheetHouse();
+  final first = archkit.SheetEdit.revise(plan, "f10", "P01", "2026-12-10", "First").unwrap();
+  final latest = archkit.SheetEdit.revise(first, "f10", "P02", "2026-12-23", "Review").unwrap();
+  final batch = archkit.SheetExport.review(latest, null, ["f20", "f10", "f20"]);
+  Expect.that(batch.batch && !batch.all);
+  Expect.equal(batch.errors.length, 0);
+  Expect.equal(batch.pages.length, 2);
+  Expect.equal(batch.pages[0].id, "f10");
+  Expect.equal(batch.names[0], "A101 - Floor plans and section - P02");
+  Expect.equal(batch.names[1], "A201 - Exterior elevations");
+  Expect.that(batch.write("bad.pdf").isErr());
+  final moved = Sheets.move(latest, "f12", 26, 40).unwrap();
+  final valid = archkit.SheetExport.review(moved, null, ["f20"]);
+  Expect.equal(valid.pages.length, 1);
+  Expect.equal(valid.errors.length, 0);
+  Expect.equal(valid.warnings.length, 1);
+  Expect.that(archkit.SheetExport.review(moved, null, ["f10", "f20"]).errors.length > 0);
+  Expect.that(archkit.SheetExport.review(plan, null, []).errors.length > 0);
+  Expect.that(archkit.SheetExport.review(plan, null, ["f10", "missing"]).errors.length > 0);
 }

@@ -98,7 +98,7 @@ internal class SpaceProjection {
         }
         final x = length("x"), y = length("y"), width = length("width"), depth = length("depth");
         if (x == null || y == null || width == null || depth == null) return null;
-        items.push(new SpaceInput(s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly,
+        items.push(new SpaceInput(s.wallFinish, s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly,
           s.skirtingHeight, s.part, s.furniture, s.header, s.number, s.use, x, y, width, depth));
       }
       levels.push(new LevelInput(level.frameFixing, level.floorSupport, level.floorVoid, level.joistAxis, level.ceiling,

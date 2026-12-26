@@ -10,6 +10,8 @@ import std.json.Json;
 /** Named schedules persist a query and column order. Quantities always come from the current building. */
 class Schedules {
   public static function columns(s:ScheduleInput):Array<String> {
+    if (OpeningSchedule.supports(s.type)) return OpeningSchedule.displayColumns(OpeningSchedule.fromDefinition(s),
+      s.columns);
     if (s.columns.length > 0) return s.columns;
     if (s.type == "materials" && s.category == "skirting") return ["name", "skirting", "volume", "mass"];
     return defaults(s.type);
@@ -41,6 +43,7 @@ class Schedules {
       case "skirting": Skirting;
       case "ceiling": Ceilings;
       case "finish": Finishes;
+      case "wallfinish": WallFinishes;
       case "slab": Slabs;
       case "foundation": Foundations;
       default: null;
@@ -59,7 +62,7 @@ class Schedules {
         return Err('Empty columns on schedule #$id');
       if (OpeningSchedule.supports(s.type)) {
         if (s.category != "" || s.assembly != "" || s.material != "" || s.use != ""
-          || !["", "storey", "size", "type", "none"].contains(s.groupBy))
+          || !["", "storey", "size", "type", "summary", "none"].contains(s.groupBy))
           return Err('Invalid opening filters or grouping on schedule #$id');
       } else if (s.type == "rooms") {
         if (s.category != "" || s.assembly != "" || s.material != ""
@@ -74,6 +77,9 @@ class Schedules {
       }
       final keys = columns(s);
       final allowed = defaults(s.type);
+      if (OpeningSchedule.supports(s.type)) allowed.push("quantity");
+      if (s.type == "windows") allowed.push("hinge");
+      if (s.type == "rooms") for (key in RoomSchedule.finishColumns()) if (!allowed.contains(key)) allowed.push(key);
       if (s.type == "materials") for (column in ["length", "skirting", "raftEdge"]) allowed.push(column);
       if (!keys.contains("name")) return Err('Schedule #$id needs a name column');
       final seen:Map<String, Bool> = [];
@@ -107,10 +113,13 @@ class Schedules {
     }
   ];
 
-  public static function saveRooms(plan:Plan, id:String, title:String, q:RoomSchedule.RoomQuery):Result<Plan, String> {
+  public static function saveRooms(plan:Plan, id:String, title:String, q:RoomSchedule.RoomQuery,
+      finishes:Bool = false):Result<Plan, String> {
     final next = roomFilters(q);
     if (id == "") {
       var fields = '  type = "rooms"\n';
+      if (finishes) fields += '  columns = [' + [for (key in RoomSchedule.finishColumns()) quote(key)].join(", ")
+        + ']\n';
       for (f in next) if (f.value != "") fields += '  ${f.name} = ${quote(f.value)}\n';
       return insert(plan, title, fields);
     }

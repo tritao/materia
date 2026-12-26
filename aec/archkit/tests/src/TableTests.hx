@@ -2,6 +2,7 @@ import archkit.MaterialSchedules;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.Sheets;
+import drawingkit.Sheet.SheetDetails;
 import drawingkit.SheetSvg;
 import drawingkit.Table;
 import std.test.Expect;
@@ -53,4 +54,35 @@ import std.test.Expect;
   Expect.equal(duplicate.problem(), "");
   Expect.that(duplicate.views[duplicate.views.length - 1].id != placed.binding.value.sheet[1].viewport[3].header.id);
   Expect.that(SheetSvg.render(duplicate).unwrap().contains("Softwood"));
+}
+
+@:test function drawingRegister():Void {
+  final base = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
+  final added = SheetEdit.create(base).unwrap();
+  final id = added.binding.value.sheet[2].header.id ?? "";
+  final cover = SheetEdit.update(added, id, "A000", "Drawing index", "A3", false).unwrap();
+  final placed = SheetEdit.place(cover, id, Sheets.registerView, 50).unwrap();
+  final v = placed.binding.value.sheet[2].viewport[0];
+  final key = v.header.id ?? "";
+  Expect.equal(v.scale, 1);
+  Expect.that(SheetEdit.rescale(placed, key, 20).isErr());
+  final moved = Sheets.move(placed, key, 20, 36).unwrap();
+  final initial = Sheets.compose(moved, id).unwrap();
+  final labels:Array<String> = [];
+  for (mark in initial.views[0].marks) if (mark is Label(_, _, value, _, _)) labels.push(value);
+  Expect.that(labels.contains("A101") && labels.indexOf("A101") < labels.indexOf("A201"));
+  Expect.that(labels.indexOf("A201") < labels.indexOf("A000") && !labels.contains("1:1"));
+  final changed = SheetEdit.update(moved, "f10", "A105", "Plans & notes", "A3", false,
+    new SheetDetails("JS", "", "For review")).unwrap();
+  final first = SheetEdit.revise(changed, "f10", "P01", "2026-12-10", "First").unwrap();
+  final second = SheetEdit.revise(first, "f10", "P02", "2026-12-23", "Second").unwrap();
+  final saved = Plan.load(second.binding.document.source).unwrap();
+  final page = Sheets.compose(saved, id).unwrap();
+  Expect.that(page.views[0].x == 20);
+  Expect.that(page.views[0].y == 36);
+  final svg = SheetSvg.render(page).unwrap();
+  Expect.that(svg.contains("A105") && svg.contains("Plans &amp; notes") && svg.contains("For review"));
+  Expect.that(svg.contains("P02") && svg.contains("2026-12-23") && !svg.contains("P01") && !svg.contains("A101"));
+  final removed = SheetEdit.remove(saved, "f20").unwrap();
+  Expect.that(!SheetSvg.render(Sheets.compose(removed, id).unwrap()).unwrap().contains("A201"));
 }

@@ -8,9 +8,11 @@ import std.process.Command;
 
 /** Host-only adapter that writes PDF/A, the archive format permit offices ask for. Validate every page before starting the renderer or touching the destination. */
 class SheetPdf {
-  public static function write(pages:Array<Sheet>, destination:String):Result<Void, String> {
+  public static function write(pages:Array<Sheet>, destination:String, ?names:Array<String>):Result<Void, String> {
     if (pages.length == 0) return Err("No sheets to export");
-    if (!destination.toLowerCase().endsWith(".pdf")) return Err("Choose a PDF filename");
+    if (names != null && names.length != pages.length) return Err("Each sheet needs a PDF filename");
+    final extension = names == null ? ".pdf" : ".zip";
+    if (!destination.toLowerCase().endsWith(extension)) return Err('Choose a filename ending in $extension');
     #if wasm
     return Err("PDF export runs a renderer the browser cannot start; use the desktop editor");
     #else
@@ -20,7 +22,7 @@ class SheetPdf {
     }
     defer dir.dispose();
     final script = dir.path.join("print_sheets.py");
-    final output = dir.path.join("sheets.pdf");
+    final output = dir.path.join("sheets" + extension);
     final font = dir.path.join("LiberationSans-Regular.ttf");
     final args = ["run", "--no-project", "--script", script.toString(), "--font", font.toString(), output.toString()];
     if (Files.writeText(script, Embed.text("../tools/print_sheets.py")) is Err(e)) {
@@ -42,6 +44,7 @@ class SheetPdf {
       }
       args.push(path.toString());
     }
+    if (names != null) for (name in names) args.push("--name=" + name);
     switch new Command("uv").args(args).directory(dir.path).output(60) {
       case Err(e): return Err('PDF export needs uv on PATH: $e');
       case Ok(process):

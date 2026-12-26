@@ -29,6 +29,20 @@ struct TitleBlock {
   public final right:Array<String>;
 }
 
+/** Optional authorship and issue status metadata printed in the sheet footer. */
+struct SheetDetails {
+  public final drawnBy:String = "";
+  public final checkedBy:String = "";
+  public final status:String = "";
+}
+
+/** Latest issue entry printed in the sheet footer. */
+struct DrawingRevision {
+  public final code:String;
+  public final date:String;
+  public final description:String;
+}
+
 class Viewport {
   public final id:String;
   public final x:Float;
@@ -98,7 +112,7 @@ class Sheet {
   }
 
   public function new(id:String, project:String, title:String, number:String, format:String, portrait:Bool,
-      ?block:TitleBlock) {
+      ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision) {
     this.id = id;
     final paper = switch size(format) {
       case Ok(dimensions): dimensions;
@@ -110,15 +124,64 @@ class Sheet {
     marks.push(Box(8, 8, width - 16, height - 16, "#ffffff", 0.35));
     marks.push(Line(8, y, width - 8, y, dark, 0.4));
     marks.push(Line(width - 53, y, width - 53, height - 8, dark, 0.25));
-    final side = block == null ? 0.0 : (width - 61) * 0.36, right = block == null ? 0.0 : 48.0;
-    final room = width - 61 - side - right;
-    final cx = 8 + side + room / 2;
-    marks.push(Label(cx, y + 6, project, Math.min(3.2, (room - 9) / project.length), accent));
-    marks.push(Label(cx, y + 14, title, Math.min(5, (room - 9) / title.length), dark));
     if (block != null) {
+      final side = (width - 61) * 0.36, right = 48.0;
+      final room = width - 61 - side - right;
+      final cx = 8 + side + room / 2;
+      marks.push(Label(cx, y + 6, project, Math.min(3.2, (room - 9) / project.length), accent));
+      marks.push(Label(cx, y + 14, title, Math.min(5, (room - 9) / title.length), dark));
       column(block.left, 8, side, y);
       column(block.right, width - 53 - right, right, y);
       for (x in [8 + side, width - 53 - right]) marks.push(Line(x, y, x, height - 8, dark, 0.25));
+    } else {
+      function footerLabel(cx:Float, cy:Float, w:Float, text:String, preferred:Float):Void {
+        final description = text.trim();
+        // Balance long labels at the word boundary nearest the middle.
+        final limit = (w - 4) / 0.75;
+        var split = -1;
+        final middle = description.length / 2;
+        if (description.length * 3 > limit) for (i in 1...description.length)
+          if (description.charAt(i) == " " && Math.abs(i - middle) < Math.abs(split - middle)) split = i;
+        final lines = split < 0 ? [description] : [
+          description.substr(0, split).trim(),
+          description.substr(split + 1).trim()
+        ];
+        var textSize = lines.length == 1 ? preferred : Math.min(preferred, 3.8);
+        for (line in lines) textSize = Math.min(textSize, limit / Math.max(1, line.length));
+        for (i in 0...lines.length)
+          marks.push(Label(cx, cy + (lines.length == 1 ? 0 : i * 5 - 2.5), lines[i], textSize, dark));
+      }
+      var edge:Float = width - 53;
+      if (revision != null) {
+        final w = Math.min(88, width * 0.245);
+        edge -= w;
+        final revCx = edge + w / 2;
+        marks.push(Line(edge, y, edge, y + 21, dark, 0.25));
+        marks.push(Line(edge, y + 8, edge + w, y + 8, dark, 0.18));
+        final code = "REV " + revision.code;
+        marks.push(Label(edge + w * 0.23, y + 4, code, Math.min(3.2, (w * 0.46 - 3) / code.length), accent));
+        marks.push(Label(edge + w * 0.73, y + 4, revision.date, Math.min(2.8, (w * 0.54 - 3) / 10), dark));
+        footerLabel(revCx, y + 14.5, w, revision.description, 3);
+      }
+      if (details != null && (details.drawnBy != "" || details.checkedBy != "" || details.status != "")) {
+        final w = Math.min(76, width * 0.24);
+        edge -= w;
+        marks.push(Line(edge, y, edge, y + 21, dark, 0.25));
+        function cell(left:Float, top:Float, span:Float, key:String, value:String):Void {
+          marks.push(Label(left + span / 2, top + 2.6, key, 1.9, accent));
+          if (value != "")
+            marks.push(Label(left + span / 2, top + 7, value, Math.min(3.2, (span - 3) / value.length), dark));
+        }
+        marks.push(Line(edge, y + 10.5, edge + w, y + 10.5, dark, 0.18));
+        marks.push(Line(edge + w / 2, y + 10.5, edge + w / 2, y + 21, dark, 0.18));
+        cell(edge, y, w, "STATUS", details.status);
+        cell(edge, y + 10.5, w / 2, "DRAWN BY", details.drawnBy);
+        cell(edge + w / 2, y + 10.5, w / 2, "CHECKED BY", details.checkedBy);
+      }
+      final cx = (8 + edge) / 2;
+      marks.push(Label(cx, y + 6, project, Math.min(3.2, (edge - 17) / project.length), accent));
+      if (edge < width - 53) footerLabel(cx, y + 14, edge - 8, title, 5);
+      else marks.push(Label(cx, y + 14, title, Math.min(5, (edge - 17) / title.length), dark));
     }
     marks.push(Label(width - 30.5, y + 6, format + "   /   mm", 3, accent));
     marks.push(Label(width - 30.5, y + 14, number, Math.min(5, 39 / number.length), dark));
@@ -133,13 +196,28 @@ class Sheet {
 
   /** Check at issue time. Model growth must never prevent an otherwise valid building edit. */
   public function problem():String {
-    for (a in views) {
-      if (a.x < 9 || a.y < 9 || a.x + a.width > width - 9 || a.y + a.height > height - 30)
-        return 'Viewport #${a.id} exceeds the drawing area';
-      for (b in views) if (a != b && a.x < b.x + b.width && b.x < a.x + a.width
-        && a.y < b.y + b.height && b.y < a.y + a.height) return 'Viewports #${a.id} and #${b.id} overlap';
+    final issues = problems(null, true);
+    return issues.length == 0 ? "" : issues[0];
+  }
+
+  public function problems(?label:String->String, firstOnly:Bool = false):Array<String> {
+    final issues:Array<String> = [];
+    final name = label ?? (item -> "#" + item);
+    for (i in 0...views.length) {
+      final a = views[i];
+      if (a.x < 9 || a.y < 9 || a.x + a.width > width - 9 || a.y + a.height > height - 30) {
+        issues.push('Viewport ${name(a.id)} exceeds the drawing area');
+        if (firstOnly) return issues;
+      }
+      for (j in i + 1...views.length) {
+        final b = views[j];
+        if (a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height) {
+          issues.push('Viewports ${name(a.id)} and ${name(b.id)} overlap');
+          if (firstOnly) return issues;
+        }
+      }
     }
-    return "";
+    return issues;
   }
 
   /** Search the free corners in reading order, with a 3 mm gap between drawings. */
