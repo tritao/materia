@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(collisionkit_core VERSION 0.1.0 LANGUAGES C CXX)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 # Tests build only when CollisionKit core is the top-level project.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
@@ -24,6 +26,7 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/coal/materia/CMakeLists.txt")
     message(FATAL_ERROR "Initialize collisionkit/native/vendor/coal submodule")
 endif()
 add_subdirectory(vendor/coal/materia coal EXCLUDE_FROM_ALL)
+materia_mark_vendor_target_system(coal::core)
 
 # V-HACD 4 (convex decomposition; see THIRD_PARTY.md) is a single header,
 # compiled once in src/decompose.cpp.
@@ -51,11 +54,7 @@ if(CK_BUILD_SHARED)
 else()
     target_compile_definitions(collisionkit_core PUBLIC CK_STATIC=1)
 endif()
-if(MSVC)
-    target_compile_options(collisionkit_core PRIVATE /W4)
-else()
-    target_compile_options(collisionkit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(collisionkit_core)
 add_library(collisionkit::core ALIAS collisionkit_core)
 
 # Standalone C++ tests: coal itself, and the collision world through the C ABI.
@@ -80,4 +79,14 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     add_test(NAME ck_broadphase COMMAND ck_broadphase)
     add_executable(ck_broadphase_benchmark tests/cpp/broadphase_benchmark.cpp)
     target_link_libraries(ck_broadphase_benchmark PRIVATE ck_world_test_support)
+
+    foreach(_ck_test_target IN ITEMS
+            ck_coal_smoke
+            ck_collision_world
+            ck_decomposition
+            ck_world_test_support
+            ck_broadphase
+            ck_broadphase_benchmark)
+        materia_target_warnings(${_ck_test_target})
+    endforeach()
 endif()

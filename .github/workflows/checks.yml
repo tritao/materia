@@ -123,7 +123,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/policy/**', 'robotics/robotkit/inference/**', 'robotics/robotkit/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**', 'robotics/visionkit/native/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/policy/**', 'robotics/robotkit/inference/**', 'robotics/robotkit/tools/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**', 'robotics/visionkit/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -168,18 +168,21 @@ jobs:
       - name: Build and test trajectorykit
         run: |
           cmake -S robotics/trajectorykit/native -B build/ci/trajectorykit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/trajectorykit --parallel "$(nproc)"
           ctest --test-dir build/ci/trajectorykit --output-on-failure --parallel "$(nproc)"
       - name: Build and test stockkit
         run: |
           cmake -S manufacturing/stockkit/native -B build/ci/stockkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/stockkit --parallel "$(nproc)"
           ctest --test-dir build/ci/stockkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test collisionkit
         run: |
           cmake -S core/collisionkit/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/collisionkit --parallel "$(nproc)"
           ctest --test-dir build/ci/collisionkit --output-on-failure --parallel "$(nproc)"
@@ -188,6 +191,7 @@ jobs:
           # The two ONNX Runtime libraries download the prebuilt release that policy/cmake/OnnxRuntime.cmake pins by hash.
           cmake -S robotics/robotkit -B build/ci/robotkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DRK_BUILD_TESTS=ON \
             -DRK_BUILD_POLICY=ON -DRK_BUILD_INFERENCE=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/robotkit --parallel "$(nproc)"
           ctest --test-dir build/ci/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
@@ -195,18 +199,20 @@ jobs:
         run: |
           # Its Rust unit tests run in the rust job; this links the library the editor loads and calls it through its header.
           cmake -S manufacturing/machinekit/pendant_virtual -B build/ci/pendant -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DMK_PENDANT_BUILD_TESTS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache
+            -DMK_PENDANT_BUILD_TESTS=ON -DMATERIA_WARNINGS_AS_ERRORS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/pendant --parallel "$(nproc)"
           ctest --test-dir build/ci/pendant --output-on-failure --parallel "$(nproc)"
       - name: Build and test motionkit
         run: |
           cmake -S robotics/motionkit/native -B build/ci/motionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/motionkit --parallel "$(nproc)"
           ctest --test-dir build/ci/motionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test kinematicskit
         run: |
           cmake -S core/kinematicskit/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/kinematicskit --parallel "$(nproc)"
           ctest --test-dir build/ci/kinematicskit --output-on-failure --parallel "$(nproc)"
@@ -214,12 +220,14 @@ jobs:
         run: |
           # The label leaves out NativeKit's own tests, which this build tree configures but does not build.
           cmake -S core/scenekit -B build/ci/scenekit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DNK_BUILD_EXAMPLES=OFF
           cmake --build build/ci/scenekit --parallel "$(nproc)" --target scene/all scene_render/all scene_interaction/all
           ctest --test-dir build/ci/scenekit --output-on-failure --parallel "$(nproc)" -L '^scene$'
       - name: Build and test simkit/sim_core
         run: |
           cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
@@ -230,6 +238,7 @@ jobs:
       - name: Build and test simkit/sim_mujoco
         run: |
           cmake -S sim/simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
@@ -250,6 +259,7 @@ jobs:
           cmake -S build/ci/robotkit-simkit-src -B build/ci/robotkit-simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DMATERIA_ROOT="$PWD" \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=OFF -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON \
             -DRK_BUILD_SIMKIT=ON -DRK_BUILD_TESTS=ON \
@@ -265,6 +275,7 @@ jobs:
           # robotics/sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
           cmake -S robotics/sensorkit -B build/ci/sensorkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=ON
           cmake --build build/ci/sensorkit --parallel "$(nproc)" --target \
@@ -283,6 +294,7 @@ jobs:
       - name: Build and test visionkit
         run: |
           cmake -S robotics/visionkit/native -B build/ci/visionkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DVISIONKIT_OPENCV_DIR="$RUNNER_TEMP/visionkit-opencv" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/visionkit --parallel "$(nproc)"
@@ -350,7 +362,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/policy/**', 'robotics/robotkit/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/visionkit/native/**') }}
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/policy/**', 'robotics/robotkit/inference/**', 'manufacturing/machinekit/pendant_virtual/CMakeLists.txt', 'manufacturing/machinekit/pendant_virtual/include/**', 'manufacturing/machinekit/pendant_virtual/src/stub.c', 'manufacturing/machinekit/pendant_virtual/tests/c_abi.c', 'robotics/visionkit/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-core-
       - name: Cache ccache (ASan+UBSan, motion)
@@ -358,7 +370,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**') }}
+          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectorykit/native/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-motion-
       - name: Cache ccache (ASan+UBSan, scene-sim-sensor)
@@ -366,7 +378,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'robotics/sensorkit/**') }}
+          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectorykit/native/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'robotics/sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-scene-sim-sensor-
       - name: Cache ccache (ASan+UBSan, mujoco)
@@ -374,7 +386,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/trajectorykit/native/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/tools/**') }}
+          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/trajectorykit/native/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/robotkit/tools/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-mujoco-
       # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
@@ -408,6 +420,7 @@ jobs:
         run: |
           cmake -S robotics/trajectorykit/native -B build/ci-asan/trajectorykit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -420,6 +433,7 @@ jobs:
         run: |
           cmake -S manufacturing/stockkit/native -B build/ci-asan/stockkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -435,6 +449,7 @@ jobs:
           echo "vptr:core/collisionkit/native/vendor/coal/src/narrowphase/minkowski_difference.cpp" > /tmp/coal_ubsan.supp
           cmake -S core/collisionkit/native -B build/ci-asan/collisionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -450,6 +465,7 @@ jobs:
           echo "leak:libonnxruntime.so" > /tmp/onnxruntime_lsan.supp
           cmake -S robotics/robotkit -B build/ci-asan/robotkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -463,7 +479,7 @@ jobs:
         run: |
           cmake -S manufacturing/machinekit/pendant_virtual -B build/ci-asan/pendant -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DMK_PENDANT_BUILD_TESTS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DMK_PENDANT_BUILD_TESTS=ON -DMATERIA_WARNINGS_AS_ERRORS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS"
@@ -483,6 +499,7 @@ jobs:
           # OpenCV itself is the same uninstrumented release build that native-ctest links.
           cmake -S robotics/visionkit/native -B build/ci-asan/visionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DVISIONKIT_OPENCV_DIR="$RUNNER_TEMP/visionkit-opencv" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -495,6 +512,7 @@ jobs:
         run: |
           cmake -S robotics/motionkit/native -B build/ci-asan/motionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -507,6 +525,7 @@ jobs:
         run: |
           cmake -S core/kinematicskit/native -B build/ci-asan/kinematicskit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -519,6 +538,7 @@ jobs:
         run: |
           cmake -S core/scenekit -B build/ci-asan/scenekit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -538,6 +558,7 @@ jobs:
         run: |
           cmake -S sim/simkit -B build/ci-asan/simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -563,6 +584,7 @@ jobs:
           cmake -S build/ci-asan/robotkit-simkit-src -B build/ci-asan/robotkit-simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_ROOT="$PWD" \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -580,6 +602,7 @@ jobs:
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
           cmake -S robotics/sensorkit -B build/ci-asan/sensorkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -605,6 +628,7 @@ jobs:
           SUPP
           cmake -S sim/simkit -B build/ci-asan/simkit-mujoco -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -630,6 +654,7 @@ jobs:
           cmake -S build/ci-asan/robotkit-mujoco-src -B build/ci-asan/robotkit-mujoco -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_ROOT="$PWD" \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -664,7 +689,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-cadkit-${{ hashFiles('.github/workflows/checks.yml', 'core/cadkit/CMakeLists.txt', 'core/cadkit/cmake/**', 'core/cadkit/core/**', 'core/cadkit/tests/**', 'core/cadkit/benchmarks/**') }}
+          key: ccache-${{ runner.os }}-cadkit-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'core/cadkit/CMakeLists.txt', 'core/cadkit/cmake/**', 'core/cadkit/core/**', 'core/cadkit/tests/**', 'core/cadkit/benchmarks/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-cadkit-
       - name: Install build tools
@@ -704,6 +729,7 @@ jobs:
         id: release
         run: |
           cmake -S core/cadkit -B build/ci/cadkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DCADKIT_BUILD_TESTS=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/cadkit --parallel "$(nproc)"
           ctest --test-dir build/ci/cadkit --output-on-failure --parallel "$(nproc)"
@@ -720,6 +746,7 @@ jobs:
           echo "alignment:include/opencascade/" > /tmp/occt_ubsan.supp
           cmake -S core/cadkit -B build/ci-asan/cadkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCADKIT_BUILD_TESTS=ON \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \

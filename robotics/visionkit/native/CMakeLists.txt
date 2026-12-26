@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(visionkit_core VERSION 0.1.0 LANGUAGES C CXX)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 # The repository root; a parent project may have set it.
 if(NOT DEFINED MATERIA_ROOT)
     get_filename_component(MATERIA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
@@ -24,9 +26,7 @@ target_include_directories(visionkit_core PUBLIC
 target_compile_definitions(visionkit_core PRIVATE VK_BUILDING_LIBRARY
     VK_OPENCV_THREADS=${VK_OPENCV_THREADS})
 target_link_libraries(visionkit_core PRIVATE ${VK_OPENCV_LIBRARIES} ZLIB::ZLIB)
-if(NOT MSVC)
-    target_compile_options(visionkit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(visionkit_core)
 set_target_properties(visionkit_core PROPERTIES
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES
     VERSION ${PROJECT_VERSION} SOVERSION 0)
@@ -34,9 +34,10 @@ set_target_properties(visionkit_core PROPERTIES
 if(VK_BUILD_CALIBRATE AND EXISTS "${MATERIA_ROOT}/haxeon/packages/animation/native/vendor/stb/stb_image.h")
     add_executable(visionkit_calibrate tools/calibrate/main.cpp)
     target_compile_features(visionkit_calibrate PRIVATE cxx_std_17)
-    target_include_directories(visionkit_calibrate PRIVATE
+    target_include_directories(visionkit_calibrate SYSTEM PRIVATE
         "${MATERIA_ROOT}/haxeon/packages/animation/native/vendor/stb")
     target_link_libraries(visionkit_calibrate PRIVATE VisionKit::core)
+    materia_target_warnings(visionkit_calibrate)
 elseif(VK_BUILD_CALIBRATE)
     message(WARNING "stb_image submodule absent; visionkit_calibrate target unavailable")
 endif()
@@ -62,25 +63,32 @@ if(VK_BUILD_TESTS)
     target_link_libraries(visionkit_calibration_tests PRIVATE VisionKit::core
         ${VK_OPENCV_LIBRARIES} ZLIB::ZLIB)
     if(TARGET visionkit_calibrate)
-        target_include_directories(visionkit_calibration_tests PRIVATE
+        target_include_directories(visionkit_calibration_tests SYSTEM PRIVATE
             "${MATERIA_ROOT}/haxeon/packages/animation/native/vendor/stb")
         target_compile_definitions(visionkit_calibration_tests PRIVATE VK_HAVE_STB=1)
         add_test(NAME visionkit_calibration COMMAND visionkit_calibration_tests $<TARGET_FILE:visionkit_calibrate>)
     else()
         add_test(NAME visionkit_calibration COMMAND visionkit_calibration_tests)
     endif()
-    if(MSVC)
-        target_compile_options(visionkit_calibration_tests PRIVATE /UNDEBUG)
-        target_compile_options(visionkit_camera_tests PRIVATE /UNDEBUG)
-        target_compile_options(visionkit_fiducial_tests PRIVATE /UNDEBUG)
-        target_compile_options(visionkit_hand_eye_tests PRIVATE /UNDEBUG)
-    else()
-        target_compile_options(visionkit_smoke PRIVATE -Wall -Wextra)
-        target_compile_options(visionkit_calibration_tests PRIVATE -UNDEBUG -Wall -Wextra)
-        target_compile_options(visionkit_camera_tests PRIVATE -UNDEBUG -Wall -Wextra)
-        target_compile_options(visionkit_fiducial_tests PRIVATE -UNDEBUG -Wall -Wextra)
-        target_compile_options(visionkit_hand_eye_tests PRIVATE -UNDEBUG -Wall -Wextra)
-    endif()
+    foreach(_vk_test_target IN ITEMS
+            visionkit_smoke
+            visionkit_calibration_tests
+            visionkit_camera_tests
+            visionkit_fiducial_tests
+            visionkit_hand_eye_tests)
+        materia_target_warnings(${_vk_test_target} FRAME_LIMIT 0)
+    endforeach()
+    foreach(_vk_assert_target IN ITEMS
+            visionkit_calibration_tests
+            visionkit_camera_tests
+            visionkit_fiducial_tests
+            visionkit_hand_eye_tests)
+        if(MSVC)
+            target_compile_options(${_vk_assert_target} PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${_vk_assert_target} PRIVATE -UNDEBUG)
+        endif()
+    endforeach()
 endif()
 
 # Haxeon's CMake provider loads this library from its requested output directory only when built top-level.

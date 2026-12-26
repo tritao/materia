@@ -9,6 +9,7 @@ endif()
 
 include(GNUInstallDirs)
 include(CTest)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/MateriaWarnings.cmake")
 
 # Header-only MCAP C++ implementation, pinned (as a submodule) for reproducible recordings.
 set(mcap_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/vendor/mcap")
@@ -16,7 +17,7 @@ if(NOT EXISTS "${mcap_SOURCE_DIR}/cpp/mcap/include")
     message(FATAL_ERROR "MCAP is missing at '${mcap_SOURCE_DIR}'; run git submodule update --init robotkit/vendor/mcap")
 endif()
 add_library(robotkit_mcap_headers INTERFACE)
-target_include_directories(robotkit_mcap_headers INTERFACE
+target_include_directories(robotkit_mcap_headers SYSTEM INTERFACE
     $<BUILD_INTERFACE:${mcap_SOURCE_DIR}/cpp/mcap/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
@@ -27,7 +28,7 @@ if(RK_USE_SYSTEM_LZ4)
     find_path(RK_LZ4_INCLUDE_DIR lz4frame.h REQUIRED)
     find_library(RK_LZ4_LIBRARY NAMES lz4 REQUIRED)
     add_library(robotkit_lz4 INTERFACE)
-    target_include_directories(robotkit_lz4 INTERFACE
+    target_include_directories(robotkit_lz4 SYSTEM INTERFACE
         $<BUILD_INTERFACE:${RK_LZ4_INCLUDE_DIR}>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
     target_link_libraries(robotkit_lz4 INTERFACE
@@ -43,7 +44,7 @@ else()
         "${robotkit_lz4_source_SOURCE_DIR}/lib/lz4frame.c"
         "${robotkit_lz4_source_SOURCE_DIR}/lib/lz4hc.c"
         "${robotkit_lz4_source_SOURCE_DIR}/lib/xxhash.c")
-    target_include_directories(robotkit_lz4 PUBLIC
+    target_include_directories(robotkit_lz4 SYSTEM PUBLIC
         $<BUILD_INTERFACE:${robotkit_lz4_source_SOURCE_DIR}/lib>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
     set_target_properties(robotkit_lz4 PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -168,9 +169,7 @@ if(RK_BUILD_SIMKIT)
         add_executable(robotkit_mjcf_reference tools/mjcf_import/mjcf_reference.cpp)
         foreach(tool robotkit_mjcf_import robotkit_mjcf_reference)
             target_compile_features(${tool} PRIVATE cxx_std_17)
-            if(NOT MSVC)
-                target_compile_options(${tool} PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-            endif()
+            materia_target_warnings(${tool})
             # Mesh decoders (STL, OBJ) register themselves from static
             # constructors that nothing references, so a static MuJoCo must
             # link whole.
@@ -198,11 +197,12 @@ endif()
 get_property(_assert_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(_assert_test_target IN LISTS _assert_test_targets)
     if(_assert_test_target MATCHES "_tests$")
+        # Fixtures keep whole blueprints and snapshots (~400 kB each) on the main thread's stack, so no frame limit.
+        materia_target_warnings(${_assert_test_target} FRAME_LIMIT 0)
         if(MSVC)
             target_compile_options(${_assert_test_target} PRIVATE /UNDEBUG)
         else()
-            # Fixtures keep whole blueprints and snapshots (~400 kB each) on the main thread's stack, so no frame limit.
-            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG -Wall -Wextra)
+            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG)
         endif()
     endif()
 endforeach()

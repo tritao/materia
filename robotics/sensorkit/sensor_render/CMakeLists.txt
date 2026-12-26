@@ -1,10 +1,10 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 add_library(nativekit_sensor_render ${NK_LIBRARY_TYPE} src/sensor_render.cpp)
 add_library(NativeKit::sensor_render ALIAS nativekit_sensor_render)
 
 target_compile_features(nativekit_sensor_render PRIVATE cxx_std_20)
-if(NOT MSVC)
-    target_compile_options(nativekit_sensor_render PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(nativekit_sensor_render)
 target_compile_definitions(nativekit_sensor_render PRIVATE NKSENSOR_RENDER_BUILDING_LIBRARY)
 target_include_directories(nativekit_sensor_render
     PUBLIC

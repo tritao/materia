@@ -1,3 +1,5 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 set(NKSIM_PHYSICS_BACKEND_SOURCES
     src/physics_backend.cpp
     src/physics_backend_kinematics.cpp
@@ -18,9 +20,7 @@ add_library(nativekit_sim_core ${NK_LIBRARY_TYPE}
     src/session_entities.cpp
     src/session_c_api.cpp)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
-if(NOT MSVC)
-    target_compile_options(nativekit_sim_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(nativekit_sim_core)
 add_library(NativeKit::sim_core ALIAS nativekit_sim_core)
 
 target_compile_features(nativekit_sim_core PRIVATE cxx_std_20)
@@ -123,7 +123,7 @@ foreach(_assert_test_target IN LISTS _assert_test_targets)
         endif()
     endif()
     get_target_property(_target_type ${_assert_test_target} TYPE)
-    if(NOT MSVC AND _target_type STREQUAL "EXECUTABLE")
-        target_compile_options(${_assert_test_target} PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
+    if(_target_type STREQUAL "EXECUTABLE")
+        materia_target_warnings(${_assert_test_target})
     endif()
 endforeach()

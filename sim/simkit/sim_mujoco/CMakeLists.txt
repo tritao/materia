@@ -1,3 +1,5 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 if(NK_SIM_MUJOCO_USE_VENDORED)
     if(NOT EXISTS "${NK_MUJOCO_SOURCE_DIR}/CMakeLists.txt")
         message(FATAL_ERROR
@@ -29,6 +31,7 @@ if(NK_SIM_MUJOCO_USE_VENDORED)
     add_subdirectory("${NK_MUJOCO_SOURCE_DIR}"
         "${CMAKE_BINARY_DIR}/vendor/mujoco")
     set(NK_MUJOCO_TARGET mujoco::mujoco)
+    materia_mark_vendor_target_system(${NK_MUJOCO_TARGET})
 else()
     find_package(mujoco CONFIG REQUIRED)
 
@@ -46,9 +49,7 @@ add_library(nativekit_sim_mujoco ${NK_LIBRARY_TYPE}
     src/mujoco_dynamics.cpp
     src/mujoco_model.cpp)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
-if(NOT MSVC)
-    target_compile_options(nativekit_sim_mujoco PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(nativekit_sim_mujoco)
 add_library(NativeKit::sim_mujoco ALIAS nativekit_sim_mujoco)
 
 target_compile_features(nativekit_sim_mujoco PRIVATE cxx_std_20)
@@ -150,7 +151,7 @@ foreach(_assert_test_target IN LISTS _assert_test_targets)
         endif()
     endif()
     get_target_property(_target_type ${_assert_test_target} TYPE)
-    if(NOT MSVC AND _target_type STREQUAL "EXECUTABLE")
-        target_compile_options(${_assert_test_target} PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
+    if(_target_type STREQUAL "EXECUTABLE")
+        materia_target_warnings(${_assert_test_target})
     endif()
 endforeach()
