@@ -51,6 +51,7 @@ class AppTests {
       {name: "LinkedCatalogTests", run: LinkedCatalogTests.run},
       {name: "ProjectFamilyTests", run: ProjectFamilyTests.run},
       {name: "BlueprintEditorTests", run: BlueprintEditorTests.run},
+      {name: "AecProductizationTests", run: AecProductizationTests.run},
       {name: "ProviderEditorTests", run: ProviderEditorTests.run},
       {name: "ProviderIsolationTests", run: ProviderIsolationTests.run},
       {name: "FastenerStackTests", run: FastenerStackTests.run},

@@ -22,8 +22,15 @@ class QuantityState implements std.Observable {
   public private(set) var checks:Null<archkit.RoomNumbering>;
   public var reviewing = false;
   public private(set) var mode = "materials";
+  public var roomFinishes = false;
   public var roomMode:Bool {
     get return mode == "rooms";
+  }
+
+  /** Effective room columns: saved schedule columns, finish columns when `roomFinishes` is on, or standard columns. */
+  public function roomColumns(?named:archkit.BuildingInput.ScheduleInput):Array<String> {
+    if (named != null) return Schedules.columns(named);
+    return roomFinishes ? RoomSchedule.finishColumns() : RoomSchedule.columns();
   }
   public private(set) var openings:Null<OpeningSchedule>;
   public var openingId = "";
@@ -77,7 +84,17 @@ class QuantityState implements std.Observable {
   public function choose(plan:Plan, id:String):Void {
     final item = Schedules.find(plan, id);
     current = plan;
-    mode = item != null ? item.type : id.startsWith(":") ? id.substr(1) : "materials";
+    if (item != null) {
+      mode = item.type;
+      roomFinishes = item.type == "rooms"
+        && item.columns.exists(c -> c == "floorFinish" || c == "wallFinish" || c == "skirting" || c == "ceiling");
+    } else if (id == ":room-finishes") {
+      mode = "rooms";
+      roomFinishes = true;
+    } else {
+      mode = id.startsWith(":") ? id.substr(1) : "materials";
+      roomFinishes = false;
+    }
     openings = null;
     openingId = "";
     selectRoom("");

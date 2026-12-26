@@ -5,8 +5,13 @@ import app.FloorPlanEdit.PlanFrame;
 import app.bim.FloorPlanOverlays;
 import app.drawing.DrawingSurface;
 import archkit.DimensionLock;
+import archkit.ElevationMarker;
 import archkit.FloorMeasure.FloorSpan;
 import archkit.PlanDrawing;
+import archkit.PlanNorth;
+import archkit.PlanNote;
+import archkit.PlanScale;
+import archkit.WallDimensions;
 import bimkit.core.Space;
 import bimkit.core.Storey;
 import haxeon.ui.Canvas;
@@ -74,6 +79,11 @@ typedef PlanPresentation = {
   clearMode:Bool,
   showConstraints:Bool,
   showTags:Bool,
+  showNorthArrow:Bool,
+  showScaleBar:Bool,
+  showElevationMarkers:Bool,
+  showPinnedDimensions:Bool,
+  showPlanNotes:Bool,
   movingTag:String,
   tagDx:Float,
   tagDy:Float,
@@ -116,6 +126,39 @@ class FloorPlanRenderer {
     this.view = view;
     overlays = new FloorPlanOverlays(surface, canvas, fonts, t, view);
   }
+
+  /** Format a model millimetre measurement using the building's `DimensionFormat`. */
+  public static function formatDimension(plan:archkit.Plan, mm:Float):String
+    return plan.dimensions.value(mm);
+
+  /** Compute screen-space north arrow polygon vertices from `PlanNorth`. */
+  public static function northArrowGeometry(plan:archkit.Plan, placing:Bool, cx:Float, cy:Float,
+      r:Float):Array<{
+        x:Float,
+        y:Float
+      }>
+    return PlanNorth.arrow(PlanNorth.degrees(plan, placing), cx, cy, r);
+
+  /** Compute a graphic scale bar fitting within `maxWidth` pixels for `scale` (px/mm). */
+  public static function scaleBarFor(scale:Float, maxWidth:Float):Null<PlanScale> {
+    if (!scale.isFinite() || scale <= 0 || !maxWidth.isFinite() || maxWidth <= 0) return null;
+    return PlanScale.fit(scale, maxWidth);
+  }
+
+  /** Compute plan-space `ElevationMarker` placements around the current level's frame bounds. */
+  public static function elevationMarkersFor(plan:archkit.Plan, frame:PlanFrame):Array<ElevationMarker> {
+    final scale = frame.view.scale;
+    final gap = scale > 0 && scale.isFinite() ? Math.max(400.0, 32.0 / scale) : 800.0;
+    return ElevationMarker.layout(plan, frame.west, frame.south, frame.east, frame.north, gap);
+  }
+
+  /** Pinned wall dimension target IDs on `levelId` via `WallDimensions`. */
+  public static function pinnedWallIds(plan:archkit.Plan, levelId:String):Array<String>
+    return WallDimensions.targets(plan, levelId);
+
+  /** Authored plan notes on `level` via `PlanNote`. */
+  public static function planNotesFor(plan:archkit.Plan, level:Storey):Array<PlanNote>
+    return PlanNote.list(plan, level);
 
   /** About the width of a letter of a room's name, in pixels; it errs on the wide side. */
   static inline var NAME_ADVANCE = 8.0;
@@ -541,17 +584,18 @@ class FloorPlanRenderer {
       canvas.drawRectBorder(r, 2, ink);
     }
     if (opening.problem == "") {
+      final fmt = view.plan.dimensions;
       canvas.translate(0, offset);
       var start = 0.0;
       for (at in positions) {
         for (mm in [at - start, opening.width]) {
-          surface.dimension(canvas, fonts, mm * scale, '${mm}', ink, t.surfaceSunken, outside, true);
+          surface.dimension(canvas, fonts, mm * scale, fmt.value(mm), ink, t.surfaceSunken, outside, true);
           canvas.translate(mm * scale, 0);
         }
         start = at + opening.width;
       }
-      surface.dimension(canvas, fonts, (wall.length - start) * scale, '${wall.length-start}', ink, t.surfaceSunken,
-        outside, true);
+      surface.dimension(canvas, fonts, (wall.length - start) * scale, fmt.value(wall.length - start), ink,
+        t.surfaceSunken, outside, true);
     }
     canvas.restore();
   }
@@ -589,19 +633,21 @@ class FloorPlanRenderer {
     final widthLock = spans != null && active != null && DimensionLock.has(view.plan, active.id, true);
     final depthLock = spans != null && active != null && DimensionLock.has(view.plan, active.id, false);
     final dx = section.width(), dy = section.depth();
+    final fmt = view.plan.dimensions;
     canvas.save();
     canvas.translate(frame.x(section.west), layout.widthY);
-    surface.dimension(canvas, fonts, dx * scale, '${dx}' + (widthLock ? " L" : ""), dim, t.surfaceSunken);
+    surface.dimension(canvas, fonts, dx * scale, fmt.value(dx) + (widthLock ? " L" : ""), dim, t.surfaceSunken);
     canvas.restore();
     canvas.save();
     canvas.translate(layout.depthX, frame.y(section.south));
     canvas.rotate(-Math.PI / 2);
-    surface.dimension(canvas, fonts, dy * scale, '${dy}' + (depthLock ? " L" : ""), dim, t.surfaceSunken,
+    surface.dimension(canvas, fonts, dy * scale, fmt.value(dy) + (depthLock ? " L" : ""), dim, t.surfaceSunken,
       layout.onRight);
     canvas.restore();
   }
 
   function drawChain(chain:Array<PlanDimension>):Void {
+    final fmt = view.plan.dimensions;
     for (item in chain) {
       canvas.save();
       canvas.translate(item.x, item.y);
@@ -615,10 +661,156 @@ class FloorPlanRenderer {
         case "centreOffset", "centreEnd": " C";
         default: " L";
       };
-      final label = hide ? "" : '${item.length}' + (locked && span >= 42 ? suffix : "");
+      final label = hide ? "" : fmt.value(item.length) + (locked && span >= 42 ? suffix : "");
       surface.dimension(canvas, fonts, span, label, locked ? t.success : t.accent, t.surfaceSunken, item.reverse, true);
       canvas.restore();
     }
+  }
+
+  function drawPinnedWallDimensions(activeChain:Array<PlanDimension>):Void {
+    final plan = view.plan;
+    final level = view.level;
+    final frame = view.frame;
+    final scale = frame.view.scale;
+    final fmt = plan.dimensions;
+    final pinned = pinnedWallIds(plan, level.id);
+    if (pinned.length == 0) return;
+    final ink = t.textSecondary;
+    for (wallId in pinned) {
+      if (activeChain.exists(c -> c.target == wallId)) continue;
+      final wall = level.walls.find(w -> w.id == wallId);
+      if (wall == null) continue;
+      final pin = WallDimensions.find(plan, level.id, wallId);
+      final customOffset = pin == null ? 0.0 : pin.offset.amount;
+      final ext = WallDimensions.exterior(plan, view.floorIndex, wall);
+      final sideSign = customOffset != 0 ? (customOffset > 0 ? 1 : -1) : (ext == 0 ? 1 : ext);
+      final margin = customOffset != 0 ? Math.abs(customOffset) * scale
+        : Math.max(1.0, wall.assembly.thickness * scale / 2.0) + 22.0;
+      final horizontal = !wall.vertical;
+      final x = frame.x(wall.x);
+      final y = frame.y(wall.y);
+      final dx = horizontal ? 0.0 : sideSign * margin;
+      final dy = horizontal ? -sideSign * margin : 0.0;
+      final reverse = horizontal ? sideSign < 0 : sideSign > 0;
+      canvas.save();
+      canvas.translate(x + dx, y + dy);
+      if (!horizontal) canvas.rotate(-Math.PI / 2);
+      final cuts = wall.openings.copy();
+      cuts.sort((a, b) -> a.along - b.along);
+      if (cuts.length == 0) {
+        surface.dimension(canvas, fonts, wall.length * scale, fmt.value(wall.length), ink, t.surfaceSunken, reverse,
+          true);
+      } else {
+        var cursor = 0.0;
+        for (cut in cuts) {
+          final before = cut.along - cursor;
+          if (before > 0) {
+            surface.dimension(canvas, fonts, before * scale, fmt.value(before), ink, t.surfaceSunken, reverse, true);
+            canvas.translate(before * scale, 0);
+          }
+          surface.dimension(canvas, fonts, cut.width * scale, fmt.value(cut.width), ink, t.surfaceSunken, reverse,
+            true);
+          canvas.translate(cut.width * scale, 0);
+          cursor = cut.along + cut.width;
+        }
+        final tail = wall.length - cursor;
+        if (tail > 0) {
+          surface.dimension(canvas, fonts, tail * scale, fmt.value(tail), ink, t.surfaceSunken, reverse, true);
+        }
+      }
+      canvas.restore();
+    }
+  }
+
+  function drawElevationMarkers(width:Float, height:Float):Void {
+    final frame = view.frame;
+    final markers = elevationMarkersFor(view.plan, frame);
+    if (markers.length == 0) return;
+    final r = 10.0;
+    for (marker in markers) {
+      final cx = frame.x(marker.x);
+      final cy = frame.y(marker.y);
+      if (cx < -24 || cx > width + 24 || cy < -24 || cy > height + 24) continue;
+      final ptr = marker.pointer(cx, cy, r);
+      final tri = new PathBuilder();
+      tri.moveTo(ptr[0].x, ptr[0].y);
+      for (i in 1...ptr.length) tri.lineTo(ptr[i].x, ptr[i].y);
+      canvas.fillTransient(tri.close().build(), t.accent);
+      canvas.fillRoundedRect(new Rect(cx - r, cy - r, r * 2, r * 2), r, t.accent);
+      canvas.fillRoundedRect(new Rect(cx - r + 1.5, cy - r + 1.5, (r - 1.5) * 2, (r - 1.5) * 2), r - 1.5,
+        t.surfaceRaised);
+      surface.label(canvas, fonts, marker.code, cx, cy, r * 1.8, t.accent, 11);
+    }
+  }
+
+  function drawPlanNotes(width:Float, height:Float):Void {
+    final frame = view.frame;
+    final notes = planNotesFor(view.plan, view.level);
+    if (notes.length == 0) return;
+    final textSize = 11.0;
+    for (note in notes) {
+      final cx = frame.x(note.x);
+      final cy = frame.y(note.y);
+      final boxW = Math.max(36.0, note.width(textSize));
+      final boxH = 20.0;
+      if (cx + boxW / 2 < -20 || cx - boxW / 2 > width + 20 || cy + boxH / 2 < -20 || cy - boxH / 2 > height + 20)
+        continue;
+      final active = view.selectedId == "hxon:" + note.id || view.hotId == note.id;
+      final ink = active ? t.accent : t.textSecondary;
+      final tip = note.tip;
+      if (tip != null) {
+        final tx = frame.x(tip.x);
+        final ty = frame.y(tip.y);
+        final leader = new PathBuilder();
+        if (note.elbow) {
+          final bx = note.bendX(cx, tx, textSize);
+          leader.moveTo(cx, cy);
+          leader.lineTo(bx, cy);
+          leader.lineTo(tx, ty);
+        } else {
+          leader.moveTo(cx, cy);
+          leader.lineTo(tx, ty);
+        }
+        canvas.strokeTransient(leader.build(), ink, 1.2);
+        canvas.fillRoundedRect(new Rect(tx - 3, ty - 3, 6, 6), 3, ink);
+      }
+      final box = new Rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+      canvas.fillRoundedRect(box, 4, t.surfaceRaised);
+      canvas.drawRectBorder(box, active ? 1.5 : 1.0, active ? t.accent : t.borderStrong);
+      surface.label(canvas, fonts, note.text, cx, cy, boxW - 6, active ? t.accent : t.textPrimary, textSize);
+    }
+  }
+
+  function drawNorthArrow(width:Float, height:Float, placing:Bool):Void {
+    if (width < 160 || height < 120) return;
+    final cx = width - 28.0;
+    final cy = 28.0;
+    final r = 13.0;
+    canvas.fillRoundedRect(new Rect(cx - r - 5, cy - r - 5, (r + 5) * 2, (r + 5) * 2), r + 5,
+      Color.rgba(t.surfaceRaised.red, t.surfaceRaised.green, t.surfaceRaised.blue, 0.9));
+    final pts = northArrowGeometry(view.plan, placing, cx, cy, r);
+    final arrow = new PathBuilder();
+    arrow.moveTo(pts[0].x, pts[0].y);
+    for (i in 1...pts.length) arrow.lineTo(pts[i].x, pts[i].y);
+    canvas.fillTransient(arrow.close().build(), t.textPrimary);
+    surface.label(canvas, fonts, "N", cx, cy + r + 11, 24, t.textSecondary, 10);
+  }
+
+  function drawScaleBar(width:Float, height:Float):Void {
+    if (width < 180 || height < 100) return;
+    final bar = scaleBarFor(view.frame.view.scale, Math.min(140.0, width * 0.25));
+    if (bar == null || bar.span < 20) return;
+    final left = 14.0;
+    final top = height - 48.0;
+    final barHeight = 6.0;
+    final half = bar.span / 2.0;
+    canvas.fillRoundedRect(new Rect(left - 6, top - 16, bar.span + 34, 28), 4,
+      Color.rgba(t.surfaceRaised.red, t.surfaceRaised.green, t.surfaceRaised.blue, 0.88));
+    canvas.fillRect(new Rect(left, top, half, barHeight), t.textPrimary);
+    canvas.fillRect(new Rect(left + half, top, half, barHeight), t.surfaceRaised);
+    canvas.drawRectBorder(new Rect(left, top, bar.span, barHeight), 1.0, t.textPrimary);
+    surface.label(canvas, fonts, "0", left + 2, top - 8, 24, t.textSecondary, 10);
+    surface.label(canvas, fonts, bar.label(), left + bar.span, top - 8, 60, t.textPrimary, 10);
   }
 
   function drawPolygonLabel(item:PlanDimension):Void {
@@ -827,6 +1019,12 @@ class FloorPlanRenderer {
     else if (opening != null) drawOpening(opening, width, height - 30);
     else if (!placing && !editingOffset && !editingWall) drawDimensions(width, height, measured,
       new FloorSpan(west, eastEdge, south, north));
+    if (view.showPinnedDimensions && drag == null && entry == null && !placing)
+      drawPinnedWallDimensions(chain);
+    if (view.showElevationMarkers && drag == null && !placing)
+      drawElevationMarkers(width, height - 30);
+    if (view.showPlanNotes && !placing)
+      drawPlanNotes(width, height - 30);
     final labels = tool == "Select" && drag == null && level.polygons.length > 0
       ? PlanDimension.polygonLabels(plan, view.floorIndex, frame, view.selectedId) : [];
     for (item in labels) drawPolygonLabel(item);
@@ -838,7 +1036,7 @@ class FloorPlanRenderer {
       canvas.fillRoundedRect(new Rect(x - 4, y - 4, 8, 8), 4, t.surfaceRaised);
     }
     if (tool == "Bearing" && view.floorIndex == 0) overlays.drawBearingLines();
-    var caption = "mm   ·   Scroll to zoom   ·   Middle drag to pan";
+    var caption = plan.dimensions.unit + "   ·   Scroll to zoom   ·   Middle drag to pan";
     if (pickedWall != null) caption = pickedWall.length + " mm  ·  Drag wall or end handles";
     var ink = t.textPrimary;
     if (active != null) {
@@ -1227,6 +1425,8 @@ class FloorPlanRenderer {
       if (view.message == "" && shown >= 0 && shown < issues.length) caption = issues[shown].message;
     }
     if (placing && site != null) overlays.drawOrigin();
+    if (view.showNorthArrow) drawNorthArrow(width, height - 30, placing);
+    if (view.showScaleBar) drawScaleBar(width, height);
     canvas.restore();
     surface.label(canvas, fonts, caption, width / 2, height - 14, width - 4, ink);
   }
