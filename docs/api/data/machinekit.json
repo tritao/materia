@@ -2810,6 +2810,12 @@
        "optional": true
       },
       {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "optional": true
+      },
+      {
        "name": "contactTolerance",
        "kind": "var",
        "signature": ":Float",

@@ -5,6 +5,7 @@ import bimkit.IfcExporter;
 import bimkit.WallRole;
 import bimkit.core.Building;
 import bimkit.geometry.CadProjection.CadProjectionHooks;
+import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentChange;
 import cadkit.parametric.Element;

@@ -4,6 +4,7 @@ import app.BlueprintQuantityInput.DisplayUnitSystem;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
+import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
@@ -55,7 +56,11 @@ private typedef CompiledRevision = {
   final assembly:EvaluatedAssembly;
   final compiledById:Map<String, CompiledBlueprint>;
   final compiledByHash:Map<String, CompiledBlueprint>;
-  final newlyCompiled:Array<CompiledBlueprint>;
+  final newlyCompiledByHash:Map<String, CompiledBlueprint>;
+  final promotedFromPreview:Map<String, CompiledBlueprint>;
+  final nonSelfContainedHashes:Map<String, Bool>;
+  final newlyCompiledCount:Int;
+  final cacheHits:Int;
 }
 
 private typedef SessionSnapshot = {
@@ -136,6 +141,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   @:unobservable var parameterErrors:Map<String, String> = new Map();
   @:unobservable var compiledById:Map<String, CompiledBlueprint> = new Map();
   @:unobservable var compiledByHash:Map<String, CompiledBlueprint> = new Map();
+  @:unobservable var sessionOwnedByHash:Map<String, CompiledBlueprint> = new Map();
+  @:unobservable public private(set) var blueprintCache:CompiledBlueprintCache;
+  @:unobservable final ownsBlueprintCache:Bool;
   @:unobservable var previewMeshesById:Map<String, FastPreviewMesh> = new Map();
   @:unobservable var previewMeshesByHash:Map<String, FastPreviewMesh> = new Map();
   @:unobservable var previewResolvedCompiledById:Map<String, CompiledBlueprint> = new Map();
@@ -192,10 +200,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   public function new(?registry:ComponentRegistry, ?assetResolver:String->Result<String, String>,
-      ?history:EditHistory) {
+      ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache) {
     this.registry = registry == null ? new ComponentRegistry() : registry.fork();
     this.assetResolver = assetResolver;
     this.history = history ?? new EditHistory();
+    this.ownsBlueprintCache = blueprintCache == null;
+    this.blueprintCache = blueprintCache ?? new CompiledBlueprintCache();
     this.portSnapToolBacking = new BlueprintPortSnapTool(this);
     this.jointGizmoBacking = new BlueprintJointGizmo(this);
   }
@@ -288,15 +298,23 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   /** Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`. */
   public function open(source:String, registry:ComponentRegistry,
       ?assetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
+    if (blueprintCache.closed) {
+      if (ownsBlueprintCache) {
+        blueprintCache = new CompiledBlueprintCache();
+      } else {
+        final reason = "CompiledBlueprintCache is closed";
+        lastError = reason;
+        return Err(reason);
+      }
+    }
     final scoped = registry.fork();
     final resolver = assetResolver ?? this.assetResolver;
-    final built = switch evaluateAndCompile(source, scoped, resolver, null, true) {
+    final built = switch evaluateAndCompile(source, scoped, resolver, null, null, blueprintCache, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final previousByHash = compiledByHash;
     final previousPreviewOwned = clearPreviewStateOnly();
     this.registry = scoped;
     this.assetResolver = resolver;
@@ -319,9 +337,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.parameterErrors = new Map();
     this.snapFromPort = null;
     this.snapToPort = null;
-    this.compiledById = built.compiledById;
-    this.compiledByHash = built.compiledByHash;
-    this.compileCount = built.newlyCompiled.length;
+    final oldSessionOwned = installCompiled(built, true, true);
     this.fastPreviewCompileCount = 0;
     this.history.clear();
     this.lastError = null;
@@ -331,7 +347,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.jointPreviewRevision++;
     this.parameterPreviewRevision++;
     this.parameterErrorRevision++;
-    disposeUnique(previousByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(previousPreviewOwned);
     notifyIntegrityOverlayChanged();
     notifyChanged();
@@ -1048,6 +1064,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         continue;
       }
 
+      if (isSelfContainedBlueprint(bp)) {
+        final cacheHit = blueprintCache.get(key);
+        if (cacheHit != null) {
+          nextResolvedCompiledById.set(occ.id, cacheHit.borrowCompiled());
+          continue;
+        }
+      }
+
       final inPassPreview = nextPreviewMeshesByHash.get(key);
       if (inPassPreview != null) {
         nextPreviewMeshesById.set(occ.id, inPassPreview);
@@ -1171,33 +1195,28 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       return Ok(false);
     }
 
-    final reusableByHash = new Map<String, CompiledBlueprint>();
-    for (hash => compiled in compiledByHash) reusableByHash.set(hash, compiled);
-    for (hash => compiled in previewOwnedCompiledByHash) {
-      if (!reusableByHash.exists(hash)) reusableByHash.set(hash, compiled);
-    }
-
-    final built = switch evaluateAndCompile(candidate, registry, assetResolver, reusableByHash, false) {
-      case Ok(v): v;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
+    final built = switch evaluateAndCompile(candidate, registry, assetResolver, compiledByHash,
+      previewOwnedCompiledByHash, blueprintCache, false) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
 
     final before = currentSnapshot();
     source = candidate;
     final after = currentSnapshot();
     final oldPreviewOwned = clearPreviewStateOnly();
     installAuthoredAssembly(built.assembly);
-    final oldByHash = installCompiled(built);
+    final oldSessionOwned = installCompiled(built, false);
     recordHistoryStep(label, before, after);
     refreshLockfileCache();
     integrityOverlay.clear();
     lastError = null;
     revision++;
     parameterPreviewRevision++;
-    disposeUnretained(oldByHash, built.compiledByHash);
-    disposeUnretained(oldPreviewOwned, built.compiledByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
+    disposeUnretained(oldPreviewOwned, built.promotedFromPreview);
     notifyIntegrityOverlayChanged();
     notifyChanged();
     return Ok(true);
@@ -1348,16 +1367,17 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         return Err(reason);
     };
 
-    final built = switch evaluateAndCompile(prepared.workingSource, registry, assetResolver, compiledByHash, false) {
-      case Ok(v): v;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
+    final built = switch evaluateAndCompile(prepared.workingSource, registry, assetResolver, compiledByHash, null,
+      blueprintCache, false) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
     final capturedLock = switch ComponentLockfile.capture(built.assembly) {
       case Ok(text): text;
       case Err(reason):
-        disposeList(built.newlyCompiled);
+        disposeUnique(built.newlyCompiledByHash);
         lastError = reason;
         return Err(reason);
     };
@@ -1370,13 +1390,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final after = currentSnapshot();
     final oldPreviewOwned = clearPreviewStateOnly();
     installAuthoredAssembly(built.assembly);
-    final oldByHash = installCompiled(built);
+    final oldSessionOwned = installCompiled(built, false);
     recordHistoryStep("Upgrade lockfile", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;
     parameterPreviewRevision++;
-    disposeUnretained(oldByHash, built.compiledByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(oldPreviewOwned);
     notifyChanged();
     return Ok(new LockTransition(prepared.workingSource, capturedLock, prepared.previousVersion,
@@ -1403,27 +1423,37 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return Ok(planned.transition);
   }
 
-  /** Run on-demand `BlueprintIntegrityBridge.check` (rest overlaps + fixed-mate contacts) for the active revision. */
+  /** Run on-demand `BlueprintIntegrityBridge` checks (rest overlaps + fixed-mate contacts) for the active revision. */
   public function runIntegrityCheck(?options:BlueprintIntegrityOptions):Result<BlueprintIntegrityReport, String> {
     if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
     final current = authoredAssembly ?? assembly;
     if (closed || current == null) return Err("No open blueprint assembly");
     final opts:BlueprintIntegrityOptions = if (options == null) {
-      assetResolver == null ? {} : {assetResolver: assetResolver};
-    } else if (options.assetResolver == null && assetResolver != null) {
+      {assetResolver: assetResolver, cache: blueprintCache};
+    } else if ((options.assetResolver == null && assetResolver != null) || options.cache == null) {
       {
         contactTolerance: options.contactTolerance,
         overlapLimit: options.overlapLimit,
         meshOverlapLimit: options.meshOverlapLimit,
         floorZ: options.floorZ,
         allowedInterfaces: options.allowedInterfaces,
-        assetResolver: assetResolver,
-        maxDepth: options.maxDepth
+        assetResolver: options.assetResolver ?? assetResolver,
+        maxDepth: options.maxDepth,
+        cache: options.cache ?? blueprintCache
       };
     } else {
       options;
     };
-    final report = BlueprintIntegrityBridge.check(current, registry, opts);
+    var allCompiled = true;
+    for (occ in current.resolved) {
+      if (!compiledById.exists(occ.id)) {
+        allCompiled = false;
+        break;
+      }
+    }
+    final report = allCompiled
+      ? BlueprintIntegrityBridge.checkCompiled(current, compiledById, opts)
+      : BlueprintIntegrityBridge.check(current, registry, opts);
     integrityState = {revision: revision, report: report};
     if (report.isOk()) integrityOverlay.clear();
     else integrityOverlay.updateFromReport(this, report);
@@ -1491,25 +1521,26 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       notifyChanged();
       return;
     }
-    final built = switch evaluateAndCompile(target.source, registry, assetResolver, compiledByHash, false) {
-      case Ok(v): v;
-      case Err(reason):
-        lastError = reason;
-        throw new Exception(reason);
-    };
+    final built = switch evaluateAndCompile(target.source, registry, assetResolver, compiledByHash, null,
+      blueprintCache, false) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          throw new Exception(reason);
+      };
     final oldPreviewOwned = clearPreviewStateOnly();
     source = target.source;
     lockfileSource = target.lockfileSource;
     previousLockfileSource = target.previousLockfileSource;
     installAuthoredAssembly(built.assembly);
-    final oldByHash = installCompiled(built);
+    final oldSessionOwned = installCompiled(built, false);
     clearAllParameterErrors();
     refreshLockfileCache();
     integrityOverlay.clear();
     lastError = null;
     revision++;
     parameterPreviewRevision++;
-    disposeUnretained(oldByHash, built.compiledByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(oldPreviewOwned);
     notifyIntegrityOverlayChanged();
     notifyChanged();
@@ -1533,7 +1564,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
     final resolver = nextAssetResolver ?? assetResolver;
-    final built = switch evaluateAndCompile(diskSource, scoped, resolver, compiledByHash, true) {
+    final built = switch evaluateAndCompile(diskSource, scoped, resolver, compiledByHash, null, blueprintCache, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1549,7 +1580,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     assembly = built.assembly;
     jointOverrides = new Map();
     parameterErrors = new Map();
-    final oldByHash = installCompiled(built);
+    final oldSessionOwned = installCompiled(built, true);
     refreshLockfileCache();
     lastError = null;
     revision++;
@@ -1561,7 +1592,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     jointPreviewRevision++;
     parameterPreviewRevision++;
     parameterErrorRevision++;
-    disposeUnretained(oldByHash, built.compiledByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(oldPreviewOwned);
     notifyIntegrityOverlayChanged();
     notifyChanged();
@@ -1577,7 +1608,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
     final resolver = nextAssetResolver ?? assetResolver;
-    final built = switch evaluateAndCompile(source, scoped, resolver, compiledByHash, true) {
+    final built = switch evaluateAndCompile(source, scoped, resolver, compiledByHash, null, blueprintCache, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1587,12 +1618,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     registry = scoped;
     assetResolver = resolver;
     installAuthoredAssembly(built.assembly);
-    final oldByHash = installCompiled(built);
+    final oldSessionOwned = installCompiled(built, true);
     refreshLockfileCache();
     lastError = null;
     revision++;
     parameterPreviewRevision++;
-    disposeUnretained(oldByHash, built.compiledByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(oldPreviewOwned);
     notifyChanged();
     return Ok(built.assembly);
@@ -1639,12 +1670,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public function close():Void {
     onChanged = null;
     onIntegrityOverlayChanged = null;
-    final oldByHash = compiledByHash;
+    final oldSessionOwned = sessionOwnedByHash;
     final oldPreviewOwned = clearPreviewStateOnly();
     compiledById = new Map();
     compiledByHash = new Map();
-    disposeUnique(oldByHash);
+    sessionOwnedByHash = new Map();
+    disposeUnique(oldSessionOwned);
     disposeUnique(oldPreviewOwned);
+    if (ownsBlueprintCache) blueprintCache.close();
     history.clear();
     authoredAssembly = null;
     assembly = null;
@@ -1699,12 +1732,48 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
   }
 
-  function installCompiled(built:CompiledRevision):Map<String, CompiledBlueprint> {
-    final oldByHash = compiledByHash;
-    compiledById = built.compiledById;
-    compiledByHash = built.compiledByHash;
-    compileCount += built.newlyCompiled.length;
-    return oldByHash;
+  function installCompiled(built:CompiledRevision, registryChanged:Bool,
+      resetCompileCount:Bool = false):Map<String, CompiledBlueprint> {
+    final oldSessionOwned = sessionOwnedByHash;
+    final nextSessionOwned = new Map<String, CompiledBlueprint>();
+    final nextByHash = built.compiledByHash;
+    final nextById = built.compiledById;
+
+    // Retain any previously session-owned handles still referenced by this revision.
+    for (hash => compiled in oldSessionOwned) {
+      if (nextByHash.get(hash) == compiled) nextSessionOwned.set(hash, compiled);
+    }
+
+    function absorbEntry(hash:String, compiled:CompiledBlueprint):Void {
+      final isNonSelfContained = built.nonSelfContainedHashes.exists(hash);
+      if (!ownsBlueprintCache && registryChanged && isNonSelfContained && blueprintCache.contains(hash)) {
+        nextSessionOwned.set(hash, compiled);
+        return;
+      }
+      final canonical = blueprintCache.absorb(hash, compiled, ownsBlueprintCache).borrowCompiled();
+      if (canonical != compiled) {
+        nextByHash.set(hash, canonical);
+        for (occId => occCompiled in nextById) {
+          if (occCompiled == compiled) nextById.set(occId, canonical);
+        }
+      }
+    }
+
+    for (hash => compiled in built.newlyCompiledByHash) absorbEntry(hash, compiled);
+    for (hash => compiled in built.promotedFromPreview) absorbEntry(hash, compiled);
+    blueprintCache.recordHits(built.cacheHits);
+
+    compiledById = nextById;
+    compiledByHash = nextByHash;
+    sessionOwnedByHash = nextSessionOwned;
+    compileCount = resetCompileCount ? built.newlyCompiledCount : (compileCount + built.newlyCompiledCount);
+
+    if (ownsBlueprintCache) {
+      final retained = new Map<String, Bool>();
+      for (hash in nextByHash.keys()) retained.set(hash, true);
+      _ = blueprintCache.retainHashes(retained);
+    }
+    return oldSessionOwned;
   }
 
   function clearPreviewStateOnly():Map<String, CompiledBlueprint> {
@@ -1721,12 +1790,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   function commitTransition(candidateSource:String, nextLockSource:Null<String>,
       nextPreviousLock:Null<String>):Result<Bool, String> {
-    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver, compiledByHash, false) {
-      case Ok(v): v;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
+    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver, compiledByHash, null,
+      blueprintCache, false) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
     final before = currentSnapshot();
     source = candidateSource;
     lockfileSource = nextLockSource;
@@ -1734,14 +1804,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final after = currentSnapshot();
     final oldPreviewOwned = clearPreviewStateOnly();
     installAuthoredAssembly(built.assembly);
-    final oldByHash = installCompiled(built);
+    final oldSessionOwned = installCompiled(built, false);
     recordHistoryStep("Blueprint assembly transition", before, after);
     refreshLockfileCache();
     integrityOverlay.clear();
     lastError = null;
     revision++;
     parameterPreviewRevision++;
-    disposeUnretained(oldByHash, built.compiledByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(oldPreviewOwned);
     notifyIntegrityOverlayChanged();
     notifyChanged();
@@ -1767,25 +1837,26 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       lastError = null;
       return Ok(false);
     }
-    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver, compiledByHash, false) {
-      case Ok(v): v;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
+    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver, compiledByHash, null,
+      blueprintCache, false) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
     final before = currentSnapshot();
     source = candidateSource;
     final after = currentSnapshot();
     final oldPreviewOwned = clearPreviewStateOnly();
     installAuthoredAssembly(built.assembly);
-    final oldByHash = installCompiled(built);
+    final oldSessionOwned = installCompiled(built, false);
     recordHistoryStep("Edit blueprint assembly", before, after);
     refreshLockfileCache();
     integrityOverlay.clear();
     lastError = null;
     revision++;
     parameterPreviewRevision++;
-    disposeUnretained(oldByHash, built.compiledByHash);
+    disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(oldPreviewOwned);
     notifyIntegrityOverlayChanged();
     notifyChanged();
@@ -1873,6 +1944,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   static function evaluateAndCompile(candidateSource:String, reg:ComponentRegistry,
       resolver:Null<String->Result<String, String>>, existingByHash:Null<Map<String, CompiledBlueprint>>,
+      previewOwnedByHash:Null<Map<String, CompiledBlueprint>>, cache:CompiledBlueprintCache,
       registryChanged:Bool):Result<CompiledRevision, String> {
     final evaluated = try ComponentAssembly.open(candidateSource, reg);
     if (evaluated.hasErrors()) {
@@ -1881,11 +1953,15 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
     final compiledById = new Map<String, CompiledBlueprint>();
     final nextByHash = new Map<String, CompiledBlueprint>();
-    final newlyCompiled:Array<CompiledBlueprint> = [];
+    final newlyCompiledByHash = new Map<String, CompiledBlueprint>();
+    final promotedFromPreview = new Map<String, CompiledBlueprint>();
+    final nonSelfContainedHashes = new Map<String, Bool>();
+    var newlyCompiledCount = 0;
+    var cacheHits = 0;
     for (occ in evaluated.resolved) {
       final bp = occ.blueprint;
       if (bp == null) {
-        disposeList(newlyCompiled);
+        disposeUnique(newlyCompiledByHash);
         return Err('Occurrence #${occ.id} ("${occ.componentId}") produced no blueprint');
       }
       final key = occ.hash ?? bp.hash();
@@ -1894,21 +1970,45 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         compiledById.set(occ.id, inRevision);
         continue;
       }
-      if (existingByHash != null && (!registryChanged || isSelfContainedBlueprint(bp))) {
-        final reused = existingByHash.get(key);
-        if (reused != null) {
-          nextByHash.set(key, reused);
-          compiledById.set(occ.id, reused);
+      final selfContained = isSelfContainedBlueprint(bp);
+      if (!registryChanged || selfContained) {
+        if (existingByHash != null) {
+          final reused = existingByHash.get(key);
+          if (reused != null) {
+            nextByHash.set(key, reused);
+            compiledById.set(occ.id, reused);
+            cacheHits++;
+            continue;
+          }
+        }
+        final cached = cache.get(key);
+        if (cached != null) {
+          final borrowed = cached.borrowCompiled();
+          nextByHash.set(key, borrowed);
+          compiledById.set(occ.id, borrowed);
+          cacheHits++;
           continue;
+        }
+        if (previewOwnedByHash != null) {
+          final promoted = previewOwnedByHash.get(key);
+          if (promoted != null) {
+            nextByHash.set(key, promoted);
+            compiledById.set(occ.id, promoted);
+            promotedFromPreview.set(key, promoted);
+            if (!selfContained) nonSelfContainedHashes.set(key, true);
+            continue;
+          }
         }
       }
       switch BlueprintCompiler.compileWithRegistry(bp, reg, resolver, MAX_SUBASSEMBLY_DEPTH) {
         case Ok(compiledBp):
           nextByHash.set(key, compiledBp);
           compiledById.set(occ.id, compiledBp);
-          newlyCompiled.push(compiledBp);
+          newlyCompiledByHash.set(key, compiledBp);
+          if (!selfContained) nonSelfContainedHashes.set(key, true);
+          newlyCompiledCount++;
         case Err(reason):
-          disposeList(newlyCompiled);
+          disposeUnique(newlyCompiledByHash);
           return Err('Occurrence #${occ.id} ("${occ.componentId}"): $reason');
       }
     }
@@ -1916,7 +2016,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       assembly: evaluated,
       compiledById: compiledById,
       compiledByHash: nextByHash,
-      newlyCompiled: newlyCompiled
+      newlyCompiledByHash: newlyCompiledByHash,
+      promotedFromPreview: promotedFromPreview,
+      nonSelfContainedHashes: nonSelfContainedHashes,
+      newlyCompiledCount: newlyCompiledCount,
+      cacheHits: cacheHits
     });
   }
 

@@ -6,6 +6,7 @@ import bimkit.core.Opening;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.Definition;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;

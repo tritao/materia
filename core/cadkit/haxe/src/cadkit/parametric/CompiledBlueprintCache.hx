@@ -1,8 +1,7 @@
-package bimkit.geometry;
+package cadkit.parametric;
 
 import cadkit.Shape;
 import cadkit.modeling.Part;
-import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.ResolvedPort;
 import componentkit.Blueprint;
@@ -55,6 +54,11 @@ class CachedBlueprint {
 
   /** Return an independently owned `CompiledBlueprint` clone. Caller owns and must close it. */
   public function cloneCompiled():CompiledBlueprint return CompiledBlueprintCache.cloneCompiled(compiled);
+
+  /** Borrow the cache-owned `CompiledBlueprint` without cloning. Caller must NOT close it. */
+  @:allow(app.BlueprintAssemblySession, machinekit.assembly.BlueprintIntegrityBridge)
+  @:borrowed
+  private function borrowCompiled():CompiledBlueprint return compiled;
 }
 
 private class CacheEntry {
@@ -123,8 +127,8 @@ class CompiledBlueprintCache implements std.Disposable {
   /**
    * Return a borrowed `CachedBlueprint` for `blueprint`, compiling via `BlueprintCompiler`
    * on cache miss. Works for all ADR-006 blueprints (`WindowBlueprint`, `DoorBlueprint`,
-   * `KitchenCabinetBlueprint`, MEP/sanitary fixtures, and `SubAssembly` blueprints when `registry`
-   * is supplied).
+   * `KitchenCabinetBlueprint`, MEP/sanitary fixtures, mechanical assemblies, and `SubAssembly`
+   * blueprints when `registry` is supplied).
    */
   public function getOrCompile(blueprint:Blueprint, ?assetResolver:String->Result<String, String>,
       ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CachedBlueprint, String> {
@@ -230,6 +234,40 @@ class CompiledBlueprintCache implements std.Disposable {
       for (child in clonedChildren) child.close();
       throw error;
     }
+  }
+
+  /**
+   * Store an already-compiled `CompiledBlueprint` under `hash`, transferring ownership to this cache.
+   * When `replaceExisting` is true and an entry already exists for `hash`, the old entry is closed and
+   * replaced; when false and an entry already exists, `compiled` is closed and the existing view is returned.
+   */
+  @:allow(app.BlueprintAssemblySession)
+  private function absorb(hash:String, compiled:CompiledBlueprint, replaceExisting:Bool = false):CachedBlueprint {
+    if (closed) {
+      compiled.close();
+      throw new Exception("CompiledBlueprintCache is closed");
+    }
+    final existing = entries.get(hash);
+    if (existing != null) {
+      if (!replaceExisting) {
+        if (existing.compiled != compiled) compiled.close();
+        hits++;
+        return existing.view;
+      }
+      if (existing.compiled == compiled) return existing.view;
+      existing.compiled.close();
+      evictions++;
+    }
+    misses++;
+    final entry = new CacheEntry(hash, compiled, false);
+    entries.set(hash, entry);
+    return entry.view;
+  }
+
+  /** Record cache hits for previously peeked entries once an atomic transaction commits. */
+  @:allow(app.BlueprintAssemblySession)
+  private function recordHits(count:Int):Void {
+    if (count > 0) hits += count;
   }
 
   /** Evict and dispose a single cached blueprint by content hash. Returns true if an entry was evicted. */

@@ -3,6 +3,7 @@ package machinekit.assembly;
 import cadkit.modeling.Part;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.PlacementFrames;
 import componentkit.ComponentRegistry;
 import machinekit.assembly.Diagnostics.Diagnostic;
@@ -34,6 +35,8 @@ typedef BlueprintIntegrityOptions = {
   @:optional var assetResolver:String->Result<String, String>;
   /** Maximum recursion depth for `SubAssembly` blueprints (default 16). */
   @:optional var maxDepth:Int;
+  /** Optional content-hash cache reused across checks and editor sessions (borrowed, never closed). */
+  @:optional var cache:CompiledBlueprintCache;
 }
 
 /** One detected rest interference between two distinct resolved occurrences. */
@@ -128,10 +131,12 @@ class BlueprintIntegrityBridge {
     final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
     final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
     final diagnostics = new Diagnostics();
+    final cache = opts.cache ?? new CompiledBlueprintCache();
+    final ownsCache = opts.cache == null;
     final compiledByOcc = new Map<String, CompiledBlueprint>();
     final compileFailed = new Map<String, Bool>();
     defer {
-      for (compiled in compiledByOcc) compiled.close();
+      if (ownsCache) cache.close();
     }
 
     for (occ in assembly.resolved) {
@@ -142,9 +147,9 @@ class BlueprintIntegrityBridge {
           'Occurrence "${occ.id}" (${occ.componentId}) has no evaluated blueprint');
         continue;
       }
-      switch BlueprintCompiler.compileWithRegistry(bp, registry, opts.assetResolver, maxDepth) {
-        case Ok(compiled):
-          compiledByOcc.set(occ.id, compiled);
+      switch cache.getOrCompile(bp, opts.assetResolver, registry, maxDepth) {
+        case Ok(cached):
+          compiledByOcc.set(occ.id, cached.borrowCompiled());
         case Err(reason):
           compileFailed.set(occ.id, true);
           diagnostics.error("integrity.blueprint.compile", occ.id,
@@ -181,10 +186,12 @@ class BlueprintIntegrityBridge {
     final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
     final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
     final sweepDiagnostics = new Diagnostics();
+    final cache = opts.cache ?? new CompiledBlueprintCache();
+    final ownsCache = opts.cache == null;
     final compiledByOcc = new Map<String, CompiledBlueprint>();
     final compileFailed = new Map<String, Bool>();
     defer {
-      for (compiled in compiledByOcc) compiled.close();
+      if (ownsCache) cache.close();
     }
 
     for (unresolved in assembly.unresolved) {
@@ -200,9 +207,9 @@ class BlueprintIntegrityBridge {
           'Occurrence "${occ.id}" (${occ.componentId}) has no evaluated blueprint');
         continue;
       }
-      switch BlueprintCompiler.compileWithRegistry(bp, registry, opts.assetResolver, maxDepth) {
-        case Ok(compiled):
-          compiledByOcc.set(occ.id, compiled);
+      switch cache.getOrCompile(bp, opts.assetResolver, registry, maxDepth) {
+        case Ok(cached):
+          compiledByOcc.set(occ.id, cached.borrowCompiled());
         case Err(reason):
           compileFailed.set(occ.id, true);
           sweepDiagnostics.error("integrity.blueprint.compile", occ.id,

@@ -7578,6 +7578,88 @@
      ]
     },
     {
+     "name": "CachedBlueprint",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/CompiledBlueprintCache.hx",
+     "doc": "Read-only borrowed view of a cached `CompiledBlueprint` owned by `CompiledBlueprintCache`.\n\nIntentionally does not implement `std.Disposable` and exposes no `close()`/`dispose()` so\ncallers cannot prematurely free a cache-owned native OCCT handle. Call `cloneShape()`,\n`clonePart()`, or `cloneCompiled()` when an independently owned OCCT handle is required.",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprintHash",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Map<String, ResolvedPort>",
+       "final": true
+      },
+      {
+       "name": "facets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintFacet>",
+       "final": true
+      },
+      {
+       "name": "port",
+       "kind": "method",
+       "signature": "(name:String):Null<ResolvedPort>"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "(name:String):Null<BlueprintPose>"
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "bounds",
+       "kind": "method",
+       "signature": "():Bounds"
+      },
+      {
+       "name": "isClosed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the underlying cached native OCCT shape handle has been closed (e.g. after eviction/dispose)."
+      },
+      {
+       "name": "cloneShape",
+       "kind": "method",
+       "signature": "():Shape",
+       "doc": "Return an independently owned OCCT `Shape` clone (`Shape.cloneShape`). Caller owns and must close it."
+      },
+      {
+       "name": "clonePart",
+       "kind": "method",
+       "signature": "():Part",
+       "doc": "Return an independently owned `Part` clone. Caller owns and must close it."
+      },
+      {
+       "name": "cloneCompiled",
+       "kind": "method",
+       "signature": "():CompiledBlueprint",
+       "doc": "Return an independently owned `CompiledBlueprint` clone. Caller owns and must close it."
+      }
+     ]
+    },
+    {
      "name": "CadKitFeatureTypes",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/CadKitFeatureTypes.hx",
@@ -7628,6 +7710,16 @@
      "kind": "typedef",
      "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx",
      "fields": [
+      {
+       "name": "datumAxes",
+       "kind": "var",
+       "signature": ":Map<String, DatumAxisData>"
+      },
+      {
+       "name": "datumPlanes",
+       "kind": "var",
+       "signature": ":Map<String, Plane>"
+      },
       {
        "name": "document",
        "kind": "var",
@@ -7751,6 +7843,145 @@
      ]
     },
     {
+     "name": "CompiledBlueprintCache",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/CompiledBlueprintCache.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Content-hash cache of compiled ADR-006 `CompiledBlueprint` OCCT solids, keyed by\n`BlueprintHash.digest(blueprint)`.\n\nOwnership contract:\n- Entries returned by `get`, `getOrCompile`, and `getOrCompileOpening` are read-only\n`CachedBlueprint` views borrowed from this cache (non-`Disposable`, cannot be closed by callers).\n- Callers that need an independent, caller-owned OCCT handle must call `cloneShape`, `clonePart`,\n`compileOwned`, or `CachedBlueprint.cloneCompiled`.\n- This cache owns every cached `CompiledBlueprint` and closes its native handles on `evict`,\n`retainHashes` / `retainHashList`, `clear`, and `close` / `dispose`.",
+     "fields": [
+      {
+       "name": "hits",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "misses",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "evictions",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "closed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of live compiled blueprints currently retained in this cache."
+      },
+      {
+       "name": "contains",
+       "kind": "method",
+       "signature": "(hash:String):Bool",
+       "doc": "Whether an entry for `hash` is currently cached."
+      },
+      {
+       "name": "hashes",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "All content hashes currently retained in this cache."
+      },
+      {
+       "name": "resetStats",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Reset hit/miss/eviction counters without evicting cached solids."
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(hash:String):Null<CachedBlueprint>",
+       "doc": "Peek a borrowed `CachedBlueprint` by content hash without affecting hit/miss counters."
+      },
+      {
+       "name": "getOrCompile",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CachedBlueprint, String>",
+       "doc": "Return a borrowed `CachedBlueprint` for `blueprint`, compiling via `BlueprintCompiler`\non cache miss. Works for all ADR-006 blueprints (`WindowBlueprint`, `DoorBlueprint`,\n`KitchenCabinetBlueprint`, MEP/sanitary fixtures, mechanical assemblies, and `SubAssembly`\nblueprints when `registry` is supplied)."
+      },
+      {
+       "name": "getOrCompileOpening",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint):Result<CachedBlueprint, String>",
+       "doc": "Return a borrowed `CachedBlueprint` for an architectural opening blueprint\n(`archkit.window` or `archkit.door`), validating its `archkit.wall-opening` `\"opening\"` port\nand positive solid volume once per unique blueprint hash."
+      },
+      {
+       "name": "cloneShape",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<Shape, String>",
+       "doc": "Compile (or hit cache) and return an independently owned `Shape` clone (`Shape.cloneShape`)."
+      },
+      {
+       "name": "clonePart",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<Part, String>",
+       "doc": "Compile (or hit cache) and return an independently owned `Part` clone."
+      },
+      {
+       "name": "compileOwned",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CompiledBlueprint, String>",
+       "doc": "Compile (or hit cache) and return an independently owned `CompiledBlueprint` clone."
+      },
+      {
+       "name": "cloneCompiled",
+       "kind": "method",
+       "signature": "(source:CompiledBlueprint):CompiledBlueprint",
+       "static": true,
+       "doc": "Create an independently owned `CompiledBlueprint` whose OCCT shapes are cloned via\n`Shape.cloneShape()`. Closing the returned clone never closes `source`."
+      },
+      {
+       "name": "evict",
+       "kind": "method",
+       "signature": "(hash:String):Bool",
+       "doc": "Evict and dispose a single cached blueprint by content hash. Returns true if an entry was evicted."
+      },
+      {
+       "name": "retainHashes",
+       "kind": "method",
+       "signature": "(retained:Map<String, Bool>):Int",
+       "doc": "Dispose and remove every cached entry whose hash is NOT present in `retained` (mirroring\n`BlueprintAssemblySession.disposeUnretained`). Returns the number of evicted entries."
+      },
+      {
+       "name": "retainHashList",
+       "kind": "method",
+       "signature": "(retained:ReadonlyArray<String>):Int",
+       "doc": "Dispose and remove every cached entry whose hash is NOT in `retained`. Returns evicted count."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Dispose all cached entries while keeping the cache open for reuse. Returns evicted count."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Idempotently dispose all retained native OCCT handles and close this cache."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "ConstrainedSketchRecord",
      "kind": "typedef",
      "file": "core/cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
@@ -7834,6 +8065,23 @@
        "name": "units",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "DatumAxisData",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonCompiler.hx",
+     "fields": [
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Vector"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vector"
       }
      ]
     },
@@ -9903,6 +10151,42 @@
        "doc": "Primary evaluated OCCT solid/shape output of the parametric document."
       },
       {
+       "name": "datumPlane",
+       "kind": "method",
+       "signature": "(id:String):Null<Plane>",
+       "doc": "Resolved datum plane by block ID or path, or null if absent/inactive."
+      },
+      {
+       "name": "datumAxis",
+       "kind": "method",
+       "signature": "(id:String):Null<DatumAxisData>",
+       "doc": "Resolved datum axis by block ID or path, or null if absent/inactive."
+      },
+      {
+       "name": "sheetFeature",
+       "kind": "method",
+       "signature": "():Null<SheetFeature>",
+       "doc": "Active sheet-metal output feature, or null when this part is not a sheet metal part."
+      },
+      {
+       "name": "sheetFlatPattern",
+       "kind": "method",
+       "signature": "():Null<FlatPattern>",
+       "doc": "Developed flat pattern for the current sheet-metal output, or null for non-sheet parts."
+      },
+      {
+       "name": "sheetFlatShape",
+       "kind": "method",
+       "signature": "():Null<Shape>",
+       "doc": "Owned 3D flat-pattern solid for sheet-metal parts; caller must close the returned shape."
+      },
+      {
+       "name": "exportSheetFlat",
+       "kind": "method",
+       "signature": "(svg:Bool = false):String",
+       "doc": "Export the developed flat pattern as DXF or SVG text."
+      },
+      {
        "name": "timeline",
        "kind": "method",
        "signature": "():Array<HxonTimelineStep>"
@@ -11596,7 +11880,7 @@
      "name": "FeatureGraphLowerer",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + cardinal\n`extrude`, `plain`/`counterbore` `hole`, `boolean`) into pure-data `BlueprintFeature` IR so\n`BlueprintCompiler` evaluates them through the exact same single-call native C++ batch executor\nas procedural `FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (constrained\nsketches, revolves, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors, patterns,\ncountersunk/tapped holes, non-mm units, or suppressed features) return `null` and fall back\ncleanly to `DocumentHxon`.",
+     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + `extrude` /\n`revolve`, polygonal `profile` + `extrude` / `revolve`, unconstrained polygon `constrained`\nsketches with optional inner cutouts + `extrude` / `revolve`, `plain`/`counterbore` `hole`,\n`boolean`) into pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them through\nthe exact same single-call native C++ batch executor (both OCCT and Manifold) as procedural\n`FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (constraint-solved\nsketches, arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells,\ndrafts, mirrors, patterns, countersunk/tapped holes, non-mm units, or suppressed features)\nreturn `null` and fall back cleanly to `DocumentHxon`.",
      "fields": [
       {
        "name": "tryLowerSource",
@@ -12913,6 +13197,65 @@
        "kind": "method",
        "signature": "(features:ReadonlyArray<BlueprintFeature>, outputFeatureId:String, tagPrefix:String)",
        "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR."
+      }
+     ]
+    },
+    {
+     "name": "LoweredPoint2D",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "LoweredProfile2D",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<Array<LoweredPoint2D>>"
+      },
+      {
+       "name": "isCircle",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isRectangle",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "outer",
+       "kind": "var",
+       "signature": ":Array<LoweredPoint2D>"
+      },
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":Plane"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },

@@ -9,6 +9,7 @@ import bimkit.core.Wall;
 import bimkit.geometry.CadProjection.CadProjectionHooks;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.Definition;
 import cadkit.parametric.Document;
 import cadkit.parametric.Element;

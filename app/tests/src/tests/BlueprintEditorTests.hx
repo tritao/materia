@@ -16,12 +16,14 @@ import app.editor.BlueprintInspectorPanel;
 import app.editor.InspectorPanel;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
+import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
+import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
@@ -2688,6 +2690,111 @@ assembly "Locked Drive Cell" {
       + 'ops ${preOpenCounts.get_operationCount()}->${finalCounts.get_operationCount()}');
   }
 
+  static function sharedCompiledBlueprintCacheAndZeroRecompileIntegrity():Void {
+    final preCounts = CadKit.resourceCountsGetChecked();
+    final reg = new ComponentRegistry();
+    reg.register(ExtrusionFrameBlueprint.descriptor()).unwrap();
+    reg.register(ServoBlueprint.descriptor()).unwrap();
+
+    final asmSource = 'assembly "Shared Cache Test" #shared_cache_test {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "frame" { component = "${ExtrusionFrameBlueprint.ID}" version = "${ExtrusionFrameBlueprint.DEFAULT_VERSION}" }\n'
+      + '  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }\n'
+      + '  component "Frame" #frm1 {\n'
+      + '    of = "frame"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "width" { value = 600mm }\n'
+      + '    set "depth" { value = 400mm }\n'
+      + '    set "height" { value = 500mm }\n'
+      + '  }\n'
+      + '  component "Servo 1" #srv1 {\n'
+      + '    of = "servo"\n'
+      + '    x = 600mm\n'
+      + '    y = 0mm\n'
+      + '    z = 120mm\n'
+      + '    set "power" { value = 400W }\n'
+      + '  }\n'
+      + '  component "Servo 2" #srv2 {\n'
+      + '    of = "servo"\n'
+      + '    x = -600mm\n'
+      + '    y = 0mm\n'
+      + '    z = 120mm\n'
+      + '    set "power" { value = 400W }\n'
+      + '  }\n'
+      + '}\n';
+
+    final sharedCache = new CompiledBlueprintCache();
+    final session1 = new BlueprintAssemblySession(null, null, null, sharedCache);
+    final session2 = new BlueprintAssemblySession(null, null, null, sharedCache);
+    try {
+      session1.open(asmSource, reg).unwrap();
+      check(session1.compileCount == 2,
+        'session1 compiled 2 unique solids (deduped 2 identical servos), got ${session1.compileCount}');
+      check(sharedCache.size() == 2 && sharedCache.misses == 2,
+        'sharedCache populated with 2 unique solids (size=${sharedCache.size()}, misses=${sharedCache.misses})');
+      final afterSession1Counts = CadKit.resourceCountsGetChecked();
+
+      // Second session sharing the same CompiledBlueprintCache hits with 0 new OCCT compiles!
+      session2.open(asmSource, reg).unwrap();
+      check(session2.compileCount == 0,
+        'session2 reused sharedCache with 0 OCCT compiles (got ${session2.compileCount})');
+      check(sharedCache.misses == 2 && sharedCache.hits >= 2,
+        'sharedCache recorded hits with 0 new misses (hits=${sharedCache.hits}, misses=${sharedCache.misses})');
+      final afterSession2Counts = CadKit.resourceCountsGetChecked();
+      check(afterSession2Counts.get_shapeCount() == afterSession1Counts.get_shapeCount(),
+        'session2 allocated 0 new OCCT shapes');
+
+      // Closing session1 does NOT close the shared cache; session2 solids stay live and valid!
+      session1.close();
+      check(!sharedCache.closed && sharedCache.size() == 2, "closing session1 kept sharedCache open");
+      final frm2 = session2.compiled("frm1") ?? throw new Exception("Missing frm1 in session2");
+      check(!frm2.part.shape.isClosed(), "session2 borrowed OCCT shape still live after session1.close()");
+
+      // session2.runIntegrityCheck() borrows compiled solids directly (0 OCCT recompiles, 0 leaks)!
+      final missesBeforeIntegrity = sharedCache.misses;
+      final report = session2.runIntegrityCheck().unwrap();
+      check(report.isOk() && report.occurrencesChecked == 3,
+        "session2.runIntegrityCheck checked all 3 occurrences cleanly");
+      check(sharedCache.misses == missesBeforeIntegrity,
+        "session2.runIntegrityCheck triggered 0 cache misses");
+      final afterIntegrityCounts = CadKit.resourceCountsGetChecked();
+      check(afterIntegrityCounts.get_shapeCount() == afterSession2Counts.get_shapeCount(),
+        "session2.runIntegrityCheck left 0 extra OCCT shapes");
+
+      // Direct BlueprintIntegrityBridge.check with sharedCache also hits cache with 0 new misses!
+      final eval = session2.evaluated() ?? throw new Exception("Missing evaluated assembly");
+      final hitsBeforeBridge = sharedCache.hits;
+      final bridgeReport = BlueprintIntegrityBridge.check(eval, reg, {cache: sharedCache});
+      check(bridgeReport.isOk() && bridgeReport.occurrencesChecked == 3,
+        "BlueprintIntegrityBridge.check with shared cache passed");
+      check(sharedCache.misses == missesBeforeIntegrity && sharedCache.hits == hitsBeforeBridge + 3,
+        'BlueprintIntegrityBridge.check hit sharedCache 3 times with 0 misses '
+        + '(hits ${hitsBeforeBridge}->${sharedCache.hits}, misses=${sharedCache.misses})');
+      final afterBridgeCounts = CadKit.resourceCountsGetChecked();
+      check(afterBridgeCounts.get_shapeCount() == afterSession2Counts.get_shapeCount(),
+        "BlueprintIntegrityBridge.check with sharedCache left 0 extra OCCT shapes");
+
+      session2.close();
+      check(!sharedCache.closed, "closing session2 kept externally-owned sharedCache open");
+      sharedCache.close();
+    } catch (e:Exception) {
+      session1.close();
+      session2.close();
+      sharedCache.close();
+      throw e;
+    }
+
+    final finalCounts = CadKit.resourceCountsGetChecked();
+    check(finalCounts.get_shapeCount() == preCounts.get_shapeCount()
+      && finalCounts.get_meshCount() == preCounts.get_meshCount()
+      && finalCounts.get_operationCount() == preCounts.get_operationCount(),
+      'Shared cache native handle leak: shapes ${preCounts.get_shapeCount()}->${finalCounts.get_shapeCount()}, '
+      + 'meshes ${preCounts.get_meshCount()}->${finalCounts.get_meshCount()}, '
+      + 'ops ${preCounts.get_operationCount()}->${finalCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -2708,5 +2815,6 @@ assembly "Locked Drive Cell" {
     jointGizmo3dPrismaticAndRevoluteDrag();
     liveIntegrityClashAndFloatingMateHighlights();
     manifoldLiveDragFastPreviewAndOcctPromotion();
+    sharedCompiledBlueprintCacheAndZeroRecompileIntegrity();
   }
 }
