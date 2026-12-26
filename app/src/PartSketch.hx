@@ -36,9 +36,7 @@ class PartSketch {
     this.solved = solved;
     this.onOutput = onOutput && !openPath;
     this.openPath = openPath;
-    final plane = sketch.plane;
-    final mm = spatialkit.LengthUnit.millimetresPerUnit(units);
-    space = new SketchSpace(new cadkit.modeling.Plane(plane.origin.scale(mm), plane.xDirection, plane.normal), units);
+    space = new SketchSpace(cadkit.parametric.HxonSketch.worldPlaneMm(sketch.plane, units), units);
   }
 
   /** A standalone face profile has no solid edges to show it after Apply. */

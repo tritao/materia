@@ -216,28 +216,9 @@ class SketchEditController implements Observable {
   }
 
   public function supportsTool(name:String):Bool {
-    if (name == "project-edge" || name == "project-face") return draft?.projectGeometry != null;
-    if (draft?.profilesOnly != true) return true;
-    return [
-      "select",
-      "line",
-      "arc",
-      "circle",
-      "rectangle",
-      "dimension",
-      "guide",
-      "move",
-      "contour",
-      "trim",
-      "extend",
-      "fillet",
-      "chamfer",
-      "mirror",
-      "offset",
-      "split",
-      "linear-pattern",
-      "circular-pattern"
-    ].contains(name);
+    if (draft == null) return false;
+    if (name == "project-edge" || name == "project-face") return draft.projectGeometry != null;
+    return SketchKeymap.toolFor("tool:" + name) != null;
   }
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
@@ -264,7 +245,7 @@ class SketchEditController implements Observable {
     var tool:Null<cadkit.sketch.edit.SketchTool>;
     try {
       tool = (action == "tool:project-edge" || action == "tool:project-face") && project != null
-        ? project(action == "tool:project-face") : SketchKeymap.toolFor(action, draft?.profilesOnly == true);
+        ? project(action == "tool:project-face") : SketchKeymap.toolFor(action, draft?.dimensionedTools == true);
     } catch (problem:Exception) {
       message = problem.message;
       changed();
@@ -330,7 +311,7 @@ class SketchEditController implements Observable {
       previewRevision++;
       return true;
     }
-    if (draft?.profilesOnly == true && current.editingDimension == null) {
+    if (draft?.protectSourceConstraints == true && current.editingDimension == null) {
       final action = SketchKeymap.actionFor(name);
       if (action != null && action.startsWith("tool:")) {
         // An active chain or arc gets its mode shortcuts before the global tool bindings.
@@ -435,24 +416,21 @@ class SketchEditController implements Observable {
    * text, as "id=text"). True when it did something.
    */
   public function supportsCommand(name:String, argument:String = ""):Bool {
-    final active = draft;
-    if (active == null) return false;
-    if (!active.profilesOnly) return true;
+    if (draft == null) return false;
     return switch name {
-      case "constrain": active.supportsConstraint(argument);
+      case "constrain": SketchConstrainer.kinds().contains(argument);
       case "pattern-count", "pattern-angle", "pattern-center", "pattern-inspect", "pattern-select", "pattern-delete",
-        "pattern-dissolve": true;
-      case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy",
-        "paste", "delete": true;
+        "pattern-dissolve", "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension",
+        "construction", "copy", "paste", "delete": true;
       default: false;
-    }
+    };
   }
 
   public function command(name:String, argument:String = ""):Bool {
     var current = editor();
     final active = draft;
     if (current == null || active == null || !supportsCommand(name, argument)) return false;
-    if (active.profilesOnly && (current.editingDimension != null || removal() != null)) return false;
+    if (active.protectSourceConstraints && (current.editingDimension != null || removal() != null)) return false;
     var result:SketchActionResult = switch name {
       case "pattern-inspect":
         var hit = current.peek().viewConstraints().find(c -> c.id == argument);

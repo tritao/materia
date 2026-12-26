@@ -647,7 +647,7 @@ class HxonSketchSessionTests {
     final initial = volume(part);
     check(part.beginSketch() && scene.sketchKey("l"), "line shortcut");
     final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
-    check(!scene.sketchKey("u") && !scene.sketchKey("ctrl+v") && !scene.sketchSetTool("tool:spline")
+    check(!scene.sketchKey("z") && !scene.sketchKey("ctrl+v") && !scene.sketchSetTool("tool:nonexistent")
       && !scene.sketchSupportsCommand("constrain", "unknown") && !scene.sketchCommand("construction")
       && scene.sketchToolName() == "line", "unsupported inputs leave the line active");
     sketchClick(part, -40, -5, 0.05);

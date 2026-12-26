@@ -31,7 +31,10 @@ import haxeon.ui.widgets.text.TextField;
 /** The Sketch dock panel, viewport corner controls and tool strip on keyless Haxeon UI. */
 class SketchPanel {
   /** The tools the strip over the viewport offers; the Sketch panel has them all. */
-  static final STRIP_TOOLS:Array<String> = ["select", "line", "rectangle", "circle", "arc", "trim", "dimension"];
+  static final STRIP_TOOLS:Array<String> = [
+    "select", "line", "rectangle", "circle", "arc", "slot", "polygon",
+    "fillet", "trim", "offset", "project-edge", "dimension"
+  ];
 
   /** The corner of the viewport while sketching: where the sketch stands, and how to finish it (apply) or leave it (cancel). */
   public static function corner(app:ReferenceEditorApp):Null<View> {
@@ -381,6 +384,12 @@ class SketchPanel {
     for (name in STRIP_TOOLS) for (tool in SketchCommands.tools())
       if (tool[0] == name && app.scene.sketchSupportsTool(name))
       buttons.push(new Keyed("sketch-strip-" + name, toolButton(app, name, tool[1])));
+    buttons.push(new Keyed("sketch-strip-construction",
+      new Tooltip(new CommandButton("sketch.construction", app.commands, displayLabel: "Construction"),
+        new Text("Construction" + app.shortcutHint("sketch.construction")), placement: TooltipPlacement.Below)));
+    buttons.push(new Keyed("sketch-strip-slice",
+      new Tooltip(new CommandButton("sketch.slice", app.commands, displayLabel: "Slice"),
+        new Text("Slice model at sketch plane"), placement: TooltipPlacement.Below)));
     return new Row(buttons, style);
   }
 }

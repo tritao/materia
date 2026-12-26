@@ -10,8 +10,10 @@ class SketchDraft {
   public var projectGeometry:Null<Bool->ProjectGeometryTool>;
   public private(set) var active:Bool = true;
 
-  /** Limit tool output to dimensioned profiles supported by the owner. */
-  public final profilesOnly:Bool;
+  /** Preserve constraints loaded from the source document during automatic repairs. */
+  public final protectSourceConstraints:Bool;
+  /** Auto-dimension newly drawn rectangles, circles and fillets. */
+  public final dimensionedTools:Bool;
   final protectedConstraints = new Map<String, Bool>();
 
   /** Automatic repairs must leave constraints from the opening source intact. */
@@ -20,21 +22,13 @@ class SketchDraft {
     return true;
   }
 
-  public function supportsConstraint(kind:String):Bool {
-    if (!profilesOnly) return true;
-    return switch kind {
-      case "coincident", "horizontal", "vertical", "auto", "parallel", "perpendicular", "tangent", "equal",
-        "midpoint", "fix", "collinear", "concentric", "symmetric": true;
-      default: false;
-    }
-  }
-
-  public function new(source:ConstrainedSketch, profilesOnly:Bool = false) {
-    this.profilesOnly = profilesOnly;
-    if (profilesOnly) for (c in source.constraints()) protectedConstraints.set(c.id, true);
+  public function new(source:ConstrainedSketch, protectSourceConstraints:Bool = false) {
+    this.protectSourceConstraints = protectSourceConstraints;
+    this.dimensionedTools = protectSourceConstraints;
+    if (protectSourceConstraints) for (c in source.constraints()) protectedConstraints.set(c.id, true);
     editor = new SketchEditor(source);
-    editor.dragOnSelect = !profilesOnly;
-    editor.solveFromAuthored = profilesOnly;
+    editor.dragOnSelect = true;
+    editor.solveFromAuthored = protectSourceConstraints;
   }
 
   /** Undo and redo can replace the editor's session. */

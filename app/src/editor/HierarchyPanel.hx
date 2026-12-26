@@ -467,31 +467,9 @@ class HierarchyPanel {
         }
         app.invalidateView();
       }, enabled && part.canAddSheetFlange())], ReferenceEditorApp.actionRowStyle())));
-      function exportFlat(svg:Bool):Void {
-        final ext = svg ? "svg" : "dxf";
-        final chooser = app.files;
-        if (chooser == null) return;
-        chooser.chooseExport("Export flat pattern", "part flat pattern." + ext, (path, error) -> {
-          if (error != null) {
-            app.reportFailure(error);
-            return;
-          }
-          if (path == null) return;
-          switch part.exportSheetFlat(svg) {
-            case Ok(content):
-              switch std.fs.Files.writeText(path, content) {
-                case Ok():
-                  app.clearFailure();
-                  app.log("Exported flat " + ext.toUpperCase() + ": " + path);
-                case Err(ioError): app.reportFailure("Flat export failed: " + '$ioError');
-              }
-            case Err(reason): app.reportFailure("Flat export failed: " + reason);
-          }
-        });
-      }
       rows.push(new Keyed("sheet-export-actions", new Row([
-        keyedButton("sheet-export-dxf", "Export DXF", () -> exportFlat(false), enabled && app.files != null),
-        keyedButton("sheet-export-svg", "Export SVG", () -> exportFlat(true), enabled && app.files != null)
+        new Keyed("sheet-export-dxf", app.sceneAction("scene.export-sheet-dxf", "Export DXF", null)),
+        new Keyed("sheet-export-svg", app.sceneAction("scene.export-sheet-svg", "Export SVG", null))
       ], ReferenceEditorApp.actionRowStyle())));
     }
     final ready = app.scene.canCreateFaceSketch();

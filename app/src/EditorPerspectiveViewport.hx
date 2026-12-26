@@ -828,13 +828,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
       overlays.paintPartEdges(canvas, scene.requiredObject(scene.selectedId), segments, geometry.width,
         geometry.height);
     sketchOverlay.paint(canvas, geometry.width, geometry.height, gridVisible, sketchPointerX, sketchPointerY);
-    if (!simulationActive && scene.selectedSheetFeature() != null && scene.cadSession(scene.selectedId).sheetFlatView)
-      overlays.paintSheetBends(canvas, scene.requiredObject(scene.selectedId), scene.selectedSheetFlatPattern(),
-        geometry.width, geometry.height);
-    final partFlat = !simulationActive && scene.part?.sheetFlatView == true ? scene.part?.sheetFlatPattern() : null;
-    final partObj = partFlat == null ? null : scene.object(scene.part?.objectId ?? "");
-    if (partFlat != null && partObj != null)
-      overlays.paintSheetBends(canvas, partObj, partFlat, geometry.width, geometry.height);
+    final sheetOverlay = simulationActive ? null : SceneCadFeatures.activeSheetFlatOverlay(scene);
+    if (sheetOverlay != null)
+      overlays.paintSheetBends(canvas, sheetOverlay.item, sheetOverlay.flat, geometry.width, geometry.height);
     if (orbiting()) overlays.paintOrbitPivot(canvas, orbitPivot, geometry.width, geometry.height);
   }
 

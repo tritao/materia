@@ -313,8 +313,10 @@ class SketchSceneTests {
     controller.open(next, () -> placement);
     check(controller.overlay(0.01).length == 0 && controller.labelOffset("width")[0] == 0
       && controller.hoverId == null && !controller.redo(), "fresh draft has no previous tool state");
-    check(!controller.setTool("tool:spline") && !controller.key("u") && !controller.key("ctrl+v"),
+    check(!controller.setTool("tool:nonexistent") && !controller.key("z") && !controller.key("ctrl+v"),
       "unsupported tools stay unavailable through shortcuts");
+    check(controller.setTool("tool:spline") && controller.toolName() == "spline",
+      "spline tool is unlocked on placed HXON sketches");
     function click(x:Float, y:Float):Void {
       controller.pointer(0, x, y, 0.01);
       controller.pointer(2, x, y, 0.01);

@@ -3,6 +3,7 @@ package app;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxon.HxonFaceIndex;
 import cadkit.parametric.DocumentHxon.HxonTimelineStep;
+import cadkit.parametric.HxonBlockWriter;
 import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.HxonReferenceRepair;
 import cadkit.parametric.HxonReferenceRepair.HxonPickTarget;
@@ -696,14 +697,13 @@ class HxonPartProject implements std.Observable {
       default: return false;
     };
     final label = openPath ? "Path" : "Sketch";
-    var number = 1;
-    while (doc.blockById("f" + number) != null
-      || current.sceneTree().find(n -> n.label == label + " " + number) != null) number++;
-    final id = "f" + number;
-    final path = openPath ? "  open_path = true\n" : "";
-    final block = 'constrained "$label $number" #$id {\n$path  plane = "$plane"\n}';
-    final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision, false,
-      openPath:);
+    final labels = current.sceneTree().map(n -> n.label);
+    final alloc = HxonBlockWriter.nextId(doc, "f", labels, label);
+    final w = HxonBlockWriter.block("constrained", '$label ${alloc.number}', alloc.id);
+    if (openPath) w.bool("open_path", true);
+    final block = w.text("plane", plane).build(true);
+    final view = new PartSketch(alloc.id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision,
+      false, openPath:);
     return openDraft(new HxonSketchDraft(this, view, block));
   }
 
@@ -720,13 +720,11 @@ class HxonPartProject implements std.Observable {
     if (doc == null || editingFeature || rolledBack) return Err("Part is not ready for a datum plane");
     if (base != "XY" && base != "XZ" && base != "YZ") return Err("Choose XY, XZ, or YZ as base plane");
     if (!Math.isFinite(offsetMm)) return Err("Offset must be finite");
-    final nodes = current.sceneTree();
-    var number = 1;
-    while (doc.blockById("dp" + number) != null || nodes.find(n -> n.label == "Plane " + number) != null) number++;
-    final id = "dp" + number;
-    final block = 'datumPlane "Plane $number" #$id {\n  mode = "offset"\n  base = "$base"\n  offset = ${offsetMm}mm\n}';
+    final alloc = HxonBlockWriter.nextId(doc, "dp", current.sceneTree().map(n -> n.label), "Plane");
+    final block = HxonBlockWriter.block("datumPlane", 'Plane ${alloc.number}', alloc.id)
+      .text("mode", "offset").text("base", base).lengthMm("offset", offsetMm).build(true);
     final staged = try doc.hxon.restructure([std.document.StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
-    return publish("Add datum plane", staged.source, null, id);
+    return publish("Add datum plane", staged.source, null, alloc.id);
   }
 
   /** Insert an offset datum plane parallel to a picked planar face on the current solid. */
@@ -740,13 +738,12 @@ class HxonPartProject implements std.Observable {
       final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
       if (node == null) return Err("Give the supporting solid a persistent ID first");
       final support = new HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
-      var number = 1;
-      while (doc.blockById("dp" + number) != null || nodes.find(n -> n.label == "Plane " + number) != null) number++;
-      final id = "dp" + number;
-      final block =
-        'datumPlane "Plane $number" #$id {\n  mode = "offset"\n  support = "${node.id}"\n  ${support.fields()}\n  offset = ${offsetMm}mm\n}';
+      final alloc = HxonBlockWriter.nextId(doc, "dp", nodes.map(n -> n.label), "Plane");
+      final block = HxonBlockWriter.block("datumPlane", 'Plane ${alloc.number}', alloc.id)
+        .text("mode", "offset").ref("support", node.id).rawFields(support.fields())
+        .lengthMm("offset", offsetMm).build(true);
       final staged = try doc.hxon.restructure([std.document.StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
-      return publish("Add offset datum plane", staged.source, null, id);
+      return publish("Add offset datum plane", staged.source, null, alloc.id);
     } catch (problem:Exception) {
       report(problem.message);
       return Err(problem.message);
@@ -760,14 +757,12 @@ class HxonPartProject implements std.Observable {
     final frame = doc.datumPlane(datumId);
     if (frame == null) return false;
     final label = openPath ? "Path" : "Sketch";
-    var number = 1;
-    while (doc.blockById("f" + number) != null
-      || current.sceneTree().find(n -> n.label == label + " " + number) != null) number++;
-    final id = "f" + number;
-    final path = openPath ? "  open_path = true\n" : "";
-    final block = 'constrained "$label $number" #$id {\n$path  datum_plane = "$datumId"\n}';
-    final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision, false,
-      openPath:);
+    final alloc = HxonBlockWriter.nextId(doc, "f", current.sceneTree().map(n -> n.label), label);
+    final w = HxonBlockWriter.block("constrained", '$label ${alloc.number}', alloc.id);
+    if (openPath) w.bool("open_path", true);
+    final block = w.ref("datum_plane", datumId).build(true);
+    final view = new PartSketch(alloc.id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision,
+      false, openPath:);
     return openDraft(new HxonSketchDraft(this, view, block));
   }
 
@@ -832,15 +827,12 @@ class HxonPartProject implements std.Observable {
     final view = selectedSketch;
     if (doc == null || view == null || !canAddSheetBase()) return Err("Draw a closed profile sketch first");
     if (!Math.isFinite(thicknessMm) || thicknessMm <= 0) return Err("Thickness must be positive");
-    final nodes = current.sceneTree();
-    var number = 1;
-    while (doc.blockById("sh" + number) != null || nodes.find(n -> n.label == "Sheet Base " + number) != null)
-      number++;
-    final id = "sh" + number;
-    final block =
-      'sheetBase "Sheet Base $number" #$id {\n  source = "${view.id}"\n  material = "$material"\n  thickness = ${thicknessMm}mm\n  k_factor = $kFactor\n}';
-    final source = try appendOutput(doc, id, block);
-    return publish("Add sheet base", source, null, id);
+    final alloc = HxonBlockWriter.nextId(doc, "sh", current.sceneTree().map(n -> n.label), "Sheet Base");
+    final block = HxonBlockWriter.block("sheetBase", 'Sheet Base ${alloc.number}', alloc.id)
+      .ref("source", view.id).text("material", material).lengthMm("thickness", thicknessMm)
+      .float("k_factor", kFactor).build(true);
+    final source = try appendOutput(doc, alloc.id, block);
+    return publish("Add sheet base", source, null, alloc.id);
   }
 
   public function canAddSheetFlange():Bool
@@ -876,14 +868,12 @@ class HxonPartProject implements std.Observable {
       case Err(reason): report(reason);
         return Err(reason);
     };
-    final nodes = current.sceneTree();
-    var number = 1;
-    while (doc.blockById("fl" + number) != null || nodes.find(n -> n.label == "Flange " + number) != null) number++;
-    final id = "fl" + number;
-    final block =
-      'sheetFlange "Flange $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  length = ${lengthMm}mm\n  angle = ${angleDeg}deg\n  radius = ${radiusMm}mm\n}';
-    final source = try appendOutput(doc, id, block);
-    return publish("Add sheet flange", source, null, id);
+    final alloc = HxonBlockWriter.nextId(doc, "fl", current.sceneTree().map(n -> n.label), "Flange");
+    final block = HxonBlockWriter.block("sheetFlange", 'Flange ${alloc.number}', alloc.id)
+      .ref("source", picked.sourceId).int("wall", picked.ref.wall).text("edge_id", picked.ref.identity)
+      .lengthMm("length", lengthMm).angleDeg("angle", angleDeg).lengthMm("radius", radiusMm).build(true);
+    final source = try appendOutput(doc, alloc.id, block);
+    return publish("Add sheet flange", source, null, alloc.id);
   }
 
   /** Append a `sheetHem` on the picked straight wall-side face. */
@@ -895,14 +885,12 @@ class HxonPartProject implements std.Observable {
       case Err(reason): report(reason);
         return Err(reason);
     };
-    final nodes = current.sceneTree();
-    var number = 1;
-    while (doc.blockById("hm" + number) != null || nodes.find(n -> n.label == "Hem " + number) != null) number++;
-    final id = "hm" + number;
-    final block =
-      'sheetHem "Hem $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  type = "$type"\n  length = ${lengthMm}mm\n  gap = ${gapMm}mm\n}';
-    final source = try appendOutput(doc, id, block);
-    return publish("Add sheet hem", source, null, id);
+    final alloc = HxonBlockWriter.nextId(doc, "hm", current.sceneTree().map(n -> n.label), "Hem");
+    final block = HxonBlockWriter.block("sheetHem", 'Hem ${alloc.number}', alloc.id)
+      .ref("source", picked.sourceId).int("wall", picked.ref.wall).text("edge_id", picked.ref.identity)
+      .text("type", type).lengthMm("length", lengthMm).lengthMm("gap", gapMm).build(true);
+    final source = try appendOutput(doc, alloc.id, block);
+    return publish("Add sheet hem", source, null, alloc.id);
   }
 
   public function beginFaceSketch(index:Int):Bool {
@@ -913,13 +901,10 @@ class HxonPartProject implements std.Observable {
       final node = current.sceneTree().find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
       if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
       final support = new HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
-      var number = 1;
-      while (doc.blockById("f" + number) != null
-        || current.sceneTree().find(n -> n.label == "Face sketch " + number) != null)
-        number++;
-      final id = "f" + number;
-      final block = 'constrained "Face sketch $number" #$id {\n  support = "${node.id}"\n  ${support.fields()}\n}';
-      final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(support.plane), doc.part.length_unit,
+      final alloc = HxonBlockWriter.nextId(doc, "f", current.sceneTree().map(n -> n.label), "Face sketch");
+      final block = HxonBlockWriter.block("constrained", 'Face sketch ${alloc.number}', alloc.id)
+        .ref("support", node.id).rawFields(support.fields()).build(true);
+      final view = new PartSketch(alloc.id, new cadkit.sketch.ConstrainedSketch(support.plane), doc.part.length_unit,
         revision, true);
       return openDraft(new HxonSketchDraft(this, view, block, node.id));
     } catch (problem:Exception) {
@@ -1161,19 +1146,20 @@ class HxonPartProject implements std.Observable {
         block:Float->String
       } {
     final label = operation == "pad" ? "Pad" : "Pocket";
-    final nodes = current.sceneTree();
-    var number = 1;
-    while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == label + " " + number) != null) number++;
-    final id = "b" + number;
-    final name = label + " " + number;
+    final alloc = HxonBlockWriter.nextId(doc, "b", current.sceneTree().map(n -> n.label), label);
+    final id = alloc.id;
+    final name = label + " " + alloc.number;
     // A profile on a face extrudes along that face. A first solid states its plane's normal, without negative zeros.
     final normal = view.sketch.plane.normal;
-    final mode = view.onOutput ? 'operation = "$operation"'
-      : 'direction = [${normal.x + 0.0}, ${normal.y + 0.0}, ${normal.z + 0.0}]';
     final profile = view.id;
     return {
       id: id,
-      block: amount -> 'extrude "$name" #$id { source = "$profile" $mode amount = ${amount}mm }'
+      block: amount -> {
+        final w = HxonBlockWriter.block("extrude", name, id).ref("source", profile);
+        if (view.onOutput) w.text("operation", operation);
+        else w.listFloats("direction", [normal.x, normal.y, normal.z]);
+        return w.lengthMm("amount", amount).build();
+      }
     };
   }
 
@@ -1207,14 +1193,15 @@ class HxonPartProject implements std.Observable {
       final output = doc.document.outputFeature();
       final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
       if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
-      var number = 1;
-      while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == "Hole " + number) != null) number++;
-      final id = "b" + number;
+      final alloc = HxonBlockWriter.nextId(doc, "b", nodes.map(n -> n.label), "Hole");
+      final id = alloc.id;
+      final number = alloc.number;
       final target = node.id;
       final original:cadkit.parametric.DocumentHxon = doc;
       final attachment = support.fields();
       final hole = new PartHoleDraft(current, id, fields -> {
-        final block = 'hole "Hole $number" #$id { target = "$target" $attachment $fields }';
+        final block = HxonBlockWriter.block("hole", 'Hole $number', id)
+          .ref("target", target).rawFields(attachment).rawFields(fields).build();
         return appendOutput(original, id, block);
       }, Math.round(local.x * mm * 1000) / 1000, Math.round(local.y * mm * 1000) / 1000);
       focusStep(-1);
@@ -1244,10 +1231,9 @@ class HxonPartProject implements std.Observable {
     try {
       final doc = current.partDocument ?? throw new Exception("Missing part");
       final label = PartSolidDraft.title(kind);
-      var number = 1;
-      while (doc.blockById("b" + number) != null
-        || timeline.find(step -> step.label == label + " " + number) != null) number++;
-      final id = "b" + number;
+      final alloc = HxonBlockWriter.nextId(doc, "b", timeline.map(step -> step.label), label);
+      final id = alloc.id;
+      final number = alloc.number;
       final preferred = focusedStep?.id ?? (kind == "revolve" || kind == "sweep" ? activeSketch?.id : null);
       var attachment = "";
       var support:Null<HxonFaceSupport> = null;
@@ -1269,7 +1255,8 @@ class HxonPartProject implements std.Observable {
         attachment = 'source = "${source.id}" ${support.fields()} ';
       }
       final input = new PartSolidDraft(current, timeline, id, kind, fields -> appendOutput(doc, id,
-        '$kind "$label $number" #$id { $attachment$fields }'), preferred, support, edgeSource);
+        HxonBlockWriter.block(kind, '$label $number', id).rawFields(attachment).rawFields(fields).build()),
+        preferred, support, edgeSource);
       focusStep(-1);
       holdFailure();
       featureDraft = new PartFeatureDraft(input);
@@ -1322,13 +1309,14 @@ class HxonPartProject implements std.Observable {
       picks.select(indices);
       final label = kind == "fillet" ? "Fillet" : "Chamfer";
       final field = kind == "fillet" ? "radius" : "distance";
-      var number = 1;
-      while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == label + " " + number) != null) number++;
-      final id = "b" + number;
+      final alloc = HxonBlockWriter.nextId(doc, "b", nodes.map(n -> n.label), label);
+      final id = alloc.id;
+      final number = alloc.number;
       final sourceId = node.id;
       final original:cadkit.parametric.DocumentHxon = doc;
       final draft = new PartLengthDraft(current, id, kind, amount -> {
-        final block = '$kind "$label $number" #$id { source = "$sourceId" $field = ${amount}mm ${picks.source()} }';
+        final block = HxonBlockWriter.block(kind, '$label $number', id)
+          .ref("source", sourceId).lengthMm(field, amount).rawFields(picks.source()).build();
         return appendOutput(original, id, block);
       }, picks);
       focusStep(-1);

@@ -104,10 +104,37 @@ class SceneCadFeatures {
   }
 
   public static function selectedSheetFeature(scene:EditorScene):Null<SheetFeature> {
+    final part = scene.part;
+    if (part != null) return part.current.partDocument?.sheetFeature();
     if (scene.object(scene.selectedId) == null
       || !EditorScene.isCadKind(scene.requiredObject(scene.selectedId).kind)) return null;
     var feature = scene.selectedCadFeature(scene.selectedId) as? SheetFeature;
     return feature != null && feature.active ? feature : null;
+  }
+
+  public static function activeSheetFlatOverlay(scene:EditorScene):Null<{
+    item:app.EditorScene.EditorSceneObject,
+    flat:FlatPattern
+  }> {
+    final part = scene.part;
+    if (part != null) {
+      if (!part.sheetFlatView) return null;
+      final flat = part.sheetFlatPattern();
+      final item = flat == null ? null : scene.object(part.objectId);
+      return flat == null || item == null ? null : {item: item, flat: flat};
+    }
+    if (selectedSheetFeature(scene) == null || !scene.cadSession(scene.selectedId).sheetFlatView) return null;
+    return {item: scene.requiredObject(scene.selectedId), flat: selectedSheetFlatPattern(scene)};
+  }
+
+  public static function formatBendTable(bends:ReadonlyArray<FlatBend>):Array<String> {
+    final lines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
+    for (bend in bends) lines.push("B" + bend.id + " · " + (bend.up() ? "up" : "down") + " · "
+      + '${Math.round(Radians.of(bend.angle).toDegrees().value * 100) / 100}' + " · "
+      + '${Math.round(bend.innerRadius * 100) / 100}' + " · "
+      + '${Math.round(bend.allowance * 100) / 100}' + " · "
+      + '${Math.round(bend.length() * 100) / 100}');
+    return lines;
   }
 
   public static function canCreateSheetFlange(scene:EditorScene):Bool {
@@ -132,6 +159,8 @@ class SceneCadFeatures {
   }
 
   public static function selectedSheetFlatPattern(scene:EditorScene):FlatPattern {
+    final part = scene.part;
+    if (part != null) return part.sheetFlatPattern() ?? throw "Select a sheet feature";
     var feature = selectedSheetFeature(scene);
     if (feature == null) throw "Select a sheet feature";
     return scene.requireCadSession(scene.selectedId).sheetFlatPattern(feature);

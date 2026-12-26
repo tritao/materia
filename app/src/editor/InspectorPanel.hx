@@ -28,7 +28,6 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.project.MaterialLibrary;
-import spatialkit.Radians;
 
 /** Selected-object inspector dock panel. */
 class InspectorPanel {
@@ -78,14 +77,9 @@ class InspectorPanel {
     if (family == null && !hasSheetBends) return content;
     final parts:Array<Keyed> = [new Keyed("dimensions", content)];
     if (hasSheetBends) {
-      final bendLines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
-      for (bend in part.sheetBends()) bendLines.push("B" + bend.id + " · " + (bend.up()
-        ? "up" : "down") + " · " + '${Math.round(Radians.of(bend.angle).toDegrees().value * 100) / 100}' + " · "
-        + '${Math.round(bend.innerRadius * 100) / 100}' + " · "
-        + '${Math.round(bend.allowance * 100) / 100}' + " · "
-        + '${Math.round(bend.length() * 100) / 100}');
       parts.push(new Keyed("part-sheet-bends-heading", app.sectionHeading("BEND TABLE")));
-      parts.push(new Keyed("part-sheet-bends", ReferenceEditorApp.textLines(bendLines)));
+      parts.push(new Keyed("part-sheet-bends",
+        ReferenceEditorApp.textLines(app.model.SceneCadFeatures.formatBendTable(part.sheetBends()))));
     }
     if (family != null) parts.push(new Keyed("family", FamilyPublishPanel.build(family, enabled, context)));
     return new Column(parts, ReferenceEditorApp.fillStyle());
@@ -265,11 +259,8 @@ class InspectorPanel {
       rows:Array<Keyed>):Void {
     final scene = app.scene;
     if (scene.selectedSheetFeature() != null) {
-      var bendLines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
-      for (bend in scene.selectedSheetBends()) bendLines.push("B" + bend.id + " · " + (bend.up()
-        ? "up" : "down") + " · " + '${Radians.of(bend.angle).toDegrees().value}' + " · "
-        + '${bend.innerRadius}' + " · " + '${bend.allowance}' + " · " + '${bend.length()}');
-      rows.push(new Keyed("sheet-bend-table", ReferenceEditorApp.textLines(bendLines)));
+      rows.push(new Keyed("sheet-bend-table",
+        ReferenceEditorApp.textLines(app.model.SceneCadFeatures.formatBendTable(scene.selectedSheetBends()))));
     }
     if (scene.hasActiveSketchEdit()) {
       var summary = scene.sketchEditSummary();

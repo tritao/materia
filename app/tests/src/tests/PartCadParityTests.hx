@@ -242,11 +242,71 @@ class PartCadParityTests {
     check(svg.contains("<svg") && svg.contains("</svg>"), "SVG flat export valid");
   }
 
+  static function sketcherUnlocksTrack():Void {
+    final owner = new EditorDocument("test");
+    final source = 'part "MultiBody" #mb1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  block "Left Block" #b1 { x = 20mm y = 20mm z = 10mm }\n'
+      + '  cylinder "Right Pin" #b2 { origin_x = 40mm radius = 6mm from = 0mm to = 12mm }\n'
+      + '  constrained "Free Sketch" #s1 {\n'
+      + '    plane = "XY"\n'
+      + '    point #p1 { x = 0mm y = 0mm }\n'
+      + '    point #p2 { x = 20mm y = 0mm }\n'
+      + '    point #p3 { x = 20mm y = 10mm }\n'
+      + '    point #p4 { x = 0mm y = 10mm }\n'
+      + '    line #l1 { start = "p1" end = "p2" }\n'
+      + '    line #l2 { start = "p2" end = "p3" }\n'
+      + '    line #l3 { start = "p3" end = "p4" }\n'
+      + '    line #l4 { start = "p4" end = "p1" }\n'
+      + '    fixed #c1 { point = "p1" }\n'
+      + '    horizontal #c2 { line = "l1" }\n'
+      + '    vertical #c3 { line = "l2" }\n'
+      + '    horizontal #c4 { line = "l3" }\n'
+      + '    vertical #c5 { line = "l4" }\n'
+      + '  }\n'
+      + '}\n';
+    final part = HxonPartProject.open(source, owner);
+    defer part.close();
+
+    check(part.beginSketch(), "Opens .part.hxon constrained sketch");
+    // 1. All unlocked CadKit tools and G1/G2 continuity constraints are available in .part.hxon sketches.
+    for (tool in ["slot", "polygon", "point", "ellipse", "spline", "conic", "blend", "project-edge", "project-face"])
+      check(part.scene.sketchSupportsTool(tool), '.part.hxon sketch enables tool "$tool"');
+    for (kind in cadkit.sketch.edit.SketchConstrainer.kinds())
+      check(part.scene.sketchSupportsCommand("constrain", kind), '.part.hxon sketch enables constraint "$kind"');
+    check(!part.scene.sketchSupportsCommand("constrain", "unknown"), ".part.hxon sketch rejects unknown constraint");
+
+    // 2. Multi-body projection exposes edges from BOTH upstream bodies (b1 box = 12 edges, b2 cylinder = 3 edges).
+    check(part.scene.sketchSetTool("tool:project-edge"), "Switches to project-edge tool");
+    final projTool = part.scene.sketchController.projectionTool() ?? throw "Missing ProjectGeometryTool";
+    check(projTool.edges.length >= 15, 'Multi-body projection collects edges from both bodies, got ${projTool.edges.length}');
+
+    // 3. Direct point drag in Select mode moves unconstrained corner p3 from (20, 10) -> (35, 18) and commits cleanly!
+    check(part.scene.sketchSetTool("tool:select"), "Switches back to select tool");
+    final editor = part.scene.sketchEditor() ?? throw "Missing SketchEditor";
+    check(editor.dragOnSelect, "dragOnSelect is enabled for .part.hxon sketches");
+    part.scene.sketchController.pointer(0, 20.0, 10.0, 0.5);
+    part.scene.sketchController.pointer(1, 35.0, 18.0, 0.5);
+    part.scene.sketchController.pointer(2, 35.0, 18.0, 0.5);
+    switch part.applySketch() {
+      case Ok(true):
+      case other: throw 'Expected dragged sketch commit, got $other';
+    }
+    final doc = part.current.partDocument ?? throw "Missing part doc after drag";
+    final feat = doc.featureByBlockId("s1") as? cadkit.parametric.features.ConstrainedSketchFeature
+      ?? throw "Missing s1 feature";
+    final solved = feat.solvedSketch() ?? throw "Missing solved sketch";
+    near(solved.x("p3"), 35.0, "Select-mode point drag updated p3.x to 35mm", 0.5);
+    near(solved.y("p3"), 18.0, "Select-mode point drag updated p3.y to 18mm", 0.5);
+    near(solved.x("p1"), 0.0, "Fixed anchor p1 stayed at origin", 0.01);
+  }
+
   public static function run():Void {
     viewCubeTrack();
     partHandlesTrack();
     datumGeometryTrack();
     sheetMetalTrack();
+    sketcherUnlocksTrack();
     println("Part CAD parity tests passed");
   }
 }

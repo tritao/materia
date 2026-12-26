@@ -12,6 +12,12 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExternalProjection;
 import cadkit.sketch.edit.SketchActionResult;
 
+private typedef ProjectionSource = {
+  final id:String;
+  final label:String;
+  final feature:Feature;
+}
+
 /** Binds one shared editor draft to its original HXON projection. */
 class HxonSketchDraft {
   public final draft:SketchDraft;
@@ -28,19 +34,22 @@ class HxonSketchDraft {
     draft = new SketchDraft(view.sketch, true);
     final doc = part.current.partDocument;
     if (doc == null) return;
-    // A face sketch references its own support, even if a different solid appears later.
+    // A face sketch references its own support, even if a different solid appears later;
+    // free/datum sketches can project edges or faces from any upstream solid body.
     final feature = doc.featureByBlockId(view.id);
     final support = supportId != null ? doc.featureByBlockId(supportId)
       : feature is ConstrainedSketchFeature ? feature.support : null;
+    final sources:Array<ProjectionSource> = [];
     for (node in part.current.sceneTree()) {
       if (support == null && node.id == view.id) break;
       if (!node.hasExplicitId) continue;
       final source = doc.featureByBlockId(node.id);
       if (support != null && source != support) continue;
       if (source == null || !source.active || source.currentShape()?.hasSolidBoundary() != true) continue;
-      final body:Feature = source;
-      draft.projectGeometry = face -> picker(part, node.id, node.label, body, face);
+      sources.push({id: node.id, label: node.label, feature: source});
     }
+    if (sources.length > 0)
+      draft.projectGeometry = face -> picker(part, sources, face);
   }
 
   static function sampleEdges(shape:Shape, scale:Float):Array<Array<Vector>> {
@@ -59,28 +68,74 @@ class HxonSketchDraft {
     return edges;
   }
 
-  function picker(part:HxonPartProject, sourceId:String, label:String, source:Feature, face:Bool):ProjectGeometryTool {
-    final shape = source.currentShape() ?? throw new Exception("Missing source solid");
+  function picker(part:HxonPartProject, sources:Array<ProjectionSource>, face:Bool):ProjectGeometryTool {
     final scale = view.space.millimetresPerUnit * spatialkit.LengthUnit.METRES_PER_MM;
-    final faces = face ? new ProjectionFaces(shape.tessellateRelative(0.001), scale, index -> {
-      final boundary = shape.subshape(CadKit.ShapeKind.Face, index);
-      defer boundary.close();
-      return sampleEdges(boundary, scale);
-    }) : null;
-    return new ProjectGeometryTool(label, face ? [] : sampleEdges(shape, scale), index -> {
+    final label = sources.length == 1 ? sources[0].label : "part bodies";
+    if (!face) {
+      final allEdges:Array<Array<Vector>> = [];
+      final owners:Array<{source:ProjectionSource, shape:Shape, localIndex:Int}> = [];
+      for (src in sources) {
+        final shape = src.feature.currentShape();
+        if (shape == null) continue;
+        final sampled = sampleEdges(shape, scale);
+        for (i in 0...sampled.length) {
+          allEdges.push(sampled[i]);
+          owners.push({source: src, shape: shape, localIndex: i});
+        }
+      }
+      return new ProjectGeometryTool(label, allEdges, index -> {
+        final doc = part.current.partDocument;
+        if (!draft.active || doc == null || part.current.source != base || part.revision != view.revision)
+          return SketchActionResult.failure("The part changed while editing");
+        if (index < 0 || index >= owners.length) return SketchActionResult.failure("No edge under pointer");
+        final hit = owners[index];
+        try {
+          final picked = hit.shape.subshape(CadKit.ShapeKind.Edge, hit.localIndex);
+          defer picked.close();
+          return project(doc, hit.source.id, hit.source.feature, [picked], false);
+        } catch (problem:Exception) {
+          return SketchActionResult.failure(problem.message);
+        }
+      });
+    }
+
+    final faceEntries:Array<{mesh:cadkit.Mesh, scale:Float, faceCount:Int,
+      outline:Int->Array<Array<Vector>>}> = [];
+    final faceOwners:Array<{source:ProjectionSource, shape:Shape, localIndex:Int}> = [];
+    for (src in sources) {
+      final shape = src.feature.currentShape();
+      if (shape == null) continue;
+      final mesh = shape.tessellateRelative(0.001);
+      final faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
+      final bodyShape:Shape = shape;
+      faceEntries.push({
+        mesh: mesh,
+        scale: scale,
+        faceCount: faceCount,
+        outline: localIdx -> {
+          final boundary = bodyShape.subshape(CadKit.ShapeKind.Face, localIdx);
+          defer boundary.close();
+          return sampleEdges(boundary, scale);
+        }
+      });
+      for (i in 0...faceCount) faceOwners.push({source: src, shape: bodyShape, localIndex: i});
+    }
+    final faces = ProjectionFaces.multi(faceEntries);
+    return new ProjectGeometryTool(label, [], index -> {
       final doc = part.current.partDocument;
       if (!draft.active || doc == null || part.current.source != base || part.revision != view.revision)
         return SketchActionResult.failure("The part changed while editing");
+      if (index < 0 || index >= faceOwners.length) return SketchActionResult.failure("No face under pointer");
+      final hit = faceOwners[index];
       try {
-        final picked = shape.subshape(face ? CadKit.ShapeKind.Face : CadKit.ShapeKind.Edge, index);
+        final picked = hit.shape.subshape(CadKit.ShapeKind.Face, hit.localIndex);
         defer picked.close();
-        if (!face) return project(doc, sourceId, source, [picked], false);
         if (picked.surfaceKind() == CadKit.SurfaceKind.Plane
           && Math.abs(Vector.fromNative(picked.faceNormal()).dot(view.sketch.plane.normal)) < 1e-9)
           return SketchActionResult.failure("This face projects to a line. Pick an edge instead.");
         final document:cadkit.parametric.DocumentHxon = doc;
         return ExternalProjection.withOutline(picked, view.sketch.plane, 1,
-          edges -> project(document, sourceId, source, edges, true));
+          edges -> project(document, hit.source.id, hit.source.feature, edges, true));
       } catch (problem:Exception) {
         return SketchActionResult.failure(problem.message);
       }
