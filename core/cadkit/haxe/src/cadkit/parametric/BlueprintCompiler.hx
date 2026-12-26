@@ -6,6 +6,7 @@ import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.FeatureGraphLowerer.LoweredFeatureGraph;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFacet;
@@ -168,7 +169,24 @@ class BlueprintCompiler {
         return Err('Blueprint "${blueprint.componentId}" SubAssembly requires compileWithRegistry(...)');
     }
 
-    final built = try buildFeatureGraphOps(blueprint.componentId, features, tagPrefix, explicitOutputId,
+    return executeManifoldFastPreview(blueprint.componentId, blueprint.version, hash, features, tagPrefix,
+      explicitOutputId, circularSegments, strictBrepOps);
+  }
+
+  /**
+   * Compile an already-lowered `LoweredFeatureGraph` (such as from a live-drag `.part.hxon`
+   * candidate) directly into a watertight Manifold `FastPreviewMesh` in one native FFI call.
+   */
+  public static function compileLoweredFastPreviewMesh(componentId:String, lowered:LoweredFeatureGraph,
+      circularSegments:Int = 0, strictBrepOps:Bool = false):Result<FastPreviewMesh, String> {
+    return executeManifoldFastPreview(componentId, "preview", componentId, lowered.features, lowered.tagPrefix,
+      lowered.outputFeatureId, circularSegments, strictBrepOps);
+  }
+
+  static function executeManifoldFastPreview(componentId:String, version:String, hash:String,
+      features:ReadonlyArray<BlueprintFeature>, tagPrefix:String, explicitOutputId:Null<String>,
+      circularSegments:Int, strictBrepOps:Bool):Result<FastPreviewMesh, String> {
+    final built = try buildFeatureGraphOps(componentId, features, tagPrefix, explicitOutputId,
       circularSegments);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     try {
@@ -178,7 +196,7 @@ class BlueprintCompiler {
         defer out.out_mesh.close();
         final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
         final summary = out.out_summary;
-        return Ok(new FastPreviewMesh(blueprint.componentId, blueprint.version, hash, mesh, summary.get_bounds(),
+        return Ok(new FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
           summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
           summary.get_watertight() != 0));
       }
@@ -187,11 +205,11 @@ class BlueprintCompiler {
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;
-      return Ok(new FastPreviewMesh(blueprint.componentId, blueprint.version, hash, mesh, summary.get_bounds(),
+      return Ok(new FastPreviewMesh(componentId, version, hash, mesh, summary.get_bounds(),
         summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
         summary.get_watertight() != 0));
     } catch (error:Exception) {
-      return Err('Blueprint "${blueprint.componentId}" fast-preview mesh failed: ${error.message}');
+      return Err('Blueprint "$componentId" fast-preview mesh failed: ${error.message}');
     }
   }
 

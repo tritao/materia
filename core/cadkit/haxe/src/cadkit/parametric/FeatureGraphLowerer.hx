@@ -7,6 +7,9 @@ import cadkit.parametric.DocumentHxonSchema.HxonPartBody;
 import cadkit.parametric.DocumentHxonSchema.HxonPartConstrained;
 import cadkit.parametric.DocumentHxonSchema.HxonPartProfile;
 import cadkit.parametric.DocumentHxonSchema.HxonPartSketch;
+import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.sketch.ProfileCurve;
+import cadkit.sketch.SketchProfile;
 import componentkit.Blueprint.BlueprintFeature;
 import std.collections.ReadonlyArray;
 import std.document.Block;
@@ -56,6 +59,12 @@ typedef LoweredProfile2D = {
   final holes:Array<Array<LoweredPoint2D>>;
 }
 
+/** Pre-solved constrained sketch profile supplied during live drag fast previews. */
+typedef SolvedSketchProfile = {
+  final profile:LoweredProfile2D;
+  final supportId:Null<String>;
+}
+
 /**
  * Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` including
  * `rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude` / `revolve`, polygonal `profile` +
@@ -72,14 +81,86 @@ typedef LoweredProfile2D = {
  */
 class FeatureGraphLowerer {
   /** Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.
-      Returns `Ok(null)` when the document requires the full `DocumentHxon` B-Rep pipeline. */
-  public static function tryLowerSource(source:String):Result<Null<LoweredFeatureGraph>, String> {
+      Returns `Ok(null)` when the document requires the full `DocumentHxon` B-Rep pipeline.
+      Optional `solvedProfiles` supply pre-solved constrained sketches (including arcs/circles and
+      face attachments) for sub-millisecond Manifold live-drag previews; optional `targetOutputId`
+      targets a specific mid-history feature instead of the final part output. */
+  public static function tryLowerSource(source:String,
+      ?solvedProfiles:Map<String, SolvedSketchProfile>,
+      ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String> {
     final hxon = try DocumentHxonSchema.open(source, Units.metricMm());
-    return Ok(tryLowerDocument(hxon));
+    return Ok(tryLowerDocument(hxon, solvedProfiles, targetOutputId));
+  }
+
+  /** Sample an already-solved `ConstrainedSketchFeature` (lines, arcs, circles, inner cutouts) into
+      a 2D polygonal `SolvedSketchProfile` suitable for Manifold fast-preview lowering. */
+  public static function profileFromSolvedSketch(feature:ConstrainedSketchFeature, ?supportId:String,
+      arcSegments:Int = 32):Null<SolvedSketchProfile> {
+    if (feature.openPath) return null;
+    final solved = feature.solvedSketch();
+    if (solved == null) return null;
+    final authored = feature.sketch();
+    for (e in authored.viewEntities())
+      if (!e.construction && (e.kind == "ellipse" || e.kind == "ellipseArc" || e.kind == "spline"
+        || e.kind == "conic")) return null;
+    try {
+      final geom = SketchProfile.geometry(authored, solved);
+      final regions = geom.regions();
+      if (regions.length != 1) return null;
+      final region = regions[0];
+      final outerRaw = sampleProfileLoop(region.outer(), arcSegments);
+      if (!isValidSimpleLoop(outerRaw)) return null;
+      final outer = signedArea2D(outerRaw) >= 0.0 ? outerRaw : reverseLoop(outerRaw);
+      final holes:Array<Array<LoweredPoint2D>> = [];
+      for (holeCurves in region.holes()) {
+        final raw = sampleProfileLoop(holeCurves, arcSegments);
+        if (!isValidSimpleLoop(raw)) return null;
+        holes.push(signedArea2D(raw) <= 0.0 ? raw : reverseLoop(raw));
+      }
+      return {
+        profile: {
+          plane: feature.workplane(),
+          shapeKind: "",
+          isRectangle: false,
+          isCircle: false,
+          width: 0.0,
+          height: 0.0,
+          radius: 0.0,
+          outer: outer,
+          holes: holes
+        },
+        supportId: supportId
+      };
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
+  static function sampleProfileLoop(curves:ReadonlyArray<ProfileCurve>, arcSegments:Int):Array<LoweredPoint2D> {
+    final pts:Array<LoweredPoint2D> = [];
+    final segs = arcSegments < 8 ? 8 : arcSegments;
+    for (curve in curves) {
+      if (curve.through != null) {
+        final through = curve.through;
+        for (i in 0...(through.length - 1)) pts.push({x: through[i].x, y: through[i].y});
+      } else if (curve.center != null) {
+        final c = curve.center;
+        final steps = Math.max(4, Math.ceil(Math.abs(curve.sweep) / (2.0 * Math.PI) * segs)).toInt();
+        for (i in 0...steps) {
+          final angle = curve.startAngle + curve.sweep * (i / steps);
+          pts.push({x: c.x + curve.radius * Math.cos(angle), y: c.y + curve.radius * Math.sin(angle)});
+        }
+      } else {
+        pts.push({x: curve.start.x, y: curve.start.y});
+      }
+    }
+    return pts;
   }
 
   /** Attempt to lower an already-bound `HxonDocument<HxonPart>` into `FeatureGraph` IR. */
-  public static function tryLowerDocument(hxon:HxonDocument<HxonPart>):Null<LoweredFeatureGraph> {
+  public static function tryLowerDocument(hxon:HxonDocument<HxonPart>,
+      ?solvedProfiles:Map<String, SolvedSketchProfile>,
+      ?targetOutputId:String):Null<LoweredFeatureGraph> {
     final part = hxon.value;
     if (part.length_unit != "mm") return null;
     if (part.pinnedAsset.length > 0) return null;
@@ -102,13 +183,20 @@ class FeatureGraphLowerer {
     final nodesInOrder:Array<{node:Block, path:String}> = [];
     final nodeLookup = new Map<String, {node:Block, path:String}>();
     final profileLookup = new Map<String, LoweredProfile2D>();
+    final profileSupportLookup = new Map<String, String>();
 
-    function registerProfile(path:String, id:Null<String>, profile:LoweredProfile2D):Void {
+    function registerProfile(path:String, id:Null<String>, profile:LoweredProfile2D,
+        ?supportId:String):Void {
       profileLookup.set(path, profile);
       if (id != null) profileLookup.set(id, profile);
+      if (supportId != null) {
+        profileSupportLookup.set(path, supportId);
+        if (id != null) profileSupportLookup.set(id, supportId);
+      }
     }
 
     function registerNode(node:Block):Bool {
+      if (node.kind == "datumPlane" || node.kind == "datumAxis") return true;
       if (node.kind == "sketch") {
         final path = HxonPath.blockPath(node);
         final data = sketches.get(path);
@@ -131,6 +219,12 @@ class FeatureGraphLowerer {
         final path = HxonPath.blockPath(node);
         final data = constraineds.get(path);
         if (data == null || !data.active) return false;
+        final cached = solvedProfiles == null ? null
+          : ((node.id != null ? solvedProfiles.get(node.id) : null) ?? solvedProfiles.get(path));
+        if (cached != null) {
+          registerProfile(path, node.id, cached.profile, cached.supportId);
+          return true;
+        }
         final lowered = lowerUnconstrainedPolygonSketch(data);
         if (lowered == null) return false;
         registerProfile(path, node.id, lowered);
@@ -267,7 +361,7 @@ class FeatureGraphLowerer {
 
         case "extrude":
           final data = extrudes.get(path);
-          if (data == null || !data.active || data.operation != "new") {
+          if (data == null || !data.active) {
             failed = true;
             return null;
           }
@@ -277,9 +371,25 @@ class FeatureGraphLowerer {
             return null;
           }
           final plane = prof.plane;
-          final rawDir = normalizeVector(data.direction);
           final amount = data.amount.value;
-          if (rawDir == null || !Math.isFinite(amount) || amount <= 0.0) {
+          if (!Math.isFinite(amount) || amount <= 0.0) {
+            failed = true;
+            return null;
+          }
+          final isPad = data.operation == "pad";
+          final isPocket = data.operation == "pocket";
+          if (data.operation != "new" && !isPad && !isPocket) {
+            failed = true;
+            return null;
+          }
+          final supportRef = isPad || isPocket ? profileSupportLookup.get(data.source) : null;
+          final supportSolidId = supportRef == null ? null : resolveRef(supportRef);
+          if ((isPad || isPocket) && supportSolidId == null) {
+            failed = true;
+            return null;
+          }
+          final rawDir = (isPad || isPocket) ? plane.normal : normalizeVector(data.direction);
+          if (rawDir == null) {
             failed = true;
             return null;
           }
@@ -288,10 +398,11 @@ class FeatureGraphLowerer {
             failed = true;
             return null;
           }
-          final sign = data.reversed ? -1.0 : 1.0;
+          final sign = (isPocket ? -1.0 : 1.0) * (data.reversed ? -1.0 : 1.0);
           final extrudeDir = rawDir.scale(sign);
           final snappedDir = snapCardinalAxis(rawDir);
-          if (prof.isRectangle && snappedDir != null) {
+          final toolId = (isPad || isPocket) ? featId + "__tool" : featId;
+          if (prof.isRectangle && snappedDir != null && !isPad && !isPocket) {
             final w = prof.width;
             final h = prof.height;
             final snappedExtrude = snappedDir.scale(sign);
@@ -307,7 +418,7 @@ class FeatureGraphLowerer {
             final ymax = plane.origin.y + hy + Math.max(startVec.y, endVec.y);
             final zmin = plane.origin.z - hz + Math.min(startVec.z, endVec.z);
             final zmax = plane.origin.z + hz + Math.max(startVec.z, endVec.z);
-            loweredFeatures.push(new BlueprintFeature(featId, "box", [
+            loweredFeatures.push(new BlueprintFeature(toolId, "box", [
               "x" => Number(xmax - xmin, "length"),
               "y" => Number(ymax - ymin, "length"),
               "z" => Number(zmax - zmin, "length"),
@@ -316,7 +427,7 @@ class FeatureGraphLowerer {
               "oz" => Number(zmin, "length"),
               "align" => List([Text("min"), Text("min"), Text("min")])
             ]));
-            boxMetaById.set(featId, {
+            boxMetaById.set(toolId, {
               xmin: xmin,
               xmax: xmax,
               ymin: ymin,
@@ -325,11 +436,11 @@ class FeatureGraphLowerer {
               zmax: zmax,
               faceHoles: new Map()
             });
-          } else if (prof.isCircle) {
+          } else if (prof.isCircle && !isPad && !isPocket) {
             final radius = prof.width;
             final fromVal = data.symmetric ? -amount * 0.5 : 0.0;
             final toVal = data.symmetric ? amount * 0.5 : amount;
-            loweredFeatures.push(new BlueprintFeature(featId, "cylinder", [
+            loweredFeatures.push(new BlueprintFeature(toolId, "cylinder", [
               "radius" => Number(radius, "length"),
               "from" => Number(fromVal, "length"),
               "to" => Number(toVal, "length"),
@@ -358,11 +469,7 @@ class FeatureGraphLowerer {
               "axis" => List([Number(plane.normal.x, ""), Number(plane.normal.y, ""), Number(plane.normal.z, "")])
             ];
             if (prof.shapeKind == "rounded_rect") {
-              featFields.set("width", Number(prof.width, "length"));
-              // Note: extrude already uses "height" for extrusion height, so pass rounded_rect dimensions
-              // inside a nested "profile" descriptor record so shape height and extrude height never collide!
               featFields.remove("shape");
-              featFields.remove("width");
               featFields.set("profile", Record([
                 "shape" => Text("rounded_rect"),
                 "width" => Number(prof.width, "length"),
@@ -373,20 +480,22 @@ class FeatureGraphLowerer {
               featFields.set("length", Number(prof.width, "length"));
               featFields.set("width", Number(prof.height, "length"));
             }
-            loweredFeatures.push(new BlueprintFeature(featId, "extrude", featFields));
+            loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
           } else {
             // General 2D polygonal profile (with optional inner cutouts) lowered to native Extrude op!
             final signedNormalDir = extrudeDir.dot(plane.normal) >= 0.0 ? 1.0 : -1.0;
-            final origin = data.symmetric
+            final nudge = isPocket ? 0.02 : (isPad ? 0.01 : 0.0);
+            final baseOrigin = data.symmetric
               ? plane.origin.add(plane.normal.scale(-amount * 0.5))
-              : plane.origin;
-            final heightVal = data.symmetric ? amount : amount * signedNormalDir;
+              : plane.origin.add(plane.normal.scale(-signedNormalDir * nudge));
+            final totalAmt = data.symmetric ? amount : (amount + nudge);
+            final heightVal = data.symmetric ? totalAmt : totalAmt * signedNormalDir;
             final featFields:Map<String, Value> = [
               "points" => encodePoint2DList(prof.outer),
               "height" => Number(heightVal, "length"),
-              "x" => Number(origin.x, "length"),
-              "y" => Number(origin.y, "length"),
-              "z" => Number(origin.z, "length"),
+              "x" => Number(baseOrigin.x, "length"),
+              "y" => Number(baseOrigin.y, "length"),
+              "z" => Number(baseOrigin.z, "length"),
               "xAxis" => List([
                 Number(plane.xDirection.x, ""),
                 Number(plane.xDirection.y, ""),
@@ -397,7 +506,15 @@ class FeatureGraphLowerer {
             if (prof.holes.length > 0) {
               featFields.set("holes", List([for (holeLoop in prof.holes) encodePoint2DList(holeLoop)]));
             }
-            loweredFeatures.push(new BlueprintFeature(featId, "extrude", featFields));
+            loweredFeatures.push(new BlueprintFeature(toolId, "extrude", featFields));
+          }
+          if ((isPad || isPocket) && supportSolidId != null) {
+            loweredFeatures.push(new BlueprintFeature(featId, isPad ? "fuse" : "cut", [
+              "first" => Text(supportSolidId),
+              "second" => Text(toolId)
+            ]));
+            consumed.set(supportSolidId, true);
+            consumed.set(toolId, true);
           }
 
         case "revolve":
@@ -813,19 +930,23 @@ class FeatureGraphLowerer {
       if (lowerRecord(rec) == null || failed) return null;
     }
 
-    final outputId = if (part.output != null) idByRef.get(part.output) else lastSolidId;
+    final outputId = if (targetOutputId != null) (idByRef.get(targetOutputId) ?? idByPath.get(targetOutputId))
+      else if (part.output != null) idByRef.get(part.output)
+      else lastSolidId;
     if (outputId == null || loweredFeatures.length == 0) return null;
 
-    // Require a single unconsumed output solid matching DocumentHxon's single-output semantics.
-    var unconsumedCount = 0;
-    var soleUnconsumed:Null<String> = null;
-    for (feat in loweredFeatures) {
-      if (!consumed.exists(feat.id)) {
-        unconsumedCount++;
-        soleUnconsumed = feat.id;
+    if (targetOutputId == null) {
+      // Require a single unconsumed output solid matching DocumentHxon's single-output semantics.
+      var unconsumedCount = 0;
+      var soleUnconsumed:Null<String> = null;
+      for (feat in loweredFeatures) {
+        if (!consumed.exists(feat.id)) {
+          unconsumedCount++;
+          soleUnconsumed = feat.id;
+        }
       }
+      if (unconsumedCount != 1 || soleUnconsumed != outputId) return null;
     }
-    if (unconsumedCount != 1 || soleUnconsumed != outputId) return null;
 
     return new LoweredFeatureGraph(loweredFeatures, outputId, "hxon-");
   }

@@ -448,6 +448,29 @@ part "Boss Plate" #bp1 {
       check(compiledAdv.document != null, "fallback HxonPart uses DocumentHxon");
       near(compiledAdv.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 12.0,
         "fallback lug exact volume", 0.5);
+
+      // 5b. With pre-solved constrained sketch profile supplied (live-drag fast preview path),
+      //     the same lug.part.hxon lowers cleanly and compiles through Manifold with <1.5% volume parity!
+      final lugDoc = DocumentHxon.parse(advancedPart).unwrap();
+      defer lugDoc.close();
+      final lugSketch = lugDoc.featureByBlockId("a1") as? cadkit.parametric.features.ConstrainedSketchFeature
+        ?? throw "Missing lug constrained sketch a1";
+      final solvedProf = FeatureGraphLowerer.profileFromSolvedSketch(lugSketch, null, 48);
+      check(solvedProf != null, "profileFromSolvedSketch samples constrained lug with arc and bore hole");
+      if (solvedProf != null) {
+        final solvedMap = ["a1" => solvedProf];
+        final loweredLug = FeatureGraphLowerer.tryLowerSource(advancedPart.replace("amount = 12mm", "amount = 20mm"),
+          solvedMap, "b1").unwrap();
+        check(loweredLug != null, "lug.part.hxon lowers with pre-solved profile for Manifold fast preview");
+        if (loweredLug != null) {
+          final fp = BlueprintCompiler.compileLoweredFastPreviewMesh("lug-preview", loweredLug, 48, false).unwrap();
+          check(fp.watertight && fp.triangleCount > 20, "Manifold lug fast preview is watertight");
+          near(fp.bounds.get_max().get_z(), 20.0, "Manifold lug preview height tracks dragged 20mm", 0.2);
+          final expectedVol = (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 20.0;
+          check(Math.abs(fp.volume - expectedVol) / expectedVol < 0.015,
+            'Manifold lug volume parity within 1.5%: got ${fp.volume}, expected $expectedVol');
+        }
+      }
     }
 
     checkNoHandleLeaks(before, "testHxonPartLoweringEquivalence");
