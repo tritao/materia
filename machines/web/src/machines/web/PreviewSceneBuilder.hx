@@ -28,8 +28,11 @@ private typedef BoundsAccum = {
  * Pure-data 3D preview scene builder for the Wasm-GC web configurator.
  *
  * Converts every resolved occurrence (including recursively expanded `SubAssembly` children,
- * `FeatureGraph` boxes/cylinders/holes, and `.part.hxon` blocks/cylinders/sketched extrusions)
- * into world-space primitives ready for zero-OCCT WebGL/Canvas rendering.
+ * `FeatureGraph` blueprints, and `.part.hxon` documents using `block`/`cylinder`/`extrude`/
+ * `revolve`/`hole`/`boolean`) into BOTH:
+ * 1. Exact local-space `FeatureGraph` op programs + 2D profile tables (`parts`) for real
+ *    Manifold-WASM watertight CSG triangle meshes rendered in WebGL, and
+ * 2. Lightweight world-space `primitives` fallback for Canvas 2D environments.
  */
 class PreviewSceneBuilder {
   static inline final MAX_SUBASSEMBLY_DEPTH = 8;
@@ -37,6 +40,7 @@ class PreviewSceneBuilder {
   public static function build(assembly:EvaluatedAssembly, registry:ComponentRegistry):JsonValue {
     final primitives:Array<JsonValue> = [];
     final occurrences:Array<JsonValue> = [];
+    final parts:Array<JsonValue> = [];
     final bounds:BoundsAccum = {
       initialized: false,
       minX: 0.0,
@@ -51,7 +55,7 @@ class PreviewSceneBuilder {
       occurrences.push(occurrenceJson(occ.id, occ.label, occ.componentId, occ.pose, null));
       if (occ.blueprint != null) {
         emitBlueprint(occ.id, occ.label, occ.componentId, occ.pose, occ.blueprint, registry, 0, primitives, occurrences,
-          bounds);
+          parts, bounds);
       }
     }
 
@@ -70,13 +74,14 @@ class PreviewSceneBuilder {
         new JsonField("max", List([num(bounds.maxX), num(bounds.maxY), num(bounds.maxZ)]))
       ]))),
       new JsonField("occurrences", List(occurrences)),
-      new JsonField("primitives", List(primitives))
+      new JsonField("primitives", List(primitives)),
+      new JsonField("parts", List(parts))
     ]));
   }
 
   static function emitBlueprint(pathId:String, label:String, componentId:String, worldPose:BlueprintPose,
       blueprint:Blueprint, registry:ComponentRegistry, depth:Int, primitives:Array<JsonValue>,
-      occurrences:Array<JsonValue>, bounds:BoundsAccum):Void {
+      occurrences:Array<JsonValue>, parts:Array<JsonValue>, bounds:BoundsAccum):Void {
     final color = colorForComponent(componentId);
     final opacity = opacityForComponent(componentId);
 
@@ -85,15 +90,34 @@ class PreviewSceneBuilder {
         for (feature in features) {
           emitFeature(pathId, feature, worldPose, color, opacity, primitives, bounds);
         }
+        final encoded = FeatureGraphProgramEncoder.encodeFeatures(features);
+        if (encoded != null) {
+          parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity, encoded));
+        } else {
+          final fb = fallbackBoundsBox(blueprint);
+          parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity,
+            FeatureGraphProgramEncoder.encodeFallbackBox(fb.sx, fb.sy, fb.sz, fb.cx, fb.cy, fb.cz)));
+        }
 
       case HxonPart(_, source, _):
         final emitted = emitHxonPartPrimitives(pathId, source, worldPose, color, opacity, primitives, bounds);
         if (emitted == 0) {
           emitFallbackFromPorts(pathId, blueprint, worldPose, color, opacity, primitives, bounds);
         }
+        final encoded = FeatureGraphProgramEncoder.lowerHxonPart(source);
+        if (encoded != null) {
+          parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity, encoded));
+        } else {
+          final fb = fallbackBoundsBox(blueprint);
+          parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity,
+            FeatureGraphProgramEncoder.encodeFallbackBox(fb.sx, fb.sy, fb.sz, fb.cx, fb.cy, fb.cz)));
+        }
 
       case PinnedAsset(_, _, _):
         emitFallbackFromPorts(pathId, blueprint, worldPose, color, opacity, primitives, bounds);
+        final fb = fallbackBoundsBox(blueprint);
+        parts.push(partProgramJson(pathId, label, componentId, worldPose, color, opacity,
+          FeatureGraphProgramEncoder.encodeFallbackBox(fb.sx, fb.sy, fb.sz, fb.cx, fb.cy, fb.cz)));
 
       case SubAssembly(children):
         if (depth >= MAX_SUBASSEMBLY_DEPTH) return;
@@ -104,11 +128,69 @@ class PreviewSceneBuilder {
           if (registry.resolve(child.componentId, child.version) is Ok(desc)) {
             if (desc.build(child.inputs) is Ok(childBp)) {
               emitBlueprint(childPath, child.id, child.componentId, childPose, childBp, registry, depth + 1,
-                primitives, occurrences, bounds);
+                primitives, occurrences, parts, bounds);
             }
           }
         }
     }
+  }
+
+  static function partProgramJson(occId:String, partName:String, componentId:String, worldPose:BlueprintPose,
+      color:String, opacity:Float, program:FeatureGraphProgramEncoder.EncodedFeatureProgram):JsonValue {
+    final fields:Array<JsonField> = [
+      new JsonField("occurrenceId", Text(occId)),
+      new JsonField("partName", Text(partName)),
+      new JsonField("componentId", Text(componentId)),
+      new JsonField("color", Text(color)),
+      new JsonField("opacity", num(opacity)),
+      new JsonField("pose", poseJson(worldPose))
+    ];
+    for (f in FeatureGraphProgramEncoder.programJsonFields(program)) fields.push(f);
+    return Object(JsonObject.of(fields));
+  }
+
+  static function fallbackBoundsBox(blueprint:Blueprint):{
+    sx:Float,
+    sy:Float,
+    sz:Float,
+    cx:Float,
+    cy:Float,
+    cz:Float
+  } {
+    var hasPort = false;
+    var minX = 0.0;
+    var minY = 0.0;
+    var minZ = 0.0;
+    var maxX = 0.0;
+    var maxY = 0.0;
+    var maxZ = 0.0;
+    for (port in blueprint.ports) {
+      if (port.anchor is DatumFrame(p)) {
+        if (!hasPort) {
+          minX = p.ox;
+          minY = p.oy;
+          minZ = p.oz;
+          maxX = p.ox;
+          maxY = p.oy;
+          maxZ = p.oz;
+          hasPort = true;
+        } else {
+          if (p.ox < minX) minX = p.ox;
+          if (p.oy < minY) minY = p.oy;
+          if (p.oz < minZ) minZ = p.oz;
+          if (p.ox > maxX) maxX = p.ox;
+          if (p.oy > maxY) maxY = p.oy;
+          if (p.oz > maxZ) maxZ = p.oz;
+        }
+      }
+    }
+    final sx = hasPort ? Math.max(40.0, maxX - minX) : 80.0;
+    final sy = hasPort ? Math.max(40.0, maxY - minY) : 80.0;
+    final sz = hasPort ? Math.max(40.0, maxZ - minZ) : 80.0;
+    final cx = hasPort ? (minX + maxX) * 0.5 : 0.0;
+    final cy = hasPort ? (minY + maxY) * 0.5 : 0.0;
+    final cz = hasPort ? (minZ + maxZ) * 0.5 : sz * 0.5;
+    return {sx: sx, sy: sy, sz: sz, cx: cx, cy: cy, cz: cz};
   }
 
   static function emitFeature(occPath:String, feature:BlueprintFeature, worldPose:BlueprintPose, color:String,

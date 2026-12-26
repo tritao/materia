@@ -113,10 +113,41 @@ class MachinesWebConfiguratorTests {
       final bom = asList(snap.field("bom") ?? Null);
       Expect.that(bom.length >= 3);
 
-      // Non-empty previewScene with valid primitives
+      // Non-empty previewScene with valid primitives AND exact FeatureGraph part programs
       final scene = asObject(snap.field("previewScene") ?? Null);
       final primitives = asList(scene.field("primitives") ?? Null);
       Expect.that(primitives.length >= 3);
+      final parts = asList(scene.field("parts") ?? Null);
+      Expect.that(parts.length >= 2);
+      for (partItem in parts) {
+        final p = asObject(partItem);
+        final ops = asList(p.field("ops") ?? Null);
+        Expect.that(ops.length >= 1);
+      }
+
+      // Verify CNC router mount_plate lowers its real CSG hole ops (1 box + 1 pilot + 4 counterbored holes = 10 ops)
+      if (id == "cnc-router") {
+        var foundPlateOps = 0;
+        for (partItem in parts) {
+          final p = asObject(partItem);
+          if (getString(p, "occurrenceId") == "mount_plate") {
+            foundPlateOps = asList(p.field("ops") ?? Null).length;
+          }
+        }
+        Expect.equal(foundPlateOps, 10);
+      }
+
+      // Verify picking-station tote_shuttle lowers real CSG cut ops (outer box + cavity box + cut = 3 ops)
+      if (id == "picking-station") {
+        var foundToteOps = 0;
+        for (partItem in parts) {
+          final p = asObject(partItem);
+          if (getString(p, "occurrenceId") == "tote_shuttle") {
+            foundToteOps = asList(p.field("ops") ?? Null).length;
+          }
+        }
+        Expect.equal(foundToteOps, 3);
+      }
 
       // Non-empty valid assemblySource
       final source = getString(snap, "assemblySource");

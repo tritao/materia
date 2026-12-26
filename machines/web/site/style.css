@@ -146,6 +146,12 @@ body {
   background: #0369a1;
 }
 
+.btn.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent);
+  color: #e0f2fe;
+}
+
 .sidebar {
   background: var(--panel);
   border-right: 1px solid var(--border);
@@ -269,6 +275,19 @@ body {
   gap: 6px;
 }
 
+.viewport-stats {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #bae6fd;
+  background: rgba(11, 17, 32, 0.84);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+
 .viewport-hud {
   position: absolute;
   bottom: 12px;
@@ -326,6 +345,11 @@ body {
   border-radius: 8px;
   margin-bottom: 10px;
   overflow: hidden;
+}
+
+.section-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
 }
 
 .section-card-header {

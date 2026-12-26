@@ -1,12 +1,16 @@
-import { loadConfigurator } from "./runtime.js";
+import { loadConfigurator, loadManifoldEngine } from "./runtime.js";
 import { PreviewViewport } from "./viewport.js";
 
 const state = {
   runtime: null,
+  manifold: null,
   viewport: null,
   machines: [],
   activeMachineId: null,
   snapshot: null,
+  meshStats: null,
+  selectedOccId: null,
+  wireframe: false,
   unitSystem: "metric", // "metric" | "imperial"
   filterText: "",
   activeTab: "params",
@@ -57,6 +61,18 @@ function escapeHtml(text) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function updateViewportFromSnapshot(snap, fitCamera = false) {
+  if (!snap || !state.viewport) return;
+  if (state.manifold && snap.previewScene && Array.isArray(snap.previewScene.parts)) {
+    const built = state.manifold.buildSceneMeshes(snap.previewScene, 32);
+    state.meshStats = built.stats;
+    state.viewport.setScene(snap.previewScene, fitCamera, built.meshes);
+  } else {
+    state.meshStats = null;
+    state.viewport.setScene(snap.previewScene, fitCamera, null);
+  }
 }
 
 function renderSidebar() {
@@ -131,10 +147,23 @@ function renderHeader() {
   document.getElementById("joints-count").textContent = snap.joints.length > 0 ? `(${snap.joints.length})` : "";
   document.getElementById("bom-count").textContent = `(${snap.bom.length})`;
 
+  const statsEl = document.getElementById("manifold-stats");
+  const backendLabel = state.viewport ? state.viewport.getBackendName() : "WebGL 3D";
+  if (state.meshStats) {
+    const s = state.meshStats;
+    const wtLabel = s.allWatertight ? "Watertight ✓" : `${s.watertightCount}/${s.partCount} watertight`;
+    statsEl.textContent =
+      `${backendLabel} · Manifold: ${s.totalTriangles.toLocaleString()} tris · ${wtLabel} · ` +
+      `${s.compileMs.toFixed(1)}ms (${s.compileCount} built, ${s.cacheHits} cached)`;
+  } else {
+    statsEl.textContent = `${backendLabel} · Fallback primitives`;
+  }
+
   const hud = document.getElementById("viewport-hud");
   const occCount = snap.previewScene.occurrences.length;
-  const primCount = snap.previewScene.primitives.length;
-  hud.textContent = `${occCount} occurrences · ${primCount} solids · Drag: orbit · Shift+Drag: pan · Scroll: zoom`;
+  const partCount = Array.isArray(snap.previewScene.parts) ? snap.previewScene.parts.length : 0;
+  const pickLabel = state.selectedOccId ? ` · Picked: #${state.selectedOccId}` : "";
+  hud.textContent = `${occCount} occurrences · ${partCount} meshes${pickLabel} · Drag: orbit · Shift+Drag: pan · Scroll: zoom · Click: pick`;
 }
 
 function buildParamRow(targetKey, param, onCommit) {
@@ -219,7 +248,12 @@ function buildParamRow(targetKey, param, onCommit) {
 
 function makeCollapsibleCard(cardKey, title, subtitle, buildBody, onHoverOcc = null) {
   const card = document.createElement("div");
-  card.className = "section-card";
+  const isSelected =
+    onHoverOcc &&
+    state.selectedOccId &&
+    (state.selectedOccId === onHoverOcc || state.selectedOccId.startsWith(onHoverOcc + "/"));
+  card.className = `section-card${isSelected ? " selected" : ""}`;
+  if (onHoverOcc) card.dataset.occId = onHoverOcc;
   const collapsed = state.collapsedCards.has(cardKey);
 
   const header = document.createElement("div");
@@ -254,7 +288,6 @@ function renderParamsTab() {
   const snap = state.snapshot;
   if (!snap) return;
 
-  // 1. Top-level Assembly Parameters
   if (snap.params.assembly.length > 0) {
     panel.appendChild(
       makeCollapsibleCard("assembly", "Assembly Parameters", `${snap.params.assembly.length} top-level`, (body) => {
@@ -267,7 +300,6 @@ function renderParamsTab() {
     );
   }
 
-  // 2. Shared Variants
   for (const v of snap.params.variants) {
     panel.appendChild(
       makeCollapsibleCard(`var:${v.id}`, `Variant: ${v.label}`, `#${v.id}`, (body) => {
@@ -280,7 +312,6 @@ function renderParamsTab() {
     );
   }
 
-  // 3. Occurrences
   for (const occ of snap.params.occurrences) {
     const sub = occ.variantId ? `#${occ.id} (${occ.variantId})` : `#${occ.id}`;
     panel.appendChild(
@@ -348,7 +379,7 @@ function renderJointsTab() {
       if (next.ok) {
         state.snapshot = next;
         readout.textContent = formatJointValue(joint, val);
-        state.viewport.setScene(next.previewScene, false);
+        updateViewportFromSnapshot(next, false);
         renderHeader();
       }
     };
@@ -433,7 +464,7 @@ function commitOccParam(occId, paramName, rawText) {
   }
   state.fieldErrors.delete(errKey);
   state.snapshot = res;
-  state.viewport.setScene(res.previewScene, false);
+  updateViewportFromSnapshot(res, false);
   renderHeader();
   renderParamsTab();
   renderJointsTab();
@@ -451,7 +482,7 @@ function commitAssemblyParam(paramName, rawText) {
   }
   state.fieldErrors.delete(errKey);
   state.snapshot = res;
-  state.viewport.setScene(res.previewScene, false);
+  updateViewportFromSnapshot(res, false);
   renderHeader();
   renderParamsTab();
   renderJointsTab();
@@ -461,20 +492,33 @@ function commitAssemblyParam(paramName, rawText) {
 
 function selectMachine(machineId) {
   state.activeMachineId = machineId;
+  state.selectedOccId = null;
   state.fieldErrors.clear();
   state.collapsedCards.clear();
+  state.viewport.setPinnedOccurrence(null);
   const snap = state.runtime.openMachine(machineId);
   if (!snap.ok) {
     alert(`Failed to open ${machineId}: ${snap.error}`);
     return;
   }
   state.snapshot = snap;
-  state.viewport.setScene(snap.previewScene, true);
+  updateViewportFromSnapshot(snap, true);
   renderSidebar();
   renderHeader();
   renderParamsTab();
   renderJointsTab();
   renderBomTab();
+}
+
+function handleViewportPick(occId) {
+  state.selectedOccId = occId;
+  renderHeader();
+  renderParamsTab();
+  if (occId) {
+    const topOcc = occId.split("/")[0];
+    const card = document.querySelector(`.section-card[data-occ-id="${CSS.escape(topOcc)}"]`);
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 function downloadAssembly() {
@@ -531,7 +575,7 @@ function bindUI() {
     const res = state.runtime.resetMachine(state.activeMachineId);
     if (res.ok) {
       state.snapshot = res;
-      state.viewport.setScene(res.previewScene, false);
+      updateViewportFromSnapshot(res, false);
       renderHeader();
       renderParamsTab();
       renderJointsTab();
@@ -541,6 +585,13 @@ function bindUI() {
   });
 
   document.getElementById("download-btn").addEventListener("click", downloadAssembly);
+
+  const wireBtn = document.getElementById("wireframe-btn");
+  wireBtn.addEventListener("click", () => {
+    state.wireframe = !state.wireframe;
+    wireBtn.classList.toggle("active", state.wireframe);
+    state.viewport.setWireframe(state.wireframe);
+  });
 
   for (const btn of document.querySelectorAll(".tab-btn")) {
     btn.addEventListener("click", () => {
@@ -567,9 +618,19 @@ function bindUI() {
 async function boot() {
   const loading = document.getElementById("loading");
   try {
-    state.viewport = new PreviewViewport(document.getElementById("viewport"));
+    state.viewport = new PreviewViewport(document.getElementById("viewport"), {
+      onSelectOccurrence: handleViewportPick,
+    });
     bindUI();
-    state.runtime = await loadConfigurator(fetch("./configurator.wasm"));
+    const [cfg, manifold] = await Promise.all([
+      loadConfigurator(fetch("./configurator.wasm")),
+      loadManifoldEngine(fetch("./manifold-preview.wasm")).catch((err) => {
+        console.warn("Manifold WASM unavailable, falling back to primitive preview:", err);
+        return null;
+      }),
+    ]);
+    state.runtime = cfg;
+    state.manifold = manifold;
     const listRes = state.runtime.listMachines();
     if (!listRes.ok) throw new Error(listRes.error || "Failed to list machines");
     state.machines = listRes.machines;
@@ -578,7 +639,7 @@ async function boot() {
     if (initialId) selectMachine(initialId);
     loading.classList.add("hidden");
   } catch (err) {
-    loading.textContent = `Error loading configurator.wasm: ${err.message} — Run ./machines/web/build.sh first.`;
+    loading.textContent = `Error loading configurator: ${err.message} — Run ./machines/web/build.sh first.`;
     console.error(err);
   }
 }

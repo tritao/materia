@@ -1,3 +1,6 @@
-# Compiled Wasm-GC binary (and any compiler sidecars) are generated on demand by `./build.sh`.
+# Compiled Wasm-GC configurator and Manifold wasm32 preview engine (generated on demand by `./build.sh`).
 site/configurator.wasm
 site/configurator.wasm.*
+site/manifold-preview.wasm
+site/manifold-preview.wasm.*
+build/

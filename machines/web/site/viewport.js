@@ -1,9 +1,15 @@
 /**
- * Zero-dependency pure-JS 3D perspective viewport for Materia's pure-data `previewScene`.
+ * Zero-dependency WebGL 3D viewport (with automatic Canvas 2D fallback) for Materia's
+ * real Manifold-WASM watertight CSG meshes and pure-data `previewScene`.
  *
- * Renders world-space boxes and cylinders (Z-up right-handed engineering coordinates in mm)
- * with Lambertian shading, translucent enclosures, floor grid, XYZ axis gizmo, and smooth
- * orbit / pan / zoom pointer interaction.
+ * Features:
+ * - WebGL2 / WebGL1 (with OES_element_index_uint) hardware-accelerated 3D rendering
+ * - Directional key + fill + hemisphere + Blinn-Phong CAD studio shading
+ * - Real depth buffer, transparent enclosure pass, Z=0 engineering floor grid, XYZ axes
+ * - Optional crisp wireframe/edge overlay (`setWireframe(bool)`)
+ * - Pixel-accurate WebGL FBO occurrence click-picking + hover/selection highlight
+ * - GPU VBO cache keyed by Manifold geometry ID (zero GPU uploads during FK joint drags!)
+ * - Automatic seamless fallback to Canvas 2D primitive rendering when WebGL is unavailable
  */
 
 const CYL_SEGMENTS = 14;
@@ -35,6 +41,11 @@ function parseHexColor(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+function parseHexColorFloat(hex) {
+  const rgb = parseHexColor(hex);
+  return [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
+}
+
 function shadeColor(rgb, intensity, opacity) {
   const r = Math.max(0, Math.min(255, Math.round(rgb[0] * intensity)));
   const g = Math.max(0, Math.min(255, Math.round(rgb[1] * intensity)));
@@ -50,7 +61,224 @@ function buildOrthoBasis(axis) {
   return { x, y, z };
 }
 
-function tessellateScene(scene) {
+/** Column-major 4x4 perspective matrix (WebGL clip space z in [-1, 1]). */
+function mat4Perspective(fovYRad, aspect, near, far) {
+  const f = 1.0 / Math.tan(fovYRad * 0.5);
+  const nf = 1.0 / (near - far);
+  const out = new Float32Array(16);
+  out[0] = f / aspect;
+  out[5] = f;
+  out[10] = (far + near) * nf;
+  out[11] = -1;
+  out[14] = 2 * far * near * nf;
+  return out;
+}
+
+/** Column-major 4x4 lookAt view matrix. */
+function mat4LookAt(eye, target, up) {
+  const f = vecNorm(vecSub(target, eye));
+  const s = vecNorm(vecCross(f, up));
+  const u = vecCross(s, f);
+  const out = new Float32Array(16);
+  out[0] = s[0];
+  out[1] = u[0];
+  out[2] = -f[0];
+  out[3] = 0;
+  out[4] = s[1];
+  out[5] = u[1];
+  out[6] = -f[1];
+  out[7] = 0;
+  out[8] = s[2];
+  out[9] = u[2];
+  out[10] = -f[2];
+  out[11] = 0;
+  out[12] = -vecDot(s, eye);
+  out[13] = -vecDot(u, eye);
+  out[14] = vecDot(f, eye);
+  out[15] = 1;
+  return out;
+}
+
+/** Column-major 4x4 matrix multiply (out = a * b). */
+function mat4Mul(a, b) {
+  const out = new Float32Array(16);
+  for (let col = 0; col < 4; col++) {
+    const b0 = b[col * 4 + 0];
+    const b1 = b[col * 4 + 1];
+    const b2 = b[col * 4 + 2];
+    const b3 = b[col * 4 + 3];
+    out[col * 4 + 0] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+    out[col * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+    out[col * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    out[col * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return out;
+}
+
+/** Column-major 4x4 rigid model matrix from Materia `BlueprintPose`. */
+function poseToMat4(pose) {
+  if (!pose) {
+    return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  }
+  return new Float32Array([
+    pose.xx, pose.xy, pose.xz, 0,
+    pose.yx, pose.yy, pose.yz, 0,
+    pose.zx, pose.zy, pose.zz, 0,
+    pose.ox, pose.oy, pose.oz, 1,
+  ]);
+}
+
+/** Build unique triangle wireframe edge index buffer from indexed triangles. */
+function buildWireIndices(triIndices) {
+  const edgeSet = new Set();
+  const lines = [];
+  const triCount = (triIndices.length / 3) | 0;
+  for (let t = 0; t < triCount; t++) {
+    const i0 = triIndices[t * 3 + 0];
+    const i1 = triIndices[t * 3 + 1];
+    const i2 = triIndices[t * 3 + 2];
+    const pairs = [
+      [i0, i1],
+      [i1, i2],
+      [i2, i0],
+    ];
+    for (const [u, v] of pairs) {
+      const lo = u < v ? u : v;
+      const hi = u < v ? v : u;
+      const key = `${lo}:${hi}`;
+      if (!edgeSet.has(key)) {
+        edgeSet.add(key);
+        lines.push(lo, hi);
+      }
+    }
+  }
+  return new Uint32Array(lines);
+}
+
+// ---------- WebGL Shaders ----------
+
+const MESH_VS = `
+precision highp float;
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+uniform mat4 uViewProj;
+uniform mat4 uModel;
+varying vec3 vNormal;
+varying vec3 vWorldPos;
+void main() {
+  vec4 wp = uModel * vec4(aPosition, 1.0);
+  vWorldPos = wp.xyz;
+  vNormal = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNormal);
+  gl_Position = uViewProj * wp;
+}
+`;
+
+const MESH_FS = `
+precision highp float;
+varying vec3 vNormal;
+varying vec3 vWorldPos;
+uniform vec3 uColor;
+uniform float uOpacity;
+uniform vec3 uEyePos;
+uniform float uSelected;
+void main() {
+  vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+  vec3 V = normalize(uEyePos - vWorldPos);
+
+  vec3 keyDir = normalize(vec3(0.48, -0.58, 0.72));
+  vec3 fillDir = normalize(vec3(-0.62, 0.44, 0.36));
+  vec3 rimDir = normalize(vec3(-0.25, -0.65, -0.45));
+
+  // Hemisphere sky/ground ambient (Z-up)
+  float hemi = 0.5 * N.z + 0.5;
+  vec3 skyCol = vec3(0.78, 0.86, 0.96);
+  vec3 groundCol = vec3(0.16, 0.21, 0.30);
+  vec3 ambient = mix(groundCol, skyCol, hemi) * 0.42;
+
+  // Diffuse key + fill + subtle back bounce
+  float dKey = max(dot(N, keyDir), 0.0);
+  float dFill = max(dot(N, fillDir), 0.0);
+  float dRim = max(dot(N, rimDir), 0.0);
+  vec3 diffuse = vec3(0.68) * dKey + vec3(0.24, 0.28, 0.34) * dFill + vec3(0.10, 0.14, 0.20) * dRim;
+
+  // Subtle Blinn-Phong metallic specular highlight
+  vec3 H = normalize(keyDir + V);
+  float spec = pow(max(dot(N, H), 0.0), 42.0) * 0.24;
+
+  vec3 base = mix(uColor, vec3(0.22, 0.74, 0.97), uSelected * 0.72);
+  vec3 lit = base * (ambient + diffuse) + vec3(spec) + vec3(0.08, 0.18, 0.28) * uSelected;
+  gl_FragColor = vec4(clamp(lit, 0.0, 1.0), uOpacity);
+}
+`;
+
+const LINE_VS = `
+precision highp float;
+attribute vec3 aPosition;
+uniform mat4 uViewProj;
+uniform mat4 uModel;
+void main() {
+  gl_Position = uViewProj * uModel * vec4(aPosition, 1.0);
+}
+`;
+
+const LINE_FS = `
+precision highp float;
+uniform vec4 uColor;
+void main() {
+  gl_FragColor = uColor;
+}
+`;
+
+const PICK_VS = `
+precision highp float;
+attribute vec3 aPosition;
+uniform mat4 uViewProj;
+uniform mat4 uModel;
+void main() {
+  gl_Position = uViewProj * uModel * vec4(aPosition, 1.0);
+}
+`;
+
+const PICK_FS = `
+precision highp float;
+uniform vec4 uPickColor;
+void main() {
+  gl_FragColor = uPickColor;
+}
+`;
+
+function compileShader(gl, type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    const info = gl.getShaderInfoLog(s);
+    gl.deleteShader(s);
+    throw new Error(`WebGL shader compile failed: ${info}`);
+  }
+  return s;
+}
+
+function linkProgram(gl, vsSrc, fsSrc) {
+  const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    const info = gl.getProgramInfoLog(prog);
+    gl.deleteProgram(prog);
+    throw new Error(`WebGL program link failed: ${info}`);
+  }
+  return prog;
+}
+
+// ---------- Canvas 2D Fallback Tessellator ----------
+
+function tessellateScene2D(scene) {
   const faces = [];
   if (!scene || !Array.isArray(scene.primitives)) return faces;
 
@@ -134,7 +362,6 @@ function tessellateScene(scene) {
           outline: false,
         });
       }
-      // End caps
       faces.push({ verts: ring1.slice(), normal: z, rgb, opacity, occId, outline: false });
       faces.push({
         verts: ring0.slice().reverse(),
@@ -150,12 +377,15 @@ function tessellateScene(scene) {
 }
 
 export class PreviewViewport {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
+    this.onSelectOccurrence = typeof options.onSelectOccurrence === "function" ? options.onSelectOccurrence : null;
     this.scene = null;
-    this.faces = [];
+    this.meshes = [];
+    this.faces2D = [];
     this.selectedOccurrence = null;
+    this.pinnedOccurrence = null;
+    this.wireframe = false;
 
     this.yaw = -0.68;
     this.pitch = 0.46;
@@ -163,22 +393,130 @@ export class PreviewViewport {
     this.target = [0, 0, 400];
 
     this.dragging = null;
+    this.dragMoved = false;
+    this.downX = 0;
+    this.downY = 0;
     this.lastX = 0;
     this.lastY = 0;
 
+    this.gl = null;
+    this.isWebGL2 = false;
+    this.ctx2D = null;
+    this.backend = "canvas2d";
+    this.gpuCache = new Map(); // geometry.id -> GPU buffers
+    this.gridCacheKey = "";
+    this.gridBuf = null;
+    this.gridVertexCount = 0;
+    this.axisBuf = null;
+    this.pickFbo = null;
+    this.pickTex = null;
+    this.pickDepth = null;
+    this.pickW = 0;
+    this.pickH = 0;
+
+    this._initRenderer();
     this._bindEvents();
     this._observeResize();
   }
 
-  setScene(scene, fitCamera = false) {
+  _initRenderer() {
+    let gl = null;
+    try {
+      gl = this.canvas.getContext("webgl2", { antialias: true, alpha: false, depth: true });
+      if (gl) {
+        this.isWebGL2 = true;
+      } else {
+        gl = this.canvas.getContext("webgl", { antialias: true, alpha: false, depth: true });
+        if (gl && !gl.getExtension("OES_element_index_uint")) {
+          gl = null;
+        }
+      }
+    } catch (_) {
+      gl = null;
+    }
+
+    if (gl) {
+      try {
+        this.gl = gl;
+        this.meshProg = linkProgram(gl, MESH_VS, MESH_FS);
+        this.meshLoc = {
+          aPosition: gl.getAttribLocation(this.meshProg, "aPosition"),
+          aNormal: gl.getAttribLocation(this.meshProg, "aNormal"),
+          uViewProj: gl.getUniformLocation(this.meshProg, "uViewProj"),
+          uModel: gl.getUniformLocation(this.meshProg, "uModel"),
+          uColor: gl.getUniformLocation(this.meshProg, "uColor"),
+          uOpacity: gl.getUniformLocation(this.meshProg, "uOpacity"),
+          uEyePos: gl.getUniformLocation(this.meshProg, "uEyePos"),
+          uSelected: gl.getUniformLocation(this.meshProg, "uSelected"),
+        };
+
+        this.lineProg = linkProgram(gl, LINE_VS, LINE_FS);
+        this.lineLoc = {
+          aPosition: gl.getAttribLocation(this.lineProg, "aPosition"),
+          uViewProj: gl.getUniformLocation(this.lineProg, "uViewProj"),
+          uModel: gl.getUniformLocation(this.lineProg, "uModel"),
+          uColor: gl.getUniformLocation(this.lineProg, "uColor"),
+        };
+
+        this.pickProg = linkProgram(gl, PICK_VS, PICK_FS);
+        this.pickLoc = {
+          aPosition: gl.getAttribLocation(this.pickProg, "aPosition"),
+          uViewProj: gl.getUniformLocation(this.pickProg, "uViewProj"),
+          uModel: gl.getUniformLocation(this.pickProg, "uModel"),
+          uPickColor: gl.getUniformLocation(this.pickProg, "uPickColor"),
+        };
+
+        this.identityMat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+        this.axisBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.axisBuf);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([
+            0, 0, 0.5, 220, 0, 0.5,
+            0, 0, 0.5, 0, 220, 0.5,
+            0, 0, 0.5, 0, 0, 220.5,
+          ]),
+          gl.STATIC_DRAW
+        );
+
+        this.backend = this.isWebGL2 ? "webgl2" : "webgl1";
+        return;
+      } catch (err) {
+        console.warn("WebGL initialization failed, falling back to Canvas 2D:", err);
+        this.gl = null;
+      }
+    }
+
+    this.ctx2D = this.canvas.getContext("2d");
+    this.backend = "canvas2d";
+  }
+
+  getBackendName() {
+    return this.backend === "canvas2d" ? "Canvas 2D" : "WebGL 3D";
+  }
+
+  setWireframe(enabled) {
+    this.wireframe = Boolean(enabled);
+    this.render();
+  }
+
+  setScene(scene, fitCamera = false, manifoldMeshes = null) {
     this.scene = scene;
-    this.faces = tessellateScene(scene);
+    this.meshes = Array.isArray(manifoldMeshes) ? manifoldMeshes : [];
+    if (!this.gl || this.meshes.length === 0) {
+      this.faces2D = tessellateScene2D(scene);
+    }
     if (fitCamera) this.fit();
     this.render();
   }
 
   setSelectedOccurrence(occId) {
     this.selectedOccurrence = occId;
+    this.render();
+  }
+
+  setPinnedOccurrence(occId) {
+    this.pinnedOccurrence = occId;
     this.render();
   }
 
@@ -216,6 +554,9 @@ export class PreviewViewport {
     this.canvas.addEventListener("pointerdown", (e) => {
       this.canvas.setPointerCapture(e.pointerId);
       this.dragging = e.button === 2 || e.shiftKey ? "pan" : "orbit";
+      this.dragMoved = false;
+      this.downX = e.clientX;
+      this.downY = e.clientY;
       this.lastX = e.clientX;
       this.lastY = e.clientY;
     });
@@ -223,6 +564,9 @@ export class PreviewViewport {
       if (!this.dragging) return;
       const dx = e.clientX - this.lastX;
       const dy = e.clientY - this.lastY;
+      if (Math.hypot(e.clientX - this.downX, e.clientY - this.downY) > 4) {
+        this.dragMoved = true;
+      }
       this.lastX = e.clientX;
       this.lastY = e.clientY;
       if (this.dragging === "orbit") {
@@ -237,8 +581,15 @@ export class PreviewViewport {
       }
       this.render();
     });
-    const endDrag = () => {
+    const endDrag = (e) => {
+      const wasClick = this.dragging === "orbit" && !this.dragMoved;
       this.dragging = null;
+      if (wasClick && this.gl && this.meshes.length > 0 && e && e.type === "pointerup") {
+        const picked = this._pickAtClientPoint(e.clientX, e.clientY);
+        this.pinnedOccurrence = picked;
+        if (this.onSelectOccurrence) this.onSelectOccurrence(picked);
+        this.render();
+      }
     };
     this.canvas.addEventListener("pointerup", endDrag);
     this.canvas.addEventListener("pointercancel", endDrag);
@@ -248,7 +599,7 @@ export class PreviewViewport {
       (e) => {
         e.preventDefault();
         const factor = Math.exp(e.deltaY * 0.0012);
-        this.distance = Math.max(120, Math.min(18000, this.distance * factor));
+        this.distance = Math.max(120, Math.min(24000, this.distance * factor));
         this.render();
       },
       { passive: false }
@@ -278,20 +629,326 @@ export class PreviewViewport {
     return { eye, forward, right, up };
   }
 
+  _ensureGpuBuffers(geometry) {
+    let entry = this.gpuCache.get(geometry.id);
+    if (entry) return entry;
+
+    const gl = this.gl;
+    const posBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, geometry.positions, gl.STATIC_DRAW);
+
+    const normBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, geometry.normals, gl.STATIC_DRAW);
+
+    const idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.indices, gl.STATIC_DRAW);
+
+    entry = {
+      posBuf,
+      normBuf,
+      idxBuf,
+      indexCount: geometry.indices.length,
+      wireBuf: null,
+      wireCount: 0,
+    };
+
+    if (this.gpuCache.size > 512) {
+      const oldestId = this.gpuCache.keys().next().value;
+      const old = this.gpuCache.get(oldestId);
+      if (old) {
+        gl.deleteBuffer(old.posBuf);
+        gl.deleteBuffer(old.normBuf);
+        gl.deleteBuffer(old.idxBuf);
+        if (old.wireBuf) gl.deleteBuffer(old.wireBuf);
+      }
+      this.gpuCache.delete(oldestId);
+    }
+
+    this.gpuCache.set(geometry.id, entry);
+    return entry;
+  }
+
+  _ensureWireBuffer(geometry, entry) {
+    if (entry.wireBuf) return;
+    const gl = this.gl;
+    const wire = buildWireIndices(geometry.indices);
+    entry.wireBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, entry.wireBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, wire, gl.STATIC_DRAW);
+    entry.wireCount = wire.length;
+  }
+
+  _ensureGridBuffer() {
+    const b = this.scene && this.scene.bounds;
+    const span = b ? Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], 1000) : 1600;
+    const step = span > 2600 ? 500 : span > 1200 ? 250 : 100;
+    const half = Math.ceil((span * 0.9) / step) * step;
+    const key = `${step}:${half}`;
+    if (key === this.gridCacheKey && this.gridBuf) return;
+
+    const verts = [];
+    for (let v = -half; v <= half; v += step) {
+      verts.push(-half, v, 0, half, v, 0);
+      verts.push(v, -half, 0, v, half, 0);
+    }
+    const gl = this.gl;
+    if (!this.gridBuf) this.gridBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.gridBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    this.gridVertexCount = (verts.length / 3) | 0;
+    this.gridCacheKey = key;
+  }
+
+  _ensurePickFbo(w, h) {
+    if (this.pickFbo && this.pickW === w && this.pickH === h) return;
+    const gl = this.gl;
+    if (this.pickTex) gl.deleteTexture(this.pickTex);
+    if (this.pickDepth) gl.deleteRenderbuffer(this.pickDepth);
+    if (this.pickFbo) gl.deleteFramebuffer(this.pickFbo);
+
+    this.pickTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.pickTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    this.pickDepth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.pickDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+
+    this.pickFbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.pickTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.pickDepth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    this.pickW = w;
+    this.pickH = h;
+  }
+
+  _pickAtClientPoint(clientX, clientY) {
+    const gl = this.gl;
+    if (!gl || this.meshes.length === 0) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.max(1, Math.floor(rect.width * dpr));
+    const ph = Math.max(1, Math.floor(rect.height * dpr));
+    const px = Math.floor((clientX - rect.left) * dpr);
+    const py = ph - 1 - Math.floor((clientY - rect.top) * dpr);
+    if (px < 0 || py < 0 || px >= pw || py >= ph) return null;
+
+    this._ensurePickFbo(pw, ph);
+    const cam = this._cameraFrame();
+    const aspect = pw / ph;
+    const near = Math.max(5, this.distance * 0.01);
+    const far = Math.max(25000, this.distance * 16);
+    const viewProj = mat4Mul(mat4Perspective((42 * Math.PI) / 180, aspect, near, far), mat4LookAt(cam.eye, this.target, [0, 0, 1]));
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickFbo);
+    gl.viewport(0, 0, pw, ph);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.useProgram(this.pickProg);
+    gl.uniformMatrix4fv(this.pickLoc.uViewProj, false, viewProj);
+    gl.enableVertexAttribArray(this.pickLoc.aPosition);
+
+    for (let i = 0; i < this.meshes.length; i++) {
+      const m = this.meshes[i];
+      const gpu = this._ensureGpuBuffers(m.geometry);
+      const id = i + 1;
+      const r = (id & 255) / 255;
+      const g = ((id >> 8) & 255) / 255;
+      const b = ((id >> 16) & 255) / 255;
+      gl.uniform4f(this.pickLoc.uPickColor, r, g, b, 1);
+      gl.uniformMatrix4fv(this.pickLoc.uModel, false, poseToMat4(m.pose));
+      gl.bindBuffer(gl.ARRAY_BUFFER, gpu.posBuf);
+      gl.vertexAttribPointer(this.pickLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.idxBuf);
+      gl.drawElements(gl.TRIANGLES, gpu.indexCount, gl.UNSIGNED_INT, 0);
+    }
+
+    const pixel = new Uint8Array(4);
+    gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    const pickedId = pixel[0] + (pixel[1] << 8) + (pixel[2] << 16);
+    if (pickedId >= 1 && pickedId <= this.meshes.length) {
+      return this.meshes[pickedId - 1].occurrenceId;
+    }
+    return null;
+  }
+
+  _isOccHighlighted(occId) {
+    const active = this.selectedOccurrence || this.pinnedOccurrence;
+    if (!active || !occId) return false;
+    return occId === active || occId.startsWith(active + "/");
+  }
+
   render() {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.floor(rect.width));
     const h = Math.max(1, Math.floor(rect.height));
-    if (this.canvas.width !== Math.floor(w * dpr) || this.canvas.height !== Math.floor(h * dpr)) {
-      this.canvas.width = Math.floor(w * dpr);
-      this.canvas.height = Math.floor(h * dpr);
+    const pw = Math.floor(w * dpr);
+    const ph = Math.floor(h * dpr);
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
     }
 
-    const ctx = this.ctx;
+    if (this.gl && this.meshes.length > 0) {
+      this._renderWebGL(pw, ph);
+    } else if (this.ctx2D) {
+      this._renderCanvas2D(w, h, dpr);
+    } else if (this.gl) {
+      const gl = this.gl;
+      gl.viewport(0, 0, pw, ph);
+      gl.clearColor(0.05, 0.08, 0.14, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    }
+  }
+
+  _renderWebGL(pw, ph) {
+    const gl = this.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, pw, ph);
+    gl.clearColor(0.048, 0.078, 0.135, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.CULL_FACE);
+
+    const cam = this._cameraFrame();
+    const aspect = pw / Math.max(1, ph);
+    const near = Math.max(5, this.distance * 0.01);
+    const far = Math.max(25000, this.distance * 16);
+    const proj = mat4Perspective((42 * Math.PI) / 180, aspect, near, far);
+    const view = mat4LookAt(cam.eye, this.target, [0, 0, 1]);
+    const viewProj = mat4Mul(proj, view);
+
+    // 1. Floor grid & XYZ origin axes
+    this._ensureGridBuffer();
+    gl.useProgram(this.lineProg);
+    gl.uniformMatrix4fv(this.lineLoc.uViewProj, false, viewProj);
+    gl.uniformMatrix4fv(this.lineLoc.uModel, false, this.identityMat);
+    gl.enableVertexAttribArray(this.lineLoc.aPosition);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.gridBuf);
+    gl.vertexAttribPointer(this.lineLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(this.lineLoc.uColor, 0.58, 0.64, 0.72, 0.16);
+    gl.drawArrays(gl.LINES, 0, this.gridVertexCount);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.axisBuf);
+    gl.vertexAttribPointer(this.lineLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(this.lineLoc.uColor, 0.97, 0.44, 0.44, 0.85);
+    gl.drawArrays(gl.LINES, 0, 2);
+    gl.uniform4f(this.lineLoc.uColor, 0.29, 0.87, 0.50, 0.85);
+    gl.drawArrays(gl.LINES, 2, 2);
+    gl.uniform4f(this.lineLoc.uColor, 0.38, 0.65, 0.98, 0.85);
+    gl.drawArrays(gl.LINES, 4, 2);
+
+    // Partition meshes into opaque and translucent passes
+    const opaque = [];
+    const translucent = [];
+    for (const m of this.meshes) {
+      if (m.opacity < 0.99) translucent.push(m);
+      else opaque.push(m);
+    }
+
+    // 2. Solid shaded meshes (opaque first)
+    gl.useProgram(this.meshProg);
+    gl.uniformMatrix4fv(this.meshLoc.uViewProj, false, viewProj);
+    gl.uniform3f(this.meshLoc.uEyePos, cam.eye[0], cam.eye[1], cam.eye[2]);
+    gl.enableVertexAttribArray(this.meshLoc.aPosition);
+    gl.enableVertexAttribArray(this.meshLoc.aNormal);
+
+    const drawMeshBatch = (batch, isTranslucent) => {
+      if (batch.length === 0) return;
+      if (isTranslucent) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+      } else {
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+      }
+      if (this.wireframe) {
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1.0, 1.0);
+      } else {
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
+
+      for (const m of batch) {
+        const gpu = this._ensureGpuBuffers(m.geometry);
+        const rgb = parseHexColorFloat(m.color);
+        const selected = this._isOccHighlighted(m.occurrenceId) ? 1.0 : 0.0;
+        gl.uniformMatrix4fv(this.meshLoc.uModel, false, poseToMat4(m.pose));
+        gl.uniform3f(this.meshLoc.uColor, rgb[0], rgb[1], rgb[2]);
+        gl.uniform1f(this.meshLoc.uOpacity, m.opacity);
+        gl.uniform1f(this.meshLoc.uSelected, selected);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.posBuf);
+        gl.vertexAttribPointer(this.meshLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.normBuf);
+        gl.vertexAttribPointer(this.meshLoc.aNormal, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.idxBuf);
+        gl.drawElements(gl.TRIANGLES, gpu.indexCount, gl.UNSIGNED_INT, 0);
+      }
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    };
+
+    drawMeshBatch(opaque, false);
+
+    // 3. Optional wireframe/edge overlay
+    if (this.wireframe) {
+      gl.useProgram(this.lineProg);
+      gl.uniformMatrix4fv(this.lineLoc.uViewProj, false, viewProj);
+      gl.enableVertexAttribArray(this.lineLoc.aPosition);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+
+      for (const m of this.meshes) {
+        const gpu = this._ensureGpuBuffers(m.geometry);
+        this._ensureWireBuffer(m.geometry, gpu);
+        const selected = this._isOccHighlighted(m.occurrenceId);
+        gl.uniformMatrix4fv(this.lineLoc.uModel, false, poseToMat4(m.pose));
+        if (selected) gl.uniform4f(this.lineLoc.uColor, 0.73, 0.90, 0.99, 0.85);
+        else gl.uniform4f(this.lineLoc.uColor, 0.06, 0.10, 0.16, 0.48);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.posBuf);
+        gl.vertexAttribPointer(this.lineLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.wireBuf);
+        gl.drawElements(gl.LINES, gpu.wireCount, gl.UNSIGNED_INT, 0);
+      }
+
+      gl.useProgram(this.meshProg);
+      gl.uniformMatrix4fv(this.meshLoc.uViewProj, false, viewProj);
+      gl.uniform3f(this.meshLoc.uEyePos, cam.eye[0], cam.eye[1], cam.eye[2]);
+    }
+
+    drawMeshBatch(translucent, true);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  // ---------- Automatic Canvas 2D Fallback ----------
+
+  _renderCanvas2D(w, h, dpr) {
+    const ctx = this.ctx2D;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Background gradient
     const bg = ctx.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, "#0f172a");
     bg.addColorStop(1, "#090d16");
@@ -318,15 +975,13 @@ export class PreviewViewport {
       };
     };
 
-    // Floor grid at Z = 0
-    this._drawFloorGrid(ctx, project);
+    this._drawFloorGrid2D(ctx, project);
 
-    // Project & sort faces
     const light1 = vecNorm([0.45, -0.55, 0.7]);
     const light2 = vecNorm([-0.6, 0.4, 0.4]);
     const drawList = [];
 
-    for (const face of this.faces) {
+    for (const face of this.faces2D) {
       const pts = [];
       let sumZ = 0;
       let valid = true;
@@ -341,12 +996,10 @@ export class PreviewViewport {
       }
       if (!valid) continue;
 
-      // Backface culling for opaque faces (in camera space via signed screen area)
       if (face.opacity >= 0.99 && pts.length >= 3) {
         const area =
           (pts[1].x - pts[0].x) * (pts[2].y - pts[0].y) -
           (pts[1].y - pts[0].y) * (pts[2].x - pts[0].x);
-        // Canvas Y is down, so counter-clockwise world faces have negative area when front-facing
         if (area > 0) continue;
       }
 
@@ -355,9 +1008,7 @@ export class PreviewViewport {
       const d2 = Math.max(0, vecDot(face.normal, light2));
       let intensity = 0.34 + 0.56 * d1 + 0.22 * d2;
 
-      const isSelected =
-        this.selectedOccurrence &&
-        (face.occId === this.selectedOccurrence || face.occId.startsWith(this.selectedOccurrence + "/"));
+      const isSelected = this._isOccHighlighted(face.occId);
       const rgb = isSelected ? [56, 189, 248] : face.rgb;
       if (isSelected) intensity = Math.min(1.25, intensity * 1.18);
 
@@ -367,14 +1018,13 @@ export class PreviewViewport {
         fill: shadeColor(rgb, intensity, face.opacity),
         stroke: isSelected
           ? "rgba(186, 230, 253, 0.7)"
-          : face.outline
-            ? "rgba(15, 23, 42, 0.38)"
+          : this.wireframe || face.outline
+            ? "rgba(15, 23, 42, 0.45)"
             : null,
         translucent: face.opacity < 0.99,
       });
     }
 
-    // Painter's order: opaque back-to-front first, then translucent back-to-front
     drawList.sort((a, b) => {
       if (a.translucent !== b.translucent) return a.translucent ? 1 : -1;
       return b.z - a.z;
@@ -396,11 +1046,10 @@ export class PreviewViewport {
       }
     }
 
-    // Corner XYZ orientation triad
-    this._drawAxisTriad(ctx, cam, w, h);
+    this._drawAxisTriad2D(ctx, cam, w, h);
   }
 
-  _drawFloorGrid(ctx, project) {
+  _drawFloorGrid2D(ctx, project) {
     const b = this.scene && this.scene.bounds;
     const span = b ? Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], 1000) : 1600;
     const step = span > 2600 ? 500 : span > 1200 ? 250 : 100;
@@ -430,7 +1079,7 @@ export class PreviewViewport {
     }
   }
 
-  _drawAxisTriad(ctx, cam, _w, h) {
+  _drawAxisTriad2D(ctx, cam, _w, h) {
     const ox = 46;
     const oy = h - 46;
     const len = 26;

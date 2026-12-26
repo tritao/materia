@@ -1,9 +1,14 @@
 /**
- * Zero-dependency Wasm-GC loader for the Materia 20-Machine Configurator (`machines/web`).
+ * Zero-dependency Wasm-GC configurator + Manifold wasm32 mesh engine loaders
+ * for the Materia 20-Machine Web Configurator (`machines/web`).
  *
- * Works identically in modern browsers (`fetch("./configurator.wasm")`) and Node.js
- * (`readFileSync(".../configurator.wasm")`).
+ * Both loaders work identically in modern browsers (`fetch("./*.wasm")`) and
+ * Node.js (`readFileSync(".../*.wasm")`) with zero external dependencies.
  */
+
+const FEATURE_OP_STRIDE = 128;
+const MESH_META_BYTES = 88;
+const MAX_MESH_CACHE_ENTRIES = 512;
 
 function readNullTerminated(memory, address) {
   const bytes = new Uint8Array(memory.buffer);
@@ -35,6 +40,21 @@ function formatWasmError(exports, err) {
   return err;
 }
 
+async function instantiateWasmSource(source, imports, label) {
+  if (typeof Response !== "undefined" && (source instanceof Response || source instanceof Promise)) {
+    const response = await source;
+    if (!response.ok) {
+      throw new Error(`Failed to fetch ${label}: HTTP ${response.status}`);
+    }
+    const contentType = response.headers.get("content-type") || "";
+    if (typeof WebAssembly.instantiateStreaming === "function" && contentType.startsWith("application/wasm")) {
+      return (await WebAssembly.instantiateStreaming(response, imports)).instance;
+    }
+    return (await WebAssembly.instantiate(await response.arrayBuffer(), imports)).instance;
+  }
+  return (await WebAssembly.instantiate(source, imports)).instance;
+}
+
 export async function loadConfigurator(source) {
   let memory = null;
   let printed = "";
@@ -64,22 +84,7 @@ export async function loadConfigurator(source) {
     },
   };
 
-  let instance;
-  if (typeof Response !== "undefined" && (source instanceof Response || source instanceof Promise)) {
-    const response = await source;
-    if (!response.ok) {
-      throw new Error(`Failed to fetch configurator.wasm: HTTP ${response.status}`);
-    }
-    const contentType = response.headers.get("content-type") || "";
-    if (typeof WebAssembly.instantiateStreaming === "function" && contentType.startsWith("application/wasm")) {
-      instance = (await WebAssembly.instantiateStreaming(response, imports)).instance;
-    } else {
-      instance = (await WebAssembly.instantiate(await response.arrayBuffer(), imports)).instance;
-    }
-  } else {
-    instance = (await WebAssembly.instantiate(source, imports)).instance;
-  }
-
+  const instance = await instantiateWasmSource(source, imports, "configurator.wasm");
   const exports = instance.exports;
   memory = exports.memory;
 
@@ -126,5 +131,292 @@ export async function loadConfigurator(source) {
     setJointValue: (machineId, jointKey, value) =>
       send({ op: "setJointValue", machineId, jointKey, value: Number(value) }),
     resetMachine: (machineId) => send({ op: "resetMachine", machineId }),
+  };
+}
+
+/** Canonical collision-free content key for memoizing local-space FeatureGraph meshes. */
+function programCacheKey(program, circularSegments) {
+  const outIdx = typeof program.outputOpIndex === "number" ? program.outputOpIndex : -1;
+  const parts = [`s=${circularSegments}|o=${outIdx}`];
+  for (const op of program.ops) {
+    const a = op.a || [0, 0, 0];
+    const b = op.b || [0, 0, 0];
+    const c = op.c || [0, 0, 0];
+    parts.push(
+      `${op.opcode},${op.flags || 0},${op.target ?? -1},${op.tool ?? -1},` +
+        `${a[0]},${a[1]},${a[2]},${b[0]},${b[1]},${b[2]},${c[0]},${c[1]},${c[2]},` +
+        `${op.p0 || 0},${op.p1 || 0},${op.p2 || 0},${op.p3 || 0},` +
+        `${op.profileLoopOffset || 0},${op.profileLoopCount || 0}`
+    );
+  }
+  if (program.profileLoopCounts && program.profileLoopCounts.length > 0) {
+    parts.push("lc=" + program.profileLoopCounts.join(","));
+  }
+  if (program.profileXy && program.profileXy.length > 0) {
+    parts.push("xy=" + program.profileXy.join(","));
+  }
+  return parts.join(";");
+}
+
+function nowMs() {
+  return typeof performance !== "undefined" && typeof performance.now === "function"
+    ? performance.now()
+    : Date.now();
+}
+
+/**
+ * Load `manifold-preview.wasm` (vendored elalish/manifold v3.5.5 + manifold_feature_graph.cpp)
+ * with a clean zero-dependency WASI shim and content-hash mesh memoization.
+ */
+export async function loadManifoldEngine(source) {
+  const decoder = new TextDecoder();
+  const wasiImports = {
+    wasi_snapshot_preview1: {
+      fd_close: () => 0,
+      fd_seek: () => 0,
+      fd_write: () => 0,
+      proc_exit: (code) => {
+        throw new Error(`manifold-preview.wasm exited unexpectedly with code ${code}`);
+      },
+    },
+  };
+
+  const instance = await instantiateWasmSource(source, wasiImports, "manifold-preview.wasm");
+  const exports = instance.exports;
+  if (typeof exports._initialize === "function") {
+    exports._initialize();
+  }
+
+  const stride = typeof exports.mw_op_stride === "function" ? exports.mw_op_stride() : FEATURE_OP_STRIDE;
+  if (stride !== FEATURE_OP_STRIDE) {
+    throw new Error(`Unexpected manifold-preview.wasm op stride ${stride} (expected ${FEATURE_OP_STRIDE})`);
+  }
+
+  const cache = new Map();
+  let nextGeomId = 1;
+  let totalCompiles = 0;
+  let totalCacheHits = 0;
+
+  function readLastError() {
+    const ptr = exports.mw_last_error();
+    if (!ptr) return "unknown Manifold error";
+    return decoder.decode(readNullTerminated(exports.memory, ptr));
+  }
+
+  function executeFeatureGraph(program, circularSegments = 32) {
+    if (!program || !Array.isArray(program.ops) || program.ops.length === 0) {
+      throw new Error("FeatureGraph program must contain at least one op");
+    }
+
+    const key = programCacheKey(program, circularSegments);
+    const cached = cache.get(key);
+    if (cached) {
+      totalCacheHits++;
+      // Refresh LRU order
+      cache.delete(key);
+      cache.set(key, cached);
+      return { geometry: cached, cacheHit: true, compileMs: 0 };
+    }
+
+    const t0 = nowMs();
+    const opCount = program.ops.length;
+    const profileXy = Array.isArray(program.profileXy) ? program.profileXy : [];
+    const profileLoopCounts = Array.isArray(program.profileLoopCounts) ? program.profileLoopCounts : [];
+    const outputOpIndex = typeof program.outputOpIndex === "number" ? program.outputOpIndex : -1;
+
+    const opsPtr = exports.mw_alloc(opCount * FEATURE_OP_STRIDE);
+    const xyPtr = profileXy.length > 0 ? exports.mw_alloc(profileXy.length * 8) : 0;
+    const lcPtr = profileLoopCounts.length > 0 ? exports.mw_alloc(profileLoopCounts.length * 4) : 0;
+    const metaPtr = exports.mw_alloc(MESH_META_BYTES);
+
+    try {
+      const dv = new DataView(exports.memory.buffer);
+      for (let i = 0; i < opCount; i++) {
+        const op = program.ops[i];
+        const base = opsPtr + i * FEATURE_OP_STRIDE;
+        const a = op.a || [0, 0, 0];
+        const b = op.b || [0, 0, 0];
+        const c = op.c || [0, 0, 0];
+
+        dv.setUint32(base + 0, op.opcode >>> 0, true);
+        dv.setUint32(base + 4, (op.flags || 0) >>> 0, true);
+        dv.setInt32(base + 8, op.target ?? -1, true);
+        dv.setInt32(base + 12, op.tool ?? -1, true);
+        dv.setFloat64(base + 16, a[0] || 0, true);
+        dv.setFloat64(base + 24, a[1] || 0, true);
+        dv.setFloat64(base + 32, a[2] || 0, true);
+        dv.setFloat64(base + 40, b[0] || 0, true);
+        dv.setFloat64(base + 48, b[1] || 0, true);
+        dv.setFloat64(base + 56, b[2] || 0, true);
+        dv.setFloat64(base + 64, c[0] || 0, true);
+        dv.setFloat64(base + 72, c[1] || 0, true);
+        dv.setFloat64(base + 80, c[2] || 0, true);
+        dv.setFloat64(base + 88, op.p0 || 0, true);
+        dv.setFloat64(base + 96, op.p1 || 0, true);
+        dv.setFloat64(base + 104, op.p2 || 0, true);
+        dv.setFloat64(base + 112, op.p3 || 0, true);
+        dv.setUint32(base + 120, (op.profileLoopOffset || 0) >>> 0, true);
+        dv.setUint32(base + 124, (op.profileLoopCount || 0) >>> 0, true);
+      }
+
+      if (xyPtr) {
+        new Float64Array(exports.memory.buffer, xyPtr, profileXy.length).set(profileXy);
+      }
+      if (lcPtr) {
+        new Uint32Array(exports.memory.buffer, lcPtr, profileLoopCounts.length).set(profileLoopCounts);
+      }
+
+      const rc =
+        outputOpIndex === -1 && typeof exports.mw_execute_feature_graph === "function"
+          ? exports.mw_execute_feature_graph(
+              opsPtr,
+              opCount,
+              xyPtr,
+              profileXy.length,
+              lcPtr,
+              profileLoopCounts.length,
+              circularSegments,
+              metaPtr
+            )
+          : exports.mw_execute_feature_graph_ex(
+              opsPtr,
+              opCount,
+              xyPtr,
+              profileXy.length,
+              lcPtr,
+              profileLoopCounts.length,
+              outputOpIndex,
+              0,
+              circularSegments,
+              metaPtr
+            );
+
+      if (rc !== 0) {
+        throw new Error(`Manifold execution failed (code ${rc}): ${readLastError()}`);
+      }
+
+      // Refresh buffer view after WASM call (linear memory may have grown).
+      const memBuf = exports.memory.buffer;
+      const meta = new DataView(memBuf, metaPtr, MESH_META_BYTES);
+      const vertexCount = meta.getUint32(0, true);
+      const triangleCount = meta.getUint32(4, true);
+      const indexCount = meta.getUint32(8, true);
+      const watertight = meta.getUint32(12, true) === 1;
+      const skippedBrepOps = meta.getUint32(16, true);
+      const positionsPtr = meta.getUint32(20, true);
+      const normalsPtr = meta.getUint32(24, true);
+      const indicesPtr = meta.getUint32(28, true);
+      const volume = meta.getFloat64(32, true);
+      const bounds = {
+        min: [meta.getFloat64(40, true), meta.getFloat64(48, true), meta.getFloat64(56, true)],
+        max: [meta.getFloat64(64, true), meta.getFloat64(72, true), meta.getFloat64(80, true)],
+      };
+
+      const positions = new Float32Array(new Float32Array(memBuf, positionsPtr, vertexCount * 3));
+      const normals = new Float32Array(new Float32Array(memBuf, normalsPtr, vertexCount * 3));
+      const indices = new Uint32Array(new Uint32Array(memBuf, indicesPtr, indexCount));
+
+      exports.mw_release_mesh();
+
+      const geometry = {
+        id: nextGeomId++,
+        key,
+        positions,
+        normals,
+        indices,
+        vertexCount,
+        triangleCount,
+        indexCount,
+        watertight,
+        skippedBrepOps,
+        volume,
+        bounds,
+      };
+
+      if (cache.size >= MAX_MESH_CACHE_ENTRIES) {
+        const oldestKey = cache.keys().next().value;
+        cache.delete(oldestKey);
+      }
+      cache.set(key, geometry);
+      totalCompiles++;
+
+      return { geometry, cacheHit: false, compileMs: nowMs() - t0 };
+    } finally {
+      exports.mw_free(metaPtr);
+      if (lcPtr) exports.mw_free(lcPtr);
+      if (xyPtr) exports.mw_free(xyPtr);
+      exports.mw_free(opsPtr);
+    }
+  }
+
+  /**
+   * Evaluate every part program in `previewScene.parts` via Manifold-WASM with
+   * content-hash memoization so repeated instances and unchanged parts during
+   * slider/joint drags compile 0 times.
+   */
+  function buildSceneMeshes(previewScene, circularSegments = 32) {
+    const parts = previewScene && Array.isArray(previewScene.parts) ? previewScene.parts : [];
+    const meshes = [];
+    let totalTriangles = 0;
+    let totalVertices = 0;
+    let totalVolume = 0;
+    let watertightCount = 0;
+    let compileCount = 0;
+    let cacheHits = 0;
+    let compileMs = 0;
+
+    for (const part of parts) {
+      if (!part || !Array.isArray(part.ops) || part.ops.length === 0) continue;
+      const res = executeFeatureGraph(part, circularSegments);
+      const g = res.geometry;
+      meshes.push({
+        occurrenceId: part.occurrenceId,
+        partName: part.partName || part.occurrenceId,
+        componentId: part.componentId || "",
+        color: part.color || "#64748b",
+        opacity: typeof part.opacity === "number" ? part.opacity : 1.0,
+        pose: part.pose,
+        geometry: g,
+        vertexCount: g.vertexCount,
+        triangleCount: g.triangleCount,
+        watertight: g.watertight,
+        volume: g.volume,
+        bounds: g.bounds,
+        cacheHit: res.cacheHit,
+      });
+      totalTriangles += g.triangleCount;
+      totalVertices += g.vertexCount;
+      totalVolume += g.volume;
+      if (g.watertight) watertightCount++;
+      if (res.cacheHit) cacheHits++;
+      else compileCount++;
+      compileMs += res.compileMs;
+    }
+
+    return {
+      meshes,
+      stats: {
+        partCount: meshes.length,
+        totalTriangles,
+        totalVertices,
+        totalVolume,
+        watertightCount,
+        allWatertight: meshes.length > 0 && watertightCount === meshes.length,
+        compileCount,
+        cacheHits,
+        compileMs,
+      },
+    };
+  }
+
+  return {
+    executeFeatureGraph,
+    buildSceneMeshes,
+    getStats: () => ({
+      cacheSize: cache.size,
+      totalCompiles,
+      totalCacheHits,
+    }),
+    clearCache: () => cache.clear(),
   };
 }
