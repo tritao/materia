@@ -180,7 +180,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }));
   }
   public var onPartSaved:Null<String->Void> = null;
-  public var assemblyRefreshError(default, null):Null<String> = null;
+  public private(set) var assemblyRefreshError:Null<String> = null;
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<Void->Void> = null;
 
@@ -328,7 +328,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     architecture = editing;
   }
 
-  public var mechanical(default, null):Null<RecipeProject>;
+  public private(set) var mechanical:Null<RecipeProject>;
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
   @:unobservable var blueprintSceneRevision:Int = 0;
   public var insertion:Null<PartInsertion>;
@@ -339,7 +339,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public var recipeDraft:Null<RecipeInspector>;
   public var placementError:Null<String>;
   /** Reset optimistic inspector controls even when the same error repeats. */
-  public var mateRejectionRevision(default, null):Int = 0;
+  public private(set) var mateRejectionRevision:Int = 0;
 
   public function rejectMateEdit(id:String, reason:String):Void rejectEdit('Mate #$id · $reason');
 
@@ -354,7 +354,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
   var interference:Null<{revision:app.RecipeProject.RecipeProjection, report:InterferenceReport}>;
   /** Changes whenever the result or its highlighted pair does. */
-  public var interferenceRevision(default, null):Int = 0;
+  public private(set) var interferenceRevision:Int = 0;
 
   public function canCheckInterference():Bool return mechanical != null && mechanical.current.assembly != null;
 

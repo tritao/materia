@@ -10,6 +10,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import std.fs.Files;
 import std.test.Expect;
 
 /** Physical steel of one house, read from FramingKit and offered to ProjectKit. `run.sh` supplies the house. */
@@ -23,7 +24,14 @@ class House {
   final joined:Map<String, Bool> = [];
 
   public function new() {
-    final frame = new ResolvedFraming(Plan.load(Embed.text("../house.txt")).unwrap().building);
+    final source = switch Files.readText("probe/tests/house.txt") {
+      case Ok(text): text;
+      case Err(_): switch Files.readText("aec/framingkit/examples/housing-t2-m3.hxon") {
+          case Ok(text): text;
+          case Err(error): throw new Exception("Missing house fixture: " + error);
+        }
+    };
+    final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
     for (run in frame.walls) add(run.wall.id, run.schedule);
     for (floor in frame.floors) add(floor.panel.id, floor.schedule);
     for (unit in frame.cassettes) add(unit.id, unit.schedule);

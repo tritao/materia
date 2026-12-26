@@ -6,5 +6,6 @@ name = "aec-occurrence-audit"
 [dependencies]
 "archkit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
+"deliverykit" = { workspace = true }
 "framingkit" = { workspace = true }
 "projectkit" = { workspace = true }

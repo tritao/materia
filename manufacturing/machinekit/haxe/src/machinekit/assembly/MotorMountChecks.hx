@@ -183,10 +183,7 @@ class MotorMountChecks {
     if (part == null || !(part is MotorPlate)) return Err("Fastener placement supports motor plates only");
     final plate = cast(part, MotorPlate);
     if (mountedFlange(assembly, plateId) == null) return Err("Mate the plate to its motor before placing bolts");
-    final hardware = switch MotorBoltStack.derive(plate) {
-      case Ok(value): value;
-      case Err(reason): return Err(reason);
-    };
+    final hardware = MotorBoltStack.derive(plate)?;
     final poses = assembly.solvedPoses();
     final platePose = poses.get(plateId) ?? throw new Exception("Missing plate pose");
     final inverse = AssemblyFrames.inverse(platePose);

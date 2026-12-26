@@ -105,20 +105,16 @@ class QuantityAccount {
   public function verify():Result<Void, String> {
     final suppliedLines:Map<String, Array<AccountedItem>> = [];
     final suppliedPaths:Map<String, AccountedItem> = [];
-    for (entry in items) switch entry.status {
-      case Supplied(line):
-        suppliedPaths.set(entry.path, entry);
-        final list = suppliedLines.get(line) ?? [];
-        list.push(entry);
-        suppliedLines.set(line, list);
-      default:
+    for (entry in items) if (entry.status is Supplied(line)) {
+      suppliedPaths.set(entry.path, entry);
+      final list = suppliedLines.get(line) ?? [];
+      list.push(entry);
+      suppliedLines.set(line, list);
     }
-    for (entry in items) switch entry.status {
-      case Included(owner):
-        if (owner == entry.path) return Err('Item "${entry.path}" cannot include itself');
-        if (!suppliedLines.exists(owner) && !suppliedPaths.exists(owner))
-          return Err('Item "${entry.path}" is included in unknown or unsupplied owner "$owner"');
-      default:
+    for (entry in items) if (entry.status is Included(owner)) {
+      if (owner == entry.path) return Err('Item "${entry.path}" cannot include itself');
+      if (!suppliedLines.exists(owner) && !suppliedPaths.exists(owner))
+        return Err('Item "${entry.path}" is included in unknown or unsupplied owner "$owner"');
     }
     for (entry in items) {
       if (!entry.lossAllowance || entry.quantity.amount == 0) continue;

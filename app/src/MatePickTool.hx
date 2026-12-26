@@ -29,10 +29,10 @@ class MatePickTool {
 
   public static function forInsertion(session:ProjectDocumentSession, draft:PartInsertion,
       child:CylinderPick):MatePickTool {
-    final tool = new MatePickTool(session, AssemblyMateKind.Coaxial);
-    tool.pending = {draft: draft, child: child};
-    tool.message = "Pick a cylinder on an existing part (Esc cancels pick)";
-    return tool;
+    return new MatePickTool(session, AssemblyMateKind.Coaxial) {
+      pending = {draft: draft, child: child},
+      message = "Pick a cylinder on an existing part (Esc cancels pick)"
+    };
   }
 
   /** Picks a new parent for an existing face mate. The child, axis, side and gap stay as they are. */

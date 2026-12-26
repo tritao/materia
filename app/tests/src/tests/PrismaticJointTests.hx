@@ -10,7 +10,6 @@ import haxeon.ui.LayoutFrame;
 import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.RecipeDocument;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
-import projectkit.authoring.ProjectFiles;
 import std.fs.Files;
 import std.fs.TempDir;
 
@@ -29,7 +28,9 @@ class PrismaticJointTests {
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["b1" => lug]).unwrap();
 
   public static function cylinder(project:RecipeProject, id:String):CylinderPick {
-    for (index in 0...64) try return project.current.cylinder("recipe:" + id, index) catch (_:Exception) {}
+    for (index in 0...64) try return project.current.cylinder("recipe:" + id, index) catch (_:Exception) {
+      // Skip non-cylindrical faces while scanning for a cylinder on the occurrence.
+    }
     throw new Exception("No cylinder on #" + id);
   }
 
@@ -150,11 +151,10 @@ class PrismaticJointTests {
     var source:Null<RecipeDocument> = null;
     for (index in 0...64) if (source == null) try {
       final shaft = project.current.cylinder("recipe:c1", index);
-      switch project.current.source.constrainCylinders(shaft, bore) {
-        case Ok(next): source = twisted(next);
-        case Err(_):
-      }
-    } catch (_:Exception) {}
+      if (project.current.source.constrainCylinders(shaft, bore) is Ok(next)) source = twisted(next);
+    } catch (_:Exception) {
+      // Skip non-cylindrical faces while scanning motor faces for the shaft cylinder.
+    }
     final base = source ?? throw new Exception("No concentric mate on the motor");
     final slider = new RecipeProject("mixed", base);
     defer slider.close();

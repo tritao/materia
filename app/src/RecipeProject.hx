@@ -6,8 +6,8 @@ import cadkit.parametric.Placement;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import machinekit.authoring.AssemblyView;
-import machinekit.authoring.RecipeDocument;
 import machinekit.authoring.MotorMountEdit;
+import machinekit.authoring.RecipeDocument;
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import machinekit.document.MachineKitDocuments;
@@ -122,10 +122,7 @@ class RecipeProjection {
     final cad = built.cad;
     try {
       final view = new RecipeProjection(source, cad, built.assembly);
-      if (validate != null) switch validate(view) {
-        case Err(reason): throw new Exception(reason);
-        case Ok():
-      }
+      if (validate != null) if (validate(view) is Err(reason)) throw new Exception(reason);
       return view;
     } catch (error:Exception) {
       cad.close();

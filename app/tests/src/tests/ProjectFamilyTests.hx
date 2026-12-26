@@ -258,14 +258,14 @@ class ProjectFamilyTests {
     }
     function current():RecipeProject return next.mechanical ?? throw new Exception("Refresh lost the assembly");
     function refreshed(depth:Float, previous:RecipeProject, message:String):Void {
-      final project = current();
-      check(project != previous && next.assemblyRefreshError == null && !next.isDirty() && !project.document.canUndo,
+      final active = current();
+      check(active != previous && next.assemblyRefreshError == null && !next.isDirty() && !active.document.canUndo,
         '$message: ${next.assemblyRefreshError}');
-      check(project.current.source.document.source == saved, '$message: changed the assembly source');
-      sized(project.current, "c1", 6, depth);
-      sized(project.current, "c2", 8, depth);
-      connectorAt(project.current, "c1", 0, 0);
-      connectorAt(project.current, "c2", 50, 90);
+      check(active.current.source.document.source == saved, '$message: changed the assembly source');
+      sized(active.current, "c1", 6, depth);
+      sized(active.current, "c2", 8, depth);
+      connectorAt(active.current, "c1", 0, 0);
+      connectorAt(active.current, "c2", 50, 90);
     }
 
     final initial = current();

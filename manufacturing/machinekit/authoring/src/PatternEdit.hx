@@ -75,14 +75,8 @@ class PatternEdit {
     final list = block.field("suppress")?.expression;
     if (list != null) switch list {
       case Items(values) if (!values.exists(value -> !value.match(Decimal(_, _)))):
-        switch resolve(source, block, "suppress") {
-          case List(items):
-            for (item in items) switch item {
-              case Number(n, _): listed.push(n.toInt());
-              default:
-            }
-          default:
-        }
+        if (resolve(source, block, "suppress") is List(items))
+          for (item in items) if (item is Number(n, _)) listed.push(n.toInt());
       default: suppressed = null;
     }
     final seed = switch resolve(source, block, "seed") {

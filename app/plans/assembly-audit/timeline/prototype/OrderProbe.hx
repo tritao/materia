@@ -65,7 +65,9 @@ class OrderProbe {
       if (key == null || cast(key.value, String) != id) continue;
       final shape = instance.shape();
       for (face in 0...shape.faces().count())
-        try return CoaxialMate.capture(id, shape, face) catch (_:Exception) {}
+        try return CoaxialMate.capture(id, shape, face) catch (_:Exception) {
+          // Skip non-cylindrical faces while scanning for a cylinder on this occurrence.
+        }
     }
     throw new Exception("No cylinder on #" + id);
   }

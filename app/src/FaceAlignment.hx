@@ -23,8 +23,8 @@ class FaceAlignment {
     }
   }
 
-  public var parent(default, null):Null<String>;
-  public var sign(default, null):Int = 0;
+  public private(set) var parent:Null<String>;
+  public private(set) var sign:Int = 0;
 
   public function translation(target:PlacementSnap, gap:Float):Null<Float> {
     if (view.isClosed() || gap < 0 || !Math.isFinite(gap) || target.face < 0) return null;

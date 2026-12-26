@@ -85,6 +85,7 @@ Kitchen sockets	Tomadas da cozinha
 Laundry	Lavandaria
 Laundry door	Porta da lavandaria
 Laundry frame, seen from the room	Estrutura da lavandaria, vista do compartimento
+Length (m)	Comprimento (m)
 Lighting	Iluminação
 Living	Sala
 Living + kitchen	Sala e cozinha
@@ -116,6 +117,7 @@ Privacy	Privacidade
 Raft	Ensoleiramento
 Raft concrete	Betão do ensoleiramento
 Raft edge at the south wall	Bordo do ensoleiramento na parede sul
+Raft edge layers (m)	Camadas do bordo do ensoleiramento (m)
 Raft waterproofing	Impermeabilização do ensoleiramento
 Rainwater coordination study	Rede de águas pluviais
 Render	Reboco

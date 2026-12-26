@@ -197,7 +197,9 @@ class AssemblyContractTests {
       try {
         _ = project.current.cylinder("recipe:c2", index);
         face = index;
-      } catch (_:Exception) {}
+      } catch (_:Exception) {
+        // Skip non-cylindrical faces while finding a cylinder on c2.
+      }
       index++;
     }
     final coaxial = base.constrainCylinders(project.current.cylinder("recipe:c2", face),

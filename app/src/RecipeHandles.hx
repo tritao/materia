@@ -5,12 +5,12 @@ import app.PlacementMotion.PlacementPreview;
 import app.ViewportParameters.PrecisionDrag;
 import app.ViewportParameters.ViewportDraft;
 import app.drawing.DrawingSurface;
+import haxeon.platform.app.PlatformClock;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.UiKey;
-import machinekit.authoring.RecipeDocument;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
-import haxeon.platform.app.PlatformClock;
+import machinekit.authoring.RecipeDocument;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
@@ -60,7 +60,7 @@ private class PlacementDrag {
 }
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
-class RecipeHandles implements ViewportParameters implements PrecisionDrag implements ViewportDraft {
+class RecipeHandles implements ViewportParameters implements PrecisionDrag implements ViewportDraft implements std.Disposable {
   final session:ProjectDocumentSession;
   final scene:EditorScene;
   final project:RecipeProject;

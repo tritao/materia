@@ -1,9 +1,7 @@
 import PhysicalView.Piece;
-import archkit.HousingFitout;
 import archkit.Plan;
-import bimkit.core.Storey;
-import bimkit.core.Wall;
 import cabinetrykit.BaseCabinets;
+import deliverykit.HousingFitout;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;

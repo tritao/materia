@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Made parts record their geometry as CadKit documents (MachineComponent.record); bought parts need not.
+"""Made parts record their geometry as CadKit documents (`MachineComponent.record` or `DocumentHxon`); bought parts need not.
 
 Every Haxe class outside CadKit that overrides `geometry` and does not record is either bought, which it states through
 its procurement (`Buy(` or `NotSupplied`) or inherits from a class that does; or it is made, stating `Make(` (even
@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / 'tools' / 'made-parts-baseline.json'
 GEOMETRY = re.compile(r'override\s+(?:public\s+)?function\s+geometry\s*\(')
-RECORDS = re.compile(r'\brecord\(')
+RECORDS = re.compile(r'\b(?:record|DocumentHxon\.fromHxonDocument)\(')
 BOUGHT = re.compile(r'\b(?:Buy\(|NotSupplied\b)')
 MADE = re.compile(r'\bMake\(')
 RECIPE = re.compile(r'new\s+ComponentType\s*\(')

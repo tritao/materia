@@ -1,15 +1,15 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
 import app.EditorSessionManager;
-import machinekit.component.MachineKitComponents;
+import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import machinekit.component.ComponentRegistry;
+import machinekit.component.MachineKitComponents;
 import projectkit.authoring.ProjectFiles;
 import std.fs.Files;
 import std.fs.TempDir;

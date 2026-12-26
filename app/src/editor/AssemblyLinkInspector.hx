@@ -141,9 +141,7 @@ class AssemblyLinkInspector {
         rows.push(new Keyed(prefix + axis + "-title",
           new Text(title + (value == null ? " · Driven by HXON" : " · Enter to apply"))));
         if (value == null) continue;
-        final input = new LayoutStyle();
-        input.width = LayoutAxis.grow();
-        input.height = LayoutAxis.fixed(32);
+        final input = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
         rows.push(new Keyed(prefix + axis + "-" + session.scene.contentRevision + "-"
           + session.mateRejectionRevision,
           new TextField("" + value, null, input, label + " " + title, enabled: available(),

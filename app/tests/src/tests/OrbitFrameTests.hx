@@ -23,29 +23,24 @@ class OrbitFrameTests {
     var fonts = TestPaths.hostFonts();
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null,
       UiHostContext.detached(fonts, events));
-    try {
-      editor.workspace.close("start");
-      var frame = new LayoutFrame(1320, 900), viewport = editor.perspectiveViewport;
-      if (viewport == null) throw "the editor has a 3D view";
-      for (_ in 0...3) editor.submit(frame);
-      // Pressing the button may change what the window shows; moving with it held may not.
+    defer editor.dispose();
+    editor.workspace.close("start");
+    var frame = new LayoutFrame(1320, 900), viewport = editor.perspectiveViewport;
+    if (viewport == null) throw "the editor has a 3D view";
+    for (_ in 0...3) editor.submit(frame);
+    // Pressing the button may change what the window shows; moving with it held may not.
+    viewport.benchmarkOrbitStep(editor.ui);
+    editor.submit(frame);
+    check(viewport.orbiting(), "the drag orbits the view");
+    for (step in 0...STEPS) {
+      var yaw = viewport.camera.yaw, painted = viewport.submittedPaintKey;
       viewport.benchmarkOrbitStep(editor.ui);
       editor.submit(frame);
-      check(viewport.orbiting(), "the drag orbits the view");
-      for (step in 0...STEPS) {
-        var yaw = viewport.camera.yaw, painted = viewport.submittedPaintKey;
-        viewport.benchmarkOrbitStep(editor.ui);
-        editor.submit(frame);
-        check(viewport.camera.yaw != yaw && viewport.submittedPaintKey != painted,
-          'step $step repaints the moved view');
-        var metrics = editor.ui.frameMetrics;
-        check(metrics != null && metrics.reusedSubmission, 'step $step does not build the window again');
-      }
-    } catch (error:Exception) {
-      editor.dispose();
-      throw error;
+      check(viewport.camera.yaw != yaw && viewport.submittedPaintKey != painted,
+        'step $step repaints the moved view');
+      var metrics = editor.ui.frameMetrics;
+      check(metrics != null && metrics.reusedSubmission, 'step $step does not build the window again');
     }
-    editor.dispose();
     println("Orbit frame tests passed");
   }
 }

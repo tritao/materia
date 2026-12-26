@@ -130,9 +130,7 @@ class MateInspector {
         return;
       }
       rows.push(new Keyed(id + "title", new Text(title + (editable ? " · Enter to apply" : " · Driven by HXON"))));
-      final input = new LayoutStyle();
-      input.width = LayoutAxis.grow();
-      input.height = LayoutAxis.fixed(32);
+      final input = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
       rows.push(new Keyed(id + scene.contentRevision + "-" + session.mateRejectionRevision + "-" + value,
         new TextField(value == null ? "" : "" + value, null, input, title, placeholder: "Free",
         enabled: available(), readOnly: !editable, onSubmit: text -> {
@@ -196,9 +194,7 @@ class MateInspector {
     }
     function number(text:String):Float return Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
     function field(key:String, value:String, placeholder:String, editable:Bool, submit:String->Void):Void {
-      final input = new LayoutStyle();
-      input.width = LayoutAxis.grow();
-      input.height = LayoutAxis.fixed(32);
+      final input = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
       rows.push(new Keyed(prefix + key + "-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
         new TextField(value, null, input, placeholder, enabled: available(), readOnly: !editable,
         onSubmit: text -> {

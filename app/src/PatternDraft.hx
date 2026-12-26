@@ -17,11 +17,11 @@ class PatternDraft {
   public final locked:Map<String, String>;
   public final selectedId:String;
   public final treeKey:String;
-  public var preview(default, null):Result<OccurrencePattern, String>;
+  public private(set) var preview:Result<OccurrencePattern, String>;
   /** Why the last Apply was refused. */
-  public var error(default, null):Null<String>;
+  public private(set) var error:Null<String>;
   /** Changes whenever the preview does. */
-  public var revision(default, null):Int = 0;
+  public private(set) var revision:Int = 0;
   // Set while the inspector builds, where observable state cannot be written.
   @:unobservable var cancelled = false;
 

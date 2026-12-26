@@ -274,10 +274,8 @@ class HxonDocumentSession implements std.Disposable {
       case Ok(value): value;
       case Err(problem): return Err(problem.describe(source));
     };
-    switch try AssemblyContract.resolve(parsed) {
-      case Structural:
-      case Recipe: return Err("This is a recipe assembly. Open it through its project, not the structural editor.");
-    }
+    if ((try AssemblyContract.resolve(parsed)) == Recipe)
+      return Err("This is a recipe assembly. Open it through its project, not the structural editor.");
     final initial = try AssemblyHxon.parse(source);
     final state = new AssemblyState(initial);
     final hooks:HxonSessionHooks<HxonAssembly> = {onValidate: (_: HxonDocument<HxonAssembly>,

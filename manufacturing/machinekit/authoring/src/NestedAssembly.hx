@@ -80,10 +80,10 @@ class NestedAssembly {
   function members(path:String, id:String):Array<NestedMember> {
     final known = documents.get(id);
     if (known != null) return known;
-    final text = source.binding.partSources.get(id) ?? throw fail(path, "unknown project document #" + id);
-    final doc = switch Document.parse(text) {
+    final sourceText = source.binding.partSources.get(id) ?? throw fail(path, "unknown project document #" + id);
+    final doc = switch Document.parse(sourceText) {
       case Ok(value): value;
-      case Err(problem): throw fail(path, 'document #$id: ' + problem.describe(text));
+      case Err(problem): throw fail(path, 'document #$id: ' + problem.describe(sourceText));
     };
     switch AssemblyContract.resolve(doc) {
       case Ok(Recipe) if (doc.roots[0].kind == "assembly"):

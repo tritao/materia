@@ -211,10 +211,7 @@ import tests.PrismaticJointTests.rejects;
 
   static function refused(project:RecipeProject, id:String, parent:String):Void {
     final source = project.current.source, count = project.document.history.undoCount;
-    switch project.reparentPlacement(source, id, parent) {
-      case Ok(_): throw new Exception('Attached #$id to #$parent');
-      case Err(_):
-    }
+    if (project.reparentPlacement(source, id, parent) is Ok(_)) throw new Exception('Attached #$id to #$parent');
     check(project.current.source == source && project.document.history.undoCount == count,
       "A refused attachment edited the source");
   }
@@ -280,9 +277,7 @@ import tests.PrismaticJointTests.rejects;
       final project = session.mechanical ?? throw new Exception("Assembly did not open");
       editor.submit(frame);
       session.scene.select("recipe:c1");
-      final style = new LayoutStyle();
-      style.width = LayoutAxis.grow();
-      style.height = LayoutAxis.grow();
+      final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
       final viewport = new EditorPerspectiveViewport("joint-drag", session.scene,
         UiHostContext.detached(fonts, events, () -> {}), style);
       defer viewport.dispose();

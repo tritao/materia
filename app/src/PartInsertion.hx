@@ -334,10 +334,7 @@ class PartInsertion implements std.Observable {
 
   /** World millimetre box around the solid at the current pose. Throws without a solid, so a check cannot be clear. */
   internal function solidBox():PartBox {
-    switch solid {
-      case Err(reason): throw new Exception(reason);
-      case Ok(_):
-    }
+    if (solid is Err(reason)) throw new Exception(reason);
     final points = corners();
     final low = points[0].copy(), high = points[0].copy();
     for (point in points) for (axis in 0...3) {

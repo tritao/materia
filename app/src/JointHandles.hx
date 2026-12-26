@@ -1,7 +1,7 @@
 package app;
 
-import app.PlacementMotion.PlacementPreview;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
+import app.PlacementMotion.PlacementPreview;
 import app.RecipeProject.RecipeProjection;
 import app.drawing.DrawingSurface;
 import cadkit.modeling.AssemblyState;
@@ -58,7 +58,7 @@ private class JointDrag {
  * Viewport handle of a prismatic or revolute joint: an arrow along its line or a ring about it. A drag previews
  * the part, stays inside the authored limits and writes one source edit on release. `RecipeHandles` owns it.
  */
-class JointHandles {
+class JointHandles implements std.Disposable {
   static inline final arrowPixels = 90.0;
   static inline final ringPixels = 68.0;
 

@@ -270,7 +270,7 @@ class DeliveryCli {
       final option = args.length == 3 ? args[2] : "self";
       final cost = new HousingCost(try HousingMeasures.read(plan),
         try HousingPrices.parse(HousingPrices.defaults()));
-      print((try HousingAccounting.read(plan, cost, option: option)).csv());
+      print((try HousingAccounting.read(plan, cost, option:)).csv());
       return Ok();
     }
     if (args.length > 0 && args[0] == "--submission-pt") {
@@ -445,9 +445,6 @@ class DeliveryCli {
   }
 
   public static function run(rawArgs:Array<String>, defaultSource:String = ""):Void {
-    switch dispatch(rawArgs, defaultSource) {
-      case Ok():
-      case Err(message): throw new Exception(message);
-    }
+    if (dispatch(rawArgs, defaultSource) is Err(message)) throw new Exception(message);
   }
 }

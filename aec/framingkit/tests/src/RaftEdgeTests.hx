@@ -1,7 +1,7 @@
-import deliverykit.HousingMeasures;
 import archkit.Plan;
 import bimkit.core.QuantitySchedule;
 import bimkit.core.Section;
+import deliverykit.HousingMeasures;
 import framingkit.RoomCourse;
 import std.test.Expect;
 
@@ -55,7 +55,8 @@ import std.test.Expect;
 @:test function raftEdgeLayersStayOutOfTheSkirtingTotal():Void {
   final building = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building;
   final total = new QuantitySchedule(building).summarize().total;
-  Expect.that(Math.abs(total.skirtingM - 69.40) < 0.005);
+  // Entrance door D01 widened from 900 mm to 1000 mm in ad172b7a95, reducing skirting by 0.10 m.
+  Expect.that(Math.abs(total.skirtingM - 69.30) < 0.005);
   // Three courses start 0, 2 and 62 mm outside the raft face.
   final edge = 3 * 2 * (10.98 + 8.58) + 8 * (0.002 + 0.062);
   Expect.that(Math.abs(total.raftEdgeM - edge) < 1e-7);

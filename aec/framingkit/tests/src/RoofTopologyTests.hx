@@ -1,5 +1,4 @@
 import archkit.Plan;
-import framingkit.MemberPose.Vec3;
 import framingkit.ResolvedFraming;
 import framingkit.RoofCassette;
 import framingkit.RoofTopology;

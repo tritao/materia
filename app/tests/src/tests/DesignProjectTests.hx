@@ -3,9 +3,9 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import projectkit.authoring.ProjectFiles;
 import std.expression.Units;
@@ -81,10 +81,8 @@ class DesignProjectTests {
     distance(project.current, 2);
     choose("childEnd", "leading");
     distance(project.current, 14);
-    switch locked.setInsertion(locked.coaxialMates()[0], "parentEnd", "leading") {
-      case Ok(_): throw new Exception("Invalid parent end accepted");
-      case Err(_):
-    }
+    if (locked.setInsertion(locked.coaxialMates()[0], "parentEnd", "leading") is Ok(_))
+      throw new Exception("Invalid parent end accepted");
     final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(locked.document.source.replace("offset = 2mm", "offset = 1mm + 1mm")).unwrap(),
       ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();
@@ -101,10 +99,8 @@ class DesignProjectTests {
     check(project.current.source.placementValue("c1", "z") != null, "Free travel remained locked");
     final driven = source.constrainFace("c1", "c2", "z", 1, 2).unwrap();
     check(!driven.editableOffset(driven.coaxialMates()[0]), "Face gap can be overridden");
-    switch driven.setOffset(driven.coaxialMates()[0], 3, project.current.placementPose("c1")) {
-      case Ok(_): throw new Exception("Overwrote face gap");
-      case Err(_):
-    }
+    if (driven.setOffset(driven.coaxialMates()[0], 3, project.current.placementPose("c1")) is Ok(_))
+      throw new Exception("Overwrote face gap");
   }
 
   static function twistMates(source:machinekit.authoring.RecipeDocument, lug:String):Void {
@@ -125,10 +121,8 @@ class DesignProjectTests {
     check(project.apply(locked, locked.setTwist(locked.coaxialMates()[0], -90)).unwrap(), "Negative twist rejected");
     checkAngle(-60);
     final edited = project.current.source;
-    switch edited.setTwist(edited.coaxialMates()[0], Math.NaN) {
-      case Ok(_): throw new Exception("Accepted non-finite twist");
-      case Err(_):
-    }
+    if (edited.setTwist(edited.coaxialMates()[0], Math.NaN) is Ok(_))
+      throw new Exception("Accepted non-finite twist");
     final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(edited.document.source.replace("-90deg", "-45deg * 2")).unwrap(), ["b1" => lug]).unwrap();
     check(!formula.editableTwist(formula.coaxialMates()[0]), "Editable twist formula");
@@ -675,10 +669,7 @@ class DesignProjectTests {
     final free = coax.releaseCoaxial(coax.coaxialMates()[0], first.current.placementPose("c1")).unwrap();
     check(Math.abs((free.placementValue("c1", "x") ?? 0) - 50) < 0.00001 && free.coaxialMates().length == 0,
       "Release lost pose");
-    switch coax.constrainFace("c1", "c2", "x", 1, 0) {
-      case Ok(_): throw new Exception("Overwrote transverse driver");
-      case Err(_):
-    }
+    if (coax.constrainFace("c1", "c2", "x", 1, 0) is Ok(_)) throw new Exception("Overwrote transverse driver");
     final stale = coax.document.source.replace(coax.coaxialMates()[0].parentFace, "missing");
     final broken = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document.parse(stale).unwrap(),
       ["b1" => lug]).unwrap();
@@ -872,9 +863,9 @@ class DesignProjectTests {
     final base = first.current.source;
     check(first.apply(base, base.setPlacement("c2", "yaw", 90)).unwrap(), "Yaw failed");
     Files.writeText(assembly, pair + "\n").unwrap();
-    var conflict = false;
-    try session.save() catch (_:Exception) conflict = true;
-    check(conflict && session.isDirty() && Files.readText(assembly).unwrap() == pair + "\n",
+    var saveConflict = false;
+    try session.save() catch (_:Exception) saveConflict = true;
+    check(saveConflict && session.isDirty() && Files.readText(assembly).unwrap() == pair + "\n",
       "External edit overwritten");
     Files.writeText(assembly, pair).unwrap();
     session.save();
@@ -931,15 +922,10 @@ class DesignProjectTests {
       case Err(reason): check(reason.contains("#f1") && reason.contains("#f2") && reason.contains("Cycle on Z"),
         "Missing cycle path");
     }
-    switch constrained.setPlacement("c1", "z", 10) {
-      case Ok(_): throw new Exception("Overwrote driven axis");
-      case Err(_):
-    }
+    if (constrained.setPlacement("c1", "z", 10) is Ok(_)) throw new Exception("Overwrote driven axis");
     // A lug has a rounded positive X end. Losing a required plane must be atomic.
-    switch old.apply(constrained, constrained.constrainFace("c1", "c2", "x", 1, 0)) {
-      case Ok(_): throw new Exception("Accepted curved support");
-      case Err(_):
-    }
+    if (old.apply(constrained, constrained.constrainFace("c1", "c2", "x", 1, 0)) is Ok(_))
+      throw new Exception("Accepted curved support");
     check(old.current.source == constrained && !old.current.isClosed(), "Invalid mate replaced assembly");
     final chainText = pair.replace("version = 1",
       'version = 1
@@ -964,10 +950,7 @@ class DesignProjectTests {
     final formula = machinekit.authoring.RecipeDocument.load(initial.binding,
       constrained.document.source.replace("2.5mm", "2mm + 0.5mm")).unwrap();
     check(!formula.editableMateField(formula.faceMates()[0], "gap"), "Expression editable");
-    switch formula.editFace(formula.faceMates()[0], SetGap(3)) {
-      case Ok(_): throw new Exception("Replaced gap formula");
-      case Err(_):
-    }
+    if (formula.editFace(formula.faceMates()[0], SetGap(3)) is Ok(_)) throw new Exception("Replaced gap formula");
     final changed = constrained.editFace(mate, SetGap(4)).unwrap();
     check(changed.document.source == constrained.document.source.replace("2.5mm", "4mm"),
       "Gap edit changed unrelated HXON");
