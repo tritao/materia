@@ -1,10 +1,13 @@
 package app.editor;
 
+import app.BlueprintAssemblyExporter;
+import app.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.MatePickTool;
 import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
+import std.fs.Path;
 
 /**
  * The assembly workbench's commands: mates, each of which starts picking two faces in the perspective viewport, and the
@@ -109,6 +112,99 @@ class AssemblyCommands {
         case NoAssembly:
       }
     }, null, canConvert));
+
+    registerBlueprintExport(commands, host, "assembly.export-step", "Export assembly STEP…", Step);
+    registerBlueprintExport(commands, host, "assembly.export-stl", "Export assembly STL…", Stl);
+    registerBlueprintExport(commands, host, "assembly.export-bom-json", "Export assembly BOM JSON…", BomJson);
+    registerBlueprintExport(commands, host, "assembly.export-bom-csv", "Export assembly BOM CSV…", BomCsv);
+    registerBlueprintExport(commands, host, "assembly.export-mjcf", "Export assembly MuJoCo MJCF…", Mjcf);
+    registerBlueprintExport(commands, host, "assembly.export-bundle", "Export production bundle…", Bundle);
+  }
+
+  /** Export the active ADR-006 blueprint assembly via the desktop file chooser (or sibling `exports/` fallback). */
+  public static function exportBlueprint(host:WorkbenchHost, kind:BlueprintExportKind):Void {
+    final bp = host.session.blueprintAssembly;
+    if (bp == null || bp.closed || bp.assembly == null) return;
+
+    final title = switch kind {
+      case Step: "Export assembly STEP";
+      case Stl: "Export assembly STL";
+      case BomJson: "Export assembly BOM JSON";
+      case BomCsv: "Export assembly BOM CSV";
+      case Mjcf: "Export assembly MuJoCo MJCF";
+      case Bundle: "Export production bundle (choose folder via target file)";
+    };
+    final suffix = switch kind {
+      case Step: ".step";
+      case Stl: ".stl";
+      case BomJson: ".bom.json";
+      case BomCsv: ".bom.csv";
+      case Mjcf: ".mjcf.xml";
+      case Bundle: ".step";
+    };
+
+    function runToPath(chosenPath:String):Void {
+      switch kind {
+        case Bundle:
+          final dir = Path.of(chosenPath).parent()?.toString() ?? chosenPath;
+          switch bp.exportProductionBundle(dir) {
+            case Ok(bundle):
+              host.clearFailure();
+              host.log('Exported production bundle (${bundle.slug}): ${bundle.outputDir}');
+            case Err(reason):
+              host.reportFailure("Production bundle export failed: " + reason);
+          }
+        case Step | Stl | BomJson | BomCsv | Mjcf:
+          final result = switch kind {
+            case Step: bp.exportStep(chosenPath);
+            case Stl: bp.exportStl(chosenPath);
+            case BomJson: bp.exportBomJson(chosenPath);
+            case BomCsv: bp.exportBomCsv(chosenPath);
+            case Mjcf: bp.exportMjcf(chosenPath);
+            case Bundle: Err("Unexpected bundle dispatch");
+          };
+          switch result {
+            case Ok(summary):
+              host.clearFailure();
+              host.log('Exported ${summary.format.toUpperCase()}: ${summary.outputPath}');
+            case Err(reason):
+              host.reportFailure("Export failed: " + reason);
+          }
+      }
+      host.invalidateView();
+    }
+
+    final chooser = host.files;
+    if (chooser == null) {
+      final fallbackDir = BlueprintAssemblyExporter.defaultExportDir(bp);
+      if (fallbackDir == null) {
+        host.reportFailure("Export requires a file chooser or a saved assembly path.");
+        host.invalidateView();
+        return;
+      }
+      final dest = Path.of(fallbackDir).join(BlueprintAssemblyExporter.suggestedFileName(bp, suffix)).toString();
+      runToPath(dest);
+      return;
+    }
+    chooser.chooseExport(title, BlueprintAssemblyExporter.suggestedFileName(bp, suffix), (chosenPath, error) -> {
+      if (error != null) {
+        host.reportFailure(error);
+        host.invalidateView();
+        return;
+      }
+      if (chosenPath == null) return;
+      runToPath(chosenPath);
+    });
+  }
+
+  static function registerBlueprintExport(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
+      kind:BlueprintExportKind):Void {
+    commands.register(new Command(id, label, () -> exportBlueprint(host, kind), null, () -> {
+      if (host.documents.blocked()) return false;
+      final bp = host.session.blueprintAssembly;
+      if (bp == null || bp.closed || bp.assembly == null) return false;
+      return host.files != null || BlueprintAssemblyExporter.defaultExportDir(bp) != null;
+    }));
   }
 
   static function registerMate(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,

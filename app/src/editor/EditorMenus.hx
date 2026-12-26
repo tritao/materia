@@ -50,10 +50,19 @@ class EditorMenus {
 
   /** The More menu of the file bar: what the narrow bar leaves out, the settings, and every general panel. */
   static function moreActionsLayer(app:ReferenceEditorApp):StackChild {
-    var items = [for (id in [
+    final ids = [
       "editor.new-part",
       "editor.save-as",
-      "scene.export-step",
+      "scene.export-step"
+    ];
+    if (app.session.blueprintAssembly != null) {
+      ids.push("assembly.export-stl");
+      ids.push("assembly.export-bom-json");
+      ids.push("assembly.export-bom-csv");
+      ids.push("assembly.export-mjcf");
+      ids.push("assembly.export-bundle");
+    }
+    for (id in [
       "editor.undo",
       "editor.redo",
       "scene.frame-selected",
@@ -68,7 +77,8 @@ class EditorMenus {
       "start.show",
       "editor.command-palette",
       "editor.settings"
-    ]) commandItem(app, id)];
+    ]) ids.push(id);
+    var items = [for (id in ids) commandItem(app, id)];
     items.push(MenuItem.section("panels-heading", "Panels", true));
     for (entry in EditorWorkspaceLayout.GENERAL_PANELS)
       items.push(commandItem(app, "workspace.show." + entry.name, app.workspace.get(entry.panel)?.title));

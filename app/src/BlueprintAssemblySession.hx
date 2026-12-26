@@ -1,5 +1,7 @@
 package app;
 
+import app.BlueprintAssemblyExporter.BlueprintBundleExportSummary;
+import app.BlueprintAssemblyExporter.BlueprintExportSummary;
 import app.BlueprintQuantityInput.DisplayUnitSystem;
 import app.HxonCodePanel.HxonCodeState;
 import app.HxonSourceLinks.HxonSourceLocation;
@@ -97,9 +99,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public private(set) var fastPreviewActive:Bool = false;
   public private(set) var parameterErrorRevision:Int = 0;
   public private(set) var authoringToolRevision:Int = 0;
+  public private(set) var exportRevision:Int = 0;
   public private(set) var displayUnitSystem:DisplayUnitSystem = Metric;
   public private(set) var snapFromPort:Null<String> = null;
   public private(set) var snapToPort:Null<String> = null;
+  public private(set) var lastExportStatus:Null<String> = null;
   public private(set) var lastError:Null<String>;
   public private(set) var closed:Bool = false;
 
@@ -339,6 +343,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.parameterErrors = new Map();
     this.snapFromPort = null;
     this.snapToPort = null;
+    this.lastExportStatus = null;
     final oldSessionOwned = installCompiled(built, true, true);
     this.fastPreviewCompileCount = 0;
     this.history.clear();
@@ -349,6 +354,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.jointPreviewRevision++;
     this.parameterPreviewRevision++;
     this.parameterErrorRevision++;
+    this.exportRevision++;
     disposeUnretained(oldSessionOwned, sessionOwnedByHash);
     disposeUnique(previousPreviewOwned);
     notifyIntegrityOverlayChanged();
@@ -1733,6 +1739,88 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
   }
 
+  /** Clear the last production export status banner. */
+  public function clearExportStatus():Void {
+    if (lastExportStatus == null) return;
+    lastExportStatus = null;
+    exportRevision++;
+  }
+
+  /** Export the open assembly to an exact world-space OCCT B-Rep STEP file. */
+  public function exportStep(outputPath:String):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportStep(this, outputPath),
+      s -> 'Exported STEP (${s.occurrenceCount} parts, ${s.byteSize} B) -> ${s.outputPath}');
+  }
+
+  /** Export the open assembly to a world-space binary STL triangle mesh file. */
+  public function exportStl(outputPath:String, ?linearDeflection:Float):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportStl(this, outputPath, linearDeflection),
+      s -> 'Exported STL (${s.triangleCount} triangles, ${s.byteSize} B) -> ${s.outputPath}');
+  }
+
+  /** Export deterministic schema-v1 BOM JSON (`machinekit.bom` v1). */
+  public function exportBomJson(outputPath:String):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportBomJson(this, outputPath),
+      s -> 'Exported BOM JSON (${s.bomLineCount} lines) -> ${s.outputPath}');
+  }
+
+  /** Export clean RFC-4180 BOM CSV. */
+  public function exportBomCsv(outputPath:String):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportBomCsv(this, outputPath),
+      s -> 'Exported BOM CSV (${s.bomLineCount} lines) -> ${s.outputPath}');
+  }
+
+  /** Export a MuJoCo MJCF `.xml` simulation model compiled with OCCT-measured bounds and resolved ports. */
+  public function exportMjcf(outputPath:String):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportMjcf(this, outputPath),
+      s -> 'Exported MJCF (${s.bodyCount} bodies, ${s.jointCount} joints) -> ${s.outputPath}');
+  }
+
+  /** Export all 5 production files (`STEP`, `STL`, `BOM JSON`, `BOM CSV`, `MJCF XML`) into `outputDir`. */
+  public function exportProductionBundle(outputDir:String,
+      ?linearDeflection:Float):Result<BlueprintBundleExportSummary, String> {
+    if (closed || assembly == null) return failBundleExport("No open blueprint assembly");
+    if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
+    return switch BlueprintAssemblyExporter.exportBundle(this, outputDir, linearDeflection) {
+      case Ok(bundle):
+        lastError = null;
+        lastExportStatus = 'Exported 5 production files (${bundle.slug}) -> ${bundle.outputDir}';
+        exportRevision++;
+        Ok(bundle);
+      case Err(reason):
+        failBundleExport(reason);
+    };
+  }
+
+  function runExport(action:Void->Result<BlueprintExportSummary, String>,
+      describe:BlueprintExportSummary->String):Result<BlueprintExportSummary, String> {
+    if (closed || assembly == null) return failExport("No open blueprint assembly");
+    if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
+    return switch action() {
+      case Ok(summary):
+        lastError = null;
+        lastExportStatus = describe(summary);
+        exportRevision++;
+        Ok(summary);
+      case Err(reason):
+        failExport(reason);
+    };
+  }
+
+  function failExport(reason:String):Result<BlueprintExportSummary, String> {
+    lastError = reason;
+    lastExportStatus = 'Export failed: $reason';
+    exportRevision++;
+    return Err(reason);
+  }
+
+  function failBundleExport(reason:String):Result<BlueprintBundleExportSummary, String> {
+    lastError = reason;
+    lastExportStatus = 'Export failed: $reason';
+    exportRevision++;
+    return Err(reason);
+  }
+
   /** Cleanly dispose all compiled OCCT handles and release session state. Safe to call repeatedly. */
   public function close():Void {
     onChanged = null;
@@ -1761,6 +1849,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     integrityOverlay.clear();
     portSnapTool.cancel();
     jointGizmo.reset();
+    lastExportStatus = null;
     lastError = null;
     closed = true;
     revision++;
@@ -1769,6 +1858,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     parameterPreviewRevision++;
     parameterErrorRevision++;
     authoringToolRevision++;
+    exportRevision++;
   }
 
   public function dispose():Void close();

@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.BlueprintScene;
 import app.EditorScene.EditorSceneObject;
 import app.Main.ReferenceEditorApp;
@@ -35,14 +36,14 @@ class InspectorPanel {
       context:BuildContext, style:LayoutStyle):View {
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
     final targetId = app.session.selectedBlueprintTarget() ?? BlueprintScene.targetId(blueprint, groupKey);
-    if (targetId != null) {
-      return BlueprintInspectorPanel.build(blueprint, targetId, context, enabled, () -> {
-        _ = app.session.retryBlueprintRegistry();
-      });
-    }
-    return BlueprintInspectorPanel.buildAssemblyOverview(blueprint, context, enabled, () -> {
+    final onRetry = () -> {
       _ = app.session.retryBlueprintRegistry();
-    });
+    };
+    final onExport = (kind:BlueprintExportKind) -> AssemblyCommands.exportBlueprint(app, kind);
+    if (targetId != null) {
+      return BlueprintInspectorPanel.build(blueprint, targetId, context, enabled, onRetry, onExport);
+    }
+    return BlueprintInspectorPanel.buildAssemblyOverview(blueprint, context, enabled, onRetry, onExport);
   }
 
   static function buildPartSection(app:ReferenceEditorApp, part:app.HxonPartProject, context:BuildContext,

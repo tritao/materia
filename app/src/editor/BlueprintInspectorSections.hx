@@ -1,5 +1,7 @@
 package app.editor;
 
+import app.BlueprintAssemblyExporter;
+import app.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.BlueprintAssemblySession;
 import app.BlueprintAssemblySession.KinematicJointState;
 import app.BlueprintQuantityInput;
@@ -284,6 +286,74 @@ class BlueprintInspectorSections {
     sectionRows.push(new Keyed("integrity-action", new Row(actions, rowStyle(6.0))));
 
     return new Column(sectionRows, compactColumnStyle(4.0));
+  }
+
+  /** Production Export strip (`STEP`, `STL`, `MJCF`, `BOM JSON`, `BOM CSV`, and full bundle) with live status feedback. */
+  public static function buildExportSection(session:BlueprintAssemblySession, enabled:Bool,
+      onExport:Null<BlueprintExportKind->Void>, tokens:ThemeTokens, wrap:TextStyleOverride,
+      caption:TextStyleOverride):View {
+    final defaultDir = BlueprintAssemblyExporter.defaultExportDir(session);
+    final canExport = enabled && (onExport != null || defaultDir != null);
+
+    function trigger(kind:BlueprintExportKind):Void {
+      if (!canExport) return;
+      if (onExport != null) {
+        onExport(kind);
+        return;
+      }
+      final dir = defaultDir;
+      if (dir == null) return;
+      final base = std.fs.Path.of(dir);
+      switch kind {
+        case Step: _ =
+          session.exportStep(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".step")).toString());
+        case Stl: _ =
+          session.exportStl(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".stl")).toString());
+        case BomJson: _ = session.exportBomJson(base.join(BlueprintAssemblyExporter.suggestedFileName(session,
+          ".bom.json")).toString());
+        case BomCsv: _ =
+          session.exportBomCsv(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".bom.csv")).toString());
+        case Mjcf: _ =
+          session.exportMjcf(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".mjcf.xml")).toString());
+        case Bundle: _ = session.exportProductionBundle(dir);
+      }
+    }
+
+    final status = session.lastExportStatus;
+    final rows:Array<Keyed> = [
+      new Keyed("export-header", new Row([
+        new Keyed("heading", new Text("Production Export", null, tokens.textPrimary)),
+        new Keyed("badge", badge("CAD · BOM · Sim", tokens.accent, tokens))
+      ], rowStyle(6.0))),
+      new Keyed("export-cad-sim", new Row([
+        new Keyed("export-step", new Button("STEP", null, () -> trigger(Step), canExport, ButtonVariant.Secondary,
+          accessibilityLabel: "Export assembly STEP")),
+        new Keyed("export-stl", new Button("STL", null, () -> trigger(Stl), canExport, ButtonVariant.Secondary,
+          accessibilityLabel: "Export assembly STL")),
+        new Keyed("export-mjcf", new Button("MJCF", null, () -> trigger(Mjcf), canExport, ButtonVariant.Secondary,
+          accessibilityLabel: "Export MuJoCo MJCF"))
+      ], rowStyle(4.0))),
+      new Keyed("export-bom-bundle", new Row([
+        new Keyed("export-bom-json", new Button("BOM JSON", null, () -> trigger(BomJson), canExport,
+          ButtonVariant.Secondary, accessibilityLabel: "Export BOM JSON")),
+        new Keyed("export-bom-csv", new Button("BOM CSV", null, () -> trigger(BomCsv), canExport,
+          ButtonVariant.Secondary, accessibilityLabel: "Export BOM CSV")),
+        new Keyed("export-bundle", new Button("Export All", null, () -> trigger(Bundle), canExport,
+          ButtonVariant.Secondary, accessibilityLabel: "Export production bundle"))
+      ], rowStyle(4.0)))
+    ];
+
+    if (status != null && status.trim() != "") {
+      final isErr = status.startsWith("Export failed");
+      rows.push(new Keyed("export-status",
+        new Text(status, null, isErr ? tokens.danger : tokens.success, wrap)));
+    } else if (!canExport && enabled) {
+      rows.push(new Keyed("export-hint",
+        new Text("Save the assembly or use the desktop file chooser to export production files.", null,
+        tokens.textSecondary, caption)));
+    }
+
+    return new Column(rows, compactColumnStyle(4.0));
   }
 
   static function buildPortSnap3dCard(session:BlueprintAssemblySession, hasPorts:Bool, enabled:Bool,

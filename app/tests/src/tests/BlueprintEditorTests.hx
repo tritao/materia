@@ -1,6 +1,7 @@
 package tests;
 
 import app.ApplicationSimulation;
+import app.BlueprintAssemblyExporter;
 import app.BlueprintAssemblySession;
 import app.BlueprintIntegrityOverlay.ClashSeverity;
 import app.BlueprintPortSnapTool.PortMarkerRole;
@@ -31,12 +32,15 @@ import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import robotkit.world.RobotWorld;
+import simkit.assembly.AssemblySimBridge;
+import simkit.assembly.AssemblySimModel.AssemblyBackend;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;
 import std.fs.TempDir;
+import std.json.Json;
 
 /**
  * End-to-end headless editor tests for ADR-006 Track M3 (`BlueprintAssemblySession` + `BlueprintInspectorPanel`).
@@ -3011,6 +3015,239 @@ assembly "Locked Drive Cell" {
       + 'ops ${preCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function productionExportsStepStlBomAndMjcfRoundTrip():Void {
+    final preCounts = CadKit.resourceCountsGetChecked();
+    scoped var temp = TempDir.create().unwrap();
+    final outDir = Files.canonical(temp.path).unwrap().toString();
+
+    final docSession = new ProjectDocumentSession(false);
+    try {
+      check(docSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
+        "open machines/picking-station for production exports");
+      final bp = docSession.blueprintAssembly
+        ?? throw new Exception("Expected blueprintAssembly for picking-station");
+      final evaluated = bp.evaluated() ?? throw new Exception("Expected evaluated picking-station assembly");
+      check(evaluated.resolved.length == 6, 'expected 6 resolved occurrences (got ${evaluated.resolved.length})');
+
+      // Compute expected world-space assembly bounds & total solid volume from exact OCCT occurrences.
+      var expMinX = Math.POSITIVE_INFINITY, expMinY = Math.POSITIVE_INFINITY, expMinZ = Math.POSITIVE_INFINITY;
+      var expMaxX = Math.NEGATIVE_INFINITY, expMaxY = Math.NEGATIVE_INFINITY, expMaxZ = Math.NEGATIVE_INFINITY;
+      var expectedTotalVolume = 0.0;
+      for (occ in evaluated.resolved) {
+        final compiled = bp.compiled(occ.id) ?? throw new Exception('Missing compiled OCCT solid for #${occ.id}');
+        expectedTotalVolume += compiled.part.shape.volume();
+        final b = compiled.part.shape.bounds();
+        final lo = b.get_min(), hi = b.get_max();
+        final xs = [lo.get_x(), hi.get_x()];
+        final ys = [lo.get_y(), hi.get_y()];
+        final zs = [lo.get_z(), hi.get_z()];
+        final p = occ.pose;
+        for (lx in xs) for (ly in ys) for (lz in zs) {
+          final wx = p.ox + p.xx * lx + p.yx * ly + p.zx * lz;
+          final wy = p.oy + p.xy * lx + p.yy * ly + p.zy * lz;
+          final wz = p.oz + p.xz * lx + p.yz * ly + p.zz * lz;
+          if (wx < expMinX) expMinX = wx;
+          if (wx > expMaxX) expMaxX = wx;
+          if (wy < expMinY) expMinY = wy;
+          if (wy > expMaxY) expMaxY = wy;
+          if (wz < expMinZ) expMinZ = wz;
+          if (wz > expMaxZ) expMaxZ = wz;
+        }
+      }
+      check(expectedTotalVolume > 1000.0, 'expected positive total volume (got $expectedTotalVolume)');
+
+      // Activate a transient Manifold fast preview and verify STEP export clears it and exports exact OCCT B-Rep!
+      check(bp.previewParameter("bench", "widthMm", Units.lengthMm(1550.0)).unwrap(),
+        "activate Manifold fast preview before export");
+      check(bp.fastPreviewActive, "fastPreviewActive true before STEP export");
+
+      // 1. STEP Export + OCCT Re-Import Round-Trip
+      final stepPath = Path.of(outDir).join("picking-station.step").toString();
+      final stepSummary = bp.exportStep(stepPath).unwrap();
+      check(!bp.fastPreviewActive, "STEP export cleared transient Manifold fast preview");
+      check(stepSummary.format == "step" && stepSummary.occurrenceCount == 6 && stepSummary.byteSize > 0,
+        'STEP summary valid (occ=${stepSummary.occurrenceCount}, bytes=${stepSummary.byteSize})');
+      final stepText = Files.readText(stepPath).unwrap();
+      check(stepText.contains("ISO-10303-21;"), "STEP file contains ISO-10303-21 header");
+
+      final reimported = Shape.importStep(stepPath);
+      try {
+        final reVol = reimported.volume();
+        check(reVol > 0.0, 'reimported STEP has positive volume (got $reVol)');
+        near(reVol, expectedTotalVolume, "reimported STEP volume matches sum of OCCT occurrences",
+          expectedTotalVolume * 0.01 + 10.0);
+        final reBounds = reimported.bounds();
+        final rLo = reBounds.get_min(), rHi = reBounds.get_max();
+        near(rLo.get_x(), expMinX, "reimported STEP minX", 2.0);
+        near(rLo.get_y(), expMinY, "reimported STEP minY", 2.0);
+        near(rLo.get_z(), expMinZ, "reimported STEP minZ", 2.0);
+        near(rHi.get_x(), expMaxX, "reimported STEP maxX", 2.0);
+        near(rHi.get_y(), expMaxY, "reimported STEP maxY", 2.0);
+        near(rHi.get_z(), expMaxZ, "reimported STEP maxZ", 2.0);
+        reimported.close();
+      } catch (e:Exception) {
+        reimported.close();
+        throw e;
+      }
+
+      // 2. Binary STL Export + Header / Triangle / Bounds Validation
+      final stlPath = Path.of(outDir).join("picking-station.stl").toString();
+      final stlSummary = bp.exportStl(stlPath, 0.25).unwrap();
+      check(stlSummary.format == "stl" && stlSummary.occurrenceCount == 6 && stlSummary.triangleCount > 0,
+        'STL summary valid (tris=${stlSummary.triangleCount})');
+      check(stlSummary.byteSize == 84 + 50 * stlSummary.triangleCount,
+        'STL byte size matches 84 + 50*N (${stlSummary.byteSize} vs ${84 + 50 * stlSummary.triangleCount})');
+      final stlBytes = Files.read(stlPath).unwrap();
+      check(stlBytes.length == stlSummary.byteSize, "STL bytes length matches metadata");
+      final stlHeaderPrefix = stlBytes.sub(0, 5).toString().toLowerCase();
+      check(stlHeaderPrefix != "solid", 'binary STL header must not begin with "solid" (got "$stlHeaderPrefix")');
+      check(stlBytes.getInt32(80) == stlSummary.triangleCount, "binary STL uint32 triangle count matches");
+
+      var stlMinX = Math.POSITIVE_INFINITY, stlMinY = Math.POSITIVE_INFINITY, stlMinZ = Math.POSITIVE_INFINITY;
+      var stlMaxX = Math.NEGATIVE_INFINITY, stlMaxY = Math.NEGATIVE_INFINITY, stlMaxZ = Math.NEGATIVE_INFINITY;
+      for (t in 0...stlSummary.triangleCount) {
+        final base = 84 + t * 50;
+        for (v in 0...3) {
+          final off = base + 12 + v * 12;
+          final vx = stlBytes.getFloat(off);
+          final vy = stlBytes.getFloat(off + 4);
+          final vz = stlBytes.getFloat(off + 8);
+          check(Math.isFinite(vx) && Math.isFinite(vy) && Math.isFinite(vz), "STL vertex is finite");
+          if (vx < stlMinX) stlMinX = vx;
+          if (vx > stlMaxX) stlMaxX = vx;
+          if (vy < stlMinY) stlMinY = vy;
+          if (vy > stlMaxY) stlMaxY = vy;
+          if (vz < stlMinZ) stlMinZ = vz;
+          if (vz > stlMaxZ) stlMaxZ = vz;
+        }
+      }
+      near(stlMinX, expMinX, "STL minX matches assembly bounds", 3.0);
+      near(stlMinY, expMinY, "STL minY matches assembly bounds", 3.0);
+      near(stlMinZ, expMinZ, "STL minZ matches assembly bounds", 3.0);
+      near(stlMaxX, expMaxX, "STL maxX matches assembly bounds", 3.0);
+      near(stlMaxY, expMaxY, "STL maxY matches assembly bounds", 3.0);
+      near(stlMaxZ, expMaxZ, "STL maxZ matches assembly bounds", 3.0);
+
+      // 3. Schema-v1 BOM JSON & RFC-4180 BOM CSV Round-Trip
+      final expectedBomLines = evaluated.billOfMaterials();
+      check(expectedBomLines.length >= 4,
+        'expected >= 4 BOM lines in picking-station (got ${expectedBomLines.length})');
+
+      final bomJsonPath = Path.of(outDir).join("picking-station.bom.json").toString();
+      final bomJsonSummary = bp.exportBomJson(bomJsonPath).unwrap();
+      check(bomJsonSummary.format == "bom-json" && bomJsonSummary.bomLineCount == expectedBomLines.length
+        && bomJsonSummary.byteSize > 0, "BOM JSON summary valid");
+      final bomJsonText = Files.readText(bomJsonPath).unwrap();
+      final bomRoot = Json.parse(bomJsonText).unwrap().asObject() ?? throw new Exception("BOM JSON root not an object");
+      check(bomRoot.string("schema") == "machinekit.bom", "BOM JSON schema is machinekit.bom");
+      check(bomRoot.int("version") == 1, "BOM JSON schema version is 1");
+      check(bomRoot.string("machineId") == "robotic-bin-picking-station", "BOM JSON machineId slug matches");
+      final procurement = bomRoot.array("procurement") ?? throw new Exception("BOM JSON missing procurement array");
+      check(procurement.length == expectedBomLines.length,
+        'BOM JSON procurement line count matches (${procurement.length} vs ${expectedBomLines.length})');
+      var foundToteSku = false;
+      for (entry in procurement) {
+        final item = entry.asObject()?.object("item");
+        if (item != null && item.string("partNumber") == "MK-TOTE-ESD-400X300") {
+          foundToteSku = true;
+          final qty = item.object("quantity")?.number("value") ?? 0.0;
+          near(qty, 6.0, "MK-TOTE-ESD-400X300 qty is 6", 1e-6);
+        }
+      }
+      check(foundToteSku, "BOM JSON contains MK-TOTE-ESD-400X300 line item");
+
+      final bomCsvPath = Path.of(outDir).join("picking-station.bom.csv").toString();
+      final bomCsvSummary = bp.exportBomCsv(bomCsvPath).unwrap();
+      check(bomCsvSummary.format == "bom-csv" && bomCsvSummary.bomLineCount == expectedBomLines.length
+        && bomCsvSummary.byteSize > 0, "BOM CSV summary valid");
+      final bomCsvText = Files.readText(bomCsvPath).unwrap();
+      final csvRows = [for (r in bomCsvText.trim().split("\n")) if (r.trim() != "") r];
+      check(csvRows[0] == "sku,description,quantity,unit,component,version,occurrences,category,manufacturer",
+        'BOM CSV header matches (got "${csvRows[0]}")');
+      check(csvRows.length == expectedBomLines.length + 1,
+        'BOM CSV row count matches (${csvRows.length} vs ${expectedBomLines.length + 1})');
+      check(bomCsvText.contains("MK-TOTE-ESD-400X300") && bomCsvText.contains("SSI Schaefer"),
+        "BOM CSV contains expected SKU and manufacturer");
+
+      // 4. MuJoCo MJCF XML Export + Live simkit-mujoco Load & Step Verification
+      final mjcfPath = Path.of(outDir).join("picking-station.mjcf.xml").toString();
+      final mjcfSummary = bp.exportMjcf(mjcfPath).unwrap();
+      check(mjcfSummary.format == "mjcf" && mjcfSummary.bodyCount == 6 && mjcfSummary.jointCount == 4
+        && mjcfSummary.byteSize > 0,
+        'MJCF summary valid (bodies=${mjcfSummary.bodyCount}, joints=${mjcfSummary.jointCount})');
+      final mjcfXml = Files.readText(mjcfPath).unwrap();
+      check(mjcfXml.contains('<?xml version="1.0" encoding="utf-8"?>'), "MJCF has XML declaration");
+      check(mjcfXml.contains('<mujoco model="robotic-bin-picking-station">'), "MJCF root model tag");
+      check(mjcfXml.contains("<worldbody>") && mjcfXml.contains("</worldbody>"), "MJCF worldbody tags");
+      check(mjcfXml.contains('<body name="bench"') && mjcfXml.contains('<body name="rack"')
+        && mjcfXml.contains('<body name="tote_shuttle"'), "MJCF contains assembly bodies");
+      check(mjcfXml.contains('<joint name="j_tote_shuttle" type="slide"')
+        && mjcfXml.contains('limited="true" range="0 0.25"'),
+        "MJCF contains prismatic j_tote_shuttle slide joint with SI range [0, 0.25]");
+      check(mjcfXml.contains("<actuator>") && mjcfXml.contains('<position name="act_j_tote_shuttle"'),
+        "MJCF contains position actuator for j_tote_shuttle");
+
+      // Verify the exact compiled AssemblySimModel loads and steps cleanly in simkit-mujoco!
+      final simModel = BlueprintAssemblyExporter.compileSimModel(bp).unwrap();
+      check(simModel.bodies.length == 6 && simModel.actuatedJoints.length == 1,
+        "compileSimModel matches MJCF body & actuated joint counts");
+      final simBridge = AssemblySimBridge.fromModel(simModel, AssemblyBackend.Mujoco).unwrap();
+      try {
+        check(simBridge.bodyIds().length == 6, "MuJoCo bridge loaded all 6 bodies");
+        final settled = simBridge.driveToJointLength("j_tote_shuttle", 125mm, 400).unwrap();
+        check(simBridge.isFinite(), "MuJoCo simulation state remains finite after stepping");
+        near(settled.toMm(), 125.0, "MuJoCo prismatic j_tote_shuttle converged to 125mm", 2.0);
+        simBridge.dispose();
+      } catch (e:Exception) {
+        simBridge.dispose();
+        throw e;
+      }
+
+      // 5. Production Bundle Export (all 5 artifacts in one call)
+      final bundleDir = Path.of(outDir).join("bundle").toString();
+      final bundle = bp.exportProductionBundle(bundleDir, 0.25).unwrap();
+      check(bundle.slug == "robotic-bin-picking-station", 'bundle slug matches (got "${bundle.slug}")');
+      for (artifactPath in [
+        bundle.step.outputPath,
+        bundle.stl.outputPath,
+        bundle.bomJson.outputPath,
+        bundle.bomCsv.outputPath,
+        bundle.mjcf.outputPath
+      ]) {
+        final meta = Files.metadata(artifactPath).unwrap();
+        check(meta.size > 0, 'bundle artifact "$artifactPath" exists and is non-empty (${meta.size} B)');
+      }
+      check((bp.lastExportStatus ?? "").contains("Exported 5 production files"),
+        'lastExportStatus updated cleanly (got "${bp.lastExportStatus}")');
+
+      // 6. Inspector Panel renders Production Export section + status without error
+      final targetLabels = renderPanelLabels(bp, "tote_shuttle");
+      check(hasText(targetLabels, "Production Export") && hasText(targetLabels, "STEP")
+        && hasText(targetLabels, "STL") && hasText(targetLabels, "MJCF") && hasText(targetLabels, "BOM JSON")
+        && hasText(targetLabels, "BOM CSV") && hasText(targetLabels, "Export All"),
+        "BlueprintInspectorPanel renders all Production Export buttons");
+      check(hasText(targetLabels, "Exported 5 production files"),
+        "BlueprintInspectorPanel renders lastExportStatus feedback");
+      final ui = new UiContext(null, TestPaths.hostFonts());
+      final overviewRoot = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(bp, ctx)),
+        new LayoutFrame(420, 1600));
+      check(overviewRoot != null, "BlueprintInspectorPanel overview renders cleanly with Production Export section");
+
+      docSession.dispose();
+    } catch (e:Exception) {
+      docSession.dispose();
+      throw e;
+    }
+
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == preCounts.get_shapeCount()
+      && postCounts.get_meshCount() == preCounts.get_meshCount()
+      && postCounts.get_operationCount() == preCounts.get_operationCount(),
+      'Production exports native leak after close: shapes ${preCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${preCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${preCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
 
   public static function run():Void {
     endToEndAllFourKindsAndStage();
@@ -3034,5 +3271,6 @@ assembly "Locked Drive Cell" {
     manifoldLiveDragFastPreviewAndOcctPromotion();
     sharedCompiledBlueprintCacheAndZeroRecompileIntegrity();
     viewportDimensionHandleDragManifoldPreviewAndCommit();
+    productionExportsStepStlBomAndMjcfRoundTrip();
   }
 }

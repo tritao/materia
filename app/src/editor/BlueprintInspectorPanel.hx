@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.BlueprintAssemblyExporter.BlueprintExportKind;
 import app.BlueprintAssemblySession;
 import app.BlueprintQuantityInput;
 import app.BlueprintQuantityInput.DisplayUnitSystem;
@@ -199,8 +200,8 @@ class BlueprintInspectorPanel {
   }
 
   public static function build(session:BlueprintAssemblySession, targetId:String, context:BuildContext,
-      enabled:Bool = true, ?onRetry:Void->Void):View {
-    // Subscribe reactively to session mutations, unit toggle, validation errors, joint/parameter preview, and integrity runs.
+      enabled:Bool = true, ?onRetry:Void->Void, ?onExport:BlueprintExportKind->Void):View {
+    // Subscribe reactively to session mutations, unit toggle, validation errors, joint/parameter preview, integrity, and exports.
     _ = session.revision;
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
@@ -208,6 +209,7 @@ class BlueprintInspectorPanel {
     _ = session.fastPreviewActive;
     _ = session.parameterErrorRevision;
     _ = session.authoringToolRevision;
+    _ = session.exportRevision;
     _ = session.displayUnitSystem;
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
@@ -275,8 +277,8 @@ class BlueprintInspectorPanel {
       appendResolvedDetails(session, resolved, tokens, wrap, caption, rows);
     }
 
-    // Assembly-level Joints, Mates, Lockfile, BOM, and Physical Integrity sections
-    appendAssemblySections(rows, session, assembly, enabled, tokens, wrap, caption);
+    // Assembly-level Joints, Mates, Lockfile, BOM, Production Export, and Physical Integrity sections
+    appendAssemblySections(rows, session, assembly, enabled, onExport, tokens, wrap, caption);
 
     final viewportStyle = new LayoutStyle {
       width = LayoutAxis.stretch(),
@@ -288,7 +290,7 @@ class BlueprintInspectorPanel {
 
   /** Assembly-level overview panel shown when an ADR-006 assembly is open with no single target selected. */
   public static function buildAssemblyOverview(session:BlueprintAssemblySession, context:BuildContext,
-      enabled:Bool = true, ?onRetry:Void->Void):View {
+      enabled:Bool = true, ?onRetry:Void->Void, ?onExport:BlueprintExportKind->Void):View {
     _ = session.revision;
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
@@ -296,6 +298,7 @@ class BlueprintInspectorPanel {
     _ = session.fastPreviewActive;
     _ = session.parameterErrorRevision;
     _ = session.authoringToolRevision;
+    _ = session.exportRevision;
     _ = session.displayUnitSystem;
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
@@ -336,7 +339,7 @@ class BlueprintInspectorPanel {
       rows.push(new Keyed("last-error", new Text(session.lastError ?? "", null, tokens.danger, wrap)));
     }
 
-    appendAssemblySections(rows, session, assembly, enabled, tokens, wrap, caption);
+    appendAssemblySections(rows, session, assembly, enabled, onExport, tokens, wrap, caption);
 
     final viewportStyle = new LayoutStyle {
       width = LayoutAxis.stretch(),
@@ -347,8 +350,8 @@ class BlueprintInspectorPanel {
   }
 
   static function appendAssemblySections(rows:Array<Keyed>, session:BlueprintAssemblySession,
-      assembly:EvaluatedAssembly, enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride,
-      caption:TextStyleOverride):Void {
+      assembly:EvaluatedAssembly, enabled:Bool, onExport:Null<BlueprintExportKind->Void>, tokens:ThemeTokens,
+      wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     final jointsSection = BlueprintInspectorSections.buildJointsSection(session, enabled, tokens, caption);
     if (jointsSection != null) {
       rows.push(new Keyed("joints-divider", divider(tokens)));
@@ -361,6 +364,9 @@ class BlueprintInspectorPanel {
     rows.push(new Keyed("lockfile-section", buildLockfileSection(session, enabled, tokens, wrap, caption)));
     rows.push(new Keyed("bom-divider", divider(tokens)));
     rows.push(new Keyed("bom-section", buildBomSection(assembly, tokens, wrap, caption)));
+    rows.push(new Keyed("export-divider", divider(tokens)));
+    rows.push(new Keyed("export-section",
+      BlueprintInspectorSections.buildExportSection(session, enabled, onExport, tokens, wrap, caption)));
     rows.push(new Keyed("integrity-divider", divider(tokens)));
     rows.push(new Keyed("integrity-section",
       BlueprintInspectorSections.buildIntegritySection(session, enabled, tokens, wrap, caption)));

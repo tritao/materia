@@ -51,6 +51,11 @@ class CadCommands {
       });
     }, null, () -> host.canEditObjects() && host.files != null && host.scene.canCreate()));
     commands.register(new Command("scene.export-step", "Export STEP", () -> {
+      final bp = host.session.blueprintAssembly;
+      if (bp != null && !bp.closed && bp.assembly != null) {
+        AssemblyCommands.exportBlueprint(host, Step);
+        return;
+      }
       var chooser = host.files;
       if (chooser == null) return;
       chooser.chooseExport("Export selected CAD part", exportName(host, ".step"), (path, error) -> {
@@ -67,8 +72,11 @@ class CadCommands {
 
       });
     }, null, () -> {
+      if (host.documents.blocked() || host.files == null) return false;
+      final bp = host.session.blueprintAssembly;
+      if (bp != null && !bp.closed && bp.assembly != null) return true;
       var selected = host.scene.object(host.scene.selectedId);
-      return !host.documents.blocked() && host.files != null && selected != null && host.scene.isCadPart(selected.id);
+      return selected != null && host.scene.isCadPart(selected.id);
     }));
     commands.register(new Command("scene.create-extrusion", "Extrude selected sketch", () -> {
       host.runSceneEdit("Could not create extrusion", () -> host.scene.createExtrusion());
