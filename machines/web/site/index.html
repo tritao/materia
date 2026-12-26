@@ -20,6 +20,10 @@
           <span id="lockfile-badge" class="badge pinned">Pinned</span>
           <button id="unit-toggle" class="btn" title="Toggle Metric / Imperial display">Units: Metric (mm)</button>
           <button id="reset-btn" class="btn" title="Reset parameters and joints to defaults">Reset</button>
+          <button id="copy-link-btn" class="btn" title="Copy shareable link to this exact configuration">Copy Link</button>
+          <button id="download-stl-btn" class="btn" title="Download watertight Binary STL of the configured assembly">
+            Download STL
+          </button>
           <button id="download-btn" class="btn primary" title="Download current .assembly.hxon">
             Download .assembly.hxon
           </button>
@@ -43,6 +47,8 @@
           <button class="btn" data-view="side">Side</button>
           <button id="wireframe-btn" class="btn" title="Toggle wireframe edge overlay">Wireframe</button>
         </div>
+        <section id="part-inspector" class="part-inspector" aria-label="Selected Part Inspector" hidden></section>
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
         <div id="manifold-stats" class="viewport-stats">Manifold WASM: loading…</div>
         <div id="viewport-hud" class="viewport-hud">Drag: orbit · Shift+Drag: pan · Scroll: zoom · Click: pick part</div>
       </main>

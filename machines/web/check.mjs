@@ -21,6 +21,8 @@ import {
   loadConfigurator,
   loadManifoldEngine,
 } from "./site/runtime.js";
+import { buildBinaryStl, computeMeshWorldBounds } from "./site/stl.js";
+import { applyShareState, decodeShareHash, encodeShareHash, extractShareState } from "./site/share.js";
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`Assertion failed: ${msg}`);
@@ -960,8 +962,252 @@ const resetSnap = cfg.resetMachine("cnc-router");
 assert(resetSnap.ok === true && resetSnap.lockfile.clean === true, "resetMachine did not restore pinned lockfile");
 assert(Math.abs(findOccParam(resetSnap, "mount_plate", "thickness").value - 18.0) < 1e-3, "reset value mismatch");
 
+// 7. Client-side Binary STL export end-to-end verification (full assembly, kinematic FK shift, & single-part STL)
+let stlStatsLog = "";
+if (manifold) {
+  function verifyBinaryStlBytes(bytes, label) {
+    assert(bytes instanceof Uint8Array, `${label}: expected Uint8Array`);
+    assert(bytes.byteLength >= 84, `${label}: STL too small (${bytes.byteLength} bytes)`);
+    const header = new TextDecoder().decode(bytes.subarray(0, 80)).replace(/\0+$/, "");
+    assert(!/^solid/i.test(header), `${label}: binary STL header must never start with "solid", got "${header}"`);
+    assert(
+      header.startsWith("Materia Web Configurator Binary STL: "),
+      `${label}: unexpected binary STL header "${header}"`
+    );
+
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const triCount = view.getUint32(80, true);
+    assert(triCount > 0, `${label}: expected triCount > 0`);
+    assert(
+      bytes.byteLength === 84 + 50 * triCount,
+      `${label}: byteLength mismatch (${bytes.byteLength} !== ${84 + 50 * triCount})`
+    );
+
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    let unitNormals = 0;
+
+    for (let t = 0; t < triCount; t++) {
+      const off = 84 + t * 50;
+      const nx = view.getFloat32(off + 0, true);
+      const ny = view.getFloat32(off + 4, true);
+      const nz = view.getFloat32(off + 8, true);
+      assert(Number.isFinite(nx) && Number.isFinite(ny) && Number.isFinite(nz), `${label}: non-finite normal at tri ${t}`);
+      const nLen = Math.hypot(nx, ny, nz);
+      assert(nLen === 0 || Math.abs(nLen - 1.0) < 1e-3, `${label}: non-unit normal length ${nLen} at tri ${t}`);
+      if (nLen > 0.5) unitNormals++;
+
+      for (let v = 0; v < 3; v++) {
+        const vx = view.getFloat32(off + 12 + v * 12, true);
+        const vy = view.getFloat32(off + 16 + v * 12, true);
+        const vz = view.getFloat32(off + 20 + v * 12, true);
+        assert(Number.isFinite(vx) && Number.isFinite(vy) && Number.isFinite(vz), `${label}: non-finite vertex at tri ${t}`);
+        if (vx < minX) minX = vx; if (vx > maxX) maxX = vx;
+        if (vy < minY) minY = vy; if (vy > maxY) maxY = vy;
+        if (vz < minZ) minZ = vz; if (vz > maxZ) maxZ = vz;
+      }
+
+      const attr = view.getUint16(off + 48, true);
+      assert(attr === 0, `${label}: expected 0 attribute byte count at tri ${t}, got ${attr}`);
+    }
+    assert(unitNormals > 0, `${label}: expected non-degenerate unit normals`);
+
+    return {
+      header,
+      triCount,
+      byteLength: bytes.byteLength,
+      bounds: { min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
+    };
+  }
+
+  // 7a. Configured cnc-router full assembly STL after mount_plate thickness edit (1.5in = 38.1mm)
+  const cncStlSnap = cfg.setParam("cnc-router", "mount_plate", "thickness", "1.5in");
+  assert(cncStlSnap.ok === true, "cnc-router thickness edit for STL test failed");
+  const cncStlMeshes = manifold.buildSceneMeshes(cncStlSnap.previewScene, 32);
+  const cncFullStl = buildBinaryStl(cncStlMeshes.meshes, { name: "cnc-router", applyPose: true });
+  const cncParsed = verifyBinaryStlBytes(cncFullStl.bytes, "cnc-router full STL");
+  assert(
+    cncParsed.triCount === cncStlMeshes.stats.totalTriangles,
+    `cnc-router STL triangle count mismatch (${cncParsed.triCount} !== ${cncStlMeshes.stats.totalTriangles})`
+  );
+
+  // 7b. Single-part STL export for selected occurrence `mount_plate` (both world-transformed and local)
+  const plateMesh = cncStlMeshes.meshes.find((m) => m.occurrenceId === "mount_plate");
+  assert(plateMesh, "cnc-router mount_plate mesh missing for single-part STL");
+  const plateWorldStl = buildBinaryStl(cncStlMeshes.meshes, {
+    name: "cnc-router/mount_plate",
+    occurrenceId: "mount_plate",
+    applyPose: true,
+  });
+  const plateWorldParsed = verifyBinaryStlBytes(plateWorldStl.bytes, "cnc-router mount_plate world STL");
+  assert(plateWorldParsed.triCount === plateMesh.triangleCount, "mount_plate world STL triangle count mismatch");
+  const plateWorldBounds = computeMeshWorldBounds(cncStlMeshes.meshes, { occurrenceId: "mount_plate", applyPose: true });
+  for (let axis = 0; axis < 3; axis++) {
+    assert(
+      Math.abs(plateWorldParsed.bounds.min[axis] - plateWorldBounds.min[axis]) < 1e-2 &&
+        Math.abs(plateWorldParsed.bounds.max[axis] - plateWorldBounds.max[axis]) < 1e-2,
+      `mount_plate world STL bounds mismatch on axis ${axis}`
+    );
+  }
+
+  const plateLocalStl = buildBinaryStl(cncStlMeshes.meshes, {
+    name: "cnc-router/mount_plate-local",
+    occurrenceId: "mount_plate",
+    applyPose: false,
+  });
+  const plateLocalParsed = verifyBinaryStlBytes(plateLocalStl.bytes, "cnc-router mount_plate local STL");
+  assert(plateLocalParsed.triCount === plateMesh.triangleCount, "mount_plate local STL triangle count mismatch");
+  assert(
+    Math.abs(plateLocalParsed.bounds.max[2] - plateLocalParsed.bounds.min[2] - 38.1) < 1e-2,
+    `expected mount_plate local STL Z span 38.1mm, got ${plateLocalParsed.bounds.max[2] - plateLocalParsed.bounds.min[2]}`
+  );
+
+  // 7c. picking-station STL before & after scrubbing kinematic joint `j_tote_shuttle` (+150mm on X)
+  const psHomeSnap = cfg.resetMachine("picking-station");
+  assert(psHomeSnap.ok === true, "picking-station reset for STL test failed");
+  const psHomeMeshes = manifold.buildSceneMeshes(psHomeSnap.previewScene, 32);
+  const psHomeFullStl = buildBinaryStl(psHomeMeshes.meshes, { name: "picking-station", applyPose: true });
+  const psHomeFullParsed = verifyBinaryStlBytes(psHomeFullStl.bytes, "picking-station home full STL");
+  const toteHomeStl = buildBinaryStl(psHomeMeshes.meshes, {
+    name: "picking-station/tote_shuttle",
+    occurrenceId: "tote_shuttle",
+    applyPose: true,
+  });
+  const toteHomeParsed = verifyBinaryStlBytes(toteHomeStl.bytes, "picking-station tote home STL");
+
+  const psScrubSnap = cfg.setJointValue("picking-station", "j_tote_shuttle", 150);
+  assert(psScrubSnap.ok === true, "picking-station joint scrub for STL test failed");
+  const psScrubMeshes = manifold.buildSceneMeshes(psScrubSnap.previewScene, 32);
+  const psScrubFullStl = buildBinaryStl(psScrubMeshes.meshes, { name: "picking-station", applyPose: true });
+  const psScrubFullParsed = verifyBinaryStlBytes(psScrubFullStl.bytes, "picking-station scrubbed full STL");
+  assert(psScrubFullParsed.triCount === psHomeFullParsed.triCount, "scrubbed picking-station STL triangle count changed");
+
+  const toteScrubStl = buildBinaryStl(psScrubMeshes.meshes, {
+    name: "picking-station/tote_shuttle",
+    occurrenceId: "tote_shuttle",
+    applyPose: true,
+  });
+  const toteScrubParsed = verifyBinaryStlBytes(toteScrubStl.bytes, "picking-station tote scrubbed STL");
+  assert(toteScrubParsed.triCount === toteHomeParsed.triCount, "tote_shuttle STL triangle count changed on joint scrub");
+  assert(
+    Math.abs(toteScrubParsed.bounds.min[0] - toteHomeParsed.bounds.min[0] - 150.0) < 1e-2 &&
+      Math.abs(toteScrubParsed.bounds.max[0] - toteHomeParsed.bounds.max[0] - 150.0) < 1e-2 &&
+      Math.abs(toteScrubParsed.bounds.min[1] - toteHomeParsed.bounds.min[1]) < 1e-2 &&
+      Math.abs(toteScrubParsed.bounds.min[2] - toteHomeParsed.bounds.min[2]) < 1e-2,
+    `expected tote_shuttle STL bounds to shift by exact +150mm on X, got delta=[` +
+      `${(toteScrubParsed.bounds.min[0] - toteHomeParsed.bounds.min[0]).toFixed(3)}, ` +
+      `${(toteScrubParsed.bounds.min[1] - toteHomeParsed.bounds.min[1]).toFixed(3)}, ` +
+      `${(toteScrubParsed.bounds.min[2] - toteHomeParsed.bounds.min[2]).toFixed(3)}]`
+  );
+
+  stlStatsLog =
+    `Binary STL OK (cnc-router=${cncParsed.triCount} tris/${cncParsed.byteLength}B, ` +
+    `mount_plate=${plateWorldParsed.triCount} tris/${plateWorldParsed.byteLength}B, ` +
+    `picking-station=${psScrubFullParsed.triCount} tris/${psScrubFullParsed.byteLength}B, ` +
+    `tote FK shift=+150.00mm X)`;
+  console.log(stlStatsLog);
+  cfg.resetMachine("cnc-router");
+  cfg.resetMachine("picking-station");
+}
+
+// 8. Shareable URL-hash round-trip & graceful degradation verification against a fresh Wasm-GC instance
+const freshCfg = await loadConfigurator(readFileSync(cfgPath));
+
+// 8a. Clean default link stays compact (`#m=cnc-router`)
+const cleanCncDefault = cfg.resetMachine("cnc-router");
+const cleanCncHash = encodeShareHash(extractShareState(cleanCncDefault, cleanCncDefault, "metric"));
+assert(cleanCncHash === "#m=cnc-router", `expected compact default hash "#m=cnc-router", got "${cleanCncHash}"`);
+
+// 8b. Full combined state round-trip: machine + assembly param + occurrence param + kinematic joint + imperial units
+const psDefault = cfg.resetMachine("picking-station");
+let psConfigured = cfg.setAssemblyParam("picking-station", "shuttle_travel", "320mm");
+assert(psConfigured.ok === true, `picking-station assembly param edit failed: ${psConfigured.error}`);
+psConfigured = cfg.setParam("picking-station", "bench", "widthMm", "1600mm");
+assert(psConfigured.ok === true, `picking-station occ param edit failed: ${psConfigured.error}`);
+psConfigured = cfg.setJointValue("picking-station", "j_tote_shuttle", 175);
+assert(psConfigured.ok === true, `picking-station joint edit failed: ${psConfigured.error}`);
+
+const psShareState = extractShareState(psConfigured, psDefault, "imperial");
+const psShareHash = encodeShareHash(psShareState);
+assert(psShareHash.startsWith("#m=picking-station"), `unexpected share hash prefix: ${psShareHash}`);
+assert(psShareHash.includes("&u=in"), `expected imperial unit flag in hash: ${psShareHash}`);
+assert(psShareHash.includes("a=shuttle_travel:320mm"), `expected assembly param in hash: ${psShareHash}`);
+assert(psShareHash.includes("p=bench.widthMm:1600mm"), `expected occurrence param in hash: ${psShareHash}`);
+assert(psShareHash.includes("j=j_tote_shuttle:175"), `expected joint value in hash: ${psShareHash}`);
+
+const psDecoded = decodeShareHash(psShareHash);
+assert(psDecoded.machineId === "picking-station", "decoded machineId mismatch");
+assert(psDecoded.unitSystem === "imperial", "decoded unitSystem mismatch");
+assert(psDecoded.assemblyParams.shuttle_travel === "320mm", "decoded assembly param mismatch");
+assert(psDecoded.occParams.bench?.widthMm === "1600mm", "decoded occurrence param mismatch");
+assert(psDecoded.joints.j_tote_shuttle === 175, "decoded joint value mismatch");
+
+const psRestored = applyShareState(freshCfg, psDecoded, "cnc-router");
+assert(psRestored.ok === true && psRestored.warnings.length === 0, `applyShareState failed: ${JSON.stringify(psRestored.warnings)}`);
+assert(psRestored.machineId === "picking-station" && psRestored.unitSystem === "imperial", "restored machine/unit mismatch");
+assert(psRestored.applied.assemblyParams === 1 && psRestored.applied.occParams === 1 && psRestored.applied.joints === 1, "restored counts mismatch");
+
+// Assert identical evaluated assembly params, occurrence params, joint values, BOM, and scene bounds!
+assert(
+  JSON.stringify(psRestored.snapshot.params.assembly) === JSON.stringify(psConfigured.params.assembly),
+  "restored assembly params do not match original"
+);
+assert(
+  JSON.stringify(psRestored.snapshot.params.occurrences) === JSON.stringify(psConfigured.params.occurrences),
+  "restored occurrence params do not match original"
+);
+assert(
+  JSON.stringify(psRestored.snapshot.joints) === JSON.stringify(psConfigured.joints),
+  "restored joints do not match original"
+);
+assert(
+  JSON.stringify(psRestored.snapshot.bom) === JSON.stringify(psConfigured.bom),
+  "restored BOM does not match original"
+);
+for (let axis = 0; axis < 3; axis++) {
+  assert(
+    Math.abs(psRestored.snapshot.previewScene.bounds.min[axis] - psConfigured.previewScene.bounds.min[axis]) < 1e-6 &&
+      Math.abs(psRestored.snapshot.previewScene.bounds.max[axis] - psConfigured.previewScene.bounds.max[axis]) < 1e-6,
+    `restored scene bounds mismatch on axis ${axis}`
+  );
+}
+
+// 8c. Malformed / unknown URL hashes degrade gracefully without crashing
+for (const weirdHash of ["", "#", "#???", "#%E0%A4%A=bad&unknown=1&u=furlongs&p=no_dot:5&j=bad:NaN"]) {
+  const d = decodeShareHash(weirdHash);
+  assert(d && typeof d === "object" && d.machineId === null, `malformed hash "${weirdHash}" did not degrade cleanly`);
+}
+
+const unknownMachineRes = applyShareState(
+  freshCfg,
+  decodeShareHash("#m=nonexistent-machine&p=foo.bar:99&j=nope:10"),
+  "cnc-router"
+);
+assert(
+  unknownMachineRes.ok === true && unknownMachineRes.machineId === "cnc-router" && unknownMachineRes.warnings.length > 0,
+  "unknown machine hash did not fall back gracefully"
+);
+
+const partialBadRes = applyShareState(
+  freshCfg,
+  decodeShareHash(
+    "#m=picking-station&u=in&a=no_such_param:5mm&p=rack.widthMm:400W&p=bench.no_such:1&j=no_such:10&j=j_tote_shuttle:99999&p=bench.widthMm:1500mm"
+  ),
+  "cnc-router"
+);
+assert(
+  partialBadRes.ok === true &&
+    partialBadRes.machineId === "picking-station" &&
+    partialBadRes.unitSystem === "imperial" &&
+    partialBadRes.warnings.length === 5 &&
+    Math.abs(findOccParam(partialBadRes.snapshot, "bench", "widthMm").value - 1500.0) < 1e-3,
+  `partial bad hash did not gracefully ignore all 5 invalid overrides while keeping valid ones: ${JSON.stringify(partialBadRes.warnings)}`
+);
+
+console.log(`Shareable URL-hash OK (compact default="${cleanCncHash}", full round-trip="${psShareHash}", malformed hashes degraded cleanly)`);
+
 console.log(
   manifold
-    ? "Wasm-GC + Manifold-WASM end-to-end checks PASSED (all 20 machines watertight, CSG holes/cutouts, extrude/revolve profiles, units, formulas, 0-recompile FK joints, BOM, lockfile, reset)"
-    : "Wasm-GC end-to-end checks PASSED (--wasm-gc-only: all 20 machines pinned, FeatureGraph programs, units, formulas, FK joints, BOM, lockfile, reset)"
+    ? "Wasm-GC + Manifold-WASM end-to-end checks PASSED (all 20 machines watertight, CSG holes/cutouts, extrude/revolve profiles, units, formulas, 0-recompile FK joints, Binary STL export, shareable URL hash, BOM, lockfile, reset)"
+    : "Wasm-GC end-to-end checks PASSED (--wasm-gc-only: all 20 machines pinned, FeatureGraph programs, units, formulas, FK joints, shareable URL hash, BOM, lockfile, reset)"
 );

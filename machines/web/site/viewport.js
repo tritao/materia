@@ -540,13 +540,18 @@ export class PreviewViewport {
   fit() {
     if (!this.scene || !this.scene.bounds) return;
     const { min, max } = this.scene.bounds;
-    this.target = [
-      (min[0] + max[0]) * 0.5,
-      (min[1] + max[1]) * 0.5,
-      (min[2] + max[2]) * 0.5,
-    ];
+    this.focusBounds(min, max, 1.45, 350);
+  }
+
+  focusBounds(min, max, padding = 1.7, minDistance = 160) {
+    if (!min || !max) return;
+    const tx = (min[0] + max[0]) * 0.5;
+    const ty = (min[1] + max[1]) * 0.5;
+    const tz = (min[2] + max[2]) * 0.5;
+    if (!Number.isFinite(tx) || !Number.isFinite(ty) || !Number.isFinite(tz)) return;
+    this.target = [tx, ty, tz];
     const span = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
-    this.distance = Math.max(350, span * 1.45);
+    this.distance = Math.max(minDistance, Math.min(24000, span * padding));
     this.render();
   }
 

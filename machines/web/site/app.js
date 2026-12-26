@@ -1,5 +1,7 @@
 import { loadConfigurator, loadManifoldEngine } from "./runtime.js";
 import { PreviewViewport } from "./viewport.js";
+import { buildBinaryStl, computeMeshWorldBounds, matchesOccurrenceId } from "./stl.js";
+import { applyShareState, decodeShareHash, encodeShareHash, extractShareState } from "./share.js";
 
 const state = {
   runtime: null,
@@ -8,6 +10,8 @@ const state = {
   machines: [],
   activeMachineId: null,
   snapshot: null,
+  defaultSnapshots: new Map(), // machineId -> clean default snapshot
+  meshes: [],
   meshStats: null,
   selectedOccId: null,
   wireframe: false,
@@ -16,6 +20,9 @@ const state = {
   activeTab: "params",
   fieldErrors: new Map(), // `${target}:${param}` -> string
   collapsedCards: new Set(),
+  toastTimer: null,
+  copyBtnTimer: null,
+  applyingHash: false,
 };
 
 const IMPERIAL_CONVERSIONS = {
@@ -30,6 +37,19 @@ function formatNumber(n, decimals = 3) {
   if (typeof n !== "number" || !Number.isFinite(n)) return "";
   const fixed = n.toFixed(decimals);
   return fixed.replace(/\.?0+$/, "") || "0";
+}
+
+function formatDimensionsMm(dx, dy, dz) {
+  if (state.unitSystem === "imperial") {
+    return `${formatNumber(dx / 25.4, 2)} × ${formatNumber(dy / 25.4, 2)} × ${formatNumber(dz / 25.4, 2)} in`;
+  }
+  return `${formatNumber(dx, 1)} × ${formatNumber(dy, 1)} × ${formatNumber(dz, 1)} mm`;
+}
+
+function formatVolumeMm3(mm3) {
+  if (typeof mm3 !== "number" || !Number.isFinite(mm3) || mm3 <= 0) return "—";
+  const cm3 = mm3 / 1000;
+  return `${formatNumber(cm3, 2)} cm³ (${Math.round(mm3).toLocaleString()} mm³)`;
 }
 
 function formatParamValue(param) {
@@ -63,16 +83,328 @@ function escapeHtml(text) {
     .replaceAll('"', "&quot;");
 }
 
+function sanitizeFileSlug(text) {
+  return String(text || "part")
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "part";
+}
+
+function showToast(message, durationMs = 2000) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = false;
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => {
+    el.hidden = true;
+    state.toastTimer = null;
+  }, durationMs);
+}
+
+function syncUrlHash() {
+  if (state.applyingHash || !state.snapshot) return;
+  const machineId = state.snapshot.machine.id;
+  const defaultSnap = state.defaultSnapshots.get(machineId) || null;
+  const shareState = extractShareState(state.snapshot, defaultSnap, state.unitSystem);
+  const hash = encodeShareHash(shareState);
+  if (hash && window.location.hash !== hash) {
+    try {
+      window.history.replaceState(null, "", hash);
+    } catch (_) {
+      // Ignore history errors in restricted origins (e.g., sandboxed iframe).
+    }
+  }
+}
+
+function setActiveTab(target) {
+  state.activeTab = target;
+  for (const b of document.querySelectorAll(".tab-btn")) {
+    b.classList.toggle("active", b.dataset.tab === target);
+  }
+  document.getElementById("tab-params").hidden = target !== "params";
+  document.getElementById("tab-joints").hidden = target !== "joints";
+  document.getElementById("tab-bom").hidden = target !== "bom";
+}
+
 function updateViewportFromSnapshot(snap, fitCamera = false) {
   if (!snap || !state.viewport) return;
   if (state.manifold && snap.previewScene && Array.isArray(snap.previewScene.parts)) {
     const built = state.manifold.buildSceneMeshes(snap.previewScene, 32);
+    state.meshes = built.meshes;
     state.meshStats = built.stats;
     state.viewport.setScene(snap.previewScene, fitCamera, built.meshes);
   } else {
+    state.meshes = [];
     state.meshStats = null;
     state.viewport.setScene(snap.previewScene, fitCamera, null);
   }
+}
+
+function computePrimitiveBoundsForOcc(scene, occId) {
+  if (!scene || !Array.isArray(scene.primitives)) return null;
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  const expand = (x, y, z) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  };
+  for (const prim of scene.primitives) {
+    if (!matchesOccurrenceId(prim.occurrenceId, occId)) continue;
+    if (prim.kind === "box" && prim.center && prim.size && prim.basis) {
+      const [cx, cy, cz] = prim.center;
+      const [sx, sy, sz] = prim.size;
+      const b = prim.basis;
+      const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+      for (const dx of [-hx, hx]) {
+        for (const dy of [-hy, hy]) {
+          for (const dz of [-hz, hz]) {
+            expand(
+              cx + b[0] * dx + b[3] * dy + b[6] * dz,
+              cy + b[1] * dx + b[4] * dy + b[7] * dz,
+              cz + b[2] * dx + b[5] * dy + b[8] * dz
+            );
+          }
+        }
+      }
+    } else if (prim.kind === "cylinder" && prim.start && prim.end && prim.radius > 0) {
+      const r = prim.radius;
+      for (const p of [prim.start, prim.end]) {
+        expand(p[0] - r, p[1] - r, p[2] - r);
+        expand(p[0] + r, p[1] + r, p[2] + r);
+      }
+    }
+  }
+  return Number.isFinite(minX) ? { min: [minX, minY, minZ], max: [maxX, maxY, maxZ] } : null;
+}
+
+function getOccurrenceInspection(occId) {
+  const snap = state.snapshot;
+  if (!snap || !occId) return null;
+
+  const topOccId = occId.split("/")[0];
+  const topParamOcc = (snap.params?.occurrences || []).find((o) => o.id === topOccId) || null;
+  const sceneOcc = (snap.previewScene?.occurrences || []).find((o) => o.id === occId) || null;
+
+  const matchedMeshes = state.meshes.filter((m) => matchesOccurrenceId(m.occurrenceId, occId));
+  const hasManifoldMeshes = matchedMeshes.length > 0;
+
+  let totalTriangles = 0;
+  let totalVolume = 0;
+  let allWatertight = hasManifoldMeshes;
+  for (const m of matchedMeshes) {
+    totalTriangles += m.triangleCount || 0;
+    totalVolume += m.volume || 0;
+    if (!m.watertight) allWatertight = false;
+  }
+
+  const worldBounds = hasManifoldMeshes
+    ? computeMeshWorldBounds(matchedMeshes, { applyPose: true })
+    : computePrimitiveBoundsForOcc(snap.previewScene, occId);
+
+  const bomLines = (snap.bom || []).filter(
+    (line) =>
+      Array.isArray(line.sources) &&
+      line.sources.some(
+        (s) => s === occId || s === topOccId || matchesOccurrenceId(s, occId) || matchesOccurrenceId(occId, s)
+      )
+  );
+
+  const label =
+    (sceneOcc && sceneOcc.id === occId && sceneOcc.label) ||
+    (topParamOcc && topParamOcc.id === occId && topParamOcc.label) ||
+    (matchedMeshes[0] && matchedMeshes[0].partName) ||
+    occId;
+
+  const componentId =
+    (sceneOcc && sceneOcc.componentId) ||
+    (topParamOcc && topParamOcc.componentId) ||
+    (matchedMeshes[0] && matchedMeshes[0].componentId) ||
+    "";
+
+  const version =
+    topParamOcc && topParamOcc.id === occId && topParamOcc.version
+      ? topParamOcc.version
+      : topParamOcc && topParamOcc.version && occId.startsWith(`${topOccId}/`)
+        ? `via ${topOccId}@${topParamOcc.version}`
+        : "";
+
+  return {
+    occId,
+    topOccId,
+    label,
+    componentId,
+    version,
+    hasManifoldMeshes,
+    allWatertight,
+    meshCount: matchedMeshes.length,
+    triangleCount: totalTriangles,
+    volumeMm3: totalVolume,
+    worldBounds,
+    bomLines,
+    hasParamsCard: Boolean(topParamOcc),
+  };
+}
+
+function renderPartInspector() {
+  const card = document.getElementById("part-inspector");
+  if (!card) return;
+  if (!state.selectedOccId || !state.snapshot) {
+    card.hidden = true;
+    card.innerHTML = "";
+    return;
+  }
+
+  const info = getOccurrenceInspection(state.selectedOccId);
+  if (!info) {
+    card.hidden = true;
+    card.innerHTML = "";
+    return;
+  }
+
+  const badgeClass = info.allWatertight ? "watertight" : "fallback";
+  const badgeText = info.allWatertight ? "Watertight ✓" : "Fallback";
+
+  let dimsText = "—";
+  if (info.worldBounds) {
+    const dx = info.worldBounds.max[0] - info.worldBounds.min[0];
+    const dy = info.worldBounds.max[1] - info.worldBounds.min[1];
+    const dz = info.worldBounds.max[2] - info.worldBounds.min[2];
+    dimsText = formatDimensionsMm(dx, dy, dz);
+  }
+
+  const volText = info.hasManifoldMeshes ? formatVolumeMm3(info.volumeMm3) : "—";
+  const triText = info.hasManifoldMeshes
+    ? `${info.triangleCount.toLocaleString()} tris${info.meshCount > 1 ? ` (${info.meshCount} meshes)` : ""}`
+    : "—";
+
+  const compDisplay = info.componentId
+    ? info.version
+      ? `${info.componentId} @ ${info.version}`
+      : info.componentId
+    : "—";
+
+  let bomHtml = "";
+  if (info.bomLines.length > 0) {
+    const items = info.bomLines
+      .map(
+        (line) => `
+        <div class="part-bom-item">
+          <div class="part-bom-top">
+            <span>${escapeHtml(line.partNumber)}</span>
+            <span>${formatNumber(line.quantity, 2)} ${escapeHtml(line.unit)}</span>
+          </div>
+          <div class="part-bom-desc">${escapeHtml(line.description)}</div>
+        </div>
+      `
+      )
+      .join("");
+    bomHtml = `
+      <div class="part-bom-block">
+        <div class="part-bom-heading">Linked BOM (${info.bomLines.length})</div>
+        ${items}
+      </div>
+    `;
+  }
+
+  const stlDisabled = !info.hasManifoldMeshes;
+  const stlTitle = stlDisabled
+    ? "Manifold WASM unavailable — STL export requires triangulated meshes"
+    : `Download Binary STL for #${info.occId}`;
+
+  card.innerHTML = `
+    <div class="part-inspector-head">
+      <div class="part-inspector-title-wrap">
+        <div class="part-inspector-title" title="${escapeHtml(info.label)}">${escapeHtml(info.label)}</div>
+        <div class="part-inspector-id-row">
+          <span class="part-inspector-id">#${escapeHtml(info.occId)}</span>
+          <span class="part-badge ${badgeClass}">${badgeText}</span>
+        </div>
+        <div class="part-inspector-comp">${escapeHtml(compDisplay)}</div>
+      </div>
+      <button type="button" class="part-inspector-close" data-part-close title="Close part inspector" aria-label="Close">×</button>
+    </div>
+
+    <div class="part-metrics">
+      <div class="part-metric-row">
+        <span class="part-metric-label">Bounds (W × D × H)</span>
+        <span class="part-metric-val">${escapeHtml(dimsText)}</span>
+      </div>
+      <div class="part-metric-row">
+        <span class="part-metric-label">Volume</span>
+        <span class="part-metric-val">${escapeHtml(volText)}</span>
+      </div>
+      <div class="part-metric-row">
+        <span class="part-metric-label">Triangles</span>
+        <span class="part-metric-val">${escapeHtml(triText)}</span>
+      </div>
+    </div>
+
+    ${bomHtml}
+
+    <div class="part-actions">
+      <button type="button" class="btn btn-sm primary" data-part-stl ${stlDisabled ? "disabled" : ""} title="${escapeHtml(stlTitle)}">
+        Download Part STL
+      </button>
+      <button type="button" class="btn btn-sm" data-part-params ${info.hasParamsCard ? "" : "disabled"} title="Jump to this occurrence's parameters">
+        Jump to Parameters
+      </button>
+      <button type="button" class="btn btn-sm" data-part-focus ${info.worldBounds ? "" : "disabled"} title="Focus camera on this occurrence">
+        Focus Camera
+      </button>
+    </div>
+  `;
+
+  card.querySelector("[data-part-close]")?.addEventListener("click", () => {
+    clearSelectedOccurrence();
+  });
+
+  card.querySelector("[data-part-stl]")?.addEventListener("click", () => {
+    downloadPartStl(info.occId);
+  });
+
+  card.querySelector("[data-part-params]")?.addEventListener("click", () => {
+    jumpToOccurrenceParams(info.topOccId);
+  });
+
+  card.querySelector("[data-part-focus]")?.addEventListener("click", () => {
+    if (info.worldBounds && state.viewport) {
+      state.viewport.focusBounds(info.worldBounds.min, info.worldBounds.max);
+    }
+  });
+
+  card.hidden = false;
+}
+
+function clearSelectedOccurrence() {
+  state.selectedOccId = null;
+  if (state.viewport) state.viewport.setPinnedOccurrence(null);
+  renderHeader();
+  renderParamsTab();
+  renderPartInspector();
+}
+
+function selectOccurrence(occId, scrollToCard = false) {
+  state.selectedOccId = occId || null;
+  if (state.viewport) state.viewport.setPinnedOccurrence(state.selectedOccId);
+  renderHeader();
+  renderParamsTab();
+  renderPartInspector();
+  if (scrollToCard && occId) {
+    const topOcc = occId.split("/")[0];
+    const card = document.querySelector(`.section-card[data-occ-id="${CSS.escape(topOcc)}"]`);
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function jumpToOccurrenceParams(topOccId) {
+  if (!topOccId) return;
+  setActiveTab("params");
+  state.collapsedCards.delete(`occ:${topOccId}`);
+  renderParamsTab();
+  const card = document.querySelector(`.section-card[data-occ-id="${CSS.escape(topOccId)}"]`);
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderSidebar() {
@@ -143,6 +475,15 @@ function renderHeader() {
 
   document.getElementById("unit-toggle").textContent =
     state.unitSystem === "metric" ? "Units: Metric (mm)" : "Units: Imperial (in)";
+
+  const stlBtn = document.getElementById("download-stl-btn");
+  if (stlBtn) {
+    const canExportStl = Boolean(state.manifold && state.meshes.length > 0);
+    stlBtn.disabled = !canExportStl;
+    stlBtn.title = canExportStl
+      ? `Download watertight Binary STL (${snap.machine.id}.stl)`
+      : "Manifold WASM unavailable — STL export requires triangulated meshes";
+  }
 
   document.getElementById("joints-count").textContent = snap.joints.length > 0 ? `(${snap.joints.length})` : "";
   document.getElementById("bom-count").textContent = `(${snap.bom.length})`;
@@ -260,7 +601,10 @@ function makeCollapsibleCard(cardKey, title, subtitle, buildBody, onHoverOcc = n
   header.className = "section-card-header";
   header.innerHTML = `
     <span class="section-card-title">${collapsed ? "▸" : "▾"} ${escapeHtml(title)}</span>
-    <span class="section-card-sub">${escapeHtml(subtitle)}</span>
+    <span class="section-card-actions">
+      <span class="section-card-sub">${escapeHtml(subtitle)}</span>
+      ${onHoverOcc ? `<button type="button" class="occ-inspect-btn" title="Inspect 3D part metrics &amp; export STL">Inspect</button>` : ""}
+    </span>
   `;
   header.addEventListener("click", () => {
     if (state.collapsedCards.has(cardKey)) state.collapsedCards.delete(cardKey);
@@ -268,6 +612,13 @@ function makeCollapsibleCard(cardKey, title, subtitle, buildBody, onHoverOcc = n
     renderParamsTab();
   });
   if (onHoverOcc) {
+    const inspectBtn = header.querySelector(".occ-inspect-btn");
+    if (inspectBtn) {
+      inspectBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectOccurrence(onHoverOcc, false);
+      });
+    }
     card.addEventListener("mouseenter", () => state.viewport.setSelectedOccurrence(onHoverOcc));
     card.addEventListener("mouseleave", () => state.viewport.setSelectedOccurrence(null));
   }
@@ -381,6 +732,8 @@ function renderJointsTab() {
         readout.textContent = formatJointValue(joint, val);
         updateViewportFromSnapshot(next, false);
         renderHeader();
+        renderPartInspector();
+        syncUrlHash();
       }
     };
 
@@ -469,7 +822,9 @@ function commitOccParam(occId, paramName, rawText) {
   renderParamsTab();
   renderJointsTab();
   renderBomTab();
+  renderPartInspector();
   refreshCatalogStatuses();
+  syncUrlHash();
 }
 
 function commitAssemblyParam(paramName, rawText) {
@@ -487,7 +842,9 @@ function commitAssemblyParam(paramName, rawText) {
   renderParamsTab();
   renderJointsTab();
   renderBomTab();
+  renderPartInspector();
   refreshCatalogStatuses();
+  syncUrlHash();
 }
 
 function selectMachine(machineId) {
@@ -501,6 +858,9 @@ function selectMachine(machineId) {
     alert(`Failed to open ${machineId}: ${snap.error}`);
     return;
   }
+  if (!state.defaultSnapshots.has(machineId)) {
+    state.defaultSnapshots.set(machineId, snap);
+  }
   state.snapshot = snap;
   updateViewportFromSnapshot(snap, true);
   renderSidebar();
@@ -508,28 +868,98 @@ function selectMachine(machineId) {
   renderParamsTab();
   renderJointsTab();
   renderBomTab();
+  renderPartInspector();
+  syncUrlHash();
 }
 
 function handleViewportPick(occId) {
-  state.selectedOccId = occId;
-  renderHeader();
-  renderParamsTab();
-  if (occId) {
-    const topOcc = occId.split("/")[0];
-    const card = document.querySelector(`.section-card[data-occ-id="${CSS.escape(topOcc)}"]`);
-    if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
+  selectOccurrence(occId, true);
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function downloadAssembly() {
   if (!state.snapshot) return;
   const blob = new Blob([state.snapshot.assemblySource], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${state.snapshot.machine.id}.assembly.hxon`;
-  a.click();
-  URL.revokeObjectURL(url);
+  triggerBlobDownload(blob, `${state.snapshot.machine.id}.assembly.hxon`);
+}
+
+function downloadAssemblyStl() {
+  if (!state.snapshot || !state.manifold || state.meshes.length === 0) return;
+  const machineId = state.snapshot.machine.id;
+  const stl = buildBinaryStl(state.meshes, { name: machineId, applyPose: true });
+  if (stl.triangleCount === 0) return;
+  const blob = new Blob([stl.bytes], { type: "model/stl" });
+  triggerBlobDownload(blob, `${sanitizeFileSlug(machineId)}.stl`);
+  showToast(`Exported ${sanitizeFileSlug(machineId)}.stl (${stl.triangleCount.toLocaleString()} tris)`);
+}
+
+function downloadPartStl(occId) {
+  if (!state.snapshot || !state.manifold || state.meshes.length === 0 || !occId) return;
+  const machineId = state.snapshot.machine.id;
+  const stl = buildBinaryStl(state.meshes, {
+    name: `${machineId}/${occId}`,
+    occurrenceId: occId,
+    applyPose: true,
+  });
+  if (stl.triangleCount === 0) return;
+  const filename = `${sanitizeFileSlug(machineId)}-${sanitizeFileSlug(occId)}.stl`;
+  const blob = new Blob([stl.bytes], { type: "model/stl" });
+  triggerBlobDownload(blob, filename);
+  showToast(`Exported ${filename} (${stl.triangleCount.toLocaleString()} tris)`);
+}
+
+async function copyShareLink() {
+  syncUrlHash();
+  const href = window.location.href;
+  let copied = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(href);
+      copied = true;
+    }
+  } catch (_) {
+    copied = false;
+  }
+
+  if (!copied) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = href;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      copied = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (_) {
+      copied = false;
+    }
+  }
+
+  const btn = document.getElementById("copy-link-btn");
+  if (copied) {
+    if (btn) {
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+      if (state.copyBtnTimer) clearTimeout(state.copyBtnTimer);
+      state.copyBtnTimer = setTimeout(() => {
+        btn.textContent = "Copy Link";
+        btn.classList.remove("copied");
+        state.copyBtnTimer = null;
+      }, 1800);
+    }
+    showToast("Copied shareable link!");
+  } else {
+    showToast("Copy failed — copy the URL from your address bar");
+  }
 }
 
 function downloadBomCsv() {
@@ -548,12 +978,39 @@ function downloadBomCsv() {
   }
   const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n") + "\n";
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${state.snapshot.machine.id}-bom.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  triggerBlobDownload(blob, `${state.snapshot.machine.id}-bom.csv`);
+}
+
+function restoreFromHash(hashString, fallbackMachineId) {
+  state.applyingHash = true;
+  try {
+    const decoded = decodeShareHash(hashString);
+    const restored = applyShareState(state.runtime, decoded, fallbackMachineId);
+    if (!restored.ok) return false;
+    if (restored.warnings.length > 0) {
+      console.warn("Share URL restore warnings:", restored.warnings);
+    }
+    state.activeMachineId = restored.machineId;
+    state.unitSystem = restored.unitSystem;
+    state.selectedOccId = null;
+    state.fieldErrors.clear();
+    state.collapsedCards.clear();
+    if (restored.defaultSnapshot && !state.defaultSnapshots.has(restored.machineId)) {
+      state.defaultSnapshots.set(restored.machineId, restored.defaultSnapshot);
+    }
+    state.snapshot = restored.snapshot;
+    state.viewport.setPinnedOccurrence(null);
+    updateViewportFromSnapshot(restored.snapshot, true);
+    refreshCatalogStatuses();
+    renderHeader();
+    renderParamsTab();
+    renderJointsTab();
+    renderBomTab();
+    renderPartInspector();
+    return true;
+  } finally {
+    state.applyingHash = false;
+  }
 }
 
 function bindUI() {
@@ -567,6 +1024,8 @@ function bindUI() {
     renderHeader();
     renderParamsTab();
     renderJointsTab();
+    renderPartInspector();
+    syncUrlHash();
   });
 
   document.getElementById("reset-btn").addEventListener("click", () => {
@@ -574,16 +1033,21 @@ function bindUI() {
     state.fieldErrors.clear();
     const res = state.runtime.resetMachine(state.activeMachineId);
     if (res.ok) {
+      state.defaultSnapshots.set(state.activeMachineId, res);
       state.snapshot = res;
       updateViewportFromSnapshot(res, false);
       renderHeader();
       renderParamsTab();
       renderJointsTab();
       renderBomTab();
+      renderPartInspector();
       refreshCatalogStatuses();
+      syncUrlHash();
     }
   });
 
+  document.getElementById("copy-link-btn").addEventListener("click", copyShareLink);
+  document.getElementById("download-stl-btn").addEventListener("click", downloadAssemblyStl);
   document.getElementById("download-btn").addEventListener("click", downloadAssembly);
 
   const wireBtn = document.getElementById("wireframe-btn");
@@ -594,16 +1058,7 @@ function bindUI() {
   });
 
   for (const btn of document.querySelectorAll(".tab-btn")) {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      state.activeTab = target;
-      for (const b of document.querySelectorAll(".tab-btn")) {
-        b.classList.toggle("active", b.dataset.tab === target);
-      }
-      document.getElementById("tab-params").hidden = target !== "params";
-      document.getElementById("tab-joints").hidden = target !== "joints";
-      document.getElementById("tab-bom").hidden = target !== "bom";
-    });
+    btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
   }
 
   for (const btn of document.querySelectorAll("[data-view]")) {
@@ -613,6 +1068,14 @@ function bindUI() {
       else state.viewport.setPresetView(view);
     });
   }
+
+  window.addEventListener("hashchange", () => {
+    if (!state.runtime || state.machines.length === 0) return;
+    const fallbackId = state.activeMachineId || state.machines[0]?.id;
+    if (restoreFromHash(window.location.hash, fallbackId)) {
+      syncUrlHash();
+    }
+  });
 }
 
 async function boot() {
@@ -635,8 +1098,18 @@ async function boot() {
     if (!listRes.ok) throw new Error(listRes.error || "Failed to list machines");
     state.machines = listRes.machines;
     renderSidebar();
-    const initialId = state.machines.find((m) => m.id === "picking-station")?.id || state.machines[0]?.id;
-    if (initialId) selectMachine(initialId);
+
+    const fallbackId = state.machines.find((m) => m.id === "picking-station")?.id || state.machines[0]?.id;
+    if (window.location.hash && window.location.hash.length > 1) {
+      if (!restoreFromHash(window.location.hash, fallbackId) && fallbackId) {
+        selectMachine(fallbackId);
+      } else {
+        syncUrlHash();
+      }
+    } else if (fallbackId) {
+      selectMachine(fallbackId);
+    }
+
     loading.classList.add("hidden");
   } catch (err) {
     loading.textContent = `Error loading configurator: ${err.message} — Run ./machines/web/build.sh first.`;
