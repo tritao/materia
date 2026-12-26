@@ -705,7 +705,7 @@ class Authoring {
           try PlanTransaction.restructure(plan, level.id, try plan.binding.restructure(changes)));
         return Err("Missing wall");
       case "deck", "door", "window", "part", "furniture", "room", "column", "beam", "stair", "polygonRoom", "corner",
-        "servicePoint", "serviceBox":
+        "servicePoint", "serviceBox", "component", "use":
       default: return Err("Select a room, column, beam, independent wall, opening or storey");
     }
     for (w in plan.binding.value.wall) if (rooms.contains(w.owner) || rooms.contains(w.neighbor ?? "")) {

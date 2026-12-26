@@ -1,9 +1,39 @@
 schema "Building" {
   block "Building" {
     labels = 1
-    children = ["servicePoint", "serviceRun", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    children = ["use", "component", "servicePoint", "serviceRun", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
     field "exterior" { type = "Null<reference:assembly>" required = false }
     field "partition" { type = "Null<reference:assembly>" required = false }
+  }
+  block "use" {
+    labels = 1
+    field "component" {
+      type = "String"
+      description = "Canonical component ID resolved against AecComponentRegistry."
+    }
+    field "version" { type = "String" required = false }
+    field "sha256" { type = "String" required = false }
+  }
+  block "component" {
+    labels = 1
+    children = ["set", "host"]
+    field "of" { type = "reference:use" }
+    field "face" { type = "String" values = ["", "east", "west", "north", "south"] default = "" }
+    field "along" { type = "quantity:length" required = false }
+    field "fromEnd" { type = "quantity:length" required = false }
+    field "height" { type = "quantity:length" required = false }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "yaw" { type = "quantity:angle" default = 0deg }
+  }
+  block "set" {
+    labels = 1
+    field "value" { type = "Any" }
+  }
+  block "host" {
+    labels = 1
+    field "value" { type = "Any" }
   }
   block "servicePoint" {
     field "device" {
@@ -567,7 +597,7 @@ schema "Building" {
   }
   block "level" {
     labels = 1
-    children = ["frameFixing", "floorVoid", "floorSupport", "ceiling", "polygonRoom", "space", "partition", "room", "lock", "align", "openingArray", "openingAlign", "wallDistance"]
+    children = ["component", "frameFixing", "floorVoid", "floorSupport", "ceiling", "polygonRoom", "space", "partition", "room", "lock", "align", "openingArray", "openingAlign", "wallDistance"]
     field "elevation" { type = "quantity:length" }
     field "height" { type = "quantity:length" }
     field "slab" { type = "quantity:length" default = 0mm }
@@ -737,7 +767,7 @@ schema "Building" {
     field "skirtingAssembly" { type = "Null<reference:assembly>" required = false }
     field "skirtingHeight" { type = "quantity:length" default = 100mm }
     field "number" { type = "String" default = "" }
-    children = ["part", "furniture", "door", "window", "servicePoint", "serviceBox"]
+    children = ["part", "furniture", "door", "window", "servicePoint", "serviceBox", "component"]
     labels = 1
     field "use" { type = "String" }
     field "x" { type = "quantity:length" default = 0mm }

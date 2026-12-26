@@ -1,7 +1,40 @@
 package archkit;
 
+import std.json.JsonValue;
 import std.schema.BlockHeader;
 import std.schema.Quantity;
+
+struct UseInput {
+  public final header:BlockHeader;
+  public final component:String;
+  public final version:Null<String>;
+  public final sha256:Null<String>;
+}
+
+struct SetInput {
+  public final header:BlockHeader;
+  public final value:JsonValue;
+}
+
+struct HostInput {
+  public final header:BlockHeader;
+  public final value:JsonValue;
+}
+
+struct ComponentInput {
+  public final header:BlockHeader;
+  public final of:String;
+  public final face:String;
+  public final along:Null<Quantity>;
+  public final fromEnd:Null<Quantity>;
+  public final height:Null<Quantity>;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final z:Quantity;
+  public final yaw:Quantity;
+  public final set:Array<SetInput>;
+  public final host:Array<HostInput>;
+}
 
 struct PartInput {
   public final header:BlockHeader;
@@ -38,6 +71,7 @@ struct SpaceInput {
   public final window:Array<WindowInput>;
   public final servicePoint:Array<ServicePointInput>;
   public final serviceBox:Array<ServiceBoxInput>;
+  public final component:Array<ComponentInput>;
   public final header:BlockHeader;
   public final number:String;
   public final use:String;
@@ -204,6 +238,7 @@ struct FrameFixingInput {
 }
 
 struct LevelInput {
+  public final component:Array<ComponentInput>;
   public final frameFixing:Array<FrameFixingInput>;
   public final floorSupport:Array<CeilingSupportInput>;
   public final floorVoid:Array<CeilingVoidInput>;
@@ -479,6 +514,8 @@ struct CeilingHatchInput {
 }
 
 struct BuildingInput {
+  public final use:Array<UseInput>;
+  public final component:Array<ComponentInput>;
   public final servicePoint:Array<ServicePointInput>;
   public final serviceRun:Array<ServiceRunInput>;
   public final serviceFrame:Array<ServiceFrameInput>;

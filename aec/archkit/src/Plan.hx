@@ -7,6 +7,7 @@ import bimkit.core.Storey;
 import archkit.BuildingInput.DoorInput;
 import archkit.BuildingInput.LevelInput;
 import archkit.BuildingInput.SpaceInput;
+import archkit.ComponentHost.PlacedComponent;
 import std.document.Block;
 import std.document.Document;
 import std.document.ImportResolver;
@@ -127,6 +128,7 @@ class Plan {
 
   public final building:Building;
   public final binding:Binding<BuildingInput>;
+  public final components:Array<PlacedComponent>;
   public final idHighWater:Int;
   public var levels:Array<Storey> {
     get return building.storeys;
@@ -138,9 +140,13 @@ class Plan {
     get return building.label;
   }
 
-  function new(building:Building, binding:Binding<BuildingInput>, minIdSerial:Int = 0) {
+  public function component(id:String):Null<PlacedComponent> return components.find(c -> c.id == id);
+
+  function new(building:Building, binding:Binding<BuildingInput>, components:Array<PlacedComponent>,
+      minIdSerial:Int = 0) {
     this.building = building;
     this.binding = binding;
+    this.components = components;
     idHighWater = IdAllocator.maxSerial(binding.document).max(minIdSerial);
     marks = new OpeningMarks(building, binding.value);
     for (input in binding.value.level) {
@@ -343,8 +349,11 @@ class Plan {
     return PlanTransaction.validate(try provisional(binding, minIdSerial));
 
   /** Only for intermediate geometry inside an atomic dimension edit. */
-  internal static function provisional(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>
-    return Ok(new Plan(try structure(binding), binding, minIdSerial));
+  internal static function provisional(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String> {
+    final building = try structure(binding);
+    final components = try ComponentHost.resolve(building, binding.value);
+    return Ok(new Plan(building, binding, components, minIdSerial));
+  }
 
   // Reuse the validated structure when no source correction is needed.
   // After a write, resolve again so expressions see the corrected offsets.
@@ -354,7 +363,11 @@ class Plan {
     final solver = new OpeningConstraints(this, next);
     final building = try structure(next, null, null, solver);
     final corrected = try solver.apply();
-    return corrected == next ? Ok(new Plan(building, next, idHighWater)) : provisional(corrected, idHighWater);
+    if (corrected == next) {
+      final components = try ComponentHost.resolve(building, next.value);
+      return Ok(new Plan(building, next, components, idHighWater));
+    }
+    return provisional(corrected, idHighWater);
   }
 
   internal function prepareWallEdit(next:Binding<BuildingInput>, level:String):Result<Binding<BuildingInput>, String> {
@@ -370,7 +383,9 @@ class Plan {
     final reuse = new SpaceProjection(this);
     final next = try binding.editProjected(changes, reuse.project);
     if (!reuse.applied) return provisional(next, idHighWater);
-    final candidate = new Plan(try structure(next, null, reuse), next, idHighWater);
+    final building = try structure(next, null, reuse);
+    final components = try ComponentHost.resolve(building, next.value);
+    final candidate = new Plan(building, next, components, idHighWater);
     for (storey in reuse.unchanged) for (room in storey.spaces) {
       final cached = roomMeasures.get(room.id);
       if (cached != null) candidate.roomMeasures.set(room.id, cached);

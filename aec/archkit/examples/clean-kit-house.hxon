@@ -1,0 +1,124 @@
+import "kits/casa-patio-lgs.hxon"
+
+Building "Casa Pátio Clean Kit" #1 {
+  exterior = #c2
+  partition = #c1
+
+  use "HVAC Split" #u_hvac { component = "archkit.hvac_unit" }
+  use "ITED Cabinet" #u_cabinet { component = "archkit.electrical_cabinet" }
+  use "Wet-Wall Frame" #u_frame { component = "archkit.service_frame" }
+
+  circuit "Lighting" #cir1 { code = "01" type = "lighting" group = "A" }
+  circuit "Sockets" #cir2 { code = "02" type = "sockets" group = "A" }
+
+  serviceRun "Living light feed" #sr1 { system = "electrical" diameter = 20mm path = [#sp_board, #sp_liv_light] }
+  serviceRun "Bath light feed" #sr2 { system = "electrical" diameter = 20mm path = [#sp_board, #sp_bath_light] }
+  serviceRun "Media socket feed" #sr3 { system = "electrical" diameter = 20mm path = [#sp_board, #sp_liv_sock] }
+
+  level "Ground" #10 {
+    elevation = 0mm
+    height = 3000mm
+    raftThickness = 180mm
+    raftProjection = 90mm
+    raftEdgeWidth = 490mm
+    raftEdgeDrop = 300mm
+    raftEdgeAssembly = #dd1
+    raftExposure = 150mm
+
+    space "Living + kitchen" #a1 {
+      use = "living"
+      width = space.id_a2.width + space.id_a3.width
+      depth = 4200mm
+
+      door "Terrace" #d1 { face = "south" along = 1800mm type = #de2 }
+      window "South window" #w1 { face = "south" fromEnd = 600mm type = #fe1 }
+
+      furniture "Corner" #corner { face = "north" along = 0mm width = 600mm depth = 600mm role = "corner" }
+      furniture "Prep" #prep { after = #corner width = 600mm depth = 600mm role = "storage" }
+      furniture "Hob" #hob { after = #prep width = 600mm depth = 600mm role = "hob" }
+      furniture "DW" #dw { after = #hob width = 600mm depth = 600mm role = "dishwasher" }
+      furniture "Sink" #sink { after = #dw width = 600mm depth = 600mm role = "sink" }
+      furniture "Pantry" #pantry { face = "west" along = 400mm width = 600mm depth = 600mm role = "pantry" }
+      furniture "Fridge" #fridge { after = #pantry width = 650mm depth = 650mm role = "fridge" }
+
+      servicePoint "Living light" #sp_liv_light { device = "light" circuit = "01" x = 3m y = 2m drop = 0mm }
+      servicePoint "Media socket" #sp_liv_sock {
+        device = "socket"
+        circuit = "02"
+        face = "east"
+        along = 1500mm
+        offset = 0mm
+        height = 300mm
+      }
+
+      component "Living AC" #ac_living {
+        of = #u_hvac
+        face = "east"
+        along = 1200mm
+        height = 2200mm
+        set "kind" { value = "indoor" }
+        set "capacityBtu" { value = 12000 }
+      }
+    }
+
+    space "Bath" #a2 {
+      use = "bath"
+      skirtingAssembly = #aa7
+      x = 0m
+      y = space.id_a1.depth
+      width = 2600mm
+      depth = 2400mm
+
+      window "Bath privacy" #w2 { face = "west" along = 900mm type = #fe2 }
+      door "Bath door" #d2 { face = "east" along = 500mm type = #de3 }
+
+      servicePoint "Bath light" #sp_bath_light { device = "light" circuit = "01" x = 1300mm y = 1200mm drop = 0mm }
+
+      component "Bath wet wall" #sf_bath {
+        of = #u_frame
+        face = "north"
+        along = 100mm
+        set "layout" { value = "bathroom" }
+        set "width" { value = 2400mm }
+      }
+    }
+
+    space "Hall" #a3 {
+      use = "hall"
+      x = space.id_a2.width
+      y = space.id_a1.depth
+      width = 3400mm
+      depth = 2400mm
+
+      door "Entry" #d3 { face = "north" along = 1200mm type = #de1 }
+      door "Hall to living" #d4 { face = "south" along = 1200mm type = #de3 }
+
+      serviceBox "Main board" #sb_board {
+        face = "north"
+        along = 2400mm
+        z = 1300mm
+        width = 400mm
+        depth = 120mm
+        height = 500mm
+        spaces = 24
+      }
+      servicePoint "Distribution board" #sp_board {
+        device = "board"
+        face = "north"
+        along = 2600mm
+        offset = -60mm
+        height = 1550mm
+      }
+
+      component "ITED ATI" #comp_ited {
+        of = #u_cabinet
+        face = "east"
+        along = 700mm
+        set "kind" { value = "ited_ati" }
+        set "recessed" { value = true }
+        set "depth" { value = 150mm }
+        set "outlets" { value = 8 }
+      }
+    }
+  }
+}
