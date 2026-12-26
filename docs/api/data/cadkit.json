@@ -7460,6 +7460,49 @@
      ]
     },
     {
+     "name": "BlueprintCompiler",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintCompiler.hx",
+     "doc": "Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, `PinnedAsset`, or\nrecursive `SubAssembly`) into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s\n(`DatumFrame` and `TopologyAnchor`) into concrete 3D frames.",
+     "fields": [
+      {
+       "name": "compile",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>):Result<CompiledBlueprint, String>",
+       "static": true,
+       "doc": "Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames."
+      },
+      {
+       "name": "compileWithRegistry",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16):Result<CompiledBlueprint, String>",
+       "static": true,
+       "doc": "Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)\ninto a CadKit `Part` and concrete 3D port frames."
+      },
+      {
+       "name": "poseToFrame",
+       "kind": "method",
+       "signature": "(pose:BlueprintPose):AssemblyFrame",
+       "static": true,
+       "doc": "Convert a kernel-free `BlueprintPose` into a CadKit/ProjectKit `AssemblyFrame`."
+      },
+      {
+       "name": "frameToPose",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame):BlueprintPose",
+       "static": true,
+       "doc": "Convert an `AssemblyFrame` into a `BlueprintPose`."
+      },
+      {
+       "name": "resolveTopologyFrame",
+       "kind": "method",
+       "signature": "(shape:Shape, target:TopologySelector):Result<AssemblyFrame, String>",
+       "static": true,
+       "doc": "Resolve a `TopologySelector` against `shape` into a concrete 3D `AssemblyFrame`."
+      }
+     ]
+    },
+    {
      "name": "BooleanRecord",
      "kind": "typedef",
      "file": "core/cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
@@ -7561,6 +7604,96 @@
        "name": "mmPerUnit",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "CompiledBlueprint",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintCompiler.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Materialized CadKit solid and resolved 3D port frames for a compiled `Blueprint`.",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprintHash",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":Part",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Null<Document>",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Map<String, ResolvedPort>",
+       "final": true
+      },
+      {
+       "name": "facets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintFacet>",
+       "final": true
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Map<String, CompiledBlueprint>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(componentId:String, version:String, blueprintHash:String, part:Part, document:Null<Document>, ports:Map<String, ResolvedPort>, facets:ReadonlyArray<BlueprintFacet>, ?children:Map<String, CompiledBlueprint>)"
+      },
+      {
+       "name": "port",
+       "kind": "method",
+       "signature": "(name:String):Null<ResolvedPort>"
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(name:String):Null<AssemblyFrame>"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "(name:String):Null<BlueprintPose>"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -13042,6 +13175,89 @@
      ]
     },
     {
+     "name": "PartComponent",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/PartComponent.hx",
+     "doc": "Self-describing `.part.hxon` component loader implementing ADR-006.\n\nReads a `.part.hxon` directly (without any `.project.hxon` family block or MachineKit\ndependency), extracts exported `param` blocks as `InputSpec`s, `port` blocks as\n`DatumFrame` or `TopologyAnchor` `BlueprintPort`s, and `facet` blocks as `BlueprintFacet`s,\nand constructs a kernel-free `ComponentDescriptor` producing pure-data `Blueprint`s.",
+     "fields": [
+      {
+       "name": "readInterface",
+       "kind": "method",
+       "signature": "(source:String):Result<PartInterface, String>",
+       "static": true,
+       "doc": "Read the self-describing component interface of a `.part.hxon` source string without running OCCT.\n\nReturns exported parameter descriptors/IDs, whether a `\"base\"` datum port exists, and all declared ports."
+      },
+      {
+       "name": "setInterface",
+       "kind": "method",
+       "signature": "(source:String, exportedParamIds:Array<String>, includeBasePort:Bool):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly edit a `.part.hxon` document's self-describing interface (`export` flags on `param` blocks\nand optional origin datum `port \"base\"`), preserving all comments, formulas, IDs, and formatting."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(documentId:String, source:String, version:String = \"1.0.0\"):Result<ComponentDescriptor, String>",
+       "static": true,
+       "doc": "Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT."
+      }
+     ]
+    },
+    {
+     "name": "PartInterface",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/PartComponent.hx",
+     "fields": [
+      {
+       "name": "exportedParamIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "exportedParams",
+       "kind": "var",
+       "signature": ":Array<PartInterfaceParam>"
+      },
+      {
+       "name": "hasBasePort",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Array<BlueprintPort>"
+      }
+     ]
+    },
+    {
+     "name": "PartInterfaceParam",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/PartComponent.hx",
+     "fields": [
+      {
+       "name": "blockKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
      "name": "PersistentId",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/PersistentId.hx",
@@ -13822,6 +14038,50 @@
        "static": true,
        "final": true,
        "doc": "Not found (unresolved, ambiguous or deleted)."
+      }
+     ]
+    },
+    {
+     "name": "ResolvedPort",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/BlueprintCompiler.hx",
+     "doc": "Concrete 3D frame of a resolved `BlueprintPort` (in millimetres).",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":BlueprintPose",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":AssemblyFrame",
+       "final": true
+      },
+      {
+       "name": "metadata",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, kind:String, pose:BlueprintPose, frame:AssemblyFrame, metadata:Map<String, Value>)",
+       "doc": "Concrete 3D frame of a resolved `BlueprintPort` (in millimetres)."
       }
      ]
     },

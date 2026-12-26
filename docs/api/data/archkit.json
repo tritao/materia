@@ -5120,9 +5120,21 @@
        "final": true
       },
       {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "references",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, area:Float, level:String = \"\", storey:String = \"\", wall:String = \"\", width:Int = 0, height:Int = 0, sill:Int = 0, operation:String = \"\", hinge:String = \"\", swing:String = \"\", specification:String = \"\", tag:String = \"\")",
+       "signature": "(id:String, name:String, area:Float, level:String = \"\", storey:String = \"\", wall:String = \"\", width:Int = 0, height:Int = 0, sill:Int = 0, operation:String = \"\", hinge:String = \"\", swing:String = \"\", specification:String = \"\", tag:String = \"\", quantity:Int = 1, references:String = \"\")",
        "doc": "One physical opening, or a summary when id is empty. Dimensions are millimetres."
       }
      ]
@@ -5330,6 +5342,12 @@
        "name": "columns",
        "kind": "method",
        "signature": "(type:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "displayColumns",
+       "kind": "method",
+       "signature": "(q:OpeningQuery, ?custom:Array<String>):Array<String>",
        "static": true
       },
       {
@@ -6780,6 +6798,12 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "wallFinish",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "floorFinish",
        "kind": "var",
        "signature": ":Null<String>",
@@ -6830,7 +6854,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, corner:Array<CornerInput>, header:BlockHeader, thickness:Quantity)"
+       "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, corner:Array<CornerInput>, header:BlockHeader, thickness:Quantity)"
       }
      ]
     },
@@ -7140,6 +7164,36 @@
        "name": "new",
        "kind": "method",
        "signature": "(room:RoomSummary, alsoChanged:Array<RoomSummary>)"
+      }
+     ]
+    },
+    {
+     "name": "RevisionInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, date:String, description:String)"
       }
      ]
     },
@@ -7672,6 +7726,12 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "wallFinish",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "floorFinish",
        "kind": "var",
        "signature": ":Null<String>",
@@ -7734,7 +7794,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity)"
+       "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity)"
       }
      ]
     },
@@ -7811,9 +7871,39 @@
        "final": true
       },
       {
+       "name": "floorFinish",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "skirting",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ceiling",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wallFinish",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wallArea",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, number:String, level:String, storey:String, use:String, gross:Float, usable:Float, perimeter:Float, height:Float, volume:Float)",
+       "signature": "(id:String, name:String, number:String, level:String, storey:String, use:String, gross:Float, usable:Float, perimeter:Float, height:Float, volume:Float, floorFinish:String = \"\", skirting:String = \"\", ceiling:String = \"\", wallFinish:String = \"\", wallArea:Float = 0)",
        "doc": "Measurements are in metres, square metres and cubic metres. A blank ID\ndenotes a subtotal or grand total, never an editable spatial object."
       }
      ]
@@ -8065,6 +8155,12 @@
       },
       {
        "name": "columns",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "finishColumns",
        "kind": "method",
        "signature": "():Array<String>",
        "static": true
@@ -8334,7 +8430,7 @@
       {
        "name": "saveRooms",
        "kind": "method",
-       "signature": "(plan:Plan, id:String, title:String, q:RoomQuery):Result<Plan, String>",
+       "signature": "(plan:Plan, id:String, title:String, q:RoomQuery, finishes:Bool = false):Result<Plan, String>",
        "static": true
       },
       {
@@ -9079,7 +9175,13 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(plan:Plan, id:String, number:String, title:String, paper:String, portrait:Bool):Result<Plan, String>",
+       "signature": "(plan:Plan, id:String, number:String, title:String, paper:String, portrait:Bool, ?details:SheetDetails):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "revise",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, code:String, date:String, description:String):Result<Plan, String>",
        "static": true
       },
       {
@@ -9114,11 +9216,17 @@
      "file": "aec/archkit/src/SheetExport.hx",
      "fields": [
       {
+       "name": "review",
+       "kind": "method",
+       "signature": "(plan:Plan, id:Null<String>, ?selection:Array<String>):SheetReview",
+       "static": true,
+       "doc": "A null ID issues the complete drawing set in document order."
+      },
+      {
        "name": "pdf",
        "kind": "method",
        "signature": "(plan:Plan, id:Null<String>, path:String):Result<Void, String>",
-       "static": true,
-       "doc": "A null ID issues the complete drawing set in document order."
+       "static": true
       }
      ]
     },
@@ -9127,6 +9235,30 @@
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Array<RevisionInput>",
+       "final": true
+      },
+      {
+       "name": "drawnBy",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "checkedBy",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
       {
        "name": "header",
        "kind": "var",
@@ -9167,7 +9299,61 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, paper:String, portrait:Bool, number:String, discipline:String, viewport:Array<ViewportInput>)"
+       "signature": "(revision:Array<RevisionInput>, drawnBy:String, checkedBy:String, status:String, header:BlockHeader, paper:String, portrait:Bool, number:String, discipline:String, viewport:Array<ViewportInput>)"
+      }
+     ]
+    },
+    {
+     "name": "SheetReview",
+     "kind": "class",
+     "file": "aec/archkit/src/SheetExport.hx",
+     "doc": "Keep the exact pages reviewed by the user until the file chooser returns.",
+     "fields": [
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "pages",
+       "kind": "var",
+       "signature": ":Array<Sheet>",
+       "final": true
+      },
+      {
+       "name": "all",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "names",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "batch",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(all:Bool, batch:Bool)"
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(path:String):Result<Void, String>"
       }
      ]
     },
@@ -9177,6 +9363,18 @@
      "file": "aec/archkit/src/Sheets.hx",
      "doc": "Resolve stable drawing IDs against one immutable building snapshot.",
      "fields": [
+      {
+       "name": "registerView",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "isTable",
+       "kind": "method",
+       "signature": "(plan:Plan, view:String):Bool",
+       "static": true
+      },
       {
        "name": "move",
        "kind": "method",
@@ -9293,6 +9491,12 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "wallFinish",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "floorFinish",
        "kind": "var",
        "signature": ":Null<String>",
@@ -9379,7 +9583,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, part:Array<PartInput>, furniture:Array<FurnitureInput>, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
+       "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, part:Array<PartInput>, furniture:Array<FurnitureInput>, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
       }
      ]
     },
@@ -11643,6 +11847,145 @@
        "kind": "method",
        "signature": "(reference:Int, side:Int, across:Float)",
        "doc": "Temporary baseline dimension. The fixed witness and side stay put while typing."
+      }
+     ]
+    },
+    {
+     "name": "WindowBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/WindowBlueprint.hx",
+     "doc": "ADR-006 Prototype #4: pure-data architectural window parameterized by authored type inputs\nand host wall context (`wallDepth`, optional `wallOpeningWidth`/`wallOpeningHeight`/`wallFace`).\nHas zero MachineKit and zero native CadKit dependencies.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      },
+      {
+       "name": "host",
+       "kind": "method",
+       "signature": "(wallDepth:Float, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float, ?wallFace:String):Map<String, Value>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WindowBlueprintParams",
+     "kind": "class",
+     "file": "aec/archkit/src/WindowBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 architectural window component.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frameWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frameDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "framePosition",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "setback",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sillThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sillProjection",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lintelHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mullions",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "transoms",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "operation",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frameFinish",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float = 1200.0, height:Float = 1200.0, sill:Float = 900.0, frameWidth:Float = 55.0, frameDepth:Float = 0.0, framePosition:String = \"centre\", setback:Float = 0.0, sillThickness:Float = 40.0, sillProjection:Float = 50.0, lintelHeight:Float = 0.0, mullions:Float = 0.0, transoms:Float = 0.0, operation:String = \"fixed\", frameFinish:String = \"aluminium\")",
+       "doc": "Single-source parameter contract for the ADR-006 architectural window component."
       }
      ]
     },

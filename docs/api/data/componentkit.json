@@ -5,6 +5,410 @@
    "name": "componentkit",
    "types": [
     {
+     "name": "Blueprint",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Pure-data output of evaluating a component. Contains no callbacks, native handles or solids.",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":BlueprintBody",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintPort>",
+       "final": true
+      },
+      {
+       "name": "facets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintFacet>",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ComponentDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "port",
+       "kind": "method",
+       "signature": "(name:String):Null<BlueprintPort>"
+      },
+      {
+       "name": "facet",
+       "kind": "method",
+       "signature": "(kind:String):Null<BlueprintFacet>"
+      },
+      {
+       "name": "facetsOf",
+       "kind": "method",
+       "signature": "(kind:String):Array<BlueprintFacet>"
+      },
+      {
+       "name": "hasErrors",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hash",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(componentId:String, version:String, body:BlueprintBody, ports:ReadonlyArray<BlueprintPort>, facets:ReadonlyArray<BlueprintFacet>, findings:ReadonlyArray<ComponentDiagnostic>)",
+       "doc": "Pure-data output of evaluating a component. Contains no callbacks, native handles or solids."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintBody",
+     "kind": "enum",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "How the host materializes a blueprint into geometry or nested components.",
+     "fields": [
+      {
+       "name": "FeatureGraph",
+       "kind": "case",
+       "signature": "(features:ReadonlyArray<BlueprintFeature>)"
+      },
+      {
+       "name": "HxonPart",
+       "kind": "case",
+       "signature": "(documentId:String, source:String, params:Map<String, Value>)"
+      },
+      {
+       "name": "PinnedAsset",
+       "kind": "case",
+       "signature": "(path:String, sha256:String, format:String)"
+      },
+      {
+       "name": "SubAssembly",
+       "kind": "case",
+       "signature": "(children:ReadonlyArray<BlueprintChild>)"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintChild",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "One placed child occurrence inside a SubAssembly blueprint body.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":BlueprintPose",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, componentId:String, version:String, inputs:Map<String, Value>, pose:BlueprintPose)",
+       "doc": "One placed child occurrence inside a SubAssembly blueprint body."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintFacet",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Typed domain data attached to a blueprint (e.g. motor rating, purchasing, schedule).",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, fields:Map<String, Value>)",
+       "doc": "Typed domain data attached to a blueprint (e.g. motor rating, purchasing, schedule)."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintFeature",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "One declarative feature record inside a procedural FeatureGraph body.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, fields:Map<String, Value>)",
+       "doc": "One declarative feature record inside a procedural FeatureGraph body."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintHash",
+     "kind": "class",
+     "file": "core/componentkit/src/BlueprintHash.hx",
+     "doc": "Canonical SHA-256 content hash for blueprints. Detects any generator output change\nwithout relying on hand-bumped integer versions.",
+     "fields": [
+      {
+       "name": "digest",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint):String",
+       "static": true
+      },
+      {
+       "name": "canonical",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPort",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Named, typed connection point declared by a component blueprint.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "anchor",
+       "kind": "var",
+       "signature": ":PortAnchor",
+       "final": true
+      },
+      {
+       "name": "metadata",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true
+      },
+      {
+       "name": "datum",
+       "kind": "method",
+       "signature": "(name:String, kind:String, pose:BlueprintPose, ?metadata:Map<String, Value>):BlueprintPort",
+       "static": true
+      },
+      {
+       "name": "topology",
+       "kind": "method",
+       "signature": "(name:String, kind:String, feature:String, topoKind:TopologyKind, selector:String, ?metadata:Map<String, Value>):BlueprintPort",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, kind:String, anchor:PortAnchor, metadata:Map<String, Value>)",
+       "doc": "Named, typed connection point declared by a component blueprint."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPose",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Kernel-free 3D frame in millimetres (origin + orthonormal basis axes).",
+     "fields": [
+      {
+       "name": "ox",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():BlueprintPose",
+       "static": true
+      },
+      {
+       "name": "translate",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):BlueprintPose",
+       "static": true
+      },
+      {
+       "name": "isValid",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0, xx:Float = 1.0, xy:Float = 0.0, xz:Float = 0.0, yx:Float = 0.0, yy:Float = 1.0, yz:Float = 0.0, zx:Float = 0.0, zy:Float = 0.0, zz:Float = 1.0)",
+       "doc": "Kernel-free 3D frame in millimetres (origin + orthonormal basis axes)."
+      }
+     ]
+    },
+    {
+     "name": "Catalog",
+     "kind": "class",
+     "file": "core/componentkit/src/StructDescriptor.hx",
+     "doc": "Marks a field whose choices are backed by a catalog / `describe()`.",
+     "fields": [
+      {
+       "name": "enabled",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "Choice",
+     "kind": "class",
+     "file": "core/componentkit/src/StructDescriptor.hx",
+     "doc": "Comma-separated allowed choices for a String parameter field.",
+     "fields": [
+      {
+       "name": "values",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
      "name": "ComponentContract",
      "kind": "class",
      "file": "core/componentkit/src/ComponentContract.hx",
@@ -75,6 +479,83 @@
      ]
     },
     {
+     "name": "ComponentDescriptor",
+     "kind": "class",
+     "file": "core/componentkit/src/ComponentDescriptor.hx",
+     "doc": "Neutral, domain-independent definition of any component (code, CAD part, pinned asset or assembly).\nImplements the ADR-006 two-function pure protocol: `describe()` and `build()`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":ComponentSourceKind",
+       "final": true
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":ReadonlyArray<InputSpec>",
+       "final": true
+      },
+      {
+       "name": "hostInputs",
+       "kind": "var",
+       "signature": ":ReadonlyArray<HostInputSpec>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, version:String, sourceKind:ComponentSourceKind, inputs:Array<InputSpec>, hostInputs:Array<HostInputSpec>, buildFn:(Map<String, Value>, Map<String, Value>) -> Result<Blueprint, String>, ?describeFn:(Map<String, Value>, Map<String, Value>) -> InterfaceState)"
+      },
+      {
+       "name": "input",
+       "kind": "method",
+       "signature": "(name:String):Null<InputSpec>"
+      },
+      {
+       "name": "defaultValues",
+       "kind": "method",
+       "signature": "():Map<String, Value>"
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(authored:Map<String, Value>, ?host:Map<String, Value>):InterfaceState",
+       "doc": "Merge authored inputs with declared defaults and return dynamic control state."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(authored:Map<String, Value>, ?host:Map<String, Value>):Result<Blueprint, String>",
+       "doc": "Validate required authored/host inputs, fill static & dynamic defaults, and produce a pure-data Blueprint."
+      },
+      {
+       "name": "contract",
+       "kind": "method",
+       "signature": "(definitionKind:String = \"componentType\", instanceKind:String = \"component\"):Result<ComponentContract, String>",
+       "doc": "Derive a ComponentContract directly from this descriptor so TypeFamily / Inspector reuse works cleanly."
+      }
+     ]
+    },
+    {
      "name": "ComponentDiagnostic",
      "kind": "class",
      "file": "core/componentkit/src/ComponentDiagnostic.hx",
@@ -124,6 +605,46 @@
      ]
     },
     {
+     "name": "ComponentRegistry",
+     "kind": "class",
+     "file": "core/componentkit/src/ComponentRegistry.hx",
+     "doc": "Host-selected, scoped registry of neutral ComponentDescriptors.\nNever global; each project/session owns or forks its own instance.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(descriptor:ComponentDescriptor):Result<Void, String>"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(id:String, ?version:String):Result<ComponentDescriptor, String>",
+       "doc": "Resolve a component by exact ID and optional exact version pin."
+      },
+      {
+       "name": "has",
+       "kind": "method",
+       "signature": "(id:String, ?version:String):Bool"
+      },
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "():Array<ComponentDescriptor>"
+      },
+      {
+       "name": "fork",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "doc": "Create an isolated copy so one project's registrations never leak into another."
+      }
+     ]
+    },
+    {
      "name": "ComponentSeverity",
      "kind": "abstract",
      "file": "core/componentkit/src/ComponentDiagnostic.hx",
@@ -142,6 +663,204 @@
        "signature": ":ComponentSeverity",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "ComponentSourceKind",
+     "kind": "enum",
+     "file": "core/componentkit/src/ComponentDescriptor.hx",
+     "fields": [
+      {
+       "name": "Code",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HxonPart",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PinnedAsset",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Assembly",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "Doc",
+     "kind": "class",
+     "file": "core/componentkit/src/StructDescriptor.hx",
+     "doc": "Human-readable inspector description for a parameter field.",
+     "fields": [
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "FieldControl",
+     "kind": "class",
+     "file": "core/componentkit/src/ComponentDescriptor.hx",
+     "doc": "Dynamic inspector/validation metadata for a single input returned by `describe()`.",
+     "fields": [
+      {
+       "name": "hints",
+       "kind": "var",
+       "signature": ":ParameterHints",
+       "final": true
+      },
+      {
+       "name": "enabled",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "visible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "defaultValue",
+       "kind": "var",
+       "signature": ":Null<Value>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(hints:ParameterHints, enabled:Bool = true, visible:Bool = true, defaultValue:Null<Value> = null)",
+       "doc": "Dynamic inspector/validation metadata for a single input returned by `describe()`."
+      }
+     ]
+    },
+    {
+     "name": "HostInputSpec",
+     "kind": "class",
+     "file": "core/componentkit/src/ComponentDescriptor.hx",
+     "doc": "One context input supplied by the hosting assembly or parent (e.g. wall depth or DAG measurement).",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "required",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, type:String, required:Bool = true, description:String = \"\")",
+       "doc": "One context input supplied by the hosting assembly or parent (e.g. wall depth or DAG measurement)."
+      }
+     ]
+    },
+    {
+     "name": "InputSpec",
+     "kind": "class",
+     "file": "core/componentkit/src/ComponentDescriptor.hx",
+     "doc": "One authored parameter exposed by a component.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "defaultValue",
+       "kind": "var",
+       "signature": ":Null<Value>",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "hints",
+       "kind": "var",
+       "signature": ":ParameterHints",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "required",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, type:String, defaultValue:Null<Value> = null, unit:Null<String> = null, hints:ParameterHints = new ParameterHints(), description:String = \"\", required:Bool = false)",
+       "doc": "One authored parameter exposed by a component."
+      }
+     ]
+    },
+    {
+     "name": "InterfaceState",
+     "kind": "class",
+     "file": "core/componentkit/src/ComponentDescriptor.hx",
+     "doc": "Output of `describe(inputs, host)`: dynamic choices, bounds, visibility and pre-build findings.",
+     "fields": [
+      {
+       "name": "controls",
+       "kind": "var",
+       "signature": ":Map<String, FieldControl>",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ComponentDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(controls:Map<String, FieldControl>, findings:ReadonlyArray<ComponentDiagnostic>)",
+       "doc": "Output of `describe(inputs, host)`: dynamic choices, bounds, visibility and pre-build findings."
       }
      ]
     },
@@ -284,6 +1003,145 @@
        "kind": "method",
        "signature": "(spec:ParameterSpec, value:Value, source:ParameterSource, formula:Bool, canReset:Bool)",
        "doc": "A read from a validated binding. Presence is independent of value equality."
+      }
+     ]
+    },
+    {
+     "name": "PortAnchor",
+     "kind": "enum",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "A port is either positioned by pure math (DatumFrame) or attached to evaluated CAD topology.",
+     "fields": [
+      {
+       "name": "DatumFrame",
+       "kind": "case",
+       "signature": "(pose:BlueprintPose)"
+      },
+      {
+       "name": "TopologyAnchor",
+       "kind": "case",
+       "signature": "(target:TopologySelector)"
+      }
+     ]
+    },
+    {
+     "name": "Quantity",
+     "kind": "class",
+     "file": "core/componentkit/src/StructDescriptor.hx",
+     "doc": "Physical quantity dimension and default HXON unit suffix (e.g. \"length\", \"mm\").",
+     "fields": [
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "Range",
+     "kind": "class",
+     "file": "core/componentkit/src/StructDescriptor.hx",
+     "doc": "Bounds on a numeric component parameter struct field.",
+     "fields": [
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      }
+     ]
+    },
+    {
+     "name": "StructDescriptor",
+     "kind": "class",
+     "file": "core/componentkit/src/StructDescriptor.hx",
+     "doc": "Derives ComponentDescriptor `InputSpec`s from a Haxeon struct's `typeInfo<T>()`\nand encodes resolved `Map<String, Value>` into JSON for `Json.decode<T>()`.",
+     "fields": [
+      {
+       "name": "inputsFrom",
+       "kind": "method",
+       "signature": "(info:TypeInfo):Result<Array<InputSpec>, String>",
+       "static": true
+      },
+      {
+       "name": "valuesToJson",
+       "kind": "method",
+       "signature": "(values:Map<String, Value>):Result<String, String>",
+       "static": true,
+       "doc": "Encode resolved component values as plain JSON suitable for `Json.decode<YourStruct>()`."
+      }
+     ]
+    },
+    {
+     "name": "TopologyKind",
+     "kind": "enum",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "fields": [
+      {
+       "name": "Face",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Edge",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Axis",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Vertex",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Point",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "TopologySelector",
+     "kind": "class",
+     "file": "core/componentkit/src/Blueprint.hx",
+     "doc": "Symbolic reference resolved to a concrete 3D frame by CadKit when geometry evaluates.",
+     "fields": [
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":TopologyKind",
+       "final": true
+      },
+      {
+       "name": "selector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(feature:String, kind:TopologyKind, selector:String)",
+       "doc": "Symbolic reference resolved to a concrete 3D frame by CadKit when geometry evaluates."
       }
      ]
     },

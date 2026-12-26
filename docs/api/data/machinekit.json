@@ -11089,6 +11089,42 @@
      "doc": "Translate authored constraints into MachineKit's native assembly graph.\nLinked parts can combine independent constraints on different world axes."
     },
     {
+     "name": "RecipeBlueprintAdapter",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/RecipeBlueprintAdapter.hx",
+     "doc": "ADR-006 Order of Work #5: Compatibility bridge wrapping any legacy MachineKit `ComponentType`\nrecipe (without modifying the ~240 existing recipes) into a neutral `ComponentDescriptor`.\n\nMaps `recipe.parameters()` -> `Array<InputSpec>`, and evaluates `recipe.create(values)` into\na deterministic, kernel-free `Blueprint` carrying connectors as `DatumFrame` ports, purchasing\nand material metadata as typed `BlueprintFacet`s, and descriptor/identity metadata in\n`BlueprintBody.FeatureGraph`.",
+     "fields": [
+      {
+       "name": "wrap",
+       "kind": "method",
+       "signature": "(recipe:ComponentType, ?version:String):ComponentDescriptor",
+       "static": true,
+       "doc": "Wrap a single legacy MachineKit `ComponentType` as a neutral ADR-006 `ComponentDescriptor`."
+      },
+      {
+       "name": "wrapAll",
+       "kind": "method",
+       "signature": "(recipes:Array<ComponentType>):Array<ComponentDescriptor>",
+       "static": true,
+       "doc": "Wrap a batch of legacy `ComponentType` recipes into neutral `ComponentDescriptor`s."
+      },
+      {
+       "name": "parameterToInputSpec",
+       "kind": "method",
+       "signature": "(param:ComponentParameter):InputSpec",
+       "static": true,
+       "doc": "Convert one legacy `ComponentParameter` into a neutral ADR-006 `InputSpec`."
+      },
+      {
+       "name": "frameToBlueprintPose",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame):BlueprintPose",
+       "static": true,
+       "doc": "Convert a MachineKit quaternion `AssemblyFrame` to a kernel-free orthonormal `BlueprintPose`."
+      }
+     ]
+    },
+    {
      "name": "RecipeContract",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/RecipeContract.hx",
@@ -16818,6 +16854,232 @@
      ]
     },
     {
+     "name": "ServoBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/component/ServoBlueprint.hx",
+     "doc": "ADR-006 Prototype #3 (Coded Servo).\n\nPure-data component descriptor backed by a single-source Haxeon parameter struct\n(`ServoBlueprintParams`), catalog-dependent dynamic `describe()` constraints, and a\nkernel-free `build()` emitting a declarative `FeatureGraph` blueprint, `TopologyAnchor`\nand `DatumFrame` ports, MachineKit facets, and structured diagnostics.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(series:String):Null<ServoFrameCatalogRow>",
+       "static": true
+      },
+      {
+       "name": "seriesChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String, ?lengthDeltaMm:Float):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the coded servo.\n`lengthDeltaMm` simulates a generator geometry change for blueprint-hash drift tests."
+      }
+     ]
+    },
+    {
+     "name": "ServoBlueprintParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/component/ServoBlueprint.hx",
+     "doc": "Single-source parameter struct for the ADR-006 coded servo prototype.",
+     "fields": [
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shaft",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sealing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "brake",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(series:String = \"60mm\", power:Float = 400.0, shaft:Float = 14.0, sealing:String = \"IP65\", brake:Bool = false)",
+       "doc": "Single-source parameter struct for the ADR-006 coded servo prototype."
+      }
+     ]
+    },
+    {
+     "name": "ServoFrameCatalogRow",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/component/ServoBlueprint.hx",
+     "doc": "Catalog row for a servo frame size family (dimensions in mm, power in W, speed in rpm).",
+     "fields": [
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flangeThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pilotDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pilotHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boltCircle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "holeDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "powerMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "powerMax",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "defaultPower",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shaftMin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "nominalShaft",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shaftMax",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shaftLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "baseBodyLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthPerWatt",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "brakeLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ratedRpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxRpm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sealingChoices",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(series:String, face:Float, flangeThickness:Float, pilotDiameter:Float, pilotHeight:Float, boltCircle:Float, holeDiameter:Float, powerMin:Float, powerMax:Float, defaultPower:Float, shaftMin:Float, nominalShaft:Float, shaftMax:Float, shaftLength:Float, baseBodyLength:Float, lengthPerWatt:Float, brakeLength:Float, ratedRpm:Float, maxRpm:Float, sealingChoices:Array<String>)",
+       "doc": "Catalog row for a servo frame size family (dimensions in mm, power in W, speed in rpm)."
+      }
+     ]
+    },
+    {
      "name": "SheetForm",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
@@ -17044,6 +17306,100 @@
        "name": "new",
        "kind": "method",
        "signature": "(volume:Float, centre:Vector, inertia:InertiaTensor)"
+      }
+     ]
+    },
+    {
+     "name": "XyzStageBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/component/XyzStageBlueprint.hx",
+     "doc": "ADR-006 Order of Work #3: Coded Assembly as a pure-data `SubAssembly` Blueprint.\n\nModeled on `XyzStage.hx` (`travelX`, `travelY`, `travelZ`, `servoSeries`, `brake`), with\nZERO CadKit or collisionkit imports. Emits a `BlueprintBody.SubAssembly` placing X, Y, Z\n`ServoBlueprint` child occurrences at calculated poses, promoted named `BlueprintPort`s\n(`base_mount`, `tool_head`, `power_in`), and typed envelope/BOM facets so the entire\ngenerated stage can be placed as ONE occurrence inside a fixed-grammar `.assembly.hxon`\nwith zero overlay reconciliation.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "allowedSeries",
+       "kind": "method",
+       "signature": "(travelX:Float, travelY:Float, travelZ:Float):Array<String>",
+       "static": true,
+       "doc": "Allowed servo frame series for the given axis travels."
+      },
+      {
+       "name": "recommendedSeries",
+       "kind": "method",
+       "signature": "(travelX:Float, travelY:Float, travelZ:Float):String",
+       "static": true,
+       "doc": "Recommended default servo series for the given axis travels."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the coded XYZ stage.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
+      }
+     ]
+    },
+    {
+     "name": "XyzStageBlueprintParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/component/XyzStageBlueprint.hx",
+     "doc": "Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint.",
+     "fields": [
+      {
+       "name": "travelX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "travelY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "travelZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "servoSeries",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "brake",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(travelX:Float = 200.0, travelY:Float = 150.0, travelZ:Float = 100.0, servoSeries:String = \"60mm\", brake:Bool = false)",
+       "doc": "Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint."
       }
      ]
     }
@@ -78732,6 +79088,92 @@
        "signature": "(component:MachineComponent):Null<ArcTorchFacet>",
        "static": true,
        "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
+    },
+    {
+     "name": "GantryWelderBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/welding/GantryWelderBlueprint.hx",
+     "doc": "ADR-006 Order of Work #4: Coded Gantry Welder Blueprint (pure data, zero CadKit/collisionkit imports).\n\nRepresents ONLY the calculated gantry machine (bridge, carriage, Z column, CA welding head, and\noptional on-bridge wire feeder). User-authored cell items — work table, fixtures, gas cylinder,\nwelding power source, hoses, power cables, and consumables — live alongside this single occurrence\nin the fixed-grammar `.assembly.hxon` file with zero overlay reconciliation.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "wireFeedChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the coded gantry welder.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
+      }
+     ]
+    },
+    {
+     "name": "GantryWelderParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/welding/GantryWelderBlueprint.hx",
+     "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint.",
+     "fields": [
+      {
+       "name": "spanX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "travelY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zStroke",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "torchAmpRating",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wireFeed",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spanX:Float = 1200.0, travelY:Float = 1000.0, zStroke:Float = 600.0, torchAmpRating:Float = 350.0, wireFeed:String = \"integrated\")",
+       "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint."
       }
      ]
     },

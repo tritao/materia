@@ -1188,6 +1188,62 @@
      ]
     },
     {
+     "name": "DormerFrame",
+     "kind": "class",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "doc": "Resolved framing summary for a shed dormer assembly on its host roof face.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "trimmers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "cheekMembers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "frontMembers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "roofMembers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, faceIndex:Int, trimmers:Array<String>, headers:Array<String>, cheekMembers:Array<String>, frontMembers:Array<String>, roofMembers:Array<String>)",
+       "doc": "Resolved framing summary for a shed dormer assembly on its host roof face."
+      }
+     ]
+    },
+    {
      "name": "EaveBearing",
      "kind": "class",
      "file": "aec/framingkit/src/EaveBearing.hx",
@@ -1306,6 +1362,85 @@
        "name": "append",
        "kind": "method",
        "signature": "(schedule:Array<MemberSchedule>, gauge:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "EndCut",
+     "kind": "class",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Fabricated end-cut geometry in degrees.",
+     "fields": [
+      {
+       "name": "SQUARE",
+       "kind": "var",
+       "signature": ":EndCut",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":EndCutKind",
+       "final": true
+      },
+      {
+       "name": "plumbDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bevelDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:EndCutKind, plumbDeg:Float = 0, bevelDeg:Float = 0)",
+       "doc": "Fabricated end-cut geometry in degrees."
+      }
+     ]
+    },
+    {
+     "name": "EndCutKind",
+     "kind": "abstract",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "underlying": "String",
+     "doc": "Classification of a member's fabricated end cut.",
+     "fields": [
+      {
+       "name": "Square",
+       "kind": "var",
+       "signature": ":EndCutKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Plumb",
+       "kind": "var",
+       "signature": ":EndCutKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Mitre",
+       "kind": "var",
+       "signature": ":EndCutKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CompoundBevel",
+       "kind": "var",
+       "signature": ":EndCutKind",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -1654,6 +1789,197 @@
        "kind": "method",
        "signature": "(members:Array<CutMember>, flange:Float, thickness:Float):Array<MemberSchedule>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "GeneralRoofFraming",
+     "kind": "class",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "doc": "Headless general roof framing resolver consuming `RoofTopology` (`RoofFaceGraph`).\nHandles hip, valley, pyramid, multi-wing non-rectangular faces, circular penetrations,\nrectangular openings, and shed dormers with single-owner joint members, clipped jack\nrafters with bevel/mitre cuts, deterministic piece identities, world `MemberPose`s,\nand full `ConnectionAudit` connectivity.",
+     "fields": [
+      {
+       "name": "MIN_PENETRATION_CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OPENING_CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "topology",
+       "kind": "var",
+       "signature": ":RoofTopology",
+       "final": true
+      },
+      {
+       "name": "options",
+       "kind": "var",
+       "signature": ":GeneralRoofOptions",
+       "final": true
+      },
+      {
+       "name": "preset",
+       "kind": "var",
+       "signature": ":SteelPreset",
+       "final": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<RoofFrameMember>",
+       "final": true
+      },
+      {
+       "name": "connections",
+       "kind": "var",
+       "signature": ":Array<RoofConnection>",
+       "final": true
+      },
+      {
+       "name": "penetrations",
+       "kind": "var",
+       "signature": ":Array<PenetrationFrame>",
+       "final": true
+      },
+      {
+       "name": "dormers",
+       "kind": "var",
+       "signature": ":Array<DormerFrame>",
+       "final": true
+      },
+      {
+       "name": "shouldAutoResolve",
+       "kind": "method",
+       "signature": "(roof:Roof):Bool",
+       "static": true,
+       "doc": "True when `ResolvedFraming` should automatically resolve general roof framing for `roof`.\nPreserves 100% parity on rectangular gable, mono-pitch, cassette and Z-purlin roofs."
+      },
+      {
+       "name": "resolveBuilding",
+       "kind": "method",
+       "signature": "(building:Building, ?options:GeneralRoofOptions):Array<GeneralRoofFraming>",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(roof:Roof, ?options:GeneralRoofOptions):GeneralRoofFraming",
+       "static": true
+      },
+      {
+       "name": "resolveResult",
+       "kind": "method",
+       "signature": "(roof:Roof, ?options:GeneralRoofOptions):Result<GeneralRoofFraming, String>",
+       "static": true
+      },
+      {
+       "name": "membersByRole",
+       "kind": "method",
+       "signature": "(role:RoofMemberRole):Array<RoofFrameMember>"
+      },
+      {
+       "name": "membersOnFace",
+       "kind": "method",
+       "signature": "(faceIndex:Int):Array<RoofFrameMember>"
+      },
+      {
+       "name": "jointMemberForEdge",
+       "kind": "method",
+       "signature": "(edgeIndex:Int):Null<RoofFrameMember>"
+      },
+      {
+       "name": "membersForOpening",
+       "kind": "method",
+       "signature": "(openingId:String):Array<RoofFrameMember>"
+      },
+      {
+       "name": "connectionsForMember",
+       "kind": "method",
+       "signature": "(memberId:String):Array<RoofConnection>"
+      },
+      {
+       "name": "pieceIds",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "totalKg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "GeneralRoofOptions",
+     "kind": "class",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "doc": "Configurable parameters for headless general roof framing over `RoofTopology`.",
+     "fields": [
+      {
+       "name": "rafterSpacing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "penetrationClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dormerStudSpacing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dormerRafterSpacing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minJackLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rafterSpacing:Float = 600, profile:String = \"\", penetrationClearance:Float = 25, dormerStudSpacing:Float = 400, dormerRafterSpacing:Float = 400, minJackLength:Float = 120)",
+       "doc": "Configurable parameters for headless general roof framing over `RoofTopology`."
       }
      ]
     },
@@ -2441,6 +2767,13 @@
        "static": true
       },
       {
+       "name": "fromSegment",
+       "kind": "method",
+       "signature": "(start:Vec3, end:Vec3, normalHint:Vec3):MemberPose",
+       "static": true,
+       "doc": "Right-handed world pose for a member swept from `start` to `end` with flange normal\naligned to `normalHint` (projected perpendicular to the member axis)."
+      },
+      {
        "name": "toWorld",
        "kind": "method",
        "signature": "(local:Vec3):Vec3"
@@ -3019,6 +3352,86 @@
      ]
     },
     {
+     "name": "PenetrationFrame",
+     "kind": "class",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "doc": "Resolved framing summary for a roof penetration or skylight opening.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "round",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearMinU",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearMaxU",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearMinV",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearMaxV",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "trimmers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, faceIndex:Int, round:Bool, diameter:Float, clearance:Float, clearMinU:Float, clearMaxU:Float, clearMinV:Float, clearMaxV:Float, trimmers:Array<String>, headers:Array<String>)",
+       "doc": "Resolved framing summary for a roof penetration or skylight opening."
+      }
+     ]
+    },
+    {
      "name": "PieceIdentity",
      "kind": "class",
      "file": "aec/framingkit/src/PieceIdentity.hx",
@@ -3589,6 +4002,12 @@
        "final": true
       },
       {
+       "name": "generalRoofs",
+       "kind": "var",
+       "signature": ":Array<GeneralRoofFraming>",
+       "final": true
+      },
+      {
        "name": "purlins",
        "kind": "var",
        "signature": ":Array<PurlinRoof>",
@@ -3616,6 +4035,12 @@
        "name": "resolveCassettes",
        "kind": "method",
        "signature": "(building:Building):Array<RoofCassette>",
+       "static": true
+      },
+      {
+       "name": "resolveGeneralRoofs",
+       "kind": "method",
+       "signature": "(building:Building):Array<GeneralRoofFraming>",
        "static": true
       },
       {
@@ -4245,6 +4670,236 @@
      ]
     },
     {
+     "name": "RoofConnection",
+     "kind": "class",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "doc": "Verified structural fastener joining two general roof framing members at a shared world point.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "final": true
+      },
+      {
+       "name": "firstMember",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "secondMember",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "firstStation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "secondStation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grip",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:RoofConnectionKind, firstMember:String, secondMember:String, point:Vec3, axis:Vec3, firstStation:Float, secondStation:Float, diameter:Float, grip:Float)",
+       "doc": "Verified structural fastener joining two general roof framing members at a shared world point."
+      }
+     ]
+    },
+    {
+     "name": "RoofConnectionKind",
+     "kind": "abstract",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "underlying": "String",
+     "doc": "Classification of a structural connection within a general roof frame.",
+     "fields": [
+      {
+       "name": "JackToHip",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "JackToValley",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RafterToRidge",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RafterToEave",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RafterToRake",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RafterToHighEave",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RafterToSeam",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HipToRidge",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HipToHip",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ValleyToRidge",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ValleyToHip",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RidgeToRidge",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FaceToHip",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FaceToValley",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FaceToRidge",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FaceCorner",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HeaderToTrimmer",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "JackToHeader",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerToMainRoof",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerWallJoint",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerRoofJoint",
+       "kind": "var",
+       "signature": ":RoofConnectionKind",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "RoofEdgeRole",
      "kind": "abstract",
      "file": "aec/framingkit/src/RoofTopology.hx",
@@ -4735,6 +5390,129 @@
      ]
     },
     {
+     "name": "RoofFrameMember",
+     "kind": "class",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "doc": "One straight structural steel member placed in 3D building coordinates for a general roof.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "preset",
+       "kind": "var",
+       "signature": ":SteelPreset",
+       "final": true
+      },
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "edgeIndex",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "openingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":MemberPose",
+       "final": true
+      },
+      {
+       "name": "startCut",
+       "kind": "var",
+       "signature": ":EndCut",
+       "final": true
+      },
+      {
+       "name": "endCut",
+       "kind": "var",
+       "signature": ":EndCut",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<MachiningOperation>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, role:RoofMemberRole, label:String, preset:SteelPreset, faceIndex:Int, edgeIndex:Null<Int>, openingId:String, start:Vec3, end:Vec3, normalHint:Vec3, startCut:EndCut, endCut:EndCut)"
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "pieceId",
+       "kind": "method",
+       "signature": "(storey:String, host:String):String"
+      },
+      {
+       "name": "stationPoint",
+       "kind": "method",
+       "signature": "(station:Float):Vec3"
+      },
+      {
+       "name": "toMemberSchedule",
+       "kind": "method",
+       "signature": "():MemberSchedule"
+      }
+     ]
+    },
+    {
      "name": "RoofJointEdge",
      "kind": "class",
      "file": "aec/framingkit/src/RoofTopology.hx",
@@ -4863,6 +5641,155 @@
        "kind": "method",
        "signature": "(u:Float, v:Float)",
        "doc": "Point in a roof face's local (u along eave, v uphill) plane, in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "RoofMemberRole",
+     "kind": "abstract",
+     "file": "aec/framingkit/src/GeneralRoofFraming.hx",
+     "underlying": "String",
+     "doc": "Structural role of a member generated over `RoofTopology`.",
+     "fields": [
+      {
+       "name": "RidgeBeam",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HipRafter",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ValleyRafter",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SeamRafter",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CommonRafter",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "JackRafter",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EaveTrack",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RakeTrack",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HighEaveTrack",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "TrimmerRafter",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OpeningHeader",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerCheekStud",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerCheekTrack",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerFrontStud",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerFrontTrack",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerFrontJamb",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerFrontHeader",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerFrontSill",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerRafter",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DormerRoofTrack",
+       "kind": "var",
+       "signature": ":RoofMemberRole",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -6811,6 +7738,79 @@
      ]
     },
     {
+     "name": "FramingSolidKind",
+     "kind": "enum",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "Source specification for a framing member solid in world coordinates.",
+     "fields": [
+      {
+       "name": "Schedule",
+       "kind": "case",
+       "signature": "(entry:MemberSchedule, pose:MemberPose)"
+      },
+      {
+       "name": "Profile",
+       "kind": "case",
+       "signature": "(web:Float, flange:Float, lip:Float, thickness:Float, length:Float, operations:Array<MachiningOperation>, pose:MemberPose)"
+      },
+      {
+       "name": "RoofSteel",
+       "kind": "case",
+       "signature": "(part:RoofSteelPart)"
+      }
+     ]
+    },
+    {
+     "name": "FramingSolidSpec",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "One steel framing member eligible for broadphase + exact solid clash review.",
+     "fields": [
+      {
+       "name": "pieceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hostId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "memberId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":FramingSolidKind",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pieceId:String, storeyId:String, hostId:String, memberId:String, role:String, kind:FramingSolidKind)",
+       "doc": "One steel framing member eligible for broadphase + exact solid clash review."
+      }
+     ]
+    },
+    {
      "name": "HorizontalPlacement",
      "kind": "class",
      "file": "aec/framingkit/geometry/src/HorizontalPlacement.hx",
@@ -6920,6 +7920,85 @@
      ]
     },
     {
+     "name": "MachiningClearance",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "A broadphase overlap cleared by machining (e.g. a punched service hole, web notch, lip notch or chamfer).",
+     "fields": [
+      {
+       "name": "serviceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "serviceSegment",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "serviceSystem",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pieceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hostId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "memberId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "memberRole",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<OperationKind>",
+       "final": true
+      },
+      {
+       "name": "clearedVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(serviceId:String, serviceSegment:Int, serviceSystem:String, pieceId:String, storeyId:String, hostId:String, memberId:String, memberRole:String, operations:Array<OperationKind>, clearedVolumeMm3:Float)",
+       "doc": "A broadphase overlap cleared by machining (e.g. a punched service hole, web notch, lip notch or chamfer)."
+      }
+     ]
+    },
+    {
      "name": "PurlinGeometry",
      "kind": "class",
      "file": "aec/framingkit/geometry/src/PurlinGeometry.hx",
@@ -6930,6 +8009,399 @@
        "signature": "(part:RoofSteelPart):Part",
        "static": true,
        "doc": "Swept section in building coordinates."
+      }
+     ]
+    },
+    {
+     "name": "ServiceShape",
+     "kind": "enum",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "3D solid geometry for a service pipe, conduit, rectangular duct or equipment enclosure (world mm).",
+     "fields": [
+      {
+       "name": "Pipe",
+       "kind": "case",
+       "signature": "(start:Vec3, end:Vec3, diameter:Float)",
+       "doc": "Circular pipe, conduit or round duct spanning `start` to `end` with outer `diameter`."
+      },
+      {
+       "name": "Box",
+       "kind": "case",
+       "signature": "(origin:Vec3, size:Vec3)",
+       "doc": "Axis-aligned rectangular box or service enclosure with min corner `origin` and positive `size`."
+      },
+      {
+       "name": "Duct",
+       "kind": "case",
+       "signature": "(start:Vec3, end:Vec3, width:Float, height:Float, up:Null<Vec3>)",
+       "doc": "Rectangular duct or tray centred on segment `start..end`, cross-section `width` x `height`, optional `up`."
+      },
+      {
+       "name": "OrientedBox",
+       "kind": "case",
+       "signature": "(pose:MemberPose, size:Vec3)",
+       "doc": "Arbitrarily oriented box centred on `pose` spanning `[-size/2, +size/2]` along each pose axis."
+      }
+     ]
+    },
+    {
+     "name": "ServiceVolume",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "A service segment or enclosure screened against machined steel framing solids.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "segment",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":ServiceShape",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pipe",
+       "kind": "method",
+       "signature": "(id:String, start:Vec3, end:Vec3, diameter:Float, segment:Int = 1, system:String = \"\", label:String = \"\", level:String = \"\"):ServiceVolume",
+       "static": true
+      },
+      {
+       "name": "box",
+       "kind": "method",
+       "signature": "(id:String, origin:Vec3, size:Vec3, segment:Int = 0, system:String = \"\", label:String = \"\", level:String = \"\"):ServiceVolume",
+       "static": true
+      },
+      {
+       "name": "duct",
+       "kind": "method",
+       "signature": "(id:String, start:Vec3, end:Vec3, width:Float, height:Float, segment:Int = 1, system:String = \"\", label:String = \"\", level:String = \"\", ?up:Vec3):ServiceVolume",
+       "static": true
+      },
+      {
+       "name": "orientedBox",
+       "kind": "method",
+       "signature": "(id:String, pose:MemberPose, size:Vec3, segment:Int = 0, system:String = \"\", label:String = \"\", level:String = \"\"):ServiceVolume",
+       "static": true
+      },
+      {
+       "name": "fromServiceBox",
+       "kind": "method",
+       "signature": "(box:ServiceBox):ServiceVolume",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, segment:Int, system:String, label:String, shape:ServiceShape, level:String = \"\")",
+       "doc": "A service segment or enclosure screened against machined steel framing solids."
+      }
+     ]
+    },
+    {
+     "name": "SolidClash",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "A confirmed solid-vs-solid intersection between a service volume and a machined framing member.",
+     "fields": [
+      {
+       "name": "serviceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "serviceSegment",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "serviceSystem",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pieceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hostId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "memberId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "memberRole",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "volumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "penetrationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":WorldBounds",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "detail",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(serviceId:String, serviceSegment:Int, serviceSystem:String, pieceId:String, storeyId:String, hostId:String, memberId:String, memberRole:String, volumeMm3:Float, penetrationMm:Float, bounds:WorldBounds)",
+       "doc": "A confirmed solid-vs-solid intersection between a service volume and a machined framing member."
+      }
+     ]
+    },
+    {
+     "name": "SolidClashOptions",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "Configuration for a solid clash review run.",
+     "fields": [
+      {
+       "name": "volumeTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "broadphaseMargin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "includeWalls",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includeFloors",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includeCassettes",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includePurlins",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includeServiceFrames",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "verifyMachiningClearance",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Confirm cleared broadphase pairs near machining ops against the unmachined blank."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(volumeTolerance:Float = 0.000001, broadphaseMargin:Float = 0.0, includeWalls:Bool = true, includeFloors:Bool = true, includeCassettes:Bool = true, includePurlins:Bool = true, includeServiceFrames:Bool = true, verifyMachiningClearance:Bool = true)",
+       "doc": "Configuration for a solid clash review run."
+      }
+     ]
+    },
+    {
+     "name": "SolidClashReport",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "Full result of a two-phase broadphase AABB + exact OCCT solid clash review.",
+     "fields": [
+      {
+       "name": "clashes",
+       "kind": "var",
+       "signature": ":Array<SolidClash>",
+       "final": true
+      },
+      {
+       "name": "clearedByMachining",
+       "kind": "var",
+       "signature": ":Array<MachiningClearance>",
+       "final": true
+      },
+      {
+       "name": "memberCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "serviceCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "broadphasePairs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "broadphaseOnly",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "builtMemberSolids",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "builtServiceSolids",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "clashesCsv",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(clashes:Array<SolidClash>, clearedByMachining:Array<MachiningClearance>, memberCount:Int, serviceCount:Int, broadphasePairs:Int, broadphaseOnly:Int, builtMemberSolids:Int, builtServiceSolids:Int)",
+       "doc": "Full result of a two-phase broadphase AABB + exact OCCT solid clash review."
+      }
+     ]
+    },
+    {
+     "name": "SolidClashReview",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "doc": "Two-phase broadphase AABB + exact CadKit/OCCT solid clash checker for services against machined steel framing.",
+     "fields": [
+      {
+       "name": "serviceBoxVolumes",
+       "kind": "method",
+       "signature": "(building:Building):Array<ServiceVolume>",
+       "static": true
+      },
+      {
+       "name": "profileTarget",
+       "kind": "method",
+       "signature": "(pieceId:String, storeyId:String, hostId:String, memberId:String, role:String, web:Float, flange:Float, lip:Float, thickness:Float, length:Float, operations:Array<MachiningOperation>, pose:MemberPose):FramingSolidSpec",
+       "static": true
+      },
+      {
+       "name": "wallTargets",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming):Array<FramingSolidSpec>",
+       "static": true
+      },
+      {
+       "name": "frameTargets",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, ?options:SolidClashOptions):Array<FramingSolidSpec>",
+       "static": true
+      },
+      {
+       "name": "checkFrame",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, services:Array<ServiceVolume>, ?options:SolidClashOptions):Result<SolidClashReport, String>",
+       "static": true
+      },
+      {
+       "name": "checkWall",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming, services:Array<ServiceVolume>, ?options:SolidClashOptions):Result<SolidClashReport, String>",
+       "static": true
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(targets:Array<FramingSolidSpec>, services:Array<ServiceVolume>, ?options:SolidClashOptions):Result<SolidClashReport, String>",
+       "static": true,
+       "doc": "Run broadphase AABB screening followed by exact OCCT solid intersection on overlapping pairs."
       }
      ]
     },
@@ -6980,6 +8452,310 @@
        "signature": "(frame:ResolvedFraming, changed:Map<String, String>):Array<WallClash>",
        "static": true,
        "doc": "Check both sides of each affected junction, including unchanged neighbours."
+      }
+     ]
+    },
+    {
+     "name": "WorldBounds",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/SolidClashReview.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Axis-aligned bounding box in building world coordinates (mm).",
+     "fields": [
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "overlaps",
+       "kind": "method",
+       "signature": "(other:WorldBounds, margin:Float = 0):Bool"
+      },
+      {
+       "name": "sizeX",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "sizeY",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "sizeZ",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "minExtent",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "maxExtent",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "fromCadBounds",
+       "kind": "method",
+       "signature": "(bounds:Bounds):WorldBounds",
+       "static": true
+      },
+      {
+       "name": "fromPoseBox",
+       "kind": "method",
+       "signature": "(pose:MemberPose, lx0:Float, lx1:Float, ly0:Float, ly1:Float, lz0:Float, lz1:Float):WorldBounds",
+       "static": true,
+       "doc": "Exact world AABB of a local box transformed by `pose`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)",
+       "doc": "Axis-aligned bounding box in building world coordinates (mm)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "steelkit",
+   "types": [
+    {
+     "name": "Channel",
+     "kind": "class",
+     "file": "aec/framingkit/src/steelkit/Channel.hx",
+     "doc": "Symmetric sharp-corner channel, outside dimensions in mm. Zero lip denotes a U.",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "web",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flange",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lip",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":SteelGrade",
+       "final": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:String, web:Float, flange:Float, lip:Float, thickness:Float, ?grade:SteelGrade, manufacturer:String = \"\", product:String = \"\")"
+      },
+      {
+       "name": "lipped",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "inside",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "stockKg",
+       "kind": "method",
+       "signature": "(lengthMm:Float):Float",
+       "doc": "Nominal coil convention used by FreeCAD Materia, before bend deductions."
+      },
+      {
+       "name": "grossKg",
+       "kind": "method",
+       "signature": "(lengthMm:Float):Float"
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "():SectionProperties",
+       "doc": "Gross section, before any holes."
+      }
+     ]
+    },
+    {
+     "name": "ChannelCatalog",
+     "kind": "class",
+     "file": "aec/framingkit/src/steelkit/ChannelCatalog.hx",
+     "doc": "An isolated set of products. Names are unique within each catalog.",
+     "fields": [
+      {
+       "name": "fermac",
+       "kind": "var",
+       "signature": ":ChannelCatalog",
+       "static": true,
+       "final": true,
+       "doc": "FERMAC Light Steel Framing catalog p. 3, https://fermac.pt/download/Catalogo.pdf.\nNominal dimensions only. Grade and coating depend on the order."
+      },
+      {
+       "name": "freecad",
+       "kind": "var",
+       "signature": ":ChannelCatalog",
+       "static": true,
+       "final": true,
+       "doc": "Dimensions transcribed from FreeCAD-LightSteelFraming Settings.py at 48e841d."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sections:Array<Channel>)"
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():ReadonlyArray<Channel>"
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(name:String):Null<Channel>"
+      }
+     ]
+    },
+    {
+     "name": "SectionProperties",
+     "kind": "class",
+     "file": "aec/framingkit/src/steelkit/Channel.hx",
+     "doc": "Gross area in mm² and centroidal second moments in mm⁴. X runs from the outer web face towards\nthe lips. Y is parallel to the web.",
+     "fields": [
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centroidX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ix",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "iy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(area:Float, centroidX:Float, ix:Float, iy:Float)",
+       "doc": "Gross area in mm² and centroidal second moments in mm⁴. X runs from the outer web face towards\nthe lips. Y is parallel to the web."
+      }
+     ]
+    },
+    {
+     "name": "SteelGrade",
+     "kind": "class",
+     "file": "aec/framingkit/src/steelkit/SteelGrade.hx",
+     "doc": "Density in kg/m³. Strength is optional and must be supplied by the catalog owner.",
+     "fields": [
+      {
+       "name": "unspecified",
+       "kind": "var",
+       "signature": ":SteelGrade",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yieldMPa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, density:Float = 7850, ?yieldMPa:Float)"
       }
      ]
     }

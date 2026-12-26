@@ -1372,6 +1372,12 @@
        "doc": "Vertical courses on the outer face of the raft, innermost first."
       },
       {
+       "name": "wallFinishes",
+       "kind": "var",
+       "signature": ":Map<String, WallFinish>",
+       "final": true
+      },
+      {
        "name": "skirtings",
        "kind": "var",
        "signature": ":Map<String, Array<PolygonPart>>",
@@ -2305,6 +2311,13 @@
       },
       {
        "name": "Ceilings",
+       "kind": "var",
+       "signature": ":ElementCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WallFinishes",
        "kind": "var",
        "signature": ":ElementCategory",
        "static": true,
@@ -8445,6 +8458,38 @@
        "kind": "method",
        "signature": "(rivet:String = \"R48\", pitch:Int = 600, endDistance:Int = 100, edgeDistance:Int = 8, flangeSide:String = \"negative\", rowSide:String = \"owner\")",
        "doc": "Wall-local steel connection settings. Dimensions in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "WallFinish",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/Building.hx",
+     "doc": "Room-facing layers. Net coverage is measured once at the wall face, in mm².",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":Assembly",
+       "final": true
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<PolygonPart>",
+       "final": true
+      },
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(assembly:Assembly, parts:Array<PolygonPart>, area:Float)",
+       "doc": "Room-facing layers. Net coverage is measured once at the wall face, in mm²."
       }
      ]
     },

@@ -13015,6 +13015,686 @@
    "name": "projectkit.authoring",
    "types": [
     {
+     "name": "AssemblyBomItem",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One parts-list-only item with no 3D geometry (e.g. wire spool, contact tips, shielding gas).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "partNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "forOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Null<String>, description:String, partNumber:String, quantity:Float, unit:String, category:String, manufacturer:Null<String>, forOccurrence:Null<String>, offset:Int)",
+       "doc": "One parts-list-only item with no 3D geometry (e.g. wire spool, contact tips, shielding gas)."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyConnection",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One service connection (hose, cable, pneumatic line, signal bus) routed between two occurrence ports.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Null<String>, label:String, kind:String, from:String, to:String, spec:Null<String>, length:Null<Float>, offset:Int)",
+       "doc": "One service connection (hose, cable, pneumatic line, signal bus) routed between two occurrence ports."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyMate",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One port-to-port mate connecting two occurrences.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Null<String>, label:String, from:String, to:String, kind:String, offset:Int)",
+       "doc": "One port-to-port mate connecting two occurrences."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyParam",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One assembly-level `param` declaration, optionally exported when the assembly is reused as a component.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<Value>",
+       "final": true
+      },
+      {
+       "name": "exported",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "formula",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, value:Null<Value>, exported:Bool, formula:Bool, expression:Null<String>, offset:Int)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyParameterState",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Uniform inspector state for a single parameter on any component occurrence or variant.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":InputSpec",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Value",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":ParameterSource",
+       "final": true
+      },
+      {
+       "name": "formula",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "canReset",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":FieldControl",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:InputSpec, value:Value, source:ParameterSource, formula:Bool, expression:Null<String>, canReset:Bool, control:FieldControl)",
+       "doc": "Uniform inspector state for a single parameter on any component occurrence or variant."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPromotedPort",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One child port promoted onto the assembly boundary so the assembly can be placed as a component.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "resolved",
+       "kind": "var",
+       "signature": ":Null<BlueprintPort>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, target:String, resolved:Null<BlueprintPort>, offset:Int)",
+       "doc": "One child port promoted onto the assembly boundary so the assembly can be placed as a component."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyUse",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One `use` declaration binding a local alias to a component ID and optional version/digest pin.",
+     "fields": [
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sha256",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "var",
+       "signature": ":Null<ComponentDescriptor>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(alias:String, componentId:String, version:Null<String>, sha256:Null<String>, descriptor:Null<ComponentDescriptor>, offset:Int)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyVariant",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One reusable `variant` preset targeting a `use` alias.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "authoredInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, alias:String, authoredInputs:Map<String, AuthoredAssignment>, offset:Int)"
+      }
+     ]
+    },
+    {
+     "name": "AuthoredAssignment",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One authored `set` or `host` assignment preserved with its original expression text.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Value",
+       "final": true
+      },
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "formula",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, value:Value, expression:String, formula:Bool, offset:Int)",
+       "doc": "One authored `set` or `host` assignment preserved with its original expression text."
+      }
+     ]
+    },
+    {
+     "name": "BomLine",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One aggregated line in the unified bill of materials (components + assembly-level bomItems).",
+     "fields": [
+      {
+       "name": "partNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(partNumber:String, description:String, quantity:Float, unit:String, category:String, manufacturer:Null<String>, sources:ReadonlyArray<String>)",
+       "doc": "One aggregated line in the unified bill of materials (components + assembly-level bomItems)."
+      }
+     ]
+    },
+    {
+     "name": "ComponentAssembly",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Pure-data evaluator, uniform inspector, and source-preserving editor for the fixed ADR-006\nHXON assembly grammar (`assembly.schema.hxon`). Has zero native CAD and zero MachineKit dependency.",
+     "fields": [
+      {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():Schema",
+       "static": true
+      },
+      {
+       "name": "context",
+       "kind": "method",
+       "signature": "():Context",
+       "static": true,
+       "doc": "Standard physical units supported in assembly expressions (canonical base units: mm, deg, W, Nm, ...)."
+      },
+      {
+       "name": "canonicalUnit",
+       "kind": "method",
+       "signature": "(dimension:String):Null<String>",
+       "static": true,
+       "doc": "Canonical suffix (factor = 1.0) for encoding a quantity dimension back to HXON source."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry):Result<EvaluatedAssembly, String>",
+       "static": true,
+       "doc": "Parse, schema-validate and evaluate a fixed-grammar assembly against a scoped ComponentRegistry.\nMissing packages and duplicate `use` aliases produce structured diagnostics rather than failing open()."
+      },
+      {
+       "name": "insertComponent",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry, componentId:String, label:String, ?options:InsertComponentOptions):Result<{alias:String, id:String, source:String}, String>",
+       "static": true,
+       "doc": "Unified insertion path for Code, HxonPart, PinnedAsset and Assembly components.\nReuses a matching `use` block if present (or inserts one), then inserts the `component` block losslessly."
+      },
+      {
+       "name": "setInput",
+       "kind": "method",
+       "signature": "(source:String, targetId:String, paramName:String, value:Null<Value>):Result<String, String>",
+       "static": true,
+       "doc": "Edit or reset a parameter assignment (`set` block) on a `component` occurrence or `variant`.\n- Passing `null` removes the local `set` block (resetting to inherited/default).\n- Passing `Value.Nil` writes an explicit `value = null` pin.\n- Equal-value pins are always preserved as authored `set` blocks.\n- Refuses to overwrite or reset an existing formula expression."
+      },
+      {
+       "name": "setHostInput",
+       "kind": "method",
+       "signature": "(source:String, occurrenceId:String, hostName:String, value:Null<Value>):Result<String, String>",
+       "static": true,
+       "doc": "Edit or reset a `host` input binding on a `component` occurrence."
+      },
+      {
+       "name": "addConnection",
+       "kind": "method",
+       "signature": "(source:String, label:String, kind:String, from:String, to:String, ?spec:String, ?lengthMm:Float, ?id:String):Result<{id:String, source:String}, String>",
+       "static": true,
+       "doc": "Losslessly insert a `connection` block routing a service (hose, cable, air line, signal)\nbetween two occurrence ports in `<occurrenceId>.<portName>` form."
+      },
+      {
+       "name": "addBomItem",
+       "kind": "method",
+       "signature": "(source:String, description:String, partNumber:String, quantity:Float = 1.0, unit:String = \"ea\", category:String = \"consumable\", ?manufacturer:String, ?forOccurrence:String, ?id:String):Result<{id:String, source:String}, String>",
+       "static": true,
+       "doc": "Losslessly insert a parts-list-only `bomItem` block (consumables, bulk items, spares with no 3D geometry)."
+      },
+      {
+       "name": "makeUnique",
+       "kind": "method",
+       "signature": "(source:String, occurrenceId:String, newVariantId:String, label:String):Result<String, String>",
+       "static": true,
+       "doc": "Fork a shared `variant` referenced by `occurrenceId` into a new `variant` `#newVariantId`,\npreserving all variant formulas verbatim and retaining all local overrides, hosts, mates and IDs on the occurrence."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, targetId:String):Result<Array<AssemblyParameterState>, String>",
+       "static": true,
+       "doc": "Uniform inspector view across all component kinds (`Code`, `HxonPart`, `PinnedAsset`, `Assembly`),\nunresolved missing-package occurrences, and shared `variant` blocks."
+      },
+      {
+       "name": "inspectParam",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, targetId:String, paramName:String):Result<AssemblyParameterState, String>",
+       "static": true
+      },
+      {
+       "name": "encodeValue",
+       "kind": "method",
+       "signature": "(value:Value):Result<String, String>",
+       "static": true,
+       "doc": "Encode any evaluated HXON Value (scalars, quantities, null, lists, records) as valid HXON source text."
+      }
+     ]
+    },
+    {
+     "name": "ComponentLockfile",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Pure-data package lockfile capture, verification, explicit upgrade, and verified rollback\nfor fixed-grammar ADR-006 HXON assemblies (`lockfile.schema.hxon`).\nHas zero native CAD and zero MachineKit dependency.",
+     "fields": [
+      {
+       "name": "FORMAT_VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():Schema",
+       "static": true
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String):Result<LockfileData, String>",
+       "static": true,
+       "doc": "Parse and schema-validate a `.lock.hxon` document into typed `LockfileData`."
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly):Result<String, String>",
+       "static": true,
+       "doc": "Deterministically serialize a canonical `.lock.hxon` pinning every resolved `use` package\nand every resolved occurrence's exact `blueprintSha256`. Rejects assemblies with unresolved\npackages/occurrences or build errors."
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, lockSource:String):Result<LockVerification, String>",
+       "static": true,
+       "doc": "Compare an evaluated assembly against a `.lock.hxon` lockfile and report structured drift findings.\nDetects unpinned packages, version mismatches, silent same-version generator drift (`BlueprintDrift`),\n`PinnedAsset` SHA-256 tampering (`AssetHashMismatch`), missing locked occurrences, and unresolved occurrences."
+      },
+      {
+       "name": "upgrade",
+       "kind": "method",
+       "signature": "(assemblySource:String, lockSource:String, registry:ComponentRegistry, componentId:String, targetVersion:String):Result<LockTransition, String>",
+       "static": true,
+       "doc": "Explicitly upgrade `componentId` in `assemblySource` to `targetVersion` via lossless\n`std.document.Document.setField` edits, re-evaluate against `registry`, verify the upgrade\nbuilds cleanly with zero errors, and capture the updated `.lock.hxon`.\nLeaves inputs, overrides, formulas, mates, connections, bomItems, and comments untouched.\nOn failure (missing version, broken input validation, build error), returns `Err(...)`."
+      },
+      {
+       "name": "rollback",
+       "kind": "method",
+       "signature": "(assemblySource:String, previousLockSource:String, registry:ComponentRegistry, componentId:String):Result<LockTransition, String>",
+       "static": true,
+       "doc": "Explicitly roll back `componentId` in `assemblySource` to the pinned version recorded in\n`previousLockSource`, re-evaluate against `registry`, and verify that the rolled-back assembly\nreproduces the exact `blueprintSha256` digests in `previousLockSource` (`verify().clean == true`)."
+      },
+      {
+       "name": "formatSourceKind",
+       "kind": "method",
+       "signature": "(kind:ComponentSourceKind):String",
+       "static": true
+      },
+      {
+       "name": "parseSourceKind",
+       "kind": "method",
+       "signature": "(text:String):Result<ComponentSourceKind, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "DocumentKind",
      "kind": "enum",
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
@@ -13123,6 +13803,241 @@
      ]
     },
     {
+     "name": "EvaluatedAssembly",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Pure-data evaluated view of a fixed-grammar HXON assembly against a scoped ComponentRegistry.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "uses",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyUse>",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyParam>",
+       "final": true
+      },
+      {
+       "name": "variants",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyVariant>",
+       "final": true
+      },
+      {
+       "name": "resolved",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ResolvedOccurrence>",
+       "final": true
+      },
+      {
+       "name": "unresolved",
+       "kind": "var",
+       "signature": ":ReadonlyArray<UnresolvedOccurrence>",
+       "final": true
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyMate>",
+       "final": true
+      },
+      {
+       "name": "connections",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyConnection>",
+       "final": true
+      },
+      {
+       "name": "bomItems",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyBomItem>",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyPromotedPort>",
+       "final": true
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ComponentDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "useByAlias",
+       "kind": "method",
+       "signature": "(alias:String):Null<AssemblyUse>"
+      },
+      {
+       "name": "param",
+       "kind": "method",
+       "signature": "(name:String):Null<AssemblyParam>"
+      },
+      {
+       "name": "variant",
+       "kind": "method",
+       "signature": "(id:String):Null<AssemblyVariant>"
+      },
+      {
+       "name": "occurrence",
+       "kind": "method",
+       "signature": "(id:String):Null<ResolvedOccurrence>"
+      },
+      {
+       "name": "unresolvedOccurrence",
+       "kind": "method",
+       "signature": "(id:String):Null<UnresolvedOccurrence>"
+      },
+      {
+       "name": "blueprint",
+       "kind": "method",
+       "signature": "(id:String):Null<Blueprint>"
+      },
+      {
+       "name": "hash",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "hasErrors",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "billOfMaterials",
+       "kind": "method",
+       "signature": "():Array<BomLine>",
+       "doc": "Aggregate purchasing lines uniformly from BOTH resolved components' `\"machinekit.purchasing\"` /\n`\"supplykit.item\"` facets AND assembly-level `bomItem` blocks, grouping identical part numbers\nand summing their quantities."
+      },
+      {
+       "name": "toBlueprint",
+       "kind": "method",
+       "signature": "(componentId:String, version:String, ?facets:Array<BlueprintFacet>):Blueprint",
+       "doc": "Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports."
+      }
+     ]
+    },
+    {
+     "name": "InsertComponentOptions",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Optional placement, identity, variant and initial assignments for `ComponentAssembly.insertComponent`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sha256",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "variantId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Null<Map<String, Value>>",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":Null<Map<String, Value>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?id:String, ?alias:String, ?version:String, ?sha256:String, ?variantId:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0, ?inputs:Map<String, Value>, ?host:Map<String, Value>)"
+      }
+     ]
+    },
+    {
      "name": "LinkedDocument",
      "kind": "typedef",
      "file": "core/projectkit/authoring/src/ProjectFiles.hx",
@@ -13151,6 +14066,323 @@
        "name": "variant",
        "kind": "var",
        "signature": ":Null<DocumentVariant>"
+      }
+     ]
+    },
+    {
+     "name": "LockDriftKind",
+     "kind": "enum",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Classification of drift or tampering found when verifying an assembly against a `.lock.hxon` lockfile.",
+     "fields": [
+      {
+       "name": "UnpinnedPackage",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "VersionMismatch",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BlueprintDrift",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AssetHashMismatch",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "MissingLockedOccurrence",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "UnresolvedOccurrence",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "LockFinding",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "One structured finding reported by `ComponentLockfile.verify`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":LockDriftKind",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "expected",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "actual",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:LockDriftKind, target:String, componentId:Null<String>, expected:Null<String>, actual:Null<String>, message:String)",
+       "doc": "One structured finding reported by `ComponentLockfile.verify`."
+      }
+     ]
+    },
+    {
+     "name": "LockTransition",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Outcome of an explicit `ComponentLockfile.upgrade` or `ComponentLockfile.rollback`.",
+     "fields": [
+      {
+       "name": "assemblySource",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lockSource",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "previousVersion",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetVersion",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "changedOccurrences",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "unchangedOccurrences",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(assemblySource:String, lockSource:String, previousVersion:String, targetVersion:String, changedOccurrences:ReadonlyArray<String>, unchangedOccurrences:ReadonlyArray<String>)",
+       "doc": "Outcome of an explicit `ComponentLockfile.upgrade` or `ComponentLockfile.rollback`."
+      }
+     ]
+    },
+    {
+     "name": "LockVerification",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Result of verifying an `EvaluatedAssembly` against a `.lock.hxon` lockfile.",
+     "fields": [
+      {
+       "name": "clean",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "lockfile",
+       "kind": "var",
+       "signature": ":LockfileData",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<LockFinding>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lockfile:LockfileData, findings:Array<LockFinding>)"
+      },
+      {
+       "name": "findingsOf",
+       "kind": "method",
+       "signature": "(kind:LockDriftKind):Array<LockFinding>"
+      },
+      {
+       "name": "findingsFor",
+       "kind": "method",
+       "signature": "(target:String):Array<LockFinding>"
+      }
+     ]
+    },
+    {
+     "name": "LockedOccurrence",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "One pinned `occurrence` entry parsed from `.lock.hxon`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprintSha256",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, componentId:String, version:String, blueprintSha256:String)",
+       "doc": "One pinned `occurrence` entry parsed from `.lock.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "LockedPackage",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "One pinned `package` entry parsed from `.lock.hxon`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":ComponentSourceKind",
+       "final": true
+      },
+      {
+       "name": "assetSha256",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, componentId:String, version:String, sourceKind:ComponentSourceKind, assetSha256:Null<String>)",
+       "doc": "One pinned `package` entry parsed from `.lock.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "LockfileData",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Parsed, schema-validated representation of an ADR-006 `.lock.hxon` lockfile.",
+     "fields": [
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "packages",
+       "kind": "var",
+       "signature": ":ReadonlyArray<LockedPackage>",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":ReadonlyArray<LockedOccurrence>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(version:Int, packages:Array<LockedPackage>, occurrences:Array<LockedOccurrence>)"
+      },
+      {
+       "name": "packageByLabel",
+       "kind": "method",
+       "signature": "(label:String):Null<LockedPackage>"
+      },
+      {
+       "name": "packageForComponent",
+       "kind": "method",
+       "signature": "(componentId:String):Null<LockedPackage>"
+      },
+      {
+       "name": "packagesForComponent",
+       "kind": "method",
+       "signature": "(componentId:String):Array<LockedPackage>"
+      },
+      {
+       "name": "packageForUse",
+       "kind": "method",
+       "signature": "(alias:String, componentId:String):Null<LockedPackage>"
+      },
+      {
+       "name": "occurrence",
+       "kind": "method",
+       "signature": "(id:String):Null<LockedOccurrence>"
       }
      ]
     },
@@ -13537,6 +14769,194 @@
        "name": "summary",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "ResolvedOccurrence",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One placed occurrence whose `use` package resolved against the scoped ComponentRegistry.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":ComponentSourceKind",
+       "final": true
+      },
+      {
+       "name": "variantId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":BlueprintPose",
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "var",
+       "signature": ":ComponentDescriptor",
+       "final": true
+      },
+      {
+       "name": "authoredInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>",
+       "final": true
+      },
+      {
+       "name": "resolvedInputs",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true
+      },
+      {
+       "name": "hostInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>",
+       "final": true
+      },
+      {
+       "name": "resolvedHost",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true
+      },
+      {
+       "name": "interfaceState",
+       "kind": "var",
+       "signature": ":InterfaceState",
+       "final": true
+      },
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":Null<Blueprint>",
+       "final": true
+      },
+      {
+       "name": "hash",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ComponentDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, alias:String, componentId:String, version:String, sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor, authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>, hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState, blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>)"
+      }
+     ]
+    },
+    {
+     "name": "UnresolvedOccurrence",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "One placed occurrence whose package is missing or unresolved, preserved intact for editing and retry.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "variantId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":BlueprintPose",
+       "final": true
+      },
+      {
+       "name": "authoredInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>",
+       "final": true
+      },
+      {
+       "name": "hostInputs",
+       "kind": "var",
+       "signature": ":Map<String, AuthoredAssignment>",
+       "final": true
+      },
+      {
+       "name": "diagnostic",
+       "kind": "var",
+       "signature": ":ComponentDiagnostic",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, alias:String, componentId:Null<String>, version:Null<String>, variantId:Null<String>, pose:BlueprintPose, authoredInputs:Map<String, AuthoredAssignment>, hostInputs:Map<String, AuthoredAssignment>, diagnostic:ComponentDiagnostic)"
       }
      ]
     },

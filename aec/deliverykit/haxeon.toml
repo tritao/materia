@@ -10,7 +10,6 @@ name = "deliverykit"
 "bimkit.core" = { workspace = true }
 "codes-pt" = { workspace = true }
 "framingkit" = { workspace = true }
-"geokit" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-expression" = { workspace = true }
 "haxeon-schema" = { workspace = true }

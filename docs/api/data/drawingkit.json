@@ -5,6 +5,38 @@
    "name": "drawingkit",
    "types": [
     {
+     "name": "DrawingRevision",
+     "kind": "class",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "doc": "Latest issue entry printed in the sheet footer.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "date",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, date:String, description:String)",
+       "doc": "Latest issue entry printed in the sheet footer."
+      }
+     ]
+    },
+    {
      "name": "Mark",
      "kind": "enum",
      "file": "core/drawingkit/src/Sheet.hx",
@@ -151,13 +183,18 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool, ?block:TitleBlock)"
+       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool, ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision)"
       },
       {
        "name": "problem",
        "kind": "method",
        "signature": "():String",
        "doc": "Check at issue time. Model growth must never prevent an otherwise valid building edit."
+      },
+      {
+       "name": "problems",
+       "kind": "method",
+       "signature": "(?label:(String) -> String, firstOnly:Bool = false):Array<String>"
       },
       {
        "name": "available",
@@ -179,6 +216,38 @@
      ]
     },
     {
+     "name": "SheetDetails",
+     "kind": "class",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "doc": "Optional authorship and issue status metadata printed in the sheet footer.",
+     "fields": [
+      {
+       "name": "drawnBy",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "checkedBy",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(drawnBy:String = \"\", checkedBy:String = \"\", status:String = \"\")",
+       "doc": "Optional authorship and issue status metadata printed in the sheet footer."
+      }
+     ]
+    },
+    {
      "name": "SheetPdf",
      "kind": "class",
      "file": "core/drawingkit/src/SheetPdf.hx",
@@ -187,7 +256,7 @@
       {
        "name": "write",
        "kind": "method",
-       "signature": "(pages:Array<Sheet>, destination:String):Result<Void, String>",
+       "signature": "(pages:Array<Sheet>, destination:String, ?names:Array<String>):Result<Void, String>",
        "static": true
       }
      ]

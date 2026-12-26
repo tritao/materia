@@ -614,6 +614,749 @@
        "signature": "(id:String, group:String, label:String, unit:String, measure:String, factor:Float, rate:Float, basis:String)"
       }
      ]
+    },
+    {
+     "name": "SiteBenchmarkInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "easting",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "northing",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, easting:Quantity, northing:Quantity, elevation:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "SiteBuildingInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "excavationClearance",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, source:String, x:Quantity, y:Quantity, elevation:Quantity, rotation:Float, label:String, excavationClearance:Null<Quantity>)"
+      }
+     ]
+    },
+    {
+     "name": "SiteChannelInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "batter",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, points:Array<String>, width:Null<Quantity>, depth:Null<Quantity>, batter:Null<Float>)"
+      }
+     ]
+    },
+    {
+     "name": "SiteCheck",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteCheck.hx",
+     "doc": "Summary and problem report for a multi-building Site.",
+     "fields": [
+      {
+       "name": "site",
+       "kind": "var",
+       "signature": ":Site",
+       "final": true
+      },
+      {
+       "name": "problems",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "buildingCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "totalFootprintM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalFloorAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plotAreaM2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "buildableAreaM2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "coveragePercent",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "floorAreaRatio",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "excavationM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fillM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "netBalanceM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(site:Site):SiteCheck",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "SiteDocument",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "doc": "Authored multi-building site document resolved into a validated bimkit.core.Site.",
+     "fields": [
+      {
+       "name": "site",
+       "kind": "var",
+       "signature": ":Site",
+       "final": true
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":SiteInput",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plans",
+       "kind": "var",
+       "signature": ":Map<String, Plan>",
+       "final": true
+      },
+      {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(path:String):Result<SiteDocument, String>",
+       "static": true,
+       "doc": "Load a site HXON document from disk, resolving relative building paths beside it."
+      },
+      {
+       "name": "loadText",
+       "kind": "method",
+       "signature": "(source:String, loader:(String) -> Result<String, String>, sourcePath:String = \"\"):Result<SiteDocument, String>",
+       "static": true,
+       "doc": "Load a site HXON document from text, resolving referenced building files through `loader`."
+      }
+     ]
+    },
+    {
+     "name": "SiteInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "excavationClearance",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "earthworkStage",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "minBuildingSeparation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "terrain",
+       "kind": "var",
+       "signature": ":Array<SiteTerrainInput>",
+       "final": true
+      },
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":Array<SiteBuildingInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, label:String, title:String, excavationClearance:Null<Quantity>, earthworkStage:String, minBuildingSeparation:Quantity, terrain:Array<SiteTerrainInput>, building:Array<SiteBuildingInput>)"
+      }
+     ]
+    },
+    {
+     "name": "SiteOriginInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "easting",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "northing",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "datum",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "gridAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, easting:Quantity, northing:Quantity, datum:Quantity, gridAngle:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SiteOutletInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, point:String)"
+      }
+     ]
+    },
+    {
+     "name": "SiteParcelCornerInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "setback",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, setback:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "SiteParcelInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "corner",
+       "kind": "var",
+       "signature": ":Array<SiteParcelCornerInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, corner:Array<SiteParcelCornerInput>)"
+      }
+     ]
+    },
+    {
+     "name": "SitePlatformInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "rings",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "slopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "slopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edge",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "batter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wallThickness",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "wallBase",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "wallBaseThickness",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "wallToe",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "wallHeel",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "pitBatter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, elevation:Quantity, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, rings:String, slopeX:Float, slopeY:Float, edge:String, batter:Float, wallThickness:Quantity, wallBase:Bool, wallBaseThickness:Quantity, wallToe:Quantity, wallHeel:Quantity, pitBatter:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SiteSurveyPointInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "easting",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "northing",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, easting:Quantity, northing:Quantity, elevation:Quantity, code:String)"
+      }
+     ]
+    },
+    {
+     "name": "SiteTerrainInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "interval",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "crs",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "siteBoundary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "breaklines",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "surveyExclusions",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "showRunoff",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "channelWidth",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "channelDepth",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "channelBatter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<SiteOriginInput>",
+       "final": true
+      },
+      {
+       "name": "surveyPoint",
+       "kind": "var",
+       "signature": ":Array<SiteSurveyPointInput>",
+       "final": true
+      },
+      {
+       "name": "benchmark",
+       "kind": "var",
+       "signature": ":Array<SiteBenchmarkInput>",
+       "final": true
+      },
+      {
+       "name": "parcel",
+       "kind": "var",
+       "signature": ":Array<SiteParcelInput>",
+       "final": true
+      },
+      {
+       "name": "platform",
+       "kind": "var",
+       "signature": ":Array<SitePlatformInput>",
+       "final": true
+      },
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":Array<SiteChannelInput>",
+       "final": true
+      },
+      {
+       "name": "outlet",
+       "kind": "var",
+       "signature": ":Array<SiteOutletInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, interval:Quantity, crs:String, faces:String, siteBoundary:String, breaklines:String, surveyExclusions:String, showRunoff:Bool, channelWidth:Null<Quantity>, channelDepth:Null<Quantity>, channelBatter:Float, origin:Array<SiteOriginInput>, surveyPoint:Array<SiteSurveyPointInput>, benchmark:Array<SiteBenchmarkInput>, parcel:Array<SiteParcelInput>, platform:Array<SitePlatformInput>, channel:Array<SiteChannelInput>, outlet:Array<SiteOutletInput>)"
+      }
+     ]
     }
    ]
   }
