@@ -45,6 +45,7 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest app/tools/test_preview_performance_report.py
           python3 -B app/tools/test-benchmark-orbit.py
+          python3 -B -m unittest app/tools/test_check_project_source_dependencies.py
       - name: Run machinekit hermetic Python unit tests
         run: |
           set -euo pipefail
@@ -60,6 +61,8 @@ jobs:
         run: python3 -B tools/check-made-parts.py
       - name: Check immediate geometry calls against the baseline
         run: python3 -B tools/check-immediate-geometry.py
+      - name: Run immediate geometry guardrail unit tests
+        run: python3 -B -m unittest tools/test_check_immediate_geometry.py
       - name: Check that production code does not unwrap
         run: python3 -B tools/check-library-unwrap.py
       - name: Check that every Haxeon manifest is covered by CI
