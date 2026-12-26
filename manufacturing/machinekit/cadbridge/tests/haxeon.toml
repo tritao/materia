@@ -23,8 +23,6 @@ machinekit-corexy-printer-example = { workspace = true }
 machinekit-eoat-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
 machinekit-process = { workspace = true }
-machinekit-robot-arm-example = { workspace = true }
-machinekit-robot-welder-example = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 machinekit-welding = { workspace = true }
 processkit = { workspace = true }

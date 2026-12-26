@@ -87,7 +87,6 @@ machinekit-guarding = { path = "manufacturing/machinekit/guarding" }
 machinekit-hmi = { path = "manufacturing/machinekit/hmi" }
 machinekit-hobbing = { path = "manufacturing/machinekit/hobbing" }
 machinekit-hydraulic = { path = "manufacturing/machinekit/hydraulic" }
-machinekit-linear-stage-example = { path = "manufacturing/machinekit/examples/linear-stage" }
 machinekit-machine-tending-example = { path = "manufacturing/machinekit/examples/machine-tending" }
 machinekit-milling = { path = "manufacturing/machinekit/milling" }
 machinekit-mobile-base-example = { path = "manufacturing/machinekit/examples/mobile-base" }

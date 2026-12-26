@@ -21,13 +21,7 @@ class OccurrenceNamesAudit {
     for (name in BomExport.names()) {
       var machine:MachineAssembly;
       try machine = BomExport.build(name) catch (error:Exception) {
-        var message = '$error';
-        if (name == "machine-tending"
-          && message.indexOf("tending reach layout was certified for other cell inputs") >= 0) {
-          println("Occurrence audit: machine-tending unavailable at its existing stale reach certificate");
-          continue;
-        }
-        failures.push(name + " construction: " + message);
+        failures.push(name + " construction: " + '$error');
         continue;
       }
       check(name, machine, failures);

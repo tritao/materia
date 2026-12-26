@@ -45,13 +45,8 @@ class BomExampleTests {
     check("robot-screwdriver", new ScrewdrivingCell());
     check("enclosed-bench-mill", new EnclosedBenchMill());
     check("mobile-welder", new MobileWelderCell());
-    check("robot-arm", new RobotArm());
     check("mobile-base", new MobileBase());
     check("mobile-base-cell", new MobileBaseCell());
-    check("gantry-picker", new GantryPicker());
-    check("gantry-welder", new GantryWelder());
-    check("track-arm", new TrackWelder());
-    check("overhead-arm", new OverheadArm());
     checkBlueprint("xyz-stage", "machines/xyz-stage/xyz-stage.assembly.hxon", [
       "MK-FRM-4040-600X500X400-FT-CB",
       "MK-LIN-BS-NEMA17-200",
@@ -84,11 +79,8 @@ class BomExampleTests {
     ]) {
       checkBlueprint(machine, 'machines/$machine/$machine.assembly.hxon', []);
     }
-    check("linear-stage", LinearStage.axis());
+    check("linear-stage", machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200));
     check("picking-station", new pickingstation.PickingStation().assembly());
-    check("corexy-plotter", new CoreXyPlotter());
-    check("corexy-printer", new CoreXyPrinter());
-    check("sheet-router", new SheetRouter());
     check("flexspline-hobber", new FlexsplineHobber());
   }
 

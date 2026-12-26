@@ -254,14 +254,6 @@ class ExampleCatalog {
       kind: Project("manufacturing/machinekit/examples/foam-cutter/materia.project.hxon")
     },
     {
-      id: "mobile-base",
-      title: "Mobile base",
-      description: ["A generated differential-drive", "robot base with a lidar"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/mobile-base/materia.project.hxon")
-    },
-    {
       id: "robot-screwdriver",
       title: "Robot screwdriver",
       description: ["Tighten four CAD fastenings in cross order", "with a reject bin and replacement supplies"],
@@ -361,22 +353,6 @@ class ExampleCatalog {
       tag: "Editable project",
       category: ExampleCategory.Welding,
       kind: Project("manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxon")
-    },
-    {
-      id: "track-welder",
-      title: "Coordinated track welding",
-      description: ["An arm on a linear track", "with coordinated welding motion"],
-      tag: "Editable project",
-      category: ExampleCategory.Welding,
-      kind: Project("manufacturing/machinekit/examples/track-arm/materia.welder.project.hxon")
-    },
-    {
-      id: "overhead-arm",
-      title: "Overhead gantry arm",
-      description: ["An inverted industrial arm", "on three external axes"],
-      tag: "Editable project",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/overhead-arm/materia.project.hxon")
     },
     {
       id: "cad-modeling",

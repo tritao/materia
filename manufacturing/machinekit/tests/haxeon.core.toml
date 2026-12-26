@@ -69,11 +69,9 @@ machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-box-mold-example = { workspace = true }
-machinekit-cnc-router-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
 machinekit-enclosure-kit-example = { workspace = true }
 machinekit-extrusion-frame-example = { workspace = true }
-machinekit-linear-stage-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-testing = { workspace = true }

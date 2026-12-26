@@ -2,11 +2,15 @@ import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryDrive;
 import machinekit.motion.LeadScrewThread;
+import machinekit.operator.OperatorAxis;
+import machinekit.operator.OperatorKey;
+import machinekit.operator.OperatorProfile;
 import machinekit.operator.OperatorProfileCodec;
 import machinekit.operator.PendantDisplaySignals;
 import machinekit.pendant.PendantMachine;
 import machinekit.pendant.PendantScene;
 import machinekit.pendant.ReferencePendant;
+import machinekit.structural.LinearAxis;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 
@@ -20,6 +24,24 @@ private class PendantStageFixture extends Gantry {
     super(new GantrySpec(TRAVEL_X, TRAVEL_Y, TRAVEL_Z, screw, screw, screw, false, "MGN12C", 17, "HFS5-4040",
       "HFS5-4040", true), "XYZ");
   }
+}
+
+private class PendantLinearAxisFixture {
+  public static inline var TRAVEL:Float = 200;
+  public static inline var JOINT:String = "carriage-slide";
+
+  public static function axis():LinearAxis return LinearAxis.forRailProfile("MGN12C", 23, 10, TRAVEL);
+
+  public static function operator():OperatorProfile return new OperatorProfile("linear-stage",
+    [new OperatorAxis("x", "X")],
+    ["x", null, null, null, null, null, null, null, null, null, null],
+    [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
+    [Jog],
+    false,
+    false,
+    []);
+
+  public static function axisJoints():Map<String, String> return ["x" => JOINT];
 }
 
 /** The pendant attached to a real machine: its profile comes from the machine's joints, they are what its wheel jogs, and a machine with none is refused. */
@@ -77,28 +99,33 @@ class PendantAttachTests {
     for (id in ["x", "y", "z", "pendant/jog/wheel/encoder", "pendant/estop/press", "pendant/cycle-keys/start/press"])
       check(ids.exists(id), "the scene has the joint " + id);
     // A one-axis stage: the machine's own profile names its joint (a library axis whose carriage joint is not called "x").
-    var axis = LinearStage.axis();
-    var linear = PendantMachine.attachedTo(axis, LinearStage.operator(), LinearStage.axisJoints());
-    check(linear.jogs.length == 1 && linear.jogs[0].joint == LinearStage.JOINT,
+    var axis = PendantLinearAxisFixture.axis();
+    var linear = PendantMachine.attachedTo(axis, PendantLinearAxisFixture.operator(),
+      PendantLinearAxisFixture.axisJoints());
+    check(linear.jogs.length == 1 && linear.jogs[0].joint == PendantLinearAxisFixture.JOINT,
       "the carriage's joint is what the single axis jogs");
-    var carriage = [for (j in axis.definition().joints) if (j.id == LinearStage.JOINT) j][0];
+    var carriage = [for (j in axis.definition().joints) if (j.id == PendantLinearAxisFixture.JOINT) j][0];
     var low = carriage.limits.lower, high = carriage.limits.upper;
     if (low == null || high == null) throw "the carriage joint is limited";
-    check(carriage.type == Prismatic && Math.abs(high - low - LinearStage.TRAVEL) < 1e-6,
+    check(carriage.type == Prismatic && Math.abs(high - low - PendantLinearAxisFixture.TRAVEL) < 1e-6,
       "the carriage travels the stage's stroke");
     var wrong = false;
-    try PendantMachine.attachedTo(axis, LinearStage.operator(),
+    try PendantMachine.attachedTo(axis, PendantLinearAxisFixture.operator(),
       ["x" => "no-such-joint"]) catch (_:Exception) wrong = true;
     check(wrong, "an axis bound to a joint the machine lacks is refused");
     // Without a binding, the profile's axis id has to be a joint's id.
     var unbound = false;
-    try PendantMachine.attachedTo(axis, LinearStage.operator()) catch (_:Exception) unbound = true;
+    try PendantMachine.attachedTo(axis, PendantLinearAxisFixture.operator()) catch (_:Exception) unbound = true;
     check(unbound, "a profile axis with no binding and no joint of that id is refused");
-    var linearScene = SceneArtifact.decode(LinearStagePreview.withPendant());
+    var linearScene = SceneArtifact.decode(SceneArtifact.encode(PendantScene.attach(PendantLinearAxisFixture.axis(),
+      AssemblyFrames.translation(-260, 0, 200),
+      null,
+      PendantLinearAxisFixture.operator(),
+      PendantLinearAxisFixture.axisJoints())));
     var linearDefinition = linearScene.assemblyDefinition;
     if (linearDefinition == null) throw "the linear stage scene has an assembly";
     var linearIds = [for (j in linearDefinition.joints) j.id => true];
-    for (id in [LinearStage.JOINT, "pendant/jog/wheel/encoder"]) check(linearIds.exists(id),
+    for (id in [PendantLinearAxisFixture.JOINT, "pendant/jog/wheel/encoder"]) check(linearIds.exists(id),
       "the linear stage scene has the joint " + id);
     println("pendant attach tests passed");
   }

@@ -38,7 +38,6 @@ machinekit-corexy-printer-example = { workspace = true }
 machinekit-foam-cutter-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
 machinekit-gantry-welder-example = { workspace = true }
-machinekit-linear-stage-example = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
 machinekit-motion = { workspace = true }
