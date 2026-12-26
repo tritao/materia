@@ -54,7 +54,7 @@ interface WorkbenchHost {
   public final workspace:DockWorkspaceModel;
   public private(set) var preferences:AppPreferences;
   /** Null without a window. */
-  public final files:Null<SceneFileDialogs>;
+  @:borrowed public final files:Null<SceneFileDialogs>;
   /** Null without a window. */
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
   public final extrusionBrowser:ExtrusionBrowser;
