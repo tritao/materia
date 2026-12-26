@@ -38,6 +38,11 @@ import std.fs.Files;
 
   public static function main():Int {
     try {
+      final bracketRel = "build/extrusion-supplier-research/"
+        + SupplierHardware.info(SupplierHardware.BRACKET).cacheName + ".stp";
+      if (!OptionalAssets.requireFile("SupplierHardwareEditorTests", bracketRel,
+        "run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download"))
+        return 0;
       models();
       additionalModels();
       controls();
