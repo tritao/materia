@@ -69,7 +69,11 @@ class CadExportHelpers {
    * from a shape's tessellated B-Rep edges and bounding box (zero GPU required).
    */
   public static function renderOrthoViewsSvg(shape:Shape, width:Int = 800, height:Int = 600,
-      lengthUnit:String = "mm"):{svg:String, views:Array<String>, edgeCount:Int} {
+      lengthUnit:String = "mm"):{
+        svg:String,
+        views:Array<String>,
+        edgeCount:Int
+      } {
     final mesh = shape.tessellate(0.08, 0.4);
     final segBytes = mesh.edgeSegments;
     final segCount:Int = Math.trunc(segBytes.length / 48); // 2 endpoints * 3 doubles (24 bytes each)

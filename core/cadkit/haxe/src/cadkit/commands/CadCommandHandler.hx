@@ -239,8 +239,8 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     return step("redo", open -> open.redo());
   }
 
-  function stepHxon(verb:String, fromStack:Array<String>, toStack:Array<String>):Result<CadDocumentSummary,
-      CadCommandError> {
+  function stepHxon(verb:String, fromStack:Array<String>,
+      toStack:Array<String>):Result<CadDocumentSummary, CadCommandError> {
     final active = hxonDocument;
     if (active == null) return Err(CadCommandError("no_document", "No CAD document is open"));
     if (fromStack.length == 0) return Err(CadCommandError("nothing_to_" + verb, 'There is nothing to $verb'));
@@ -327,7 +327,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
         final name = i < edgeNames.length && edgeNames[i] != "" ? edgeNames[i] : null;
         edges.push(CadEdgeInfo(i, name, curveLabel(e.curveKind()), e.edgeLength(),
           CadPoint((elo.get_x() + ehi.get_x()) * 0.5, (elo.get_y() + ehi.get_y()) * 0.5,
-            (elo.get_z() + ehi.get_z()) * 0.5),
+          (elo.get_z() + ehi.get_z()) * 0.5),
           CadPoint(t.get_x(), t.get_y(), t.get_z())));
       }
 
@@ -423,9 +423,11 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       params.push(CadHxonParam(p.header.id, name, numVal, unit, p.export));
     }
     final datumPlanes:Array<String> = [];
-    for (dp in part.datumPlane) datumPlanes.push(dp.header.id ?? (dp.header.labels.length > 0 ? dp.header.labels[0] : "datumPlane"));
+    for (dp in part.datumPlane)
+      datumPlanes.push(dp.header.id ?? (dp.header.labels.length > 0 ? dp.header.labels[0] : "datumPlane"));
     final datumAxes:Array<String> = [];
-    for (da in part.datumAxis) datumAxes.push(da.header.id ?? (da.header.labels.length > 0 ? da.header.labels[0] : "datumAxis"));
+    for (da in part.datumAxis)
+      datumAxes.push(da.header.id ?? (da.header.labels.length > 0 ? da.header.labels[0] : "datumAxis"));
     final isSheet = doc.sheetFeature() != null;
     final bends:Array<CadSheetBend> = [];
     final flat = doc.sheetFlatPattern();

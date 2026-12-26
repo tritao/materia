@@ -3288,16 +3288,28 @@
        "doc": "The open document, for a caller to show or save."
       },
       {
+       "name": "hxonDocument",
+       "kind": "var",
+       "signature": "(default, null):Null<DocumentHxon>",
+       "doc": "The bound `.part.hxon` document when opened from HXON source; owns `document`."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(?document:Document)",
-       "doc": "Takes over `document`, whose features have been evaluated."
+       "signature": "(?document:Document, ?hxonDoc:DocumentHxon)",
+       "doc": "Takes over `document` (or `hxonDoc`), whose features have been evaluated."
       },
       {
        "name": "open",
        "kind": "method",
        "signature": "(next:Document):Void",
        "doc": "Closes the open document and takes over `next`, whose features have been evaluated."
+      },
+      {
+       "name": "openHxonDocument",
+       "kind": "method",
+       "signature": "(next:DocumentHxon, clearHistory:Bool = true):Void",
+       "doc": "Closes the open document and takes over `next`, a compiled `.part.hxon` document."
       },
       {
        "name": "dispose",
@@ -3382,6 +3394,60 @@
        "kind": "method",
        "signature": "():Result<CadDocumentSummary, CadCommandError>",
        "doc": "Repeats the change last undone."
+      },
+      {
+       "name": "openHxon",
+       "kind": "method",
+       "signature": "(request:CadHxonSource):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Opens and evaluates a `.part.hxon` parametric part in place of the current document."
+      },
+      {
+       "name": "readHxon",
+       "kind": "method",
+       "signature": "():Result<CadHxonSource, CadCommandError>",
+       "doc": "Returns the `.part.hxon` source of the open parametric part."
+      },
+      {
+       "name": "inspectHxon",
+       "kind": "method",
+       "signature": "():Result<CadHxonSummary, CadCommandError>",
+       "doc": "Lists the `.part.hxon` timeline, exported parameters, datums, and sheet-metal bends."
+      },
+      {
+       "name": "editHxonField",
+       "kind": "method",
+       "signature": "(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure."
+      },
+      {
+       "name": "inspectTopology",
+       "kind": "method",
+       "signature": "(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>",
+       "doc": "Inspects B-Rep faces and edges (persistent names, normals, areas, curve kinds, lengths) of the evaluated solid."
+      },
+      {
+       "name": "checkFastPreview",
+       "kind": "method",
+       "signature": "(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError>",
+       "doc": "Verifies whether the open `.part.hxon` lowers to Manifold fast preview and checks volume parity vs OCCT."
+      },
+      {
+       "name": "exportStl",
+       "kind": "method",
+       "signature": "(request:ExportStlRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the evaluated solid as a binary STL mesh."
+      },
+      {
+       "name": "exportSheetFlat",
+       "kind": "method",
+       "signature": "(request:ExportSheetFlatRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
+      },
+      {
+       "name": "renderViewsSvg",
+       "kind": "method",
+       "signature": "(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError>",
+       "doc": "Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid."
       }
      ]
     },
@@ -3468,6 +3534,60 @@
        "kind": "method",
        "signature": "():Result<CadDocumentSummary, CadCommandError>",
        "doc": "Repeats the change last undone."
+      },
+      {
+       "name": "openHxon",
+       "kind": "method",
+       "signature": "(request:CadHxonSource):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Opens and evaluates a `.part.hxon` parametric part in place of the current document."
+      },
+      {
+       "name": "readHxon",
+       "kind": "method",
+       "signature": "():Result<CadHxonSource, CadCommandError>",
+       "doc": "Returns the `.part.hxon` source of the open parametric part."
+      },
+      {
+       "name": "inspectHxon",
+       "kind": "method",
+       "signature": "():Result<CadHxonSummary, CadCommandError>",
+       "doc": "Lists the `.part.hxon` timeline, exported parameters, datums, and sheet-metal bends."
+      },
+      {
+       "name": "editHxonField",
+       "kind": "method",
+       "signature": "(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure."
+      },
+      {
+       "name": "inspectTopology",
+       "kind": "method",
+       "signature": "(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>",
+       "doc": "Inspects B-Rep faces and edges (persistent names, normals, areas, curve kinds, lengths) of the evaluated solid."
+      },
+      {
+       "name": "checkFastPreview",
+       "kind": "method",
+       "signature": "(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError>",
+       "doc": "Verifies whether the open `.part.hxon` lowers to Manifold fast preview and checks volume parity vs OCCT."
+      },
+      {
+       "name": "exportStl",
+       "kind": "method",
+       "signature": "(request:ExportStlRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the evaluated solid as a binary STL mesh."
+      },
+      {
+       "name": "exportSheetFlat",
+       "kind": "method",
+       "signature": "(request:ExportSheetFlatRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG."
+      },
+      {
+       "name": "renderViewsSvg",
+       "kind": "method",
+       "signature": "(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError>",
+       "doc": "Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid."
       }
      ]
     },
@@ -3545,6 +3665,209 @@
      ]
     },
     {
+     "name": "CadEdgeInfo",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "curve",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "midpoint",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true
+      },
+      {
+       "name": "tangent",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, name:Null<String>, curve:String, length:Float, midpoint:CadPoint, tangent:CadPoint)"
+      }
+     ]
+    },
+    {
+     "name": "CadExportHelpers",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadExportHelpers.hx",
+     "doc": "Headless STL binary export and 4-view orthographic SVG rendering helpers for `CadCommandHandler`.",
+     "fields": [
+      {
+       "name": "writeBinaryStl",
+       "kind": "method",
+       "signature": "(mesh:Mesh, headerText:String = \"Materia CadKit Binary STL\"):Bytes",
+       "static": true,
+       "doc": "Encode a tessellated CadKit `Mesh` as a standard little-endian binary STL buffer."
+      },
+      {
+       "name": "renderOrthoViewsSvg",
+       "kind": "method",
+       "signature": "(shape:Shape, width:Int = 800, height:Int = 600, lengthUnit:String = \"mm\"):{edgeCount:Int, svg:String, views:Array<String>}",
+       "static": true,
+       "doc": "Render a headless 4-view technical orthographic SVG (`Front`, `Top`, `Right`, `Isometric`)\nfrom a shape's tessellated B-Rep edges and bounding box (zero GPU required)."
+      }
+     ]
+    },
+    {
+     "name": "CadFaceInfo",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "ownerStep",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, name:Null<String>, ownerStep:Null<String>, surface:String, area:Float, center:CadPoint, normal:CadPoint)"
+      }
+     ]
+    },
+    {
+     "name": "CadFastPreviewCheck",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "lowered",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "watertight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "skippedBrepOps",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "manifoldVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "occtVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "relativeVolumeError",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reason",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lowered:Bool, watertight:Bool, triangleCount:Int, skippedBrepOps:Int, manifoldVolume:Float, occtVolume:Float, relativeVolumeError:Float, reason:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "CadFastPreviewRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "circularSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Circular tessellation segments for Manifold preview (0 uses default 64)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(circularSegments:Int = 64)"
+      }
+     ]
+    },
+    {
      "name": "CadFeature",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
@@ -3585,6 +3908,169 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:Int, type:String, label:String, inputs:Array<Int>, parameters:Array<CadParameter>)"
+      }
+     ]
+    },
+    {
+     "name": "CadHxonParam",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "exported",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Null<String>, name:String, value:Float, unit:String, exported:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "CadHxonSource",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The `.part.hxon` source text of a parametric part document."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "CadHxonStep",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, label:String, active:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "CadHxonSummary",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "partId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "partLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "timeline",
+       "kind": "var",
+       "signature": ":Array<CadHxonStep>",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Array<CadHxonParam>",
+       "final": true
+      },
+      {
+       "name": "datumPlanes",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "datumAxes",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "isSheetMetal",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<CadSheetBend>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(partId:Null<String>, partLabel:String, lengthUnit:String, timeline:Array<CadHxonStep>, params:Array<CadHxonParam>, datumPlanes:Array<String>, datumAxes:Array<String>, isSheetMetal:Bool, bends:Array<CadSheetBend>)"
       }
      ]
     },
@@ -3810,6 +4296,198 @@
      ]
     },
     {
+     "name": "CadSheetBend",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "innerRadiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "allowanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, direction:String, angleDeg:Float, innerRadiusMm:Float, allowanceMm:Float, lengthMm:Float)"
+      }
+     ]
+    },
+    {
+     "name": "CadTopologyRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "The feature to inspect; the document's result when left out."
+      },
+      {
+       "name": "maxFaces",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "maxEdges",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(feature:Null<Int> = null, maxFaces:Int = 64, maxEdges:Int = 128)"
+      }
+     ]
+    },
+    {
+     "name": "CadTopologySummary",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "solidCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "faceCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "edgeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "vertexCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "watertight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<CadFaceInfo>",
+       "final": true
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<CadEdgeInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(solidCount:Int, faceCount:Int, edgeCount:Int, vertexCount:Int, watertight:Bool, faces:Array<CadFaceInfo>, edges:Array<CadEdgeInfo>)"
+      }
+     ]
+    },
+    {
+     "name": "EditHxonFieldRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "blockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Persistent `#id` of the block to modify (without the leading `#`)."
+      },
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Field name to update on that block (e.g. `amount`, `radius`, `value`)."
+      },
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "HXON expression or literal (e.g. `25mm`, `90deg`, `true`, `param.width.value / 2`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(blockId:String, field:String, expression:String)"
+      }
+     ]
+    },
+    {
+     "name": "ExportSheetFlatRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write, ending in `.dxf` or `.svg`."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
      "name": "ExportStepRequest",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
@@ -3832,6 +4510,39 @@
        "name": "new",
        "kind": "method",
        "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "ExportStlRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write, ending in `.stl`."
+      },
+      {
+       "name": "deflection",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Linear tessellation deflection in document units."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, deflection:Float = 0.08, overwrite:Bool = false)"
       }
      ]
     },
@@ -3942,6 +4653,72 @@
        "name": "new",
        "kind": "method",
        "signature": "(mate:String)"
+      }
+     ]
+    },
+    {
+     "name": "RenderViewsRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int = 800, height:Int = 600)"
+      }
+     ]
+    },
+    {
+     "name": "RenderedViewsSvg",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "svg",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "edgeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(svg:String, width:Int, height:Int, views:Array<String>, edgeCount:Int)"
       }
      ]
     },
