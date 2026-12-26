@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.printing"
+
+[package]
+name = "machinekit-printing"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }

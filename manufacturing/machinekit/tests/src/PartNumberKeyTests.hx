@@ -49,7 +49,15 @@ class PartNumberKeyTests {
     ];
     var defaultCount = 0;
     var defaultFailures:Array<String> = [];
-    for (type in machinekit.component.MachineKitComponents.standard().all()) {
+    var namingRegistry = machinekit.component.MachineKitComponents.standard();
+    machinekit.enclosure.EnclosureComponents.register(namingRegistry);
+    machinekit.foam.FoamComponents.register(namingRegistry);
+    machinekit.hydraulic.HydraulicComponents.register(namingRegistry);
+    machinekit.milling.MillingComponents.register(namingRegistry);
+    machinekit.pressbrake.PressBrakeComponents.register(namingRegistry);
+    machinekit.printing.PrintingComponents.register(namingRegistry);
+    machinekit.routing.RoutingComponents.register(namingRegistry);
+    for (type in namingRegistry.all()) {
       if (sourceDefaults.indexOf(type.id) >= 0) continue;
       // Unexpected construction errors, including overlong designations, must fail the gate.
       try {

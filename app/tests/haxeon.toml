@@ -19,6 +19,7 @@ machinekit-milling = { workspace = true }
 machinekit-motion = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-pressbrake = { workspace = true }
+machinekit-printing = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 materialkit = { workspace = true }
 processkit = { workspace = true }

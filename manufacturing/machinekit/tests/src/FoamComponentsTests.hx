@@ -5,7 +5,6 @@ import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.assembly.AxisBuilder.AxisSwitchRole;
 import machinekit.assembly.OccurrenceNames;
 import machinekit.component.ComponentDetail;
-import machinekit.component.MachineKitComponents;
 import machinekit.component.PartNumberLint;
 import machinekit.component.Same;
 import machinekit.foam.HotWire;
@@ -123,7 +122,7 @@ class FoamComponentsTests {
       "addAxisSwitch registers shared-flag HomeAndLimit and far-end Limit switches");
 
     // Recipe contract, envelope containment, part-number lint and strong face-name audit for all 6 new recipes.
-    var builtIn = MachineKitComponents.standard();
+    var builtIn = machinekit.foam.FoamComponents.registry();
     for (id in [
       "machinekit.foam.wire-comb",
       "machinekit.foam.tension-spring",

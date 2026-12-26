@@ -53,10 +53,20 @@ class RecipeContractTests {
     checkRebuild(VacuumGenerator.model("10.02.01.00563"));
     // Only MachineKit's own recipes (plus extracted leaf domains): applications may register unclassified ones into the default registry.
     var builtIn = MachineKitComponents.standard();
+    machinekit.enclosure.EnclosureComponents.register(builtIn);
+    machinekit.foam.FoamComponents.register(builtIn);
+    machinekit.hydraulic.HydraulicComponents.register(builtIn);
     machinekit.milling.MillingComponents.register(builtIn);
     machinekit.pressbrake.PressBrakeComponents.register(builtIn);
+    machinekit.printing.PrintingComponents.register(builtIn);
+    machinekit.routing.RoutingComponents.register(builtIn);
+    machinekit.enclosure.EnclosureComponents.registerDefault();
+    machinekit.foam.FoamComponents.registerDefault();
+    machinekit.hydraulic.HydraulicComponents.registerDefault();
     machinekit.milling.MillingComponents.registerDefault();
     machinekit.pressbrake.PressBrakeComponents.registerDefault();
+    machinekit.printing.PrintingComponents.registerDefault();
+    machinekit.routing.RoutingComponents.registerDefault();
     for (type in builtIn.all()) check(builtIn.category(type.id) != null && builtIn.kind(type.id) != null,
       '${type.id}: built-in recipe has no catalogue category (ComponentClassification)');
     // The preview is drawn inside the clearance envelope collision and layout checks use (COMPONENT_GEOMETRY_PLAN G2).

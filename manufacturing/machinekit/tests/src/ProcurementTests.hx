@@ -1,3 +1,4 @@
+import machinekit.component.AssumedCatalogComponent;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -5,7 +6,6 @@ import machinekit.component.MachineComponent;
 import machinekit.component.Procurement;
 import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.ProcurementIntent;
-import machinekit.component.AssumedCatalogComponent;
 
 private class ProcurementTestPart extends MachineComponent {
   final width:Float;
@@ -88,7 +88,15 @@ class ProcurementTests {
       || restoredLines[0].requirements.length != 1 || restoredLines[0].requirements[0].nominal != "10")
       throw "Assembly serialization must preserve explicit procurement requirements";
     var assumedRecipes = 0;
-    for (recipe in machinekit.component.MachineKitComponents.standard().all()) {
+    var catalogRegistry = machinekit.component.MachineKitComponents.standard();
+    machinekit.enclosure.EnclosureComponents.register(catalogRegistry);
+    machinekit.foam.FoamComponents.register(catalogRegistry);
+    machinekit.hydraulic.HydraulicComponents.register(catalogRegistry);
+    machinekit.milling.MillingComponents.register(catalogRegistry);
+    machinekit.pressbrake.PressBrakeComponents.register(catalogRegistry);
+    machinekit.printing.PrintingComponents.register(catalogRegistry);
+    machinekit.routing.RoutingComponents.register(catalogRegistry);
+    for (recipe in catalogRegistry.all()) {
       var candidate:MachineComponent;
       try candidate = recipe.create() catch (_:Exception) continue;
       if (!(candidate is AssumedCatalogComponent)) continue;

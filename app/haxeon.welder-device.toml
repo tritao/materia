@@ -38,6 +38,7 @@ machinekit = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-pendant-native = { workspace = true }
 machinekit-pressbrake = { workspace = true }
+machinekit-printing = { workspace = true }
 machinekit-process = { workspace = true }
 manufacturingkit = { workspace = true }
 materia-automation = { workspace = true }

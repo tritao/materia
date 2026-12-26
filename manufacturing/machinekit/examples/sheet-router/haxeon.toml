@@ -11,6 +11,7 @@ name = "machinekit-sheet-router-example"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-routing = { workspace = true }
 motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
 toolpathkit = { workspace = true }

@@ -1,4 +1,3 @@
-import materia.project.FileAccess;
 import cadkit.MeshFeatureEdges;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -17,6 +16,7 @@ import machinekit.component.ComponentView;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import materia.image.Png;
+import materia.project.FileAccess;
 import materia.project.MaterialLibrary;
 import std.bytes.Bytes;
 import std.json.Json;
@@ -51,8 +51,13 @@ class DocsComponents {
     var write = std.process.Environment.variable("DOCS_COMPONENTS_WRITE") == "1";
     var entries:Array<JsonValue> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
+    machinekit.enclosure.EnclosureComponents.register(registry);
+    machinekit.foam.FoamComponents.register(registry);
+    machinekit.hydraulic.HydraulicComponents.register(registry);
     machinekit.milling.MillingComponents.register(registry);
     machinekit.pressbrake.PressBrakeComponents.register(registry);
+    machinekit.printing.PrintingComponents.register(registry);
+    machinekit.routing.RoutingComponents.register(registry);
     var types = registry.all().copy();
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {

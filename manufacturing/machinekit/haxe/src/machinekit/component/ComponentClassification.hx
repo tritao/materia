@@ -33,10 +33,6 @@ class ComponentClassification {
     file(registry, "machinekit.hmi.oled-module", "Operator controls", ComponentKind.Generic);
     // cover
     file(registry, "machinekit.cover.way-cover-mount", "Cover mounts", ComponentKind.MachinePart);
-    // enclosure
-    file(registry, "machinekit.enclosure.panel", "Panels", ComponentKind.Generic);
-    file(registry, "machinekit.enclosure.cut-panel", "Panels", ComponentKind.Generic);
-    file(registry, "machinekit.enclosure.tray-toe-clamp", "Fixings", ComponentKind.Generic);
     // extrusion
     file(registry, "machinekit.extrusion.member", "Profiles and frames", ComponentKind.Generic);
     file(registry, "machinekit.extrusion.slot-nut", "Brackets and fixings", ComponentKind.Generic);
@@ -110,10 +106,6 @@ class ComponentClassification {
     file(registry, "machinekit.motion.cable-chain-fold", "Cable management", ComponentKind.Generic);
     file(registry, "machinekit.motion.cable-chain-trough", "Cable management", ComponentKind.Generic);
     file(registry, "machinekit.motion.routed-cable-chain", "Cable management", ComponentKind.Generic);
-    // foam
-    file(registry, "machinekit.foam.wire-comb", "Hot wire", ComponentKind.Generic);
-    file(registry, "machinekit.foam.tension-spring", "Hot wire", ComponentKind.Generic);
-    file(registry, "machinekit.foam.wire-supply", "Hot wire", ComponentKind.Generic);
     // fluid
     file(registry, "machinekit.fluid.manifold", "Manifolds and rods", ComponentKind.Generic);
     file(registry, "machinekit.fluid.cylinder-rod", "Manifolds and rods", ComponentKind.Generic);
@@ -137,18 +129,6 @@ class ComponentClassification {
     file(registry, "machinekit.power.contactor", "Switching and protection", ComponentKind.Generic);
     file(registry, "machinekit.power.circuit-breaker", "Switching and protection", ComponentKind.Generic);
     file(registry, "machinekit.power.power-switch", "Switching and protection", ComponentKind.Generic);
-    // hydraulic (historically named under machinekit.pressbrake.hydraulic-*)
-    file(registry, "machinekit.pressbrake.hydraulic-cylinder", "Hydraulics", ComponentKind.Generic);
-    file(registry, "machinekit.pressbrake.hydraulic-supply", "Hydraulics", ComponentKind.Generic);
-    file(registry, "machinekit.pressbrake.hydraulic-valve", "Hydraulics", ComponentKind.Generic);
-    // printing
-    file(registry, "machinekit.printing.extruder", "Hotend and extrusion", ComponentKind.Generic);
-    file(registry, "machinekit.printing.hotend", "Hotend and extrusion", ComponentKind.Generic);
-    file(registry, "machinekit.printing.nozzle", "Hotend and extrusion", ComponentKind.Generic);
-    file(registry, "machinekit.printing.heater-cartridge", "Hotend and extrusion", ComponentKind.Generic);
-    file(registry, "machinekit.printing.thermistor", "Hotend and extrusion", ComponentKind.Generic);
-    file(registry, "machinekit.printing.heated-bed", "Bed and cooling", ComponentKind.Generic);
-    file(registry, "machinekit.printing.fan", "Bed and cooling", ComponentKind.Generic);
     // robotics
     file(registry, "machinekit.robotics.arm-joint", "Arm modules", ComponentKind.Generic);
     file(registry, "machinekit.robotics.geared-arm-joint", "Arm modules", ComponentKind.Generic);
@@ -169,18 +149,6 @@ class ComponentClassification {
     file(registry, "machinekit.robotics.tool-service-module", "Tool changers", ComponentKind.Generic);
     file(registry, "machinekit.robotics.bayonet-changer-master", "Tool changers", ComponentKind.Supplier);
     file(registry, "machinekit.robotics.bayonet-changer-tool", "Tool changers", ComponentKind.Supplier);
-    // routing
-    file(registry, "machinekit.routing.atc-spindle", "Spindle and tool change", ComponentKind.Generic);
-    file(registry, "machinekit.routing.tool-holder", "Spindle and tool change", ComponentKind.Generic);
-    file(registry, "machinekit.routing.collet", "Spindle and tool change", ComponentKind.Generic);
-    file(registry, "machinekit.routing.tool-rack", "Spindle and tool change", ComponentKind.Generic);
-    file(registry, "machinekit.routing.tool-fork", "Spindle and tool change", ComponentKind.Generic);
-    file(registry, "machinekit.routing.tool-length-setter", "Spindle and tool change", ComponentKind.Generic);
-    file(registry, "machinekit.routing.vacuum-table", "Vacuum workholding", ComponentKind.Generic);
-    file(registry, "machinekit.routing.vacuum-zone-valve", "Vacuum workholding", ComponentKind.Generic);
-    file(registry, "machinekit.routing.vacuum-blower", "Vacuum workholding", ComponentKind.Generic);
-    file(registry, "machinekit.routing.spoilboard", "Vacuum workholding", ComponentKind.Generic);
-    file(registry, "machinekit.routing.dust-shoe", "Dust collection", ComponentKind.Generic);
     // cover
     file(registry, "machinekit.cover.way-cover-section", "Way covers", ComponentKind.Generic);
     // standard

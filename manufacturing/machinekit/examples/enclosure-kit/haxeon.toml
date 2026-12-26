@@ -8,3 +8,4 @@ name = "machinekit-enclosure-kit-example"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-enclosure = { workspace = true }

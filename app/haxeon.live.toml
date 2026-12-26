@@ -36,6 +36,7 @@ humankit-facility = { workspace = true }
 humankit-sim = { workspace = true }
 machinekit = { workspace = true }
 machinekit-pendant-native = { workspace = true }
+machinekit-printing = { workspace = true }
 machinekit-process = { workspace = true }
 manufacturingkit = { workspace = true }
 materia-automation = { workspace = true }

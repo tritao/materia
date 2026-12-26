@@ -337,7 +337,7 @@ class HobberEnclosureChecks {
       if (Math.abs(port.massProperties().mass - (expected * 1e-9 * 7850)) > 1e-9) throw "Cut panel mass ignored hole";
       var proxy:Null<machinekit.component.CollisionHullFacet> = machinekit.component.CollisionHullFacet.of(port);
       if (proxy == null || proxy.hulls.length != 4) throw "Cut panel proxy filled its opening";
-      var rebuilt = MachineAssembly.decode(assembly.encode());
+      var rebuilt = MachineAssembly.decode(assembly.encode(), hobber.HobberComponents.registry());
       if (rebuilt.components().length != parts.length) throw "Enclosure save/reopen lost components";
       cache.close();
       println('Hobber enclosure passed: $samples machine/door samples, $checked exact near-pair checks, loading corridor, port, mass and save/reopen');

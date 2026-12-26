@@ -44,7 +44,8 @@ class EnclosureGeometryChecks {
       throw 'Frame members/mates invalid (${frame.components().length} members): ${frameProblems.join("; ")}';
     var assembly = EnclosureKitPreview.assembly();
     if (assembly.validate().length != 0) throw "Enclosure assembly invalid";
-    var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
+    var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode(),
+      machinekit.enclosure.EnclosureComponents.registry());
     if (restored.components().length != assembly.components().length) throw "Enclosure recipe round trip lost parts";
     var saved:machinekit.assembly.MachineAssemblyDescription.SavedBomItem = {
       partNumber: panel.bom.partNumber,

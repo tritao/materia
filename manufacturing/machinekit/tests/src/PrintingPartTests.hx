@@ -1,5 +1,4 @@
 import machinekit.component.ComponentDetail;
-import machinekit.component.MachineKitComponents;
 import machinekit.motion.NemaStepper;
 import machinekit.printing.Extruder;
 import machinekit.printing.Fan;
@@ -123,7 +122,7 @@ class PrintingPartTests {
     close(bed.connector("mount").frame.z, -5.5, "its mount is under the pad");
 
     // Every part builds, has volume, a mass, and rebuilds from its recipe.
-    var registry = MachineKitComponents.defaultRegistry();
+    var registry = machinekit.printing.PrintingComponents.registerDefault();
     for (component in [
       cast(thermistor, machinekit.component.MachineComponent),
       cartridge,

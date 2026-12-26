@@ -117,7 +117,8 @@ class HobberEnclosureGuardChecks {
     require(switches.length == 2, "Exported assembly contains both door end switches");
     for (sensor in switches) require(sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
       "Door feedback binds to the actual sliding joint");
-    var roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode()), reopened = new AssemblyModel("mm");
+    var roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode(), hobber.HobberComponents.registry()),
+      reopened = new AssemblyModel("mm");
     roundtrip.addTo(reopened, "");
     var reopenedSensors = reopened.definition("reopened").sensors;
     if (reopenedSensors == null) throw "Reopened assembly missing sensors";

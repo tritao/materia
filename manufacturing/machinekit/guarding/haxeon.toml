@@ -1,0 +1,6 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.guarding"
+
+[package]
+name = "machinekit-guarding"

@@ -2,7 +2,9 @@
 
 > Grounded in the live import-graph audit of `manufacturing/machinekit/haxe/src/machinekit/` (originally 38 subdirectories, 929 `.hx` files, 111,686 LOC), `RESTRUCTURE_PLAN.md` (MK0–MK10), and ADR-006 (`componentkit`, `machinekit-core`, `projectkit.authoring`, `machinekit.authoring`, `std.units`).
 >
-> **MK3 Milestone (this document + extraction):** Extracted `machinekit-milling` (77 files, 8,380 LOC) and `machinekit-pressbrake` (82 files, 4,975 LOC) — **159 files / 13,355 LOC (12.0% of the monolith)** — into standalone Layer 6 packages with zero circular dependencies, decentralized recipe registration, and zero workspace lint findings.
+> **MK3 Milestone (Stage 0):** Extracted `machinekit-milling` (77 files, 8,402 LOC) and `machinekit-pressbrake` (82 files, 4,997 LOC) — **159 files / 13,355 pre-extraction LOC (12.0% of the monolith)** — into standalone Layer 6 packages with zero circular dependencies, decentralized recipe registration, and zero workspace lint findings.
+>
+> **MK3b Milestone (Stage 1A):** Extracted all 6 zero-cycle pure-leaf domains — `machinekit-printing` (12 files, 1,240 LOC), `machinekit-routing` (12 files, 899 LOC), `machinekit-enclosure` (10 files, 847 LOC), `machinekit-foam` (5 files, 486 LOC), `machinekit-hydraulic` (4 files, 278 LOC), and `machinekit-guarding` (2 files, 103 LOC) — **45 files / 3,853 LOC (3,731 pre-extraction monolith LOC)** into standalone Layer 6 packages with decentralized `<Domain>Components.{register,registry,registerDefault}` registration & classification. Cumulative extracted: **8 Layer 6 packages, 204 files, 17,252 LOC (17,086 pre-MK3 monolith LOC, 15.3% reduction)**.
 
 ---
 
@@ -18,8 +20,8 @@ Workspace `[layering]` orders packages strictly bottom-up (dependencies may only
 | 1 | `projectkit`, `gearkit`, `machinekit-actuator`, `machinekit-core` | Pure-data schemas, actuator data, ADR-006 MachineKit blueprints (`ServoBlueprint`, `XyzStageBlueprint`, `GantryWelderBlueprint`) |
 | 2 | `manufacturing/*` (`manufacturingkit`), `machinekit-panels`, `collisionkit` | Kernel-free manufacturing/tooling data, panel layouts |
 | 3 | `cadkit`, `collisionkit-native` | OCCT B-Rep modeling, Coal/V-HACD collision |
-| 5 | **`machinekit`** *(36 subdirs remaining, 770 files, 98,285 LOC)* | Legacy monolith: assembly engine, component recipes, standard/motion/structural/robotics/tooling libraries |
-| 6 | **`machinekit-milling`** *(8,380 LOC)*, **`machinekit-pressbrake`** *(4,975 LOC)*, `machinekit-robot`, `machinekit.authoring`, `machines/**` | Leaf machine-tool domains, robot scene/controls, `.assembly.hxon` authoring bridge |
+| 5 | **`machinekit`** *(30 subdirs remaining, 728 files, 95,056 LOC)* | Legacy monolith: assembly engine, component recipes, standard/motion/structural/robotics/tooling libraries |
+| 6 | **`machinekit-milling`** *(8,402 LOC)*, **`machinekit-pressbrake`** *(4,997 LOC)*, **`machinekit-printing`** *(1,240 LOC)*, **`machinekit-routing`** *(899 LOC)*, **`machinekit-enclosure`** *(847 LOC)*, **`machinekit-foam`** *(486 LOC)*, **`machinekit-hydraulic`** *(278 LOC)*, **`machinekit-guarding`** *(103 LOC)*, `machinekit-robot`, `machinekit.authoring`, `machines/**` | Leaf machine-tool & service domains, robot scene/controls, `.assembly.hxon` authoring bridge |
 | 7 | `cadbridge` | CAD ↔ simulation/process bridge |
 | 8 | `machinekit-motion`, `cadbridge-process` | Motion bridge |
 | 9 | `machinekit-process`, `cadbridge-bim` | Process/mission execution (`welding`, `pressbrake`, `screwdriving`, `assembly`, `guard`, `program`) |
@@ -30,7 +32,7 @@ Workspace `[layering]` orders packages strictly bottom-up (dependencies may only
 An AST/import scan across all 929 `.hx` files in `manufacturing/machinekit/haxe/src/machinekit/` reveals two distinct coupling mechanisms:
 
 1. **Centralized registry coupling (`component/MachineKitComponents.hx` + `ComponentClassification.hx`)**: Previously imported 27 of 38 subdirectories solely to register built-in `ComponentType` recipes into `MachineKitComponents.standard()`. Decoupling registration into each domain's `*Components.register(registry)` (as done for `MillingComponents` and `PressBrakeComponents`) eliminates all registry-only reverse edges.
-2. **Non-registry SCC (Strongly Connected Component)**: Excluding `MachineKitComponents.hx`, **26 of the remaining 36 subdirectories (90,959 LOC)** form a single SCC, while **7 subdirectories (5,338 LOC)** are already zero-cycle downstream leaves (on top of the 2 extracted in MK3 = 13,355 LOC), and **3 small support subdirectories** (`cache`, `bomschema`, `operator`) are pure sinks/internal helpers.
+2. **Non-registry SCC (Strongly Connected Component)**: Excluding `MachineKitComponents.hx`, **26 of the remaining 30 subdirectories (90,959 LOC)** form a single SCC, while **1 subdirectory (`screwdriving`, 1,607 LOC)** remains a zero-cycle downstream leaf (on top of the 8 extracted in MK3 + MK3b = 17,086 pre-extraction LOC), and **3 small support subdirectories** (`cache`, `bomschema`, `operator`) are pure sinks/internal helpers.
 
 | Subdir | Status | Files | LOC | Non-Reg In-Deg | Out-Deg (internal) | Classification & Key Incoming Coupling |
 |---|---|---:|---:|---:|---:|---|
@@ -54,22 +56,22 @@ An AST/import scan across all 929 `.hx` files in `manufacturing/machinekit/haxe/
 | `pendant` | In monolith (SCC) | 9 | 1,500 | 1 | 7 | Near-leaf: only 1 `@:allow(machinekit.pendant.PendantMachine)` in `assembly/MachineAssembly.hx:437` |
 | `power` | In monolith (SCC) | 23 | 1,471 | 8 | 4 | VFDs, supplies, breakers, contactors |
 | `operator` | In monolith | 27 | 1,388 | 1 | 0 | Pure data sink used only by `pendant` |
-| `printing` | In monolith (**Leaf**) | 12 | 1,218 | 0 | 3 | Pure leaf (only `MachineKitComponents` registration) |
+| `printing` | **Extracted (`machinekit-printing`)** | 12 | 1,240 | 0 | 3 | Pure leaf (MK3b) |
 | `document` | In monolith (SCC) | 5 | 1,186 | 3 | 4 | CadKit document bridge (`MachineKitDocuments`, `MachineKitRecipes`) |
 | `cover` | In monolith (SCC) | 6 | 1,180 | 2 | 4 | Way covers (`assembly/AxisBuilder.hx`, `component/BoltedFace.hx`) |
 | `design` | In monolith (SCC) | 10 | 1,144 | 5 | 5 | Design checks (`FoundationJointDesignChecks` imports `tooling`) |
-| `routing` | In monolith (**Leaf**) | 12 | 877 | 0 | 3 | Pure leaf (only `MachineKitComponents` registration) |
-| `enclosure` | In monolith (**Leaf**) | 9 | 813 | 0 | 6 | Pure leaf (only `MachineKitComponents` registration) |
+| `routing` | **Extracted (`machinekit-routing`)** | 12 | 899 | 0 | 3 | Pure leaf (MK3b) |
+| `enclosure` | **Extracted (`machinekit-enclosure`)** | 10 | 847 | 0 | 6 | Pure leaf (MK3b) |
 | `control` | In monolith (SCC) | 12 | 798 | 2 | 3 | Controllers & sensors (`assembly/ControllerWiring.hx`, `screwdriving`) |
 | `electrical` | In monolith (SCC) | 2 | 629 | 1 | 3 | Used only by `pendant/PendantCase.hx` |
 | `cache` | In monolith (Sink) | 4 | 533 | 25 | 0 | Pure leaf utility (`Once`, caches) — moves with `component` core |
 | `catalog` | In monolith (SCC) | 10 | 464 | 12 | 2 | Catalog metadata & supplier indices (`MotedisCatalog` pulls in `extrusion`) |
-| `foam` | In monolith (**Leaf**) | 5 | 464 | 0 | 3 | Pure leaf (only `MachineKitComponents` registration) |
+| `foam` | **Extracted (`machinekit-foam`)** | 5 | 486 | 0 | 3 | Pure leaf (MK3b) |
 | `vision` | In monolith (SCC) | 5 | 335 | 1 | 3 | Used only by `robotics/DualArmGripperTool.hx` |
 | `sizing` | In monolith (SCC) | 3 | 291 | 1 | 2 | Used only by `assembly/DriveTransmission.hx` |
 | `fluid` | In monolith (SCC) | 10 | 281 | 5 | 4 | Shared fluid ports/cylinders/manifolds |
-| `hydraulic` | In monolith (**Leaf**) | 4 | 256 | 0 | 5 | Pure leaf (only `MachineKitComponents` registration) |
-| `guarding` | In monolith (**Leaf**) | 2 | 103 | 0 | 0 | Zero-dep pure leaf |
+| `hydraulic` | **Extracted (`machinekit-hydraulic`)** | 4 | 278 | 0 | 5 | Pure leaf (MK3b) |
+| `guarding` | **Extracted (`machinekit-guarding`)** | 2 | 103 | 0 | 0 | Zero-dep pure leaf (MK3b) |
 | `sensing` | In monolith (SCC) | 2 | 70 | 1 | 1 | `PlanarScannerFacet` (used by `vision/DepthCamera.hx`) |
 | `bomschema` | In monolith (Sink) | 1 | 67 | 1 | 0 | Used only by `component/BomJson.hx` |
 
@@ -135,14 +137,14 @@ ADR-006 introduces kernel-free component descriptors (`componentkit`), pure-data
 
 ---
 
-## 4. Staged Extraction Roadmap (Remaining 36 Subdirs)
+## 4. Staged Extraction Roadmap (Remaining 30 Subdirs)
 
 Every stage below is ordered by real dependency edges from the audit so that every extraction maintains a strict DAG with zero `split-packages` exemptions.
 
 | Stage | Target Package(s) | Subdirs Included | Files | LOC | Prerequisite Seam(s) to Cut | Target Layer |
 |---|---|---|---:|---:|---|---:|
 | **0 (Done — MK3)** | `machinekit-milling`, `machinekit-pressbrake` | `milling`, `pressbrake` | **159** | **13,355** | Decentralized `MillingComponents` & `PressBrakeComponents` registration/classification | 6 |
-| **1A (Zero-cycle leaves)** | `machinekit-printing`, `machinekit-routing`, `machinekit-enclosure`, `machinekit-foam`, `machinekit-guarding`, `machinekit-hydraulic` | `printing`, `routing`, `enclosure`, `foam`, `guarding`, `hydraulic` | 44 | 3,731 | Same pattern as Stage 0: move recipe registration & classification out of `MachineKitComponents` / `ComponentClassification` into each package's `*Components.register()` (note: `hydraulic` keeps its `machinekit.pressbrake.hydraulic-*` recipe IDs or renames cleanly with schema bump). | 6 |
+| **1A (Done — MK3b)** | `machinekit-printing`, `machinekit-routing`, `machinekit-enclosure`, `machinekit-foam`, `machinekit-guarding`, `machinekit-hydraulic` | `printing`, `routing`, `enclosure`, `foam`, `guarding`, `hydraulic` | **45** | **3,853** | Decentralized `<Domain>Components.{register,registry,registerDefault}` registration & classification (`hydraulic` preserves `machinekit.pressbrake.hydraulic-*` recipe IDs for schema compatibility) | 6 |
 | **1B (Screwdriving leaf)** | `machinekit-screwdriving` | `screwdriving` | 21 | 1,607 | `machinekit-robot` (Layer 6) imports `ScrewdriverFacet`. Either move `ScrewdriverFacet` to `machinekit-core` (Layer 1) or place `machinekit-robot` in Layer 7 above `machinekit-screwdriving` (Layer 6). | 6 |
 | **2A (HMI & Pendant cluster)** | `machinekit-hmi` *(or `machinekit-hmi` + `machinekit-pendant`)* | `hmi`, `pendant`, `operator`, `electrical` | 66 | 6,136 | Replace the single `@:allow(machinekit.pendant.PendantMachine)` annotation in `assembly/MachineAssembly.hx:437` with a public/package assembly API. Zero runtime reverse edges exist! | 6 |
 | **2B (Hobbing leaf)** | `machinekit-hobbing` | `hobbing` | 23 | 2,097 | Replace the single type check `children[0].component is machinekit.hobbing.TableHousing` in `structural/FoundationIntegrity.hx:112` with a typed `PrecisionMountFacet` (or component role predicate). | 6 |
@@ -160,7 +162,8 @@ Every stage below is ordered by real dependency edges from the audit so that eve
 |---|---:|---:|---:|
 | Pre-MK3 baseline (38 subdirs) | 111,686 | 0 | 0% |
 | **After Stage 0 (MK3 — landed)** | **98,285** | **13,355** | **12.0%** |
-| After Stages 1A + 1B (pure leaves) | 92,947 | 18,693 | 16.7% |
+| **After Stage 1A (MK3b — landed)** | **95,056** *(30 subdirs)* | **17,086** *(17,252 w/ reg)* | **15.3%** |
+| After Stage 1B (screwdriving leaf) | ~93,449 | 18,693 | 16.7% |
 | After Stages 2A–2D (1–2 edge breaks) | 80,105 | 31,535 | 28.2% |
 | After Stage 3 (`machinekit-tooling`) | 69,098 | 42,542 | 38.1% |
 | After Stages 4A + 4B (`component` + `standard`) | 59,916 | 51,724 | 46.3% |

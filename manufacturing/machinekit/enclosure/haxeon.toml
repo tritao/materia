@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.enclosure"
+
+[package]
+name = "machinekit-enclosure"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-panels = { workspace = true }
+projectkit = { workspace = true }

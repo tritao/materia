@@ -13,6 +13,7 @@ cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-printing = { workspace = true }
 motionkit = { workspace = true }
 projectkit = { workspace = true }
 toolpathkit = { workspace = true }

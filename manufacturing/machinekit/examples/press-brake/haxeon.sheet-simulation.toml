@@ -8,6 +8,7 @@ name = "sheet-physical-adapter-focus"
 
 [dependencies]
 haxeon-platform = { workspace = true }
+machinekit-hydraulic = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-process = { workspace = true }
