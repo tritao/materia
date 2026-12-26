@@ -36,7 +36,7 @@ lockfile {
   occurrence "riser_plate" {
     component = "machines.track-arm.track-riser-plate"
     version = "1.0.0"
-    blueprintSha256 = "dde0e12b7a9c5bb577660e8073a18a421d3dafcf98923625f78eda88bb4c03b7"
+    blueprintSha256 = "2ff437d15d19a5d0102b351909e0808441a41883597a0afdc9911f3e36a8feb2"
   }
 
   occurrence "track" {

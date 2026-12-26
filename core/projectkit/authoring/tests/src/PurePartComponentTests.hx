@@ -1,6 +1,9 @@
 import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.PortAnchor;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
+import componentkit.ComponentRegistry;
+import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.PurePartComponent;
 import std.expression.Units;
 import std.expression.Value;
@@ -132,4 +135,85 @@ import std.test.Expect;
     port "base" #pt2 { anchor = "datum" }
   }';
   Expect.that(PurePartComponent.describe("parts/bad", dupPort).isErr());
+}
+
+@:test function lockfileStaysPinnedAcrossPartFormattingChangesAndDetectsSemanticDrift():Void {
+  final partOriginal =
+    'part "Mount Plate" #p0 {
+  material = "aluminum-6061"
+  param "thickness" #p1 { value = 12mm export = true min = 6 max = 40 }
+  block "Body" #b1 { x = 100mm y = 80mm z = param.thickness.value }
+  port "base" #pt1 { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 0mm }
+  facet "machinekit.purchasing" #f1 { key = "partNumber" text = "PLT-12" }
+}';
+
+  final partReformatted =
+    '// Reformatted by haxeon fmt with extra blank lines and comments
+part "Mount Plate" #p0 {
+    material = "aluminum-6061"
+
+    param "thickness" #p1 {
+        value = 12mm
+        export = true
+        min = 6
+        max = 40
+    }
+
+
+    block "Body" #b1 {
+        x = 100mm
+        y = 80mm
+        z = param.thickness.value
+    }
+
+    port "base" #pt1 {
+        kind = "cadkit.frame"
+        anchor = "datum"
+        x = 0mm
+        y = 0mm
+        z = 0mm
+    }
+
+    facet "machinekit.purchasing" #f1 {
+        key = "partNumber"
+        text = "PLT-12"
+    }
+}
+';
+
+  final assemblySource =
+    'assembly "Plate Test" {
+  use "plate" { component = "parts/plate" version = "1.0.0" }
+  component "Mount" #c1 { of = "plate" }
+}';
+
+  final regOriginal = new ComponentRegistry();
+  regOriginal.register(PurePartComponent.describe("parts/plate", partOriginal, "1.0.0").unwrap()).unwrap();
+  final evalOriginal = ComponentAssembly.open(assemblySource, regOriginal).unwrap();
+  final lockfile = ComponentLockfile.capture(evalOriginal).unwrap();
+
+  // Reformatting / whitespace / blank-line / comment changes preserve the exact blueprintSha256!
+  final regReformatted = new ComponentRegistry();
+  regReformatted.register(PurePartComponent.describe("parts/plate", partReformatted, "1.0.0").unwrap()).unwrap();
+  final evalReformatted = ComponentAssembly.open(assemblySource, regReformatted).unwrap();
+  Expect.equal(evalReformatted.hash("c1") ?? "", evalOriginal.hash("c1") ?? "");
+  Expect.that(ComponentLockfile.verify(evalReformatted, lockfile).unwrap().clean);
+
+  // Semantic edits (material, block dimension, param default, port, facet) all trigger BlueprintDrift.
+  final semanticVariants = [
+    partOriginal.replace("aluminum-6061", "steel-304"),
+    partOriginal.replace("x = 100mm", "x = 110mm"),
+    partOriginal.replace("value = 12mm", "value = 15mm"),
+    partOriginal.replace("z = 0mm", "z = 2mm"),
+    partOriginal.replace("PLT-12", "PLT-15")
+  ];
+  for (variant in semanticVariants) {
+    final regDrifted = new ComponentRegistry();
+    regDrifted.register(PurePartComponent.describe("parts/plate", variant, "1.0.0").unwrap()).unwrap();
+    final evalDrifted = ComponentAssembly.open(assemblySource, regDrifted).unwrap();
+    Expect.that((evalDrifted.hash("c1") ?? "") != (evalOriginal.hash("c1") ?? ""));
+    final verifyDrifted = ComponentLockfile.verify(evalDrifted, lockfile).unwrap();
+    Expect.that(!verifyDrifted.clean);
+    Expect.equal(verifyDrifted.findingsOf(BlueprintDrift).length, 1);
+  }
 }

@@ -22,7 +22,7 @@ lockfile {
   occurrence "vacuum_ejector" {
     component = "parts/vacuum-ejector"
     version = "1.0.0"
-    blueprintSha256 = "941927d04574ffb6343693eb4403919658e88ae01e22c77efa7d4d997a6848e7"
+    blueprintSha256 = "cb121bcad91041c8cea19e768da0e0fc796c51a9009b313a146189201593912f"
   }
 
   occurrence "vacuum_head" {

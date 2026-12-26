@@ -42,7 +42,7 @@ lockfile {
   occurrence "tote_shuttle" {
     component = "machines.picking-station.picking-tote"
     version = "1.0.0"
-    blueprintSha256 = "256cc96b0f371cbf4597b7648a8fc966fe703014961de7c1f970c057acddf1e0"
+    blueprintSha256 = "ff9a5dd207d3331ef204c7e17e06280df38cc393f79de1c5a2d72d7f20dc1aa2"
   }
 
   occurrence "vacuum_head" {

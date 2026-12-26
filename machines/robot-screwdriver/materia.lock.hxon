@@ -32,7 +32,7 @@ lockfile {
   occurrence "feeder" {
     component = "machines.robot-screwdriver.screw-feeder-bowl"
     version = "1.0.0"
-    blueprintSha256 = "daaa4b604aa29c8ad3f8c09147163dd5572de7c70e1722264c1aa3be913f7d36"
+    blueprintSha256 = "5a91b984fe6c93fa49c8eb0108b470594057bfc0150a6b7a9aa92405ee42bc67"
   }
 
   occurrence "screwdriver" {
