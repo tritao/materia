@@ -120,6 +120,7 @@ class MillMissionTests {
     }
   }
   static function run():Void {
+    if (!OptionalAssets.requireVallder("MillMissionTests")) return;
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     for (id in ["small", "compact-vmc"]) {

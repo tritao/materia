@@ -33,6 +33,7 @@ class UnifiedHobberTests {
     // An artifact produced by the app can be replayed without regenerating unchanged CAD. With no argument this
     // test still builds the machine from source, so both paths exercise the same typed scene and runtime.
     var args = cliArgs == null ? [] : cliArgs;
+    if (args.length == 0 && !OptionalAssets.requireVallder("UnifiedHobberTests")) return;
     if (args.length > 2 && args[2] != "cutting") throw "Expected optional scenario selection: cutting";
     var cuttingOnly = args.length > 2;
 

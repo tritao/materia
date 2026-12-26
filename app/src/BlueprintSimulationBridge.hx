@@ -198,9 +198,8 @@ class BlueprintSimulationBridge {
     }
     var sourceAssembly = assembly;
     if (hasNonZeroKinematic) {
-      switch assembly.withJointValues(zeroOverrides, session.registry) {
-        case Ok(zeroed): sourceAssembly = zeroed;
-        case Err(_):
+      if (assembly.withJointValues(zeroOverrides, session.registry) is Ok(zeroed)) {
+        sourceAssembly = zeroed;
       }
     }
     for (entry in compiledOccurrences) {

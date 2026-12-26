@@ -52,6 +52,10 @@ class Shot:
     story: str = None
     needs_objects: bool = False
     document: Path = None
+    optional_assets: tuple = ()
+
+    def missing_optional_assets(self):
+        return [asset for asset in self.optional_assets if not (ROOT / asset).is_dir()]
 
     def app_arguments(self):
         extra = [f"--story={self.story}"] if self.story else []
@@ -93,14 +97,16 @@ EXTENDED_SHOTS = (
     Shot("inspection-camera", 1600, 1000, ("--simulate", "--inspection-camera"), document=EXTRUSION_FRAME,
          needs_objects=True),
     Shot("worker-sim", 1600, 1000, ("--worker-demo=rack-to-table",), needs_objects=True),
-    Shot("machine-mill", 1600, 1000, document=BENCH_MILL, needs_objects=True),
+    Shot("machine-mill", 1600, 1000, document=BENCH_MILL, needs_objects=True,
+         optional_assets=("build/suppliers/vallder",)),
     Shot("machine-picking-station", 1600, 1000, document=PICKING_STATION, needs_objects=True),
     Shot("machine-foam-cutter", 1600, 1000, document=FOAM_CUTTER, needs_objects=True),
     Shot("machine-extrusion-frame", 1600, 1000, document=EXTRUSION_FRAME, needs_objects=True),
     # The main editors again in the dark theme, to compare contrast with the light shots above.
     Shot("bim-apartment-dark", 1600, 1000, ("--dark",), document=APARTMENT, needs_objects=True),
     Shot("cad-sketch-dark", 1600, 1000, ("--dark", "--sketch-demo")),
-    Shot("machine-mill-dark", 1600, 1000, ("--dark",), document=BENCH_MILL, needs_objects=True),
+    Shot("machine-mill-dark", 1600, 1000, ("--dark",), document=BENCH_MILL, needs_objects=True,
+         optional_assets=("build/suppliers/vallder",)),
     Shot("worker-sim-dark", 1600, 1000, ("--dark", "--worker-demo=rack-to-table"), needs_objects=True),
     # Non-BIM workbenches: 3D printing, foam cutting, extrusion framing, robotics/tending, vision & cutting plan.
     Shot("machine-printer", 1600, 1000, document=PRINTER, needs_objects=True),
@@ -357,6 +363,13 @@ def stop_group(process):
             continue
 
 
+def skip_optional(shot, missing):
+    result = Result(shot)
+    result.add("note", "optional-asset-missing",
+               f"skipped: optional external asset(s) not installed ({', '.join(missing)})")
+    return result
+
+
 def capture(shot, launcher, frames, timeout):
     result = Result(shot)
     directory = OUTPUT / shot.name
@@ -493,6 +506,8 @@ def main():
     parser.add_argument("--jobs", type=positive(int), default=2, help="shots captured at once (default: 2)")
     parser.add_argument("--audit-only", action="store_true", help="audit the captures already there; run nothing")
     parser.add_argument("--strict", action="store_true", help="also exit 1 when there are warnings")
+    parser.add_argument("--skip-missing-optional", action="store_true",
+                        help="skip shots whose optional external supplier assets are not installed")
     options = parser.parse_args()
     try:
         shots = selected_shots(options.only, options.all)
@@ -510,13 +525,27 @@ def main():
             parser.error(f"not an executable file: {launcher}")
         if options.bin is None and not os.access(BUILT_APP, os.X_OK):
             parser.error("the editor is not built; run ./haxeon/scripts/haxeon build --project app, or pass --bin")
+        runnable = []
+        skipped_by_name = {}
         for shot in shots:
-            if shot.document and not shot.document.is_file():
-                parser.error(f"{shot.name}: no such document: {shot.document}")
-        with ThreadPoolExecutor(max_workers=options.jobs) as pool:
-            results = list(pool.map(lambda shot: capture(shot, launcher, options.frames, options.timeout), shots))
+            missing = shot.missing_optional_assets()
+            if missing and options.skip_missing_optional:
+                skipped_by_name[shot.name] = skip_optional(shot, missing)
+            else:
+                if shot.document and not shot.document.is_file():
+                    parser.error(f"{shot.name}: no such document: {shot.document}")
+                runnable.append(shot)
+        captured_by_name = {}
+        if runnable:
+            with ThreadPoolExecutor(max_workers=options.jobs) as pool:
+                for res in pool.map(lambda shot: capture(shot, launcher, options.frames, options.timeout), runnable):
+                    captured_by_name[res.shot.name] = res
+        results = [skipped_by_name[s.name] if s.name in skipped_by_name else captured_by_name[s.name] for s in shots]
 
     for result in results:
+        if any(f.code == "optional-asset-missing" for f in result.findings):
+            print(f"{result.shot.name}: skipped (missing optional asset: {', '.join(result.shot.missing_optional_assets())})")
+            continue
         audit(result)
         print(f"{result.shot.name}: {result.count('error')} errors, {result.count('warning')} warnings, "
               f"{result.controls} controls")

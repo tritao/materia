@@ -712,13 +712,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
         switch std.fs.Files.readText(currentPath) {
           case Ok(diskText) if (diskText != bp.source):
             if (!isDirty()) {
-              switch buildBlueprintRegistry(currentPath, designProject, diskText) {
-                case Ok(built):
-                  if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
-                    externalChangeNotice = null;
-                    return true;
-                  }
-                case Err(_):
+              if (buildBlueprintRegistry(currentPath, designProject, diskText) is Ok(built)) {
+                if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
+                  externalChangeNotice = null;
+                  return true;
+                }
               }
             } else {
               final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
@@ -1734,15 +1732,17 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
     if (text == null) return null;
+    machinekit.extrusion.ExtrusionComponents.registerDefault();
     return MachineKitRecipes.decode(text);
   }
 
   static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
     text:String,
     changed:Bool
-  } return MachineKitRecipes.reconcile(freshText,
-    savedText,
-    diagnostics);
+  } {
+    machinekit.extrusion.ExtrusionComponents.registerDefault();
+    return MachineKitRecipes.reconcile(freshText, savedText, diagnostics);
+  }
 
   static function createDocument():EditorDocument return new EditorDocument("project",
     new EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));

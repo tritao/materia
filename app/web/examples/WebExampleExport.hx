@@ -29,16 +29,38 @@ class WebExampleExport {
     };
   }
 
+  static final VALLDER_EXAMPLES = ["mill", "bench-mill", "enclosed-bench-mill", "flexspline-hobber"];
+
+  static function hasVallderAssets():Bool {
+    return switch std.fs.Files.metadata("build/suppliers/vallder") {
+      case Ok(meta): meta.isDirectory();
+      case Err(_): false;
+    };
+  }
+
   public static function main():Int {
-    var args = std.process.Environment.arguments();
-    if (args.length < 1) throw "Usage: WebExampleExport OUTPUT_DIRECTORY [ID,...]";
+    var rawArgs = std.process.Environment.arguments();
+    var skipMissingOptional = false;
+    var args:Array<String> = [];
+    for (arg in rawArgs) {
+      if (arg == "--skip-missing-optional") skipMissingOptional = true;
+      else args.push(arg);
+    }
+    if (args.length < 1) throw "Usage: WebExampleExport OUTPUT_DIRECTORY [ID,...] [--skip-missing-optional]";
     FileAccess.createDirectory(args[0]);
     destination = FileAccess.canonical(args[0]).toString();
     FileAccess.createDirectory(destination + "/objects");
     var only = args.length > 1 ? args[1].split(",") : null;
+    var hasVallder = hasVallderAssets();
     var published:Array<JsonValue> = [];
+    var skipped = 0;
     for (entry in ExampleCatalog.entries) {
       if (only != null && only.indexOf(entry.id) < 0) continue;
+      if (skipMissingOptional && !hasVallder && VALLDER_EXAMPLES.indexOf(entry.id) >= 0) {
+        println('Skipping browser example "${entry.id}": optional asset build/suppliers/vallder not installed');
+        skipped++;
+        continue;
+      }
       println("Publishing browser example: " + entry.id);
       var files:Array<JsonValue> = [];
       var source = "";
@@ -54,6 +76,9 @@ class WebExampleExport {
           var record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId), "", ".mtrg");
           files.push(fileJson(record));
           source = record.path;
+        case DocumentProject(_):
+          // Modular ADR-006 HXON projects are loaded from their document tree rather than a single .mtrg blob.
+          continue;
         case Script(_):
         // This setup is already compiled into the guest and needs no downloads.
         case WorkerRackToTable | WorkerGallery:
@@ -79,7 +104,7 @@ class WebExampleExport {
         new JsonField("files", JsonValue.List(files))
       ])));
     }
-    if (only != null && published.length != only.length) throw "Unknown example selection";
+    if (only != null && published.length + skipped != only.length) throw "Unknown example selection";
     AtomicWrite.text(destination + "/catalog.json",
       Json.print(JsonValue.Object(JsonObject.of([
         new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
