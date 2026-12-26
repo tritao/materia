@@ -210,4 +210,104 @@ class AssemblySimModel {
   public function joint(idOrAlias:String):Null<AssemblyJointSpec> {
     return jointsById.get(idOrAlias) ?? jointsByAlias.get(idOrAlias);
   }
+
+  /**
+   * Validates all structural, physical, and kinematic invariants required for deterministic
+   * MJCF export and live MuJoCo physics execution.
+   */
+  public function validate():Result<Void, String> {
+    if (bodies.length == 0) return Err('AssemblySimModel "$assemblyName" has zero bodies');
+
+    final seenBodies = new Map<String, Bool>();
+    for (b in bodies) {
+      if (b.id.trim() == "") return Err('AssemblySimModel "$assemblyName" contains a body with empty ID');
+      if (seenBodies.exists(b.id)) return Err('Duplicate body ID "${b.id}" in "$assemblyName"');
+      seenBodies.set(b.id, true);
+
+      if (!isFiniteTransform(b.restWorldPose))
+        return Err('Body "${b.id}" in "$assemblyName" has non-finite or non-unit restWorldPose');
+      if (!Math.isFinite(b.massKg))
+        return Err('Body "${b.id}" in "$assemblyName" has non-finite mass');
+      if (b.motionType == MotionType.Dynamic) {
+        if (b.massKg <= 0.0)
+          return Err('Dynamic body "${b.id}" in "$assemblyName" has non-positive mass (${b.massKg})');
+        if (b.centerOfMassM.length != 3 || !Math.isFinite(b.centerOfMassM[0])
+          || !Math.isFinite(b.centerOfMassM[1]) || !Math.isFinite(b.centerOfMassM[2]))
+          return Err('Dynamic body "${b.id}" in "$assemblyName" has invalid centerOfMassM');
+        if (b.inertiaTensorKgM2.length != 9)
+          return Err('Dynamic body "${b.id}" in "$assemblyName" has invalid inertiaTensorKgM2 length');
+        for (v in b.inertiaTensorKgM2) {
+          if (!Math.isFinite(v))
+            return Err('Dynamic body "${b.id}" in "$assemblyName" has non-finite inertia tensor entry');
+        }
+        final ixx = b.inertiaTensorKgM2[0];
+        final iyy = b.inertiaTensorKgM2[4];
+        final izz = b.inertiaTensorKgM2[8];
+        if (ixx <= 0.0 || iyy <= 0.0 || izz <= 0.0)
+          return Err('Dynamic body "${b.id}" in "$assemblyName" has non-positive diagonal inertia ($ixx, $iyy, $izz)');
+        if (ixx + iyy < izz - 1e-9 || iyy + izz < ixx - 1e-9 || ixx + izz < iyy - 1e-9)
+          return Err('Dynamic body "${b.id}" in "$assemblyName" violates inertia triangle inequality ($ixx, $iyy, $izz)');
+      } else if (b.massKg < 0.0) {
+        return Err('Static body "${b.id}" in "$assemblyName" has negative mass (${b.massKg})');
+      }
+
+      if (!b.isSubAssemblyContainer && b.proxyBox == null)
+        return Err('Non-container body "${b.id}" in "$assemblyName" has no proxyBox collider');
+      if (b.proxyBox != null) {
+        final box = b.proxyBox;
+        if (!Math.isFinite(box.centerX) || !Math.isFinite(box.centerY) || !Math.isFinite(box.centerZ)
+          || !Math.isFinite(box.halfX) || !Math.isFinite(box.halfY) || !Math.isFinite(box.halfZ)
+          || box.halfX <= 0.0 || box.halfY <= 0.0 || box.halfZ <= 0.0)
+          return Err('Body "${b.id}" in "$assemblyName" has degenerate or non-finite proxyBox');
+      }
+    }
+
+    final seenJoints = new Map<String, Bool>();
+    for (j in joints) {
+      if (j.id.trim() == "") return Err('AssemblySimModel "$assemblyName" contains a joint with empty ID');
+      if (seenJoints.exists(j.id)) return Err('Duplicate joint ID "${j.id}" in "$assemblyName"');
+      seenJoints.set(j.id, true);
+
+      if (!seenBodies.exists(j.parentBodyId) || !seenBodies.exists(j.childBodyId))
+        return Err('Joint "${j.id}" references missing body (${j.parentBodyId} -> ${j.childBodyId})');
+      if (j.parentBodyId == j.childBodyId)
+        return Err('Joint "${j.id}" connects body "${j.parentBodyId}" to itself');
+      if (!isFiniteTransform(j.frameA) || !isFiniteTransform(j.frameB))
+        return Err('Joint "${j.id}" has non-finite or non-unit frameA/frameB');
+      if (!isUnitVec3(j.axisLocal) || !isUnitVec3(j.axisInParent))
+        return Err('Joint "${j.id}" has non-unit or non-finite axis');
+      if (!Math.isFinite(j.initialValueSi) || !Math.isFinite(j.homeValueSi)
+        || !Math.isFinite(j.dampingSi) || j.dampingSi < 0.0
+        || !Math.isFinite(j.armatureSi) || j.armatureSi < 0.0
+        || !Math.isFinite(j.maxForceSi) || j.maxForceSi < 0.0)
+        return Err('Joint "${j.id}" has invalid scalar dynamics parameters');
+      if (j.limited) {
+        if (j.kind != Revolute && j.kind != Prismatic)
+          return Err('Joint "${j.id}" (${j.kind}) cannot be marked limited');
+        if (!Math.isFinite(j.lowerLimitSi) || !Math.isFinite(j.upperLimitSi) || j.lowerLimitSi >= j.upperLimitSi)
+          return Err('Joint "${j.id}" has invalid limits [${j.lowerLimitSi}, ${j.upperLimitSi}]');
+        if (j.homeValueSi < j.lowerLimitSi - 1e-9 || j.homeValueSi > j.upperLimitSi + 1e-9)
+          return Err('Joint "${j.id}" home (${j.homeValueSi}) is outside [${j.lowerLimitSi}, ${j.upperLimitSi}]');
+        if (j.initialValueSi < j.lowerLimitSi - 1e-9 || j.initialValueSi > j.upperLimitSi + 1e-9)
+          return Err('Joint "${j.id}" initial value (${j.initialValueSi}) is outside [${j.lowerLimitSi}, ${j.upperLimitSi}]');
+      }
+    }
+
+    return Ok();
+  }
+
+  static function isFiniteTransform(t:Transform3):Bool {
+    if (!Math.isFinite(t.x) || !Math.isFinite(t.y) || !Math.isFinite(t.z)
+      || !Math.isFinite(t.qx) || !Math.isFinite(t.qy) || !Math.isFinite(t.qz) || !Math.isFinite(t.qw))
+      return false;
+    final norm = Math.sqrt(t.qx * t.qx + t.qy * t.qy + t.qz * t.qz + t.qw * t.qw);
+    return Math.isFinite(norm) && Math.abs(norm - 1.0) <= 1e-3;
+  }
+
+  static function isUnitVec3(v:ReadonlyArray<Float>):Bool {
+    if (v.length != 3) return false;
+    if (!Math.isFinite(v[0]) || !Math.isFinite(v[1]) || !Math.isFinite(v[2])) return false;
+    final norm = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    return Math.isFinite(norm) && Math.abs(norm - 1.0) <= 1e-3;
+  }
 }

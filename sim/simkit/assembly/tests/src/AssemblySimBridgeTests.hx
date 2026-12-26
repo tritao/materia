@@ -43,7 +43,8 @@ class AssemblySimBridgeTests {
     testRedundantFixedMateAndCollisionModes();
     testRealPickingStationMujoco();
     testRealMachineTendingMujoco();
-    println("SimKit assembly bridge tests PASSED (pose math, synthetic multi-joint, typed units, sub-assemblies, picking-station, machine-tending)");
+    AllMachinesMujocoFleetTests.runAll();
+    println("SimKit assembly bridge tests PASSED (pose math, synthetic multi-joint, typed units, sub-assemblies, picking-station, machine-tending, 20-machine fleet)");
   }
 
   static function approx(a:Float, b:Float, tol:Float, msg:String):Void {
