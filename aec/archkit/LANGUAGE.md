@@ -376,6 +376,42 @@ Floor plan viewports include a four-part metric scale bar in the caption.
 Its length is calculated from the viewport scale denominator. The label
 gives the full distance, independent of dimension precision and units.
 
+### Plan notes
+
+Place a `note` inside a `level`. Its single-line label is centred at
+`x` and `y` in plan coordinates. Positions resolve to whole millimetres.
+
+```hxon
+note "Keep clear" #f81 { x = 2000mm y = 1100mm }
+note "Glazing" #f82 { x = 4200mm y = 1100mm target = "a8" }
+note "Drain" #f83 { x = 500mm y = 700mm leader = true tipX = 0mm tipY = 250mm }
+```
+
+A `target` identifies a straight wall, door or window on this floor.
+For a wall, `along` measures from the start and defaults to zero. The tip
+stops at the end if the wall gets shorter. For an opening, the tip follows
+its centre. If the target disappears, the label remains without a leader.
+Without a target, `leader = true` draws a fixed tip at `tipX` and `tipY`.
+Set `elbow = true` for a horizontal landing that follows the label at
+screen and print scale. Moving the label leaves either kind of tip in place. Plan sheets use 3 mm
+text at every scale.
+
+### Dimension units and precision
+
+Set `dimensionUnit = "m"` and `dimensionPrecision = 2` inside the root `Building` block to display 2405 mm as `2.41 m` on plans and drawing sheets. Valid units are `"mm"` (default), `"cm"` and `"m"`. Precision accepts 0 to 3 decimal places or `-1` for Auto (default). Auto preserves the millimetre display and uses one decimal place for centimetres or three for metres. Set `dimensionMarker` to `"tick"` (default), `"arrow"` or `"dot"` and `dimensionTextHeight` to `2.5mm` (default), `3mm` or `3.5mm`. Model quantities, drawing scales, areas and angles retain their original units.
+
+### Wall dimension annotations
+
+Inside a level, use the resolved wall ID to display a dimension chain in the 2D plan.
+
+```hxon
+dimension "wall" #d5 { target = "w1" }
+```
+
+An optional signed `offset` places the first dimension line relative to the wall centreline. For example, `offset = 1200mm` places it north of a horizontal wall or east of a vertical wall. Negative lengths switch sides. Zero or an omitted offset selects automatic placement. The plan keeps space for labels, tags and the edge of the view.
+
+The plan measures wall length, opening widths and gaps from the current geometry. The annotation imposes no constraint. A target that no longer resolves on that level draws nothing.
+
 ### Clear dimension locks
 
 A level can contain one lock per room and axis. The label is `"width"` or `"depth"`. The room ID can refer to an explicit `space` or a wall-defined `room` on that level. In the [enclosure example](examples/enclosure.hxon), add both blocks to Ground to lock the main clear width.
@@ -563,7 +599,9 @@ The register reads each sheet’s number, title, status and last revision code a
 
 `discipline` names the project a sheet belongs to, such as `"electrical"`, `"water"`, `"rainwater"`, `"telecom"` or `"workshop"`. Leave it out for architecture. A permit export uses it to sort the sheets by author.
 
-For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings and exterior decks. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
+Floor plan viewports show [pinned wall dimensions](#wall-dimension-annotations) by default. Set `pinnedDimensions = false` on a viewport to hide them there. Authored offsets use model millimetres. Automatic placement and separation between the opening and overall rows use paper millimetres. Each viewport reserves the space for its annotations at the specified scale. When pins are visible they replace the single default width mark.
+
+For a separate set of whole-floor measurements, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings and exterior decks. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
 
 A viewport of a named section can show one enlarged detail. Set `cropWidth` and `cropHeight` to the size of the window and `cropLeft` and `cropBottom` to its lower left corner, in section coordinates. The detail names each visible material once with its built thickness. Allow 66 mm of paper to the right of the window for these notes.
 

@@ -694,6 +694,15 @@ class Authoring {
     final block = plan.binding.document.byId(id);
     if (block == null) return Err("Select a room, column, beam, independent wall, opening or storey");
     final changes:Array<StructureEdit> = [Delete(block)];
+    if (block.kind == "partition" || block.kind == "space") for (input in plan.binding.value.level) {
+      final level = plan.levels.find(l -> l.id == input.header.id);
+      if (level == null) continue;
+      for (item in input.dimension)
+        if (level.walls.exists(w -> w.id == item.target && (w.id == id || w.owner == id || w.neighbor == id))) {
+          final pin = plan.binding.document.byId(try Plan.identity(item.header));
+          if (pin != null) changes.push(Delete(pin));
+        }
+    }
     final rooms:Array<String> = [];
     switch block.kind {
       case "space": rooms.push(id);

@@ -12,6 +12,7 @@ internal enum Motion {
 internal class PlanTransaction {
   public static function validate(plan:Plan):Result<Plan, String> {
     if (plan.marks.problem != "") return Err(plan.marks.problem);
+    _ = try PlanNote.validate(plan);
     _ = try WallDistance.resolve(plan);
     final aligned = try DimensionLock.validate(try Alignment.validate(plan));
     _ = try ServiceLayout.resolve(aligned);
