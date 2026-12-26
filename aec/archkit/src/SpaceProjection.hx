@@ -118,7 +118,8 @@ internal class SpaceProjection {
         items));
     }
     applied = true;
-    return new BuildingInput(input.use, input.component, input.servicePoint, input.serviceRun, input.serviceFrame,
+    return new BuildingInput(input.northAngle, input.use, input.component, input.servicePoint, input.serviceRun,
+      input.serviceFrame,
       input.serviceBox,
       input.circuit, input.ceilingHatch, input.terrain, input.doorType, input.windowType,
       input.header, input.exterior, input.partition, input.material, input.assembly, input.wall, levels, input.column,

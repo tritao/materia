@@ -359,7 +359,8 @@ class Authoring {
     return option(plan, id, name, scalar);
   }
 
-  static function option(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan, String> {
+  internal static function option(plan:Plan, id:String, name:String,
+      scalar:std.expression.Value):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null) return Err("Missing block");
     final field = block.field(name);

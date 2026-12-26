@@ -364,6 +364,18 @@ Wall length follows the baseline. Opening offsets run from west or south (`offse
 
 When an editor operation changes the wall length or opening width, ArchKit updates literal `along` fields in the same transaction. The proposal must satisfy all locks, expressions, junction clearances and other openings. Raw HXON is validated as written. Include the corrected offsets when changing dimensions in source.
 
+### Plan orientation
+
+On `Building`, `northAngle = 30` points north 30 degrees clockwise from
+the top of the plan. The default is zero. Values from -360 to 360 are
+valid. This annotation leaves geometry and elevation names unchanged.
+If terrain is present, survey grid north takes precedence. The floor plan
+uses `gridAngle + buildingAngle` and the site placement view uses `gridAngle`.
+
+Floor plan viewports include a four-part metric scale bar in the caption.
+Its length is calculated from the viewport scale denominator. The label
+gives the full distance, independent of dimension precision and units.
+
 ### Clear dimension locks
 
 A level can contain one lock per room and axis. The label is `"width"` or `"depth"`. The room ID can refer to an explicit `space` or a wall-defined `room` on that level. In the [enclosure example](examples/enclosure.hxon), add both blocks to Ground to lock the main clear width.
@@ -507,6 +519,17 @@ elevation "Garden" #f11 { from = "north" }
 ```
 
 The observer looks inward. From `south` the screen runs west to east, from `north` east to west, from `east` south to north and from `west` north to south. Vertical coordinates use absolute Z in millimetres. The drawing is derived from the current building. Camera position and zoom stay local to the editor.
+
+The plan marker follows the observer side automatically. To pin its centre
+on all floors, set both coordinates in the building's plan coordinate system.
+
+```hxon
+elevation "Entry" #f12 { from = "south" markerX = 1200mm markerY = -800mm }
+```
+
+Positions resolve to whole millimetres. Remove both fields to restore
+automatic placement. The marker belongs to the elevation ID and survives
+renaming. An offset outside the building can enlarge a sheet viewport.
 
 ## Scaled sheets
 

@@ -396,6 +396,8 @@ class Plan {
   /** A wall transaction can defer room assignment on the storey being edited. */
   internal static function structure(binding:Binding<BuildingInput>, ?deferRooms:String, ?reuse:SpaceProjection,
       ?solver:OpeningConstraints):Result<Building, String> {
+    if (!binding.value.northAngle.isFinite() || Math.abs(binding.value.northAngle) > 360)
+      return Err("Choose a northAngle between -360 and 360 degrees");
     _ = try OpeningTypes.validate(binding);
     final id = try identity(binding.value.header);
     for (r in binding.value.roof) if (r.assembly != null) {

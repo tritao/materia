@@ -160,15 +160,21 @@ class Sheets {
     return Ok(page);
   }
 
-  static function frame(v:ViewportInput, left:Float, bottom:Float, right:Float, top:Float):Viewport {
+  // Reserve a shorter bar for narrow viewports to leave room for their names.
+  static function planInset(width:Float):Float return width < 72 ? 27.0 : 37.0;
+
+  static function frame(v:ViewportInput, left:Float, bottom:Float, right:Float, top:Float,
+      ?widthSpan:{left:Float, right:Float}):Viewport {
     final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom,
-      right, top);
+      right, top, captionInset: widthSpan == null ? null : planInset);
     final y = view.py(bottom) + 6;
-    final a = view.px(left), b = view.px(right);
+    final start = widthSpan == null ? left : widthSpan.left;
+    final finish = widthSpan == null ? right : widthSpan.right;
+    final a = view.px(start), b = view.px(finish);
     if (v.services == "" && b - a > 20) {
       for (x in [a, b]) view.marks.push(Line(x, y - 1.5, x, y + 1.5, Sheet.dark, 0.18));
       view.marks.push(Line(a, y, b, y, Sheet.dark, 0.13));
-      view.label((a + b) / 2, y - 2, '${Math.fround((right - left) * 10) / 10}', 2.6, b - a);
+      view.label((a + b) / 2, y - 2, '${Math.fround((finish - start) * 10) / 10}', 2.6, b - a);
     }
     return view;
   }
@@ -247,6 +253,16 @@ class Sheets {
       minY = Math.min(minY, p.y - 100);
       maxY = Math.max(maxY, p.y + 100);
     }
+    final markers = v.services == "" ? ElevationMarker.layout(plan, left, bottom, right, top, 3.75 * v.scale) : [];
+    for (m in markers) {
+      // Deduct the viewport margins from the symbol's paper extent.
+      // Leave half a millimetre clear of the width dimension at the bottom.
+      final radius = 2.25, tip = 3.75;
+      minX = Math.min(minX, m.x + (6 - (m.dx < 0 ? tip : radius)) * v.scale);
+      maxX = Math.max(maxX, m.x - (6 - (m.dx > 0 ? tip : radius)) * v.scale);
+      minY = Math.min(minY, m.y + (5.5 - (m.dy > 0 ? tip : radius)) * v.scale);
+      maxY = Math.max(maxY, m.y - (4 - (m.dy < 0 ? tip : radius)) * v.scale);
+    }
     var view:Viewport;
     if (v.dimensions) {
       // A leaf may swing beyond the facade. Enlarge the paper envelope, while
@@ -269,7 +285,8 @@ class Sheets {
       final eastRow = SheetDimensions.firstRow([for (t in tags) t.x + t.width / 2 - east / v.scale]);
       final southRow = SheetDimensions.firstRow([for (t in tags) t.y + t.height / 2 + south / v.scale]);
       view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
-        west, south, east, north, 22 + eastRow - SheetDimensions.near, 16 + southRow - SheetDimensions.near);
+        west, south, east, north, 22 + eastRow - SheetDimensions.near, 16 + southRow - SheetDimensions.near,
+        captionInset: planInset);
       // Terraces belong on the drawing. The overall figures are for the house, from wall face to wall face.
       if (level.walls.length > 0) {
         final house = PlanDrawing.bounds([level], plan.building.columns, false);
@@ -285,7 +302,16 @@ class Sheets {
         }
       }
       SheetDimensions.draw(view, level, left, bottom, right, top, east, south, eastRow, southRow);
-    } else view = frame(v, minX, minY, maxX, maxY);
+    } else view = frame(v, minX, minY, maxX, maxY, {left: left, right: right});
+    final mid = view.height - 5;
+    view.marks.push(Polygon(PlanNorth.arrow(PlanNorth.degrees(plan), 4, mid, 3.6), Sheet.accent, 0));
+    view.label(10, mid, "N", 3, 5);
+    final inset = planInset(view.width);
+    final bar = PlanScale.fit(1.0 / v.scale, inset - 17);
+    final cx = (13 + inset) / 2;
+    view.label(cx, mid - 1.6, bar.label(), 2.5, inset - 14);
+    for (i in 0...4) view.marks.push(Box(cx - bar.span / 2 + i * bar.span / 4, mid + 0.9, bar.span / 4, 1.6,
+      i % 2 == 0 ? Sheet.dark : "#ffffff", 0.15));
     if (site != null && level.id == plan.levels[0].id) for (s in site.contours)
       view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#749768", 0.16));
     if (site != null && level.id == plan.levels[0].id) {
@@ -465,6 +491,7 @@ class Sheets {
       view.marks.push(Box(x - tag.width / 2, y - tag.height / 2, tag.width, tag.height, "#ffffff", 0.12));
       view.label(x, y, tag.text, 2.0, tag.width, Sheet.accent);
     }
+    for (marker in markers) marker.draw(view);
     if (v.services != "") for (f in plan.building.serviceFrames) if (f.level == level.id)
       view.rect(f.x, f.y, f.x + f.width, f.y + f.depth, "#cfdde4", 0.25);
     for (b in plan.building.serviceBoxes) if (b.level == level.id

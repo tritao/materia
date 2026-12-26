@@ -49,3 +49,59 @@ import std.test.Expect;
   final moved = archkit.RoomResize.move(saved, "a0", East, 11000).unwrap();
   Expect.equal(NamedElevation.list(moved)[0].id, id);
 }
+
+@:test function elevationMarkers():Void {
+  final house = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
+  function layout(plan:Plan):Array<archkit.ElevationMarker> return archkit.ElevationMarker.layout(plan, 0, 0, 10000,
+    8000, 500);
+  final marks = layout(house);
+  Expect.that(marks[0].y == -500 && marks[0].dy == -1 && marks[0].code == "S");
+  Expect.that(marks[1].y == 8500 && marks[1].dy == 1 && marks[1].code == "N");
+  Expect.that(marks[2].x == 10500 && marks[2].dx == -1 && marks[2].code == "E");
+  final extra = NamedElevation.save(house, null, "Second entry", South).unwrap();
+  final pair = layout(extra);
+  Expect.that(pair[0].x < pair[3].x && pair[0].code == "S1" && pair[3].code == "S2");
+  final moved = NamedElevation.position(house, "f2", {x: 1200, y: -800}).unwrap();
+  final renamed = NamedElevation.save(moved, "f2", "Porch", South).unwrap();
+  final saved = Plan.load(renamed.binding.document.source).unwrap();
+  final mark = layout(saved)[0];
+  Expect.that(mark.view.id == "f2" && mark.view.name == "Porch" && mark.x == 1200 && mark.y == -800);
+  final page = archkit.Sheets.compose(saved, "f10").unwrap();
+  for (v in page.views) {
+    final placed = v.marks.exists(m -> switch m {
+      case Label(x, y, "S", _, _): x == v.px(1200) && y == v.py(-800);
+      default: false;
+    });
+    Expect.that(placed == (v.id != "f13"));
+  }
+  final formula = Plan.load(saved.binding.document.source.replace("markerX = 1200mm", "markerX = 1m + 200mm")).unwrap();
+  Expect.that(NamedElevation.position(formula, "f2", null).isErr());
+  Expect.that(Plan.load(saved.binding.document.source.replace("markerY = -800mm", "")).isErr());
+  Expect.that(NamedElevation.position(house, "10", null).isErr());
+  final reset = NamedElevation.position(saved, "f2", null).unwrap();
+  Expect.that(layout(reset)[0].y == -500 && layout(reset)[0].view.marker == null);
+}
+
+@:test function elevationMarkerSheetMargins():Void {
+  final house = Plan.load(Embed.text("../../examples/house.hxon")).unwrap();
+  final all = NamedElevation.save(house, null, "West facade", West).unwrap();
+  final page = archkit.Sheets.compose(all, "f10").unwrap();
+  Expect.equal(page.problem(), "");
+  for (v in page.views) {
+    var count = 0;
+    for (m in v.marks) switch m {
+      case Label(x, y, code, _, _) if (y < v.height - 10 && ["N", "E", "S", "W"].contains(code)):
+        Expect.that(x >= 2 && x <= v.width - 2 && y >= 2 && y <= v.height - 12);
+        count++;
+      default:
+    }
+    Expect.equal(count, v.id == "f13" ? 0 : 4);
+  }
+  final services = Plan.load(all.binding.document.source.replace('view = "10"',
+    'view = "10" services = "all"')).unwrap();
+  final floor = archkit.Sheets.compose(services, "f10").unwrap().views[0];
+  Expect.that(!floor.marks.exists(m -> switch m {
+    case Label(_, _, "S", _, _): true;
+    default: false;
+  }));
+}

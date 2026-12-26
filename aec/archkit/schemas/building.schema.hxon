@@ -2,6 +2,7 @@ schema "Building" {
   block "Building" {
     labels = 1
     children = ["use", "component", "servicePoint", "serviceRun", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    field "northAngle" { type = "Float" default = 0 }
     field "exterior" { type = "Null<reference:assembly>" required = false }
     field "partition" { type = "Null<reference:assembly>" required = false }
   }
@@ -487,6 +488,8 @@ schema "Building" {
     field "y" { type = "quantity:length" }
   }
   block "elevation" {
+    field "markerX" { type = "quantity:length" default = 0mm }
+    field "markerY" { type = "quantity:length" default = 0mm }
     labels = 1
     field "from" { type = "String" values = ["south", "north", "east", "west"] }
   }

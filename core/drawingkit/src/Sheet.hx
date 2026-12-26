@@ -61,7 +61,7 @@ class Viewport {
   /** Bounds are in model millimetres with Y up. Keep annotations in paper units. */
   public function new(id:String, title:String, x:Float, y:Float, scale:Int,
       left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0,
-      ?content:PaperContent) {
+      ?content:PaperContent, ?captionInset:Float->Float) {
     this.id = id;
     this.x = x;
     this.y = y;
@@ -75,8 +75,17 @@ class Viewport {
       return;
     }
     marks.push(Line(0, height - 10, width, height - 10, Sheet.accent, 0.35));
-    label((width - 20) / 2, height - 5, title, 3.4, width - 23);
-    label(width - 10, height - 5, '1:$scale', 3, 19, Sheet.accent);
+    // Keep the drawing footprint fixed when symbols share the caption.
+    final inset = captionInset == null ? 0.0 : captionInset(width);
+    final available = width - inset;
+    if (inset > 0 && available < 48) {
+      final cx = inset + available / 2;
+      label(cx, height - 7, title, 3, available - 1);
+      label(cx, height - 2.5, '1:$scale', 2.6, available - 1, Sheet.accent);
+    } else {
+      label(inset + (available - 20) / 2, height - 5, title, 3.4, available - 23);
+      label(width - 10, height - 5, '1:$scale', 3, 19, Sheet.accent);
+    }
   }
 
   public function px(value:Float):Float return 6 + (value - left) / scale;

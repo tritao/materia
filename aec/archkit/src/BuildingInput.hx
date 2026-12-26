@@ -514,6 +514,7 @@ struct CeilingHatchInput {
 }
 
 struct BuildingInput {
+  public final northAngle:Float;
   public final use:Array<UseInput>;
   public final component:Array<ComponentInput>;
   public final servicePoint:Array<ServicePointInput>;
@@ -746,6 +747,8 @@ struct ViewportInput {
 }
 
 struct ElevationInput {
+  public final markerX:Quantity;
+  public final markerY:Quantity;
   public final header:BlockHeader;
   public final from:String;
 }
