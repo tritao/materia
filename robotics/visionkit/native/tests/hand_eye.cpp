@@ -178,6 +178,40 @@ void measures_a_generated_board() {
     assert(angle(rigid(camera_T_board).r, cv::Matx33d::eye()) < 2e-3);
 }
 
+void solves_with_180_degree_flip() {
+    // Two views separated by an exact 180-degree roll around the optical axis with small PnP noise:
+    // Park & Martin's matrix logarithm can flip sign at theta == pi and produce det == -1.
+    const vk_pose3 flanges[5] = {
+        {sizeof(vk_pose3), -0.5820488743199227, -0.7973190493615427, 1.454428614755285,
+         0.5474187909517282, 0.5474187910640426, -0.4475853743125718, 0.44758537420742933},
+        {sizeof(vk_pose3), -0.5820488736317365, -0.7973190292890426, 1.45442861618833,
+         -0.447585374304708, 0.4475853743469028, 0.5474187909388183, 0.5474187909693444},
+        {sizeof(vk_pose3), -0.49662106962415653, -0.711891217977498, 1.4544286190347635,
+         -0.44758537431416523, 0.547418790961892, 0.5474187909640269, 0.4475853743157299},
+        {sizeof(vk_pose3), -0.6674766748644613, -0.7118912270290507, 1.4544286428724065,
+         -0.5474187910092633, 0.447585374300947, 0.44758537424620254, 0.5474187909843101},
+        {sizeof(vk_pose3), -0.5820488774449556, -0.7118912381019371, 1.3829999999745348,
+         0.5000000000745148, 0.5000000005565948, -0.49999999992678956, 0.4999999994421006}
+    };
+    vk_pose3 targets[5] = {
+        {sizeof(vk_pose3), 0.4414042, -0.0000181, 0.0033827, 0.5478492, 0.5478813, -0.4471195, -0.4470216},
+        {sizeof(vk_pose3), 0.4414189, 0.0000167, -0.0034041, 0.4470152, -0.4471124, -0.5478859, 0.5478471},
+        {sizeof(vk_pose3), 0.4413318, -0.0033915, 0.0000142, -0.4476921, 0.5473294, 0.5474021, -0.4476832},
+        {sizeof(vk_pose3), 0.4414122, 0.0032194, -0.0000118, 0.5474913, -0.4475088, -0.4474195, 0.5474884},
+        {sizeof(vk_pose3), 0.3627814, -0.0000112, 0.0000934, 0.5000181, 0.5000092, -0.4999891, -0.4999836}
+    };
+    for (auto &t : targets) {
+        const double n = std::sqrt(t.qx * t.qx + t.qy * t.qy + t.qz * t.qz + t.qw * t.qw);
+        t.qx /= n; t.qy /= n; t.qz /= n; t.qw /= n;
+    }
+    vk_pose3 found{sizeof(vk_pose3), 0, 0, 0, 0, 0, 0, 0};
+    vk_hand_eye_residual spread{sizeof(vk_hand_eye_residual), 0, 0};
+    assert(vk_hand_eye(flanges, targets, 5, &found, &spread) == VK_OK);
+    const Rigid recovered = rigid(found);
+    assert(cv::norm(recovered.t) < 0.01 && angle(recovered.r, cv::Matx33d::eye()) < 0.02);
+    assert(spread.translation_m < 0.01 && spread.rotation_rad < 0.02);
+}
+
 void writes_a_detectable_marker() {
     const uint32_t side = 120, pad = 40, size = side + 2*pad;
     std::vector<uint8_t> marker(side*side), image(size*size, 255);
@@ -199,6 +233,7 @@ void writes_a_detectable_marker() {
 
 int main() {
     solves_eye_in_hand();
+    solves_with_180_degree_flip();
     rejects_nonfinite_reprojection_cost();
     refines_noisy_image_corners();
     calibrates_small_raster_markers();

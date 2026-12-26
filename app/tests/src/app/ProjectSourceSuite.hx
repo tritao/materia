@@ -75,11 +75,11 @@ class ProjectSourceSuite {
       for (entry in defaults) println(entry.name);
       return 0;
     }
-    var only = Present.of(std.process.Environment.variable("PROJECT_SOURCE_ONLY")),
+    var only = std.process.Environment.variable("PROJECT_SOURCE_ONLY"),
       from = std.process.Environment.variable("PROJECT_SOURCE_FROM");
     if (nonEmpty(only) && nonEmpty(from)) throw "PROJECT_SOURCE_ONLY and PROJECT_SOURCE_FROM are exclusive";
     var selected:Array<ProjectSourceCase> = [];
-    if (nonEmpty(only)) {
+    if (only != null && nonEmpty(only)) {
       for (name in only.split(",")) {
         var entry = byName.get(name.trim());
         if (entry == null) throw 'Unknown project-source case "$name"; cases: ' + [for (c in cases) c.name].join(", ");

@@ -1,6 +1,7 @@
 package app;
 
 import app.GeneratedAssemblyScene;
+import app.PrintedPatternTextures;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
 import bimkit.BimDocument;
@@ -193,7 +194,8 @@ import toolpathkit.motion.CncJob;
       generated.signals,
       generated.sheets,
       generated.printJob,
-      generated.wireJob);
+      generated.wireJob,
+      generated.patternTexturesBySnapshot);
     session.projectVariant = generated.projectVariant;
     session.presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
@@ -252,13 +254,14 @@ import toolpathkit.motion.CncJob;
       ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
       ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
       ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
-      ?wire:WireCutJob):Void {
+      ?wire:WireCutJob,
+      ?patternTexturesBySnapshot:Map<String, PrintedPatternTextures.PatternTexture>):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
     var reference = manifestPath == null
       || !std.fs.Files.metadata(manifestPath).isOk() ? null : FileAccess.canonical(manifestPath).toString();
     var nextDocument = ProjectDocumentSession.createDocument();
-    var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
+    var next = new EditorScene(data, nextDocument, null, geometryBySnapshot, patternTexturesBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);
     var nextSensors:SensorConfiguration;
     var nextBim:BimDocument;
@@ -400,7 +403,8 @@ import toolpathkit.motion.CncJob;
     var createdSensors:Null<SensorConfiguration> = null;
     var createdBim:Null<BimDocument> = null;
     try {
-      next = new EditorScene(data, nextDocument, null, generated.geometryBySnapshot);
+      next = new EditorScene(data, nextDocument, null, generated.geometryBySnapshot,
+        generated.patternTexturesBySnapshot);
       createdScene = next;
       next.configureComponentFinishes(baseline);
       nextSensors = new SensorConfiguration(SceneCodec.decodeSensorsRoot(root),

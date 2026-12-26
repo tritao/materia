@@ -239,26 +239,56 @@ extern "C" VK_API vk_result vk_hand_eye(const vk_pose3 *base_T_flange, const vk_
             flange_r.push_back(cv::Mat(rotation(base_T_flange[i]))); flange_t.push_back(cv::Mat(translation(base_T_flange[i])));
             target_r.push_back(cv::Mat(rotation(camera_T_target[i]))); target_t.push_back(cv::Mat(translation(camera_T_target[i])));
         }
-        cv::Mat r,t;
-        cv::calibrateHandEye(flange_r,flange_t,target_r,target_t,r,t,cv::CALIB_HAND_EYE_PARK);
-        const cv::Matx33d camera_r(r); const cv::Vec3d camera_t(t);
-        // Every view implies one base_T_target; a consistent solution makes them agree.
-        std::vector<cv::Matx33d> rotations; std::vector<cv::Vec3d> positions; cv::Vec3d mean(0,0,0);
-        for(uint32_t i=0;i<count;++i){
-            const cv::Matx33d fr=rotation(base_T_flange[i]),tr=rotation(camera_T_target[i]);
-            rotations.push_back(fr*camera_r*tr);
-            positions.push_back(fr*(camera_r*translation(camera_T_target[i])+camera_t)+translation(base_T_flange[i]));
-            mean+=positions.back();
+        // Park & Martin's matrix logarithm has a +/-pi sign ambiguity on 180-degree view flips
+        // that can yield an improper reflection (det == -1) under small corner noise; fall back
+        // to Kronecker-product (Andreff) and Horaud solvers when needed, accepting only proper SO(3).
+        const cv::HandEyeCalibrationMethod methods[] = {
+            cv::CALIB_HAND_EYE_PARK,
+            cv::CALIB_HAND_EYE_ANDREFF,
+            cv::CALIB_HAND_EYE_HORAUD
+        };
+        bool solved = false;
+        vk_pose3 best_result{};
+        vk_hand_eye_residual best_residual{sizeof(vk_hand_eye_residual), 0, 0};
+        for (const auto method : methods) {
+            cv::Mat r, t;
+            try {
+                cv::calibrateHandEye(flange_r, flange_t, target_r, target_t, r, t, method);
+            } catch (const cv::Exception &) {
+                continue;
+            }
+            if (r.rows != 3 || r.cols != 3 || t.rows != 3 || t.cols != 1) continue;
+            const double det = cv::determinant(r);
+            if (!std::isfinite(det) || std::abs(det - 1.0) > 1e-3) continue;
+            const cv::Matx33d camera_r(r);
+            const cv::Vec3d camera_t(t);
+            const vk_pose3 result = pose(camera_r, camera_t);
+            if (!valid_pose(result)) continue;
+            // Every view implies one base_T_target; a consistent solution makes them agree.
+            std::vector<cv::Matx33d> rotations;
+            std::vector<cv::Vec3d> positions;
+            cv::Vec3d mean(0, 0, 0);
+            for (uint32_t i = 0; i < count; ++i) {
+                const cv::Matx33d fr = rotation(base_T_flange[i]), tr = rotation(camera_T_target[i]);
+                rotations.push_back(fr * camera_r * tr);
+                positions.push_back(fr * (camera_r * translation(camera_T_target[i]) + camera_t) + translation(base_T_flange[i]));
+                mean += positions.back();
+            }
+            mean *= 1.0 / count;
+            vk_hand_eye_residual residual{sizeof(vk_hand_eye_residual), 0, 0};
+            for (uint32_t i = 0; i < count; ++i) {
+                residual.translation_m = std::max(residual.translation_m, cv::norm(positions[i] - mean));
+                residual.rotation_rad = std::max(residual.rotation_rad, angle(rotations[0], rotations[i]));
+            }
+            if (!std::isfinite(residual.translation_m) || !std::isfinite(residual.rotation_rad)) continue;
+            best_result = result;
+            best_residual = residual;
+            solved = true;
+            break;
         }
-        mean*=1.0/count;
-        vk_hand_eye_residual residual{sizeof(vk_hand_eye_residual),0,0};
-        for(uint32_t i=0;i<count;++i){
-            residual.translation_m=std::max(residual.translation_m,cv::norm(positions[i]-mean));
-            residual.rotation_rad=std::max(residual.rotation_rad,angle(rotations[0],rotations[i]));
-        }
-        const vk_pose3 result=pose(camera_r,camera_t);
-        if(!valid_pose(result)||!std::isfinite(residual.translation_m)||!std::isfinite(residual.rotation_rad)) return VK_ERROR_BACKEND;
-        *out_flange_T_camera=result; *out_residual=residual;
+        if (!solved) return VK_ERROR_BACKEND;
+        *out_flange_T_camera = best_result;
+        *out_residual = best_residual;
         return VK_OK;
     } catch(const std::bad_alloc&){return VK_ERROR_OUT_OF_MEMORY;} catch(const cv::Exception&){return VK_ERROR_BACKEND;} catch(...){return VK_ERROR_BACKEND;}
 }
