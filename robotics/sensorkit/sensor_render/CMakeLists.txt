@@ -1,10 +1,10 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 add_library(nativekit_sensor_render ${NK_LIBRARY_TYPE} src/sensor_render.cpp)
 add_library(NativeKit::sensor_render ALIAS nativekit_sensor_render)
 
 target_compile_features(nativekit_sensor_render PRIVATE cxx_std_20)
-if(NOT MSVC)
-    target_compile_options(nativekit_sensor_render PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(nativekit_sensor_render)
 target_compile_definitions(nativekit_sensor_render PRIVATE NKSENSOR_RENDER_BUILDING_LIBRARY)
 target_include_directories(nativekit_sensor_render
     PUBLIC
@@ -31,7 +31,7 @@ if(NK_BUILD_TESTS AND UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
         add_test(NAME sensor_render
             COMMAND ${NKSENSOR_RENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_sensor_render_tests>)
         set_tests_properties(sensor_render PROPERTIES LABELS "sensor;render;graphics;gpu"
-            TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+            TIMEOUT 30 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;NO_AT_BRIDGE=1")
     endif()
 endif()
 

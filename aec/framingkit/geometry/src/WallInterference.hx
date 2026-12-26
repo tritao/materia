@@ -3,6 +3,7 @@ package framingkit.geometry;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import framingkit.MemberPose;
 import framingkit.ResolvedFraming;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
 import framingkit.WallClash;
@@ -42,16 +43,15 @@ private class Envelope {
 }
 
 class WallInterference {
-  public static function world(origin:Vector, vertical:Bool, local:Plane):Plane {
-    function turn(v:Vector):Vector return vertical ? new Vector(-v.y, v.x, v.z) : v;
-    return new Plane(origin.add(turn(local.origin)), turn(local.xDirection), turn(local.normal));
-  }
+  public static function world(origin:Vector, vertical:Bool, local:Plane):Plane
+    return MachinedProfile.toPlane(MemberPose.wallWorld(MachinedProfile.fromVector(origin), vertical,
+      MachinedProfile.fromPlane(local)));
 
   static function envelopes(run:ResolvedWallFraming):Array<Envelope> {
     final w = run.wall;
-    function point(x:Float, y:Float, z:Float):Vector return new Vector(w.vertical ? w.x - y : w.left() + x,
-      w.vertical ? w.bottom() + x : w.y + y, run.storey.elevation + z);
-    final items:Array<Envelope>= [];
+    function point(x:Float, y:Float, z:Float):Vector
+      return MachinedProfile.toVector(MemberPose.wallPoint(w, run.storey, x, y, z));
+    final items:Array<Envelope> = [];
     for (entry in run.schedule) {
       final m = entry.member, c = m.component;
       final center = point(c.along + c.width / 2, c.offset, c.base + c.height / 2);
@@ -63,7 +63,7 @@ class WallInterference {
       items.push(new Envelope(new JunctionPart(w.id, c.id), center, radius, () -> {
         final stock = MachinedProfile.forMember(entry);
         defer stock.close();
-        return stock.placed(world(center, w.vertical, MachinedProfile.placementFor(m, false)).location());
+        return stock.placed(MachinedProfile.toPlane(MemberPose.forWallMember(w, run.storey, m)).location());
       }));
     }
     for (pin in run.rivets) {
@@ -73,7 +73,7 @@ class WallInterference {
         new Vector(r, r, r), () -> {
           final stock = CassetteGeometry.rivet(pin);
           defer stock.close();
-          return stock.placed(world(center, w.vertical, CassetteGeometry.rivetAxes(pin)).location());
+          return stock.placed(MachinedProfile.toPlane(MemberPose.forWallRivet(w, run.storey, pin)).location());
         }));
     }
     return items;

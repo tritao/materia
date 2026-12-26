@@ -11,6 +11,13 @@ class MissionStepPresentation {
     return null;
   }
 
+  /** The digital channel a step sets or waits for; it is not a part of the scene. */
+  static function channelOf(step:SceneArtifactMissionStep):Null<String> {
+    if (step.signal != null) return step.signal.name;
+    if (step.waitFor != null) return step.waitFor.name;
+    return null;
+  }
+
   public static function label(step:SceneArtifactMissionStep):String {
     var action = switch step.kind {
       case "goTo":
@@ -19,8 +26,24 @@ class MissionStepPresentation {
         "Pick";
       case "place":
         "Place";
+      case "regrip":
+        "Regrip";
+      case "bend":
+        "Bend sheet";
       case "moveJoints":
         "Move joints";
+      case "moveVia":
+        "Move via";
+      case "signal":
+        "Set output";
+      case "waitFor":
+        "Wait for input";
+      case "changeTool":
+        "Change tool";
+      case "look":
+        "Look with camera";
+      case "solveCamera":
+        "Calibrate camera";
       case "findWork":
         "Locate workpiece";
       case "weld":
@@ -41,7 +64,7 @@ class MissionStepPresentation {
       default:
         step.kind;
     };
-    var target = targetOf(step);
+    var target = targetOf(step) ?? channelOf(step);
     return action + (target == null ? "" : " · " + target);
   }
 

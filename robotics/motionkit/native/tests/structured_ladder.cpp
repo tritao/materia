@@ -7,7 +7,7 @@
 using namespace motionkit;
 struct CachedLayers {
     const std::vector<LadderLayer> &source;
-    mutable std::array<LadderLayer,2> cache;
+    mutable std::array<LadderLayer,2> cache{};
     mutable std::array<unsigned,2> index{{UINT32_MAX,UINT32_MAX}};
     size_t size()const{return source.size();}
     bool empty()const{return source.empty();}
@@ -107,7 +107,8 @@ int main(){
         std::vector<LadderLayer> layers(4);std::vector<std::vector<double>> states(4);
         for(unsigned l=0;l<4;++l)for(unsigned i=0;i<16;++i){
             LadderCandidate c{};c.branch=i%2;c.external_coordinates[0]=(i/2)%2;c.roll_index=i/4;
-            for(unsigned j=0;j<4;++j)c.joints[j]=q(random)*(trial<50?.2:1.0);layers[l].push_back(c);states[l].push_back(.01*i);
+            for(unsigned j=0;j<4;++j)c.joints[j]=q(random)*(trial<50?.2:1.0);
+            layers[l].push_back(c);states[l].push_back(.01*i);
         }
         auto result=structured_ladder(layers,s,states);
         auto full_key=structured_ladder_with_key<MK_MAX_JOINTS+3>(layers,s,states);

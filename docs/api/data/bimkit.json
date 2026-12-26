@@ -326,11 +326,6 @@
        "doc": "Keep the authored datum box and all hosted opening relationships alive.\nAn extension is a wall-local solid owned by the caller."
       },
       {
-       "name": "installRelationship",
-       "kind": "method",
-       "signature": "(value:HostRelationship):Void"
-      },
-      {
        "name": "recomputeAfterReplay",
        "kind": "method",
        "signature": "():Void",
@@ -360,20 +355,6 @@
      ]
     },
     {
-     "name": "BimDoorDefinition",
-     "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimDoorDefinition.hx",
-     "doc": "Factory for an authored reusable door type with a panel body and hosted opening tool.",
-     "fields": [
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(document:Document, name:String, width:Float, height:Float, depth:Float):Definition",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "BimError",
      "kind": "class",
      "file": "aec/bimkit/haxe/src/bimkit/BimError.hx",
@@ -385,155 +366,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(message:String)"
-      }
-     ]
-    },
-    {
-     "name": "BimHxonDocument",
-     "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimHxonDocument.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Bound HXON BIM facility compiled to a live BimDocument with lossless editing and round-trip support.",
-     "fields": [
-      {
-       "name": "hxon",
-       "kind": "var",
-       "signature": ":HxonDocument<HxonFacility>",
-       "final": true
-      },
-      {
-       "name": "model",
-       "kind": "var",
-       "signature": ":BimDocument",
-       "final": true
-      },
-      {
-       "name": "binding",
-       "kind": "var",
-       "signature": "(get, never):Binding<HxonFacility>"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": "(get, never):String"
-      },
-      {
-       "name": "facility",
-       "kind": "var",
-       "signature": "(get, never):HxonFacility"
-      },
-      {
-       "name": "parse",
-       "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<BimHxonDocument, String>",
-       "static": true,
-       "doc": "Parse an HXON facility source string and compile it to a live BimDocument."
-      },
-      {
-       "name": "fromHxonDocument",
-       "kind": "method",
-       "signature": "(hxon:HxonDocument<HxonFacility>):Result<BimHxonDocument, String>",
-       "static": true,
-       "doc": "Compile an already-bound `HxonDocument<HxonFacility>` into a live BimDocument."
-      },
-      {
-       "name": "loadFile",
-       "kind": "method",
-       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<BimHxonDocument, String>",
-       "static": true,
-       "doc": "Load an HXON facility file from disk and compile it to a live BimDocument."
-      },
-      {
-       "name": "blockById",
-       "kind": "method",
-       "signature": "(id:String):Null<Block>",
-       "doc": "Look up an authored HXON block by its `#id`."
-      },
-      {
-       "name": "elementByBlockId",
-       "kind": "method",
-       "signature": "(id:String):Null<Element>",
-       "doc": "Look up the compiled CadKit/BIM element corresponding to an HXON block `#id`."
-      },
-      {
-       "name": "definitionByBlockId",
-       "kind": "method",
-       "signature": "(id:String):Null<Definition>",
-       "doc": "Look up the compiled opening definition corresponding to an HXON type block `#id`."
-      },
-      {
-       "name": "edit",
-       "kind": "method",
-       "signature": "(changes:Array<{field:Field, value:Value}>):Result<BimHxonDocument, String>",
-       "doc": "Apply lossless literal field edits via `HxonDocument.edit` and recompile the BIM model."
-      },
-      {
-       "name": "editField",
-       "kind": "method",
-       "signature": "(blockId:String, fieldName:String, value:Value):Result<BimHxonDocument, String>",
-       "doc": "Losslessly edit a single literal field by block `#id` and field name."
-      },
-      {
-       "name": "setField",
-       "kind": "method",
-       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<BimHxonDocument, String>",
-       "doc": "Losslessly insert or replace a field expression via `HxonDocument.setField` and recompile."
-      },
-      {
-       "name": "removeField",
-       "kind": "method",
-       "signature": "(blockId:String, fieldName:String):Result<BimHxonDocument, String>",
-       "doc": "Losslessly remove an optional field assignment via `HxonDocument.removeField` and recompile."
-      },
-      {
-       "name": "restructure",
-       "kind": "method",
-       "signature": "(changes:Array<StructureEdit>):Result<BimHxonDocument, String>",
-       "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the BIM model."
-      },
-      {
-       "name": "renameBlock",
-       "kind": "method",
-       "signature": "(blockId:String, newLabel:String):Result<BimHxonDocument, String>",
-       "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
-      },
-      {
-       "name": "moveBlock",
-       "kind": "method",
-       "signature": "(blockId:String, targetParentId:String):Result<BimHxonDocument, String>",
-       "doc": "Move a block to a new parent block losslessly, preserving its `#id`, comments, and formatting."
-      },
-      {
-       "name": "insertBlock",
-       "kind": "method",
-       "signature": "(parentBlockId:String, blockSource:String):Result<BimHxonDocument, String>",
-       "doc": "Insert a child block fragment into `parentBlockId` losslessly and recompile."
-      },
-      {
-       "name": "deleteBlock",
-       "kind": "method",
-       "signature": "(blockId:String):Result<BimHxonDocument, String>",
-       "doc": "Delete an unreferenced block losslessly and recompile."
-      },
-      {
-       "name": "exportIfc",
-       "kind": "method",
-       "signature": "(?timestamp:String):String",
-       "doc": "Export the compiled BIM document as an IFC4 STEP file."
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Release the underlying CadKit/BIM document resources."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -685,20 +517,6 @@
        "name": "TopLevel",
        "kind": "var",
        "signature": ":String",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "BimWindowDefinition",
-     "kind": "class",
-     "file": "aec/bimkit/haxe/src/bimkit/BimWindowDefinition.hx",
-     "doc": "Factory for an authored reusable window type built from a CadKit feature subgraph.",
-     "fields": [
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(document:Document, name:String, width:Float, height:Float, frameThickness:Float, depth:Float):Definition",
        "static": true
       }
      ]
@@ -1592,6 +1410,140 @@
        "name": "areaM2",
        "kind": "method",
        "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "BuildingConflict",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/SiteReview.hx",
+     "doc": "Pairwise building-to-building overlap and clear separation check in site coordinates.",
+     "fields": [
+      {
+       "name": "buildingA",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labelA",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "buildingB",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labelB",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "overlaps",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "touches",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "foundationOverlaps",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "separationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "requiredSeparationMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hasConflict",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(buildingA:String, labelA:String, buildingB:String, labelB:String, overlaps:Bool, touches:Bool, foundationOverlaps:Bool, separationMm:Float, requiredSeparationMm:Float)",
+       "doc": "Pairwise building-to-building overlap and clear separation check in site coordinates."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSetbackCheck",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/SiteReview.hx",
+     "doc": "Per-building check against the site's property boundary and per-edge setbacks.",
+     "fields": [
+      {
+       "name": "buildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "insideBoundary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "insideBuildable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "minBoundaryClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minSetbackMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edgeClearances",
+       "kind": "var",
+       "signature": ":Array<EdgeClearance>",
+       "final": true
+      },
+      {
+       "name": "compliant",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(buildingId:String, label:String, insideBoundary:Bool, insideBuildable:Bool, minBoundaryClearanceMm:Float, minSetbackMarginMm:Float, edgeClearances:Array<EdgeClearance>)",
+       "doc": "Per-building check against the site's property boundary and per-edge setbacks."
       }
      ]
     },
@@ -3682,6 +3634,109 @@
        "kind": "method",
        "signature": "(boundaries:Array<Boundary>):Result<Array<Perimeter>, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlacedBuilding",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/Site.hx",
+     "doc": "One Building placed in site coordinates (mm, counterclockwise rotation in degrees).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":Building",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rotationDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "excavationClearance",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "displayLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isOrthogonal",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when rotation is an exact multiple of 90 degrees so axis-aligned boxes stay axis-aligned."
+      },
+      {
+       "name": "toSite",
+       "kind": "method",
+       "signature": "(lx:Float, ly:Float, lz:Float = 0):Vertex",
+       "doc": "Transform a building-local point (mm) into site coordinates (mm)."
+      },
+      {
+       "name": "toLocal",
+       "kind": "method",
+       "signature": "(sx:Float, sy:Float, sz:Float = 0):Vertex",
+       "doc": "Transform a site point (mm) back into building-local coordinates (mm)."
+      },
+      {
+       "name": "footprintPaths",
+       "kind": "method",
+       "signature": "():Array<Array<Corner>>",
+       "doc": "Ground-level building footprint polygons in site coordinates."
+      },
+      {
+       "name": "foundationPaths",
+       "kind": "method",
+       "signature": "():Array<Array<Corner>>",
+       "doc": "Ground-level foundation footprint polygons in site coordinates."
+      },
+      {
+       "name": "footprintAreaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Ground-level floor footprint area in m² (lowest storey)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, building:Building, x:Float, y:Float, elevation:Float, rotationDeg:Float = 0, label:String = \"\", excavationClearance:Null<Float> = null)",
+       "doc": "One Building placed in site coordinates (mm, counterclockwise rotation in degrees)."
       }
      ]
     },
@@ -6148,6 +6203,367 @@
        "kind": "method",
        "signature": "(id:String, label:String, level:String, x:Int, y:Int, width:Int, depth:Int, height:Int, elevation:Int, face:Face, profile:String, spacing:Int, rails:Array<Int>)",
        "doc": "A low steel frame made in the workshop with its pipes behind it. It stands in front of a wall."
+      }
+     ]
+    },
+    {
+     "name": "Site",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/Site.hx",
+     "doc": "Multi-building site snapshot sitting above Building.\nOwns shared terrain, benchmarks, property parcel/setbacks, site grading,\nmerged earthworks, and site-wide drainage across 1..N placed buildings.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "terrain",
+       "kind": "var",
+       "signature": ":Terrain",
+       "final": true
+      },
+      {
+       "name": "parcel",
+       "kind": "var",
+       "signature": ":Null<Parcel>",
+       "final": true
+      },
+      {
+       "name": "benchmarks",
+       "kind": "var",
+       "signature": ":Array<SiteBenchmark>",
+       "final": true
+      },
+      {
+       "name": "buildings",
+       "kind": "var",
+       "signature": ":Array<PlacedBuilding>",
+       "final": true
+      },
+      {
+       "name": "platforms",
+       "kind": "var",
+       "signature": ":Array<Platform>",
+       "final": true
+      },
+      {
+       "name": "earthworks",
+       "kind": "var",
+       "signature": ":Null<Earthworks>",
+       "final": true
+      },
+      {
+       "name": "drainage",
+       "kind": "var",
+       "signature": ":Null<Drainage>",
+       "final": true
+      },
+      {
+       "name": "downpipes",
+       "kind": "var",
+       "signature": ":Array<SiteDownpipeRoute>",
+       "final": true
+      },
+      {
+       "name": "setbackChecks",
+       "kind": "var",
+       "signature": ":Array<BuildingSetbackCheck>",
+       "final": true
+      },
+      {
+       "name": "buildingConflicts",
+       "kind": "var",
+       "signature": ":Array<BuildingConflict>",
+       "final": true
+      },
+      {
+       "name": "drainageIssues",
+       "kind": "var",
+       "signature": ":Array<SiteDrainageIssue>",
+       "final": true
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(id:String, label:String, terrain:Terrain, buildings:Array<PlacedBuilding>, ?parcel:Parcel, ?benchmarks:Array<SiteBenchmark>, ?platforms:Array<Platform>, ?grade:Float, ?grading:Grading, ?defaultClearance:Float, earthworkStage:String = \"excavation\", ?drains:DrainSpec, minBuildingSeparationMm:Float = 0.0):Result<Site, String>",
+       "static": true
+      },
+      {
+       "name": "buildingById",
+       "kind": "method",
+       "signature": "(buildingId:String):Null<PlacedBuilding>"
+      },
+      {
+       "name": "setbackCheck",
+       "kind": "method",
+       "signature": "(buildingId:String):Null<BuildingSetbackCheck>"
+      },
+      {
+       "name": "allSetbacksCompliant",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasBuildingConflicts",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "totalFloorAreaM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "totalFootprintAreaM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "plotAreaM2",
+       "kind": "method",
+       "signature": "():Null<Float>"
+      },
+      {
+       "name": "buildableAreaM2",
+       "kind": "method",
+       "signature": "():Null<Float>"
+      },
+      {
+       "name": "siteCoverageRatio",
+       "kind": "method",
+       "signature": "():Null<Float>",
+       "doc": "Ratio of combined ground footprints to parcel area."
+      },
+      {
+       "name": "floorAreaRatio",
+       "kind": "method",
+       "signature": "():Null<Float>",
+       "doc": "Ratio of combined gross floor area across all storeys to parcel area."
+      },
+      {
+       "name": "platformAreaM2",
+       "kind": "method",
+       "signature": "(platformId:String):Float",
+       "doc": "Surveyed area in m² for a named site grading platform."
+      },
+      {
+       "name": "benchmarkLocal",
+       "kind": "method",
+       "signature": "(bm:SiteBenchmark):Vertex",
+       "doc": "Convert a site benchmark from survey coordinates to site-local coordinates (mm)."
+      },
+      {
+       "name": "benchmarkResidualMm",
+       "kind": "method",
+       "signature": "(bm:SiteBenchmark):Null<Float>",
+       "doc": "Difference (terrain surface elevation - benchmark elevation) in mm, or null if outside survey."
+      }
+     ]
+    },
+    {
+     "name": "SiteBenchmark",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/Site.hx",
+     "doc": "Named site survey control / benchmark point in survey coordinates (mm).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "easting",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "northing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, easting:Float, northing:Float, elevation:Float)",
+       "doc": "Named site survey control / benchmark point in survey coordinates (mm)."
+      }
+     ]
+    },
+    {
+     "name": "SiteDownpipeRoute",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/SiteReview.hx",
+     "doc": "Resolved site-space roof downpipe route for one placed building.",
+     "fields": [
+      {
+       "name": "buildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "buildingLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roofLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "edge",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "foot",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "surveyed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "route",
+       "kind": "var",
+       "signature": ":Array<FlowNode>",
+       "final": true
+      },
+      {
+       "name": "destination",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(buildingId:String, buildingLabel:String, roofLabel:String, edge:String, foot:Vertex, surveyed:Bool, route:Array<FlowNode>)",
+       "doc": "Resolved site-space roof downpipe route for one placed building."
+      }
+     ]
+    },
+    {
+     "name": "SiteDrainageIssue",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/SiteReview.hx",
+     "doc": "Site-wide advisory drainage issue across all placed buildings and channels.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "buildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetBuildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "volumes",
+       "kind": "var",
+       "signature": ":Array<ChannelVolume>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, buildingId:String, targetBuildingId:String, message:String, x:Float, y:Float, from:Vertex, to:Vertex, volumes:Array<ChannelVolume> = [])",
+       "doc": "Site-wide advisory drainage issue across all placed buildings and channels."
+      }
+     ]
+    },
+    {
+     "name": "SiteReview",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/SiteReview.hx",
+     "doc": "Advisory site-level checks for setbacks, building conflicts, and multi-building drainage.",
+     "fields": [
+      {
+       "name": "checkSetbacks",
+       "kind": "method",
+       "signature": "(parcel:Null<Parcel>, buildings:Array<PlacedBuilding>):Array<BuildingSetbackCheck>",
+       "static": true
+      },
+      {
+       "name": "checkConflicts",
+       "kind": "method",
+       "signature": "(buildings:Array<PlacedBuilding>, minSeparationMm:Float = 0.0):Array<BuildingConflict>",
+       "static": true
+      },
+      {
+       "name": "reviewDrainage",
+       "kind": "method",
+       "signature": "(buildings:Array<PlacedBuilding>, surface:Null<Earthworks>, flow:Null<Drainage>, work:Null<Earthworks>):{downpipes:Array<SiteDownpipeRoute>, issues:Array<SiteDrainageIssue>}",
+       "static": true
       }
      ]
     },

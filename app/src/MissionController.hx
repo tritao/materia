@@ -5,6 +5,7 @@ import std.Observable;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import processkit.session.MissionPlayer;
 import processkit.session.MissionPlayer.MissionProgress;
+import processkit.session.MissionStatus;
 
 typedef MissionViewState = {
   var generation:Int;
@@ -64,11 +65,20 @@ class MissionController implements Observable {
     return null;
   }
 
-  public function activeStep():Int {
+  /**
+   * How far the followed program is, as last presented; null while nothing is simulated. Views read this and never the
+   * player's own fields, which its playback thread changes.
+   */
+  public function status():Null<MissionStatus> {
     var player = currentPlayer();
-    if (player == null) return -1;
-    var phase = player.progressPhase();
-    return phase == "startup" || phase == "complete" ? -1 : player.stepIndex;
+    return player == null ? null : player.presentation.status;
+  }
+
+  public function activeStep():Int {
+    var current = status();
+    if (current == null) return -1;
+    var progress = current.progress;
+    return progress.phase == "startup" || progress.phase == "complete" ? -1 : progress.stepIndex;
   }
 
   public function hasWork():Bool return currentMission() != null || session.cncJob != null
@@ -82,9 +92,9 @@ class MissionController implements Observable {
     var programs:Array<String> = session.missions
       == null ? [] : [for (work in session.missions) work.controllerId == null ? "" : work.controllerId];
     var chosen = selectedProgram();
-    var player = currentPlayer();
-    var progress:Null<MissionProgress> = player == null ? null : player.progress();
-    var status = player == null ? "Ready · Play to start" : player.statusLabel(true);
+    var current = status();
+    var progress:Null<MissionProgress> = current == null ? null : current.progress;
+    var status = current == null ? "Ready · Play to start" : current.detail;
     if (progress != null && !simulation.isRunning()
       && progress.phase != "complete" && progress.phase != "failed") status = "Paused · " + status;
     var mission = currentMission();

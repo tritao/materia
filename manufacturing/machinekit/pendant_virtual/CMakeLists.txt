@@ -3,6 +3,8 @@
 cmake_minimum_required(VERSION 3.24)
 project(machinekit_pendant LANGUAGES C)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 find_program(MK_PENDANT_CARGO cargo REQUIRED)
 set(MK_PENDANT_RUST_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(MK_PENDANT_LIB ${CMAKE_CURRENT_BINARY_DIR}/cargo/release/${CMAKE_STATIC_LIBRARY_PREFIX}pendant_virtual${CMAKE_STATIC_LIBRARY_SUFFIX})
@@ -27,6 +29,7 @@ add_dependencies(machinekit_pendant_rust machinekit_pendant_build)
 
 # The Rust objects go in whole: nothing in the C stub refers to them.
 add_library(machinekit_pendant SHARED src/stub.c)
+materia_target_warnings(machinekit_pendant)
 target_include_directories(machinekit_pendant PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(machinekit_pendant PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,machinekit_pendant_rust>")
 if(UNIX AND NOT APPLE)
@@ -38,9 +41,7 @@ if(MK_PENDANT_BUILD_TESTS)
     enable_testing()
     add_executable(machinekit_pendant_tests tests/c_abi.c)
     target_compile_features(machinekit_pendant_tests PRIVATE c_std_11)
-    if(NOT MSVC)
-        target_compile_options(machinekit_pendant_tests PRIVATE -Wall -Wextra)
-    endif()
+    materia_target_warnings(machinekit_pendant_tests FRAME_LIMIT 0)
     target_link_libraries(machinekit_pendant_tests PRIVATE machinekit_pendant)
     add_test(NAME machinekit_pendant COMMAND machinekit_pendant_tests)
     set_tests_properties(machinekit_pendant PROPERTIES LABELS "pendant;rust" TIMEOUT 60)

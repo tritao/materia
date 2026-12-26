@@ -1,7 +1,7 @@
-import archkit.HousingCost;
-import archkit.HousingCost.HousingPrices;
-import archkit.HousingFloor;
-import archkit.HousingMeasures;
+import deliverykit.HousingCost;
+import deliverykit.HousingCost.HousingPrices;
+import deliverykit.HousingFloor;
+import deliverykit.HousingMeasures;
 import archkit.Plan;
 import std.test.Expect;
 

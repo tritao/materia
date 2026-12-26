@@ -1,6 +1,11 @@
 import std.test.Expect;
 import std.time.DateTime;
 import supplykit.ShipmentPlan;
+import supplykit.SupplyAccounting.AccountedItem;
+import supplykit.SupplyAccounting.MeasuredQuantity;
+import supplykit.SupplyAccounting.QuantityAccount;
+import supplykit.SupplyAccounting.QuantityBasis;
+import supplykit.SupplyAccounting.SupplyStatus;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 import supplykit.SupplyPlan.DeliveredOffer;
@@ -223,4 +228,69 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   final catalog = SupplyCatalog.load(main, path -> Ok(path == "materials.hxon"
     ? Embed.text("../../examples/materials.hxon") : Embed.text("../../examples/suppliers.hxon"))).unwrap();
   near(SupplyPlan.read(catalog, null, today).unwrap().parts[0].items[0].need, 2);
+}
+
+@:test function quantityAccountingEnforcesSingleStatusAndBasis():Void {
+  final account = new QuantityAccount("R-test", "net-steel");
+  account.add(new AccountedItem("steel/wall", "Wall steel", new MeasuredQuantity(1500, "kg", QuantityBasis.Net),
+    SupplyStatus.Supplied("PT02"))).unwrap();
+  account.add(new AccountedItem("steel/loss", "Stock loss", new MeasuredQuantity(75, "kg", QuantityBasis.Net),
+    SupplyStatus.Supplied("PT04"), true, "steel/wall")).unwrap();
+  account.add(new AccountedItem("fixings/rivets", "Rivets", new MeasuredQuantity(1000, "units", QuantityBasis.Net),
+    SupplyStatus.Included("PT05"))).unwrap();
+  account.add(new AccountedItem("cost/PT05", "Fixings lot", new MeasuredQuantity(1, "lot", QuantityBasis.Lot),
+    SupplyStatus.Supplied("PT05"))).unwrap();
+  account.add(new AccountedItem("cost/hired", "Hired crew", new MeasuredQuantity(1, "lot", QuantityBasis.Lot),
+    SupplyStatus.NotSupplied)).unwrap();
+  Expect.that(account.verifyComplete().isOk());
+  near(account.total("kg", QuantityBasis.Net), 1575);
+  near(account.total("lot", QuantityBasis.Lot), 1);
+
+  // Duplicate physical items are rejected.
+  Expect.that(account.add(new AccountedItem("steel/wall", "Wall steel again",
+    new MeasuredQuantity(10, "kg", QuantityBasis.Net), SupplyStatus.Supplied("PT02"))).isErr());
+  // Missing units, negative quantities and blank targets are rejected.
+  Expect.that(account.add(new AccountedItem("bad/unit", "No unit", new MeasuredQuantity(1, "", QuantityBasis.Net),
+    SupplyStatus.Supplied("PT02"))).isErr());
+  Expect.that(account.add(new AccountedItem("bad/neg", "Negative", new MeasuredQuantity(-1, "kg", QuantityBasis.Net),
+    SupplyStatus.Supplied("PT02"))).isErr());
+  Expect.that(account.add(new AccountedItem("bad/line", "No line", new MeasuredQuantity(1, "kg", QuantityBasis.Net),
+    SupplyStatus.Supplied(""))).isErr());
+}
+
+@:test function quantityAccountingRejectsLossAllowanceOnOrderedBasis():Void {
+  final doubled = new QuantityAccount("R-test", "bars");
+  doubled.add(new AccountedItem("steel/bars", "Ordered bars", new MeasuredQuantity(2800, "kg", QuantityBasis.Ordered),
+    SupplyStatus.Supplied("shop-bars"))).unwrap();
+  doubled.add(new AccountedItem("steel/loss", "PT04 allowance", new MeasuredQuantity(130, "kg", QuantityBasis.Net),
+    SupplyStatus.Supplied("PT04"), true, "steel/bars")).unwrap();
+  Expect.that(doubled.verify().isErr());
+
+  // Zeroing the loss allowance removes the conflict.
+  final clean = new QuantityAccount("R-test", "bars");
+  clean.add(new AccountedItem("steel/bars", "Ordered bars", new MeasuredQuantity(2800, "kg", QuantityBasis.Ordered),
+    SupplyStatus.Supplied("shop-bars"))).unwrap();
+  clean.add(new AccountedItem("steel/member/1", "Stud 1", new MeasuredQuantity(9.4, "kg", QuantityBasis.Net),
+    SupplyStatus.Included("shop-bars"))).unwrap();
+  clean.add(new AccountedItem("steel/loss", "PT04 allowance", new MeasuredQuantity(0, "kg", QuantityBasis.Net),
+    SupplyStatus.NotSupplied, true, "steel/bars")).unwrap();
+  Expect.that(clean.verifyComplete().isOk());
+  near(clean.total("kg", QuantityBasis.Ordered), 2800);
+  near(clean.total("kg", QuantityBasis.Net), 0);
+
+  // An Included item whose owner does not exist is rejected.
+  final orphan = new QuantityAccount("R-test", "orphan");
+  orphan.add(new AccountedItem("cabinet/1", "Base cabinet", new MeasuredQuantity(1, "unit", QuantityBasis.Net),
+    SupplyStatus.Included("PT99"))).unwrap();
+  Expect.that(orphan.verify().isErr());
+}
+
+@:test function supplyPlanAccountingSurfacesUnresolvedItems():Void {
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+  final plan = SupplyPlan.read(example().unwrap(), new ExampleDesign(), today).unwrap();
+  final account = plan.accounting("R-ex", "default").unwrap();
+  Expect.equal(account.unresolved().length, 1);
+  Expect.equal(account.unresolved()[0].path, "uncovered/window_fixed_600x600");
+  Expect.that(account.verifyComplete().isErr());
+  Expect.that(account.csv().contains("uncovered/window_fixed_600x600"));
 }

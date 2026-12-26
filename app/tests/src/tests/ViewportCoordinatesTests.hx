@@ -320,7 +320,13 @@ import nativekit.scene.SceneView;
         check(viewport.orbitPivot == pivot, "empty-space drag keeps the previous pivot");
         ui.pointerMove(bounds.x + 12, bounds.y + 8);
         ui.pointerUp(bounds.x + 12, bounds.y + 8, 2);
+        var elsewhere = viewport.camera.state();
+        elsewhere[3] += 1.0;
+        viewport.camera.transitionTo(elsewhere, 60.0, std.time.Clock.unixTime() - 30.0);
+        check(viewport.advanceCamera(), "the view is turning before the reset");
         viewport.resetView();
+        check(!viewport.cameraAnimating() && !viewport.advanceCamera(), "reset ends a turn under way");
+        near(viewport.camera.yaw, new app.PerspectiveCamera().yaw, "reset during a turn reaches the reset view");
         check(viewport.orbitPivot == null, "reset clears the surface pivot");
         touchpadNavigation(ui, viewport, scene, bounds.x, bounds.y, width, height);
 

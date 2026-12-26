@@ -7,9 +7,10 @@ It covers what we buy. Labour and whole budgets stay with the design. [StockKit]
 - [`SupplyCatalog`](src/SupplyCatalog.hx) loads and checks suppliers, products with their offers, and a general bill of materials from HXON.
 - [`SupplyPlan`](src/SupplyPlan.hx) applies the bill of materials to one design, chooses the best offers and writes a shopping list.
 - [`ShipmentPlan`](src/ShipmentPlan.hx) compares a shared shipment, such as a container, with buying the same goods nearby.
+- [`SupplyAccounting`](src/SupplyAccounting.hx) tracks each physical item's `SupplyStatus` (`Supplied | Included | NotSupplied | Unresolved`) and explicit `QuantityBasis` (`Net | Ordered | Lot`) with unit, rejecting duplicate items and double-counted loss allowances.
 - `SupplyMeasures` is what a design implements: a value for each measure, and which measures count things to buy.
 
-[`HousingSupplies`](../../aec/archkit/src/HousingSupplies.hx) implements it for the Casa Pátio houses. The [example](examples/supplies.hxon) uses invented suppliers. Keep real offers in private files with the same shape.
+[`HousingSupplies`](../../aec/deliverykit/src/HousingSupplies.hx) implements it for the Casa Pátio houses. The [example](examples/supplies.hxon) uses invented suppliers. Keep real offers in private files with the same shape.
 
 ## Catalogue
 

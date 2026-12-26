@@ -2,12 +2,14 @@ package framingkit;
 
 import bimkit.core.Roof;
 import bimkit.core.RoofSurface.RoofVertex;
+import framingkit.RoofTopology.RoofFaceNode;
 
 /** Right-handed axes of one rectangular slope. X follows the eave and Y climbs from the outer eave. */
 class RoofFace {
   public final roof:Roof;
   public final index:Int;
   public final id:String;
+  public final node:RoofFaceNode;
   public private(set) var origin:RoofVertex;
   public final x:RoofVertex;
   public final y:RoofVertex;
@@ -15,18 +17,17 @@ class RoofFace {
   public final length:Float;
   public final width:Float;
 
-  public function new(roof:Roof, index:Int, id:String) {
+  public function new(roof:Roof, index:Int, id:String, ?faceNode:RoofFaceNode) {
     this.roof = roof;
     this.index = index;
     this.id = id;
-    final v = corners(roof, roof.surface.faces[index - 1]);
-    final a = v[0], b = v[1], d = v[3];
-    length = distance(a, b);
-    width = distance(a, d);
-    x = {x: (b.x - a.x) / length, y: (b.y - a.y) / length, z: 0.0};
-    y = {x: (d.x - a.x) / width, y: (d.y - a.y) / width, z: (d.z - a.z) / width};
-    normal = {x: x.y * y.z, y: -x.x * y.z, z: x.x * y.y - x.y * y.x};
-    origin = a;
+    node = faceNode ?? RoofTopology.from(roof).face(index);
+    length = node.length;
+    width = node.width;
+    x = node.x.toVertex();
+    y = node.y.toVertex();
+    normal = node.normal.toVertex();
+    origin = node.origin.toVertex();
   }
 
   // Preserve face winding while rotating the low edge to the start.

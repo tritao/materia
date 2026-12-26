@@ -33,12 +33,11 @@ class PrintingCncExtrusionJourney {
   static inline var TIME = "Geometry time (seconds)";
   static inline var ASSUME = "Assume input satisfied now (0 s wait)";
   static inline var BARS = "Available bar lengths (mm, comma separated)";
+  static inline var KERF = "Saw kerf (mm)";
   static inline var OFFCUTS = "Offcuts: profile:length:quantity; …";
   static inline var WIDTH = "Outside width in mm";
   /** The least contrast of text with what is behind it, as WCAG AA asks for text of the editor's sizes. */
   static inline var READABLE = 4.5;
-  /** What the themes' danger colour is held to: on their surfaces it has less contrast than other text. */
-  static inline var DANGER_READABLE = 3.0;
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -254,6 +253,11 @@ class PrintingCncExtrusionJourney {
     UsabilitySuite.check(editor.shows("6 parts") && editor.find("20 × 20 · I5", AccessibilityRole.Button) == null,
       "the search leaves only the parts it names");
     everywhere("parts searched");
+    for (typed in ["20 × 40", "20×40", "20 x 40", "20 X 40", "20*40"]) {
+      press("Clear search");
+      editor.replaceText("Search parts…", typed);
+      UsabilitySuite.check(editor.shows("6 parts"), '"$typed" finds the parts that "20x40" does');
+    }
     UsabilitySuite.choose(editor, "Part type", "Slot nuts");
     UsabilitySuite.check(editor.visible("No matching parts.", AccessibilityRole.Text),
       "filters without a match say so");
@@ -336,6 +340,14 @@ class PrintingCncExtrusionJourney {
     editor.clickNode(editor.reveal(OFFCUTS, AccessibilityRole.TextField));
     editor.pressKey(UiKey.A, UiModifier.Control);
     editor.pressKey(UiKey.Delete);
+    editor.replaceText(BARS, "6000, long");
+    UsabilitySuite.check(editor.shows("Available bar lengths: enter positive lengths in mm")
+      && !editor.shows("Saw kerf: enter"), "a bad bar length names its field alone");
+    editor.replaceText(KERF, "wide");
+    UsabilitySuite.check(editor.shows("Available bar lengths: enter positive lengths in mm")
+      && editor.shows("Saw kerf: enter 0 or a positive width in mm"), "two bad fields are both named");
+    everywhere("bad stock sizes");
+    editor.replaceText(KERF, "3");
     editor.replaceText(BARS, "100");
     UsabilitySuite.check(!editor.shows("Purchased: "), "bars shorter than the cuts give no plan");
     everywhere("bars too short");
@@ -386,8 +398,7 @@ class PrintingCncExtrusionJourney {
       var behind = backdrop(node);
       if (behind == null) return;
       var ratio = contrast(node.textColor, behind);
-      var least = node.textColor == editor.app.appearance.theme.tokens.danger ? DANGER_READABLE : READABLE;
-      suite.observe(ratio >= least,
+      suite.observe(ratio >= READABLE,
         '"${node.text}" has a contrast of only ${Math.round(ratio * 10) / 10} to 1 ($at)');
     });
   }

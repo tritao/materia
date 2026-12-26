@@ -1,6 +1,5 @@
 package machinekit.authoring;
 
-import componentkit.ComponentContract;
 import machinekit.standard.PropertyClass.PropertyClasses;
 import std.document.Block;
 import std.json.Json;
@@ -18,8 +17,8 @@ class HardwareInsert extends RecipeInsert {
     super(source);
     final model = source.model;
     onPlate = [for (block in source.document.roots[0].children) if (block.kind == "fixedMate"
-      && model.resolve(ComponentContract.path(block) + ".parent").unwrap().match(Text(_ == plate => true)))
-      switch model.resolve(ComponentContract.path(block) + ".child").unwrap() {
+      && RecipeDocument.resolveField(model, block, "parent").match(Text(_ == plate => true)))
+      switch RecipeDocument.resolveField(model, block, "child") {
         case Text(child): source.document.byId(child);
         default: null;
       }];

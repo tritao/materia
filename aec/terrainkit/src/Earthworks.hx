@@ -20,6 +20,12 @@ struct Excavation {
   public final bottom:Float;
 }
 
+/** Polygonal excavation pit (such as a rotated footing or mat) in local mm. */
+struct PolygonPit {
+  public final shape:GradeFootprint;
+  public final bottom:Float;
+}
+
 /** Disjoint portions of the foundation, in local mm. */
 struct FoundationSolid {
   public final west:Float;
@@ -356,7 +362,7 @@ class Earthworks {
 
   // Foundation parts already exclude shared pours. Clip each part to the
   // measured surface and integrate only the height between bottom and top.
-  function buriedM3(solids:Array<FoundationSolid>, trench:Null<PolygonTrench>, baseCut:Null<ChannelCut>):Float {
+  function buriedM3(solids:Array<FoundationSolid>, trenches:Array<PolygonTrench>, baseCut:Null<ChannelCut>):Float {
     var total = 0.0;
     for (f in faces) {
       final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
@@ -368,7 +374,7 @@ class Earthworks {
           if (panel >= 0) total += wallBases[panel].buried(piece.poly, grade);
         }
       }
-      if (trench != null) {
+      for (trench in trenches) {
         final top = trench.top;
         function buried(shape:GradeFootprint, base:Float):Void {
           for (cell in shape.split([a, b, c])) if (shape.region(cell) == -1)
@@ -425,21 +431,24 @@ class Earthworks {
     }
   }
 
-  function exposedSoil(solids:Array<FoundationSolid>, trench:Null<PolygonTrench>, baseCut:Null<ChannelCut>):SoilMesh {
+  function exposedSoil(solids:Array<FoundationSolid>, trenches:Array<PolygonTrench>,
+      baseCut:Null<ChannelCut>):SoilMesh {
     final mesh = new SoilMesh([], []);
     for (f in faces) {
       final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
       var cells = [[a, b, c]];
       final vertical = (b.x - a.x) * (c.y - a.y) == (b.y - a.y) * (c.x - a.x);
-      if (!vertical && trench != null) {
-        cells = [];
-        for (cell in trench.concrete.split([a, b, c])) {
-          if (trench.concrete.region(cell) != -1) cells.push(cell);
+      if (!vertical) for (trench in trenches) {
+        final next:Array<Array<Vertex>> = [];
+        for (item in cells) for (cell in trench.concrete.split(item)) {
+          if (trench.concrete.region(cell) != -1) next.push(cell);
           else {
-            if (cell.exists(v -> v.z < trench.bottom)) cells.push(clip(cell, 2, trench.bottom, false));
-            if (cell.exists(v -> v.z > trench.top)) cells.push(clip(cell, 2, trench.top, true));
+            if (cell.exists(v -> v.z < trench.bottom)) next.push(clip(cell, 2, trench.bottom, false));
+            if (cell.exists(v -> v.z > trench.top)) next.push(clip(cell, 2, trench.top, true));
           }
         }
+        cells = next;
+        if (cells.length == 0) break;
       }
       if (!vertical) for (s in solids) {
         if (s.top <= s.bottom) continue;
@@ -471,32 +480,61 @@ class Earthworks {
     return mesh;
   }
 
+  static function collectTrenches(trench:Null<PolygonTrench>,
+      extra:Null<Array<PolygonTrench>>):Array<PolygonTrench> {
+    final list:Array<PolygonTrench> = [];
+    if (trench != null) list.push(trench);
+    if (extra != null) for (item in extra) list.push(item);
+    return list;
+  }
+
+  static function unionAreaM2(shapes:Array<GradeFootprint>):Float {
+    if (shapes.length == 0) return 0.0;
+    if (shapes.length == 1) return shapes[0].areaM2;
+    var total = 0.0;
+    for (idx in 0...shapes.length) {
+      var pieces = shapes[idx].triangles();
+      for (prev in 0...idx) {
+        final next:Array<Array<Vertex>> = [];
+        for (piece in pieces) for (sub in shapes[prev].split(piece))
+          if (shapes[prev].region(sub) != -1) next.push(sub);
+        pieces = next;
+        if (pieces.length == 0) break;
+      }
+      for (piece in pieces) total += new GradeFootprint([piece]).areaM2;
+    }
+    return total;
+  }
+
   /** The dig and final surface use identical survey and grading inputs.
       Their signed volume difference includes working clearance and pit
       batters, even where an excavation crosses from cut to fill. */
   public static function staged(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>,
       additional:Null<Array<Platform>>, solids:Array<FoundationSolid>, stage:String, ?trench:PolygonTrench,
-      ?channels:ChannelCut):Result<Earthworks, String> {
+      ?channels:ChannelCut, ?extraTrenches:Array<PolygonTrench>,
+      ?polygonPits:Array<PolygonPit>):Result<Earthworks, String> {
     if (stage != "excavation" && stage != "finished") return Err("Choose excavation or finished terrain");
+    final allTrenches = collectTrenches(trench, extraTrenches);
+    final polyPits = polygonPits ?? [];
     // Resolve the wall once against undisturbed grades. A later trench
     // must never extend the stem or move its base down into the trench.
     final bases = settings?.base != null || (additional != null && additional.exists(p -> p.spec.base != null));
     final layout = bases ? try create(site, [], grade, settings, additional) : null;
     final cut = layout == null
       || layout.wallBases.length == 0 ? null : ChannelCut.bases(layout.wallBases, layout.baseRings);
-    final dig = try form(site, pits, grade, settings, additional, trench, channels, layout, cut);
-    if (trench == null && pits.length == 0 && cut == null) return Ok(dig);
+    final dig = try form(site, pits, grade, settings, additional, allTrenches, polyPits, channels, layout, cut);
+    if (allTrenches.length == 0 && polyPits.length == 0 && pits.length == 0 && cut == null) return Ok(dig);
     final finalGrade = layout != null && channels == null ? layout
-      : try form(site, [], grade, settings, additional, null, channels, layout, null);
+      : try form(site, [], grade, settings, additional, [], [], channels, layout, null);
     final space = (dig.cutM3 - finalGrade.cutM3) + (finalGrade.fillM3 - dig.fillM3);
-    final buried = finalGrade.buriedM3(solids, trench, cut);
+    final buried = finalGrade.buriedM3(solids, allTrenches, cut);
     if (buried > space + 1e-7 * Math.max(1, space)) return Err("Foundation volume exceeds excavated space");
     final view = stage == "finished" ? finalGrade : dig;
     view.wallBaseCutM3 = dig.wallBaseCutM3;
     view.channelM3 = finalGrade.channelM3;
     view.channelVolumes = finalGrade.channelVolumes;
     view.finished = stage == "finished";
-    if (view.finished) view.soil = view.exposedSoil(solids, trench, cut);
+    if (view.finished) view.soil = view.exposedSoil(solids, allTrenches, cut);
     view.excavationAreaM2 = dig.excavationAreaM2;
     view.outsideM2 = dig.outsideM2;
     view.stages = new StageVolumes(dig.cutM3, dig.fillM3, finalGrade.cutM3, buried, Math.max(0, space - buried));
@@ -504,13 +542,15 @@ class Earthworks {
   }
 
   public static function create(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, ?settings:Grading,
-      ?additional:Array<Platform>, ?trench:PolygonTrench, ?channels:ChannelCut):Result<Earthworks, String> {
-    return form(site, pits, grade, settings, additional, trench, channels, null, null);
+      ?additional:Array<Platform>, ?trench:PolygonTrench, ?channels:ChannelCut,
+      ?extraTrenches:Array<PolygonTrench>, ?polygonPits:Array<PolygonPit>):Result<Earthworks, String> {
+    return form(site, pits, grade, settings, additional, collectTrenches(trench, extraTrenches), polygonPits ?? [],
+      channels, null, null);
   }
 
   static function form(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>,
       additional:Null<Array<Platform>>,
-      trench:Null<PolygonTrench>, channels:Null<ChannelCut>, layout:Null<Earthworks>,
+      trenches:Array<PolygonTrench>, polyPits:Array<PolygonPit>, channels:Null<ChannelCut>, layout:Null<Earthworks>,
       baseCut:Null<ChannelCut>):Result<Earthworks, String> {
     final work = new Earthworks();
     if (layout != null) {
@@ -552,17 +592,26 @@ class Earthworks {
         if (pads.length > 1) others.push(new GradeEdges(work, p.spec));
       }
     }
-    if (trench != null) {
+    final allDigShapes:Array<GradeFootprint> = [];
+    final trenchEdges:Array<GradeFootprint> = [];
+    for (trench in trenches) {
       if (!trench.bottom.isFinite() || !trench.top.isFinite() || trench.bottom >= trench.top)
         return Err("Invalid polygon excavation");
-      work.outsideM2 = trench.dig.areaM2;
+      allDigShapes.push(trench.dig);
+      trenchEdges.push(trench.rim ?? trench.dig);
       final grid = trench.alongX ? xs : ys;
       for (band in trench.bands) for (limit in [band.start, band.end])
         if (!grid.contains(limit)) grid.push(limit);
     }
+    for (pp in polyPits) {
+      if (!pp.bottom.isFinite() || pp.shape.areaM2 <= 0) return Err("Invalid polygonal excavation");
+      allDigShapes.push(pp.shape);
+      trenchEdges.push(pp.shape);
+    }
+    if (allDigShapes.length > 0) work.outsideM2 = unionAreaM2(allDigShapes);
     final outline = baseCut == null ? channels?.outline : channels == null ? baseCut.outline
       : new GradeFootprint(channels.outline.rings.concat(baseCut.outline.rings));
-    final sides = new GradeEdges(work, pads.length == 0 ? g : pads[0].spec, trench?.rim ?? trench?.dig, outline);
+    final sides = new GradeEdges(work, pads.length == 0 ? g : pads[0].spec, trenchEdges, outline);
     final shape = g.bounded ? g.footprint : null;
     work.footprint = shape;
     if (g.bounded) {
@@ -597,20 +646,25 @@ class Earthworks {
     for (i in 0...nx) for (j in 0...ny) {
       final k = i * ny + j;
       if (!covered[k]) continue;
-      if (trench == null) work.outsideM2 += (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]) / 1e6;
+      if (allDigShapes.length == 0) work.outsideM2 += (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]) / 1e6;
       else {
-        // The trench already contributes its whole footprint, including
-        // unsurveyed ground. Count just the extra area of each pit cell.
-        final cell = [
+        // Polygonal trenches and pits already contribute their union footprint.
+        // Count just the extra area of each pit cell outside all polygonal digs.
+        var pieces = [[
           new Vertex(xs[i], ys[j], 0),
           new Vertex(xs[i + 1], ys[j], 0),
           new Vertex(xs[i + 1], ys[j + 1], 0),
           new Vertex(xs[i], ys[j + 1], 0)
-        ];
-        for (piece in trench.dig.split(cell)) if (trench.dig.region(piece) != -1)
-          work.outsideM2 += new GradeFootprint([piece]).areaM2;
+        ]];
+        for (digShape in allDigShapes) {
+          final next:Array<Array<Vertex>> = [];
+          for (piece in pieces) for (sub in digShape.split(piece))
+            if (digShape.region(sub) != -1) next.push(sub);
+          pieces = next;
+          if (pieces.length == 0) break;
+        }
+        for (piece in pieces) work.outsideM2 += new GradeFootprint([piece]).areaM2;
       }
-
     }
     for (f in site.faces) {
       final a = site.vertices[f.a], b = site.vertices[f.b], c = site.vertices[f.c];
@@ -632,9 +686,14 @@ class Earthworks {
           if (pads.length > 0) {
             for (p in pads) cells = [for (cell in cells) for (piece in p.shape.split(cell)) piece];
           } else if (shape != null) cells = shape.split(poly);
-          if (trench != null) cells = [for (cell in cells) for (piece in trench.dig.split(cell)) piece];
-          if (trench != null && trench.rim != null)
-            cells = [for (cell in cells) for (piece in trench.rim.split(cell)) piece];
+          for (trench in trenches) {
+            cells = [for (cell in cells) for (piece in trench.dig.split(cell)) piece];
+            if (trench.rim != null)
+              cells = [for (cell in cells) for (piece in trench.rim.split(cell)) piece];
+          }
+          for (pp in polyPits) {
+            cells = [for (cell in cells) for (piece in pp.shape.split(cell)) piece];
+          }
           for (cell in cells) {
             final region = shape == null ? 0 : shape.region(cell);
             var owner = -1;
@@ -644,25 +703,41 @@ class Earthworks {
             }
             final onPad = pads.length > 0 ? owner >= 0 : shape != null ? region == -1
               : g.bounded && mx > g.west && mx < g.east() && my > g.south && my < g.north();
-            final inside = trench != null && trench.dig.region(cell) == -1;
+            var inside = false;
             var limit = limits[k];
-            if (trench != null && inside) {
-              if (trench.rim != null && trench.rim.region(cell) == -1) limit = Math.min(limit, trench.rimBase);
-              else if (trench.bands.length == 0) limit = Math.min(limit, trench.bottom);
-              else {
-                final u = trench.alongX ? mx : my;
-                for (trenchBand in trench.bands) if (u >= trenchBand.start && u < trenchBand.end)
-                  limit = Math.min(limit, trenchBand.bottom);
+            for (trench in trenches) {
+              if (trench.dig.region(cell) == -1) {
+                inside = true;
+                if (trench.rim != null && trench.rim.region(cell) == -1) limit = Math.min(limit, trench.rimBase);
+                else if (trench.bands.length == 0) limit = Math.min(limit, trench.bottom);
+                else {
+                  final u = trench.alongX ? mx : my;
+                  for (trenchBand in trench.bands) if (u >= trenchBand.start && u < trenchBand.end)
+                    limit = Math.min(limit, trenchBand.bottom);
+                }
+              }
+            }
+            for (pp in polyPits) {
+              if (pp.shape.region(cell) == -1) {
+                inside = true;
+                limit = Math.min(limit, pp.bottom);
               }
             }
             var parts = try Patch.form(cell, mx, my, grade, g, pits, limit, region, pads, owner);
-            if (trench != null && g.pitBatter > 0) {
-              if (!inside && trench.bands.length == 0)
-                parts = Patch.trenchBanks(parts, trench.dig, trench.bottom, g.pitBatter);
-              if (trench.rim != null && trench.rimBase < limit)
-                parts = Patch.trenchBanks(parts, trench.rim, trench.rimBase, g.pitBatter);
-              for (trenchBand in trench.bands) if (trenchBand.bottom < limit)
-                parts = Patch.trenchBanks(parts, trenchBand.dig, trenchBand.bottom, g.pitBatter);
+            if (g.pitBatter > 0) {
+              for (trench in trenches) {
+                final inTrench = trench.dig.region(cell) == -1;
+                if (!inTrench && trench.bands.length == 0)
+                  parts = Patch.trenchBanks(parts, trench.dig, trench.bottom, g.pitBatter);
+                if (trench.rim != null && trench.rimBase < limit)
+                  parts = Patch.trenchBanks(parts, trench.rim, trench.rimBase, g.pitBatter);
+                for (trenchBand in trench.bands) if (trenchBand.bottom < limit)
+                  parts = Patch.trenchBanks(parts, trenchBand.dig, trenchBand.bottom, g.pitBatter);
+              }
+              for (pp in polyPits) {
+                if (pp.bottom < limit)
+                  parts = Patch.trenchBanks(parts, pp.shape, pp.bottom, g.pitBatter);
+              }
             }
             for (base in parts) for (part in channels == null ? [base] : channels.apply(base)) {
               if (part.plane.channel > 0) {

@@ -7,3 +7,5 @@ name = "bimkit-core-tests"
 
 [dependencies]
 "bimkit.core" = { workspace = true }
+"terrainkit" = { workspace = true }
+"geokit" = { workspace = true }

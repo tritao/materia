@@ -1,3 +1,5 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 file(GLOB_RECURSE RK_DEVICE_RUST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/*.rs
     ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/boards/*.rs
@@ -47,18 +49,16 @@ add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
     src/device_feedback_projection6.cpp
     src/device_clock_certificate6.cpp
     src/device_publication6.cpp
-    src/rkd6_endpoint.cpp src/rkd6_restart.cpp
+    src/rkd6_endpoint.cpp src/rkd6_endpoint_runtime.cpp src/rkd6_restart.cpp
     src/virtual_device_endpoint.cpp)
 add_library(RobotKit::runtime ALIAS robotkit_runtime)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
 # ASan redzones inflate the runtime tick from below 32 KB (Release) to ~54 KB; keep 32 KB strict for normal builds.
-if(NOT MSVC)
-    if(CMAKE_CXX_FLAGS MATCHES "fsanitize=address")
-        target_compile_options(robotkit_runtime PRIVATE -Wall -Wextra -Wframe-larger-than=65536)
-    else()
-        target_compile_options(robotkit_runtime PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-    endif()
+set(_rk_runtime_frame_limit 32768)
+if(CMAKE_CXX_FLAGS MATCHES "fsanitize=address")
+    set(_rk_runtime_frame_limit 65536)
 endif()
+materia_target_warnings(robotkit_runtime FRAME_LIMIT ${_rk_runtime_frame_limit})
 if(RK_BUILD_SERIAL_DEVICE)
     target_sources(robotkit_runtime PRIVATE src/device_serial_endpoint.cpp)
     target_compile_definitions(robotkit_runtime PRIVATE RK_HAS_SERIAL_DEVICE=1)
@@ -140,7 +140,7 @@ if(RK_BUILD_TESTS)
     set_tests_properties(robotkit_device_compiler6 PROPERTIES LABELS "robot;runtime;wire" TIMEOUT 30)
 
     add_executable(robotkit_rkd6_endpoint_tests tests/rkd6_endpoint.cpp
-        src/validation.cpp src/rkd6_endpoint.cpp src/rkd6_restart.cpp src/device_publication6.cpp src/device_compiler6.cpp src/device_feedback_projection6.cpp src/device_clock_certificate6.cpp src/clock_estimator6.cpp)
+        src/validation.cpp src/rkd6_endpoint.cpp src/rkd6_endpoint_runtime.cpp src/rkd6_restart.cpp src/device_publication6.cpp src/device_compiler6.cpp src/device_feedback_projection6.cpp src/device_clock_certificate6.cpp src/clock_estimator6.cpp)
     target_compile_features(robotkit_rkd6_endpoint_tests PRIVATE cxx_std_20)
     target_include_directories(robotkit_rkd6_endpoint_tests PRIVATE src include generated)
     target_link_libraries(robotkit_rkd6_endpoint_tests PRIVATE trajectory_core)
@@ -257,11 +257,12 @@ install(FILES generated/device_wire6.hpp generated/device_frame6.hpp
 get_property(_assert_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(_assert_test_target IN LISTS _assert_test_targets)
     if(_assert_test_target MATCHES "_tests$")
+        # Fixtures keep whole blueprints and snapshots (~400 kB each) on the main thread's stack, so no frame limit.
+        materia_target_warnings(${_assert_test_target} FRAME_LIMIT 0)
         if(MSVC)
             target_compile_options(${_assert_test_target} PRIVATE /UNDEBUG)
         else()
-            # Fixtures keep whole blueprints and snapshots (~400 kB each) on the main thread's stack, so no frame limit.
-            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG -Wall -Wextra)
+            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG)
         endif()
     endif()
 endforeach()

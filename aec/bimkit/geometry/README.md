@@ -23,12 +23,12 @@ The exporter derives product and spatial GUIDs from building and element IDs. It
 
 ## Verification
 
-Run from the Materia root with a prebuilt [CadKit OCCT prefix](../../cadkit/scripts/build-occt-prefix.sh). Set CADKIT_OCCT_DIR to the prefix before building when it is outside the default cache.
+Run from the Materia root with a prebuilt [CadKit OCCT prefix](../../../core/cadkit/scripts/build-occt-prefix.sh). Set CADKIT_OCCT_DIR to the prefix before building when it is outside the default cache.
 
 ```sh
-haxeon/scripts/haxeon test --project bimkit/geometry
-haxeon/scripts/haxeon test --project archkit/ifc
-haxeon/scripts/haxeon run --project archkit/ifc -- "$PWD/archkit/examples/house.hxon" "$PWD/house.ifc"
+haxeon/scripts/haxeon test --project aec/bimkit/geometry/tests
+haxeon/scripts/haxeon test --project aec/archkit/ifc/tests
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- "$PWD/aec/archkit/examples/house.hxon" "$PWD/house.ifc"
 ```
 
 The [ArchKit integration tests](../../archkit/ifc/tests/src) cover 1,000 wall signatures, recompute and projection failure, stable IFC identities across imports and byte-exact undo and redo. The export command writes atomically after model creation and verification.

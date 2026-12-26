@@ -8,6 +8,8 @@ name = "app"
 
 [dependencies]
 "archkit" = { workspace = true }
+"archkit-ifc" = { workspace = true }
+"deliverykit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "materialkit" = { workspace = true }
 "terrainkit" = { workspace = true }
@@ -23,7 +25,10 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 flexspline-hobber-session = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
 haxeon-platform = { workspace = true }
+haxeon-schema = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit = { workspace = true }
 humankit-facility = { workspace = true }

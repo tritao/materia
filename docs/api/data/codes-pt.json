@@ -1,0 +1,523 @@
+{
+ "kit": "codes-pt",
+ "packages": [
+  {
+   "name": "codes.pt",
+   "types": [
+    {
+     "name": "ClearFloor",
+     "kind": "class",
+     "file": "aec/codes-pt/src/ClearFloor.hx",
+     "doc": "The floor of one room between its finished walls and around its furniture.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(parts:Array<FloorSpan>, blocks:Array<FloorSpan>)"
+      },
+      {
+       "name": "holds",
+       "kind": "method",
+       "signature": "(diameter:Float, ?near:FloorSpan, reach:Float = 0):Bool",
+       "doc": "Whether a circle fits, with its centre within `reach` of `near` when given. It tries a coarse grid and every line that\ntouches a wall or a piece of furniture, so it can miss a fit but never invent one."
+      }
+     ]
+    },
+    {
+     "name": "DraftDocument",
+     "kind": "class",
+     "file": "aec/codes-pt/src/SubmissionTexts.hx",
+     "doc": "One written piece. A line that starts with a tab is a table row, and the first row of a table is its heading.",
+     "fields": [
+      {
+       "name": "specialty",
+       "kind": "var",
+       "signature": ":Specialty",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(specialty:Specialty, name:String, text:String)",
+       "doc": "One written piece. A line that starts with a tab is a table row, and the first row of a table is its heading."
+      }
+     ]
+    },
+    {
+     "name": "LegalText",
+     "kind": "class",
+     "file": "aec/codes-pt/src/Rule.hx",
+     "doc": "A law or technical manual, in the edition the checks were written from.",
+     "fields": [
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "edition",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rtiebt",
+       "kind": "var",
+       "signature": ":LegalText",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ited",
+       "kind": "var",
+       "signature": ":LegalText",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "water",
+       "kind": "var",
+       "signature": ":LegalText",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "access",
+       "kind": "var",
+       "signature": ":LegalText",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "rgeu",
+       "kind": "var",
+       "signature": ":LegalText",
+       "static": true,
+       "final": true,
+       "doc": "The limits come from a secondary source, so whoever signs must compare them with the official text."
+      },
+      {
+       "name": "licensing",
+       "kind": "var",
+       "signature": ":LegalText",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(title:String, edition:String)",
+       "doc": "A law or technical manual, in the edition the checks were written from."
+      }
+     ]
+    },
+    {
+     "name": "OesteClimate",
+     "kind": "class",
+     "file": "aec/codes-pt/src/OesteClimate.hx",
+     "fields": [
+      {
+       "name": "design",
+       "kind": "method",
+       "signature": "():DesignClimate",
+       "static": true,
+       "doc": "Coast between Nazaré and Monte Real, from ten years of hourly ERA5 weather at Monte Real. The winter value is\npassed in all but 35 hours a year. Each summer value is the 98th percentile of its hour from June to September,\nin UTC. The energy rules only give seasonal means, which are too mild for sizing."
+      }
+     ]
+    },
+    {
+     "name": "Rainfall",
+     "kind": "class",
+     "file": "aec/codes-pt/src/Rainfall.hx",
+     "fields": [
+      {
+       "name": "regionA",
+       "kind": "method",
+       "signature": "():RainwaterBasis",
+       "static": true,
+       "doc": "Decreto Regulamentar 23/95: region A, which covers most of the mainland, for a five year return and five minutes.\nArt. 227 lets a gutter fill to seven tenths of its depth."
+      }
+     ]
+    },
+    {
+     "name": "RoomRules",
+     "kind": "class",
+     "file": "aec/codes-pt/src/RoomRules.hx",
+     "doc": "Room sizes, daylight, heights and wheelchair space in a new single-family house.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(plan:Plan):Array<RuleResult>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RuleResult",
+     "kind": "class",
+     "file": "aec/codes-pt/src/Rule.hx",
+     "doc": "One comparison of the model with a limit. The texts are Portuguese because Portuguese designers read them.",
+     "fields": [
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "found",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "required",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":RuleStatus",
+       "final": true
+      },
+      {
+       "name": "law",
+       "kind": "var",
+       "signature": ":LegalText",
+       "final": true
+      },
+      {
+       "name": "article",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<RuleResult>, String>",
+       "static": true,
+       "doc": "Everything the model can check. The designer who signs still answers for the whole of each law."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(results:Array<RuleResult>):String",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rule:String, subject:String, found:String, required:String, status:RuleStatus, law:LegalText, article:String)",
+       "doc": "One comparison of the model with a limit. The texts are Portuguese because Portuguese designers read them."
+      }
+     ]
+    },
+    {
+     "name": "RuleStatus",
+     "kind": "abstract",
+     "file": "aec/codes-pt/src/Rule.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "Pass",
+       "kind": "var",
+       "signature": ":RuleStatus",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Fail",
+       "kind": "var",
+       "signature": ":RuleStatus",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Review",
+       "kind": "var",
+       "signature": ":RuleStatus",
+       "static": true,
+       "final": true,
+       "doc": "The model cannot settle it. The designer decides."
+      }
+     ]
+    },
+    {
+     "name": "ServiceRules",
+     "kind": "class",
+     "file": "aec/codes-pt/src/ServiceRules.hx",
+     "doc": "Power and telecom rules for homes.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<RuleResult>, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Specialty",
+     "kind": "class",
+     "file": "aec/codes-pt/src/Specialty.hx",
+     "doc": "One project of a licence application, with its own author and folder.",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The `discipline` of its sheets."
+      },
+      {
+       "name": "folder",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Completes \"projeto de\"."
+      },
+      {
+       "name": "all",
+       "kind": "var",
+       "signature": ":Array<Specialty>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(key:String):Null<Specialty>",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(discipline:String):Result<Specialty, String>",
+       "static": true,
+       "doc": "The project a sheet belongs to. A sheet that names none is architecture."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, folder:String, label:String)",
+       "doc": "One project of a licence application, with its own author and folder."
+      }
+     ]
+    },
+    {
+     "name": "Submission",
+     "kind": "class",
+     "file": "aec/codes-pt/src/Submission.hx",
+     "doc": "The working folder of a licence application for a new single-family house, by Portaria 320/2026/1. It holds drawings in\nPDF/A, drafts for each author and a list of what is missing. Nothing in it is signed.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(plan:Plan, details:SubmissionDetails):Result<Submission, String>",
+       "static": true
+      },
+      {
+       "name": "drawings",
+       "kind": "method",
+       "signature": "(s:Specialty):Result<Array<Sheet>, String>"
+      },
+      {
+       "name": "untranslated",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Drawing texts still in the language of the model. Known once the drawings have been made."
+      },
+      {
+       "name": "drafts",
+       "kind": "method",
+       "signature": "():Result<Array<DraftDocument>, String>"
+      },
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "():Result<Array<SubmissionPiece>, String>"
+      },
+      {
+       "name": "checklist",
+       "kind": "method",
+       "signature": "():Result<String, String>"
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(directory:String):Result<String, String>",
+       "doc": "Writes to a new folder, so that a second export never replaces a draft somebody has completed."
+      }
+     ]
+    },
+    {
+     "name": "SubmissionDetails",
+     "kind": "class",
+     "file": "aec/codes-pt/src/SubmissionDetails.hx",
+     "doc": "What the house model cannot know: the plot, the owner and the authors. It lives in a file of its own, because one\ndesign serves many plots and personal details do not belong in the model.",
+     "fields": [
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(text:String):Result<SubmissionDetails, String>",
+       "static": true,
+       "doc": "Lines of `key = value`. `autor.electrical` and its like name the author of each project. Lines with # are notes."
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(key:String):String"
+      },
+      {
+       "name": "known",
+       "kind": "method",
+       "signature": "(key:String):Bool"
+      },
+      {
+       "name": "or",
+       "kind": "method",
+       "signature": "(key:String, fallback:String):String"
+      },
+      {
+       "name": "titled",
+       "kind": "method",
+       "signature": "(specialty:String):Bool",
+       "doc": "Annex VI asks every drawing for the applicant, place, date and author."
+      }
+     ]
+    },
+    {
+     "name": "SubmissionPiece",
+     "kind": "class",
+     "file": "aec/codes-pt/src/Submission.hx",
+     "doc": "One piece the application needs, and how far the model takes it.",
+     "fields": [
+      {
+       "name": "specialty",
+       "kind": "var",
+       "signature": ":Specialty",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "note",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "responsible",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(specialty:Specialty, name:String, state:String, note:String, responsible:String, source:String)",
+       "doc": "One piece the application needs, and how far the model takes it."
+      }
+     ]
+    },
+    {
+     "name": "SubmissionTexts",
+     "kind": "class",
+     "file": "aec/codes-pt/src/SubmissionTexts.hx",
+     "doc": "First drafts of the reports and responsibility statements. Their authors correct, complete and sign them.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Plan, details:SubmissionDetails, rules:Array<RuleResult>, words:Words)"
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Result<Array<DraftDocument>, String>"
+      }
+     ]
+    },
+    {
+     "name": "Words",
+     "kind": "class",
+     "file": "aec/codes-pt/src/Words.hx",
+     "doc": "Puts the texts of a drawing into Portuguese. Words it does not know stay as they are and are collected.",
+     "fields": [
+      {
+       "name": "missing",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(text:String, other:String):Void"
+      },
+      {
+       "name": "translate",
+       "kind": "method",
+       "signature": "(sheet:Sheet):Void"
+      },
+      {
+       "name": "text",
+       "kind": "method",
+       "signature": "(source:String):String"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

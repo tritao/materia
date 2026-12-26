@@ -11954,10 +11954,10 @@
      "implements": [
       "SessionMember",
       "SessionRetry",
-      "SessionVirtualDeviceWait",
-      "Observable"
+      "SessionRunState",
+      "SessionVirtualDeviceWait"
      ],
-     "doc": "The project's mission, run by its assembly robot when the simulation runs: each step becomes a\nRobotKit skill, advanced one tick at a time by a `SkillRunner`, and the next starts when it\nsucceeds; the round starts over after its last step when it loops, and from its first step when\nthe session resets. `goTo` is RobotKit's `GoTo`: `Navigator` plans on a map drawn from the\nrobot's surroundings (the boxes it collides with as held objects, so nothing is drawn by hand)\nand follows the route with pure pursuit, the robot's place coming from the simulation. `pick` and\n`place` are RobotKit's `HandlePart`: the arm runs a MotionKit program down onto the selected grasp,\nor onto its seat with the held part, read where they are when the step starts. Physical jaws hold\ngripper-picked parts by contact; suction tools use the simulated cup. Each handling tool reports its grasp\nsensor. `weld` is RobotKit's `WeldSeam` with the robot's\ntorch: the arm runs a process run's MotionKit program along the seam the step carries, the program switches the torch's\nchannels on the robot, the simulated welder strikes and holds the arc, and the skill reads the outcome on the torch's\nweld sensor (`WeldBeads` lays the metal beside it). A mission that does not loop stops after its last step.\n\nA robot with a lidar sees what the map lacks: RobotKit's `LidarObstaclePerception` reads each scan with\nthe returns the map explains removed (`LidarMapFilter`), the obstacles it finds join the costmap's\ndynamic layer, so `Navigator` replans round them, and `MotionGuard` slows the base for them and stops it\nshort, whatever the route says.",
+     "doc": "The project's mission, run by its assembly robot when the simulation runs: each step becomes a\nRobotKit skill, advanced one tick at a time by a `SkillRunner`, and the next starts when it\nsucceeds; the round starts over after its last step when it loops, and from its first step when\nthe session resets. `goTo` is RobotKit's `GoTo`: `Navigator` plans on a map drawn from the\nrobot's surroundings (the boxes it collides with as held objects, so nothing is drawn by hand)\nand follows the route with pure pursuit, the robot's place coming from the simulation. `pick` and\n`place` are RobotKit's `HandlePart`: the arm runs a MotionKit program down onto the selected grasp,\nor onto its seat with the held part, read where they are when the step starts. Physical jaws hold\ngripper-picked parts by contact; suction tools use the simulated cup. Each handling tool reports its grasp\nsensor. `weld` is RobotKit's `WeldSeam` with the robot's\ntorch: the arm runs a process run's MotionKit program along the seam the step carries, the program switches the torch's\nchannels on the robot, the simulated welder strikes and holds the arc, and the skill reads the outcome on the torch's\nweld sensor (`WeldBeads` lays the metal beside it). A mission that does not loop stops after its last step.\n\nA robot with a lidar sees what the map lacks: RobotKit's `LidarObstaclePerception` reads each scan with\nthe returns the map explains removed (`LidarMapFilter`), the obstacles it finds join the costmap's\ndynamic layer, so `Navigator` replans round them, and `MotionGuard` slows the base for them and stops it\nshort, whatever the route says.\n\nIn background playback a worker thread runs the mission, so its fields are plain and belong to that thread. Views\nfollow `presentation`: each tick leaves an immutable `MissionStatus`, which `present` shows on the UI thread.",
      "fields": [
       {
        "name": "RESOLUTION",
@@ -12127,6 +12127,13 @@
        "kind": "var",
        "signature": "(default, null):Bool",
        "doc": "Every step is done and the mission does not loop: nothing more to run until a reset."
+      },
+      {
+       "name": "presentation",
+       "kind": "var",
+       "signature": ":MissionPresentation",
+       "final": true,
+       "doc": "The mission's status as the UI thread last presented it."
       },
       {
        "name": "homingSeconds",
@@ -12314,7 +12321,13 @@
        "name": "present",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Controller pulses are timed in feed(), never on render-frame presentation."
+       "doc": "Shows the latest tick's status to the views, on the UI thread. Controller pulses are timed in feed(), never here."
+      },
+      {
+       "name": "setRunning",
+       "kind": "method",
+       "signature": "(running:Bool):Void",
+       "doc": "Playback that stops can leave ticks that no frame presented."
       },
       {
        "name": "emergencyStopped",
@@ -12419,6 +12432,27 @@
        "name": "power",
        "kind": "method",
        "signature": "():MissionPower"
+      }
+     ]
+    },
+    {
+     "name": "MissionPresentation",
+     "kind": "class",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionStatus.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "The mission status views follow. Only the UI thread writes it, in `MissionPlayer.present`: the mission itself runs on\nthe playback thread, which may not write a field a view has read.",
+     "fields": [
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": "(default, null):MissionStatus"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(status:MissionStatus)"
       }
      ]
     },
@@ -12579,6 +12613,58 @@
        "kind": "method",
        "signature": "(build:SessionBuild):Void",
        "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
+     "name": "MissionStatus",
+     "kind": "class",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionStatus.hx",
+     "doc": "What a mission shows its operator at one tick. Immutable, so the thread that ran the tick can hand it to the UI.",
+     "fields": [
+      {
+       "name": "progress",
+       "kind": "var",
+       "signature": ":MissionProgress",
+       "final": true
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Steps finished since the session started."
+      },
+      {
+       "name": "startupAxis",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The axis being homed before the first step, and what its homing is doing."
+      },
+      {
+       "name": "startupPhase",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The status line, short and in full."
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(progress:MissionProgress, completed:Int, startupAxis:Null<String>, startupPhase:Null<String>, label:String, detail:String)"
       }
      ]
     },

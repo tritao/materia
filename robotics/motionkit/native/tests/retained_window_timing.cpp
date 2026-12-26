@@ -142,7 +142,7 @@ int main() {
         for (double length : {0.05, 4.0}) {
             auto retained = problem(length, scheme);
             std::vector<toppra::Vector> old_result;
-            for (const toppra::Bound terminal : {toppra::Bound{0, 0}, toppra::Bound{0, 1},
+            for (const toppra::Bound &terminal : {toppra::Bound{0, 0}, toppra::Bound{0, 1},
                     toppra::Bound{0.04, 0.09}, toppra::Bound{0, 1}, toppra::Bound{0, 1}, toppra::Bound{0, 0}}) {
                 auto fresh = problem(length, scheme);
                 assert(retained->backward(terminal) == ReturnCode::OK);

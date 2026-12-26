@@ -114,10 +114,16 @@ private class ProjectPart extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipe;
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
-    final edited = part.edit([for (input in inputs) {
+    final edited = switch part.edit([for (input in inputs) {
       field: input.field, value: Units.lengthMm(parameterNumber(input.name))
-    }]).unwrap();
-    final compiled = DocumentHxon.fromHxonDocument(edited).unwrap();
+    }]) {
+      case Ok(document): document;
+      case Err(reason): throw new Exception('Could not apply parameters for project part "${recipe.id}": $reason');
+    };
+    final compiled = switch DocumentHxon.fromHxonDocument(edited) {
+      case Ok(result): result;
+      case Err(reason): throw new Exception('Could not build project part "${recipe.id}": $reason');
+    };
     defer compiled.close();
     return new Part(compiled.result().cloneShape());
   }

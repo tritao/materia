@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(kinematicskit_core VERSION 0.1.0 LANGUAGES C CXX)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 # Tests build only when KinematicsKit core is the top-level project.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
@@ -46,12 +48,11 @@ if(KK_BUILD_SHARED)
 else()
     target_compile_definitions(kinematicskit_core PUBLIC KK_STATIC=1)
 endif()
-if(MSVC)
-    target_compile_options(kinematicskit_core PRIVATE /W4)
-else()
+materia_target_warnings(kinematicskit_core)
+if(NOT MSVC)
     # No fused multiply-add contraction: the native arithmetic must match the
     # Haxe kit operation for operation.
-    target_compile_options(kinematicskit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768 -ffp-contract=off)
+    target_compile_options(kinematicskit_core PRIVATE -ffp-contract=off)
 endif()
 add_library(kinematicskit::core ALIAS kinematicskit_core)
 
@@ -59,10 +60,11 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     add_executable(kinematicskit_qp_ik_tests tests/qp_ik_tests.cpp)
     target_compile_features(kinematicskit_qp_ik_tests PRIVATE cxx_std_17)
     target_link_libraries(kinematicskit_qp_ik_tests PRIVATE kinematicskit_core Eigen3::Eigen)
+    materia_target_warnings(kinematicskit_qp_ik_tests)
     if(MSVC)
-        target_compile_options(kinematicskit_qp_ik_tests PRIVATE /W4 /UNDEBUG)
+        target_compile_options(kinematicskit_qp_ik_tests PRIVATE /UNDEBUG)
     else()
-        target_compile_options(kinematicskit_qp_ik_tests PRIVATE -Wall -Wextra -Wframe-larger-than=32768 -UNDEBUG)
+        target_compile_options(kinematicskit_qp_ik_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME kinematicskit_qp_ik COMMAND kinematicskit_qp_ik_tests)
 endif()

@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "deliverykit.tests"
+
+[package]
+name = "deliverykit-tests"
+
+[dependencies]
+"archkit" = { workspace = true }
+"deliverykit" = { workspace = true }
+"framingkit" = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+"supplykit" = { workspace = true }

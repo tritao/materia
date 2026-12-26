@@ -623,6 +623,48 @@
      ]
     },
     {
+     "name": "BoughtRoofPart",
+     "kind": "class",
+     "file": "aec/framingkit/src/ManufacturingAudit.hx",
+     "doc": "One bought-in roof steel member tracked alongside shop-cut framing.",
+     "fields": [
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":RoofSteelPart",
+       "final": true
+      },
+      {
+       "name": "pieceId",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storey:String, host:String, part:RoofSteelPart)",
+       "doc": "One bought-in roof steel member tracked alongside shop-cut framing."
+      }
+     ]
+    },
+    {
      "name": "CassetteOpening",
      "kind": "class",
      "file": "aec/framingkit/src/CassetteOpening.hx",
@@ -1083,6 +1125,12 @@
        "name": "trackBottomAt",
        "kind": "method",
        "signature": "(x:Float):Float"
+      },
+      {
+       "name": "pieceId",
+       "kind": "method",
+       "signature": "(storey:String, host:String):String",
+       "doc": "Globally unique physical piece ID across storeys and hosts."
       },
       {
        "name": "mark",
@@ -2260,6 +2308,12 @@
        "doc": "Bought-in roof steel in the same building. Its parts have no machining schedule."
       },
       {
+       "name": "roofParts",
+       "kind": "var",
+       "signature": ":Array<BoughtRoofPart>",
+       "final": true
+      },
+      {
        "name": "members",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -2273,6 +2327,37 @@
        "name": "kg",
        "kind": "var",
        "signature": "(default, null):Float"
+      },
+      {
+       "name": "roofMembers",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "roofKg",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "totalMembers",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "totalKg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "reconciliation",
+       "kind": "method",
+       "signature": "():SteelReconciliation"
+      },
+      {
+       "name": "pieceIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Deterministic, globally unique physical piece IDs across all shop-cut and bought-in roof steel."
       },
       {
        "name": "resolve",
@@ -2308,6 +2393,179 @@
        "kind": "method",
        "signature": "(frame:ResolvedFraming, window:Float = 15):String",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "MemberPose",
+     "kind": "class",
+     "file": "aec/framingkit/src/MemberPose.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Right-handed local-to-world frame for framing members, fasteners and roof faces.\nFor standard channel profiles, xDirection runs across the web, yDirection runs\nalong the member station axis, and normal runs up the flange.",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "xDirection",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "yDirection",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Vec3, xDirection:Vec3, normal:Vec3)"
+      },
+      {
+       "name": "xy",
+       "kind": "method",
+       "signature": "():MemberPose",
+       "static": true
+      },
+      {
+       "name": "toWorld",
+       "kind": "method",
+       "signature": "(local:Vec3):Vec3"
+      },
+      {
+       "name": "toLocal",
+       "kind": "method",
+       "signature": "(world:Vec3):Vec3"
+      },
+      {
+       "name": "translated",
+       "kind": "method",
+       "signature": "(delta:Vec3):MemberPose"
+      },
+      {
+       "name": "placement",
+       "kind": "method",
+       "signature": "(web:Float, flange:Float, length:Float, horizontal:Bool, flipped:Bool, verticalWall:Bool, floor:Bool = false):MemberPose",
+       "static": true,
+       "doc": "Orient a profile about the centre of its nominal box in a wall or horizontal frame."
+      },
+      {
+       "name": "forMember",
+       "kind": "method",
+       "signature": "(member:CutMember, verticalWall:Bool = false):MemberPose",
+       "static": true,
+       "doc": "Local pose of any cut member about its nominal centre, including raking tracks,\ndiagonal braces, tension straps, opening headers, block clips and folded sheets."
+      },
+      {
+       "name": "forRivet",
+       "kind": "method",
+       "signature": "(r:Rivet):MemberPose",
+       "static": true,
+       "doc": "Local fastener frame with its normal along the installed pin axis."
+      },
+      {
+       "name": "forPurlin",
+       "kind": "method",
+       "signature": "(part:RoofSteelPart):MemberPose",
+       "static": true,
+       "doc": "World frame of a swept purlin, girder, post or ceiling carrier section."
+      },
+      {
+       "name": "wallPoint",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, x:Float, y:Float, z:Float):Vec3",
+       "static": true,
+       "doc": "Map a wall-local point (along, across, elevation) into building coordinates."
+      },
+      {
+       "name": "wallWorld",
+       "kind": "method",
+       "signature": "(origin:Vec3, vertical:Bool, local:MemberPose):MemberPose",
+       "static": true,
+       "doc": "Map a wall-local pose about `origin` into building coordinates."
+      },
+      {
+       "name": "forWallMember",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, member:CutMember):MemberPose",
+       "static": true,
+       "doc": "Building-coordinate pose of a wall framing member."
+      },
+      {
+       "name": "forWallRivet",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, rivet:Rivet):MemberPose",
+       "static": true,
+       "doc": "Building-coordinate pose of a wall rivet."
+      },
+      {
+       "name": "cassetteRotate",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, v:Vec3):Vec3",
+       "static": true,
+       "doc": "Rotate a cassette-local vector into building orientation."
+      },
+      {
+       "name": "cassetteOrient",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, pose:MemberPose):MemberPose",
+       "static": true,
+       "doc": "Orient a cassette-local pose into building orientation."
+      },
+      {
+       "name": "cassetteSize",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, length:Float, width:Float, height:Float):Vec3",
+       "static": true,
+       "doc": "Axis-aligned world extent of a cassette-local box."
+      },
+      {
+       "name": "forCassetteMember",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, member:CutMember):MemberPose",
+       "static": true,
+       "doc": "Building-coordinate pose of a roof cassette member."
+      },
+      {
+       "name": "forCassetteRivet",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, rivet:Rivet):MemberPose",
+       "static": true,
+       "doc": "Building-coordinate pose of a roof cassette rivet."
+      },
+      {
+       "name": "horizontalAxes",
+       "kind": "method",
+       "signature": "(pose:MemberPose):MemberPose",
+       "static": true,
+       "doc": "Turn a horizontal-panel pose from Y-span shop coordinates to X-span plan coordinates."
+      },
+      {
+       "name": "horizontalPlace",
+       "kind": "method",
+       "signature": "(panel:Slab, pose:MemberPose):MemberPose",
+       "static": true,
+       "doc": "Place a shop-coordinate pose inside a floor or ceiling panel, turning it when `panel.turned` is set."
+      },
+      {
+       "name": "forFloorMember",
+       "kind": "method",
+       "signature": "(floor:ResolvedFloorFraming, member:CutMember):MemberPose",
+       "static": true,
+       "doc": "Building-coordinate pose of a floor or ceiling framing member."
       }
      ]
     },
@@ -2757,6 +3015,70 @@
        "name": "stationChange",
        "kind": "method",
        "signature": "(other:PartFamily):Float"
+      }
+     ]
+    },
+    {
+     "name": "PieceIdentity",
+     "kind": "class",
+     "file": "aec/framingkit/src/PieceIdentity.hx",
+     "doc": "Deterministic, globally unique physical piece identities for generated framing and sheathing.\nHost-local marks stay as drawing and shop labels; physical piece IDs identify each occurrence\nacross storeys, hosts, shop-cut steel, bought-in roof steel, service frames and boards.",
+     "fields": [
+      {
+       "name": "coord",
+       "kind": "method",
+       "signature": "(value:Float):String",
+       "static": true,
+       "doc": "Format a physical millimetre coordinate to micrometre (0.001 mm) precision without arithmetic noise."
+      },
+      {
+       "name": "boardComponentId",
+       "kind": "method",
+       "signature": "(layerId:String, along:Float, base:Float, width:Float, height:Float, rise:Float = 0):String",
+       "static": true,
+       "doc": "Coordinate-anchored host-local component ID for a wall sheathing board or cavity infill piece.\nDecoupled from running band/part counters so unchanged boards keep their exact ID across\npanel splits, workshop setbacks and edits elsewhere on the wall."
+      },
+      {
+       "name": "ceilingComponentId",
+       "kind": "method",
+       "signature": "(role:String, x:Float, y:Float, width:Float, depth:Float):String",
+       "static": true,
+       "doc": "Coordinate-anchored host-local component ID for a ceiling or floor lining/insulation piece."
+      },
+      {
+       "name": "steelMember",
+       "kind": "method",
+       "signature": "(storey:String, host:String, memberId:String):String",
+       "static": true,
+       "doc": "Globally unique physical piece ID for a shop-cut steel member (wall, floor or roof cassette)."
+      },
+      {
+       "name": "roofSteel",
+       "kind": "method",
+       "signature": "(storey:String, roofId:String, partId:String):String",
+       "static": true,
+       "doc": "Globally unique physical piece ID for a bought-in roof steel member (purlin, girder, post or carrier)."
+      },
+      {
+       "name": "serviceSteel",
+       "kind": "method",
+       "signature": "(storey:String, frameId:String, partId:String):String",
+       "static": true,
+       "doc": "Globally unique physical piece ID for a service frame steel member."
+      },
+      {
+       "name": "board",
+       "kind": "method",
+       "signature": "(storey:String, host:String, componentId:String):String",
+       "static": true,
+       "doc": "Globally unique physical piece ID for a wall or ceiling sheathing/infill board."
+      },
+      {
+       "name": "segment",
+       "kind": "method",
+       "signature": "(pieceId:String):String",
+       "static": true,
+       "doc": "Path-segment-safe encoding for flat occurrence namespaces that forbid `/`."
       }
      ]
     },
@@ -3923,6 +4245,64 @@
      ]
     },
     {
+     "name": "RoofEdgeRole",
+     "kind": "abstract",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "underlying": "String",
+     "doc": "Framing role of a roof boundary or interior fold edge.",
+     "fields": [
+      {
+       "name": "Ridge",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Hip",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Valley",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Eave",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HighEave",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Rake",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Seam",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "RoofFace",
      "kind": "class",
      "file": "aec/framingkit/src/RoofFace.hx",
@@ -3944,6 +4324,12 @@
        "name": "id",
        "kind": "var",
        "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "node",
+       "kind": "var",
+       "signature": ":RoofFaceNode",
        "final": true
       },
       {
@@ -3984,7 +4370,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(roof:Roof, index:Int, id:String)"
+       "signature": "(roof:Roof, index:Int, id:String, ?faceNode:RoofFaceNode)"
       },
       {
        "name": "corners",
@@ -4002,6 +4388,518 @@
        "name": "point",
        "kind": "method",
        "signature": "(u:Float, v:Float, w:Float):RoofVertex"
+      }
+     ]
+    },
+    {
+     "name": "RoofFaceEdgeRef",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "doc": "Edge incidence seen from one roof face, in counterclockwise face order.",
+     "fields": [
+      {
+       "name": "edgeIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "final": true
+      },
+      {
+       "name": "ownsJoint",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when this face is the single deterministic owner of the edge joint."
+      },
+      {
+       "name": "neighborFace",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "1-based adjacent face index for shared folds and seams, or null on the roof perimeter."
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":RoofLocalPoint",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":RoofLocalPoint",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(edgeIndex:Int, role:RoofEdgeRole, ownsJoint:Bool, neighborFace:Null<Int>, start:RoofLocalPoint, end:RoofLocalPoint)",
+       "doc": "Edge incidence seen from one roof face, in counterclockwise face order."
+      }
+     ]
+    },
+    {
+     "name": "RoofFaceGraph",
+     "kind": "typedef",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "alias": "RoofTopology"
+    },
+    {
+     "name": "RoofFaceNode",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "doc": "One planar face of a roof with a canonical right-handed local frame, classified edges and openings.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "worldPolygon",
+       "kind": "var",
+       "signature": ":Array<Vec3>",
+       "final": true
+      },
+      {
+       "name": "localPolygon",
+       "kind": "var",
+       "signature": ":Array<RoofLocalPoint>",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "slope",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitchDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<RoofFaceEdgeRef>",
+       "final": true
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Array<RoofFaceOpening>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(roof:Roof, index:Int, vertices:Array<Int>)"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():MemberPose"
+      },
+      {
+       "name": "point",
+       "kind": "method",
+       "signature": "(u:Float, v:Float, w:Float = 0):Vec3"
+      },
+      {
+       "name": "toLocal",
+       "kind": "method",
+       "signature": "(world:Vec3):Vec3"
+      },
+      {
+       "name": "projectPlan",
+       "kind": "method",
+       "signature": "(px:Float, py:Float):RoofLocalPoint",
+       "doc": "Intersect a vertical line at plan coordinates (px, py) with this face plane and return face-local (u, v)."
+      },
+      {
+       "name": "containsPlan",
+       "kind": "method",
+       "signature": "(px:Float, py:Float):Bool",
+       "doc": "Test whether plan coordinates (px, py) lie inside this face's plan polygon."
+      },
+      {
+       "name": "isFlat",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isRectangular",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "edgeRoles",
+       "kind": "method",
+       "signature": "():Array<RoofEdgeRole>"
+      },
+      {
+       "name": "edgesByRole",
+       "kind": "method",
+       "signature": "(role:RoofEdgeRole):Array<RoofFaceEdgeRef>"
+      },
+      {
+       "name": "ownedJoints",
+       "kind": "method",
+       "signature": "():Array<RoofFaceEdgeRef>"
+      },
+      {
+       "name": "neighbors",
+       "kind": "method",
+       "signature": "():Array<Int>"
+      }
+     ]
+    },
+    {
+     "name": "RoofFaceOpening",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "doc": "Roof opening projected into its host face's local (u, v) frame.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":RoofOpeningKind",
+       "final": true
+      },
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "round",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":RoofOpening",
+       "final": true
+      },
+      {
+       "name": "dormer",
+       "kind": "var",
+       "signature": ":Null<Dormer>",
+       "final": true
+      },
+      {
+       "name": "centerU",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerV",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "polygon",
+       "kind": "var",
+       "signature": ":Array<RoofLocalPoint>",
+       "final": true
+      },
+      {
+       "name": "envelope",
+       "kind": "var",
+       "signature": ":Array<RoofLocalPoint>",
+       "final": true
+      },
+      {
+       "name": "minU",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxU",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minV",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxV",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "depth",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:RoofOpeningKind, faceIndex:Int, round:Bool, source:RoofOpening, dormer:Null<Dormer>, centerU:Float, centerV:Float, polygon:Array<RoofLocalPoint>, envelope:Array<RoofLocalPoint>, minU:Float, maxU:Float, minV:Float, maxV:Float)",
+       "doc": "Roof opening projected into its host face's local (u, v) frame."
+      }
+     ]
+    },
+    {
+     "name": "RoofJointEdge",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "doc": "Single undirected edge in the roof face graph with a single deterministic joint owner.",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":RoofEdgeRole",
+       "final": true
+      },
+      {
+       "name": "ownerFace",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "1-based face index that owns the joint detail along this edge."
+      },
+      {
+       "name": "secondaryFace",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "1-based adjacent face index, or null for a perimeter edge."
+      },
+      {
+       "name": "dihedralDeg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Unsigned fold angle between incident face normals in degrees; zero on perimeters and seams."
+      },
+      {
+       "name": "isShared",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isPerimeter",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isOwner",
+       "kind": "method",
+       "signature": "(faceIndex:Int):Bool"
+      },
+      {
+       "name": "otherFace",
+       "kind": "method",
+       "signature": "(faceIndex:Int):Null<Int>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, id:String, a:Int, b:Int, start:Vec3, end:Vec3, length:Float, role:RoofEdgeRole, ownerFace:Int, secondaryFace:Null<Int>, dihedralDeg:Float)",
+       "doc": "Single undirected edge in the roof face graph with a single deterministic joint owner."
+      }
+     ]
+    },
+    {
+     "name": "RoofLocalPoint",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Point in a roof face's local (u along eave, v uphill) plane, in millimetres.",
+     "fields": [
+      {
+       "name": "u",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "v",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(u:Float, v:Float)",
+       "doc": "Point in a roof face's local (u along eave, v uphill) plane, in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "RoofOpeningKind",
+     "kind": "abstract",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "underlying": "String",
+     "doc": "Architectural source of an opening projected onto a roof face.",
+     "fields": [
+      {
+       "name": "Skylight",
+       "kind": "var",
+       "signature": ":RoofOpeningKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Dormer",
+       "kind": "var",
+       "signature": ":RoofOpeningKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Penetration",
+       "kind": "var",
+       "signature": ":RoofOpeningKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Generic",
+       "kind": "var",
+       "signature": ":RoofOpeningKind",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -4211,10 +5109,90 @@
        "signature": "():Float"
       },
       {
+       "name": "pieceId",
+       "kind": "method",
+       "signature": "(storey:String, host:String):String",
+       "doc": "Globally unique physical piece ID across storeys and roofs."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(id:String, label:String, role:String, section:RoofSection, origin:RoofVertex, across:RoofVertex, along:RoofVertex, length:Float)",
        "doc": "One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis."
+      }
+     ]
+    },
+    {
+     "name": "RoofTopology",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofTopology.hx",
+     "doc": "Headless face/edge/opening topology graph extracted from an architectural `bimkit.core.Roof`.\nProvides shared faces, classified edges (Ridge, Hip, Valley, Eave, HighEave, Rake, Seam),\nsingle-owner edge joints, edit-stable face-local frames, and projected face openings.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<RoofFaceNode>",
+       "final": true
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<RoofJointEdge>",
+       "final": true
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Array<RoofFaceOpening>",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "method",
+       "signature": "(roof:Roof):RoofTopology",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(roof:Roof)"
+      },
+      {
+       "name": "face",
+       "kind": "method",
+       "signature": "(index:Int):RoofFaceNode"
+      },
+      {
+       "name": "edgesByRole",
+       "kind": "method",
+       "signature": "(role:RoofEdgeRole):Array<RoofJointEdge>"
+      },
+      {
+       "name": "sharedEdges",
+       "kind": "method",
+       "signature": "():Array<RoofJointEdge>"
+      },
+      {
+       "name": "perimeterEdges",
+       "kind": "method",
+       "signature": "():Array<RoofJointEdge>"
+      },
+      {
+       "name": "jointBetween",
+       "kind": "method",
+       "signature": "(faceA:Int, faceB:Int):Array<RoofJointEdge>"
+      },
+      {
+       "name": "isRegularGableOrMono",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when the roof is a regular rectangular mono-pitch or two-face gable roof."
       }
      ]
     },
@@ -4404,6 +5382,12 @@
        "signature": ":Bool",
        "final": true,
        "doc": "Closes an open strip that a workshop layer leaves for the site."
+      },
+      {
+       "name": "pieceId",
+       "kind": "method",
+       "signature": "(storey:String, host:String):String",
+       "doc": "Globally unique physical piece ID across storeys and hosts."
       },
       {
        "name": "inWorkshop",
@@ -4667,6 +5651,12 @@
        "kind": "var",
        "signature": ":MemberSchedule",
        "final": true
+      },
+      {
+       "name": "pieceId",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Globally unique physical piece ID across storeys and hosts."
       },
       {
        "name": "new",
@@ -5249,6 +6239,114 @@
      ]
     },
     {
+     "name": "Vec3",
+     "kind": "class",
+     "file": "aec/framingkit/src/MemberPose.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Pure 3D vector in millimetres for headless framing poses and topology.",
+     "fields": [
+      {
+       "name": "ZERO",
+       "kind": "var",
+       "signature": ":Vec3",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "X",
+       "kind": "var",
+       "signature": ":Vec3",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Y",
+       "kind": "var",
+       "signature": ":Vec3",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Z",
+       "kind": "var",
+       "signature": ":Vec3",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float = 0, y:Float = 0, z:Float = 0)"
+      },
+      {
+       "name": "fromVertex",
+       "kind": "method",
+       "signature": "(v:RoofVertex):Vec3",
+       "static": true
+      },
+      {
+       "name": "toVertex",
+       "kind": "method",
+       "signature": "():RoofVertex"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(other:Vec3):Vec3"
+      },
+      {
+       "name": "subtract",
+       "kind": "method",
+       "signature": "(other:Vec3):Vec3"
+      },
+      {
+       "name": "scale",
+       "kind": "method",
+       "signature": "(factor:Float):Vec3"
+      },
+      {
+       "name": "dot",
+       "kind": "method",
+       "signature": "(other:Vec3):Float"
+      },
+      {
+       "name": "cross",
+       "kind": "method",
+       "signature": "(other:Vec3):Vec3"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "normalized",
+       "kind": "method",
+       "signature": "():Vec3"
+      }
+     ]
+    },
+    {
      "name": "WallBlocking",
      "kind": "class",
      "file": "aec/framingkit/src/WallBlocking.hx",
@@ -5770,6 +6868,30 @@
      "file": "aec/framingkit/geometry/src/MachinedProfile.hx",
      "doc": "Local profile axes are across the web, along the member, and up the flange.",
      "fields": [
+      {
+       "name": "toVector",
+       "kind": "method",
+       "signature": "(v:Vec3):Vector",
+       "static": true
+      },
+      {
+       "name": "fromVector",
+       "kind": "method",
+       "signature": "(v:Vector):Vec3",
+       "static": true
+      },
+      {
+       "name": "toPlane",
+       "kind": "method",
+       "signature": "(pose:MemberPose):Plane",
+       "static": true
+      },
+      {
+       "name": "fromPlane",
+       "kind": "method",
+       "signature": "(plane:Plane):MemberPose",
+       "static": true
+      },
       {
        "name": "placement",
        "kind": "method",

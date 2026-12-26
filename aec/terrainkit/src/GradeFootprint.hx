@@ -221,13 +221,233 @@ class GradeFootprint {
     return Math.max(a, b) < Math.min(c, d) || Math.min(a, b) > Math.max(c, d);
 
   /** Boundaries cannot cross or touch. A pad may sit inside a courtyard. */
-  internal function overlaps(other:GradeFootprint):Bool {
+  public function overlaps(other:GradeFootprint):Bool {
     for (e in edges) for (f in other.edges) {
       final a = e.a, b = e.b, c = f.a, d = f.b;
       if (!separate(a.x, b.x, c.x, d.x) && !separate(a.y, b.y, c.y, d.y)
         && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0) return true;
     }
     return region([other.rings[0][0]]) == -1 || other.region([rings[0][0]]) == -1;
+  }
+
+  public static function pointToSegmentDistance(px:Float, py:Float, a:Vertex, b:Vertex):Float {
+    final dx = b.x - a.x, dy = b.y - a.y;
+    final len2 = dx * dx + dy * dy;
+    if (len2 <= 1e-12) {
+      final ux = px - a.x, uy = py - a.y;
+      return Math.sqrt(ux * ux + uy * uy);
+    }
+    final t = Math.max(0.0, Math.min(1.0, ((px - a.x) * dx + (py - a.y) * dy) / len2));
+    final cx = a.x + t * dx - px, cy = a.y + t * dy - py;
+    return Math.sqrt(cx * cx + cy * cy);
+  }
+
+  function onBoundary(x:Float, y:Float, tol:Float = 1e-6):Bool {
+    for (e in edges) if (pointToSegmentDistance(x, y, e.a, e.b) <= tol) return true;
+    return false;
+  }
+
+  /** Whether (x, y) lies inside or on the boundary of the graded footprint. */
+  public function containsPoint(x:Float, y:Float, tol:Float = 1e-6):Bool {
+    if (onBoundary(x, y, tol)) return true;
+    return region([new Vertex(x, y, 0)]) == -1;
+  }
+
+  /** Whether (x, y) lies strictly inside the graded footprint, clear of all edges. */
+  public function containsPointStrict(x:Float, y:Float, tol:Float = 1e-6):Bool {
+    if (onBoundary(x, y, tol)) return false;
+    return region([new Vertex(x, y, 0)]) == -1;
+  }
+
+  static function strictCross(a:Vertex, b:Vertex, c:Vertex, d:Vertex):Bool {
+    if (separate(a.x, b.x, c.x, d.x) || separate(a.y, b.y, c.y, d.y)) return false;
+    final c1 = cross(a, b, c), c2 = cross(a, b, d);
+    final c3 = cross(c, d, a), c4 = cross(c, d, b);
+    return ((c1 > 1e-7 && c2 < -1e-7) || (c1 < -1e-7 && c2 > 1e-7))
+      && ((c3 > 1e-7 && c4 < -1e-7) || (c3 < -1e-7 && c4 > 1e-7));
+  }
+
+  static function segmentHits(a:Vertex, b:Vertex, otherEdges:Array<Segment>):Array<Float> {
+    final cuts = [0.0, 1.0];
+    final dx = b.x - a.x, dy = b.y - a.y;
+    for (e in otherEdges) {
+      final ex = e.b.x - e.a.x, ey = e.b.y - e.a.y;
+      final det = dx * ey - dy * ex;
+      if (Math.abs(det) > 1e-8) {
+        final rx = e.a.x - a.x, ry = e.a.y - a.y;
+        final t = (rx * ey - ry * ex) / det;
+        final s = (rx * dy - ry * dx) / det;
+        if (t > 1e-9 && t < 1 - 1e-9 && s >= -1e-9 && s <= 1 + 1e-9) cuts.push(t);
+      } else {
+        final len2 = dx * dx + dy * dy;
+        if (len2 > 1e-12) {
+          for (pt in [e.a, e.b]) {
+            if (pointToSegmentDistance(pt.x, pt.y, a, b) <= 1e-6) {
+              final t = ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / len2;
+              if (t > 1e-9 && t < 1 - 1e-9) cuts.push(t);
+            }
+          }
+        }
+      }
+    }
+    cuts.sort((u, v) -> std.Comparison.compare(u, v));
+    return cuts;
+  }
+
+  // Interior sample point guaranteed to lie strictly inside a simple ring.
+  static function interiorSample(ring:Array<Vertex>):Null<Vertex> {
+    final ys = [for (p in ring) p.y];
+    ys.sort((u, v) -> std.Comparison.compare(u, v));
+    var bestSpan = -1.0;
+    var sampleX = 0.0, sampleY = 0.0;
+    for (i in 1...ys.length) {
+      if (ys[i] - ys[i - 1] <= 1e-7) continue;
+      final midY = (ys[i] + ys[i - 1]) / 2;
+      final xs:Array<Float> = [];
+      var prev = ring[ring.length - 1];
+      for (curr in ring) {
+        if ((prev.y > midY) != (curr.y > midY))
+          xs.push(prev.x + (midY - prev.y) * (curr.x - prev.x) / (curr.y - prev.y));
+        prev = curr;
+      }
+      xs.sort((u, v) -> std.Comparison.compare(u, v));
+      var j = 1;
+      while (j < xs.length) {
+        final span = (xs[j] - xs[j - 1]) * (ys[i] - ys[i - 1]);
+        if (span > bestSpan) {
+          bestSpan = span;
+          sampleX = (xs[j] + xs[j - 1]) / 2;
+          sampleY = midY;
+        }
+        j += 2;
+      }
+    }
+    return bestSpan > 0 ? new Vertex(sampleX, sampleY, 0) : null;
+  }
+
+  /** Whether two footprints share positive interior area (touching along an edge or corner returns false). */
+  public function overlapsInterior(other:GradeFootprint):Bool {
+    var east = west, north = south;
+    for (e in edges) {
+      east = Math.max(east, Math.max(e.a.x, e.b.x));
+      north = Math.max(north, Math.max(e.a.y, e.b.y));
+    }
+    var oEast = other.west, oNorth = other.south;
+    for (e in other.edges) {
+      oEast = Math.max(oEast, Math.max(e.a.x, e.b.x));
+      oNorth = Math.max(oNorth, Math.max(e.a.y, e.b.y));
+    }
+    if (east <= other.west + 1e-6 || oEast <= west + 1e-6 || north <= other.south + 1e-6 || oNorth <= south + 1e-6)
+      return false;
+    for (e in edges) for (f in other.edges) if (strictCross(e.a, e.b, f.a, f.b)) return true;
+    for (ring in rings) for (p in ring) if (other.containsPointStrict(p.x, p.y)) return true;
+    for (ring in other.rings) for (p in ring) if (containsPointStrict(p.x, p.y)) return true;
+    for (e in edges) {
+      final cuts = segmentHits(e.a, e.b, other.edges);
+      for (i in 1...cuts.length) {
+        if (cuts[i] - cuts[i - 1] < 1e-9) continue;
+        final t = (cuts[i] + cuts[i - 1]) / 2;
+        if (other.containsPointStrict(e.a.x + t * (e.b.x - e.a.x), e.a.y + t * (e.b.y - e.a.y))) return true;
+      }
+    }
+    for (e in other.edges) {
+      final cuts = segmentHits(e.a, e.b, edges);
+      for (i in 1...cuts.length) {
+        if (cuts[i] - cuts[i - 1] < 1e-9) continue;
+        final t = (cuts[i] + cuts[i - 1]) / 2;
+        if (containsPointStrict(e.a.x + t * (e.b.x - e.a.x), e.a.y + t * (e.b.y - e.a.y))) return true;
+      }
+    }
+    final aSample = rings.length > 0 ? interiorSample(rings[0]) : null;
+    if (aSample != null && other.containsPointStrict(aSample.x, aSample.y)) return true;
+    final bSample = other.rings.length > 0 ? interiorSample(other.rings[0]) : null;
+    if (bSample != null && containsPointStrict(bSample.x, bSample.y)) return true;
+    return false;
+  }
+
+  /** Whether every point of `inner` lies inside or on the boundary of this footprint. */
+  public function containsFootprint(inner:GradeFootprint):Bool {
+    for (ring in inner.rings) for (p in ring) if (!containsPoint(p.x, p.y)) return false;
+    for (e in inner.edges) {
+      final cuts = segmentHits(e.a, e.b, edges);
+      for (i in 1...cuts.length) {
+        if (cuts[i] - cuts[i - 1] < 1e-9) continue;
+        final t = (cuts[i] + cuts[i - 1]) / 2;
+        if (!containsPoint(e.a.x + t * (e.b.x - e.a.x), e.a.y + t * (e.b.y - e.a.y))) return false;
+      }
+    }
+    if (!disjoint && rings.length > 1) {
+      for (i in 1...rings.length) {
+        final hole = new GradeFootprint([rings[i]]);
+        if (hole.overlapsInterior(inner)) return false;
+      }
+    }
+    final sample = inner.rings.length > 0 ? interiorSample(inner.rings[0]) : null;
+    if (sample != null && !containsPoint(sample.x, sample.y)) return false;
+    return true;
+  }
+
+  /** Minimum Euclidean distance between two footprints in mm (0 if touching or overlapping). */
+  public function distanceTo(other:GradeFootprint):Float {
+    if (overlaps(other)) return 0.0;
+    var best = Math.POSITIVE_INFINITY;
+    for (ring in rings) for (p in ring) for (e in other.edges)
+      best = Math.min(best, pointToSegmentDistance(p.x, p.y, e.a, e.b));
+    for (ring in other.rings) for (p in ring) for (e in edges)
+      best = Math.min(best, pointToSegmentDistance(p.x, p.y, e.a, e.b));
+    return best.isFinite() ? best : 0.0;
+  }
+
+  /** Ear-clipping triangulation into convex CCW triangles covering the footprint area. */
+  internal function triangles():Array<Array<Vertex>> {
+    final result:Array<Array<Vertex>> = [];
+    final outerCount = disjoint ? rings.length : 1;
+    for (r in 0...outerCount) {
+      final source = rings[r];
+      if (source.length < 3) continue;
+      final poly = source.copy();
+      var signed = 0.0;
+      for (i in 0...poly.length) signed += cross(poly[0], poly[i], poly[(i + 1) % poly.length]);
+      if (signed < 0) poly.reverse();
+      var guard = poly.length * poly.length + 10;
+      while (poly.length > 3 && guard-- > 0) {
+        var clipped = false;
+        final n = poly.length;
+        for (i in 0...n) {
+          final prev = poly[(i + n - 1) % n], curr = poly[i], next = poly[(i + 1) % n];
+          if (cross(prev, curr, next) <= 1e-8) continue;
+          var empty = true;
+          for (j in 0...n) {
+            if (j == i || j == (i + n - 1) % n || j == (i + 1) % n) continue;
+            final pt = poly[j];
+            if (cross(prev, curr, pt) >= -1e-8 && cross(curr, next, pt) >= -1e-8
+              && cross(next, prev, pt) >= -1e-8) {
+              empty = false;
+              break;
+            }
+          }
+          if (empty) {
+            result.push([prev, curr, next]);
+            poly.splice(i, 1);
+            clipped = true;
+            break;
+          }
+        }
+        if (!clipped) break;
+      }
+      if (poly.length == 3 && cross(poly[0], poly[1], poly[2]) > 1e-8) result.push([poly[0], poly[1], poly[2]]);
+    }
+    if (!disjoint && rings.length > 1) {
+      var cells = result;
+      for (i in 1...rings.length) {
+        final hole = new GradeFootprint([rings[i]]);
+        final nextCells:Array<Array<Vertex>> = [];
+        for (cell in cells) for (piece in hole.split(cell)) if (hole.region(piece) != -1) nextCells.push(piece);
+        cells = nextCells;
+      }
+      return cells;
+    }
+    return result;
   }
 
   public function validate():Result<Bool, String> {

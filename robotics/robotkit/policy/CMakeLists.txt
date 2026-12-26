@@ -1,12 +1,11 @@
 # Learned-policy inference (ONNX Runtime). Optional: RK_BUILD_POLICY.
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/OnnxRuntime.cmake)
 
 add_library(robotkit_policy SHARED src/policy.cpp)
 add_library(RobotKit::policy ALIAS robotkit_policy)
 target_compile_features(robotkit_policy PRIVATE cxx_std_20)
-if(NOT MSVC)
-    target_compile_options(robotkit_policy PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(robotkit_policy)
 target_link_libraries(robotkit_policy PRIVATE onnxruntime::onnxruntime)
 target_include_directories(robotkit_policy PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -36,9 +35,7 @@ endif()
 if(RK_BUILD_TESTS)
     add_executable(robotkit_policy_tests tests/policy.cpp)
     target_compile_features(robotkit_policy_tests PRIVATE cxx_std_20)
-    if(NOT MSVC)
-        target_compile_options(robotkit_policy_tests PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-    endif()
+    materia_target_warnings(robotkit_policy_tests)
     target_link_libraries(robotkit_policy_tests PRIVATE robotkit_policy)
     target_compile_definitions(robotkit_policy_tests PRIVATE
         RK_POLICY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"

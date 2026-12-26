@@ -1,9 +1,9 @@
-import archkit.HousingCost;
-import archkit.HousingCost.HousingPrices;
-import archkit.HousingMeasures;
+package deliverykit;
+
 import archkit.Plan;
 import archkit.SheetExport;
 import codes.pt.Rule.RuleResult;
+import deliverykit.HousingCost.HousingPrices;
 import framingkit.ShopPanels.ShopPanel;
 import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
@@ -65,8 +65,8 @@ class HousingPackage {
       new PackageFile("openings.csv", "Doors and windows for suppliers", archkit.OpeningSchedule.supplierCsv(plan)),
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),
-      new PackageFile("wall-boards.csv", "Wall board areas and pieces", try archkit.HousingBoards.csv(plan)),
-      new PackageFile("floor-insulation.csv", "Floor insulation cuts", try archkit.HousingFloor.cuts(plan)),
+      new PackageFile("wall-boards.csv", "Wall board areas and pieces", try HousingBoards.csv(plan)),
+      new PackageFile("floor-insulation.csv", "Floor insulation cuts", try HousingFloor.cuts(plan)),
       new PackageFile("services.csv", "Water, waste, extract and rainwater routes", archkit.ServiceLayout.csv(plan)),
       new PackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan)),
       new PackageFile("rainwater.csv", "Gutter, downpipe and drain check",

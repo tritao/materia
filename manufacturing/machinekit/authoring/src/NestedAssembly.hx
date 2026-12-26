@@ -103,7 +103,7 @@ class NestedAssembly {
       case Err(reason): throw fail(path, 'document #$id: $reason');
     };
     function text(block:Block, key:String):String
-      return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+      return switch RecipeDocument.resolveField(model, block, key) {
         case Text(value): value;
         default: throw fail(path, 'document #$id: expected text for $key');
       };

@@ -1,4 +1,4 @@
-import archkit.HousingMeasures;
+import deliverykit.HousingMeasures;
 import archkit.Plan;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
@@ -90,18 +90,35 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
   Expect.equal(SteelFraming.machiningSchedule(plan.building, frame), original);
 }
 
-function m3(zRoof:Bool):Plan {
+function m3(zRoof:Bool, ?roofOverride:String):Plan {
   final base = Embed.text("../../examples/housing-t2-m3.hxon");
-  final source = zRoof
-    ? DocumentVariant.compose(Embed.text("../../examples/housing-t2-m3-z-roof.hxon"), base).unwrap() : base;
-  return Plan.load(source).unwrap();
+  if (!zRoof) return Plan.load(base).unwrap();
+  final files = [
+    "housing-t2-m3.hxon" => base,
+    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon"),
+    "z-roof.hxon" => roofOverride ?? Embed.text("../../examples/housing-t2-m3-z-roof.hxon")
+  ];
+  final variant = DocumentVariant.load("z-roof.hxon", path -> {
+    final text = files.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  }).unwrap() ?? throw new Exception("Expected Z roof variant");
+  return Plan.load(variant.source).unwrap();
 }
 
 @:test function roofScheduleKeepsEachRoofWithOneHeader():Void {
   final first = new ResolvedFraming(m3(true).building).purlins[0];
-  final source = DocumentVariant.compose(Embed.text("../../examples/housing-t2-m3-z-roof.hxon"),
-    Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().replace("#f9 ", "#f900 ");
-  final second = new ResolvedFraming(Plan.load(source).unwrap().building).purlins[0];
+  final renamed = Embed.text("../../examples/housing-t2-m3.hxon").replace("#f9 ", "#f900 ");
+  final files = [
+    "housing-t2-m3.hxon" => renamed,
+    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon").replace('set "f9"', 'set "f900"')
+      .replace('add "f9"', 'add "f900"'),
+    "z-roof.hxon" => Embed.text("../../examples/housing-t2-m3-z-roof.hxon")
+  ];
+  final variant = DocumentVariant.load("z-roof.hxon", path -> {
+    final text = files.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  }).unwrap() ?? throw new Exception("Expected renamed Z roof variant");
+  final second = new ResolvedFraming(Plan.load(variant.source).unwrap().building).purlins[0];
   Expect.that(first.roof.spec.id != second.roof.spec.id);
   final rows = second.report().split("\n").slice(1).join("\n");
   Expect.equal(PurlinRoof.schedule([first, second]), first.report() + rows);
@@ -109,16 +126,21 @@ function m3(zRoof:Bool):Plan {
 
 @:test function zRoofSteelIsCountedOnceOutsideTheShop():Void {
   final plan = m3(true), frame = new ResolvedFraming(plan.building);
-  final audit = ManufacturingAudit.resolve(frame), all = new SteelReconciliation(audit);
+  final audit = ManufacturingAudit.resolve(frame), all = audit.reconciliation();
   final measures = HousingMeasures.read(plan).unwrap();
-  // Shop totals keep their meaning. The cost measures give an independent mass for each side.
-  Expect.equal(audit.members, 213);
+  // Shop totals keep their meaning; bought-in roof steel reconciles beside them on ManufacturingAudit.
+  Expect.equal(audit.members, 217);
+  Expect.equal(audit.roofMembers, 28);
+  Expect.equal(audit.totalMembers(), 245);
   Expect.equal(all.pieces(SteelReconciliation.SHOP), audit.members);
   Expect.that(Math.abs(all.kg(SteelReconciliation.SHOP) - measures.get("steel_kg")) < 1e-6);
   final roof = frame.purlins[0], rows = roof.report().split("\n").filter(r -> r != "");
   Expect.equal(all.pieces(SteelReconciliation.ROOF), rows.length - 1);
-  Expect.equal(all.pieces(), 241);
+  Expect.equal(all.pieces(), 245);
   Expect.that(Math.abs(all.kg() - audit.kg - all.kg(SteelReconciliation.ROOF)) < 1e-6);
+  Expect.that(Math.abs(audit.roofKg - all.kg(SteelReconciliation.ROOF)) < 1e-6);
+  Expect.that(Math.abs(audit.totalKg() - all.kg()) < 1e-6);
+  Expect.equal(audit.pieceIds().length, 245);
   function line(role:String):SteelLine
     return all.lines.find(l -> l.role == role) ?? throw new Exception('Missing $role');
   for (role => want in [
@@ -138,7 +160,7 @@ function m3(zRoof:Bool):Plan {
   Expect.that(Math.abs(all.kg(SteelReconciliation.ROOF) - 578.55) < 0.01);
 
   final assembly = new AssemblyPlan(frame, new KitLimits(), new ProductionLimits());
-  Expect.equal(assembly.production.loads[0].pieces.length, 213);
+  Expect.equal(assembly.production.loads[0].pieces.length, 217);
   for (text in [
     ManufacturingReport.read(frame),
     ProductionReport.read(plan.label, assembly.production),
@@ -146,14 +168,16 @@ function m3(zRoof:Bool):Plan {
   ]) {
     Expect.equal(text.split("## Scope · shop-cut steel only").length, 2);
     Expect.that(text.contains("leaves out 28 bought-in roof members weighing 578.55 kg"));
-    Expect.that(text.contains("| **All steel** | | | | 241 |"));
+    Expect.that(text.contains("| **All steel** | | | | 245 |"));
   }
 }
 
 @:test function latticeRoofStaysInTheShop():Void {
   final plan = m3(false), frame = new ResolvedFraming(plan.building);
-  final audit = ManufacturingAudit.resolve(frame), all = new SteelReconciliation(audit);
-  Expect.equal(audit.members, 817);
+  final audit = ManufacturingAudit.resolve(frame), all = audit.reconciliation();
+  Expect.equal(audit.members, 821);
+  Expect.equal(audit.roofMembers, 0);
+  Expect.equal(audit.totalMembers(), 821);
   Expect.equal(all.pieces(), audit.members);
   Expect.equal(all.pieces(SteelReconciliation.ROOF), 0);
   Expect.that(Math.abs(all.kg() - HousingMeasures.read(plan).unwrap().get("steel_kg")) < 1e-6);

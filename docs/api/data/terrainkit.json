@@ -396,15 +396,59 @@
       {
        "name": "staged",
        "kind": "method",
-       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>, additional:Null<Array<Platform>>, solids:Array<FoundationSolid>, stage:String, ?trench:PolygonTrench, ?channels:ChannelCut):Result<Earthworks, String>",
+       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>, additional:Null<Array<Platform>>, solids:Array<FoundationSolid>, stage:String, ?trench:PolygonTrench, ?channels:ChannelCut, ?extraTrenches:Array<PolygonTrench>, ?polygonPits:Array<PolygonPit>):Result<Earthworks, String>",
        "static": true,
        "doc": "The dig and final surface use identical survey and grading inputs.\nTheir signed volume difference includes working clearance and pit\nbatters, even where an excavation crosses from cut to fill."
       },
       {
        "name": "create",
        "kind": "method",
-       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, ?settings:Grading, ?additional:Array<Platform>, ?trench:PolygonTrench, ?channels:ChannelCut):Result<Earthworks, String>",
+       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, ?settings:Grading, ?additional:Array<Platform>, ?trench:PolygonTrench, ?channels:ChannelCut, ?extraTrenches:Array<PolygonTrench>, ?polygonPits:Array<PolygonPit>):Result<Earthworks, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "EdgeClearance",
+     "kind": "class",
+     "file": "aec/terrainkit/src/Parcel.hx",
+     "doc": "Setback clearance measured against one property boundary edge, in mm.",
+     "fields": [
+      {
+       "name": "edgeIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "requiredMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "actualMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "marginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "compliant",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(edgeIndex:Int, requiredMm:Float, actualMm:Float, marginMm:Float, compliant:Bool)",
+       "doc": "Setback clearance measured against one property boundary edge, in mm."
       }
      ]
     },
@@ -639,6 +683,48 @@
        "static": true
       },
       {
+       "name": "overlaps",
+       "kind": "method",
+       "signature": "(other:GradeFootprint):Bool",
+       "doc": "Boundaries cannot cross or touch. A pad may sit inside a courtyard."
+      },
+      {
+       "name": "pointToSegmentDistance",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, a:Vertex, b:Vertex):Float",
+       "static": true
+      },
+      {
+       "name": "containsPoint",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, tol:Float = 1e-6):Bool",
+       "doc": "Whether (x, y) lies inside or on the boundary of the graded footprint."
+      },
+      {
+       "name": "containsPointStrict",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, tol:Float = 1e-6):Bool",
+       "doc": "Whether (x, y) lies strictly inside the graded footprint, clear of all edges."
+      },
+      {
+       "name": "overlapsInterior",
+       "kind": "method",
+       "signature": "(other:GradeFootprint):Bool",
+       "doc": "Whether two footprints share positive interior area (touching along an edge or corner returns false)."
+      },
+      {
+       "name": "containsFootprint",
+       "kind": "method",
+       "signature": "(inner:GradeFootprint):Bool",
+       "doc": "Whether every point of `inner` lies inside or on the boundary of this footprint."
+      },
+      {
+       "name": "distanceTo",
+       "kind": "method",
+       "signature": "(other:GradeFootprint):Float",
+       "doc": "Minimum Euclidean distance between two footprints in mm (0 if touching or overlapping)."
+      },
+      {
        "name": "validate",
        "kind": "method",
        "signature": "():Result<Bool, String>"
@@ -816,10 +902,71 @@
        "final": true
       },
       {
+       "name": "checkFootprint",
+       "kind": "method",
+       "signature": "(footprint:GradeFootprint):ParcelCheck",
+       "doc": "Check one footprint polygon against the property boundary and per-edge setbacks."
+      },
+      {
+       "name": "checkFootprints",
+       "kind": "method",
+       "signature": "(footprints:Array<GradeFootprint>):ParcelCheck",
+       "doc": "Check a composite footprint (such as a multi-room building) against the parcel boundary and setbacks."
+      },
+      {
        "name": "create",
        "kind": "method",
        "signature": "(points:Array<Vertex>, distances:Array<Float>):Result<Parcel, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "ParcelCheck",
+     "kind": "class",
+     "file": "aec/terrainkit/src/Parcel.hx",
+     "doc": "Result of checking one or more footprints against a parcel's boundary and setbacks.",
+     "fields": [
+      {
+       "name": "insideBoundary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "insideBuildable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "minBoundaryClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minSetbackMarginMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edgeClearances",
+       "kind": "var",
+       "signature": ":Array<EdgeClearance>",
+       "final": true
+      },
+      {
+       "name": "compliant",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(insideBoundary:Bool, insideBuildable:Bool, minBoundaryClearanceMm:Float, minSetbackMarginMm:Float, edgeClearances:Array<EdgeClearance>)",
+       "doc": "Result of checking one or more footprints against a parcel's boundary and setbacks."
       }
      ]
     },
@@ -857,6 +1004,32 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, level:Float, g:Grading)"
+      }
+     ]
+    },
+    {
+     "name": "PolygonPit",
+     "kind": "class",
+     "file": "aec/terrainkit/src/Earthworks.hx",
+     "doc": "Polygonal excavation pit (such as a rotated footing or mat) in local mm.",
+     "fields": [
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(shape:GradeFootprint, bottom:Float)",
+       "doc": "Polygonal excavation pit (such as a rotated footing or mat) in local mm."
       }
      ]
     },
@@ -1185,6 +1358,11 @@
        "name": "section",
        "kind": "method",
        "signature": "(alongX:Bool, offset:Float):Array<Segment>"
+      },
+      {
+       "name": "toLocal",
+       "kind": "method",
+       "signature": "(easting:Float, northing:Float, elevation:Float):Vertex"
       },
       {
        "name": "elevationAt",

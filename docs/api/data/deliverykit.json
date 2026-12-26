@@ -1,0 +1,621 @@
+{
+ "kit": "deliverykit",
+ "packages": [
+  {
+   "name": "deliverykit",
+   "types": [
+    {
+     "name": "AllowanceComparison",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingSupplies.hx",
+     "fields": [
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":PartSupply",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "allowance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sundries",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "contracted",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "local",
+       "kind": "var",
+       "signature": ":MarketCost",
+       "final": true
+      },
+      {
+       "name": "imported",
+       "kind": "var",
+       "signature": ":MarketCost",
+       "final": true
+      },
+      {
+       "name": "materials",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(supply:PartSupply, quantity:Float, unit:String, allowance:Float, labour:Float, sundries:Float, contracted:Float, local:MarketCost, imported:MarketCost)"
+      }
+     ]
+    },
+    {
+     "name": "DeliveryCli",
+     "kind": "class",
+     "file": "aec/deliverykit/src/DeliveryCli.hx",
+     "doc": "CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports.",
+     "fields": [
+      {
+       "name": "loadHouse",
+       "kind": "method",
+       "signature": "(path:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Every command accepts a complete house or a variant of one."
+      },
+      {
+       "name": "checkAll",
+       "kind": "method",
+       "signature": "(paths:Array<String>):Bool",
+       "static": true,
+       "doc": "Houses built from shared files break together, so one that cannot be read must not hide the rest."
+      },
+      {
+       "name": "dispatch",
+       "kind": "method",
+       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Result<Void, String>",
+       "static": true
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HouseCheck",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HouseCheck.hx",
+     "doc": "The questions to ask after every change to a house. All answers come from the house file, never from an export.",
+     "fields": [
+      {
+       "name": "problems",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "What has to be put right."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan, ?before:Plan):Result<HouseCheck, String>",
+       "static": true,
+       "doc": "Costs are compared with `before` when it is given."
+      },
+      {
+       "name": "brief",
+       "kind": "method",
+       "signature": "(name:String):String",
+       "doc": "One line for the house, then what has to be put right."
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "HousingAccounting",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingAccounting.hx",
+     "doc": "Reconciles every modelled steel member, fixing, standard cabinet, cost line and supply item for one revision\nand one assembly option (`\"self\"` or `\"hired\"`).",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan, cost:HousingCost, ?bars:ProductionPlan, ?supply:SupplyPlan, option:String = \"self\", revision:String = \"\"):Result<QuantityAccount, String>",
+       "static": true,
+       "doc": "When `bars` is supplied, ordered shop bars replace net shop channel pricing, so any positive `PT04` stock-loss\nallowance fails reconciliation instead of double-counting waste."
+      }
+     ]
+    },
+    {
+     "name": "HousingBoards",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingBoards.hx",
+     "doc": "Pataias PT16 and PT32. Compare cutting by wall and batching the same stock.",
+     "fields": [
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<String, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HousingCost",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingCost.hx",
+     "fields": [
+      {
+       "name": "hours",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "measures",
+       "kind": "var",
+       "signature": ":HousingMeasures",
+       "final": true
+      },
+      {
+       "name": "prices",
+       "kind": "var",
+       "signature": ":HousingPrices",
+       "final": true
+      },
+      {
+       "name": "totals",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "money",
+       "kind": "method",
+       "signature": "(n:Float):Float",
+       "static": true
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(key:String):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(measures:HousingMeasures, prices:HousingPrices)"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(base:HousingMeasures):String",
+       "doc": "Reprice both geometry snapshots with the same catalogue."
+      }
+     ]
+    },
+    {
+     "name": "HousingFitout",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingFitout.hx",
+     "fields": [
+      {
+       "name": "fixtures",
+       "kind": "var",
+       "signature": ":Array<HousingFixture>",
+       "final": true
+      },
+      {
+       "name": "tops",
+       "kind": "var",
+       "signature": ":Array<FootprintPart>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(building:Building)"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "HousingFixture",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingFitout.hx",
+     "doc": "Furniture with a role. Loose furniture has none.",
+     "fields": [
+      {
+       "name": "room",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":FootprintPart",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "standard",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(room:String, label:String, bounds:FootprintPart, role:String)",
+       "doc": "Furniture with a role. Loose furniture has none."
+      }
+     ]
+    },
+    {
+     "name": "HousingFloor",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingFloor.hx",
+     "doc": "Net room outlines and skirting runs before ordering allowance.",
+     "fields": [
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan):String",
+       "static": true
+      },
+      {
+       "name": "cuts",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<String, String>",
+       "static": true,
+       "doc": "Estimate stock for one rectangular insulation product. Each part keeps its\nroom coordinates while offcuts can be shared across identical courses."
+      }
+     ]
+    },
+    {
+     "name": "HousingMeasures",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingMeasures.hx",
+     "doc": "Snapshot of the Casa Pátio assembly specification. No live plan references.",
+     "fields": [
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": "(default, null):Null<RoofPanelLayout>"
+      },
+      {
+       "name": "keys",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(key:String):Float"
+      },
+      {
+       "name": "basis",
+       "kind": "method",
+       "signature": "(key:String):QuantityBasis",
+       "static": true,
+       "doc": "Measurement basis of one named measure so net and ordered quantities stay distinct."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<HousingMeasures, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HousingOpenings",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingOpenings.hx",
+     "doc": "Pataias supplier lots. Keep handing, accessories and operation explicit.\nWindow glass is the sum of modelled pane faces, not a daylight rating.",
+     "fields": [
+      {
+       "name": "glassM2",
+       "kind": "method",
+       "signature": "(o:Opening):Float",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HousingPackage",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingPackage.hx",
+     "doc": "One review issue of a house. Every file is resolved from the same source, whose hash is the revision.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(house:String, directory:String):Result<String, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HousingPrices",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingCost.hx",
+     "doc": "Keep the measurement contract stable across offers. Only factors, rates and provenance vary.",
+     "fields": [
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Array<PriceLine>",
+       "final": true
+      },
+      {
+       "name": "assumptions",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "defaults",
+       "kind": "method",
+       "signature": "():String",
+       "static": true
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String):Result<HousingPrices, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HousingSupplies",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingSupplies.hx",
+     "implements": [
+      "SupplyMeasures"
+     ],
+     "doc": "What a house needs to buy: its cost measures, and counts of openings, fixtures, devices and rooms from the model.",
+     "fields": [
+      {
+       "name": "cost",
+       "kind": "var",
+       "signature": ":HousingCost",
+       "final": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan, cost:HousingCost):Result<HousingSupplies, String>",
+       "static": true
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(key:String):Null<Float>",
+       "doc": "The value of a measure. Null means no design has it, so the name is wrong."
+      },
+      {
+       "name": "counted",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Measures that count things to buy. An item must use each one that is not zero."
+      },
+      {
+       "name": "allowances",
+       "kind": "method",
+       "signature": "(plan:SupplyPlan):Result<Array<AllowanceComparison>, String>"
+      },
+      {
+       "name": "comparison",
+       "kind": "method",
+       "signature": "(plan:SupplyPlan):Result<String, String>",
+       "doc": "The materials in each allowance against the best offers from both markets."
+      }
+     ]
+    },
+    {
+     "name": "MarketCost",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingSupplies.hx",
+     "doc": "Material cost of one part from one market. `total` leaves out the `missing` items.",
+     "fields": [
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "missing",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "old",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(total:Float, missing:Array<String>, old:Bool)",
+       "doc": "Material cost of one part from one market. `total` leaves out the `missing` items."
+      }
+     ]
+    },
+    {
+     "name": "PackageFile",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingPackage.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, use:String, text:String)"
+      }
+     ]
+    },
+    {
+     "name": "PriceLine",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingCost.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "group",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "measure",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "factor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "method",
+       "signature": "(m:HousingMeasures):Float"
+      },
+      {
+       "name": "amount",
+       "kind": "method",
+       "signature": "(m:HousingMeasures):Float"
+      },
+      {
+       "name": "quantityBasis",
+       "kind": "method",
+       "signature": "():QuantityBasis"
+      },
+      {
+       "name": "isLossAllowance",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, group:String, label:String, unit:String, measure:String, factor:Float, rate:Float, basis:String)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

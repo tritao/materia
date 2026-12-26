@@ -5,7 +5,9 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <numeric>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -160,42 +162,51 @@ bool has_convex_part(const BodyRecord &body) {
     return false;
 }
 
-bool geometries_overlap_at_rest(const BodyRecord &a, const BodyRecord &b) {
+struct BoundedBox {
+    RestBox box;
+    double min_x, max_x, min_y, max_y, min_z, max_z;
+};
+
+// What the rest-pose overlap test needs of one body, computed once however many bodies it is tested against.
+struct RestGeometry {
+    const BodyRecord *body;
     // A convex hull has no bounding radius below; its vertices' bounds give
     // the rest box, as they do for a hull inside a compound shape.
-    if (a.desc.shape_parts.size() > 1 || b.desc.shape_parts.size() > 1 ||
-        has_convex_part(a) || has_convex_part(b)) {
-        struct BoundedBox {
-            RestBox box;
-            double min_x, max_x, min_y, max_y, min_z, max_z;
-        };
-        auto build = [](const BodyRecord &body) {
-            auto raw = rest_piece_boxes(body);
-            std::vector<BoundedBox> out;
-            out.reserve(raw.size());
-            for (const auto &box : raw) {
-                const double ex = box.half[0] * std::abs(box.axis[0][0]) +
-                                  box.half[1] * std::abs(box.axis[1][0]) +
-                                  box.half[2] * std::abs(box.axis[2][0]);
-                const double ey = box.half[0] * std::abs(box.axis[0][1]) +
-                                  box.half[1] * std::abs(box.axis[1][1]) +
-                                  box.half[2] * std::abs(box.axis[2][1]);
-                const double ez = box.half[0] * std::abs(box.axis[0][2]) +
-                                  box.half[1] * std::abs(box.axis[1][2]) +
-                                  box.half[2] * std::abs(box.axis[2][2]);
-                out.push_back({box,
-                    box.center[0] - ex, box.center[0] + ex,
-                    box.center[1] - ey, box.center[1] + ey,
-                    box.center[2] - ez, box.center[2] + ez});
-            }
-            std::sort(out.begin(), out.end(), [](const BoundedBox &u, const BoundedBox &v) {
-                return u.min_x < v.min_x;
-            });
-            return out;
-        };
-        const auto boxes_a = build(a);
+    bool pieces;
+    std::vector<BoundedBox> boxes; // by min_x
+};
+
+RestGeometry rest_geometry(const BodyRecord &body) {
+    RestGeometry result{&body, body.desc.shape_parts.size() > 1 || has_convex_part(body), {}};
+    const auto raw = rest_piece_boxes(body);
+    result.boxes.reserve(raw.size());
+    for (const auto &box : raw) {
+        const double ex = box.half[0] * std::abs(box.axis[0][0]) +
+                          box.half[1] * std::abs(box.axis[1][0]) +
+                          box.half[2] * std::abs(box.axis[2][0]);
+        const double ey = box.half[0] * std::abs(box.axis[0][1]) +
+                          box.half[1] * std::abs(box.axis[1][1]) +
+                          box.half[2] * std::abs(box.axis[2][1]);
+        const double ez = box.half[0] * std::abs(box.axis[0][2]) +
+                          box.half[1] * std::abs(box.axis[1][2]) +
+                          box.half[2] * std::abs(box.axis[2][2]);
+        result.boxes.push_back({box,
+            box.center[0] - ex, box.center[0] + ex,
+            box.center[1] - ey, box.center[1] + ey,
+            box.center[2] - ez, box.center[2] + ez});
+    }
+    std::sort(result.boxes.begin(), result.boxes.end(), [](const BoundedBox &u, const BoundedBox &v) {
+        return u.min_x < v.min_x;
+    });
+    return result;
+}
+
+bool geometries_overlap_at_rest(const RestGeometry &geometry_a, const RestGeometry &geometry_b) {
+    const auto &a = *geometry_a.body, &b = *geometry_b.body;
+    if (geometry_a.pieces || geometry_b.pieces) {
+        const auto &boxes_a = geometry_a.boxes;
         if (boxes_a.empty()) return false;
-        const auto boxes_b = build(b);
+        const auto &boxes_b = geometry_b.boxes;
         if (boxes_b.empty()) return false;
         std::size_t start_b = 0;
         for (const auto &first : boxes_a) {
@@ -658,23 +669,33 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
 // before this whole fix.
 nksim_result MujocoBackend::add_self_collision_excludes() {
     real_excludes.clear();
-    const auto is_same_articulation = [&](std::uint64_t first, std::uint64_t second) {
-        return same_articulation(first, second);
+    // Every pair of bodies is tested below, so what a pair needs is worked out per body first.
+    std::vector<RestGeometry> geometry;
+    geometry.reserve(body_order.size());
+    std::unordered_map<std::uint64_t, std::size_t> index_of;
+    for (const auto id : body_order) {
+        index_of.emplace(id, geometry.size());
+        geometry.push_back(rest_geometry(bodies.at(id)));
+    }
+    // Bodies that joints connect, directly or through others, share a root.
+    std::vector<std::size_t> articulation(body_order.size());
+    std::iota(articulation.begin(), articulation.end(), std::size_t{0});
+    const auto articulation_root = [&](std::size_t index) {
+        while (articulation[index] != index) index = articulation[index] = articulation[articulation[index]];
+        return index;
     };
-    auto is_parent_child = [&](std::uint64_t first, std::uint64_t second) {
-        for (const auto joint_id : joint_order) {
-            const auto &joint = joints.at(joint_id);
-            if ((joint.desc.body_a == first && joint.desc.body_b == second) ||
-                (joint.desc.body_a == second && joint.desc.body_b == first))
-                return true;
-        }
-        return false;
-    };
+    std::set<std::pair<std::size_t, std::size_t>> parent_child;
+    for (const auto joint_id : joint_order) {
+        const auto &joint = joints.at(joint_id);
+        const auto parent = index_of.at(joint.desc.body_a), child = index_of.at(joint.desc.body_b);
+        parent_child.emplace(std::min(parent, child), std::max(parent, child));
+        articulation[articulation_root(parent)] = articulation_root(child);
+    }
     for (std::size_t i = 0; i < body_order.size(); ++i) {
         for (std::size_t j = i + 1; j < body_order.size(); ++j) {
             const auto first = body_order[i], second = body_order[j];
             const auto &body_a = bodies.at(first), &body_b = bodies.at(second);
-            const bool same_articulation = is_same_articulation(first, second);
+            const bool same_articulation = articulation_root(i) == articulation_root(j);
             const bool same_mount = body_a.desc.rest_contact_group != 0 &&
                 body_a.desc.rest_contact_group == body_b.desc.rest_contact_group;
             // A pair in one declared set is excluded exactly as declared (nksim_world_set_exclusions).
@@ -684,8 +705,8 @@ nksim_result MujocoBackend::add_self_collision_excludes() {
             const bool real_exclude = declared
                 ? explicit_excludes.count({std::min(first, second), std::max(first, second)}) != 0
                 : (same_articulation &&
-                   (is_parent_child(first, second) || geometries_overlap_at_rest(body_a, body_b))) ||
-                  (same_mount && !same_articulation && geometries_overlap_at_rest(body_a, body_b));
+                   (parent_child.count({i, j}) != 0 || geometries_overlap_at_rest(geometry[i], geometry[j]))) ||
+                  (same_mount && !same_articulation && geometries_overlap_at_rest(geometry[i], geometry[j]));
             if (real_exclude) real_excludes.emplace(std::min(first, second), std::max(first, second));
             if (!real_exclude) continue;
             auto *exclude = mjs_addExclude(spec);
@@ -702,23 +723,6 @@ nksim_result MujocoBackend::add_self_collision_excludes() {
         mjs_setString(exclude->bodyname2, bodies.at(pair.second).name.c_str());
     }
     return NKSIM_OK;
-}
-
-// Whether joints connect two bodies, directly or through others.
-bool MujocoBackend::same_articulation(std::uint64_t first, std::uint64_t second) const {
-    std::vector<std::uint64_t> visited{first};
-    for (std::size_t index = 0; index < visited.size(); ++index) {
-        const auto current = visited[index];
-        for (const auto joint_id : joint_order) {
-            const auto &joint = joints.at(joint_id);
-            const auto next = joint.desc.body_a == current ? joint.desc.body_b :
-                joint.desc.body_b == current ? joint.desc.body_a : 0;
-            if (next == second) return true;
-            if (next != 0 && std::find(visited.begin(), visited.end(), next) == visited.end())
-                visited.push_back(next);
-        }
-    }
-    return false;
 }
 
 // Explicit pairs, and for each part that also meets the environment, one

@@ -383,8 +383,19 @@ void World::update_inflated_tree(const double *inflation) {
     if (create) {
         inflated_moving_tree_->setup(); inflated_fixed_tree_->setup();
     } else {
-        if (!moving.empty()) inflated_moving_tree_->update(moving);
-        if (!fixed.empty()) inflated_fixed_tree_->update(fixed);
+        // coal's update keeps a leaf whose box contains the new one. Bounds shrink as a planner halves an edge, so
+        // the first, widest boxes would stay and every later query would test nearly every pair: reinsert the leaves.
+        const auto reinsert = [](coal::DynamicAABBTreeCollisionManager &tree,
+                                 const std::vector<coal::CollisionObject *> &proxies) {
+            if (proxies.empty()) return;
+            for (auto *proxy : proxies) {
+                tree.unregisterObject(proxy);
+                tree.registerObject(proxy);
+            }
+            tree.setup();
+        };
+        reinsert(*inflated_moving_tree_, moving);
+        reinsert(*inflated_fixed_tree_, fixed);
     }
     inflated_moved_.clear();
     std::copy(inflation, inflation + bodies_.size(), inflated_padding_.begin());
@@ -579,6 +590,7 @@ double World::query_radius(const Margins &margins, const double *inflation) cons
 bool World::any_violation(const Margins &margins, const double *inflation, bool &found,
                           const int32_t *rigid_groups, const RelativeInflation *relative) {
     found = false;
+    broadphase_tests_ = 0;
     rebuild_pairs();
     if (unsupported_) return false;
     coal::CollisionRequest request(coal::NO_REQUEST, 1);
@@ -624,6 +636,7 @@ bool World::any_violation(const Margins &margins, const double *inflation, bool 
     const auto &ids = inflation ? inflated_ids_ : object_ids_;
     for (size_t index : unbounded_pairs_) if (blocked(index)) { found = true; return true; }
     auto test = [&](coal::CollisionObject *a, coal::CollisionObject *b) {
+        ++broadphase_tests_;
         auto pair = pair_indices_.find(pair_index_key(ids.at(a), ids.at(b)));
         return pair != pair_indices_.end() && blocked(pair->second);
     };

@@ -51,9 +51,12 @@ import haxeon.ui.widgets.text.Text;
   static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>):View {
     var state = controller.snapshot();
     var machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
+    var machining = state.machining;
+    // Before Play the robot and the machine say the same, so one line speaks for both.
+    var together = state.mission != null && machining != null && state.status == state.machiningStatus;
     var rows:Array<Keyed> = [];
     rows.push(new Keyed("status",
-      new Text(state.status,
+      new Text(together && machining != null ? machining.label + " · " + state.status : state.status,
       null,
       statusColor(controller, state, tokens),
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
@@ -62,8 +65,8 @@ import haxeon.ui.widgets.text.Text;
       null,
       tokens.textSecondary,
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    if (state.mission != null && state.machining != null) rows.push(new Keyed("machining",
-      new Text(state.machining.label + " · " + state.machiningStatus,
+    if (state.mission != null && machining != null && !together) rows.push(new Keyed("machining",
+      new Text(machining.label + " · " + state.machiningStatus,
       null,
       machiningFailed ? tokens.danger : tokens.textPrimary,
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));

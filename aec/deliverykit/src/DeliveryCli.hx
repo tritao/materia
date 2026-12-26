@@ -1,0 +1,342 @@
+package deliverykit;
+
+import archkit.Plan;
+import deliverykit.HousingCost.HousingPrices;
+import framingkit.ShopPanels.ShopPanel;
+import projectkit.authoring.DocumentVariant;
+import std.fs.Path;
+import std.process.Environment;
+import std.time.DateTime;
+import supplykit.ShipmentPlan;
+import supplykit.SupplyCatalog;
+import supplykit.SupplyPlan;
+
+/** CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports. */
+class DeliveryCli {
+  /** Every command accepts a complete house or a variant of one. */
+  public static function loadHouse(path:String):Result<Plan, String> {
+    return Plan.load(try DocumentVariant.open(path));
+  }
+
+  static function readText(path:String):Result<String, String> {
+    return std.fs.Files.readText(path).mapErr(error -> 'Cannot read $path: ${error.describe()}');
+  }
+
+  static function parseFloat(value:String, label:String):Result<Float, String> {
+    return Float.parse(value).mapErr(error -> 'Invalid $label "$value": $error');
+  }
+
+  static function parseInt(value:String, label:String):Result<Int, String> {
+    return Int.parse(value).mapErr(error -> 'Invalid $label "$value": $error');
+  }
+
+  /** Houses built from shared files break together, so one that cannot be read must not hide the rest. */
+  public static function checkAll(paths:Array<String>):Bool {
+    var failed = 0;
+    for (path in paths) {
+      final name = Path.of(path).name();
+      switch readCheck(path) {
+        case Ok(check):
+          println(check.brief(name));
+          if (check.problems.length > 0) failed++;
+        case Err(reason):
+          println('PROBLEM  $name: $reason');
+          failed++;
+      }
+    }
+    println(failed == 0
+      ? 'All ${paths.length} houses are clear.' : '$failed of ${paths.length} houses need attention.');
+    return failed == 0;
+  }
+
+  static function readCheck(path:String):Result<HouseCheck, String> {
+    try {
+      return HouseCheck.read(try loadHouse(path));
+    } catch (error:Exception) return Err(error.message);
+  }
+
+  static function productionLimits(options:Array<String>):Result<framingkit.ProductionPlan.ProductionLimits, String> {
+    final values:Map<String, Float> = [];
+    for (arg in options) {
+      final pair = arg.split("=");
+      if (pair.length != 2
+        || !["deck", "payload", "short", "long", "kerf", "trim", "startup", "extra"].contains(pair[0])
+        || values.exists(pair[0])) return Err('Unknown or duplicate production option "$arg"');
+      values.set(pair[0], try parseFloat(pair[1], pair[0]));
+    }
+    final defaults = new framingkit.ProductionPlan.ProductionLimits();
+    return Ok(new framingkit.ProductionPlan.ProductionLimits(values.get("deck") ?? defaults.deck,
+      values.get("payload") ?? defaults.payload, values.get("short") ?? defaults.shortBar,
+      values.get("long") ?? defaults.longBar, values.get("kerf") ?? defaults.kerf,
+      values.get("trim") ?? defaults.trim, values.get("startup") ?? defaults.startLoss,
+      values.get("extra") ?? defaults.extra));
+  }
+
+  static function assembly(args:Array<String>):Result<Void, String> {
+    if (args.length < 2) return Err("Usage: --assembly|--kit-list|--kit-labels building.hxon [key=value ...]");
+    final guide = args[0] == "--wall-guide" || args[0] == "--wall-fixings";
+    if (guide && args.length < 3) return Err("Expected building.hxon wall_id [key=value ...]");
+    final prod:Array<String> = [];
+    final opts:Map<String, String> = [];
+    for (arg in args.slice(guide ? 3 : 2)) {
+      final pair = arg.split("=");
+      if (!["kitKg", "kitCount", "kitSpan", "revision"].contains(pair[0])) prod.push(arg);
+      else {
+        if (pair.length != 2 || opts.exists(pair[0])) return Err('Invalid kit option "$arg"');
+        opts.set(pair[0], pair[1]);
+      }
+    }
+    final defaults = new framingkit.AssemblyPlan.KitLimits();
+    final kitKg = try parseFloat(opts.get("kitKg") ?? '${defaults.mass}', "kitKg");
+    final kitCount = try parseInt(opts.get("kitCount") ?? '${defaults.count}', "kitCount");
+    final kitSpan = try parseFloat(opts.get("kitSpan") ?? '${defaults.span}', "kitSpan");
+    final limits = new framingkit.AssemblyPlan.KitLimits(kitKg, kitCount, kitSpan,
+      opts.get("revision") ?? defaults.revision);
+    final building = (try loadHouse(args[1])).building;
+    final plan = new framingkit.AssemblyPlan(new framingkit.ResolvedFraming(building), limits,
+      try productionLimits(prod));
+    if (guide) {
+      final sheet = new framingkit.WallGuide(plan, args[2]);
+      print(args[0] == "--wall-guide" ? sheet.html() : sheet.csv());
+      return Ok();
+    }
+    print(switch args[0] {
+      case "--house-manual": new framingkit.HouseManual(plan).html();
+      case "--house-fixings": new framingkit.HouseManual(plan).csv();
+      case "--kit-list": plan.register();
+      case "--kit-labels": framingkit.AssemblyReport.labels(plan);
+      default: framingkit.AssemblyReport.read(plan);
+    });
+    return Ok();
+  }
+
+  public static function dispatch(rawArgs:Array<String>, defaultSource:String = ""):Result<Void, String> {
+    final args = rawArgs.copy();
+    if (args.length > 0 && args[0] == "--installation") {
+      if (args.length != 2) return Err("Usage: --installation building.hxon");
+      final plan = try loadHouse(args[1]);
+      print(framingkit.OpeningInstallation.csv(plan.building));
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--rainwater") {
+      if (args.length != 2) return Err("Usage: --rainwater building.hxon");
+      final plan = try loadHouse(args[1]);
+      print(try archkit.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA()));
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--roof-moisture") {
+      if (args.length != 2) return Err("Usage: --roof-moisture building.hxon");
+      final plan = try loadHouse(args[1]);
+      print(try archkit.RoofMoistureReview.csv(plan));
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--heat-loads") {
+      if (args.length != 2) return Err("Usage: --heat-loads building.hxon");
+      print((try archkit.HeatLoadReview.read(try loadHouse(args[1]), codes.pt.OesteClimate.design())).csv());
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--check") {
+      if (args.length != 2 && args.length != 3) return Err("Usage: --check building.hxon [before.hxon]");
+      final before = args.length == 3 ? try loadHouse(args[2]) : null;
+      final check = try HouseCheck.read(try loadHouse(args[1]), before);
+      println(check.report());
+      if (check.problems.length > 0) Environment.exit(1);
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--check-all") {
+      if (args.length < 2) return Err("Usage: --check-all building.hxon ...");
+      if (!checkAll(args.slice(1))) Environment.exit(1);
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--package") {
+      if (args.length != 3) return Err("Usage: --package building.hxon output-directory");
+      println(try HousingPackage.write(args[1], args[2]));
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--accounting") {
+      if (args.length != 2 && args.length != 3) return Err("Usage: --accounting building.hxon [self|hired]");
+      final plan = try loadHouse(args[1]);
+      final option = args.length == 3 ? args[2] : "self";
+      final cost = new HousingCost(try HousingMeasures.read(plan),
+        try HousingPrices.parse(HousingPrices.defaults()));
+      print((try HousingAccounting.read(plan, cost, option: option)).csv());
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--submission-pt") {
+      if (args.length != 3 && args.length != 4)
+        return Err("Usage: --submission-pt building.hxon new-directory [details.txt]");
+      final detailsText = args.length == 4 ? try readText(args[3]) : "";
+      final details = try codes.pt.SubmissionDetails.parse(detailsText);
+      final submission = try codes.pt.Submission.create(try loadHouse(args[1]), details);
+      println(try submission.write(args[2]));
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--shop-panels") {
+      if (args.length != 2) return Err("Usage: --shop-panels building.hxon");
+      final frame = new framingkit.ResolvedFraming((try loadHouse(args[1])).building);
+      print(ShopPanel.csv(try ShopPanel.all(frame), new framingkit.ShopPanels.LorryLimits()));
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--deck-raft") {
+      if (args.length != 2) return Err("Usage: --deck-raft building.hxon");
+      final plan = try loadHouse(args[1]);
+      print(framingkit.DeckRaftReview.csv(plan.building));
+      return Ok();
+    }
+    if (args.length > 0
+      && [
+        "--assembly",
+        "--kit-list",
+        "--kit-labels",
+        "--wall-guide",
+        "--wall-fixings",
+        "--house-manual",
+        "--house-fixings"
+      ].contains(args[0])) {
+      return assembly(args);
+    }
+    if (args.length > 0 && ["--production", "--batch-plan"].contains(args[0])) {
+      if (args.length < 2) return Err("Usage: --production|--batch-plan building.hxon [key=value ...]");
+      final limits = try productionLimits(args.slice(2));
+      final building = (try loadHouse(args[1])).building;
+      final audit = framingkit.ManufacturingAudit.resolve(new framingkit.ResolvedFraming(building));
+      final plan = new framingkit.ProductionPlan(audit, limits);
+      print(args[0] == "--batch-plan" ? plan.schedule() : framingkit.ProductionReport.read(building.label, plan));
+      return Ok();
+    }
+    if (args.length > 0 && ["--manufacturing", "--part-register", "--standardisation", "--steel"].contains(args[0])) {
+      if (args.length != 2 && args.length != 3)
+        return Err("Usage: --manufacturing|--part-register|--standardisation|--steel building.hxon [window_mm]");
+      final plan = try loadHouse(args[1]);
+      final window = args.length == 3 ? try parseFloat(args[2], "window_mm") : 15.0;
+      final frame = new framingkit.ResolvedFraming(plan.building);
+      if (args[0] == "--manufacturing") {
+        print(framingkit.ManufacturingReport.read(frame, window));
+        return Ok();
+      }
+      final audit = framingkit.ManufacturingAudit.resolve(frame, window);
+      print(switch args[0] {
+        case "--part-register": audit.register();
+        case "--steel": new framingkit.SteelReconciliation(audit).csv();
+        default: audit.comparisons();
+      });
+      return Ok();
+    }
+    if (args.length > 0 && args[0] == "--costs") {
+      args.shift();
+      final custom = args.length > 0 && args[0] == "--prices";
+      if (custom) args.shift();
+      if (args.length < (custom ? 2 : 1) || args.length > (custom ? 3 : 2))
+        return Err("Usage: --costs [--prices catalogue.tsv] baseline.hxon [variant.hxon]");
+      final priceText = custom ? try readText(args.shift() ?? "") : HousingPrices.defaults();
+      final prices = try HousingPrices.parse(priceText);
+      function loadMeasures(path:String):Result<HousingMeasures, String> {
+        return HousingMeasures.read(try loadHouse(path));
+      }
+      final base = try loadMeasures(args[0]);
+      final current = args.length == 1 ? base : try loadMeasures(args[1]);
+      print(new HousingCost(current, prices).csv(base));
+      return Ok();
+    }
+    if (args.length > 0 && ["--shopping", "--offers", "--shipments"].contains(args[0])) {
+      final command = args[0], dated = args.length > 2 && !args[args.length - 1].endsWith(".hxon");
+      final date = dated
+        ? try DateTime.parseIso(args.pop() ?? "").mapErr(error -> 'Invalid date: $error') : DateTime.now();
+      if (args.length != 3 && !(command == "--shopping" && args.length == 2))
+        return Err("Usage: --shopping|--offers|--shipments supplies.hxon building.hxon [date]\n"
+          + "       --shopping equipment.hxon [date]");
+      final catalog = try SupplyCatalog.load(try readText(args[1]), path -> readText(path), args[1]);
+      if (args.length == 2) {
+        print((try SupplyPlan.read(catalog, null, date)).shoppingList());
+        return Ok();
+      }
+      final building = try loadHouse(args[2]);
+      final cost = new HousingCost(try HousingMeasures.read(building),
+        try HousingPrices.parse(HousingPrices.defaults()));
+      final house = try HousingSupplies.read(building, cost);
+      final plan = try SupplyPlan.read(catalog, house, date);
+      print(switch command {
+        case "--shopping": plan.shoppingList();
+        case "--offers": try house.comparison(plan);
+        default: ShipmentPlan.report(try ShipmentPlan.read(plan));
+      });
+      return Ok();
+    }
+    final fitout = args.remove("--fitout");
+    final insulation = args.remove("--floor-insulation");
+    final floor = args.remove("--floor-outlines");
+    final boards = args.remove("--wall-boards");
+    final panels = args.remove("--roof-panels");
+    final containment = args.remove("--containment");
+    final electrical = args.remove("--electrical");
+    final services = args.remove("--services");
+    final clashes = args.remove("--service-clashes");
+    final lots = args.remove("--opening-lots");
+    final openings = args.remove("--openings");
+    final detail = args.remove("--base-detail");
+    final machining = args.remove("--machining");
+    final takeoff = args.remove("--takeoff");
+    if (detail && (args.length != 2 || machining || takeoff))
+      return Err("Usage: --base-detail wall-id building.hxon");
+    final wall = detail ? args.shift() : "";
+    final plan = args.length == 0 ? try Plan.load(defaultSource) : try loadHouse(args[0]);
+    if (fitout) {
+      print(try new HousingFitout(plan.building).csv());
+      return Ok();
+    }
+    if (insulation) {
+      print(try HousingFloor.cuts(plan));
+      return Ok();
+    }
+    if (floor) {
+      print(HousingFloor.csv(plan));
+      return Ok();
+    }
+    if (boards) {
+      print(try HousingBoards.csv(plan));
+      return Ok();
+    }
+    if (panels) {
+      final layout = (try HousingMeasures.read(plan)).panels;
+      if (layout == null) return Err("Choose a catalogue sandwich-panel roof");
+      print(layout.csv());
+      return Ok();
+    }
+    if (containment) {
+      print(new archkit.ServiceReview(try archkit.ServiceLayout.resolve(plan)).csv());
+      return Ok();
+    }
+    if (electrical) {
+      print(archkit.ElectricalLayout.csv(plan));
+      return Ok();
+    }
+    if (clashes) {
+      print(try archkit.ServiceReview.clashCsv(plan));
+      return Ok();
+    }
+    if (services) {
+      print(archkit.ServiceLayout.csv(plan));
+      return Ok();
+    }
+    if (lots) {
+      print(HousingOpenings.csv(plan));
+      return Ok();
+    }
+    if (openings) {
+      print(archkit.OpeningSchedule.supplierCsv(plan));
+      return Ok();
+    }
+    final building = plan.building;
+    print(detail ? framingkit.RaftDetail.svg(new framingkit.ResolvedFraming(building), wall ?? "") : takeoff
+      ? framingkit.WallSheathing.takeoff(building) : machining
+      ? framingkit.SteelFraming.machiningSchedule(building) : framingkit.SteelFraming.cutList(building));
+    return Ok();
+  }
+
+  public static function run(rawArgs:Array<String>, defaultSource:String = ""):Void {
+    switch dispatch(rawArgs, defaultSource) {
+      case Ok():
+      case Err(message): throw new Exception(message);
+    }
+  }
+}

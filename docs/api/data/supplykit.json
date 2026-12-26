@@ -5,6 +5,61 @@
    "name": "supplykit",
    "types": [
     {
+     "name": "AccountedItem",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyAccounting.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "One accounted physical item or cost line with unique path, measured quantity and single supply status.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":MeasuredQuantity",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":SupplyStatus",
+       "final": true
+      },
+      {
+       "name": "lossAllowance",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when this entry represents a percentage waste or stock-loss allowance on top of another quantity."
+      },
+      {
+       "name": "appliesTo",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Path, line ID or path prefix that a loss allowance applies to."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, item:String, quantity:MeasuredQuantity, status:SupplyStatus, lossAllowance:Bool = false, appliesTo:String = \"\")",
+       "doc": "One accounted physical item or cost line with unique path, measured quantity and single supply status."
+      }
+     ]
+    },
+    {
      "name": "CategoryInput",
      "kind": "class",
      "file": "core/supplykit/src/SupplyCatalog.hx",
@@ -205,6 +260,46 @@
        "kind": "method",
        "signature": "(item:SupplyItemInput, need:Float, supply:ProductSupply, alternatives:Array<ProductSupply>, cover:Float)",
        "doc": "One item of the general bill of materials with the quantity this design needs."
+      }
+     ]
+    },
+    {
+     "name": "MeasuredQuantity",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyAccounting.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "A nonnegative quantity carrying its explicit unit and measurement basis.",
+     "fields": [
+      {
+       "name": "amount",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":QuantityBasis",
+       "final": true
+      },
+      {
+       "name": "valid",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(amount:Float, unit:String, basis:QuantityBasis)",
+       "doc": "A nonnegative quantity carrying its explicit unit and measurement basis."
       }
      ]
     },
@@ -480,6 +575,114 @@
        "name": "new",
        "kind": "method",
        "signature": "(product:ProductInput, need:Float, offers:Array<DeliveredOffer>)"
+      }
+     ]
+    },
+    {
+     "name": "QuantityAccount",
+     "kind": "class",
+     "file": "core/supplykit/src/SupplyAccounting.hx",
+     "doc": "Reconciled quantity account for one revision and one chosen option.\nEnforces that every physical item appears at most once with one supply status and explicit unit and basis,\nthat every `Included` owner exists, and that waste allowances never stack on `Ordered` or `Lot` quantities.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<AccountedItem>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String = \"\", option:String = \"default\")"
+      },
+      {
+       "name": "byPath",
+       "kind": "method",
+       "signature": "(path:String):Null<AccountedItem>"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(entry:AccountedItem):Result<Void, String>"
+      },
+      {
+       "name": "unresolved",
+       "kind": "method",
+       "signature": "():Array<AccountedItem>"
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Validates owner integrity and ensures no loss allowance stacks on an `Ordered` or `Lot` quantity."
+      },
+      {
+       "name": "verifyComplete",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Runs `verify` and also rejects any item whose supply status is `Unresolved`."
+      },
+      {
+       "name": "total",
+       "kind": "method",
+       "signature": "(unit:String, basis:QuantityBasis, suppliedOnly:Bool = true):Float",
+       "doc": "Sums quantities with one unit and one basis so incompatible totals cannot mix."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "QuantityBasis",
+     "kind": "enum",
+     "file": "core/supplykit/src/SupplyAccounting.hx",
+     "doc": "Measurement basis of a quantity, so net, ordered and lot amounts are never mixed silently.",
+     "fields": [
+      {
+       "name": "Net",
+       "kind": "case",
+       "signature": "",
+       "doc": "Design geometry or count before cutting waste, laps or pack rounding."
+      },
+      {
+       "name": "Ordered",
+       "kind": "case",
+       "signature": "",
+       "doc": "Purchased or stock quantity that already includes waste, laps or pack rounding."
+      },
+      {
+       "name": "Lot",
+       "kind": "case",
+       "signature": "",
+       "doc": "Fixed lump-sum or package allowance covering underlying items."
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<QuantityBasis>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
       }
      ]
     },
@@ -1047,6 +1250,12 @@
        "signature": "():String"
       },
       {
+       "name": "accounting",
+       "kind": "method",
+       "signature": "(revision:String = \"\", option:String = \"default\"):Result<QuantityAccount, String>",
+       "doc": "Builds a reconciled quantity account for this supply plan, flagging uncovered design items as `Unresolved`."
+      },
+      {
        "name": "euros",
        "kind": "method",
        "signature": "(n:Float):String",
@@ -1064,6 +1273,56 @@
        "kind": "method",
        "signature": "():String",
        "doc": "What to buy for this design, part by part, with the best offer for each item."
+      }
+     ]
+    },
+    {
+     "name": "SupplyStatus",
+     "kind": "enum",
+     "file": "core/supplykit/src/SupplyAccounting.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Single supply disposition of one physical item or costed requirement within a chosen option.",
+     "fields": [
+      {
+       "name": "Supplied",
+       "kind": "case",
+       "signature": "(line:String)",
+       "doc": "Purchased or fabricated under an explicit supply or cost line."
+      },
+      {
+       "name": "Included",
+       "kind": "case",
+       "signature": "(owner:String)",
+       "doc": "Covered by another supplied line or parent lot that owns the purchase."
+      },
+      {
+       "name": "NotSupplied",
+       "kind": "case",
+       "signature": "",
+       "doc": "Intentionally excluded from the active option or supply scope."
+      },
+      {
+       "name": "Unresolved",
+       "kind": "case",
+       "signature": "",
+       "doc": "Present in the design without an assigned supply line or owner."
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isResolved",
+       "kind": "method",
+       "signature": "():Bool"
       }
      ]
     }

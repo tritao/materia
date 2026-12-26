@@ -310,6 +310,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
       return;
     }
     controller.reset();
+    // The next frame places the camera; a transition still running would move it away again.
+    camera.stopTransition();
     presentationCameraDirty = true;
     presentationTarget = null;
     inspectionZoom = 1;

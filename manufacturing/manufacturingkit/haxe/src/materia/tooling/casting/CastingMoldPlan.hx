@@ -569,25 +569,6 @@ class MoldOptions {
     };
   }
 
-  static function boxes(o:std.json.JsonObject, k:String):Array<MoldBox> {
-    var out:Array<MoldBox> = [];
-    for (rawBox in arr(o, k)) {
-      var b = materia.casting.CastingRecordCodec.requireObject(rawBox, "mold process");
-      obj(b, ["x", "y", "z", "width", "depth", "height"]);
-      var n:MoldBox = {
-        x: number(b, "x"),
-        y: number(b, "y"),
-        z: number(b, "z"),
-        width: number(b, "width"),
-        depth: number(b, "depth"),
-        height: number(b, "height")
-      };
-      if (n.width <= 0 || n.depth <= 0 || n.height <= 0) throw "Invalid process geometry";
-      out.push(n);
-    }
-    return out;
-  }
-
   static function requireObj(o:std.json.JsonObject, k:String):std.json.JsonObject {
     var v = materia.casting.CastingRecordCodec.jsonField(o, k);
     var parsed = v == null ? null : v.asObject();

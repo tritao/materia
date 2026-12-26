@@ -20,6 +20,9 @@ struct RoofSteelPart {
   public final length:Float;
 
   public function kg():Float return section.kgM * length / 1000;
+
+  /** Globally unique physical piece ID across storeys and roofs. */
+  public function pieceId(storey:String, host:String):String return PieceIdentity.roofSteel(storey, host, id);
 }
 
 /** A beam where its walls put it: its place along the ridge, then its two ends across it. */

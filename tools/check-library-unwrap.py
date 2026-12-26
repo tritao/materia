@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Keep `.unwrap()` out of library code: a library hands its caller the `Result`, it does not panic on an Err.
+"""Keep `.unwrap()` out of production code: handle the `Result` or return it instead of panicking on an Err.
 
-Counts the `.unwrap(` calls in the kits' Haxe sources, leaving out tests and examples, where a panic is a fine answer.
-ALLOWED lists the only files that may have any, each with its ceiling: a file may lose calls but never gain them. When one
-has fewer than its ceiling, lower the ceiling here.
+Counts the `.unwrap()` calls in the kits', app's, machines' and tools' Haxe sources, leaving out tests and examples,
+where a panic is a fine answer. ALLOWED lists the only files that may have any, each with its ceiling: a file may lose
+calls but never gain them. When one has fewer than its ceiling, lower the ceiling here.
 
 Usage: tools/check-library-unwrap.py
 """
@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KITS = ('core', 'aec', 'manufacturing', 'robotics', 'sim')
+KITS = ('core', 'aec', 'manufacturing', 'robotics', 'sim', 'app/src', 'machines', 'tools')
 EXCLUDED_PARTS = {'tests', 'examples', 'build', 'out', 'vendor', 'third_party', 'node_modules', '.git'}
-UNWRAP = re.compile(r'\.\s*unwrap\s*\(')
+UNWRAP = re.compile(r'\.\s*unwrap\s*\(\s*\)')
 ALLOWED = {
     # Validation evidence records the hashes of these two.
     'core/projectkit/src/materia/project/SceneArtifactProgram.hx': 1,

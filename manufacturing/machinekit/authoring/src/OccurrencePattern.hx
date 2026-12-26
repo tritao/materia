@@ -1,6 +1,5 @@
 package machinekit.authoring;
 
-import componentkit.ComponentContract;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -76,8 +75,7 @@ class OccurrencePattern {
 
   /** The draft and the accepted assembly resolve the same fields against their own candidate model. */
   internal static function read(block:Block, model:Evaluator):OccurrencePattern {
-    final path = ComponentContract.path(block) + ".";
-    function value(key:String):Value return model.resolve(path + key).unwrap();
+    function value(key:String):Value return RecipeDocument.resolveField(model, block, key);
     final id = block.id ?? throw new Exception("Missing pattern ID");
     function reject(message:String):RecipeFailure return new RecipeFailure("assembly.pattern", id,
       'Pattern #$id: $message');

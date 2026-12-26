@@ -13983,13 +13983,6 @@
        "doc": "The value source's revision when the node was built."
       },
       {
-       "name": "documentLength",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The length of the document the value is part of, in code points."
-      },
-      {
        "name": "range",
        "kind": "var",
        "signature": ":Null<Shared<SemanticsRangeSource>>",
@@ -13999,9 +13992,9 @@
       {
        "name": "ofValue",
        "kind": "method",
-       "signature": "(source:SemanticsValueSource, documentLength:Int):LiveSemantics",
+       "signature": "(source:SemanticsValueSource):LiveSemantics",
        "static": true,
-       "doc": "A value read from `source`, part of a document `documentLength` code points long."
+       "doc": "A value read from `source`, with where it lies in its document."
       },
       {
        "name": "ofRange",
@@ -14025,6 +14018,27 @@
        "doc": "The length of the document `value`, as `readValue` gave it, is part of: the live document's, or `value`'s own."
       },
       {
+       "name": "readTextStart",
+       "kind": "method",
+       "signature": "(live:Null<LiveSemantics>, declared:Int):Int",
+       "static": true,
+       "doc": "Where the value starts in its document: read from `live`'s source, or `declared` when it reads none."
+      },
+      {
+       "name": "readSelectionStart",
+       "kind": "method",
+       "signature": "(live:Null<LiveSemantics>, declared:Int):Int",
+       "static": true,
+       "doc": "Where the selection starts: read from `live`'s source, or `declared` when it reads none."
+      },
+      {
+       "name": "readSelectionEnd",
+       "kind": "method",
+       "signature": "(live:Null<LiveSemantics>, declared:Int):Int",
+       "static": true,
+       "doc": "Where the selection ends: read from `live`'s source, or `declared` when it reads none."
+      },
+      {
        "name": "readRangeValue",
        "kind": "method",
        "signature": "(live:Null<LiveSemantics>, declared:Float):Float",
@@ -14041,7 +14055,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(value:Null<Shared<SemanticsValueSource>> = null, valueRevision:Int = 0, documentLength:Int = 0, range:Null<Shared<SemanticsRangeSource>> = null)",
+       "signature": "(value:Null<Shared<SemanticsValueSource>> = null, valueRevision:Int = 0, range:Null<Shared<SemanticsRangeSource>> = null)",
        "doc": "What a node's semantics read while it is shown instead of declaring: a value or a range that follows state, such as an\neditor's document or a scrollbar's offset, which layout settles after the node is built. The node holds it beside its\n`Semantics` (`RenderNode.liveSemantics`), and the projection reads the sources each time it makes the node's record.\n\nTwo are the same when they read the same sources, the value's at the same revision, so an editor whose document did not\nchange compares equal without its text being assembled."
       }
      ]
@@ -14240,7 +14254,7 @@
      "extends": [
       "Reference"
      ],
-     "doc": "A value read only when a consumer asks for it, and compared by revision instead of by content, so an editor's whole\ndocument is neither assembled nor compared on frames where it did not change.",
+     "doc": "A value read only when a consumer asks for it, and compared by revision instead of by content, so an editor's whole\ndocument is neither assembled nor compared on frames where it did not change. Its document can change after the node that\nshows it was built, so where the value lies in the document is read with it: a length or a selection of the text before the\nchange does not fit the text after it, and NativeKit refuses the whole update.",
      "fields": [
       {
        "name": "semanticsValue",
@@ -14252,7 +14266,31 @@
        "name": "semanticsValueRevision",
        "kind": "method",
        "signature": "():Int",
-       "doc": "A number that changes whenever `semanticsValue` would return something different."
+       "doc": "A number that changes whenever `semanticsValue`, its start or its document's length would be different."
+      },
+      {
+       "name": "semanticsTextStart",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Where the current value starts in the document, in code points."
+      },
+      {
+       "name": "semanticsDocumentLength",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The document's current length, in code points."
+      },
+      {
+       "name": "semanticsSelectionStart",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Where the selection starts, in document code points and within the current value, or -1 for none."
+      },
+      {
+       "name": "semanticsSelectionEnd",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Where it ends, or -1 for none."
       }
      ]
     }
@@ -29127,6 +29165,30 @@
        "kind": "method",
        "signature": "():String",
        "doc": "The accessible text value: the whole document when small, or a bounded surrounding window when large."
+      },
+      {
+       "name": "semanticsTextStart",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Where the current value starts in the document, in code points."
+      },
+      {
+       "name": "semanticsDocumentLength",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The document's current length, in code points."
+      },
+      {
+       "name": "semanticsSelectionStart",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Where the selection starts, in document code points and within the current value, or -1 for none."
+      },
+      {
+       "name": "semanticsSelectionEnd",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Where it ends, or -1 for none."
       },
       {
        "name": "semanticsValueRevision",

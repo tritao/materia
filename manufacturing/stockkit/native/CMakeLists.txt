@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(stockkit_core VERSION 0.1.0 LANGUAGES C CXX)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
+
 # Tests and the benchmark build only when StockKit core is the top-level project.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
@@ -50,12 +52,11 @@ if(SK_BUILD_SHARED)
 else()
     target_compile_definitions(stockkit_core PUBLIC SK_STATIC=1)
 endif()
-if(MSVC)
-    target_compile_options(stockkit_core PRIVATE /W4)
-else()
+materia_target_warnings(stockkit_core)
+if(NOT MSVC)
     # fma must stay a real fused multiply-add for the exact predicates, and
     # plain operations must not be contracted into one.
-    target_compile_options(stockkit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768 -ffp-contract=off)
+    target_compile_options(stockkit_core PRIVATE -ffp-contract=off)
 endif()
 add_library(stockkit::core ALIAS stockkit_core)
 
@@ -117,11 +118,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     target_link_libraries(stockkit_core_bench PRIVATE stockkit_core)
     target_compile_features(stockkit_core_bench PRIVATE cxx_std_17)
 
-    if(NOT MSVC)
-        foreach(test_target IN ITEMS stockkit_rake_tests stockkit_ring_tests stockkit_sweep_tests
-                stockkit_mesh_tests stockkit_stock_tests stockkit_sheet_tests stockkit_wire_tests
-                stockkit_component_memory_tests stockkit_wire_bench stockkit_core_bench)
-            target_compile_options(${test_target} PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-        endforeach()
-    endif()
+    foreach(test_target IN ITEMS stockkit_rake_tests stockkit_ring_tests stockkit_sweep_tests
+            stockkit_mesh_tests stockkit_stock_tests stockkit_sheet_tests stockkit_wire_tests
+            stockkit_component_memory_tests stockkit_wire_bench stockkit_core_bench)
+        materia_target_warnings(${test_target})
+    endforeach()
 endif()

@@ -28,19 +28,27 @@ internal class GradeEdges {
   final seams:Map<Int, Seam> = [];
   final work:Earthworks;
   final spec:Grading;
-  final trench:Null<GradeFootprint>;
+  final trenches:Array<GradeFootprint>;
+  final trenchOffsets:Array<Int> = [];
+  final trenchEdgeTotal:Int;
   final channel:Null<GradeFootprint>;
 
-  public function new(work:Earthworks, spec:Grading, ?trench:GradeFootprint, ?channel:GradeFootprint) {
+  public function new(work:Earthworks, spec:Grading, ?trenches:Array<GradeFootprint>, ?channel:GradeFootprint) {
     this.channel = channel;
-    this.trench = trench;
+    this.trenches = trenches ?? [];
+    var total = 0;
+    for (t in this.trenches) {
+      trenchOffsets.push(total);
+      total += t.edges.length;
+    }
+    trenchEdgeTotal = total;
     this.work = work;
     this.spec = spec;
   }
 
   // Project coincident spans onto a common axis for each polygon edge.
   // Clip extensions to the finite edge before matching the two sides.
-  function polygonSpan(p:Vertex, q:Vertex, part:Patch, shape:GradeFootprint):Bool {
+  function polygonSpan(p:Vertex, q:Vertex, part:Patch, shape:GradeFootprint, keyBase:Int, sign:Int):Bool {
     var matched = false;
     for (i in 0...shape.edges.length) {
       final e = shape.edges[i], dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
@@ -53,8 +61,7 @@ internal class GradeEdges {
       if (r - l < 1e-7) continue;
       // Negative polygon keys join trench faces without generating platform
       // outlines or retaining walls on the seams between adjacent strips.
-      final key = shape == channel ? -100001 - (trench?.edges?.length ?? 0) - i : shape == trench
-        ? -100001 - i : 100001 + i;
+      final key = keyBase + sign * i;
       var seam = seams.get(key);
       if (seam == null) {
         seam = new Seam();
@@ -71,19 +78,27 @@ internal class GradeEdges {
   public function collect(part:Patch, xs:Array<Float>, ys:Array<Float>, i:Int, j:Int, others:Array<GradeEdges>):Void {
     var p = part.poly[part.poly.length - 1];
     for (q in part.poly) {
-      if (spec.bounded && spec.footprint != null && polygonSpan(p, q, part, spec.footprint)) {
+      if (spec.bounded && spec.footprint != null && polygonSpan(p, q, part, spec.footprint, 100001, 1)) {
         p = q;
         continue;
       }
       var matched = false;
       for (other in others) {
         final shape = other.spec.footprint;
-        if (shape != null && other.polygonSpan(p, q, part, shape)) {
+        if (shape != null && other.polygonSpan(p, q, part, shape, 100001, 1)) {
           matched = true;
           break;
         }
       }
-      if (matched || (trench != null && polygonSpan(p, q, part, trench))) {
+      if (!matched) {
+        for (ti in 0...trenches.length) {
+          if (polygonSpan(p, q, part, trenches[ti], -100001 - trenchOffsets[ti], -1)) {
+            matched = true;
+            break;
+          }
+        }
+      }
+      if (matched) {
         p = q;
         continue;
       }
@@ -101,7 +116,7 @@ internal class GradeEdges {
         final a = new Vertex(p.x, p.y, part.plane.value(p)), b = new Vertex(q.x, q.y, part.plane.value(q));
         if (u < v) seam.forward.push(new Span(u, v, a, b));
         else seam.back.push(new Span(v, u, b, a));
-      } else if (channel != null) polygonSpan(p, q, part, channel);
+      } else if (channel != null) polygonSpan(p, q, part, channel, -100001 - trenchEdgeTotal, -1);
       p = q;
     }
   }

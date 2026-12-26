@@ -22,10 +22,12 @@ import processkit.session.MissionPerception.LookSkill;
 import processkit.session.MissionPerception.PerceptionFailure;
 import processkit.session.MissionPerception.SolveCameraSkill;
 import processkit.session.MissionRegistration.RegisteredWorkEvidence;
+import processkit.session.MissionStatus.MissionPresentation;
 import processkit.session.MissionStepSkills.MissionSignalSkill;
 import processkit.session.MissionStepSkills.MissionTimedSkill;
 import processkit.session.MissionStepSkills.MissionWaitSkill;
 import processkit.session.SessionCapabilities.SessionRetry;
+import processkit.session.SessionCapabilities.SessionRunState;
 import processkit.session.SessionCapabilities.SessionVirtualDeviceWait;
 import processkit.session.SimulatedTools.GripObject;
 import processkit.simulation.SimulatedScrewdriver;
@@ -52,8 +54,8 @@ import robotkit.skill.SkillStatus;
 import spatialkit.Pose2;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
-import std.Observable;
 import std.collections.ReadonlyArray;
+import std.thread.Mutex;
 
 /** A box held where it stands: centre, half extents and heading, in metres and radians. */
 typedef FloorObstacle = robotkit.navigation.FloorMap.FloorBox;
@@ -74,11 +76,11 @@ typedef MissionOverlay = {
 }
 
 typedef MissionProgress = {
-  var phase:String;
-  var stepIndex:Int;
-  var completedInLoop:Int;
-  var loop:Int;
-  var failure:Null<String>;
+  final phase:String;
+  final stepIndex:Int;
+  final completedInLoop:Int;
+  final loop:Int;
+  final failure:Null<String>;
 }
 
 /**
@@ -100,9 +102,12 @@ typedef MissionProgress = {
  * the returns the map explains removed (`LidarMapFilter`), the obstacles it finds join the costmap's
  * dynamic layer, so `Navigator` replans round them, and `MotionGuard` slows the base for them and stops it
  * short, whatever the route says.
+ *
+ * In background playback a worker thread runs the mission, so its fields are plain and belong to that thread. Views
+ * follow `presentation`: each tick leaves an immutable `MissionStatus`, which `present` shows on the UI thread.
  */
 @:access(processkit.session.MissionHandling)
-class MissionPlayer implements SessionMember implements SessionRetry implements SessionVirtualDeviceWait implements Observable {
+class MissionPlayer implements SessionMember implements SessionRetry implements SessionRunState implements SessionVirtualDeviceWait {
   public function failedRobot():Null<String> return failure == null ? null : robot.robot.id();
 
   /** Map cells, in metres: fine enough that a wall a tenth of a metre thick covers whole cells. */
@@ -155,6 +160,12 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   var activeLook:Null<Skill> = null;
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
   public private(set) var finished:Bool = false;
+
+  /** The mission's status as the UI thread last presented it. */
+  public final presentation:MissionPresentation;
+  /** The latest tick's status, handed from the thread that runs the mission to the one that presents it. */
+  var status:MissionStatus;
+  final statusMutex = new Mutex();
 
   final robot:AssemblyRobot;
   final startup:MissionHoming;
@@ -407,6 +418,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       () -> torch().stow(),
       snapshot -> observe(snapshot),
       frame -> welding != null && welding.workRegistered(frame));
+    // The mission can describe itself only once every field is set, these two included.
+    status = MissionStatus.blank();
+    presentation = new MissionPresentation(status);
+    status = captureStatus();
+    present();
   }
 
   /** The cell's collision bodies for `arm` where it is now, without `ignored`. */
@@ -464,7 +480,29 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (finished) return "Mission complete";
     var starting = startup.label(detailed);
     if (starting != null) return starting;
-    return "Step " + (stepIndex + 1) + " / " + mission.steps.length + " · " + mission.steps[stepIndex].kind;
+    return "Step " + (stepIndex + 1) + " / " + mission.steps.length + " · " + stepKindLabel(mission.steps[stepIndex]
+      .kind);
+  }
+
+  static function stepKindLabel(kind:String):String return switch kind {
+    case "goTo": "Move base";
+    case "pick": "Pick";
+    case "place": "Place";
+    case "regrip": "Regrip";
+    case "bend": "Bend sheet";
+    case "moveJoints": "Move joints";
+    case "moveVia": "Move via";
+    case "signal": "Set output";
+    case "waitFor": "Wait for input";
+    case "changeTool": "Change tool";
+    case "look": "Look with camera";
+    case "solveCamera": "Calibrate camera";
+    case "findWork": "Locate workpiece";
+    case "weld": "Weld seam";
+    case "stow": "Return arm";
+    case "screw": "Drive screw";
+    case "wait": "Wait";
+    default: kind;
   }
 
   /** Allocation-free presentation inputs, shared by progress snapshots and retained views. */
@@ -487,6 +525,24 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   public function feed():Void {
+    advance();
+    publishStatus();
+  }
+
+  /** Leaves the current status for `present`; a tick that changed nothing keeps the last one. */
+  function publishStatus():Void {
+    statusMutex.acquire();
+    defer statusMutex.release();
+    var last = status;
+    if (last.completed != completed || last.progress.stepIndex != stepIndex || last.progress.failure != failure
+      || last.progress.phase != progressPhase() || last.startupAxis != startupAxis()
+      || last.startupPhase != startupPhase()) status = captureStatus();
+  }
+
+  function captureStatus():MissionStatus return new MissionStatus(progress(), completed, startupAxis(),
+    startupPhase(), statusLabel(), statusLabel(true));
+
+  function advance():Void {
     if (recoveryPending) {
       advanceRecovery();
       return;
@@ -617,6 +673,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     homingSeconds = 0.0;
     bending.reset();
     if (welding != null) welding.reset();
+    publishStatus();
   }
 
   public function robotId():robotkit.core.RobotId return robot.robot.id();
@@ -636,8 +693,19 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** How many times the arc was lost and the weld restarted, in the weld running or last run. */
   public function weldRestarts():Int return welding == null ? 0 : welding.restarts();
 
-  /** Controller pulses are timed in feed(), never on render-frame presentation. */
-  public function present():Void {}
+  /**
+   * Shows the latest tick's status to the views, on the UI thread. Controller pulses are timed in feed(), never here.
+   */
+  public function present():Void presentation.show(latestStatus());
+
+  function latestStatus():MissionStatus {
+    statusMutex.acquire();
+    defer statusMutex.release();
+    return status;
+  }
+
+  /** Playback that stops can leave ticks that no frame presented. */
+  public function setRunning(running:Bool):Void present();
 
   /** An accepted operator stop prevents planning before the runtime's next observation. */
   public function emergencyStopped():Void {

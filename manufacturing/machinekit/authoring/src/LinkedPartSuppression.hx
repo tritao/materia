@@ -1,6 +1,5 @@
 package machinekit.authoring;
 
-import componentkit.ComponentContract;
 import std.document.Block;
 import std.expression.Evaluator;
 
@@ -35,7 +34,7 @@ class LinkedPartSuppression {
   /** The evaluated state of a block after schema validation. */
   internal static function read(model:Evaluator, block:Block):Bool {
     if (block.kind != "linkedPart") return false;
-    return switch model.resolve(ComponentContract.path(block) + "." + FIELD).unwrap() {
+    return switch RecipeDocument.resolveField(model, block, FIELD) {
       case Boolean(value): value;
       default: throw new Exception("Expected a boolean for " + FIELD);
     };

@@ -1,3 +1,4 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
 include(${CMAKE_CURRENT_SOURCE_DIR}/../policy/cmake/OnnxRuntime.cmake)
 get_property(RK_ONNXRUNTIME_RUNTIME_FILES GLOBAL PROPERTY RK_ONNXRUNTIME_RUNTIME_FILES)
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
@@ -5,9 +6,7 @@ find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 add_library(robotkit_inference SHARED src/inference.cpp)
 add_library(RobotKit::inference ALIAS robotkit_inference)
 target_compile_features(robotkit_inference PRIVATE cxx_std_20)
-if(NOT MSVC)
-    target_compile_options(robotkit_inference PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+materia_target_warnings(robotkit_inference)
 target_link_libraries(robotkit_inference PRIVATE onnxruntime::onnxruntime OpenSSL::Crypto)
 target_include_directories(robotkit_inference PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -29,9 +28,7 @@ endif()
 if(RK_BUILD_TESTS)
     add_executable(robotkit_inference_tests tests/inference.cpp)
     target_compile_features(robotkit_inference_tests PRIVATE cxx_std_20)
-    if(NOT MSVC)
-        target_compile_options(robotkit_inference_tests PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
-    endif()
+    materia_target_warnings(robotkit_inference_tests)
     target_link_libraries(robotkit_inference_tests PRIVATE robotkit_inference)
     target_compile_definitions(robotkit_inference_tests PRIVATE
         RK_INFERENCE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/detector.onnx"

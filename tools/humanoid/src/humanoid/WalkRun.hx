@@ -261,12 +261,6 @@ class WalkRun {
       : new VelocityCommand(vx: vx / count, vy: vy / count, wz: wz / count);
   }
 
-  public static function sampleAt(result:WalkResult, t:Float):WalkSample {
-    var best = result.samples[0];
-    for (sample in result.samples) if (Math.abs(sample.t - t) < Math.abs(best.t - t)) best = sample;
-    return best;
-  }
-
   static function round(value:Float, digits:Int):Float {
     var scale = Math.pow(10.0, digits);
     return Math.round(value * scale) / scale;

@@ -1,9 +1,4 @@
-# Tests use assert for setup calls as well as checks; keep them active in Release.
-if(MSVC)
-    add_compile_options(/UNDEBUG)
-else()
-    add_compile_options(-UNDEBUG -Wall -Wextra -Wframe-larger-than=32768)
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/MateriaWarnings.cmake")
 
 add_library(cadkit-c-header-compile OBJECT
     c_header_smoke.c
@@ -44,9 +39,27 @@ add_test(NAME cadkit-naming-smoke COMMAND cadkit-naming-smoke)
 # Not a test: `cadkit-naming-benchmark` times naming against OCCT (TN2's budget).
 add_executable(cadkit-naming-benchmark ${PROJECT_SOURCE_DIR}/benchmarks/naming_benchmark.cpp ${PROJECT_SOURCE_DIR}/core/src/naming.cpp)
 target_compile_features(cadkit-naming-benchmark PRIVATE cxx_std_17)
-target_include_directories(cadkit-naming-benchmark PRIVATE ${CADKIT_OCCT_INCLUDE_DIR})
+target_include_directories(cadkit-naming-benchmark SYSTEM PRIVATE ${CADKIT_OCCT_INCLUDE_DIR})
 target_link_libraries(cadkit-naming-benchmark PRIVATE TKBO TKFillet TKPrim TKTopAlgo TKBRep)
 
 add_executable(cadkit-shape-bytes-smoke shape_bytes_smoke.cpp)
 target_link_libraries(cadkit-shape-bytes-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-shape-bytes-smoke COMMAND cadkit-shape-bytes-smoke)
+
+# Tests use assert for setup calls as well as checks; keep them active in Release.
+foreach(_cadkit_test_target IN ITEMS
+        cadkit-c-header-compile
+        cadkit-core-smoke
+        cadkit-modeling-smoke
+        cadkit-sketch-smoke
+        cadkit-planar-smoke
+        cadkit-naming-smoke
+        cadkit-naming-benchmark
+        cadkit-shape-bytes-smoke)
+    materia_target_warnings(${_cadkit_test_target})
+    if(MSVC)
+        target_compile_options(${_cadkit_test_target} PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(${_cadkit_test_target} PRIVATE -UNDEBUG)
+    endif()
+endforeach()
