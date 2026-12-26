@@ -10288,18 +10288,15 @@
      "name": "HardwareInsert",
      "kind": "class",
      "file": "manufacturing/machinekit/authoring/src/HardwareInsert.hx",
+     "extends": [
+      "RecipeInsert"
+     ],
      "doc": "Catalogue hardware added to one recipe assembly revision as a single restructure: recipe declarations and types only\nwhere no compatible one exists, then occurrences and fixed mates. Existing source text is kept.",
      "fields": [
       {
        "name": "new",
        "kind": "method",
        "signature": "(source:RecipeDocument, plate:String)"
-      },
-      {
-       "name": "recipe",
-       "kind": "method",
-       "signature": "(preferred:String, recipe:ComponentType):String",
-       "doc": "The alias bound to `recipe`, declaring one close to `preferred` when the file has none."
       },
       {
        "name": "screw",
@@ -10312,16 +10309,6 @@
        "kind": "method",
        "signature": "(alias:String, label:String, noun:String, size:String):String",
        "doc": "A new washer or nut occurrence, chosen by size."
-      },
-      {
-       "name": "mate",
-       "kind": "method",
-       "signature": "(parent:String, parentConnector:String, child:String, childConnector:String):Void"
-      },
-      {
-       "name": "apply",
-       "kind": "method",
-       "signature": "():Result<RecipeDocument, String>"
       }
      ]
     },
@@ -11432,6 +11419,12 @@
        "signature": "(id:String, typeId:String, label:String, ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String>"
       },
       {
+       "name": "insertFamily",
+       "kind": "method",
+       "signature": "(type:ComponentType, label:String):Result<{id:String, source:RecipeDocument}, String>",
+       "doc": "Add one occurrence of a project part family at the origin, keeping existing source text. Passing `type` approves it.\nA declared family keeps its alias, approved revision and first literal type."
+      },
+      {
        "name": "values",
        "kind": "method",
        "signature": "(id:String, ?issues:Array<ComponentDiagnostic>):Result<ComponentValues, String>",
@@ -11472,6 +11465,35 @@
        "name": "new",
        "kind": "method",
        "signature": "(recipe:ComponentType, contract:ComponentContract)"
+      }
+     ]
+    },
+    {
+     "name": "RecipeInsert",
+     "kind": "class",
+     "file": "manufacturing/machinekit/authoring/src/RecipeInsert.hx",
+     "doc": "Assemble declarations, shared types, occurrences and mates in one source-preserving edit.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:RecipeDocument)"
+      },
+      {
+       "name": "recipe",
+       "kind": "method",
+       "signature": "(preferred:String, recipe:ComponentType):String",
+       "doc": "The alias bound to `recipe`, declaring one close to `preferred` when the file has none."
+      },
+      {
+       "name": "mate",
+       "kind": "method",
+       "signature": "(parent:String, parentConnector:String, child:String, childConnector:String):Void"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "():Result<RecipeDocument, String>"
       }
      ]
     },

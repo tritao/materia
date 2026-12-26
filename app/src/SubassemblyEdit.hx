@@ -33,6 +33,29 @@ class SubassemblyEdit {
     return Ok();
   }
 
+  /** Publish a new recipe occurrence and its dependency set in one history step. */
+  public static function insertFamily(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      id:String):Result<String, String> {
+    _ = try editable(session, project, base);
+    final design = session.designProject;
+    final own = session.mechanicalDocumentId();
+    if (!session.allowsProjectFamilies() || design == null || own == null) return Err("Project families unavailable");
+    final link = design.links.find(candidate -> candidate.id == id);
+    final family = link?.family;
+    if (link == null || family == null) return Err('Unpublished part #$id');
+    try {
+      final source = design.read(id).item.document.source;
+      final type = try ProjectFamilies.bind(design, id, source, family);
+      final next = try base.insertFamily(type, link.label);
+      final item = design.read(own, next.source.document).item;
+      if (item.parts.get(id) != source) return Err("Family changed during insertion. Try again.");
+      _ = try project.apply(base, Ok(next.source), DesignProject.variantFiles(item));
+      return Ok(next.id);
+    } catch (failure:Exception) {
+      return Err(failure.message);
+    }
+  }
+
   /** Insert the project assembly `link`. Returns the new block ID. */
   public static function insert(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
       link:ProjectLink):Result<String, String> {

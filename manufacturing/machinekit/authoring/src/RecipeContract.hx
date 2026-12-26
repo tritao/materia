@@ -68,10 +68,22 @@ class RecipeContract {
     final resolve = resolveRecipe;
     if (!mixed || resolve == null || recipes.exists(alias)) return Err("This recipe contract cannot add " + alias);
     if (resolve(recipe.id) != recipe) return Err("Unavailable assembly recipe " + recipe.id);
+    return extend(alias, recipe, resolve);
+  }
+
+  /** Add a family the host approves by passing it, which the earlier allowlist need not contain. */
+  internal function withFamily(alias:String, recipe:ComponentType):Result<RecipeContract, String> {
+    if (!mixed || recipes.exists(alias)) return Err("This recipe contract cannot add " + alias);
+    final previous = resolveRecipe;
+    return extend(alias, recipe, id -> id == recipe.id ? recipe : previous == null ? null : previous(id));
+  }
+
+  function extend(alias:String, recipe:ComponentType,
+      resolve:String->Null<ComponentType>):Result<RecipeContract, String> {
     final next = recipes.copy();
     next.set(alias, recipe);
     final result = try compileAssembly(next, validation, linkable ? partSources : null);
-    result.resolveRecipe = resolveRecipe;
+    result.resolveRecipe = resolve;
     result.extended = this;
     return Ok(result);
   }

@@ -751,6 +751,21 @@ class RecipeDocument {
     return validate(binding, candidate, issues);
   }
 
+  /**
+   * Add one occurrence of a project part family at the origin, keeping existing source text. Passing `type` approves it.
+   * A declared family keeps its alias, approved revision and first literal type.
+   */
+  public function insertFamily(type:ComponentType, label:String):Result<{id:String, source:RecipeDocument}, String> {
+    if (!binding.mixed) return Err("Insert project families into an assembly");
+    if (!type.id.startsWith(ProjectReader.PROJECT_PART)) return Err("Expected a project family");
+    final name = label.trim();
+    if (name == "") return Err("Enter a name for the part");
+    final insert = new RecipeInsert(this);
+    final alias = insert.projectFamily(type);
+    final id = insert.occurrence(alias, name, "Standard", "", _ -> true);
+    return Ok({id: id, source: try insert.apply()});
+  }
+
   /** A fresh value bag for the existing MachineKit API, never a writable mirror. */
   public function values(id:String, ?issues:Array<ComponentDiagnostic>):Result<ComponentValues, String> {
     final result = new ComponentValues();

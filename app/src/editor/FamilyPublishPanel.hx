@@ -44,7 +44,7 @@ class FamilyPublishPanel {
     }
     final editable = enabled;
     rows.push(new Keyed("scope",
-      new Text("Applies to this project for this session only.", null, tokens.textSecondary, wrap)));
+      new Text("Saves the selected inputs and connector in the project file.", null, tokens.textSecondary, wrap)));
     if (draft.inputs.length == 0) rows.push(new Keyed("empty",
       new Text("No named literal lengths to use as parameters.", null, tokens.textSecondary, wrap)));
     else {

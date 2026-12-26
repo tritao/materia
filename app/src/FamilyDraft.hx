@@ -1,32 +1,7 @@
 package app;
 
-import machinekit.authoring.ProjectPartFamily;
-import machinekit.component.ComponentRegistry;
-import machinekit.component.Connector;
-import machinekit.component.MachineKitComponents;
-import materia.assembly.AssemblyFrames;
 import projectkit.authoring.ProjectReader;
 import std.expression.Units;
-
-/** Approvals belong to one editor instance. Never write into the shared built-in registry. */
-class FamilyApprovals {
-  final projects:Map<String, ComponentRegistry> = [];
-
-  public function new() {}
-
-  public function registry(manifest:Null<String>):Null<ComponentRegistry>
-    return manifest == null ? null : projects.get(manifest);
-
-  public function approve(manifest:String, type:machinekit.component.ComponentType):Void {
-    var registry = projects.get(manifest);
-    if (registry == null) {
-      registry = new ComponentRegistry();
-      for (builtin in MachineKitComponents.defaultRegistry().all()) registry.register(builtin);
-      projects.set(manifest, registry);
-    }
-    registry.register(type);
-  }
-}
 
 /** A selection on a specific part revision. Only an explicit Publish can approve it. */
 class FamilyDraft implements std.Observable {
@@ -37,21 +12,19 @@ class FamilyDraft implements std.Observable {
   public private(set) var published:Bool = false;
   var chosen:Array<String> = [];
   final owner:ProjectDocumentSession;
-  final approvals:FamilyApprovals;
   final project:DesignProject;
   final id:String;
   final source:String;
 
-  public function new(owner:ProjectDocumentSession, approvals:FamilyApprovals, project:DesignProject, id:String,
+  public function new(owner:ProjectDocumentSession, project:DesignProject, id:String,
       part:cadkit.parametric.DocumentHxon) {
     this.owner = owner;
-    this.approvals = approvals;
     this.project = project;
     this.id = id;
     source = part.source;
     final recipe = ProjectReader.PROJECT_PART + id;
-    published = approvals.registry(project.path)?.has(recipe) == true;
-    if (published) message = 'Published $recipe for this session';
+    published = project.links.find(link -> link.id == id)?.family != null;
+    if (published) message = 'Published $recipe in this project';
     final doc = part.hxon;
     for (block in doc.binding.document.roots[0].children) {
       final key = block.id;
@@ -90,13 +63,13 @@ class FamilyDraft implements std.Observable {
         if (mapping.exists(input.name)) throw new Exception('Duplicate input ${input.name}');
         mapping.set(input.name, input.id);
       }
-      final frames:Array<Connector> = base ? [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}] : [];
-      switch ProjectPartFamily.bind(id, source, mapping, frames, project.path) {
+      final family:projectkit.authoring.ProjectModel.ProjectFamily = {inputs: mapping, base: base};
+      switch ProjectFamilies.bind(project, id, source, family) {
         case Err(reason): message = reason;
         case Ok(type):
-          approvals.approve(project.path, type);
+          project.edit(PublishFamily(id, family));
           published = true;
-          message = 'Published ${type.id} for this session';
+          message = 'Published ${type.id} in this project';
       }
     } catch (failure:Exception) {
       message = failure.message;

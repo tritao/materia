@@ -154,13 +154,13 @@ To start with an existing HXON design, choose **New project...** and select the 
 
 The project opens with that design as its startup document. The original file stays in place. Use **Documents → Link existing…** to link other designs under the project folder.
 
-## Publishing a CAD family for this session
+## Publishing and inserting a CAD family
 
-Open a saved project part in millimetres with a material. In the Inspector, expand **Publish family**, select the literal lengths that assembly users can override and optionally add the **Base face connector at origin**. Choose **Publish**. Formulas stay in the part. The fixed connector named `base` faces down the local Z axis.
+Open a saved project part in millimetres with a material. In the Inspector, expand **Publish family**, select the literal lengths that assembly users can override and optionally add the **Base face connector at origin**. Choose **Publish**. Materia saves the [family declaration](../core/projectkit/authoring/README.md#part-families) in the project file. Formulas stay in the part. The fixed connector named `base` faces down the local Z axis.
 
-The Inspector shows the recipe ID, for example `project:b1`. Open an assembly in the same project that references it, as in the [spacer pair](../manufacturing/machinekit/tests/authoring/spacer-pair.assembly.hxon). The assembly still needs a recipe declaration in its source. Ordinary **Insert part…** links keep their existing behavior.
+Open a recipe assembly in that project, select the assembly root and choose **Insert family…** in the Inspector. The new occurrence starts at the origin. Repeated insertions can overlap until you move them. The first insertion adds the recipe declaration and a shared type when needed. Later insertions reuse the first type with literal values. Undo removes the entire insertion in one step. Save the assembly to keep it.
 
-The selection is fixed for this editor session. Saving part changes refreshes dependent assemblies. Restarting clears approvals, so use a part as the startup document and publish it again before opening dependent assemblies. Hosts with explicit recipe lists manage their own approvals.
+**Insert part…** still creates a plain link. Saving changes to a part refreshes its dependent assemblies. Published inputs are fixed in the Inspector. To change the declaration, edit the project source and reopen it. Hosts with explicit recipe lists manage their own approvals.
 
 ## Using a project part in an assembly
 

@@ -85,7 +85,10 @@ class ProjectFamilyTests {
     Files.writeText(directory + "/spacer.part.hxon", part).unwrap();
     Files.writeText(directory + "/spacer-pair.assembly.hxon", assembly).unwrap();
     final partRoot = directory + "/publish.project.hxon";
-    Files.writeText(partRoot, Files.readText(path).unwrap().replace('root = "a1"', 'root = "b1"')).unwrap();
+    final mixed = 'assembly "Mixed" { version = 1\n  // retained\n  linkedPart "Plain" #c1 { document = "b1" }\n}';
+    Files.writeText(directory + "/mixed.assembly.hxon", mixed).unwrap();
+    Files.writeText(partRoot, Files.readText(path).unwrap().replace('root = "a1"',
+      'root = "b1"\n  document "Mixed" #a2 { kind = "assembly" source = "mixed.assembly.hxon" }')).unwrap();
     final publisher = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/publish.json", projectPath: partRoot);
     defer publisher.dispose();
     final origin = publisher.session;
@@ -107,6 +110,42 @@ class ProjectFamilyTests {
     sized(opened.current, "c1", 5);
     connectorAt(opened.current, "c2", 50, 90);
     check(!machinekit.component.MachineKitComponents.defaultRegistry().has("project:b1"), "Published globally");
+
+    final restricted = new ProjectDocumentSession(null, false, new ComponentRegistry());
+    defer restricted.dispose();
+    restricted.openLinked(manifest.read("b1"));
+    check(restricted.familyDraft() == null, "Explicit host allowed publishing");
+    var refused = false;
+    try restricted.openLinked(manifest.read("a1")) catch (_:Exception) refused = true;
+    check(refused && restricted.scene.part != null, "Manifest bypassed the host registry");
+    final restart = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/restart.json", projectPath: partRoot);
+    defer restart.dispose();
+    final restored = restart.session.designProject ?? throw new Exception("Missing restored manifest");
+    check(restart.session.familyDraft()?.published == true, "Publication lost on restart");
+    EditorSessionManager.openProjectLink(restart, restored, restored.read("a2").item.link);
+    final target = restart.session;
+    final recipe = target.mechanical ?? throw new Exception("Missing mixed assembly");
+    final first = recipe.current.source;
+    check(app.SubassemblyEdit.insertFamily(target, recipe, first, "a2").isErr(), "Inserted an unpublished family");
+    final one = app.SubassemblyEdit.insertFamily(target, recipe, first, "b1").unwrap();
+    sized(recipe.current, one, 5);
+    connectorAt(recipe.current, one, 0, 0);
+    check(recipe.document.undo() && recipe.current.source.document.source == mixed, "Insertion undo lost source");
+    check(recipe.document.redo(), "Insertion redo failed");
+    final two = app.SubassemblyEdit.insertFamily(target, recipe, recipe.current.source, "b1").unwrap();
+    check(one != two, "Duplicate occurrence ID");
+    final blocks = recipe.current.source.document.roots[0].children;
+    check(blocks.filter(block -> block.kind == "recipe").length == 1, "Duplicate recipe declaration");
+    check(blocks.filter(block -> block.kind.endsWith("Type")).length == 1, "Duplicate shared type");
+    edit(recipe, one, 7);
+    target.save();
+    final reload = new ProjectDocumentSession(null, false);
+    defer reload.dispose();
+    reload.openLinked(restored.read("a2"));
+    final loaded = reload.mechanical ?? throw new Exception("Missing saved assembly");
+    sized(loaded.current, one, 7);
+    sized(loaded.current, two, 5);
+    check(loaded.current.source.document.source.contains("// retained"), "Lost assembly comments");
 
     function selection():ComponentRegistry {
       final linked = ProjectFiles.open(path).unwrap().byId("b1") ?? throw new Exception("Missing part");

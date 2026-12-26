@@ -237,6 +237,20 @@ class AssemblyLinkInspector {
           (axis, entered) -> SubassemblyEdit.place(session, project, source, owner, axis, entered));
       }
     }
+    final families = parts.filter(link -> link.family != null);
+    if (families.length > 0 && session.allowsProjectFamilies()) {
+      final style = new LayoutStyle();
+      style.width = LayoutAxis.grow();
+      final options = [new SelectOption("", "Insert family…", "")].concat([for (link in families)
+        new SelectOption(link.id, 'Insert family · ${link.label} #${link.id}', link.id)]);
+      rows.push(new Keyed("family-insert", new Select<String>(options, "", value -> {
+        if (value == "" || !available()) return;
+        switch SubassemblyEdit.insertFamily(session, project, source, value) {
+          case Ok(id): select(RecipeScene.objectId(id));
+          case Err(reason): reject(reason, "Project family");
+        }
+      }, style, available(), "Insert family")));
+    }
     if (parts.length > 0) {
       final style = new LayoutStyle();
       style.width = LayoutAxis.grow();
