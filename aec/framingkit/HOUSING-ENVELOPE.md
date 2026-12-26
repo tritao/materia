@@ -34,7 +34,7 @@ The schedule uses two independent batches for comparison. Order only one. Within
 
 | Editable catalogue | Wall package | Finished house | Saving vs W1 | Funding |
 | --- | ---: | ---: | ---: | ---: |
-| [W1 baseline](../archkit/catalogs/pataias-pt.tsv) | €30,682.75 | €125,555.43 | — | €169,754.98 |
+| [W1 baseline](../deliverykit/catalogs/pataias-pt.tsv) | €30,682.75 | €125,555.43 | — | €169,754.98 |
 | [E1 pooled boards](examples/housing-envelope-e1.tsv) | €30,196.03 | €125,068.71 | €486.72 | €169,195.26 |
 | [E2 pooled boards and EPS target](examples/housing-envelope-e2.tsv) | €29,470.27 | €124,342.95 | €1,212.48 | €168,360.63 |
 

@@ -1,8 +1,0 @@
-tag,wall,location,frame_width_mm,frame_height_mm,frame_depth_mm,reveal_mm,start_gap_mm,end_gap_mm,head_gap_mm,base_gap_mm,status
-D01,b1,Entry,900.0,2100.0,90.0,86.75,0.0,0.0,0.0,0.0,REVIEW
-D02,b1,Garden,1800.0,2100.0,120.0,71.75,0.0,0.0,0.0,0.0,REVIEW
-W01,b1,Living,1200.0,1200.0,80.0,91.75,0.0,0.0,0.0,0.0,REVIEW
-W02,b3,Kitchen,1200.0,1200.0,80.0,91.75,0.0,0.0,0.0,0.0,REVIEW
-W03,b6,Bedroom 1 window,1200.0,1200.0,80.0,91.75,0.0,0.0,0.0,0.0,REVIEW
-W04,b7,Bathroom,600.0,600.0,80.0,91.75,0.0,0.0,0.0,0.0,REVIEW
-W05,b9,Bedroom 2 window,1200.0,1200.0,80.0,91.75,0.0,0.0,0.0,0.0,REVIEW

@@ -1,6 +1,6 @@
 # Casa Pátio cost comparisons
 
-The [editable house](examples/housing-t2.hxon) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 77 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
+The [editable house](examples/housing-t2.hxon) is the baseline. The [Portugal rate catalogue](../deliverykit/catalogs/pataias-pt.tsv) contains 77 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
 
 ## Compare in Materia
 

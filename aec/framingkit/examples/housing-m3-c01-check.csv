@@ -1,8 +1,0 @@
-tag,id,parts,brackets,support,support_mm,status
-D01,d1,21,8,threshold-support,900.0,REVIEW
-D02,d2,21,8,threshold-support,1800.0,REVIEW
-W01,d3,19,6,sill-support,1200.0,REVIEW
-W02,d4,19,6,sill-support,1200.0,REVIEW
-W03,e5,19,6,sill-support,1200.0,REVIEW
-W04,e7,17,4,sill-support,600.0,REVIEW
-W05,e6,19,6,sill-support,1200.0,REVIEW

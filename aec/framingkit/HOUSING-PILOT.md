@@ -45,7 +45,7 @@ Use one complete supplier system for the first procurement comparison. [FERMACâ€
 | Exterior | LSF04 C150 and LSF03 U153 | FERMAC-LSF04 / FERMAC-LSF03, 153 mm core |
 | Roof | Confirm the producerâ€™s truss system and joints | C90S41 Warren lattice cassettes |
 
-The four wall profiles use 1.5 mm steel with 43 mm flanges and 15 mm lips on the C sections. The [catalog](../steelkit/src/ChannelCatalog.hx) retains the previous profiles separately. The modeled U sections have exactly the nominal internal dimension of their mating C webs. Materia models flush rivets with no gap spacer at these joints. Check real bends, tolerances, material, coating, tools and fixings with the fabricator. The 400 mm exterior and 600 mm interior spacing and the original roof system are test settings. The layout and connectivity checks do not determine steel gauge or spans.
+The four wall profiles use 1.5 mm steel with 43 mm flanges and 15 mm lips on the C sections. The [catalog](src/steelkit/ChannelCatalog.hx) retains the previous profiles separately. The modeled U sections have exactly the nominal internal dimension of their mating C webs. Materia models flush rivets with no gap spacer at these joints. Check real bends, tolerances, material, coating, tools and fixings with the fabricator. The 400 mm exterior and 600 mm interior spacing and the original roof system are test settings. The layout and connectivity checks do not determine steel gauge or spans.
 
 ## Editable wall study
 

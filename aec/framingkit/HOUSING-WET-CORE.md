@@ -35,7 +35,7 @@ and counter socket exchange routes with their device IDs preserved.
 | Hired frame funding with 15% reserve | €179,224.99 | €178,798.65 |
 
 The [comparison](examples/housing-wet-core-comparison.csv) applies the
-[Portugal catalogue](../archkit/catalogs/pataias-pt.tsv) to both designs.
+[Portugal catalogue](../deliverykit/catalogs/pataias-pt.tsv) to both designs.
 PT51 saves €546.00 in supply runs at €35/m. PT52 adds €175.27 of drainage at
 €80/m. The resulting €370.73 saving is provisional. The model holds kitchen
 and external work allowances flat. The counter module grows from 900 to

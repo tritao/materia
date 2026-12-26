@@ -2,11 +2,6 @@
 
 Start with the [housing pilot brief](HOUSING-PILOT.md) and [LGS roadmap](ROADMAP.md).
 Review the [M2 buildability findings](HOUSING-BUILDABILITY.md) before requesting a kit or issuing site work.
-Compare the [M3 wet core and service reservations](HOUSING-M3.md) with M2.
-Review [M3 foundation, sleeves, drainage and waterproofing](HOUSING-M3-FOUNDATION.md).
-Review [M3 external insulation, openings, terrace and roof junctions](HOUSING-M3-ENVELOPE.md).
-Review [M3-C01 window and door installation](HOUSING-M3-INSTALLATION.md).
-Review [M3-D01 exterior floors, thresholds and passive drainage](HOUSING-M3-OUTDOORS.md).
 Start with the [M3 review package](HOUSING-M3-PACKAGE.md) for the drawings, registers and order of work.
 Review [M3-G01 roof edges and condensation](HOUSING-M3-ROOF.md).
 Review [M3-F01 raft edge, ground level and waterproofing](HOUSING-M3-EDGE.md).
@@ -699,8 +694,9 @@ For a 153 mm core, Materia pairs C150S41 with unlipped U153S41 tracks
 At these joints the stud fits inside the track with 0.6618 mm clearance per
 side. Flange holes remain paired and the lip notch and stud swage are omitted.
 This pairing extends the FreeCAD C+C layout. Machine tooling and structural
-capacity require separate validation. [SteelKit](../steelkit/README.md)
-documents section properties and stock mass.
+capacity require separate validation. [Channel](src/steelkit/Channel.hx) and
+[ChannelCatalog](src/steelkit/ChannelCatalog.hx) define section properties and
+stock mass.
 
 See
 [`wide-machining.hxon`](examples/wide-machining.hxon) for the 150 mm variant of

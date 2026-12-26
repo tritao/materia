@@ -76,7 +76,7 @@ check. The supplier must confirm lap joints, support width and sealing.
 
 Open a variant and use **Quantities → Compare costs · Pataias → Load baseline**.
 Select R0. Use **Export roof panel cuts** for R2 or R3. Compare the same
-catalogue on both sides. The [updated rates](../archkit/catalogs/pataias-pt.tsv)
+catalogue on both sides. The [updated rates](../deliverykit/catalogs/pataias-pt.tsv)
 assume €42/m² gross supply on ordered area and 0.30 h/m² at €32/h on net area.
 These are provisional, independent of the product sheet. R0 and R1 keep the
 deck and sheet covering rates. The earlier €3,200 accessory allowance is

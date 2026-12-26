@@ -1,6 +1,6 @@
 # Casa Pátio · M3-E01 roof drainage
 
-[Editable house](examples/housing-t2.hxon) · [Sizes and clearances](examples/housing-m3-f01-rainwater.csv) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Exterior floors](HOUSING-M3-OUTDOORS.md)
+[Editable house](examples/housing-t2.hxon) · [Sizes and clearances](examples/housing-m3-f01-rainwater.csv) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Raft edge](HOUSING-M3-EDGE.md)
 
 Both gutters now drain through open gullies into one buried line on the west side. The line ends at a chamber near the southwest corner. **The final outfall is open** because no plot has been selected. Levels below include the lower ground and narrower raft from [M3-F01](HOUSING-M3-EDGE.md).
 
