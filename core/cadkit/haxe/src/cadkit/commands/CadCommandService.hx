@@ -138,6 +138,137 @@ import std.rpc.ServiceDispatch;
   public final path:String;
 }
 
+@:wire struct CadHxonSource {
+  /** The `.part.hxon` source text of a parametric part document. */
+  @:minLength(1) public final source:String;
+}
+
+@:wire struct EditHxonFieldRequest {
+  /** Persistent `#id` of the block to modify (without the leading `#`). */
+  @:minLength(1) public final blockId:String;
+  /** Field name to update on that block (e.g. `amount`, `radius`, `value`). */
+  @:minLength(1) public final field:String;
+  /** HXON expression or literal (e.g. `25mm`, `90deg`, `true`, `param.width.value / 2`). */
+  @:minLength(1) public final expression:String;
+}
+
+@:wire struct CadHxonStep {
+  public final id:String;
+  public final kind:String;
+  public final label:String;
+  public final active:Bool;
+}
+
+@:wire struct CadHxonParam {
+  public final id:Null<String>;
+  public final name:String;
+  public final value:Float;
+  public final unit:String;
+  public final exported:Bool;
+}
+
+@:wire struct CadSheetBend {
+  public final id:Int;
+  public final direction:String;
+  public final angleDeg:Float;
+  public final innerRadiusMm:Float;
+  public final allowanceMm:Float;
+  public final lengthMm:Float;
+}
+
+@:wire struct CadHxonSummary {
+  public final partId:Null<String>;
+  public final partLabel:String;
+  public final lengthUnit:String;
+  public final timeline:Array<CadHxonStep>;
+  public final params:Array<CadHxonParam>;
+  public final datumPlanes:Array<String>;
+  public final datumAxes:Array<String>;
+  public final isSheetMetal:Bool;
+  public final bends:Array<CadSheetBend>;
+}
+
+@:wire struct CadTopologyRequest {
+  /** The feature to inspect; the document's result when left out. */
+  @:min(1) public final feature:Null<Int> = null;
+  @:min(0) @:max(500) public final maxFaces:Int = 64;
+  @:min(0) @:max(1000) public final maxEdges:Int = 128;
+}
+
+@:wire struct CadFaceInfo {
+  public final index:Int;
+  public final name:Null<String>;
+  public final ownerStep:Null<String>;
+  public final surface:String;
+  public final area:Float;
+  public final center:CadPoint;
+  public final normal:CadPoint;
+}
+
+@:wire struct CadEdgeInfo {
+  public final index:Int;
+  public final name:Null<String>;
+  public final curve:String;
+  public final length:Float;
+  public final midpoint:CadPoint;
+  public final tangent:CadPoint;
+}
+
+@:wire struct CadTopologySummary {
+  public final solidCount:Int;
+  public final faceCount:Int;
+  public final edgeCount:Int;
+  public final vertexCount:Int;
+  public final watertight:Bool;
+  public final faces:Array<CadFaceInfo>;
+  public final edges:Array<CadEdgeInfo>;
+}
+
+@:wire struct CadFastPreviewRequest {
+  /** Circular tessellation segments for Manifold preview (0 uses default 64). */
+  @:min(0) @:max(512) public final circularSegments:Int = 64;
+}
+
+@:wire struct CadFastPreviewCheck {
+  public final lowered:Bool;
+  public final watertight:Bool;
+  public final triangleCount:Int;
+  public final skippedBrepOps:Int;
+  public final manifoldVolume:Float;
+  public final occtVolume:Float;
+  public final relativeVolumeError:Float;
+  public final reason:Null<String>;
+}
+
+@:wire struct ExportStlRequest {
+  /** The file to write, ending in `.stl`. */
+  @:pattern("\\.(stl|STL)$") public final path:String;
+  /** Linear tessellation deflection in document units. */
+  @:min(0.001) @:max(10) public final deflection:Float = 0.08;
+  /** Replace a file that is already there. */
+  public final overwrite:Bool = false;
+}
+
+@:wire struct ExportSheetFlatRequest {
+  /** The file to write, ending in `.dxf` or `.svg`. */
+  @:pattern("\\.(dxf|svg|DXF|SVG)$") public final path:String;
+  /** Replace a file that is already there. */
+  public final overwrite:Bool = false;
+}
+
+@:wire struct RenderViewsRequest {
+  @:min(160) @:max(2400) public final width:Int = 800;
+  @:min(120) @:max(1800) public final height:Int = 600;
+}
+
+@:wire struct RenderedViewsSvg {
+  public final svg:String;
+  public final width:Int;
+  public final height:Int;
+  public final views:Array<String>;
+  public final edgeCount:Int;
+}
+
 /**
  * What can be asked of an open parametric document and done to it, without a user interface. A change applies whole, with its
  * shapes evaluated, or not at all; `cad.undo` takes it back.
@@ -194,6 +325,42 @@ interface CadCommandService {
   /** Repeats the change last undone. */
   @:mutating @:name("cad.redo")
   function redo():Result<CadDocumentSummary, CadCommandError>;
+
+  /** Opens and evaluates a `.part.hxon` parametric part in place of the current document. */
+  @:mutating @:name("cad.open_hxon")
+  function openHxon(request:CadHxonSource):Result<CadHxonSummary, CadCommandError>;
+
+  /** Returns the `.part.hxon` source of the open parametric part. */
+  @:readOnly @:name("cad.read_hxon")
+  function readHxon():Result<CadHxonSource, CadCommandError>;
+
+  /** Lists the `.part.hxon` timeline, exported parameters, datums, and sheet-metal bends. */
+  @:readOnly @:name("cad.inspect_hxon")
+  function inspectHxon():Result<CadHxonSummary, CadCommandError>;
+
+  /** Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure. */
+  @:mutating @:name("cad.edit_hxon_field")
+  function editHxonField(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>;
+
+  /** Inspects B-Rep faces and edges (persistent names, normals, areas, curve kinds, lengths) of the evaluated solid. */
+  @:readOnly @:name("cad.inspect_topology")
+  function inspectTopology(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>;
+
+  /** Verifies whether the open `.part.hxon` lowers to Manifold fast preview and checks volume parity vs OCCT. */
+  @:readOnly @:name("cad.check_fast_preview")
+  function checkFastPreview(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError>;
+
+  /** Writes the evaluated solid as a binary STL mesh. */
+  @:mutating @:name("cad.export_stl")
+  function exportStl(request:ExportStlRequest):Result<ExportedFile, CadCommandError>;
+
+  /** Writes the developed flat pattern of an open `.part.hxon` sheet-metal part as DXF or SVG. */
+  @:mutating @:name("cad.export_sheet_flat")
+  function exportSheetFlat(request:ExportSheetFlatRequest):Result<ExportedFile, CadCommandError>;
+
+  /** Renders a headless 4-view orthographic SVG (`Front`, `Top`, `Right`, `Isometric`) of the open solid. */
+  @:readOnly @:name("cad.render_views_svg")
+  function renderViewsSvg(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError>;
 }
 
 /** The CAD commands as a table for a registry of commands called by name. */

@@ -1,0 +1,152 @@
+package cadkit.commands;
+
+import cadkit.Mesh;
+import cadkit.Shape;
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
+
+/** Headless STL binary export and 4-view orthographic SVG rendering helpers for `CadCommandHandler`. */
+class CadExportHelpers {
+  /** Encode a tessellated CadKit `Mesh` as a standard little-endian binary STL buffer. */
+  public static function writeBinaryStl(mesh:Mesh, headerText:String = "Materia CadKit Binary STL"):Bytes {
+    final triCount:Int = Math.trunc(mesh.indexCount / 3);
+    final out = new BytesBuffer();
+    final headerBytes = Bytes.ofString(headerText);
+    for (i in 0...80) out.addByte(i < headerBytes.length ? headerBytes.get(i) : 0);
+    out.addInt32(triCount);
+
+    final verts = mesh.vertices;
+    final indices = mesh.indices;
+    for (t in 0...triCount) {
+      final i0 = indices.getInt32((t * 3) * 4);
+      final i1 = indices.getInt32((t * 3 + 1) * 4);
+      final i2 = indices.getInt32((t * 3 + 2) * 4);
+      final x0 = verts.getDouble(i0 * 24);
+      final y0 = verts.getDouble(i0 * 24 + 8);
+      final z0 = verts.getDouble(i0 * 24 + 16);
+      final x1 = verts.getDouble(i1 * 24);
+      final y1 = verts.getDouble(i1 * 24 + 8);
+      final z1 = verts.getDouble(i1 * 24 + 16);
+      final x2 = verts.getDouble(i2 * 24);
+      final y2 = verts.getDouble(i2 * 24 + 8);
+      final z2 = verts.getDouble(i2 * 24 + 16);
+
+      final ex1 = x1 - x0, ey1 = y1 - y0, ez1 = z1 - z0;
+      final ex2 = x2 - x0, ey2 = y2 - y0, ez2 = z2 - z0;
+      var nx = ey1 * ez2 - ez1 * ey2;
+      var ny = ez1 * ex2 - ex1 * ez2;
+      var nz = ex1 * ey2 - ey1 * ex2;
+      final len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (len > 1e-12) {
+        nx /= len;
+        ny /= len;
+        nz /= len;
+      } else {
+        nx = 0.0;
+        ny = 0.0;
+        nz = 0.0;
+      }
+
+      out.addFloat(nx);
+      out.addFloat(ny);
+      out.addFloat(nz);
+      out.addFloat(x0);
+      out.addFloat(y0);
+      out.addFloat(z0);
+      out.addFloat(x1);
+      out.addFloat(y1);
+      out.addFloat(z1);
+      out.addFloat(x2);
+      out.addFloat(y2);
+      out.addFloat(z2);
+      out.addUInt16(0);
+    }
+    return out.getBytes();
+  }
+
+  /**
+   * Render a headless 4-view technical orthographic SVG (`Front`, `Top`, `Right`, `Isometric`)
+   * from a shape's tessellated B-Rep edges and bounding box (zero GPU required).
+   */
+  public static function renderOrthoViewsSvg(shape:Shape, width:Int = 800, height:Int = 600,
+      lengthUnit:String = "mm"):{svg:String, views:Array<String>, edgeCount:Int} {
+    final mesh = shape.tessellate(0.08, 0.4);
+    final segBytes = mesh.edgeSegments;
+    final segCount:Int = Math.trunc(segBytes.length / 48); // 2 endpoints * 3 doubles (24 bytes each)
+    final box = shape.bounds();
+    final lo = box.get_min(), hi = box.get_max();
+    final cx = (lo.get_x() + hi.get_x()) * 0.5;
+    final cy = (lo.get_y() + hi.get_y()) * 0.5;
+    final cz = (lo.get_z() + hi.get_z()) * 0.5;
+    final sx = hi.get_x() - lo.get_x();
+    final sy = hi.get_y() - lo.get_y();
+    final sz = hi.get_z() - lo.get_z();
+    final diag = Math.max(1e-3, Math.sqrt(sx * sx + sy * sy + sz * sz));
+
+    final halfW = width * 0.5;
+    final halfH = height * 0.5;
+    final pad = 28.0;
+    final panelScale = Math.min(halfW - pad * 2.0, halfH - pad * 2.0) / diag;
+
+    // 4 canonical projections: [label, panelX, panelY, u-axis (3), v-axis (3)]
+    final views = [
+      {name: "Front (XZ)", px: 0.0, py: 0.0, ux: 1.0, uy: 0.0, uz: 0.0, vx: 0.0, vy: 0.0, vz: 1.0},
+      {name: "Top (XY)", px: halfW, py: 0.0, ux: 1.0, uy: 0.0, uz: 0.0, vx: 0.0, vy: 1.0, vz: 0.0},
+      {name: "Right (YZ)", px: 0.0, py: halfH, ux: 0.0, uy: 1.0, uz: 0.0, vx: 0.0, vy: 0.0, vz: 1.0},
+      {
+        name: "Isometric",
+        px: halfW,
+        py: halfH,
+        ux: 0.70710678,
+        uy: 0.70710678,
+        uz: 0.0,
+        vx: -0.40824829,
+        vy: 0.40824829,
+        vz: 0.81649658
+      }
+    ];
+
+    final parts:Array<String> = [];
+    parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="$width" height="$height" viewBox="0 0 $width $height">');
+    parts.push('<rect width="100%" height="100%" fill="#0f172a"/>');
+    parts.push('<line x1="${fmt(halfW)}" y1="0" x2="${fmt(halfW)}" y2="$height" stroke="#334155" stroke-width="1"/>');
+    parts.push('<line x1="0" y1="${fmt(halfH)}" x2="$width" y2="${fmt(halfH)}" stroke="#334155" stroke-width="1"/>');
+
+    for (v in views) {
+      final ox = v.px + halfW * 0.5;
+      final oy = v.py + halfH * 0.5 + 6.0;
+      parts.push('<text x="${fmt(v.px + 12.0)}" y="${fmt(v.py + 20.0)}" fill="#94a3b8" '
+        + 'font-family="monospace" font-size="12">${v.name}</text>');
+      parts.push('<path fill="none" stroke="#38bdf8" stroke-width="1.25" stroke-linecap="round" d="');
+      for (s in 0...segCount) {
+        final base = s * 48;
+        final ax = segBytes.getDouble(base) - cx;
+        final ay = segBytes.getDouble(base + 8) - cy;
+        final az = segBytes.getDouble(base + 16) - cz;
+        final bx = segBytes.getDouble(base + 24) - cx;
+        final by = segBytes.getDouble(base + 32) - cy;
+        final bz = segBytes.getDouble(base + 40) - cz;
+        final x0 = ox + (ax * v.ux + ay * v.uy + az * v.uz) * panelScale;
+        final y0 = oy - (ax * v.vx + ay * v.vy + az * v.vz) * panelScale;
+        final x1 = ox + (bx * v.ux + by * v.uy + bz * v.uz) * panelScale;
+        final y1 = oy - (bx * v.vx + by * v.vy + bz * v.vz) * panelScale;
+        parts.push('M${fmt(x0)} ${fmt(y0)}L${fmt(x1)} ${fmt(y1)}');
+      }
+      parts.push('"/>');
+    }
+
+    parts.push('<text x="12" y="${height - 10}" fill="#cbd5e1" font-family="monospace" font-size="11">'
+      + 'Bounds: ${fmt(sx)} × ${fmt(sy)} × ${fmt(sz)} $lengthUnit</text>');
+    parts.push('</svg>');
+    return {
+      svg: parts.join(""),
+      views: [for (v in views) v.name],
+      edgeCount: segCount
+    };
+  }
+
+  static function fmt(v:Float):String {
+    final r = Math.round(v * 100.0) / 100.0;
+    return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
+  }
+}

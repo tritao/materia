@@ -2,10 +2,14 @@ package cadkit.commands;
 
 import cadkit.Shape;
 import cadkit.commands.CadCommandService;
+import cadkit.commands.CadExportHelpers;
+import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.NamedParameter;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
@@ -14,6 +18,7 @@ import cadkit.parametric.RecomputeError.RecomputeOutcomeError;
 import cadkit.parametric.UnitConversion;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
+import spatialkit.Radians;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 import std.fs.Files;
@@ -22,20 +27,55 @@ import std.fs.Files;
 class CadCommandHandler implements CadCommandService implements std.Disposable {
   /** The open document, for a caller to show or save. */
   public private(set) var document:Null<Document>;
+  /** The bound `.part.hxon` document when opened from HXON source; owns `document`. */
+  public private(set) var hxonDocument:Null<DocumentHxon> = null;
+  final hxonUndo:Array<String> = [];
+  final hxonRedo:Array<String> = [];
 
-  /** Takes over `document`, whose features have been evaluated. */
-  public function new(?document:Document) this.document = document;
+  /** Takes over `document` (or `hxonDoc`), whose features have been evaluated. */
+  public function new(?document:Document, ?hxonDoc:DocumentHxon) {
+    if (hxonDoc != null) {
+      this.hxonDocument = hxonDoc;
+      this.document = hxonDoc.document;
+    } else {
+      this.document = document;
+    }
+  }
 
   /** Closes the open document and takes over `next`, whose features have been evaluated. */
   public function open(next:Document):Void {
-    if (next == document) return;
-    document?.close();
+    if (next == document && hxonDocument == null) return;
+    closeCurrent();
     document = next;
   }
 
+  /** Closes the open document and takes over `next`, a compiled `.part.hxon` document. */
+  public function openHxonDocument(next:DocumentHxon, clearHistory:Bool = true):Void {
+    if (next == hxonDocument) return;
+    closeCurrent();
+    hxonDocument = next;
+    document = next.document;
+    if (clearHistory) {
+      hxonUndo.truncate(0);
+      hxonRedo.truncate(0);
+    }
+  }
+
+  function closeCurrent():Void {
+    if (hxonDocument != null) {
+      hxonDocument.close();
+      hxonDocument = null;
+      document = null;
+    } else {
+      document?.close();
+      document = null;
+    }
+  }
+
   public function dispose():Void {
-    document?.close();
-    document = null;
+    closeCurrent();
+    hxonUndo.truncate(0);
+    hxonRedo.truncate(0);
   }
 
   function current():Result<Document, CadCommandError> {
@@ -161,7 +201,15 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   }
 
   public function saveDocument(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError> {
-    final path = request.path, content = Bytes.ofString(DocumentCodec.encode(try current()));
+    final path = request.path;
+    final hxon = hxonDocument;
+    final content = if (hxon != null) {
+      Bytes.ofString(hxon.source);
+    } else {
+      if (path.endsWith(".hxon"))
+        return Err(CadCommandError("not_hxon", "The open document is legacy JSON; open or author a .part.hxon first"));
+      Bytes.ofString(DocumentCodec.encode(try current()));
+    };
     try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
       content)).mapErr(error -> switch error {
         case AlreadyExists: fileExists(path);
@@ -181,9 +229,238 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     return Ok(ExportedFile(request.path));
   }
 
-  public function undo():Result<CadDocumentSummary, CadCommandError> return step("undo", open -> open.undo());
+  public function undo():Result<CadDocumentSummary, CadCommandError> {
+    if (hxonDocument != null) return stepHxon("undo", hxonUndo, hxonRedo);
+    return step("undo", open -> open.undo());
+  }
 
-  public function redo():Result<CadDocumentSummary, CadCommandError> return step("redo", open -> open.redo());
+  public function redo():Result<CadDocumentSummary, CadCommandError> {
+    if (hxonDocument != null) return stepHxon("redo", hxonRedo, hxonUndo);
+    return step("redo", open -> open.redo());
+  }
+
+  function stepHxon(verb:String, fromStack:Array<String>, toStack:Array<String>):Result<CadDocumentSummary,
+      CadCommandError> {
+    final active = hxonDocument;
+    if (active == null) return Err(CadCommandError("no_document", "No CAD document is open"));
+    if (fromStack.length == 0) return Err(CadCommandError("nothing_to_" + verb, 'There is nothing to $verb'));
+    final targetSource = fromStack[fromStack.length - 1];
+    final next = switch DocumentHxon.parse(targetSource) {
+      case Ok(parsed): parsed;
+      case Err(reason): return Err(CadCommandError("recompute_failed", reason));
+    };
+    fromStack.pop();
+    toStack.push(active.source);
+    openHxonDocument(next, false);
+    return Ok(summarize(next.document));
+  }
+
+  function currentHxon():Result<DocumentHxon, CadCommandError> {
+    final active = hxonDocument;
+    return active == null
+      ? Err(CadCommandError("not_hxon", "No .part.hxon document is open; call cad.open_hxon first")) : Ok(active);
+  }
+
+  public function openHxon(request:CadHxonSource):Result<CadHxonSummary, CadCommandError> {
+    final parsed = switch DocumentHxon.parse(request.source) {
+      case Ok(doc): doc;
+      case Err(reason): return Err(CadCommandError("invalid_hxon", reason));
+    };
+    openHxonDocument(parsed, true);
+    return Ok(summarizeHxon(parsed));
+  }
+
+  public function readHxon():Result<CadHxonSource, CadCommandError>
+    return Ok(CadHxonSource((try currentHxon()).source));
+
+  public function inspectHxon():Result<CadHxonSummary, CadCommandError>
+    return Ok(summarizeHxon(try currentHxon()));
+
+  public function editHxonField(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError> {
+    final active = try currentHxon();
+    final staged = switch active.hxon.setField(request.blockId, request.field, request.expression) {
+      case Ok(next): next;
+      case Err(reason): return Err(CadCommandError("invalid_edit", reason));
+    };
+    final compiled = switch DocumentHxon.parse(staged.source) {
+      case Ok(next): next;
+      case Err(reason): return Err(CadCommandError("recompute_failed", reason));
+    };
+    hxonUndo.push(active.source);
+    hxonRedo.truncate(0);
+    openHxonDocument(compiled, false);
+    return Ok(summarizeHxon(compiled));
+  }
+
+  public function inspectTopology(request:CadTopologyRequest):Result<CadTopologySummary, CadCommandError>
+    return measure(request.feature, (_, shape) -> {
+      final hxon = hxonDocument;
+      final faceIdx = (hxon != null && request.feature == null) ? hxon.faceIndex() : null;
+      final faceNames = shape.elementNames(CadKit.ShapeKind.Face);
+      final edgeNames = shape.elementNames(CadKit.ShapeKind.Edge);
+      final solidCount = shape.subshapeCount(CadKit.ShapeKind.Solid);
+      final faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
+      final edgeCount = shape.subshapeCount(CadKit.ShapeKind.Edge);
+      final vertexCount = shape.subshapeCount(CadKit.ShapeKind.Vertex);
+
+      final faces:Array<CadFaceInfo> = [];
+      final faceLimit = faceCount < request.maxFaces ? faceCount : request.maxFaces;
+      for (i in 0...faceLimit) {
+        final f = shape.subshape(CadKit.ShapeKind.Face, i);
+        defer f.close();
+        final c = f.center();
+        final n = f.faceNormal();
+        final name = faceIdx?.names?.get(i) ?? (i < faceNames.length && faceNames[i] != "" ? faceNames[i] : null);
+        final ownerStep = faceIdx?.owners?.get(i);
+        faces.push(CadFaceInfo(i, name, ownerStep, surfaceLabel(f.surfaceKind()), f.faceArea(),
+          CadPoint(c.get_x(), c.get_y(), c.get_z()), CadPoint(n.get_x(), n.get_y(), n.get_z())));
+      }
+
+      final edges:Array<CadEdgeInfo> = [];
+      final edgeLimit = edgeCount < request.maxEdges ? edgeCount : request.maxEdges;
+      for (i in 0...edgeLimit) {
+        final e = shape.subshape(CadKit.ShapeKind.Edge, i);
+        defer e.close();
+        final eb = e.bounds();
+        final elo = eb.get_min(), ehi = eb.get_max();
+        final t = e.tangentAt(0.5);
+        final name = i < edgeNames.length && edgeNames[i] != "" ? edgeNames[i] : null;
+        edges.push(CadEdgeInfo(i, name, curveLabel(e.curveKind()), e.edgeLength(),
+          CadPoint((elo.get_x() + ehi.get_x()) * 0.5, (elo.get_y() + ehi.get_y()) * 0.5,
+            (elo.get_z() + ehi.get_z()) * 0.5),
+          CadPoint(t.get_x(), t.get_y(), t.get_z())));
+      }
+
+      return CadTopologySummary(solidCount, faceCount, edgeCount, vertexCount, shape.hasSolidBoundary(), faces, edges);
+    });
+
+  public function checkFastPreview(request:CadFastPreviewRequest):Result<CadFastPreviewCheck, CadCommandError> {
+    final active = try currentHxon();
+    final occtVol = active.result().volume();
+    final lowered = FeatureGraphLowerer.tryLowerDocument(active.hxon);
+    if (lowered == null) {
+      return Ok(CadFastPreviewCheck(false, false, 0, 0, 0.0, occtVol, 0.0,
+        "Part uses B-Rep features outside the flat FeatureGraph subset (uses OCCT or prefix cache during drag)"));
+    }
+    return switch BlueprintCompiler.compileLoweredFastPreviewMesh("mcp-check", lowered, request.circularSegments,
+      false) {
+        case Ok(fp):
+          final relErr = Math.abs(occtVol) > 1e-9 ? Math.abs(fp.volume - occtVol) / Math.abs(occtVol) : 0.0;
+          Ok(CadFastPreviewCheck(true, fp.watertight, fp.triangleCount, fp.skippedBrepOps, fp.volume, occtVol, relErr,
+            null));
+        case Err(reason):
+          Ok(CadFastPreviewCheck(true, false, 0, 0, 0.0, occtVol, 1.0, reason));
+      };
+  }
+
+  public function exportStl(request:ExportStlRequest):Result<ExportedFile, CadCommandError> {
+    final shape = (try current()).outputFeatureOrNull()?.currentShape();
+    if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
+    if (!request.overwrite && Files.metadata(request.path).isOk()) return Err(fileExists(request.path));
+    final mesh = try {
+      shape.tessellate(request.deflection, 0.4);
+    } catch (error:Exception) {
+      return Err(CadCommandError("export_failed", error.message));
+    };
+    final bytes = CadExportHelpers.writeBinaryStl(mesh);
+    try (request.overwrite ? Files.writeAtomic(request.path, bytes) : Files.create(request.path, bytes))
+      .mapErr(error -> switch error {
+        case AlreadyExists: fileExists(request.path);
+        case _: CadCommandError("export_failed", 'Cannot write ${request.path}: $error');
+      });
+    return Ok(ExportedFile(request.path));
+  }
+
+  public function exportSheetFlat(request:ExportSheetFlatRequest):Result<ExportedFile, CadCommandError> {
+    final active = try currentHxon();
+    if (active.sheetFeature() == null)
+      return Err(CadCommandError("not_sheet_metal", "The open part has no sheet-metal output feature"));
+    if (!request.overwrite && Files.metadata(request.path).isOk()) return Err(fileExists(request.path));
+    final isSvg = request.path.toLowerCase().endsWith(".svg");
+    final text = try {
+      active.exportSheetFlat(isSvg);
+    } catch (error:Exception) {
+      return Err(CadCommandError("export_failed", error.message));
+    };
+    final bytes = Bytes.ofString(text);
+    try (request.overwrite ? Files.writeAtomic(request.path, bytes) : Files.create(request.path, bytes))
+      .mapErr(error -> switch error {
+        case AlreadyExists: fileExists(request.path);
+        case _: CadCommandError("export_failed", 'Cannot write ${request.path}: $error');
+      });
+    return Ok(ExportedFile(request.path));
+  }
+
+  public function renderViewsSvg(request:RenderViewsRequest):Result<RenderedViewsSvg, CadCommandError> {
+    final open = try current();
+    final shape = open.outputFeatureOrNull()?.currentShape();
+    if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
+    try {
+      final rendered = CadExportHelpers.renderOrthoViewsSvg(shape, request.width, request.height, open.lengthUnit);
+      return Ok(RenderedViewsSvg(rendered.svg, request.width, request.height, rendered.views, rendered.edgeCount));
+    } catch (error:Exception) {
+      return Err(CadCommandError("render_failed", error.message));
+    }
+  }
+
+  static function summarizeHxon(doc:DocumentHxon):CadHxonSummary {
+    final part = doc.part;
+    final partLabel = part.header.labels.length > 0 ? part.header.labels[0] : (part.header.id ?? "Part");
+    final timeline = [for (step in doc.timeline()) CadHxonStep(step.id, step.kind, step.label, step.active)];
+    final params:Array<CadHxonParam> = [];
+    for (p in part.param) {
+      final name = p.header.labels.length > 0 ? p.header.labels[0] : (p.header.id ?? "param");
+      final path = "param." + std.schema.HxonPath.slug(name) + ".value";
+      final evaluated = doc.hxon.model.resolve(path);
+      final numVal = switch evaluated {
+        case Ok(Number(v, _)): v;
+        default: 0.0;
+      };
+      final unit = switch evaluated {
+        case Ok(Number(_, dim)): dim == "" ? "scalar" : dim;
+        default: "scalar";
+      };
+      params.push(CadHxonParam(p.header.id, name, numVal, unit, p.export));
+    }
+    final datumPlanes:Array<String> = [];
+    for (dp in part.datumPlane) datumPlanes.push(dp.header.id ?? (dp.header.labels.length > 0 ? dp.header.labels[0] : "datumPlane"));
+    final datumAxes:Array<String> = [];
+    for (da in part.datumAxis) datumAxes.push(da.header.id ?? (da.header.labels.length > 0 ? da.header.labels[0] : "datumAxis"));
+    final isSheet = doc.sheetFeature() != null;
+    final bends:Array<CadSheetBend> = [];
+    final flat = doc.sheetFlatPattern();
+    if (flat != null) {
+      for (b in flat.bends()) {
+        bends.push(CadSheetBend(b.id, b.up() ? "up" : "down", Radians.of(b.angle).toDegrees().value,
+          b.innerRadius, b.allowance, b.length()));
+      }
+    }
+    return CadHxonSummary(part.header.id, partLabel, part.length_unit, timeline, params, datumPlanes, datumAxes,
+      isSheet, bends);
+  }
+
+  static function surfaceLabel(kind:CadKit.SurfaceKind):String return switch kind {
+    case Plane: "plane";
+    case Cylinder: "cylinder";
+    case Cone: "cone";
+    case Sphere: "sphere";
+    case Torus: "torus";
+    case Bezier: "bezier";
+    case BSpline: "bspline";
+    case Unknown: "unknown";
+  }
+
+  static function curveLabel(kind:CadKit.CurveKind):String return switch kind {
+    case Line: "line";
+    case Circle: "circle";
+    case Ellipse: "ellipse";
+    case Hyperbola: "hyperbola";
+    case Parabola: "parabola";
+    case Bezier: "bezier";
+    case BSpline: "bspline";
+    case Offset: "offset";
+    case Unknown: "unknown";
+  }
 
   function step(verb:String, move:Document->Bool):Result<CadDocumentSummary, CadCommandError> {
     final open = try current();
