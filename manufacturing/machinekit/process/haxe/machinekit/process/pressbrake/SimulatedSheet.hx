@@ -365,10 +365,6 @@ private class SheetBody {
       if (value == null) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
       return value;
     }
-    set(value) {
-      current = value;
-      return value;
-    }
   }
 
   public function new(geometry:SheetBodyGeometry, object:SimObject) {

@@ -724,9 +724,6 @@ class ToolingCodec {
     return result;
   }
 
-  static function nullableString(o:JsonObject,
-      key:String):Null<String> return CastingRecordCodec.jsonField(o, key) == null ? null : string(o, key);
-
   static function number(o:JsonObject, key:String):Float {
     var value = o.number(key);
     if (value == null || !Math.isFinite(value)) throw 'Expected finite tooling number: $key';

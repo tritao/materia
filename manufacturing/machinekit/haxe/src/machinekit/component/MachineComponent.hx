@@ -136,12 +136,6 @@ class MachineComponent {
     return out.join(";");
   }
 
-  /** `part` with the derived holes cut in (consumes it); the end of a machinable part's `geometry()`. */
-  function machined(part:Part):Part {
-    if (machining.length == 0) return part;
-    // The tools a recorded `holes` feature cuts, named by hole, so a part built either way has the same holes and face names.
-    return Solids.cut(part, cadkit.parametric.features.HolesFeature.tools(machining));
-  }
   /**
 	 * Whether a shaft turns in this part: its bearings (a screw support, a motor mount, a motor housing, a bearing block) carry
 	 * a journal. A body that turns relative to the structure may touch such a part without it counting as a rubbing contact.

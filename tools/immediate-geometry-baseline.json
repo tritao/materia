@@ -8,7 +8,6 @@
  "manufacturing/machinekit/examples/bench-mill/DrillTapScene.hx": 1,
  "manufacturing/machinekit/examples/bench-mill/MillScrewDrivePlacementChecks.hx": 1,
  "manufacturing/machinekit/haxe/src/machinekit/assembly/AssemblyIntegrity.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/component/MachineComponent.hx": 1,
  "manufacturing/machinekit/haxe/src/machinekit/component/Solids.hx": 1,
  "manufacturing/machinekit/haxe/src/machinekit/component/SupplierCadComponent.hx": 1,
  "manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionMount.hx": 2,

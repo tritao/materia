@@ -516,48 +516,6 @@ class SketchProfile {
     return best;
   }
 
-  private static function constructFaces(boundaries:Array<ProfileBoundary>, plane:Plane, solved:SolvedSketch):Sketch {
-    var curves:Array<Curve> = [];
-    var result:Null<Sketch> = null;
-    try {
-      for (boundary in boundaries)
-        curves.push(makeCurve(boundary, plane, solved));
-      for (index in 0...boundaries.length) {
-        if (boundaries[index].depth % 2 != 0)
-          continue;
-        var holes:Array<Curve> = [];
-        for (candidate in 0...boundaries.length)
-          if (boundaries[candidate].parent == index && boundaries[candidate].depth % 2 == 1)
-            holes.push(curves[candidate]);
-        // Edges are named by their entities (makeCurve); a region by the entities of its outer loop.
-        var regionIds = boundaries[index].entityIds.copy();
-        std.Comparison.sort(regionIds);
-        var face = Sketch.named(Sketch.face(curves[index], holes, plane), "r." + regionIds.join("+"));
-        if (result == null) {
-          result = face;
-        } else {
-          defer face.close();
-          var combined = result.combine(face);
-          result.close();
-          result = combined;
-        }
-      }
-      if (result == null)
-        throw new ProfileError("ambiguous", allIds(boundaries), "profile has no outer boundary");
-      for (curve in curves)
-        curve.close();
-      return result;
-    } catch (error:Exception) {
-      for (curve in curves)
-        curve.close();
-      if (result != null)
-        result.close();
-      if ((error is ProfileError))
-        throw error;
-      throw new ProfileError("invalid", allIds(boundaries), "native profile construction failed: " + '$error');
-    }
-  }
-
   private static function makeCurve(boundary:ProfileBoundary, plane:Plane, solved:SolvedSketch):Curve {
     if (boundary.circle != null) {
       var entity = boundary.circle;
@@ -849,14 +807,6 @@ class SketchProfile {
     var result:Array<String> = [];
     for (segment in loop)
       result.push(segment.entity.id);
-    return result;
-  }
-
-  private static function allIds(boundaries:Array<ProfileBoundary>):Array<String> {
-    var result:Array<String> = [];
-    for (boundary in boundaries)
-      for (id in boundary.entityIds)
-        result.push(id);
     return result;
   }
 }

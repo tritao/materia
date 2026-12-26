@@ -694,11 +694,6 @@ class ManipulatorMotion {
     if (problem != null) throw problem;
   }
 
-  function hasPlan():Bool {
-    var planning = planner;
-    return planning != null
-      && blockIndex < planning.blocks.blocks.length && planIndex < planning.blocks.blocks[blockIndex].plans.length;
-  }
   function fail(message:String, stop:Bool):Void {
     if (stop && running && !session.isFaulted()) {
       try executor.abort() catch (error:Exception) {

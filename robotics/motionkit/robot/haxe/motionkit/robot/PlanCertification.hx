@@ -484,6 +484,4 @@ class PlanCertification {
       geometry:GeometricPath):Float return geometry.distanceTo(new motionkit.path.PathPoint(point.x,
     point.y,
     point.z));
-
-  function zeros():Array<Float> return [for (_ in 0...context.solver.jointCount()) 0.0];
 }

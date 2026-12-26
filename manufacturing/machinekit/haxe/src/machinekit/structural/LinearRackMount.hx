@@ -68,12 +68,6 @@ class LinearRackMount {
       limits: h.limits
     };
   }
-  static function boltPose(point:AssemblyFrame,
-      axis:Array<Float>, up:Array<Float>):AssemblyFrame return AxisBuilder.orient(point.x,
-    point.y,
-    point.z,
-    up,
-    axis);
   public static function build(builder:AxisBuilder,
       id:String,
       axis:AxisSpec,
