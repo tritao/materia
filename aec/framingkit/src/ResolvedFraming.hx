@@ -26,6 +26,48 @@ struct ResolvedFloorFraming {
   public final finishes:Array<SheathingPiece> = [];
 }
 
+/** Discriminated host assembly backing a `ResolvedHost` entry. */
+enum ResolvedHostSource {
+  WallHost(wall:ResolvedWallFraming);
+  FloorHost(floor:ResolvedFloorFraming);
+  CassetteHost(cassette:RoofCassette);
+  GeneralRoofHost(roof:GeneralRoofFraming);
+}
+
+/** Unified view over one framed host assembly (wall, floor/ceiling, roof cassette, or general roof). */
+struct ResolvedHost {
+  public final level:String;
+  public final id:String;
+  public final label:String;
+  public final source:ResolvedHostSource;
+  public final schedule:Array<MemberSchedule>;
+
+  public function isWall():Bool return source.match(WallHost(_));
+
+  public function isFloor():Bool return source.match(FloorHost(_));
+
+  public function isRoof():Bool return source.match(CassetteHost(_) | GeneralRoofHost(_));
+
+  public function kind():String return switch source {
+    case WallHost(_): "Wall";
+    case FloorHost(f): f.panel.ceiling == null ? "Floor" : "Ceiling";
+    case CassetteHost(_): "Roof cassette";
+    case GeneralRoofHost(_): "General roof";
+  }
+
+  public function floorPanel():Null<bimkit.core.Slab> return switch source {
+    case FloorHost(f): f.panel;
+    case WallHost(_) | CassetteHost(_) | GeneralRoofHost(_): null;
+  }
+
+  public function fastenerCount():Int return switch source {
+    case WallHost(w): w.rivets.length;
+    case FloorHost(f): f.rivets.length + f.foundations.length;
+    case CassetteHost(u): u.rivets.length;
+    case GeneralRoofHost(rf): rf.connections.length;
+  }
+}
+
 /** Framing and finishes resolved once for an accepted building snapshot. */
 class ResolvedFraming {
   public final bearings:Array<FrameBearing> = [];
@@ -34,7 +76,9 @@ class ResolvedFraming {
   public final anchors:Array<BaseAnchor> = [];
   public static function connected(building:Building):Bool
     return building.storeys.exists(l -> l.walls.exists(w -> w.assembly.wallContribution == SteelFraming.ID)
-      || l.ceilings.length > 0 || l.slabs.exists(p -> p.floorProfile != "")) || requiresValidation(building);
+      || l.ceilings.length > 0 || l.slabs.exists(p -> p.floorProfile != ""))
+      || building.roofs.exists(r -> GeneralRoofFraming.shouldAutoResolve(r))
+      || requiresValidation(building);
 
   public static function requiresValidation(building:Building):Bool
     return building.storeys.exists(l -> l.walls.exists(w -> w.bracing?.active() == true
@@ -69,6 +113,52 @@ class ResolvedFraming {
 
   public function requireSnapshot(source:Building):Void {
     if (source != building) throw new Exception("Resolved framing belongs to a different building snapshot");
+  }
+
+  /** Unified ordered view of all framed shop hosts: walls, floors/ceilings, roof cassettes and general roofs. */
+  public function hosts():Array<ResolvedHost> {
+    final result:Array<ResolvedHost> = [];
+    for (wall in walls)
+      result.push(new ResolvedHost(wall.storey.id, wall.wall.id, wall.wall.label, WallHost(wall), wall.schedule));
+    for (floor in floors)
+      result.push(new ResolvedHost(floor.storey.id, floor.panel.id,
+        floor.storey.label + " / " + floor.panel.space.label, FloorHost(floor), floor.schedule));
+    for (unit in cassettes)
+      result.push(new ResolvedHost(unit.roof.spec.level, unit.id,
+        unit.roof.spec.label + " / Cassette " + unit.index, CassetteHost(unit), unit.schedule));
+    for (roofFrame in generalRoofs)
+      result.push(new ResolvedHost(roofFrame.roof.spec.level, roofFrame.id, roofFrame.roof.spec.label,
+        GeneralRoofHost(roofFrame), [for (m in roofFrame.members) m.toMemberSchedule()]));
+    return result;
+  }
+
+  /** Unified view of all framed roof assemblies (rectangular cassettes and general roofs). */
+  public function roofs():Array<ResolvedHost> return hosts().filter(h -> h.isRoof());
+
+  /** Find a resolved host by ID (and optional storey level). */
+  public function hostById(id:String, ?level:String):Null<ResolvedHost>
+    return hosts().find(h -> h.id == id && (level == null || h.level == level));
+
+  /** Hardware description indexed by fastener/anchor/bearing ID across every framed host. */
+  public function hardwareById():Map<String, String> {
+    final map:Map<String, String> = [];
+    for (r in walls) for (pin in r.rivets) map.set(pin.id, pin.code);
+    for (r in floors) {
+      for (pin in r.rivets) map.set(pin.id, pin.code);
+      for (anchor in r.foundations) map.set(anchor.id, anchor.description());
+    }
+    for (r in cassettes) for (pin in r.rivets) map.set(pin.id, pin.code);
+    for (rf in generalRoofs) for (conn in rf.connections) map.set(conn.id, generalRoofHardware(conn));
+    for (a in anchors) map.set(a.id, a.description());
+    for (b in bearings) map.set(b.id, b.description());
+    return map;
+  }
+
+  public static function generalRoofHardware(conn:GeneralRoofFraming.RoofConnection):String {
+    if (Math.abs(conn.diameter - ConnectionPattern.hole) < 1e-6) return "R48";
+    if (Math.abs(conn.diameter - 4.3) < 1e-6) return "R40";
+    final hole = Math.fround(conn.diameter * 1000) / 1000;
+    return 'Rivet hole $hole mm';
   }
 
   public function new(building:Building, preferCentredFeet:Bool = false) {

@@ -32,7 +32,7 @@ table{font-size:8pt}td,th{padding:.95mm}h1{font-size:16pt}svg{height:83mm}tr{bre
 <main></main>
 <script type="application/json" id="model">HOUSE_MANUAL_DATA</script>
 <script>
-const data=JSON.parse(document.querySelector('#model').textContent),{walls,roofs,pins}=data;
+const data=JSON.parse(document.querySelector('#model').textContent),{walls,roofs,pins}=data,floors=data.floors||[];
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const n=v=>+v.toFixed(2), pages=[],byTag=new Map(),byId=new Map(),members=new Map(),locationOf=new Map();
 const first=new Map(),groups=new Map(),register=new Map();
@@ -41,7 +41,7 @@ const row=(values,attr='')=>'<tr '+attr+'>'+values.map(v=>'<td>'+esc(v)+'</td>')
 const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 const check=s=>'<aside>□ '+esc(s)+' &nbsp; · &nbsp; Checked by __________________ &nbsp; Date __________</aside>';
 const sheet=(title,note,body)=>pages.push({title,note,body});
-const hosts=[...walls.map(w=>({...w,id:w.wall})),...roofs];
+const hosts=[...walls.map(w=>({...w,id:w.wall})),...floors,...roofs];
 for(const h of hosts)for(const p of h.parts)members.set(p.tag,{...p,host:h.id});
 pins.forEach((j,i)=>{
   j.ref='J'+(i+1);byId.set(j.id,j);
@@ -58,7 +58,9 @@ for(const list of chunks([...groups],32)){
   sheet('Junction index','Match both assemblies before sign-off. Open the first J number for all mating tags and world coordinates.',
     table(['Assemblies','Connection','Fixings','First','Last','Check'],list.map(([key,g])=>{
       const roofCount=roofs.filter(r=>g[0].hosts.includes(r.id)).length;
-      return row([key,['Wall junction','Eave bearing and uplift','Ridge seam'][roofCount],g.length,g[0].ref,g.at(-1).ref,'□'],'data-j="'+g[0].ref+'"');
+      const floorCount=floors.filter(f=>g[0].hosts.includes(f.id)).length;
+      const label=roofCount===2?'Ridge seam':roofCount===1?'Eave bearing and uplift':floorCount>0?'Floor interface':'Wall junction';
+      return row([key,label,g.length,g[0].ref,g.at(-1).ref,'□'],'data-j="'+g[0].ref+'"');
     }))+check('Verify both kit issues, connection details, orientation and temporary support requirements.'));
 }
 function drawing(lines,dots,labels,stretch,list){
@@ -127,18 +129,22 @@ for(const h of hosts){
     const lattice=panel.startsWith('lattice/'),side=lattice||panel==='ridge',eave=panel==='eave';
     const project=p=>[p[0],p[side?2:1]];
     const selected=new Set(items.map(p=>p.tag));
-    const lines=h.parts.filter(p=>selected.has(p.tag)||(!side&&!eave&&p.role==='bottom-track')).map(p=>({
-      tag:p.tag,xy:p.ends.map(project),color:!selected.has(p.tag)?'#c2d4d7':p.role==='diagonal-brace'?'#906d36':'#12776b'
+    const lines=h.parts.filter(p=>selected.has(p.tag)||(!side&&!eave&&(p.role==='bottom-track'||p.role==='ridge-beam'||p.role==='hip-rafter'||p.role==='valley-rafter'||p.role==='eave-track'))).map(p=>({
+      tag:p.tag,xy:p.ends.map(project),color:!selected.has(p.tag)?'#c2d4d7':p.role==='diagonal-brace'?'#906d36':p.role==='ridge-beam'||p.role==='hip-rafter'||p.role==='valley-rafter'?'#144857':p.role.startsWith('dormer-')?'#8c5889':'#12776b'
     }));
     const dots=pins.filter(j=>j.tags.some(t=>selected.has(t))).map(j=>({j,xy:project(local(j.point))}));
     const view=list=>drawing(lines,dots,[],side||eave,list);
-    const review=lattice?'Match both tracks, stud stations and alternating brace marks. Check the end bays and all paired dimples.':
+    const review=h.kind==='general-roof'?'Verify ridge, hip, valley, jack rafter end cuts, dormer framing and fastener centres.':
+      h.kind==='floor'||h.kind==='ceiling'?'Verify joist spacing, rim tracks, bearing supports and fasteners.':
+      lattice?'Match both tracks, stud stations and alternating brace marks. Check the end bays and all paired dimples.':
       panel==='eave'?'Pair each seat and uplift tie with the indicated wall. Verify bearing and orientation.':
       panel==='ridge'?'Match closure and track tags on both slopes. Reconcile all four tags at each seam fixing.':
       'Check strap ends, clearances and each crossing against the cassette detail.';
+    const caption=h.kind==='general-roof'?'U–V roof plan · world X / Y / Z · Origin '+h.origin.map(n).join(' / ')+' mm.':
+      h.kind==='floor'||h.kind==='ceiling'?(side?'U–W lattice elevation · axes scaled independently':'U–V floor plan · world X / Y / Z')+' · Origin '+h.origin.map(n).join(' / ')+' mm.':
+      (side?'U–W side view · axes scaled independently':eave?'U–V eave detail · axes scaled independently':'U–V slope plan · grey tracks for context')+' · U along eave ('+h.basis[0].map(n).join(', ')+'), V uphill, W outward. Origin '+h.origin.map(n).join(' / ')+' mm.';
     for(const list of chunks(items,15))memberSheet(h,list,panel+'  /  '+list[0].tag+' … '+list.at(-1).tag,
-      (side?'U–W side view · axes scaled independently':eave?'U–V eave detail · axes scaled independently':'U–V slope plan · grey tracks for context')+' · U along eave ('+h.basis[0].map(n).join(', ')+'), V uphill, W outward. Origin '+h.origin.map(n).join(' / ')+' mm.',
-      view(list),review,false);
+      caption,view(list),review,false);
   }
 }
 const regStart=pages.length;
@@ -149,6 +155,7 @@ for(const list of chunks(pins,34)){
       row([j.ref,j.hosts.join(' + '),j.id,j.code,j.tags.join(' / '),...j.point.map(n),'□'],'data-j="'+j.ref+'"'))));
 }
 function kitRange(h){
+  if(!h.parts.length)return ['-','-'];
   const nums=h.parts.map(p=>Number(p.tag.split('-')[0].slice(1)));
   return ['K'+Math.min(...nums),'K'+Math.max(...nums)];
 }

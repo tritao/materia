@@ -358,6 +358,18 @@ class WallSheathing {
       for (spec in specs) csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
         + '${totals.get(spec)},0,0,0' + (stock ? ",," : "") + "\n");
     }
+    function generalRoofHardware(level:String, host:String,
+        connections:Array<GeneralRoofFraming.RoofConnection>):Void {
+      final totals:Map<String, Int> = [];
+      for (conn in connections) {
+        final spec = 'Rivet ${ConnectionPattern.diameter} mm grip ${round(conn.grip)} mm';
+        totals.set(spec, (totals.get(spec) ?? 0) + 1);
+      }
+      final specs = [for (spec in totals.keys()) spec];
+      specs.sort((a, b) -> std.Comparison.compare(a, b));
+      for (spec in specs) csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
+        + '${totals.get(spec)},0,0,0' + (stock ? ",," : "") + "\n");
+    }
     csv.append("storey,wall,material,specification,pieces,length_m,area_m2,volume_m3" + (stock ? ",sku,stock_kg" : "")
       + "\n");
     function row(storey:String, host:String, members:Array<SteelFraming.CutMember>,
@@ -400,18 +412,7 @@ class WallSheathing {
           + '${round(item.length)},${round(item.area)},${round(item.volume)}$extra\n');
       }
     }
-    if (resolved == null) {
-      for (storey in building.storeys) {
-        final network = storey.walls.exists(wall -> wall.assembly.coreThickness > 0) ? storey.wallNetwork() : null;
-        for (wall in storey.walls)
-          row(storey.id, wall.id,
-            SteelFraming.members(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)),
-            pieces(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)));
-      }
-    } else for (wall in resolved.walls) row(wall.storey.id, wall.wall.id, wall.schedule.map(entry -> entry.member),
-      wall.sheathing);
-    for (floor in resolved == null ? ResolvedFraming.resolveFloors(building) : resolved.floors)
-      {
+    function emitFloor(floor:ResolvedFraming.ResolvedFloorFraming):Void {
       row(floor.storey.id, floor.panel.id, floor.schedule.map(entry -> entry.member), floor.finishes);
       if (floor.foundations.length > 0) {
         final p = floor.panel, n = floor.foundations.length;
@@ -434,7 +435,7 @@ class WallSheathing {
       }
       hardware(floor.storey.id, floor.panel.id, floor.rivets);
     }
-    for (unit in resolved == null ? ResolvedFraming.resolveCassettes(building) : resolved.cassettes) {
+    function emitCassette(unit:RoofCassette):Void {
       row(unit.roof.spec.level, unit.id, [for (e in unit.schedule) if (e.member.sheetPiece == null) e.member], []);
       for (entry in unit.schedule) {
         final m = entry.member;
@@ -453,7 +454,7 @@ class WallSheathing {
           csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},${SteelFraming.quote(part.layer.material)},'
             + '${part.layer.thickness} mm,1,0,${round(area/1e6)},${round(area*part.layer.thickness/1e9)},,\n');
         }
-        continue;
+        return;
       }
       var area = 0.0, volume = 0.0;
       for (panel in unit.panels) {
@@ -462,6 +463,31 @@ class WallSheathing {
       }
       csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},EPS,Tapered 15 mm/m,'
         + '${unit.panels.length},0,${round(area / 1e6)},${round(volume / 1e9)},,\n');
+    }
+    function emitGeneralRoof(roofFrame:GeneralRoofFraming):Void {
+      row(roofFrame.roof.spec.level, roofFrame.id, [for (m in roofFrame.members) m.toMemberSchedule().member], []);
+      generalRoofHardware(roofFrame.roof.spec.level, roofFrame.id, roofFrame.connections);
+    }
+    if (resolved == null) {
+      for (storey in building.storeys) {
+        final network = storey.walls.exists(wall -> wall.assembly.coreThickness > 0) ? storey.wallNetwork() : null;
+        for (wall in storey.walls)
+          row(storey.id, wall.id,
+            SteelFraming.members(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)),
+            pieces(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)));
+      }
+      for (floor in ResolvedFraming.resolveFloors(building)) emitFloor(floor);
+      for (unit in ResolvedFraming.resolveCassettes(building)) emitCassette(unit);
+      for (roofFrame in ResolvedFraming.resolveGeneralRoofs(building)) emitGeneralRoof(roofFrame);
+    } else for (host in resolved.hosts()) switch host.source {
+      case WallHost(wall):
+        row(wall.storey.id, wall.wall.id, wall.schedule.map(entry -> entry.member), wall.sheathing);
+      case FloorHost(floor):
+        emitFloor(floor);
+      case CassetteHost(unit):
+        emitCassette(unit);
+      case GeneralRoofHost(roofFrame):
+        emitGeneralRoof(roofFrame);
     }
     if (resolved != null && resolved.dowels.length > 0) {
       final pins = resolved.dowels;

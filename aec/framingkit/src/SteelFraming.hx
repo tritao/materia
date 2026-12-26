@@ -521,11 +521,16 @@ class SteelFraming implements WallContribution {
       for (storey in building.storeys) for (wall in storey.walls) for (member in members(wall, storey,
         head: SteelRoofHead.resolve(building, wall, storey)))
         row(storey.id, wall.id, member);
-    } else for (wall in resolved.walls) for (entry in wall.schedule) row(wall.storey.id, wall.wall.id, entry.member);
-    for (floor in resolved == null ? ResolvedFraming.resolveFloors(building) : resolved.floors)
-      for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry.member, floor.panel);
-    for (unit in resolved == null ? ResolvedFraming.resolveCassettes(building) : resolved.cassettes)
-      for (entry in unit.schedule) row(unit.roof.spec.level, unit.id, entry.member);
+      for (floor in ResolvedFraming.resolveFloors(building))
+        for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry.member, floor.panel);
+      for (unit in ResolvedFraming.resolveCassettes(building))
+        for (entry in unit.schedule) row(unit.roof.spec.level, unit.id, entry.member);
+      for (roofFrame in ResolvedFraming.resolveGeneralRoofs(building))
+        for (m in roofFrame.members) row(roofFrame.roof.spec.level, roofFrame.id, m.toMemberSchedule().member);
+    } else for (host in resolved.hosts()) {
+      final panel = host.floorPanel();
+      for (entry in host.schedule) row(host.level, host.id, entry.member, panel);
+    }
     return csv.toString();
   }
 
@@ -602,11 +607,16 @@ class SteelFraming implements WallContribution {
       for (storey in building.storeys) for (wall in storey.walls) for (entry in machining(wall, storey,
         head: SteelRoofHead.resolve(building, wall, storey)))
         row(storey.id, wall.id, entry);
-    } else for (wall in resolved.walls) for (entry in wall.schedule) row(wall.storey.id, wall.wall.id, entry);
-    for (floor in resolved == null ? ResolvedFraming.resolveFloors(building) : resolved.floors)
-      for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry, floor.panel);
-    for (unit in resolved == null ? ResolvedFraming.resolveCassettes(building) : resolved.cassettes)
-      for (entry in unit.schedule) row(unit.roof.spec.level, unit.id, entry);
+      for (floor in ResolvedFraming.resolveFloors(building))
+        for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry, floor.panel);
+      for (unit in ResolvedFraming.resolveCassettes(building))
+        for (entry in unit.schedule) row(unit.roof.spec.level, unit.id, entry);
+      for (roofFrame in ResolvedFraming.resolveGeneralRoofs(building))
+        for (m in roofFrame.members) row(roofFrame.roof.spec.level, roofFrame.id, m.toMemberSchedule());
+    } else for (host in resolved.hosts()) {
+      final panel = host.floorPanel();
+      for (entry in host.schedule) row(host.level, host.id, entry, panel);
+    }
     return csv.toString();
   }
 

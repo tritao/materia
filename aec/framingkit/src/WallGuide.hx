@@ -1,7 +1,6 @@
 package framingkit;
 
 import framingkit.AssemblyPlan.AssemblyHost;
-import framingkit.ConnectionPattern.Rivet;
 import framingkit.ProductionPlan.ProductionPiece;
 import std.json.Json;
 import std.json.JsonField;
@@ -50,16 +49,9 @@ class WallGuide {
     final participants:Map<String, Array<String>> = [];
     final phases:Map<String, Int> = [];
     final hole:Map<String, Float> = [];
-    final hardware:Map<String, String> = [];
-    function index(pins:Array<Rivet>):Void {
-      for (pin in pins) hardware.set(pin.id, pin.code);
-    }
-    for (r in plan.frame.walls) index(r.rivets);
-    for (r in plan.frame.floors) index(r.rivets);
-    for (r in plan.frame.cassettes) index(r.rivets);
+    final hardware = plan.frame.hardwareById();
     final anchors:Map<String, String> = [];
     for (a in plan.frame.anchors) anchors.set(a.id, a.description());
-    for (b in plan.frame.bearings) hardware.set(b.id, b.description());
     for (h in plan.hosts) for (kit in h.kits) for (i in 0...kit.pieces.length) {
       final piece = kit.pieces[i], entry = piece.part.entry, m = entry.member;
       final tag = kit.tag(i);

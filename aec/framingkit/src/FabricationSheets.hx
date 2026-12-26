@@ -7,6 +7,10 @@ import bimkit.core.WallNetwork.WallJunction;
 import drawingkit.Sheet;
 import drawingkit.Sheet.Viewport;
 import framingkit.FramingMachining.MemberSchedule;
+import framingkit.GeneralRoofFraming.DormerFrame;
+import framingkit.GeneralRoofFraming.EndCut;
+import framingkit.GeneralRoofFraming.RoofFrameMember;
+import framingkit.RoofTopology.RoofFaceNode;
 
 /** Printable floor plans and wall elevations from the same member schedule as the machining CSV. */
 class FabricationSheets {
@@ -18,42 +22,344 @@ class FabricationSheets {
   public static function pages(building:Building, ?resolved:ResolvedFraming):Array<Sheet> {
     final result = resolved ?? new ResolvedFraming(building);
     result.requireSnapshot(building);
-    final sheets = [for (wall in result.walls)
-      elevation(building.label, wall.storey, wall.wall, wall.schedule, wall.junctions)];
+    final sheets:Array<Sheet> = [];
+    for (host in result.hosts()) switch host.source {
+      case WallHost(wall):
+        sheets.push(elevation(building.label, wall.storey, wall.wall, wall.schedule, wall.junctions));
+      case FloorHost(_) | CassetteHost(_) | GeneralRoofHost(_):
+    }
     for (run in result.walls) {
       final anchors = result.anchors.filter(a -> a.run.wall.id == run.wall.id);
       for (i in 0...Math.ceil(anchors.length / 10))
         sheets.push(anchorDetail(building.label, anchors.slice(i * 10, i * 10 + 10), i + 1));
     }
-    for (floor in result.floors) {
-      sheets.push(floorPlan(building.label, floor, result.bearings.filter(a -> a.spec.frame == floor.panel.id)));
-      if (floor.panel.latticePattern != "") sheets.push(latticeElevation(building.label, floor));
+    for (host in result.hosts()) switch host.source {
+      case FloorHost(floor):
+        sheets.push(floorPlan(building.label, floor, result.bearings.filter(a -> a.spec.frame == floor.panel.id)));
+        if (floor.panel.latticePattern != "") sheets.push(latticeElevation(building.label, floor));
+      case WallHost(_) | CassetteHost(_) | GeneralRoofHost(_):
     }
     for (i in 0...Math.ceil(result.dowels.length / 12))
       sheets.push(dowelDetail(building.label, result.dowels.slice(i * 12, i * 12 + 12), i + 1));
-    for (unit in result.cassettes) {
-      final spec = unit.roof.spec;
-      final label = spec.label + " / Cassette " + unit.index;
-      if (unit.neighbor != 0 && unit.index == 1) sheets.push(ridgeDetail(building.label, unit));
-      for (bearing in unit.bearings) {
-        sheets.push(eaveDetail(building.label, unit, bearing));
-        sheets.push(tieDetail(building.label, unit, bearing));
-      }
-      sheets.push(cassettePlan(building.label, label, unit));
-      sheets.push(trussSheet(building.label, label, unit.id, unit.length, spec.thickness,
-        spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, unit.schedule));
-      for (entry in unit.schedule) {
-        final m = entry.member;
-        if (m.role != "bottom-track" || !m.panel.startsWith("lattice/short/")) continue;
-        final local = [for (e in unit.schedule) if (e.member.panel == m.panel)
-          e.with(member: e.member
-          .with(component: e.member.component.with(along: e.member.component.along - m.component.along)))];
-        sheets.push(trussSheet(building.label, label + " / " + m.panel, unit.id + "/" + m.panel, m.length,
-          spec.thickness,
-          spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, local, m.panel));
-      }
+    for (host in result.roofs()) switch host.source {
+      case CassetteHost(unit):
+        final spec = unit.roof.spec;
+        final label = spec.label + " / Cassette " + unit.index;
+        if (unit.neighbor != 0 && unit.index == 1) sheets.push(ridgeDetail(building.label, unit));
+        for (bearing in unit.bearings) {
+          sheets.push(eaveDetail(building.label, unit, bearing));
+          sheets.push(tieDetail(building.label, unit, bearing));
+        }
+        sheets.push(cassettePlan(building.label, label, unit));
+        sheets.push(trussSheet(building.label, label, unit.id, unit.length, spec.thickness,
+          spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, unit.schedule));
+        for (entry in unit.schedule) {
+          final m = entry.member;
+          if (m.role != "bottom-track" || !m.panel.startsWith("lattice/short/")) continue;
+          final local = [for (e in unit.schedule) if (e.member.panel == m.panel)
+            e.with(member: e.member
+            .with(component: e.member.component.with(along: e.member.component.along - m.component.along)))];
+          sheets.push(trussSheet(building.label, label + " / " + m.panel, unit.id + "/" + m.panel, m.length,
+            spec.thickness,
+            spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, local, m.panel));
+        }
+      case GeneralRoofHost(roofFrame):
+        sheets.push(generalRoofPlan(building.label, roofFrame));
+        for (face in roofFrame.topology.faces) sheets.push(generalRoofFaceSheet(building.label, roofFrame, face));
+        for (dormer in roofFrame.dormers) sheets.push(generalRoofDormerSheet(building.label, roofFrame, dormer));
+        final perPage = 20;
+        final totalPages = Math.max(1, Math.ceil(roofFrame.members.length / perPage)).toInt();
+        for (page in 0...totalPages) {
+          final slice = roofFrame.members.slice(page * perPage, (page + 1) * perPage);
+          if (slice.length > 0) sheets.push(generalRoofSchedule(building.label, roofFrame, slice, page + 1,
+            totalPages));
+        }
+      case WallHost(_) | FloorHost(_):
     }
     return sheets;
+  }
+
+  static function roofMemberInk(m:RoofFrameMember):String return switch m.role {
+    case RidgeBeam | HipRafter | ValleyRafter | SeamRafter: cutInk;
+    case EaveTrack | RakeTrack | HighEaveTrack: trackInk;
+    case DormerCheekStud | DormerCheekTrack | DormerFrontStud | DormerFrontTrack | DormerFrontJamb
+      | DormerFrontHeader | DormerFrontSill | DormerRafter | DormerRoofTrack:
+      Sheet.accent;
+    case CommonRafter | JackRafter | TrimmerRafter | OpeningHeader: studInk;
+  }
+
+  static function roofMemberStroke(m:RoofFrameMember):Float return switch m.role {
+    case RidgeBeam | HipRafter | ValleyRafter | SeamRafter: 0.75;
+    case EaveTrack | RakeTrack | HighEaveTrack | TrimmerRafter | OpeningHeader: 0.5;
+    case DormerCheekStud | DormerCheekTrack | DormerFrontStud | DormerFrontTrack | DormerFrontJamb
+      | DormerFrontHeader | DormerFrontSill | DormerRafter | DormerRoofTrack:
+      0.45;
+    case CommonRafter | JackRafter: 0.35;
+  }
+
+  static function formatEndCut(cut:EndCut):String return switch cut.kind {
+    case Square: "SQUARE";
+    case Plumb: 'PLUMB ${number(cut.plumbDeg)}°';
+    case Mitre: 'MITRE ${number(cut.bevelDeg)}°';
+    case CompoundBevel: 'BEVEL ${number(cut.plumbDeg)}°/${number(cut.bevelDeg)}°';
+  }
+
+  static function generalRoofPlan(project:String, rf:GeneralRoofFraming):Sheet {
+    final id = rf.id + "-plan";
+    final spec = rf.roof.spec;
+    final paper = new Sheet(id, project, spec.label + " / Roof framing plan", id.toUpperCase(), "A3", false);
+    var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
+    for (face in rf.topology.faces) for (pt in face.worldPolygon) {
+      minX = Math.min(minX, pt.x);
+      maxX = Math.max(maxX, pt.x);
+      minY = Math.min(minY, pt.y);
+      maxY = Math.max(maxY, pt.y);
+    }
+    for (m in rf.members) for (pt in [m.start, m.end]) {
+      minX = Math.min(minX, pt.x);
+      maxX = Math.max(maxX, pt.x);
+      minY = Math.min(minY, pt.y);
+      maxY = Math.max(maxY, pt.y);
+    }
+    if (!minX.isFinite()) {
+      minX = 0;
+      maxX = 1000;
+      minY = 0;
+      maxY = 1000;
+    }
+    final scale = drawingScale(Math.max(100, maxX - minX), Math.max(100, maxY - minY));
+    final view = new Viewport("roof-plan", "General roof framing plan / world XY in mm", 16, 43, scale, minX, minY,
+      maxX, maxY, 23, 18);
+    paper.views.push(view);
+    final ridges = rf.membersByRole(RidgeBeam).length;
+    final hips = rf.membersByRole(HipRafter).length;
+    final valleys = rf.membersByRole(ValleyRafter).length;
+    final rafters = rf.membersByRole(CommonRafter).length + rf.membersByRole(JackRafter).length;
+    paper.marks.push(Label(210, 19, spec.label + " / General roof framing plan", 5.5, Sheet.dark));
+    paper.marks.push(Label(210, 28,
+      '${spec.pitch}% pitch / ${rf.preset.profile} / ${rf.topology.faces.length} faces / ${rf.members.length} members / '
+      + '${number(rf.totalKg())} kg', 3.2, Sheet.accent));
+    paper.marks.push(Label(210, 35,
+      '$ridges ridge / $hips hip / $valleys valley / $rafters rafters & jacks / '
+      + '${rf.dormers.length} dormers / ${rf.penetrations.length} penetrations / ${rf.connections.length} fixings',
+      3.0, Sheet.dark));
+    for (face in rf.topology.faces) {
+      view.marks.push(Polygon([for (pt in face.worldPolygon) {x: view.px(pt.x), y: view.py(pt.y)}], "#f5efdd", 0.2));
+    }
+    for (m in rf.members) {
+      view.marks.push(Line(view.px(m.start.x), view.py(m.start.y), view.px(m.end.x), view.py(m.end.y),
+        roofMemberInk(m), roofMemberStroke(m)));
+    }
+    for (conn in rf.connections) {
+      final px = view.px(conn.point.x), py = view.py(conn.point.y);
+      view.marks.push(Line(px - 0.8, py, px + 0.8, py, cutInk, 0.3));
+      view.marks.push(Line(px, py - 0.8, px, py + 0.8, cutInk, 0.3));
+    }
+    for (face in rf.topology.faces) {
+      var cx = 0.0, cy = 0.0;
+      for (pt in face.worldPolygon) {
+        cx += pt.x;
+        cy += pt.y;
+      }
+      cx /= face.worldPolygon.length;
+      cy /= face.worldPolygon.length;
+      view.label(view.px(cx), view.py(cy), 'F${face.index}', 3.0, 24, Sheet.accent);
+    }
+    dimension(view, minX, maxX, view.py(minY) + 10);
+    depthDimension(view, maxX, maxY - minY);
+    return paper;
+  }
+
+  static function generalRoofFaceSheet(project:String, rf:GeneralRoofFraming, face:RoofFaceNode):Sheet {
+    final id = rf.id + "-face-" + face.index;
+    final spec = rf.roof.spec;
+    final paper = new Sheet(id, project, spec.label + " / Face " + face.index, id.toUpperCase(), "A3", false);
+    final faceMembers = rf.membersOnFace(face.index);
+    final borderJoints:Array<RoofFrameMember> = [];
+    for (ref in face.edges) {
+      final joint = rf.jointMemberForEdge(ref.edgeIndex);
+      if (joint != null && joint.faceIndex != face.index && !borderJoints.contains(joint)) borderJoints.push(joint);
+    }
+    var minU = 0.0, maxU = face.length, minV = 0.0, maxV = face.width;
+    function expand(m:RoofFrameMember):Void {
+      for (pt in [m.start, m.end]) {
+        final local = face.toLocal(pt);
+        minU = Math.min(minU, local.x);
+        maxU = Math.max(maxU, local.x);
+        minV = Math.min(minV, local.y);
+        maxV = Math.max(maxV, local.y);
+      }
+    }
+    for (m in faceMembers) expand(m);
+    for (m in borderJoints) expand(m);
+    final scale = drawingScale(Math.max(100, maxU - minU), Math.max(100, maxV - minV));
+    final view = new Viewport("roof-face", 'Face ${face.index} developed slope / dimensions in mm', 16, 43, scale,
+      minU, minV, maxU, maxV, 23, 18);
+    paper.views.push(view);
+    paper.marks.push(Label(210, 19, '${spec.label} / Face ${face.index} (${number(face.pitchDeg)}° slope)', 5.5,
+      Sheet.dark));
+    paper.marks.push(Label(210, 28,
+      '${faceMembers.length} owned members / ${number(face.length)} x ${number(face.width)} mm developed / '
+      + 'Area ${number(face.area / 1e6)} m² / ${rf.preset.profile}', 3.2, Sheet.accent));
+    paper.marks.push(Label(210, 35,
+      'U along eave / V up slope / See ${rf.id}-schedule for full end-cut angles and machining holes', 3.0,
+      Sheet.dark));
+    view.marks.push(Polygon([for (p in face.localPolygon) {x: view.px(p.u), y: view.py(p.v)}], "#f5efdd", 0.25));
+    for (opening in face.openings) {
+      view.rect(opening.minU, opening.minV, opening.maxU, opening.maxV, "#ffffff", 0.25);
+      view.label(view.px(opening.centerU), view.py(opening.centerV), "#" + opening.id + " / clear", 2.8,
+        Math.max(12, opening.width() / scale), cutInk);
+    }
+    for (m in borderJoints) {
+      final a = face.toLocal(m.start), b = face.toLocal(m.end);
+      view.marks.push(Line(view.px(a.x), view.py(a.y), view.px(b.x), view.py(b.y), ghostInk, 0.55));
+    }
+    final memberIds:Map<String, Bool> = [];
+    for (m in faceMembers) {
+      memberIds.set(m.id, true);
+      final a = face.toLocal(m.start), b = face.toLocal(m.end);
+      view.marks.push(Line(view.px(a.x), view.py(a.y), view.px(b.x), view.py(b.y),
+        roofMemberInk(m), roofMemberStroke(m)));
+      final mx = view.px((a.x + b.x) / 2), my = view.py((a.y + b.y) / 2);
+      final mark = m.toMemberSchedule().member.mark();
+      if (Math.abs(a.x - b.x) < Math.abs(a.y - b.y)) {
+        final room = Math.abs(b.y - a.y) / scale;
+        if (room >= 12) view.marks.push(VerticalLabel(mx + 1.8, my, mark, 2.0, Sheet.dark));
+      } else {
+        view.label(mx, my - 1.6, mark, 2.1, Math.max(8, Math.abs(b.x - a.x) / scale));
+      }
+    }
+    for (conn in rf.connections) {
+      if (!memberIds.exists(conn.firstMember) && !memberIds.exists(conn.secondMember)) continue;
+      final local = face.toLocal(conn.point);
+      final px = view.px(local.x), py = view.py(local.y);
+      view.marks.push(Line(px - 0.9, py, px + 0.9, py, cutInk, 0.35));
+      view.marks.push(Line(px, py - 0.9, px, py + 0.9, cutInk, 0.35));
+    }
+    dimension(view, 0, face.length, view.py(minV) + 10);
+    depthDimension(view, maxU, maxV - minV);
+    return paper;
+  }
+
+  static function generalRoofDormerSheet(project:String, rf:GeneralRoofFraming, dormer:DormerFrame):Sheet {
+    final id = rf.id + "-dormer-" + dormer.id;
+    final spec = rf.roof.spec;
+    final paper = new Sheet(id, project, spec.label + " / Dormer #" + dormer.id, id.toUpperCase(), "A3", false);
+    final face = rf.topology.face(dormer.faceIndex);
+    final members = rf.membersForOpening(dormer.id);
+    var minU = Math.POSITIVE_INFINITY, maxU = Math.NEGATIVE_INFINITY;
+    var minV = Math.POSITIVE_INFINITY, maxV = Math.NEGATIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    for (m in members) for (pt in [m.start, m.end]) {
+      final local = face.toLocal(pt);
+      minU = Math.min(minU, local.x);
+      maxU = Math.max(maxU, local.x);
+      minV = Math.min(minV, local.y);
+      maxV = Math.max(maxV, local.y);
+      minZ = Math.min(minZ, pt.z);
+      maxZ = Math.max(maxZ, pt.z);
+    }
+    if (!minU.isFinite()) {
+      minU = 0;
+      maxU = 1000;
+      minV = 0;
+      maxV = 1000;
+      minZ = 0;
+      maxZ = 1000;
+    }
+    final frontW = Math.max(100, maxU - minU);
+    final sideW = Math.max(100, maxV - minV);
+    final rise = Math.max(100, maxZ - minZ);
+    final frontScale = Math.ceil(Math.max(5, Math.max(frontW / 145, rise / 70)));
+    final sideScale = Math.ceil(Math.max(5, Math.max(sideW / 145, rise / 70)));
+    final frontView = new Viewport("dormer-front", "Front elevation (U-Z) / mm", 16, 40, frontScale, minU, minZ, maxU,
+      maxZ, 18, 12);
+    final sideView = new Viewport("dormer-side", "Cheek elevation (V-Z) / mm", 212, 40, sideScale, minV, minZ, maxV,
+      maxZ, 18, 12);
+    paper.views.push(frontView);
+    paper.views.push(sideView);
+    paper.marks.push(Label(210, 19, '${spec.label} / Dormer #${dormer.id} framing detail', 5.5, Sheet.dark));
+    paper.marks.push(Label(210, 28,
+      'Host face F${dormer.faceIndex} / ${members.length} members / ${rf.preset.profile} / '
+      + '${dormer.cheekMembers.length} cheek, ${dormer.frontMembers.length} front, ${dormer.roofMembers.length} roof',
+      3.2, Sheet.accent));
+    for (m in members) {
+      final a = face.toLocal(m.start), b = face.toLocal(m.end);
+      final ink = roofMemberInk(m), stroke = roofMemberStroke(m);
+      frontView.marks.push(Line(frontView.px(a.x), frontView.py(m.start.z), frontView.px(b.x), frontView.py(m.end.z),
+        ink, stroke));
+      sideView.marks.push(Line(sideView.px(a.y), sideView.py(m.start.z), sideView.px(b.y), sideView.py(m.end.z),
+        ink, stroke));
+    }
+    final top = Math.max(frontView.y + frontView.height, sideView.y + sideView.height) + 12;
+    paper.marks.push(Label(210, top,
+      'Trimmers: ${dormer.trimmers.length}   /   Headers: ${dormer.headers.length}   /   '
+      + 'Cheek members: ${dormer.cheekMembers.length}   /   Front wall: ${dormer.frontMembers.length}   /   '
+      + 'Dormer roof: ${dormer.roofMembers.length}', 3.4, Sheet.dark));
+    final cols = [44, 132, 206, 250, 294, 344, 384];
+    final maxRows = Math.max(0, Math.floor((254 - (top + 16)) / 8)).toInt();
+    final shown = Math.min(members.length, maxRows).toInt();
+    if (shown > 0) {
+      function row(y:Float, cells:Array<String>, ink:String):Void {
+        for (i in 0...cells.length) paper.marks.push(Label(cols[i], y, cells[i], 2.7, ink));
+        paper.marks.push(Line(18, y + 3.2, 402, y + 3.2, ghostInk, 0.14));
+      }
+      row(top + 9, ["Mark", "Member ID", "Role", "Cut mm", "Start cut", "End cut", "Holes"], Sheet.accent);
+      for (i in 0...shown) {
+        final m = members[i];
+        row(top + 17 + i * 8, [
+          m.toMemberSchedule().member.mark(),
+          m.id,
+          m.role,
+          number(m.length),
+          formatEndCut(m.startCut),
+          formatEndCut(m.endCut),
+          '${m.operations.length}'
+        ], Sheet.dark);
+      }
+      if (shown < members.length)
+        paper.marks.push(Label(210, 260,
+          'Showing $shown of ${members.length} dormer members. See ${rf.id}-schedule sheets for complete cut list.',
+          2.9, Sheet.accent));
+    }
+    return paper;
+  }
+
+  static function generalRoofSchedule(project:String, rf:GeneralRoofFraming, members:Array<RoofFrameMember>, page:Int,
+      totalPages:Int):Sheet {
+    final id = rf.id + "-schedule-" + page;
+    final spec = rf.roof.spec;
+    final paper = new Sheet(id, project, spec.label + " / Cut schedule " + page + " of " + totalPages,
+      id.toUpperCase(), "A3", false);
+    paper.marks.push(Label(210, 20, '${spec.label} / General roof cut schedule ($page / $totalPages)', 5.5,
+      Sheet.dark));
+    paper.marks.push(Label(210, 30,
+      '${rf.id} / ${rf.preset.profile} / ${rf.members.length} total members / ${rf.connections.length} fixings / mm',
+      3.3, Sheet.accent));
+    final cols = [46, 134, 212, 254, 290, 332, 372, 396];
+    function row(y:Float, cells:Array<String>, ink:String):Void {
+      for (i in 0...cells.length) paper.marks.push(Label(cols[i], y, cells[i], 2.7, ink));
+      paper.marks.push(Line(18, y + 3.5, 404, y + 3.5, ghostInk, 0.15));
+    }
+    row(44, ["Mark", "Member ID", "Role", "Profile", "Cut mm", "Start cut", "End cut", "Holes"], Sheet.accent);
+    for (i in 0...members.length) {
+      final m = members[i];
+      row(54 + i * 9.5, [
+        m.toMemberSchedule().member.mark(),
+        m.id,
+        m.role,
+        m.profile,
+        number(m.length),
+        formatEndCut(m.startCut),
+        formatEndCut(m.endCut),
+        '${m.operations.length}'
+      ], Sheet.dark);
+    }
+    paper.marks.push(Label(210, 254,
+      "End cuts show plumb / bevel degrees. Verify compound mitre angles, bearings and fixings before fabrication.",
+      3.1, cutInk));
+    return paper;
   }
 
   static function dowelDetail(project:String, pins:Array<ConcreteJoint>, page:Int):Sheet {
@@ -417,6 +723,27 @@ class FabricationSheets {
     supports();
     dimension(view, 0, width, view.py(0) + 15);
     depthDimension(view, width, depth);
+    final top = view.y + view.height + 12;
+    if (top + 8 * (floor.schedule.length + 1) < 258) {
+      final cols = [62, 134, 206, 268, 326, 374];
+      function row(y:Float, cells:Array<String>, ink:String):Void {
+        for (i in 0...cells.length) paper.marks.push(Label(cols[i], y, cells[i], 2.9, ink));
+        paper.marks.push(Line(28, y + 3.5, 396, y + 3.5, ghostInk, 0.14));
+      }
+      paper.marks.push(Label(210, top, "Floor framing cut schedule / mm", 3.6, Sheet.accent));
+      row(top + 8, ["Mark", "Member", "Profile", "Cut length", "X", "Y"], Sheet.accent);
+      for (i in 0...floor.schedule.length) {
+        final m = floor.schedule[i].member;
+        row(top + 16 + i * 8, [
+          m.mark(),
+          m.component.label,
+          m.profile,
+          number(m.length),
+          number(m.component.along),
+          number(m.component.base)
+        ], Sheet.dark);
+      }
+    }
     return paper;
   }
 

@@ -14,24 +14,37 @@ class OrientedBox {
         world:(Float, Float, Float) -> RoofVertex):Void {
       for (entry in schedule) result.push(member(host, entry.member, flat && !entry.member.lattice, world));
     }
-    for (run in frame.walls) {
-      final w = run.wall, base = run.storey.elevation;
-      add(w.id, run.schedule, false, (x, y, z) -> ({
-        x: w.vertical ? w.x - y : w.left() + x,
-        y: w.vertical ? w.bottom() + x : w.y + y,
-        z: base + z
-      }));
+    for (host in frame.hosts()) switch host.source {
+      case WallHost(run):
+        final w = run.wall, base = run.storey.elevation;
+        add(w.id, run.schedule, false, (x, y, z) -> ({
+          x: w.vertical ? w.x - y : w.left() + x,
+          y: w.vertical ? w.bottom() + x : w.y + y,
+          z: base + z
+        }));
+      case FloorHost(floor):
+        final p = floor.panel, base = p.base(floor.storey.elevation);
+        add(p.id, floor.schedule, true, (x, y, z) -> ({
+          x: p.part.x + p.planX(x, y),
+          y: p.part.y + p.planY(x, y),
+          z: base + z
+        }));
+      case CassetteHost(unit):
+        add(unit.id, unit.schedule, false, (x, y, z) -> unit.point(x, y, z - unit.roof.spec.thickness));
+      case GeneralRoofHost(roofFrame):
+        for (m in roofFrame.members) {
+          final mid = m.stationPoint(m.length / 2);
+          result.push(new Box(roofFrame.id + "/" + m.id, mid.toVertex(), [
+            m.pose.yDirection.toVertex(),
+            m.pose.normal.toVertex(),
+            m.pose.xDirection.toVertex()
+          ], [
+            m.length / 2,
+            m.preset.flange / 2,
+            m.preset.web / 2
+          ]));
+        }
     }
-    for (floor in frame.floors) {
-      final p = floor.panel, base = p.base(floor.storey.elevation);
-      add(p.id, floor.schedule, true, (x, y, z) -> ({
-        x: p.part.x + p.planX(x, y),
-        y: p.part.y + p.planY(x, y),
-        z: base + z
-      }));
-    }
-    for (unit in frame.cassettes)
-      add(unit.id, unit.schedule, false, (x, y, z) -> unit.point(x, y, z - unit.roof.spec.thickness));
     for (roof in frame.purlins) for (p in roof.parts) {
       final a = p.across, b = p.along, depth = p.section.depth / 2, length = p.length / 2;
       final up = {x: b.y * a.z - b.z * a.y, y: b.z * a.x - b.x * a.z, z: b.x * a.y - b.y * a.x};

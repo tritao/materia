@@ -152,14 +152,7 @@ class ManufacturingAudit {
 
   public static function resolve(frame:ResolvedFraming, window:Float = 15):ManufacturingAudit {
     final parts:Array<ShopPart> = [];
-    function add(level:String, host:String, entries:Array<MemberSchedule>):Void {
-      for (entry in entries) parts.push(new ShopPart(level, host, entry));
-    }
-    for (wall in frame.walls) add(wall.storey.id, wall.wall.id, wall.schedule);
-    for (floor in frame.floors) add(floor.storey.id, floor.panel.id, floor.schedule);
-    for (unit in frame.cassettes) add(unit.roof.spec.level, unit.id, unit.schedule);
-    for (roofFrame in frame.generalRoofs)
-      add(roofFrame.roof.spec.level, roofFrame.id, [for (m in roofFrame.members) m.toMemberSchedule()]);
+    for (host in frame.hosts()) for (entry in host.schedule) parts.push(new ShopPart(host.level, host.id, entry));
     return new ManufacturingAudit(parts, window, frame.purlins);
   }
 
