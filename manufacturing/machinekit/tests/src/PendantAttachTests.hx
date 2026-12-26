@@ -1,8 +1,26 @@
+import machinekit.gantry.Gantry;
+import machinekit.gantry.GantrySpec;
+import machinekit.gantry.GantrySpec.GantryDrive;
+import machinekit.motion.LeadScrewThread;
 import machinekit.operator.OperatorProfileCodec;
 import machinekit.operator.PendantDisplaySignals;
 import machinekit.pendant.PendantMachine;
+import machinekit.pendant.PendantScene;
 import machinekit.pendant.ReferencePendant;
+import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+
+private class PendantStageFixture extends Gantry {
+  public static inline var TRAVEL_X:Float = 200;
+  public static inline var TRAVEL_Y:Float = 150;
+  public static inline var TRAVEL_Z:Float = 100;
+
+  public function new() {
+    var screw:GantryDrive = Screw(new LeadScrewThread(MetricTrapezoidal, 12, 3));
+    super(new GantrySpec(TRAVEL_X, TRAVEL_Y, TRAVEL_Z, screw, screw, screw, false, "MGN12C", 17, "HFS5-4040",
+      "HFS5-4040", true), "XYZ");
+  }
+}
 
 /** The pendant attached to a real machine: its profile comes from the machine's joints, they are what its wheel jogs, and a machine with none is refused. */
 class PendantAttachTests {
@@ -11,7 +29,7 @@ class PendantAttachTests {
   }
 
   public static function main():Void {
-    var stage = new XyzStage();
+    var stage = new PendantStageFixture();
     var machine = PendantMachine.attachedTo(stage);
     check(machine.prefix == "pendant/", "the pendant is included under its own id");
     // The profile is the machine's own: its three actuated joints, in order, on the selector's first three positions.
@@ -32,7 +50,7 @@ class PendantAttachTests {
     }
     var x = joints.get("x"), z = joints.get("z");
     if (x == null || z == null) throw "the stage has x and z";
-    check(x.limits.upper == XyzStage.TRAVEL_X && z.limits.upper == XyzStage.TRAVEL_Z,
+    check(x.limits.upper == PendantStageFixture.TRAVEL_X && z.limits.upper == PendantStageFixture.TRAVEL_Z,
       "the joints carry the stage's travel");
     // The profile travels as data, and reads back the same.
     var back = OperatorProfileCodec.decode(std.bytes.Bytes.ofString(machine.profile));
@@ -51,7 +69,8 @@ class PendantAttachTests {
       machinekit.operator.ReferenceOperatorProfiles.drillTap()) catch (_:Exception) refused = true;
     check(refused, "a profile with an axis the stage lacks is refused");
     // The whole scene builds with the pendant's joints under the machine's, and the display carries the machine's profile.
-    var scene = SceneArtifact.decode(XyzStagePreview.withPendant());
+    var scene = SceneArtifact.decode(SceneArtifact.encode(PendantScene.attach(new PendantStageFixture(),
+      AssemblyFrames.translation(-150, 75, 50))));
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "the scene has an assembly";
     var ids = [for (j in definition.joints) j.id => true];

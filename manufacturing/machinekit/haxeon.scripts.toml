@@ -49,7 +49,6 @@ machinekit-sheet-router-example = { workspace = true }
 machinekit-tooling = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 machinekit-welding = { workspace = true }
-machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }

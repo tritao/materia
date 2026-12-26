@@ -112,7 +112,6 @@ machinekit-tooling = { path = "manufacturing/machinekit/tooling" }
 machinekit-track-arm-example = { path = "manufacturing/machinekit/examples/track-arm" }
 machinekit-vision = { path = "manufacturing/machinekit/vision" }
 machinekit-welding = { path = "manufacturing/machinekit/welding" }
-machinekit-xyz-stage-example = { path = "manufacturing/machinekit/examples/xyz-stage" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
 manufacturingkit = { path = "manufacturing/manufacturingkit" }
 manufacturingkit-testing = { path = "manufacturing/manufacturingkit/tests/support" }
