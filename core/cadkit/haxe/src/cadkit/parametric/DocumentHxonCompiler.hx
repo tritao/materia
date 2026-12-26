@@ -301,7 +301,7 @@ class DocumentHxonCompiler {
             if (data == null) throw new ParametricError('Missing bound sketch at $path');
             final plane = data.datum_plane != null
               ? offsetPlane(datumPlaneByRef(data.datum_plane, 'sketch "$path" datum_plane'),
-                data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
+              data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
             final feat = cadDoc.add(new SketchFeature(data.profile,
               data.width.value / mmPerUnit,
@@ -343,11 +343,11 @@ class DocumentHxonCompiler {
             if (attachment != null || projections.length > 0) cadDoc.recompute();
             final plane = attachment != null
               ? cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
-                ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false,
-                new EvaluationContext(cadDoc))
+              ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false,
+              new EvaluationContext(cadDoc))
               : data.datum_plane != null
               ? offsetPlane(datumPlaneByRef(data.datum_plane, 'constrained "$path" datum_plane'),
-                data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
+              data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
             final feat = cadDoc.add(HxonSketch.build(data, plane, part.length_unit, projections, attachment, node));
             if (projections.length > 0) projectedSketches.push(feat);
@@ -361,7 +361,7 @@ class DocumentHxonCompiler {
               throw new ParametricError('profile "${labelOf(data.header)}" requires at least 3 vertex blocks');
             final plane = data.datum_plane != null
               ? offsetPlane(datumPlaneByRef(data.datum_plane, 'profile "$path" datum_plane'),
-                data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
+              data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
             final edges:Array<ProfileEdge> = [];
             for (i in 0...data.vertex.length) {

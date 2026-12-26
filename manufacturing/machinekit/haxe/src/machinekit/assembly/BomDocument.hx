@@ -2,8 +2,8 @@ package machinekit.assembly;
 
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
-import machinekit.component.BomItem.BomProperties;
 import machinekit.component.BomItem.BomCut;
+import machinekit.component.BomItem.BomProperties;
 
 enum abstract BomUseKind(String) to String {
   var Member = "member";

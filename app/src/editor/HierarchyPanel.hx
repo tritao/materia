@@ -448,26 +448,25 @@ class HierarchyPanel {
     }
     if (part.isSheetPart) {
       rows.push(new Keyed("sheet-heading", app.sectionHeading("SHEET METAL")));
-      rows.push(new Keyed("sheet-view-actions", new Row([
-        keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
+      rows.push(new Keyed("sheet-view-actions",
+        new Row([keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
           part.setSheetFlatView(!part.sheetFlatView);
           app.invalidateView();
         }, enabled, part.sheetFlatView ? ButtonVariant.Primary : ButtonVariant.Secondary),
-        keyedButton("sheet-flange", "Add flange", () -> {
-          switch part.addSheetFlange() {
-            case Ok(_): part.report("");
-            case Err(reason): part.report(reason);
-          }
-          app.invalidateView();
-        }, enabled && part.canAddSheetFlange()),
+          keyedButton("sheet-flange", "Add flange", () -> {
+        switch part.addSheetFlange() {
+          case Ok(_): part.report("");
+          case Err(reason): part.report(reason);
+        }
+        app.invalidateView();
+      }, enabled && part.canAddSheetFlange()),
         keyedButton("sheet-hem", "Add hem", () -> {
-          switch part.addSheetHem() {
-            case Ok(_): part.report("");
-            case Err(reason): part.report(reason);
-          }
-          app.invalidateView();
-        }, enabled && part.canAddSheetFlange())
-      ], ReferenceEditorApp.actionRowStyle())));
+        switch part.addSheetHem() {
+          case Ok(_): part.report("");
+          case Err(reason): part.report(reason);
+        }
+        app.invalidateView();
+      }, enabled && part.canAddSheetFlange())], ReferenceEditorApp.actionRowStyle())));
       function exportFlat(svg:Bool):Void {
         final ext = svg ? "svg" : "dxf";
         final chooser = app.files;

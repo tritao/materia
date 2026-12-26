@@ -1,7 +1,5 @@
 package machinekit.assembly;
 
-
-import std.text.StringBuilder;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Part;
 import cadkit.threads.Threads;
@@ -15,6 +13,7 @@ import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import spatialkit.LengthUnit;
+import std.text.StringBuilder;
 
 /**
  * Builds Materia scene artifacts from MachineKit assemblies. Occurrences whose components share a

@@ -1,9 +1,9 @@
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
+import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneScrewFeeder;
 import materia.project.SceneScrewFeeder.SceneScrewFeeders;
-import materia.project.SceneArtifact.SceneArtifactMission;
-import materia.assembly.AssemblyFrames;
+import materia.project.SceneScrewInvocation.ScrewInvocation;
 
 /** Wire identity and numeric fields must survive the mission envelope without coercion. */
 class SceneScrewFeederTests {

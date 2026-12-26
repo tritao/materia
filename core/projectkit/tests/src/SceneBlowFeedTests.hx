@@ -1,8 +1,8 @@
+import materia.assembly.AssemblyFrames;
 import materia.project.SceneBlowFeed;
 import materia.project.SceneBlowFeed.SceneBlowFeeds;
 import materia.project.SceneScrewDefinition;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
-import materia.assembly.AssemblyFrames;
 
 /** Explicit acquisition modes and one receiver packet survive the current wire format. */
 class SceneBlowFeedTests {

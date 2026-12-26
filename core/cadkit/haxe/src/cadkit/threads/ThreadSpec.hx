@@ -1,9 +1,9 @@
 package cadkit.threads;
 
 import materia.project.ThreadSpecData;
-import materia.project.ThreadSpecData.ThreadSpecDataValues;
 import materia.project.ThreadSpecData.ThreadHand;
 import materia.project.ThreadSpecData.ThreadProfile;
+import materia.project.ThreadSpecData.ThreadSpecDataValues;
 
 /** Immutable nominal thread dimensions in millimetres; no helical B-rep is made. */
 class ThreadSpec {

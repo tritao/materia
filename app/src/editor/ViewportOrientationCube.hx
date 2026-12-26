@@ -100,13 +100,13 @@ class ViewportOrientationCube implements std.Disposable {
   // 8 corners of [-1, 1]^3 in Z-up world coordinates.
   static final VERTICES:Array<Array<Float>> = [
     [-1, -1, -1], // 0
-    [1, -1, -1],  // 1
-    [1, 1, -1],   // 2
-    [-1, 1, -1],  // 3
-    [-1, -1, 1],  // 4
-    [1, -1, 1],   // 5
-    [1, 1, 1],    // 6
-    [-1, 1, 1]    // 7
+    [1, -1, -1], // 1
+    [1, 1, -1], // 2
+    [-1, 1, -1], // 3
+    [-1, -1, 1], // 4
+    [1, -1, 1], // 5
+    [1, 1, 1], // 6
+    [-1, 1, 1] // 7
   ];
 
   static final FACES:Array<CubeFaceSpec> = [

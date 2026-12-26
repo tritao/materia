@@ -1,11 +1,11 @@
-import std.bytes.Bytes;
 import materia.drawing.DrawingProjection;
-import materia.drawing.DrawingSvgExporter;
 import materia.drawing.DrawingProjection.DrawingViewSpec;
+import materia.drawing.DrawingSvgExporter;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadSpecData.ThreadHand;
 import materia.project.ThreadSpecData.ThreadProfile;
+import std.bytes.Bytes;
 
 class DrawingProjectionTests {
   static var assertions = 0;

@@ -7552,6 +7552,27 @@
        "signature": "(shape:Shape, target:TopologySelector):Result<AssemblyFrame, String>",
        "static": true,
        "doc": "Resolve a `TopologySelector` against `shape` into a concrete 3D `AssemblyFrame`."
+      },
+      {
+       "name": "tessellateRoundedRect",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, radius:Float, segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Deterministic CCW rounded-rectangle loop hitting exact cardinal tangent points."
+      },
+      {
+       "name": "tessellateSlot",
+       "kind": "method",
+       "signature": "(length:Float, width:Float, segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Deterministic CCW horizontal slot (capsule) loop hitting exact ±length/2 and ±width/2 bounds."
+      },
+      {
+       "name": "tessellateCircle",
+       "kind": "method",
+       "signature": "(radius:Float, segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Deterministic CCW circle loop with vertex count divisible by 4 for exact cardinal bounds."
       }
      ]
     },
@@ -11880,7 +11901,7 @@
      "name": "FeatureGraphLowerer",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + `extrude` /\n`revolve`, polygonal `profile` + `extrude` / `revolve`, unconstrained polygon `constrained`\nsketches with optional inner cutouts + `extrude` / `revolve`, `plain`/`counterbore` `hole`,\n`boolean`) into pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them through\nthe exact same single-call native C++ batch executor (both OCCT and Manifold) as procedural\n`FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (constraint-solved\nsketches, arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells,\ndrafts, mirrors, patterns, countersunk/tapped holes, non-mm units, or suppressed features)\nreturn `null` and fall back cleanly to `DocumentHxon`.",
+     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` including\n`rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude` / `revolve`, polygonal `profile` +\n`extrude` / `revolve`, unconstrained polygon `constrained` sketches with optional inner cutouts +\n`extrude` / `revolve`, `plain`/`counterbore` `hole`, `boolean`, `linearPattern`,\n`circularPattern`) into pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them\nthrough the exact same single-call native C++ batch executor (both OCCT and Manifold) as\nprocedural `FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (constraint-solved\nsketches, arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells,\ndrafts, mirrors, countersunk/tapped holes, non-mm units, or suppressed features)\nreturn `null` and fall back cleanly to `DocumentHxon`.",
      "fields": [
       {
        "name": "tryLowerSource",
@@ -13251,6 +13272,16 @@
        "name": "plane",
        "kind": "var",
        "signature": ":Plane"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shapeKind",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "width",

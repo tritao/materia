@@ -743,7 +743,8 @@ class HxonPartProject implements std.Observable {
       var number = 1;
       while (doc.blockById("dp" + number) != null || nodes.find(n -> n.label == "Plane " + number) != null) number++;
       final id = "dp" + number;
-      final block = 'datumPlane "Plane $number" #$id {\n  mode = "offset"\n  support = "${node.id}"\n  ${support.fields()}\n  offset = ${offsetMm}mm\n}';
+      final block =
+        'datumPlane "Plane $number" #$id {\n  mode = "offset"\n  support = "${node.id}"\n  ${support.fields()}\n  offset = ${offsetMm}mm\n}';
       final staged = try doc.hxon.restructure([std.document.StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
       return publish("Add offset datum plane", staged.source, null, id);
     } catch (problem:Exception) {
@@ -836,7 +837,8 @@ class HxonPartProject implements std.Observable {
     while (doc.blockById("sh" + number) != null || nodes.find(n -> n.label == "Sheet Base " + number) != null)
       number++;
     final id = "sh" + number;
-    final block = 'sheetBase "Sheet Base $number" #$id {\n  source = "${view.id}"\n  material = "$material"\n  thickness = ${thicknessMm}mm\n  k_factor = $kFactor\n}';
+    final block =
+      'sheetBase "Sheet Base $number" #$id {\n  source = "${view.id}"\n  material = "$material"\n  thickness = ${thicknessMm}mm\n  k_factor = $kFactor\n}';
     final source = try appendOutput(doc, id, block);
     return publish("Add sheet base", source, null, id);
   }
@@ -878,7 +880,8 @@ class HxonPartProject implements std.Observable {
     var number = 1;
     while (doc.blockById("fl" + number) != null || nodes.find(n -> n.label == "Flange " + number) != null) number++;
     final id = "fl" + number;
-    final block = 'sheetFlange "Flange $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  length = ${lengthMm}mm\n  angle = ${angleDeg}deg\n  radius = ${radiusMm}mm\n}';
+    final block =
+      'sheetFlange "Flange $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  length = ${lengthMm}mm\n  angle = ${angleDeg}deg\n  radius = ${radiusMm}mm\n}';
     final source = try appendOutput(doc, id, block);
     return publish("Add sheet flange", source, null, id);
   }
@@ -896,7 +899,8 @@ class HxonPartProject implements std.Observable {
     var number = 1;
     while (doc.blockById("hm" + number) != null || nodes.find(n -> n.label == "Hem " + number) != null) number++;
     final id = "hm" + number;
-    final block = 'sheetHem "Hem $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  type = "$type"\n  length = ${lengthMm}mm\n  gap = ${gapMm}mm\n}';
+    final block =
+      'sheetHem "Hem $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  type = "$type"\n  length = ${lengthMm}mm\n  gap = ${gapMm}mm\n}';
     final source = try appendOutput(doc, id, block);
     return publish("Add sheet hem", source, null, id);
   }

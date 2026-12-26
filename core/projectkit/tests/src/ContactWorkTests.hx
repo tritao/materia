@@ -1,11 +1,11 @@
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneContactRegistration;
-import materia.project.SceneContactRegistration.SceneContactWork;
 import materia.project.SceneContactRegistration.SceneContactFace;
-import materia.assembly.AssemblyFrames;
+import materia.project.SceneContactRegistration.SceneContactWork;
 
 class ContactWorkTests {
   static var checks = 0;

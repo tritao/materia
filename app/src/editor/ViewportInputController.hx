@@ -718,7 +718,7 @@ class ViewportInputController {
       vp.cursorY = event.localY;
       if (vp.navigationPointer == null) {
         if (!vp.readOnly && !vp.simulationActive && vp.orientationCube.updateHover(event.localX, event.localY,
-            vp.viewportWidth, vp.viewportHeight, vp.camera)) {
+          vp.viewportWidth, vp.viewportHeight, vp.camera)) {
           clearHover(vp);
           vp.host.requestFrame();
           return;

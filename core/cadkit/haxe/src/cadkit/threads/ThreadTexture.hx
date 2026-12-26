@@ -1,8 +1,8 @@
 package cadkit.threads;
 
-import std.bytes.Bytes;
 import materia.project.ThreadSpecData;
 import materia.project.ThreadSpecData.ThreadProfile;
+import std.bytes.Bytes;
 
 /**
  * A cosmetic thread texture for `ThreadSurface` coordinates: analytic flanks and root shading for the thread's

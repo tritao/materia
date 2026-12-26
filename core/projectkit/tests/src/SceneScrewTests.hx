@@ -1,15 +1,15 @@
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneScrewDefinition;
-import materia.project.SceneScrewDefinition.SceneScrew;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
-import materia.project.ThreadRenderData;
+import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.SceneScrewDefinition;
+import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewInvocation;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
 import materia.project.SceneWireJson;
-import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.ThreadRenderData;
 
 /** Saved screw missions keep identity and qualified units at the boundary. */
 class SceneScrewTests {

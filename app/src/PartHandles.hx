@@ -16,9 +16,9 @@ private typedef PartHandleSpec = {
   final id:String;
   final label:String;
   final origin:Array<Float>; // World metres [x, y, z]
-  final axis:Array<Float>;   // Unit world direction [dx, dy, dz]
-  final value:Float;         // Current numeric value (mm or deg)
-  final unit:String;         // "mm" or "deg"
+  final axis:Array<Float>; // Unit world direction [dx, dy, dz]
+  final value:Float; // Current numeric value (mm or deg)
+  final unit:String; // "mm" or "deg"
   final minValue:Float;
   final maxValue:Float;
   final canFlip:Bool;
@@ -132,7 +132,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       final shown = activeDrag != null && isActive && activeDrag.input != ""
         ? activeDrag.input + " " + spec.unit
         : spec.label + " " + formatNum(activeDrag != null && isActive ? activeDrag.value : spec.value) + " "
-          + spec.unit;
+        + spec.unit;
       final pillW = Math.max(54.0, shown.length * 7.0 + 14.0);
       final pillH = 20.0;
       final lx = projected.tx + dx * 12.0 + px * 14.0;
@@ -317,8 +317,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         final currentVal = parsed.ok && Math.isFinite(parsed.canonical)
           ? (isAngle ? parsed.shown : parsed.canonical) : (isAngle ? 90.0 : 2.0);
         final axis = primary.key == "spacing" || primary.key == "radius" ? [1.0, 0.0, 0.0] : [0.0, 0.0, 1.0];
-        return [{
-          id: "solid:" + solid.id + ":" + primary.key,
+        return [{id: "solid:" + solid.id + ":" + primary.key,
           label: primary.label,
           origin: [cx, cy, cz + item.depth * 0.5],
           axis: axis,
@@ -343,8 +342,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       if (diam != null) {
         final parsed = DimensionInput.parse(diam.text, ParameterKind.Length, unit);
         final currentMm = parsed.ok && Math.isFinite(parsed.canonical) ? parsed.canonical : 5.0;
-        result.push({
-          id: "hole:diameter:" + hole.id,
+        result.push({id: "hole:diameter:" + hole.id,
           label: "Ø",
           origin: [cx, cy, cz + item.depth * 0.5],
           axis: [1.0, 0.0, 0.0],
@@ -364,8 +362,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       if (depth != null) {
         final parsed = DimensionInput.parse(depth.text, ParameterKind.Length, unit);
         final currentMm = parsed.ok && Math.isFinite(parsed.canonical) ? parsed.canonical : 5.0;
-        result.push({
-          id: "hole:depth:" + hole.id,
+        result.push({id: "hole:depth:" + hole.id,
           label: "Depth",
           origin: [cx, cy, cz + item.depth * 0.5],
           axis: [0.0, 0.0, -1.0],

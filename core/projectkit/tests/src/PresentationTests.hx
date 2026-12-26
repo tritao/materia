@@ -1,12 +1,12 @@
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import std.wire.WireFailure;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
 import materia.presentation.PresentationEvaluator;
 import materia.presentation.PresentationEvaluator.PresentationCursor;
+import std.wire.WireFailure;
 
 class PresentationTests {
   static var assertions = 0;

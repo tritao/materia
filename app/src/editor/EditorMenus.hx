@@ -229,37 +229,35 @@ class EditorMenus {
 
   /** The view angle menu. */
   static function viewAngleLayer(app:ReferenceEditorApp):StackChild {
-    var angleMenu = new Menu([
-      new MenuItem("default", "Default perspective", () -> {
-        if (app.perspectiveViewport != null) app.perspectiveViewport.resetView();
-      }),
+    var angleMenu = new Menu([new MenuItem("default", "Default perspective", () -> {
+      if (app.perspectiveViewport != null) app.perspectiveViewport.resetView();
+    }),
       new MenuItem("iso", "Isometric", () -> {
-        if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.ISO);
-      }),
+      if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.ISO);
+    }),
       new MenuItem("top", "Top view", () -> {
-        if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.TOP);
-      }),
+      if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.TOP);
+    }),
       new MenuItem("bottom", "Bottom view", () -> {
-        if (app.perspectiveViewport != null)
-          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BOTTOM);
-      }),
+      if (app.perspectiveViewport != null)
+        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BOTTOM);
+    }),
       new MenuItem("front", "Front view", () -> {
-        if (app.perspectiveViewport != null)
-          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.FRONT);
-      }),
+      if (app.perspectiveViewport != null)
+        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.FRONT);
+    }),
       new MenuItem("back", "Back view", () -> {
-        if (app.perspectiveViewport != null)
-          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BACK);
-      }),
+      if (app.perspectiveViewport != null)
+        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BACK);
+    }),
       new MenuItem("right", "Right view", () -> {
-        if (app.perspectiveViewport != null)
-          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.RIGHT);
-      }),
+      if (app.perspectiveViewport != null)
+        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.RIGHT);
+    }),
       new MenuItem("left", "Left view", () -> {
-        if (app.perspectiveViewport != null)
-          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.LEFT);
-      })
-    ], app.viewAngleMenuX, app.viewAngleMenuY, () -> {
+      if (app.perspectiveViewport != null)
+        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.LEFT);
+    })], app.viewAngleMenuX, app.viewAngleMenuY, () -> {
       app.viewAngleMenuVisible = false;
       app.invalidateView();
     });
