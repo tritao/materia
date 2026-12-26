@@ -249,8 +249,8 @@ class MillAxisSizing {
     var vertical = demand(100, q, 0.9, 0, 0.0001, 100 * G, 0, 50);
     near(vertical.phases[vertical.phases.length - 1].torqueUpperBoundNm, 100 * G * q / 0.9, "powered gravity dwell");
     var shortCycle = cycle(1), distance = 0.0;
-    for (p in shortCycle) if (p.name.indexOf("rapid return")
-      >= 0) distance += p.speedMmPerSecond * p.seconds * (p.acceleration > 0 ? 0.5 : 1);
+    for (p in shortCycle) if (p.name.contains("rapid return")) distance += p.speedMmPerSecond * p.seconds
+      * (p.acceleration > 0 ? 0.5 : 1);
     near(distance, 1, "short triangular return covers commanded distance");
     if (d.rmsNm > d.peakNm) throw "RMS cannot exceed peak";
     println("Axis sizing analytical checks passed");

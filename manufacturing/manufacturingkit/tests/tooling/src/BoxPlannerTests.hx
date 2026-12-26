@@ -441,7 +441,7 @@ class BoxPlannerTests {
       "Upward source face contacts the dry carrier underside");
     check(materia.tooling.casting.DatumFixtures.panelOnFace([carrier], carrierFace) == carrier,
       "Dry carrier uses the same source-plane receiver selection");
-    var pads = carrierPlan.formers.filter(former -> former.volume.id.indexOf("fixture-carrier-dry-fixture-") == 0);
+    var pads = carrierPlan.formers.filter(former -> former.volume.id.startsWith("fixture-carrier-dry-fixture-"));
     check(pads.length == 2, "Dry carrier has one physical support pad per side wall");
     for (pad in pads) {
       check(pad.volume.pieces.length == 1 && pad.volume.pieces[0].height == 2,
@@ -465,7 +465,7 @@ class BoxPlannerTests {
       F.translation(0, 0, 102),
       {x: -20, y: -10, z: 90, width: 40, depth: 20, height: 12}) catch (error:Exception) blockedContact =
       '$error';
-    check(blockedContact.indexOf("crosses the source insert contact plane") >= 0,
+    check(blockedContact.contains("crosses the source insert contact plane"),
       "An existing core support cannot be cut through the insert contact face");
     var crossing = materia.tooling.panel.PanelJoints.blank("cross-beam",
       80,
@@ -495,7 +495,7 @@ class BoxPlannerTests {
       "round-cross",
       carrierFace,
       {x: -20, y: 60, z: 90, width: 40, depth: 20, height: 12}) catch (error:Exception) nonRectangle = '$error';
-    check(nonRectangle.indexOf("exact non-rectangular support intersection") >= 0,
+    check(nonRectangle.contains("exact non-rectangular support intersection"),
       "A curved support is never cleared with its bounding rectangle");
     var sidePlan = CastingMoldPlanner.planSinglePocket(d);
     var arm = CoreSupports.insertCarrier(sidePlan,
@@ -504,7 +504,7 @@ class BoxPlannerTests {
       {x: 40, y: 60, z: 90, width: 40, depth: 20, height: 12});
     check(arm.pose.x == 40 - d.recipe.minimumLigament,
       "A source footprint wholly on one side gets a carrier arm to its adjacent wall");
-    var armPads = sidePlan.formers.filter(former -> former.volume.id.indexOf("fixture-carrier-right-arm-") == 0);
+    var armPads = sidePlan.formers.filter(former -> former.volume.id.startsWith("fixture-carrier-right-arm-"));
     check(armPads.length == 1 && armPads[0].volume.pieces[0].x == sidePlan.cavity.x + sidePlan.cavity.width,
       "A carrier arm has one real wall-top pad, with no floating opposite support");
     var pattern = ToolingCodec.copy(d);
@@ -591,7 +591,7 @@ class BoxPlannerTests {
     var stageSealError = "";
     try materia.tooling.casting.DatumFixtures.validatePanelSeal(forgedSeal,
       sourcePenetration) catch (error:Exception) stageSealError = '$error';
-    check(stageSealError.indexOf("Insert penetration has no unique source hole") >= 0,
+    check(stageSealError.contains("Insert penetration has no unique source hole"),
       "a service-only thread cannot qualify a pre-cast insert-sealed penetration");
     var undecided = ToolingCodec.copy(d);
     switch undecided.input.inserts[0].origin {
@@ -619,7 +619,7 @@ class BoxPlannerTests {
     }
     var manufacturingError = "";
     try CastingMoldPlanner.validate(staleManufacturing) catch (error:Exception) manufacturingError = '$error';
-    check(manufacturingError.indexOf("Insert manufacturing validation differs from source") >= 0,
+    check(manufacturingError.contains("Insert manufacturing validation differs from source"),
       "a planned inspection cannot be forged into physical inspection evidence");
     var stockRule = "tooling.precision.allowance." + d.input.inserts[0].id;
     check(p.validation.filter(v -> v.rule == stockRule
@@ -665,12 +665,12 @@ class BoxPlannerTests {
     rejects(() -> CastingMoldPlanner.validate(missingCap), "A missing far-end source-thread plug is rejected");
     check(p.fixtures[0].location.report.rank == 3, "direct bed contact leaves three insert freedoms");
     check(p.validation.filter(check -> check.rule == "tooling.fixture.location." + p.fixtures[0].insertId
-      && check.status == "pending" && check.message.indexOf("translation-x") >= 0).length == 1,
+      && check.status == "pending" && check.message.contains("translation-x")).length == 1,
       "box fixture names its unconstrained lateral direction");
     var forged = CastingMoldPlanner.planSinglePocket(d), locationError = "";
     forged.fixtures[0] = withFixtureRank(forged.fixtures[0], 6);
     try CastingMoldPlanner.validate(forged) catch (error:Exception) locationError = '$error';
-    check(locationError.indexOf("Panel fixture location differs from source geometry") >= 0,
+    check(locationError.contains("Panel fixture location differs from source geometry"),
       "a forged fully constrained box fixture is rejected");
     check(p.panels.members.length == 5 && p.openings.length == 9, "all sockets/lands and fixing hole classified");
     check(p.sourceFingerprint == ToolingCodec.documentFingerprint(d), "mold provenance");
@@ -685,7 +685,7 @@ class BoxPlannerTests {
         height: 1
       }));
     try CastingMoldPlanner.validate(forgedSolid) catch (error:Exception) solidError = '$error';
-    check(solidError.indexOf("Invalid ruled core cutting definition") >= 0,
+    check(solidError.contains("Invalid ruled core cutting definition"),
       "finished cutting solid cannot change behind its source foam geometry");
     var missingSolid = CastingMoldPlanner.planSinglePocket(d);
     runtime.DynamicAccess.setField(missingSolid.cores[0].layers[0], "solid", null);
@@ -792,7 +792,7 @@ class BoxPlannerTests {
       0,
       F.identity(),
       materia.tooling.ToolingRecipe.CoreWireAxis.Z) catch (error:Exception) depthError = '$error';
-    check(depthError.indexOf("Invalid core cutting depth") >= 0, "zero-depth prism stock is rejected before CAD");
+    check(depthError.contains("Invalid core cutting depth"), "zero-depth prism stock is rejected before CAD");
     check(!p.fabrication.ready && p.validation.length > 0, "readiness separate from successful planning");
     check(p.changeRequests.filter(x -> x.kind == "lifting-points").length == 1,
       "inverted box handling requires lifting points");
@@ -800,7 +800,7 @@ class BoxPlannerTests {
     for (_ in 0...128) longId += "a";
     var derived = materia.tooling.ToolingIds.derive("core-", longId, "-socket");
     materia.tooling.panel.PanelCodec.identifier(derived);
-    check(derived.length <= 128, "derived source IDs always satisfy shared vocabulary");
+    check(derived.byteLength() <= 128, "derived source IDs always satisfy shared vocabulary");
     var oversized = ToolingCodec.copy(d);
     oversized = withDoc(oversized, null, null,
       withRecipe(oversized.recipe, null, null, withHardware(oversized.recipe.hardware, 4)));

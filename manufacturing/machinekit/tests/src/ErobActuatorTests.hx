@@ -253,7 +253,7 @@ class ErobActuatorTests {
       60));
     near(set.momentRating(), 120, "assumed moment rating");
     near(set.brakeHoldingTorque(), 60, "assumed holding torque");
-    check(set.unpublishedInputs()[0].reason.indexOf("Assumed") == 0, "assumption carries its label");
+    check(set.unpublishedInputs()[0].reason.startsWith("Assumed"), "assumption carries its label");
     near(new ErobActuator(100, 20, true, "A", new ComponentValues().setNumber("brakeHoldingTorque",
       60)).actuator("x").holdingTorque, 60, "holding torque reaches the actuator");
     check(new ErobActuatorPart(new ComponentValues().setBoolean("brake", false)).unpublishedInputs().length == 2,

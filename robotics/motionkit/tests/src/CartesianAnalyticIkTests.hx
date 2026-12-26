@@ -551,8 +551,8 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       Blend.ExactStop)]),
       rollStart,
       Int64.ofInt(960)) catch (error:Exception) finalFailure = '$error';
-    check(finalFailure.indexOf("compiled trajectory clearance") >= 0
-      && finalFailure.indexOf("post") >= 0 && finalFailure.indexOf("op 0") >= 0,
+    check(finalFailure.contains("compiled trajectory clearance")
+      && finalFailure.contains("post") && finalFailure.contains("op 0"),
       "final compiler check rejects an interior collision and names the physical pair and operation");
     var finalSafe = finalCompiler.compile(new MotionProgram([MotionOp.FollowPath(rollPath, "task", 0.1, [])]),
       rollStart,
@@ -570,8 +570,8 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     } catch (error:Exception) {
       blockage = '$error';
     }
-    check(blockage.indexOf("sample 0") >= 0
-      && blockage.indexOf("offset-tool") >= 0 && blockage.indexOf("blocking-post") >= 0,
+    check(blockage.contains("sample 0")
+      && blockage.contains("offset-tool") && blockage.contains("blocking-post"),
       "impossible physical pinned start reports both blocking bodies and sample");
     var clearanceModel = new RobotModel("closest-clearance");
     var fixedLink = clearanceModel.addLink(new Link("fixed")), movingLink = clearanceModel.addLink(new Link("moving"));

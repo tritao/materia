@@ -627,7 +627,7 @@ class KinematicsContractTests extends MotionKitTestSupport {
       [for (_ in 0...4) 0.1],
       32,
       [OrientationPolicy.Fixed, OrientationPolicy.Fixed])) catch (error:Exception) failure = '$error';
-    check(failure.indexOf("joint mapping") >= 0, "axis planner rejects an inconsistent pinned follower");
+    check(failure.contains("joint mapping"), "axis planner rejects an inconsistent pinned follower");
     check(solver.solvePose(new Transform3(0.06), q, new IkTolerance(), null) == null,
       "axis IK rejects poses beyond logical limits");
   }

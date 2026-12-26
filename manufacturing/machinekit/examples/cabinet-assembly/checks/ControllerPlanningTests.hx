@@ -110,7 +110,7 @@ class ControllerPlanningTests {
     }
     var message:Null<String> = null;
     try missing.run() catch (error:Exception) message = '${error}';
-    check(message != null && message.indexOf("no screw") >= 0,
+    check(message != null && message.contains("no screw"),
       'An absent second screw must fail through the shared runner presence gate: $message');
     check(missing.results.length == 1 && missing.attached(first) && !missing.present(second.screw),
       "Missing second screw must preserve the completed first attachment in the same scene");
@@ -273,7 +273,7 @@ class ControllerPlanningTests {
         point(obstruction.x * 0.001, obstruction.y * 0.001, obstruction.z * 0.001));
       check(!planner.certify(atSecond, atSecond, second.screw),
         "A new fixture must invalidate clearance even after a held-body snapshot was created");
-      check(planner.failure != null && planner.failure.indexOf("new-fixture") >= 0,
+      check(planner.failure != null && planner.failure.contains("new-fixture"),
         "Refusal must identify the newly observed obstacle");
       return true;
     });

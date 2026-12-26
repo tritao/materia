@@ -37,7 +37,7 @@ class TendingGeometryCache {
         case Ok(p): p.toString();
         case Err(e): throw 'Cannot resolve /proc/self/maps: $e';
       };
-      if (mapsPath.indexOf("/proc/self/") >= 0) throw "Cannot resolve process identity";
+      if (mapsPath.contains("/proc/self/")) throw "Cannot resolve process identity";
       var reader = switch new std.process.Command("cat").arg(mapsPath).output() {
         case Ok(o): o;
         case Err(e): throw 'Cannot read loaded native libraries: $e';
@@ -45,10 +45,10 @@ class TendingGeometryCache {
       if (!reader.succeeded()) throw "Cannot read loaded native libraries";
       var maps = reader.stdoutText();
       for (line in maps.split("\n")) {
-        var start = line.indexOf("/");
-        if (start < 0) continue;
-        var path = line.substr(start);
-        if (path.indexOf(".so") < 0 && path.indexOf(".hdll") < 0 && line.indexOf(" r-x") < 0) continue;
+        var start = line.find("/");
+        if (start == null) continue;
+        var path = line.slice(start);
+        if (!path.contains(".so") && !path.contains(".hdll") && !line.contains(" r-x")) continue;
         if (!std.fs.Files.metadata(path).isOk()) throw 'Mapped library is unavailable: $path';
         if (paths.indexOf(path) < 0) paths.push(path);
       }
@@ -57,9 +57,9 @@ class TendingGeometryCache {
       // Native hashing avoids copying hundreds of megabytes through the VM.
       var key = contentKey(paths);
       var root = std.process.Environment.variable("XDG_CACHE_HOME");
-      if (root == null || root.length == 0) {
+      if (root == null || root == "") {
         var home = std.process.Environment.variable("HOME");
-        if (home == null || home.length == 0) return null;
+        if (home == null || home == "") return null;
         root = home + "/.cache";
       }
       return root + "/materia/tending-geometry-v1/" + key;
@@ -81,7 +81,7 @@ class TendingGeometryCache {
     var parent = ({var _p = std.fs.Path.of(path).parent();
     _p == null ? "" : _p.toString();
     });
-    if (parent.length > 0 && parent != path) ensureDirectory(parent);
+    if (parent != "" && parent != path) ensureDirectory(parent);
     std.fs.Files.createDirectory(path).unwrap();
     if (!std.fs.Files.metadata(path).isOk()) throw "Cannot create geometry cache directory";
   }

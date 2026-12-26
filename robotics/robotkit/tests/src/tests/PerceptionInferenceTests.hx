@@ -23,7 +23,7 @@ class PerceptionInferenceTests {
   static function throws(call:Void->Void, fragment:String):Void {
     var message = "";
     try call() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+    check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
   static function fixture(name:String):String {
     var root = std.fs.Files.workingDirectory().toString() + "/robotics/robotkit/tests/fixtures/device-deployment/";
@@ -121,7 +121,8 @@ class PerceptionInferenceTests {
       "observation retains provenance and separate clocks");
     check(observation.modelDigest == InferenceSession.modelDigest(config.modelPath),
       "model digest is actual file digest");
-    var nhwcPath = config.modelPath.substr(0, config.modelPath.lastIndexOf("/") + 1) + "detector_nhwc.onnx";
+    var modelDir = config.modelPath.splitOnceLast("/");
+    var nhwcPath = (modelDir == null ? "" : modelDir.before + "/") + "detector_nhwc.onnx";
     var nhwc = new InferenceSession(nhwcPath);
     var stride = 8 * 3 + 5;
     var padded = Bytes.alloc(stride * 4);

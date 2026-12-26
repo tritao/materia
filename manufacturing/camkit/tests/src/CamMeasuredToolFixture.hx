@@ -137,7 +137,7 @@ class CamMeasuredToolFixture {
     var exact = paths(0.0), smooth = paths(0.00001);
     check(smooth.count < exact.count,
       'a blended pocket stops at fewer corners: ${smooth.count} against ${exact.count}');
-    check(smooth.gcode.indexOf("G64 P0.01") >= 0 && exact.gcode.indexOf("G64") < 0,
+    check(smooth.gcode.contains("G64 P0.01") && !exact.gcode.contains("G64"),
       "the blend tolerance reaches the G-code as G64 P");
   }
 }

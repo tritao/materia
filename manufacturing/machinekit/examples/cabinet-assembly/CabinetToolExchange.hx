@@ -398,7 +398,7 @@ class CabinetToolExchange implements std.Disposable {
     if (activeGrip != null && mounted != null) {
       // The declared compliant pad/module interface is checked by grasp-frame
       // capture and jaw travel. Other tool parts and all external objects remain checked.
-      var fingers = [for (part in groupOf(mounted)) if (part.id.indexOf("/finger") >= 0) part.id];
+      var fingers = [for (part in groupOf(mounted)) if (part.id.contains("/finger")) part.id];
       for (a in scene.contacts(fingers)) for (b in scene.contacts([activeGrip]))
         scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0);
     }
@@ -417,7 +417,7 @@ class CabinetToolExchange implements std.Disposable {
         for (i in 0...bodies.length) for (j in i + 1...bodies.length)
           scene.description.setBodyRule(bodies[i], bodies[j], CollisionPairRule.Allow, CollisionPairStatus.Rigid);
       }
-      var module = carried.substr("work/".length);
+      var module = carried.removePrefix("work/");
       var rests = carried == "work/backplate" ? [
         "fixture",
         "work/plate-support1",
@@ -640,7 +640,8 @@ class CabinetToolExchange implements std.Disposable {
   public function hasPart(member:String):Bool return known.exists(member);
   public function requireSeatedModule(module:String):Void {
     if (!(module).startsWith("work/")) throw "Cabinet fastening needs a named work module";
-    var id = module.substr(5), parent = (id == "backplate" || id == "cover") ? "work/enclosure" : "work/backplate";
+    var id = module.removePrefix("work/"),
+      parent = (id == "backplate" || id == "cover") ? "work/enclosure" : "work/backplate";
     var actual = cell.pose(module).compose(metricConnector(module, "mount"));
     var target = cell.pose(parent).compose(metricConnector(parent, id));
     var assemblyDef = assets.scene.assemblyDefinition;

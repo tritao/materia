@@ -49,9 +49,9 @@ class SheetCuttingTests {
     var requirements = [for (reference in plan.requirements) inventory.requirement(reference.id)];
     var csv = SheetPlanExporter.csv(plan, stock, requirements, nominal);
     var svg = SheetPlanExporter.svg(plan, stock, requirements, nominal);
-    check(csv.indexOf("picking-part") >= 0 && csv.indexOf(",,") >= 0,
+    check(csv.contains("picking-part") && csv.contains(",,"),
       "nominal-stock cut list exports blanks without a source-piece ID");
-    check(svg.indexOf("Stock 100 × 100 mm") >= 0 && svg.indexOf("Planning drawing") >= 0,
+    check(svg.contains("Stock 100 × 100 mm") && svg.contains("Planning drawing"),
       "nominal-stock SVG uses specification dimensions and planning label");
 
     inventory.registerSheet("measured-sheet", "small-sheet", 9, 9, 1.8, "cm");
@@ -127,9 +127,9 @@ class SheetCuttingTests {
     near(retainedRight.heightMm, 90, "first remnant height follows the cut tree");
     var csv = SheetPlanExporter.csv(plan, stock, [requirement], result);
     var svg = SheetPlanExporter.svg(plan, stock, [requirement], result);
-    check(csv.indexOf("picking-part") >= 0 && csv.indexOf("cut") >= 0,
+    check(csv.contains("picking-part") && csv.contains("cut"),
       "cut-list export includes part and cut identities");
-    check(svg.indexOf("30 × 20 mm") >= 0 && svg.indexOf("not a machine toolpath") >= 0,
+    check(svg.contains("30 × 20 mm") && svg.contains("not a machine toolpath"),
       "SVG labels dimensions and its planning-drawing status");
 
     var inchRecord = fixture();
@@ -642,7 +642,7 @@ class SheetCuttingTests {
   static function near(value:Float, expected:Float, message:String):Void check(Math.abs(value - expected) < 0.00001,
     '$message (expected $expected, got $value)');
   static function contains(items:Array<String>, needle:String):Bool {
-    for (item in items) if (item.indexOf(needle) >= 0) return true;
+    for (item in items) if (item.contains(needle)) return true;
     return false;
   }
   static function expectThrow(action:Void->Void, text:String):Void {
@@ -651,7 +651,7 @@ class SheetCuttingTests {
       action();
     } catch (error:Exception) {
       thrown = true;
-      if ('$error'.indexOf(text) < 0) throw 'Expected "$text", got: ' + '$error';
+      if (!'$error'.contains(text)) throw 'Expected "$text", got: ' + '$error';
     }
     check(thrown, 'operation throws "$text"');
   }

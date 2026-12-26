@@ -266,7 +266,7 @@ class TendingMissionChecks {
       if (at == null || tool == null || step.yaw != null || step.toolYaw == null || !Math.isFinite(step.toolYaw))
         throw 'Handling step $index needs its own physical TCP and checked roll';
       if (step.kind == "pick") {
-        var cycle = selectedSlots.indexOf(at.occurrence.substr("infeed/blank-".length));
+        var cycle = selectedSlots.indexOf(at.occurrence.removePrefix("infeed/blank-"));
         var assignments = plannedPicks.get(at.occurrence), handledBefore = handled.get(at.occurrence);
         var pickNumber = handledBefore == null ? 0 : handledBefore;
         if (!at.occurrence.startsWith("infeed/blank-") || cycle < 0 || at.connector != "grasp"
@@ -282,7 +282,7 @@ class TendingMissionChecks {
       } else {
         var part = inventory.get(tool);
         if (part == null) throw 'Place $index has no part in its selected gripper';
-        var cycle = selectedSlots.indexOf(part.substr("infeed/blank-".length));
+        var cycle = selectedSlots.indexOf(part.removePrefix("infeed/blank-"));
         var load = at.occurrence == "mill/mill/vise/body" && at.connector == "load";
         if (!load && (at.occurrence != "outfeedTray/" + outfeedSeats[cycle] || at.connector != "seat"))
           throw 'Place $index has the wrong destination for $part';

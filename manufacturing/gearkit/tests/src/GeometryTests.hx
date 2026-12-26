@@ -20,7 +20,7 @@ class GeometryTests {
   static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Exception) error = '$e';
-    check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
+    check(error.contains(fragment), 'expected "$fragment", got "$error"');
   }
   static function parallel(a:Vec2, b:Vec2, message:String):Void {
     var cross = (a.x * b.y - a.y * b.x) / (a.norm() * b.norm());

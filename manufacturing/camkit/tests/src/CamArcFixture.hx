@@ -33,7 +33,7 @@ class CamArcFixture {
     var machine = new CamTestRig();
     machine.toolLibrary.set(tool);
     var gcode = machine.export(arcs, CamTestSetup.standard());
-    check(gcode.indexOf("G2 ") >= 0 || gcode.indexOf("G3 ") >= 0, "arcs reach the G-code as G2/G3");
+    check(gcode.contains("G2 ") || gcode.contains("G3 "), "arcs reach the G-code as G2/G3");
     var imported = machine.compileDetailed(gcode, new Vec3(0.03, 0.03, 0.02));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == arcs.ops.length,
       'arc G-code round trips: ${imported.diagnostics}');

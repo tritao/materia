@@ -34,7 +34,7 @@ class WirePathTests {
   static function refuses(action:Void->Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+    check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
 
   static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);

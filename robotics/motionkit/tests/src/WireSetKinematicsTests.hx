@@ -35,7 +35,7 @@ class WireSetKinematicsTests {
     var fragile = new WireSetKinematics(limited), tapered = [0.0, 0, 0.1, 0];
     check(wires[0].springProblem(tapered) == null, "base wire accepts the test taper");
     var problem = fragile.ruledProblem(tapered);
-    check(problem != null && problem.indexOf("spring-5") >= 0, "a non-base spring names its stroke failure");
+    check(problem != null && problem.contains("spring-5"), "a non-base spring names its stroke failure");
     check(fragile.solvePose(wires[0].forward(tapered), tapered, new IkTolerance()) == null,
       "inverse refuses a taper another installed wire cannot take");
     var slackWires = wires.copy();
@@ -45,7 +45,7 @@ class WireSetKinematicsTests {
       "all springs are taut at the straight span ends");
     check(wires[0].linearSpanProblem(start, end) == null, "the base spring stays taut throughout");
     var interior = slack.linearSpanProblem(start, end);
-    check(interior != null && interior.indexOf("spring-4") >= 0 && interior.indexOf("slack") >= 0,
+    check(interior != null && interior.contains("spring-4") && interior.contains("slack"),
       "interior slack in another wire is refused analytically");
     var duplicate = false;
     try new WireSetKinematics([wires[0], wires[0]]) catch (_:Exception) duplicate = true;

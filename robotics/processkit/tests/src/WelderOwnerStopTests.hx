@@ -64,9 +64,9 @@ class WelderOwnerStopTests {
     owner.close();
     var detail = owner.faultDetail();
     if (detail == null) throw "WelderOwnerStopTests: faultDetail must be populated when poll/safe/close fail";
-    check(detail.indexOf("poll transport lost") >= 0, 'expected poll error in "$detail"');
-    check(detail.indexOf("safe failed: safe write failed") >= 0, 'expected safe error in "$detail"');
-    check(detail.indexOf("close failed: close handle failed") >= 0, 'expected close error in "$detail"');
+    check(detail.contains("poll transport lost"), 'expected poll error in "$detail"');
+    check(detail.contains("safe failed: safe write failed"), 'expected safe error in "$detail"');
+    check(detail.contains("close failed: close handle failed"), 'expected close error in "$detail"');
     check(owner.reading().fault == WeldFault.ArcLost, "reading().fault must latch on failure");
 
     // 2. Clean shutdown close() failure is also recorded in faultDetail() and reading().fault.
@@ -80,7 +80,7 @@ class WelderOwnerStopTests {
     while (!closeOwner.ready() && std.time.Clock.unixTime() < readyDeadline) std.time.Clock.sleep(0.005);
     closeOwner.close();
     var closeDetail = closeOwner.faultDetail();
-    if (closeDetail == null || closeDetail.indexOf("close failed: close handle failed") < 0) {
+    if (closeDetail == null || !closeDetail.contains("close failed: close handle failed")) {
       throw 'WelderOwnerStopTests: close() failure must not be swallowed (got "$closeDetail")';
     }
     check(closeOwner.reading().fault == WeldFault.ArcLost, "close() failure must latch fault");

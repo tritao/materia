@@ -309,7 +309,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       () -> runtime.pollEvents());
     motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget([0.1]),
       new MotionOptions(), Blend.ExactStop)]));
-    check(!motion.running && motion.failure != null && motion.failure.indexOf("Motion program op 0") >= 0,
+    check(!motion.running && motion.failure != null && motion.failure.contains("Motion program op 0"),
       "manipulator reports compiler diagnostics");
     var first = [0.02, 0.0, 0.0, 0.0, 0.0, 0.0];
     var second = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
@@ -342,7 +342,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       simulationHarness.step(Int64.ofInt(500 + tick));
       if (!motion.running) break;
     }
-    check(!motion.completed && motion.failure != null && motion.failure.indexOf("timed out") >= 0,
+    check(!motion.completed && motion.failure != null && motion.failure.contains("timed out"),
       "barrier timeout fails the manipulator program with a diagnostic");
     simulationHarness.step(Int64.ofInt(1000));
     check(motion.firedEvents().any(event -> switch event.value {
@@ -488,7 +488,7 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       if (sag == 0.0) check(motion.completed, 'a joint inside its band completes the stop: ${motion.failure}');
       else {
         var failure = motion.failure == null ? "" : motion.failure;
-        check(!motion.completed && failure.indexOf("in-position band") >= 0,
+        check(!motion.completed && failure.contains("in-position band"),
           'a joint held ${sag} off its end faults after the in-position timeout: $failure');
       }
       harness.dispose();

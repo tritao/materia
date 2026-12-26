@@ -15,7 +15,7 @@ class SectionTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
+    check(message.contains(expected), "Expected " + expected + ", got " + message);
   }
 
   static function close(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6,

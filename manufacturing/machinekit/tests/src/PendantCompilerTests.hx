@@ -13,14 +13,14 @@ class PendantCompilerTests {
     if (!failed) throw 'Expected rejection: $message';
   }
   static function hex(b:Bytes):String {
-    var digits = "0123456789abcdef", out = "";
-    for (i in 0...b.length) out += digits.charAt(b.get(i) >> 4) + digits.charAt(b.get(i) & 15);
+    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"], out = "";
+    for (i in 0...b.length) out += digits[b.get(i) >> 4] + digits[b.get(i) & 15];
     return out;
   }
   static function join(list:Array<Bytes>):String return list.length == 0 ? "-" : [for (b in list) hex(b)].join(";");
   static function digestHex(d:Int):String {
-    var digits = "0123456789abcdef", out = "";
-    for (i in 0...8) out += digits.charAt((d >> (28 - i * 4)) & 15);
+    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"], out = "";
+    for (i in 0...8) out += digits[(d >> (28 - i * 4)) & 15];
     return out;
   }
   /** The shared vector file is read by the Rust tests too; walk up from the working directory to find it. */

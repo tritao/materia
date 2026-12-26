@@ -42,8 +42,7 @@ class IntegrationMain {
       var parent = ({var _p = std.fs.Path.of(directory).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == directory || parent.length
-        == 0)
+      if (parent == directory || parent == "")
         throw "Cannot locate robotics/robotkit/tests/world-tcp.sh; run the integration suite inside the repository";
       directory = parent;
     }
@@ -51,9 +50,9 @@ class IntegrationMain {
 
   static function parseHost(arguments:Array<String>):String {
     for (argument in arguments) {
-      if (argument.indexOf("--host=") == 0) {
-        var value = argument.substr(7);
-        if (value.length == 0) throw "RobotKit integration test requires a nonempty --host";
+      if (argument.startsWith("--host=")) {
+        var value = argument.removePrefix("--host=");
+        if (value == "") throw "RobotKit integration test requires a nonempty --host";
         return value;
       }
     }
@@ -62,8 +61,8 @@ class IntegrationMain {
 
   static function parsePort(arguments:Array<String>):Int {
     for (argument in arguments) {
-      if (argument.indexOf("--port=") == 0) {
-        var value = (switch Int.parse(argument.substr(7).trim()) {
+      if (argument.startsWith("--port=")) {
+        var value = (switch Int.parse(argument.removePrefix("--port=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });

@@ -256,7 +256,7 @@ class DrillTapStudy {
     var frameCache = new PosedParts(),
       rowsById:Map<String, MachineComponent> = [for (row in a.components()) row.id => row.component];
     for (id in [for (row in a.components()) if (row.id.startsWith("zAxis/")
-      && !MillZAxis.isTranslating(row.id.substr(6))
+      && !MillZAxis.isTranslating(row.id.removePrefix("zAxis/"))
       && row.id != "zAxis/screw" && row.id != "zAxis/coupling" && row.id != "zAxis/motorShaft"
       && !row.id.startsWith("zAxis/rail")) row.id])
       for (frameId in [for (row in a.components()) if (row.id.startsWith("frame/")) row.id]) {

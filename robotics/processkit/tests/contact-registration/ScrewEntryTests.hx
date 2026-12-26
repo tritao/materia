@@ -128,7 +128,7 @@ class ScrewEntryTests {
       steps++;
     }
     var stalledFailure = stalled.failure;
-    check(stalled.phase == Failed && stalledFailure != null && stalledFailure.indexOf("no progress") >= 0
+    check(stalled.phase == Failed && stalledFailure != null && stalledFailure.contains("no progress")
       && steps < 100,
       'A tool that cannot follow the spiral fails after the stall time: ${stalled.failure}');
     rejected = false;

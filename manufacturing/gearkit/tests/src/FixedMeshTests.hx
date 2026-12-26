@@ -212,13 +212,13 @@ class FixedMeshTests {
     var cs = CircularSpline.derived("D1 cosine kappa 1", d1());
     var deep = FixedMesh.run(cs, d1(1.1), MeshErrors.none(), 4);
     check(deep.unresolved == 0 && deep.backlashMax < 0, "kappa 1.1 into the kappa 1 spline: negative free range");
-    check(deep.interference.length > 0 && deep.interference[0].indexOf("free rotation range is negative") >= 0,
+    check(deep.interference.length > 0 && deep.interference[0].contains("free rotation range is negative"),
       "kappa 1.1 into the kappa 1 spline is reported");
     check(deep.meanFlankContacts > deep.meanTipContacts,
       "kappa 1.1 into the kappa 1 spline touches with flanks, not tips");
     var shallow = FixedMesh.run(cs, d1(0.9), MeshErrors.none(), 3);
     check(shallow.unresolved == 0 && shallow.backlashMax < 0, "kappa 0.9 into the kappa 1 spline: negative free range");
-    check(shallow.interference.length > 0 && shallow.interference.join("|").indexOf("overlap") >= 0,
+    check(shallow.interference.length > 0 && shallow.interference.join("|").contains("overlap"),
       "kappa 0.9: the overlap is reported");
   }
 }

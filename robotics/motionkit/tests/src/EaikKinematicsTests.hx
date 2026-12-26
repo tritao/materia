@@ -150,7 +150,7 @@ class EaikKinematicsTests extends MotionKitTestSupport {
       new IkTolerance(),
       [for (_ in 0...6) 1e-6],
       [for (_ in 0...6) 1.0])) catch (error:Exception) disconnected = '$error';
-    check(disconnected.indexOf("sample 1") >= 0 && disconnected.indexOf("0.04") >= 0,
+    check(disconnected.contains("sample 1") && disconnected.contains("0.04"),
       "OPW structured selection reports the first disconnected sample and distance");
     var limits = new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
     var compiler = new ProgramCompiler(solver,
@@ -349,17 +349,17 @@ class EaikKinematicsTests extends MotionKitTestSupport {
       pin.elbow,
       pin.wrist,
       wrongTurns)) catch (error:Exception) retainedMismatch = '$error';
-    check(retainedMismatch.indexOf("configuration pin") >= 0, "retained execution rejects conflicting physical turns");
+    check(retainedMismatch.contains("configuration pin"), "retained execution rejects conflicting physical turns");
     var badPinStart = "";
     try pinnedCompiler.compile(pinnedProgram,
       otherTurn, Int64.ofInt(912)) catch (error:Exception) badPinStart = '$error';
-    check(badPinStart.indexOf("configuration pin") >= 0, "program rejects a physical start on a different pinned turn");
+    check(badPinStart.contains("configuration pin"), "program rejects a physical start on a different pinned turn");
     var badPinMove = "";
     try pinnedCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(otherTurn), new MotionOptions(),
       Blend.ExactStop)], pin),
       wrappedQ,
       Int64.ofInt(913)) catch (error:Exception) badPinMove = '$error';
-    check(badPinMove.indexOf("configuration pin") >= 0, "joint moves cannot leave the program configuration pin");
+    check(badPinMove.contains("configuration pin"), "joint moves cannot leave the program configuration pin");
     var unconstrained = pinnedCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(otherTurn),
       new MotionOptions(), Blend.ExactStop)]),
       wrappedQ,
@@ -369,7 +369,7 @@ class EaikKinematicsTests extends MotionKitTestSupport {
     var unsupportedPin = "";
     try new motionkit.robot.ConfigurationConstraint(new ManipulatorKinematics(buildSevenAxisArmFixture().arm),
       pin) catch (error:Exception) unsupportedPin = '$error';
-    check(unsupportedPin.indexOf("labelled six-axis") >= 0, "unsupported kinematics reject a hard pin explicitly");
+    check(unsupportedPin.contains("labelled six-axis"), "unsupported kinematics reject a hard pin explicitly");
     check(foundOriginal, "OPW enumerates legal periodic lifts beyond the nearest plus/minus turn");
     var singularQ = wrappedQ.copy();
     singularQ[4] = wrappedAnalytic.analytic.configuration.native.get_reference(4);

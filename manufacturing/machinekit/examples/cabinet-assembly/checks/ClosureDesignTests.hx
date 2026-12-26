@@ -15,8 +15,9 @@ class ClosureDesignTests {
       var screw = joint.screw.member;
       check(!seen.exists(screw), "A product screw must have exactly one thread owner");
       seen.set(screw, true);
-      var expected = (screw).startsWith("plate-") ? "plate-support" + screw.substr(11) : (screw).startsWith("cover-")
-        ? "cover-boss" + screw.substr(11) : (screw).replace("-screw", "-support");
+      var expected = (screw).startsWith("plate-") ? "plate-support" + screw.removePrefix("plate-screw")
+        : (screw).startsWith("cover-") ? "cover-boss" + screw.removePrefix("cover-screw")
+        : (screw).replace("-screw", "-support");
       check(joint.threaded.member == expected && Math.abs(joint.engagementLength - 9) < 1e-6,
         "Every M3 screw must engage its own named support for 9 mm: " + screw + " -> " + joint.threaded.member
         + " expected " + expected);

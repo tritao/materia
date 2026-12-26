@@ -67,7 +67,7 @@ class PartNumberKeyTests {
       // Unexpected construction errors, including overlong designations, must fail the gate.
       try {
         var component = type.create();
-        if (component.designation.length > PartNumberLint.MAX_LENGTH)
+        if (component.designation.byteLength() > PartNumberLint.MAX_LENGTH)
           defaultFailures.push('Recipe ${type.id} has an overlong designation: ${component.designation}');
         var problems = PartNumberLint.problems(component.bom.partNumber);
         if (problems.length > 0) defaultFailures.push('Recipe ${type.id} part number: ${problems.join(", ")}');
@@ -84,7 +84,7 @@ class PartNumberKeyTests {
     var capRejected = false;
     try new machinekit.gantry.GantryParts.GantryPlate(atCap + "A", "cap rejection", 10, 10, 2)
     catch (error:Exception) {
-      if ('$error'.indexOf("Designation exceeds") < 0) throw error;
+      if (!'$error'.contains("Designation exceeds")) throw error;
       capRejected = true;
     }
     if (!capRejected) throw "Component construction must enforce the designation cap";
@@ -92,14 +92,14 @@ class PartNumberKeyTests {
       throw "Part-number lint must enforce the exact length boundary";
     var longRole = "SEAT".padStart(100, "LONG-ROLE-");
     var compact = machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-a");
-    if (compact.length > PartNumberLint.MAX_LENGTH || PartNumberLint.problems(compact).length != 0
+    if (compact.byteLength() > PartNumberLint.MAX_LENGTH || PartNumberLint.problems(compact).length != 0
       || compact != machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-a")
       || compact == machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-b"))
       throw "Geometry numbers must be bounded, stable and distinguish defining inputs";
     var readableA = "MOLD-" + "A".padStart(60, "CORE-"),
       readableB = "MOLD-" + "B".padStart(60, "CORE-");
     var boundedA = machinekit.component.PartNumbers.bounded(readableA);
-    if (machinekit.component.PartNumbers.bounded(atCap) != atCap || boundedA.length > PartNumberLint.MAX_LENGTH
+    if (machinekit.component.PartNumbers.bounded(atCap) != atCap || boundedA.byteLength() > PartNumberLint.MAX_LENGTH
       || !boundedA.startsWith("MOLD-CORE-")
       || boundedA != machinekit.component.PartNumbers.bounded(readableA)
       || boundedA == machinekit.component.PartNumbers.bounded(readableB))

@@ -98,7 +98,7 @@ class CabinetContinuousTests {
       }
       var finalFailure:Null<String> = null;
       try execution.run() catch (error:Exception) finalFailure = '$error';
-      check(finalFailure != null && finalFailure.indexOf("accept-product failed: continuity/power-controller") >= 0,
+      check(finalFailure != null && finalFailure.contains("accept-product failed: continuity/power-controller"),
         'Final electrical failure must name its channel after actual closure: $finalFailure');
       var currentFastening:Null<CabinetControllerSequence> = assembly.fastening;
       check(currentFastening != null && !assembly.recipe.run.finished() && assembly.recipe.run.completed().length == 35

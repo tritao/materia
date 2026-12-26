@@ -288,8 +288,8 @@ class TendingReach {
     var modules = TendingReachLayout.certificateSources(result, fingerprint);
     var path = certificatePath();
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--certificate-output=")) {
-      path = argument.substr("--certificate-output=".length);
-      if (path.length == 0) throw "--certificate-output needs a file path";
+      path = argument.removePrefix("--certificate-output=");
+      if (path == "") throw "--certificate-output needs a file path";
     }
     // The certificate's parts go beside it.
     var parent = std.fs.Path.of(path).parent(), directory = parent == null ? "" : parent.toString() + "/";
@@ -327,7 +327,7 @@ class TendingReach {
       var parentPath = std.fs.Path.of(root).parent();
       var parent = parentPath == null ? "" : parentPath.toString();
       if (parent == root
-        || parent.length == 0) throw "Could not locate the Materia repository to store the reach layout";
+        || parent == "") throw "Could not locate the Materia repository to store the reach layout";
       root = parent;
     }
     return root + "/manufacturing/machinekit/examples/machine-tending/TendingReachCertificate.hx";

@@ -25,7 +25,7 @@ class FoundationModelTests {
   static function rejects(fn:Void->Void, text:String):Void {
     var message = "";
     try fn() catch (e:Exception) message = '$e';
-    check(message.indexOf(text) >= 0, "Expected " + text + ", got " + message);
+    check(message.contains(text), "Expected " + text + ", got " + message);
   }
 
   static function volume(p:materia.casting.CastingPrism):Float return materia.casting.CastingPolygons.area(p.profile)

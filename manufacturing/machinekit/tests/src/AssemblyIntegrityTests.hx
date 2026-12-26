@@ -170,7 +170,7 @@ class AssemblyIntegrityTests {
     expectClean(AssemblyIntegrity.check(bar("phenolic laminate"), apart), "a copper bar on a phenolic block");
     var through = AssemblyIntegrity.check(bar("aluminium 6061"), apart);
     expectOnly(through, ["integrity.live-path"], "a copper bar on an aluminium block");
-    check(through.errors()[0].message.indexOf("live - block - base") >= 0,
+    check(through.errors()[0].message.contains("live - block - base"),
       'the live path should name the block: ${through.errors()[0].message}');
   }
 

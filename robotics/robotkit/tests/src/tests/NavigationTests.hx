@@ -418,7 +418,7 @@ class NavigationTests {
     noReverseNavigation.follow(new Path([new Pose2(), straightGoal.pose], "odom"), straightGoal);
     check(switch noReverseNavigation.update(0.1) {
       case Failed(message):
-        message.indexOf("reverse motion is disabled") >= 0;
+        message.contains("reverse motion is disabled");
       case _:
         false;
     }, "Navigation reports an unrecoverable path-end overshoot when reverse is disabled");

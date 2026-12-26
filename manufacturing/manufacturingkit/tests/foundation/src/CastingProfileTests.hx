@@ -37,7 +37,7 @@ class CastingProfileTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
+    check(message.contains(expected), "Expected " + expected + ", got " + message);
   }
   public static function run():Void {
     var profile = P.roundedRectangle(-20, -15, 40, 30, 4);

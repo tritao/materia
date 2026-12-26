@@ -34,7 +34,7 @@ class HarnessExecutionTests {
       var foundJob = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (foundJob == null) throw "Missing fixture fastening";
       final job = foundJob;
-      if (assembly.layout.product.modules.indexOf(job.clamped.substr(5)) < 0) continue;
+      if (assembly.layout.product.modules.indexOf(job.clamped.removePrefix("work/")) < 0) continue;
       recipe.requireJob(job, recipe.run.generation);
       var model = new TighteningModel(new TighteningProgram(job.program), ScrewScenePlan.joint(job, 1000));
       var process = new ClockedTighteningProcess(model, job.slot, new TighteningInput(screwPresent: true,

@@ -121,7 +121,7 @@ class CabinetBackplateAssembly implements std.Disposable {
     var jobs = [for (step in missions[0].steps)
       materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
     fastenJobs([for (job in jobs) if (job != null
-      && layout.product.modules.indexOf(job.clamped.substr(5)) >= 0) job.screw], absentScrew);
+      && layout.product.modules.indexOf(job.clamped.removePrefix("work/")) >= 0) job.screw], absentScrew);
   }
   /** Module, plate and cover phases share the same canonical attachment owner. */
   public function fastenJobs(screws:Array<String>, ?absentScrew:String):Void {

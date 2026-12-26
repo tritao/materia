@@ -260,7 +260,7 @@ class HeaterDeviceTests {
     var hotend = r.heaters.reading("hotend");
     check(hotend.fault == HeaterSensor.COLD_EXTRUSION, 'a cold hotend may not extrude: fault ${hotend.fault}');
     var faultMessage = HeaterSensor.faultMessage(hotend.fault);
-    check(faultMessage != null && faultMessage.indexOf("cold extrusion") >= 0, "and says so");
+    check(faultMessage != null && faultMessage.contains("cold extrusion"), "and says so");
     r.harness.dispose();
     // A motor geared the other way round (the printer's, through one gear mesh) pushes filament as its steps count
     // down: the joint turning back is pushing, and turning forward is a retraction.

@@ -324,7 +324,7 @@ class ModelCodecAndImportTests {
       2e-5,
       4096.0);
 
-    check(RobotModelCodec.encode(source).toString().indexOf('"assumed"') < 0,
+    check(!RobotModelCodec.encode(source).toString().contains('"assumed"'),
       "models without provenance keep the field absent");
     source.couplings[0].assumed = ["belt stiffness", "belt drag"];
     source.couplings[0].assumptions = [
@@ -369,7 +369,7 @@ class ModelCodecAndImportTests {
     check(restoredProfile.mobileBase != null && restoredProfile.forkMechanism != null,
       "RobotProfile codec preserves mobile and fork configurations");
     var encodedText = encoded.toString();
-    check(encodedText.indexOf('"mobileBase"') < 0 && encodedText.indexOf('"forkMechanism"') < 0,
+    check(!encodedText.contains('"mobileBase"') && !encodedText.contains('"forkMechanism"'),
       "the canonical mechanical model has no interpretation fields");
     var parsedProfileJson = robotkit.profile.RobotProfileCodec.toJson(restoredProfile).asObject();
     if (parsedProfileJson == null) throw "Expected profile JSON object";
@@ -569,9 +569,9 @@ class ModelCodecAndImportTests {
       "RK_COLLISION_SHAPE"),
       "compiler rejects a non-positive collision shape size");
     throws(() -> RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
-    var unknownKindText = encodedText.indexOf('"1:Box"') >= 0
+    var unknownKindText = encodedText.contains('"1:Box"')
       ? encodedText.replace('"1:Box"', '"99:Cone"')
-      : encodedText.indexOf('"2:Sphere"') >= 0
+      : encodedText.contains('"2:Sphere"')
       ? encodedText.replace('"2:Sphere"', '"99:Cone"')
       : encodedText.replace('"4:Cylinder"', '"99:Cone"');
     check(unknownKindText != encodedText, "fixture has a collision shape to mutate");
@@ -712,7 +712,7 @@ class ModelCodecAndImportTests {
     servo.drive = new robotkit.model.ActuatorDrive.ServoDrive(0.3, 1.2, 100.0, 200.0, 1e-5, 2048.0);
     model.addActuator(servo);
     var plain = RobotModelCodec.encode(model).toString();
-    check(plain.indexOf('"13:encoders",null') >= 0, "a model without encoders writes null");
+    check(plain.contains('"13:encoders",null'), "a model without encoders writes null");
     check(model.encoderFor(servo) == null, "feedback requires a wired encoder sensor");
     var shaft = model.addEncoder(robotkit.model.Encoder.perRevolution("shaft",
       "turn",
@@ -884,7 +884,7 @@ class ModelCodecAndImportTests {
     equal(model.actuators[0].maxEffort, 20.0, "actuator effort is the joint effort over the reduction");
     var warned = loaded.warnings.join("\n");
     equal(hip.damping, 0.5, "URDF dynamics damping becomes joint damping");
-    check(warned.indexOf("placeholder") >= 0 && warned.indexOf("foot.stl") >= 0,
+    check(warned.contains("placeholder") && warned.contains("foot.stl"),
       "skipped and approximated elements are reported");
     equal(RobotModelCodec.decode(RobotModelCodec.encode(model)).links.length,
       4,

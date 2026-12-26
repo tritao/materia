@@ -73,7 +73,7 @@ class WireKinematicsTests {
     var message = "";
     try wire.solvePath(new PathRequest([0.0, 1.0], [tapered, over], q, tolerance, [1.0, 1, 1, 1], [1.0, 1, 1, 1], 1))
     catch (error:Exception) message = '$error';
-    check(message.indexOf("springSlot0") >= 0 && message.indexOf("sample 1") >= 0,
+    check(message.contains("springSlot0") && message.contains("sample 1"),
       'the diagnostic names the spring and the sample: $message');
     // A wire longer than the guides' distance would hang slack: no solution either.
     check(solver(1.7).solvePose(tapered, q, tolerance) == null,

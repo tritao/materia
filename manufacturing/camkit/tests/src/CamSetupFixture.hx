@@ -34,19 +34,19 @@ class CamSetupFixture {
       case _:
         false;
     }, "CAM job emits its setup switch");
-    check(machine.export(program, clear).indexOf("G1") >= 0, "generated plate exports with a clear setup");
+    check(machine.export(program, clear).contains("G1"), "generated plate exports with a clear setup");
     var clamp = new Fixture("edge-clamp", 0.018, 0.022, 0.0005, 0.005, -0.003, 0.006);
     var occupied = new Setup("1",
       new Vec3(0, 0, 0),
       new SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.008, [clamp]));
     var collision = "";
     try machine.export(program, occupied) catch (error:Exception) collision = '$error';
-    check(collision.indexOf("line 1") >= 0 && collision.indexOf("edge-clamp") >= 0,
+    check(collision.contains("line 1") && collision.contains("edge-clamp"),
       "tool radius catches the edge clamp and names the CAM operation");
     var tooShallow = new Setup("1", new Vec3(0, 0, 0), new SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.001, 0.008));
     var depthError = "";
     try machine.export(program, tooShallow) catch (error:Exception) depthError = '$error';
-    check(depthError.indexOf("below stock bottom") >= 0, "setup rejects a cut below planned stock depth");
+    check(depthError.contains("below stock bottom"), "setup rejects a cut below planned stock depth");
     var highClearance = new Setup("1",
       new Vec3(0, 0, 0),
       new SetupStock(-0.01, 0.05, -0.01, 0.04, 0.0, -0.003, 0.009));
@@ -62,7 +62,7 @@ class CamSetupFixture {
       new ToolLibrary(),
       [highClearance]);
     try machine.export(traverse, highClearance) catch (error:Exception) rapidError = '$error';
-    check(rapidError.indexOf("below safe Z") >= 0, "setup rejects lateral rapids below its safe Z: " + rapidError);
+    check(rapidError.contains("below safe Z"), "setup rejects lateral rapids below its safe Z: " + rapidError);
     var blockedSafeZ = false;
     try new Setup("1",
       new Vec3(0, 0, 0),
@@ -100,7 +100,7 @@ class CamSetupFixture {
       [new Fixture("arc-clamp", 0.019, 0.021, 0.029, 0.031, -0.003, 0.006)]));
     var arcError = "";
     try machine.export(arcProgram, arcClamp) catch (error:Exception) arcError = '$error';
-    check(arcError.indexOf("line 5") >= 0 && arcError.indexOf("arc-clamp") >= 0,
+    check(arcError.contains("line 5") && arcError.contains("arc-clamp"),
       "setup checks the curved cutter path between arc endpoints");
   }
 }

@@ -57,7 +57,7 @@ class ToolingTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var message:Null<String> = null;
     try fn() catch (e:Exception) message = '$e';
-    check(message != null && message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message != null && message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
   static function withFrame(f:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return new AssemblyFrame(x
@@ -1156,7 +1156,7 @@ class ToolingTests {
       "The complete source codec stores the declared release coat counts");
     check(switch restored.recipe.releaseSystem.agent.drySeconds {
       case Unresolved(reason):
-        reason.indexOf("product timing") >= 0;
+        reason.contains("product timing");
       default:
         false;
     }, "Manufacturer timing remains an explicit unresolved source input after JSON roundtrip");
@@ -1347,7 +1347,7 @@ class ToolingTests {
     ordered = withDoc(ordered, withInput(ordered.input, null, [ordered.input.features[0], resizedFeature]));
     rejects(() -> ToolingCodec.encode(ordered), "Stale tooling setup");
     ordered = withDoc(ordered, null, withSetup(ordered.setup, ToolingCodec.inputFingerprint(ordered.input)));
-    check(ToolingCodec.encode(ordered).length > 0, "explicitly rebind setup to updated source");
+    check(ToolingCodec.encode(ordered) != "", "explicitly rebind setup to updated source");
     var baseAntipodal = fixture();
     var antipodalFeature = withFeature(baseAntipodal.input.features[1], null,
       withGeometry(baseAntipodal.input.features[1].geometry, null,
@@ -1355,7 +1355,7 @@ class ToolingTests {
     var antipodalInput = withInput(baseAntipodal.input, null, [baseAntipodal.input.features[0], antipodalFeature]);
     var antipodal = withDoc(baseAntipodal, antipodalInput,
       withSetup(baseAntipodal.setup, ToolingCodec.inputFingerprint(antipodalInput)));
-    check(ToolingCodec.encode(antipodal).length > 0, "antipodal quaternions describe the same insert pose");
+    check(ToolingCodec.encode(antipodal) != "", "antipodal quaternions describe the same insert pose");
 
     function corrupt(edit:std.json.JsonValue->std.json.JsonValue, expected:String):Void {
       var raw = edit(stored);

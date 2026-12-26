@@ -37,7 +37,7 @@ class MemoTests {
     var builds = 0;
     function value(key:String):Array<Int> return values.get(key, () -> {
       builds++;
-      return [key.length, builds];
+      return [key.codePointCount(), builds];
     });
     var a = value("a");
     a.push(99);
@@ -201,7 +201,7 @@ class MemoTests {
     });
     var refused = "";
     try recursive.parameters() catch (error:Exception) refused = '$error';
-    check(refused.indexOf("asked for the full input list") >= 0,
+    check(refused.contains("asked for the full input list"),
       "a default part that asks for its own inputs is still refused: " + refused);
   }
 

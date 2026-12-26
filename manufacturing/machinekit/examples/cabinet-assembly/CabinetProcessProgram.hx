@@ -15,8 +15,8 @@ class CabinetProcessProgram {
   public final source:String;
   public final unit:String;
   public function new(product:CabinetProduct, unit:String, source:String = "cabinet-reference-process") {
-    if (product == null || unit == null || (unit).trim().length == 0 || source == null
-      || source.length == 0) throw "Process program needs a product and identified result source";
+    if (product == null || unit == null || (unit).trim() == "" || source == null
+      || source == "") throw "Process program needs a product and identified result source";
     this.product = product;
     this.unit = unit;
     this.source = source;

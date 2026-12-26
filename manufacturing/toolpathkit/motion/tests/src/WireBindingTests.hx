@@ -266,7 +266,7 @@ class WireBindingTests {
     var coldRefused = false;
     try WireCompiledClearance.coldSegment([[0.0, 0.4], [0.1], [0.0, 0.4], [0.1]], wire,
       [new Fixture("stock", 0.05, 0.35, -0.2, 0.2, 0.0, 0.2)], 0.001) catch (error:Exception)
-      coldRefused = '$error'.indexOf("WIRE_COLD_CLEARANCE") >= 0;
+      coldRefused = '$error'.contains("WIRE_COLD_CLEARANCE");
     check(coldRefused, "cold segment through stock refuses with WIRE_COLD_CLEARANCE");
 
     // 3. Multi-wire set binding validates installed wire offsets and forecasts kerf for every wire.

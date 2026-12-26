@@ -38,7 +38,7 @@ private class TextOutput implements Writer {
   public function new(?limit:Int) this.limit = limit;
 
   function writeRange(buffer:Bytes, offset:Int, length:Int):Result<Void, IoError> {
-    if (limit != null && text.length >= limit) return Err(Closed);
+    if (limit != null && text.codePointCount() >= limit) return Err(Closed);
     text += buffer.getString(offset, length);
     return Ok();
   }

@@ -102,7 +102,7 @@ function facetBool(bp:Blueprint, facetKind:String, field:String):Null<Bool> {
 
   final m8Washer = washerDesc.build(["size" => Text("M8")]).unwrap();
   Expect.equal(m8Washer.componentId, "machinekit.standard.flat-washer");
-  Expect.equal(m8Washer.hash().length, 64);
+  Expect.equal(m8Washer.hash().byteLength(), 64);
   Expect.equal(m8Washer.hash(), washerDesc.build(["size" => Text("M8")]).unwrap().hash());
   Expect.that(m8Washer.hash() != washerDesc.build(["size" => Text("M6")]).unwrap().hash());
 
@@ -189,8 +189,9 @@ function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
     new InsertComponentOptions("bolt", null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
     ["size" => Text("M5"), "length" => Number(16.0, "length")])).unwrap().source;
 
-  final closingBrace = source.lastIndexOf("}");
-  source = source.substr(0, closingBrace)
+  final closing = source.splitOnceLast("}");
+  Expect.that(closing != null);
+  if (closing != null) source = closing.before
     + '  mate "PlateToStage" #m1 { from = "stage.tool_head" to = "plate.motor" }\n'
     + '  mate "BoltToPlate" #m2 { from = "plate.bolt1" to = "bolt.head" }\n}\n';
 

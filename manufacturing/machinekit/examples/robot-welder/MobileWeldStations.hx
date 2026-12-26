@@ -238,7 +238,7 @@ class MobileWeldStations {
   function route(from:Pose2, to:Pose2):Null<Float> {
     if (from.x == to.x && from.y == to.y) return 0;
     try return navigation.plan(from, to).length catch (error:Exception) {
-      if ('$error'.indexOf("AStarPlanner") < 0) throw error;
+      if (!'$error'.contains("AStarPlanner")) throw error;
       return null;
     }
   }
@@ -369,9 +369,13 @@ class MobileWeldStations {
       println('Mobile station ${station.id} proves 3-2-1 contact registration and checked return');
     } catch (error:Exception) {
       var summary = '$error'.trim();
-      var end = summary.indexOf(";");
-      if (end >= 0) summary = summary.substr(0, end);
-      if (summary.length > 180) summary = summary.substr(0, 177) + "...";
+      var beforeSemi = summary.splitOnce(";");
+      if (beforeSemi != null) summary = beforeSemi.before;
+      if (summary.codePointCount() > 180) {
+        var cut = summary.startIndex();
+        for (_ in 0...177) cut = summary.indexAfter(cut);
+        summary = summary.slice(summary.startIndex(), cut) + "...";
+      }
       problem = summary;
       println('Mobile station ${station.id} rejects contact registration: $problem');
     }
@@ -434,7 +438,7 @@ class MobileWeldStations {
 
   function scheduleKey(station:WeldStationCandidate, names:Array<String>):String {
     var result = station.id;
-    for (name in names) result += ':${name.length}:$name';
+    for (name in names) result += ':${name.byteLength()}:$name';
     return result;
   }
 

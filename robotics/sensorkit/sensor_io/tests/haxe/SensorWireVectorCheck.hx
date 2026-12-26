@@ -142,9 +142,10 @@ class SensorWireVectorCheck {
   }
 
   static function bytesFromHex(text:String):Bytes {
-    var bytes = Bytes.alloc(text.length >> 1);
+    var raw = text.utf8Bytes();
+    var bytes = Bytes.alloc(raw.length >> 1);
     for (index in 0...bytes.length) bytes.set(index,
-      (hexDigit(text.charCodeAt(index * 2)) << 4) | hexDigit(text.charCodeAt(index * 2 + 1)));
+      (hexDigit(raw.get(index * 2)) << 4) | hexDigit(raw.get(index * 2 + 1)));
     return bytes;
   }
 

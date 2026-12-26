@@ -117,7 +117,7 @@ import tests.RobotWorldTestSupport.throws;
       115200,
       Int64.ofInt(1000000),
       Int64.ofInt(2000000)) catch (error:Exception) timingMessage = '$error';
-    check(timingMessage.indexOf("serialEndpoint.create") >= 0, "serial construction reports an unavailable device");
+    check(timingMessage.contains("serialEndpoint.create"), "serial construction reports an unavailable device");
     var unwiredMessage = "";
     try new SerialRobot("unwired",
       model,
@@ -126,7 +126,7 @@ import tests.RobotWorldTestSupport.throws;
       "000102030405060708090a0b0c0d0e0f",
       new DeviceLayout([]),
       1e-6) catch (error:Exception) unwiredMessage = '$error';
-    check(unwiredMessage.indexOf("from 1 to 64") >= 0, "a serial robot needs a wired layout, not a default one");
+    check(unwiredMessage.contains("from 1 to 64"), "a serial robot needs a wired layout, not a default one");
   }
 
   static function testSerialDeploymentVersions():Void {
@@ -157,13 +157,13 @@ import tests.RobotWorldTestSupport.throws;
       return message;
     }
     var v3 = loads(legacy);
-    check(v3.indexOf("Unsupported robot deployment schema version") >= 0,
+    check(v3.contains("Unsupported robot deployment schema version"),
       "old deployments have one schema rejection: " + v3);
     var v4 = loads(legacy.replace("\"schemaVersion\": 3", "\"schemaVersion\": 4"));
-    check(v4.indexOf("Unsupported robot deployment schema version") >= 0, "v4 uses the same schema rejection");
+    check(v4.contains("Unsupported robot deployment schema version"), "v4 uses the same schema rejection");
     var withFingerprint = loads(std.fs.Files.readText(fixture + "deployment.json").unwrap().replace("\"controller\"",
       "\"fingerprint\""));
-    check(withFingerprint.indexOf("fingerprint is gone") >= 0, "a v5 file with a fingerprint is rejected");
+    check(withFingerprint.contains("fingerprint is gone"), "a v5 file with a fingerprint is rejected");
     var unwired = jsonObject(std.fs.Files.readText(fixture + "deployment.json").unwrap());
     var unwiredLayout = jsonObject(std.fs.Files.readText(fixture + "layout.json").unwrap());
     var unwiredChannels = jsonArray(unwiredLayout, "channels").copy();
@@ -177,7 +177,7 @@ import tests.RobotWorldTestSupport.throws;
       jsonSet(unwiredDevice, "layout",
       std.json.JsonValue.Text('layout-unwired-${std.process.Environment.id()}.json')))));
     std.fs.Files.delete(fixture + 'layout-unwired-${std.process.Environment.id()}.json').unwrap();
-    check(unwiredMessage.indexOf("has no channel") >= 0, "a stepper without a channel fails loudly: " + unwiredMessage);
+    check(unwiredMessage.contains("has no channel"), "a stepper without a channel fails loudly: " + unwiredMessage);
     var bench = std.fs.Files.workingDirectory().toString()
       + "/robotics/robotkit/deployment/bench-nucleo-g474re/deployment.json";
     if (!std.fs.Files.metadata(bench).isOk()) bench = std.fs.Files.workingDirectory().toString()

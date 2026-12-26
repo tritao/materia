@@ -53,7 +53,7 @@ class HotWireGcodeTests {
 
   static function rejected(source:String, value:HotWireSettings, fragment:String, line:Int):CncCompileResult {
     var result = compile(source, value), found = false;
-    for (d in result.diagnostics) if (d.span.line == line && d.message.indexOf(fragment) >= 0) found = true;
+    for (d in result.diagnostics) if (d.span.line == line && d.message.contains(fragment)) found = true;
     check(found, 'Missing line $line "$fragment": ${[for (d in result.diagnostics) d.toString()]}');
     return result;
   }

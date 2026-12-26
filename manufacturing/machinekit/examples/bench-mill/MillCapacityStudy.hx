@@ -61,7 +61,7 @@ class MillCapacityStudy {
   };
 
   static function zMoving(id:String):Bool return id.startsWith("spindle/")
-    || (id.startsWith("zAxis/") && MillZAxis.isTranslating(id.substr(6)));
+    || (id.startsWith("zAxis/") && MillZAxis.isTranslating(id.removePrefix("zAxis/")));
   /** Members the saddle carries: its mate subtree from the first Y block (set by `verify`). */
   static var yCarried:Map<String, Bool> = [];
   static function xyMoving(id:String, work:CapacityWork):Bool return work.carried(id) || yCarried.exists(id);
@@ -261,7 +261,7 @@ class MillCapacityStudy {
     var audited = 0;
     function clear(first:String, second:String):Void {
       if (first.startsWith("spindle/")
-        && work.tooling.indexOf(first.substr(8)) >= 0 && work.carried(second)) return;
+        && work.tooling.indexOf(first.removePrefix("spindle/")) >= 0 && work.carried(second)) return;
       if (work.exact != null) for (pair in work.exact) if ((pair.moving == first && pair.on == second)
         || (pair.moving == second && pair.on == first)) return;
       var b1 = boxes.get(first), b2 = boxes.get(second);

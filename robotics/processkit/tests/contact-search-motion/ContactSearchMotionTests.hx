@@ -155,7 +155,7 @@ import std.Int64;
         [0.0],
         0,
         0.003,
-        1) catch (error:Exception) corridorRejected = '$error'.indexOf("corridor") >= 0;
+        1) catch (error:Exception) corridorRejected = '$error'.contains("corridor");
       check(corridorRejected, "A reachable nominal contact cannot hide an unreachable uncertainty corridor");
       var approach = probePlanner.approach(Transform3.from(new Vec3(0, 0, 0.03), Quat.identity()), [0.0], 32);
       check(Math.abs(approach.endJoints[0] - 0.03) < 5e-5,
@@ -168,11 +168,11 @@ import std.Int64;
       check(forbidden, "Probe approach rejects a target outside the mechanical travel");
       var badStart = false;
       try probePlanner.approachJoints([0.01],
-        [0.11]) catch (error:Exception) badStart = '$error'.indexOf("start joint probe=0.11") >= 0;
+        [0.11]) catch (error:Exception) badStart = '$error'.contains("start joint probe=0.11");
       check(badStart, "Probe approach identifies an observed start outside its finite joint bounds");
       var badGoal = false;
       try probePlanner.approachJoints([0.11],
-        [0.0]) catch (error:Exception) badGoal = '$error'.indexOf("IK goal joint probe=0.11") >= 0;
+        [0.0]) catch (error:Exception) badGoal = '$error'.contains("IK goal joint probe=0.11");
       check(badGoal, "Probe approach identifies a discovered IK goal outside its finite joint bounds");
       var roundoffGoal = probePlanner.approachJoints([0.1000000000000005], [0.0]);
       check(Math.abs(roundoffGoal.endJoints[0] - 0.1) < 1e-12,
@@ -303,7 +303,7 @@ import std.Int64;
         source.perJointMaxJump);
       var boundedFailure = false;
       try new ProbeMotionPlanner(arm, unreachableCompiler).sensingSpeed([0.0], new Vec3(0, 0, 1), 0.004, 0.02,
-        0.0005) catch (error:Exception) boundedFailure = '$error'.indexOf("minimum continuation step") >= 0;
+        0.0005) catch (error:Exception) boundedFailure = '$error'.contains("minimum continuation step");
       check(boundedFailure, "Sensing speed fails closed when bounded local IK continuation cannot advance");
       check(wireGuarded.sensingSpeed([0.0], new Vec3(0, 0, 1), 0.04, 0.02, 0.0005, 0.08) < safeSpeed,
         "A longer command deadline reduces safe sensing speed");
@@ -484,11 +484,11 @@ import std.Int64;
         0.002,
         WeldArcModel.TOUCH_TOLERANCE,
         [0.05]));
-      check(probe.failure != null && probe.failure.indexOf("does not match") >= 0 && !motion.running,
+      check(probe.failure != null && probe.failure.contains("does not match") && !motion.running,
         "A mismatched prepared joint goal fails before any movement");
       harness.step(Int64.ofInt(0));
       probe.start(new ContactProbeRequest(prepared, new Vec3(0, 0, -1), 0.2));
-      check(probe.failure != null && probe.failure.indexOf("corridor") >= 0 && !motion.running,
+      check(probe.failure != null && probe.failure.contains("corridor") && !motion.running,
         "A manual request also proves its executed sensing corridor before movement");
       harness.step(Int64.ofInt(1));
     }
@@ -600,7 +600,7 @@ import std.Int64;
       var search = new ContactSearchRunner(servo, "torch", new Vec3(0, 0, -1), 0.04, 0.005);
       harness.resetRobot(0);
       var rejected = false;
-      try search.update() catch (error:Exception) rejected = '$error'.indexOf("changed epoch") >= 0;
+      try search.update() catch (error:Exception) rejected = '$error'.contains("changed epoch");
       check(rejected && search.search.contact == null, "Search aborts a reset even when numeric joint time repeats");
       servo.dispose();
       harness.dispose();
@@ -630,7 +630,7 @@ import std.Int64;
       check(probe.failure == null, 'Reset test starts a valid probe: ${probe.failure}');
       harness.resetRobot(0);
       probe.update(0.01);
-      check(probe.failure != null && probe.failure.indexOf("changed epoch") >= 0 && probe.contact == null,
+      check(probe.failure != null && probe.failure.contains("changed epoch") && probe.contact == null,
         "Probe rejects a reset across buffered approach/refinement/retreat ownership");
       harness.dispose();
       return;

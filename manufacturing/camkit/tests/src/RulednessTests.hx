@@ -130,7 +130,7 @@ class RulednessTests {
       "adaptive distance bound closes to its stated resolution and chord allowances");
     var diagnostic = "";
     try report.requireRuled() catch (error:Exception) diagnostic = '$error';
-    check(diagnostic.indexOf("deviation") >= 0 && diagnostic.indexOf("station") >= 0,
+    check(diagnostic.contains("deviation") && diagnostic.contains("station"),
       "non-ruled solid diagnostic names its deviation and section station");
     sphere.close();
     println('Ruledness: wing section bound ${wingBound * 1e6} um; sphere deviation ${report.worstDeviation * 1000} mm '

@@ -731,7 +731,7 @@ class PlannerTests extends MotionKitTestSupport {
     var exported = policy.coordinates();
     check(exported.length == 3 && exported[0] == x && exported[1] == motor && exported[2] == null,
       "the exported clock claims are the snapshot's own rows");
-    check(policy.source.indexOf("m/s2") >= 0 && policy.source.indexOf("rad/s2") >= 0,
+    check(policy.source.contains("m/s2") && policy.source.contains("rad/s2"),
       "clock provenance retains coordinate units");
     var limits = new ValidationLimits(3, Int64.ofInt(12), Int64.ofInt(3));
     limits.continuity(2, 1e-8);
@@ -875,7 +875,7 @@ class PlannerTests extends MotionKitTestSupport {
     report = trajectory.validate(limits);
     check(Int64.compare(report.executorTimeResolutionNs, Int64.ofInt(2)) == 0,
       "validation reports requested executor resolution");
-    check(report.unresolvedAssumptions.length > 0 && report.unresolvedAssumptions[0].length > 0,
+    check(report.unresolvedAssumptions.length > 0 && report.unresolvedAssumptions[0] != "",
       "unresolved assumptions are available to Haxe callers");
     try {
       ExecutionPlan.create(trajectory, limits, Int64.ofInt(44), [0.0], [0.0], [0.0], [0.01], [0.01], [0.01]);
@@ -1539,7 +1539,7 @@ class PlannerTests extends MotionKitTestSupport {
     var fallback = reverseRig.machine.movePath(reverse,
       PathPlanningOptions.blend(0.0005), new MotionOptions(0.08, 0.4));
     check(reverseRig.machine.lastPathPlanningDiagnostics.length > 0
-      && reverseRig.machine.lastPathPlanningDiagnostics[0].indexOf("turn angle") >= 0,
+      && reverseRig.machine.lastPathPlanningDiagnostics[0].contains("turn angle"),
       "near reversal reports an exact-stop fallback");
     var stoppedAtCorner = false;
     for (segment in fallback.segments()) {

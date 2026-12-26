@@ -1029,7 +1029,7 @@ class CastingMoldTests {
     check(fixtureLocation.report.preloadIds.length == 2 && fixtureLocation.report.redundantLocations.length == 0,
       "both source-thread screws clamp without becoming lateral locators");
     check(fixed.validation.filter(v -> v.rule == "tooling.fixture.location." + fixed.fixtures[0].insertId
-      && v.status == Pending && v.message.indexOf("translation-x") >= 0).length == 1,
+      && v.status == Pending && v.message.contains("translation-x")).length == 1,
       "under-constrained real fixture blocks readiness with named free directions");
     fixed.fixtures[0] = withFixtureLocationRank(fixed.fixtures[0], 6);
     rejects(() -> CastingMoldPlanner.validate(fixed), "forged six-DOF fixture report is rejected");
@@ -1522,7 +1522,7 @@ class CastingMoldTests {
     d.input.features[recessIndex] = recess;
     var occupied = materia.tooling.casting.InterfaceQualification.finishingStock(d.input, insert);
     check(occupied.status == Fail && occupied.affectedIds.join(",") == insert.id
-      && occupied.message.indexOf("replication-face") >= 0 && occupied.message.indexOf("casting material") >= 0,
+      && occupied.message.contains("replication-face") && occupied.message.contains("casting material"),
       "a nominal replication gap fails when it is still occupied by source casting material");
     var gap = withFeature(materia.casting.CastingFeatureCodec.copy([recess])[0],
       "replication-gap",
@@ -1548,7 +1548,7 @@ class CastingMoldTests {
     TestInsertHoles.beforeCasting(obstruction);
     d.input.inserts.push(obstruction);
     var blocked = materia.tooling.casting.InterfaceQualification.finishingStock(d.input, insert);
-    check(blocked.status == Fail && blocked.message.indexOf("gap-obstruction") >= 0,
+    check(blocked.status == Fail && blocked.message.contains("gap-obstruction"),
       "a second insert cannot occupy the reserved replication gap");
   }
 }

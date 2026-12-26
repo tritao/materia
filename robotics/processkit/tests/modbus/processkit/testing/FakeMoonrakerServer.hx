@@ -416,12 +416,12 @@ class FakeMoonrakerServer {
   }
 
   function handle(link:Link, request:HttpRequest):Void {
-    var question = request.target.indexOf("?");
-    var path = question < 0 ? request.target : request.target.substr(0, question);
+    var targetParts = request.target.splitOnce("?");
+    var path = targetParts == null ? request.target : targetParts.before;
     var query = new Map<String, String>();
-    if (question >= 0) for (pair in request.target.substr(question + 1).split("&")) {
-      var equals = pair.indexOf("=");
-      query.set(equals < 0 ? pair : pair.substr(0, equals), equals < 0 ? "" : percentDecode(pair.substr(equals + 1)));
+    if (targetParts != null) for (pair in targetParts.after.split("&")) {
+      var kv = pair.splitOnce("=");
+      query.set(kv == null ? pair : kv.before, kv == null ? "" : percentDecode(kv.after));
     }
     received.push(path);
     if (unanswered.exists(path)) return;
@@ -462,7 +462,10 @@ class FakeMoonrakerServer {
           ]));
       case ["GET", "/printer/objects/query"]:
         var asked = new Map<String, Array<String>>();
-        for (name in query.keys()) asked.set(name, query.get(name).length == 0 ? [] : query.get(name).split(","));
+        for (name in query.keys()) {
+          var value = query.get(name);
+          asked.set(name, value == null || value == "" ? [] : value.split(","));
+        }
         sendHttp(link,
           200,
           "OK",
@@ -512,7 +515,7 @@ class FakeMoonrakerServer {
         push();
       case _:
         if (request.method == "GET" && path.startsWith("/server/files/")) {
-          var parts = path.substr(14).split("/"), root = parts.shift();
+          var parts = path.removePrefix("/server/files/").split("/"), root = parts.shift();
           var name = [for (part in parts) percentDecode(part)].join("/");
           var content = root == "config" ? configFiles.get(name) : root == "gcodes" ? files.get(name) : null;
           if (content == null) sendHttp(link,
@@ -562,9 +565,8 @@ class FakeMoonrakerServer {
   }
 
   static function number(text:String):Null<Float> {
-    if (text.length == 0) return null;
-    for (index in 0...text.length) {
-      var code = text.charCodeAt(index);
+    if (text == "") return null;
+    for (code in text.codePoints()) {
       if (!((code >= 48
         && code <= 57) || code == 43 || code == 45 || code == 46 || code == 101 || code == 69)) return null;
     }
@@ -579,9 +581,9 @@ class FakeMoonrakerServer {
     var sectionName = "";
     for (raw in text.split("\n")) {
       var line = raw.trim();
-      if (line.length == 0 || line.charAt(0) == "#" || line.charAt(0) == ";") continue;
-      if (line.charAt(0) == "[") {
-        sectionName = line.substr(1, line.length - 2);
+      if (line == "" || line.startsWith("#") || line.startsWith(";")) continue;
+      if (line.startsWith("[")) {
+        sectionName = line.removePrefix("[").removeSuffix("]");
         var lower = sectionName.toLowerCase();
         var existing = result.get(lower);
         if (existing == null) {
@@ -591,19 +593,19 @@ class FakeMoonrakerServer {
         section = existing;
         continue;
       }
-      var colon = line.indexOf(":"), equals = line.indexOf("=");
-      var at = colon < 0 ? equals : (equals < 0 ? colon : Math.min(colon, equals).toInt());
+      var colon = line.find(":"), equals = line.find("=");
+      var at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
       var own = section;
-      if (own == null || at <= 0) continue;
-      var key = line.substr(0, at).trim().toLowerCase();
-      var value = line.substr(at + 1).trim();
+      if (own == null || at == null || at.equals(line.startIndex())) continue;
+      var key = line.slice(line.startIndex(), at).trim().toLowerCase();
+      var value = line.slice(line.indexAfter(at)).trim();
       var deviation = deviations.get(sectionName + "/" + key);
       if (deviation != null) value = deviation;
       var parsed = number(value);
       var typedValue:JsonValue = Text(value);
       // Klipper parses a ratio list (`gear_ratio: 54:18`) into lists of numbers.
       var ratios = [for (pair in value.split(","))[for (part in pair.split(":")) number(part.trim())]];
-      var isList = value.indexOf(":") >= 0
+      var isList = value.contains(":")
         && [for (pair in ratios) for (part in pair) if (part == null) part].length == 0;
       if (isList) typedValue = List([
         for (pair in ratios) List([for (part in pair) Number(part == null ? 0.0 : part)])
@@ -629,7 +631,7 @@ class FakeMoonrakerServer {
     while (index < bytes.length) {
       var code = bytes.get(index);
       if (code == 37 && index + 2 < bytes.length + 0) {
-        var decodedByte = (switch Int.parse(text.substr(index + 1, 2).trim(), 16) {
+        var decodedByte = (switch Int.parse(bytes.getString(index + 1, 2).trim(), 16) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -647,33 +649,35 @@ class FakeMoonrakerServer {
   /** A multipart form: the fields `root` and `print`, and the file part. */
   function upload(link:Link, request:HttpRequest):Void {
     var type = request.header("Content-Type");
-    var marker = type == null ? -1 : type.indexOf("boundary=");
-    if (type == null || marker < 0) {
+    var boundaryParts = type == null ? null : type.splitOnce("boundary=");
+    if (boundaryParts == null) {
       sendHttp(link,
         400,
         "Bad Request",
         object([new JsonField("error", object([new JsonField("message", Text("not multipart"))]))]));
       return;
     }
-    var boundary = "--" + type.substr(marker + 9);
+    var boundary = "--" + boundaryParts.after;
     var fields = new Map<String, String>();
     var name = "", content = "";
     for (part in request.body.toString().split(boundary)) {
-      var split = part.indexOf("\r\n\r\n");
-      if (split < 0) continue;
-      var head = part.substr(0, split), value = part.substr(split + 4);
-      if (value.endsWith("\r\n")) value = value.substr(0, value.length - 2);
-      var nameAt = head.indexOf('name="');
-      if (nameAt < 0) continue;
-      var field = head.substring(nameAt + 6, head.indexOf('"', nameAt + 6));
-      var fileAt = head.indexOf('filename="');
-      if (fileAt >= 0) {
-        name = head.substring(fileAt + 10, head.indexOf('"', fileAt + 10));
+      var split = part.splitOnce("\r\n\r\n");
+      if (split == null) continue;
+      var head = split.before, value = split.after.removeSuffix("\r\n");
+      var nameParts = head.splitOnce('name="');
+      if (nameParts == null) continue;
+      var nameEnd = nameParts.after.splitOnce('"');
+      if (nameEnd == null) continue;
+      var field = nameEnd.before;
+      var fileParts = head.splitOnce('filename="');
+      if (fileParts != null) {
+        var fileEnd = fileParts.after.splitOnce('"');
+        if (fileEnd != null) name = fileEnd.before;
         content = value;
       } else fields.set(field, value);
     }
     var root = fields.get("root");
-    if (name.length == 0 || root == null || (root != "gcodes" && root != "config")) {
+    if (name == "" || root == null || (root != "gcodes" && root != "config")) {
       sendHttp(link,
         400,
         "Bad Request",

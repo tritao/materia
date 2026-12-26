@@ -31,7 +31,7 @@ class ToolpathKitTests {
       false);
     var outsideRejected = false;
     try GeometryTools.pointAt(endpointArc, GeometryTools.length(endpointArc)
-      + 1e-10) catch (error:Exception) outsideRejected = '$error'.indexOf("outside its length") >= 0;
+      + 1e-10) catch (error:Exception) outsideRejected = '$error'.contains("outside its length");
     if (!outsideRejected) throw "genuinely out-of-range geometry queries remain invalid";
     var line = PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(3, 4, 0));
     if (GeometryTools.length(line) != 5) throw "line length";

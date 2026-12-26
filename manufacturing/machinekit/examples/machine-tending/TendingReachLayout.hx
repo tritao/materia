@@ -210,23 +210,24 @@ class TendingReachLayout {
    */
   public static function certificateSources(result:TendingReachResult, fingerprint:String):Array<TendingReachModule> {
     var json = encode(result, fingerprint);
-    if (json.indexOf("'") >= 0 || json.indexOf("$") >= 0) throw "Tending reach certificate cannot quote its JSON";
-    var poses = after(json, '\n\t"poses": [', 0), posesEnd = before(json, "\n\t]", poses);
+    if (json.contains("'") || json.contains("$")) throw "Tending reach certificate cannot quote its JSON";
+    var poses = after(json, '\n\t"poses": [', json.startIndex()), posesEnd = before(json, "\n\t]", poses);
     var transfers = after(json, '\n\t"transfers": [', posesEnd), transfersEnd = before(json, "\n\t]", transfers);
     var otherTools = poses;
     for (pose in result.poses) {
       if (pose.tool != result.poses[0].tool) break;
       otherTools = after(json, "\n\t\t}", otherTools);
-      if (json.charAt(otherTools) == ",") otherTools++;
+      if (!otherTools.equals(json.endIndex()) && json.codePointAt(otherTools) == ",".code)
+        otherTools = json.indexAfter(otherTools);
     }
     return [
-      part("TendingReachFirstToolPoses", json.substring(poses, otherTools)),
-      part("TendingReachOtherToolPoses", json.substring(otherTools, posesEnd)),
-      part("TendingReachTransferPaths", json.substring(transfers, transfersEnd)),
+      part("TendingReachFirstToolPoses", json.slice(poses, otherTools)),
+      part("TendingReachOtherToolPoses", json.slice(otherTools, posesEnd)),
+      part("TendingReachTransferPaths", json.slice(transfers, transfersEnd)),
       certificateModule("TendingReachCertificate",
-        "public static final JSON:String = '" + json.substring(0, poses)
+        "public static final JSON:String = '" + json.slice(json.startIndex(), poses)
         + "' + TendingReachFirstToolPoses.JSON + TendingReachOtherToolPoses.JSON + '"
-        + json.substring(posesEnd, transfers) + "' + TendingReachTransferPaths.JSON + '" + json.substring(transfersEnd)
+        + json.slice(posesEnd, transfers) + "' + TendingReachTransferPaths.JSON + '" + json.slice(transfersEnd)
         + "'")
     ];
   }
@@ -240,13 +241,17 @@ class TendingReachLayout {
       + " {\n  " + constant + ";\n}\n"
   };
 
-  static function before(json:String, marker:String, from:Int):Int {
-    var at = json.indexOf(marker, from);
-    if (at < 0) throw 'Tending reach certificate JSON has no "$marker"';
+  static function before(json:String, marker:String, from:std.text.TextIndex):std.text.TextIndex {
+    var at = json.find(marker, from);
+    if (at == null) throw 'Tending reach certificate JSON has no "$marker"';
     return at;
   }
 
-  static function after(json:String, marker:String, from:Int):Int return before(json, marker, from) + marker.length;
+  static function after(json:String, marker:String, from:std.text.TextIndex):std.text.TextIndex {
+    var cursor = before(json, marker, from);
+    for (_ in marker.codePoints()) cursor = json.indexAfter(cursor);
+    return cursor;
+  }
 
   static function requestKey(request:TendingTransferRequest):String
     return '${request.role}|${siteName(request.site)}|${request.tool}|${request.fromTool}|${TendingPoses.name(request.from)}|'

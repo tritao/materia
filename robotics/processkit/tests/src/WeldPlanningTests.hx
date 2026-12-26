@@ -699,7 +699,7 @@ class WeldPlanningTests {
     check(!air.contact(air.approach) && !air.contact(air.retreat), "air route retains air collision margin");
     var rejected = false;
     try new processkit.WeldPathProblem(base, WRIST, [WeldCorner.AROUND],
-      "weld-task").withAirClearance(0.12) catch (error:Exception) rejected = '$error'.indexOf("open side") >= 0;
+      "weld-task").withAirClearance(0.12) catch (error:Exception) rejected = '$error'.contains("open side");
     check(rejected, "air entry cannot invent a missing material open side");
   }
 
@@ -876,9 +876,9 @@ class WeldPlanningTests {
     try tight.planner.plan(seam(), tight.start) catch (error:Exception) message = '$error';
     check(message != null, "a weld that cannot be done clear of the wall is refused");
     var text = message == null ? "" : message;
-    check(text.indexOf("wall") >= 0 && (text.indexOf("torch") >= 0 || text.indexOf("neck") >= 0),
+    check(text.contains("wall") && (text.contains("torch") || text.contains("neck")),
       'the reason names the parts: $text');
-    check(text.indexOf("mm") >= 0 && text.indexOf("tip ") >= 0, 'and the pose of the tip: $text');
+    check(text.contains("mm") && text.contains("tip "), 'and the pose of the tip: $text');
     println('weld planning: refused: $text');
   }
 
@@ -907,7 +907,7 @@ class WeldPlanningTests {
     var planner = new WeldPathPlanner(new BranchJumpFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
     var message = "";
     try planner.plan(seam(), [0.0]) catch (error:Exception) message = '$error';
-    check(message.indexOf("IK branch discontinuity") >= 0,
+    check(message.contains("IK branch discontinuity"),
       "reachable individual poses with a joint branch jump are refused before welding");
   }
 

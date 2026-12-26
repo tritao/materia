@@ -251,7 +251,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     directCheck.options.rejects = true;
     var rejected = false;
     try machine.moveAxes([new motionkit.AxisTarget("x", 0.07)],
-      new MotionOptions(0.05, 0.2)) catch (error:Exception) rejected = '$error'.indexOf("plan check") >= 0;
+      new MotionOptions(0.05, 0.2)) catch (error:Exception) rejected = '$error'.contains("plan check");
     check(rejected, "a direct move rejects a predicted stall");
     check(machine.planChecks.flagged == 1, "the direct rejection retains its findings");
     for (command in recording.commands) if (command is ExecutionPlan(_)) {
@@ -309,7 +309,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       session.nowNs() + Int64.ofInt(100000000)) == null,
       "a live servo command is accepted");
     var rejected = false;
-    try session.update() catch (error:Exception) rejected = '$error'.indexOf("plan check") >= 0;
+    try session.update() catch (error:Exception) rejected = '$error'.contains("plan check");
     check(rejected && session.planChecks.flagged == 1, "a live servo chunk rejects a predicted overload");
     check(recording.commands.length == 0, "an overloaded servo chunk never reaches the runtime");
     session.dispose();
@@ -336,8 +336,8 @@ class PlanCheckTests extends MotionKitTestSupport {
     followers.materializeLimits();
     near(followers.joints[1].limits.requireJerk(), 22, "summed follower jerk uses absolute ratios");
     near(followers.joints[0].limits.requireJerk(), 11, "chained follower jerk reaches reverse-ordered joints");
-    check(followers.joints[0].limits.jerkSource.indexOf("first drive fixture") >= 0
-      && followers.joints[0].limits.jerkSource.indexOf("second drive fixture") >= 0,
+    check(followers.joints[0].limits.jerkSource.contains("first drive fixture")
+      && followers.joints[0].limits.jerkSource.contains("second drive fixture"),
       "derived follower jerk retains every contributing source");
     check(followers.joints[3].limits.requireJerk() == 2
       && followers.joints[4].limits.maxJerk == null && followers.joints[5].limits.maxJerk == null,
@@ -405,17 +405,17 @@ class PlanCheckTests extends MotionKitTestSupport {
     near(limits.acceleration[1], 1.5, "missing arm acceleration uses the named default");
     check(arm.limits.maxAcceleration == null, "planning defaults do not rewrite the physical model");
     check(limits.jerk[0] == 3.0 && limits.jerk[1] == 7.0, "jerk limits are per joint");
-    check(limits.assumptions.length == 1 && limits.assumptions[0].indexOf("arm") >= 0,
+    check(limits.assumptions.length == 1 && limits.assumptions[0].contains("arm"),
       "the acceleration fallback is reported against its joint");
     arm.limits.maxAcceleration = 0.4;
     var authored = PlanningLimits.of(model, ["arm"]);
     near(authored.acceleration[0], 0.4, "an authored acceleration wins over the fallback");
-    check(authored.assumptions.length == 1 && authored.assumptions[0].indexOf("jerk") >= 0,
+    check(authored.assumptions.length == 1 && authored.assumptions[0].contains("jerk"),
       "an unstated jerk cap is reported as assumed");
     arm.limits.setJerk(4.0, "OM-R1 fixture: declared arm-drive engineering assumption");
     var explicitJerk = PlanningLimits.of(model, ["arm"]);
     near(explicitJerk.jerk[0], 4.0, "model jerk is used without an acceleration heuristic");
-    check(explicitJerk.jerkProvenance[0].indexOf("arm-drive") >= 0 && explicitJerk.assumptions.length == 0,
+    check(explicitJerk.jerkProvenance[0].contains("arm-drive") && explicitJerk.assumptions.length == 0,
       "stated jerk keeps its provenance and avoids a default assumption");
     near(PlanningLimits.of(model, ["arm"], null, 2.0, [8.0]).jerk[0],
       4.0,
@@ -424,13 +424,13 @@ class PlanCheckTests extends MotionKitTestSupport {
     shaft.limits.setJerk(6.0, "OM-R1 fixture: screw motor jerk assumption");
     var coupledJerk = model.coupledLimits("slide");
     near(coupledJerk.requireJerk(), 6.0 / SCREW_RATIO, "motor jerk is converted through the screw in SI joint units");
-    check(coupledJerk.maxJerk != null && coupledJerk.jerkSource.indexOf("screw motor") >= 0,
+    check(coupledJerk.maxJerk != null && coupledJerk.jerkSource.contains("screw motor"),
       "a coupled motor's jerk reaches the driven joint with its source");
     check(coupledJerk.copy().jerkSource == coupledJerk.jerkSource, "limit snapshots retain jerk provenance");
     arm.limits.velocity = null;
     var message = "";
     try PlanningLimits.of(model, ["arm"]) catch (error:Exception) message = '$error';
-    check(message.indexOf("arm") >= 0 && message.indexOf("velocity") >= 0,
+    check(message.contains("arm") && message.contains("velocity"),
       "an unknown speed is rejected by joint name rather than invented");
     model.materializeLimits();
     check(model.joints[0].limits.maxJerk != null, "materialization preserves the derived jerk ceiling");
@@ -441,7 +441,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     var previousRefused = false;
     try robotkit.model.RobotModelCodec.decode(std.bytes.Bytes.ofString(previousJson))
     catch (error:Exception) previousRefused =
-      '$error'.indexOf("Unsupported RobotModel schema version") >= 0;
+      '$error'.contains("Unsupported RobotModel schema version");
     check(previousRefused, "the previous model format cannot silently acquire or discard jerk provenance");
     near(stored.joints[0].limits.requireJerk(),
       coupledJerk.requireJerk(),
@@ -719,7 +719,9 @@ class PlanCheckTests extends MotionKitTestSupport {
     check(found.opIndex == 12 && found.subject == "motor"
       && found.axis == "slide" && found.value > found.limit && found.samples > 0 && found.ratio() > 1.0,
       "the finding names its op, motor, axis and how far over it is");
-    check(found.describe(40).indexOf("line 40, op 12") >= 0 && found.describe().indexOf("% over") > 0,
+    var description = found.describe();
+    check(found.describe(40).contains("line 40, op 12") && description.contains("% over")
+      && !description.startsWith("% over"),
       'and reads as a sentence: ${found.describe(40)}');
     rough.dispose();
 
@@ -1021,7 +1023,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     check(found.kind == robotkit.runtime.EncoderMonitor.EncoderFindingKind.LostSteps
       && found.encoder == "x.encoder" && found.joint == weak.motorJoint,
       'and names lost steps on the encoder\'s joint: ${found}');
-    check(found.motor.length > 0
+    check(found.motor != ""
       && found.steps > robotkit.runtime.EncoderMonitor.STEPPER_BOUND_STEPS && found.error * weak.motorRatio < 0.0,
       'with the motor, how many steps, and the sign: ${found.describe()}');
     var seen = weak.monitor.pathError("x.scale");
@@ -1135,7 +1137,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       "a compiler with no check leaves its plans unchecked");
     var rejected = false;
     try compiler(true).compile(moving,
-      start, Int64.ofInt(3)) catch (error:Exception) rejected = '$error'.indexOf("plan check") >= 0;
+      start, Int64.ofInt(3)) catch (error:Exception) rejected = '$error'.contains("plan check");
     check(rejected, "a compiler set to reject refuses the plan");
   }
 }

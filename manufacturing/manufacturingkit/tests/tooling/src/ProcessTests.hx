@@ -22,7 +22,7 @@ class ProcessTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
-    check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
+    check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
 
   static function box(x:Float, z:Float, width:Float, height:Float):MoldBox return {
@@ -120,7 +120,7 @@ class ProcessTests {
     var airRecord =
       materia.tooling.ToolingCodec.canonical(materia.tooling.process.FillAnalysis.FillPocketGeometry.CadAirAbove(2,
       "region-example"));
-    check(airRecord.indexOf("cad-air-above") >= 0 && airRecord.indexOf("boxes") < 0,
+    check(airRecord.contains("cad-air-above") && !airRecord.contains("boxes"),
       "native air references never masquerade as box regions");
     rejects(() -> materia.tooling.ToolingCodec
       .canonical(materia.tooling.process.FillAnalysis.FillPocketGeometry.CadAirAbove(Math.NaN,

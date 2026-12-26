@@ -23,7 +23,7 @@ class FoamOffsetTests {
   static function refuses(action:Void->Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+    check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
 
   static function distance(point:Vec3, a:Vec3, b:Vec3):Float {

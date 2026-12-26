@@ -30,16 +30,16 @@ class BoardEnvelopeTests {
   public static function run():Void {
     var text = BoardEnvelope.write(sample(false), spec());
     // Top faces +z: x right as is, y down from the top edge (y = 30), so the hole at (10, 10) is at (10, 20).
-    check(text.indexOf('"pos_mm": [10, 20]') >= 0, "hole in the board frame:\n" + text);
-    check(text.indexOf('"matrix": [\n') >= 0 && text.indexOf('"offset_mm": [0, 30]') >= 0, "frame offset:\n" + text);
-    check(text.indexOf('"thickness_mm": {') >= 0 && text.indexOf('"value": 1.6') >= 0, "thickness from the solid");
+    check(text.contains('"pos_mm": [10, 20]'), "hole in the board frame:\n" + text);
+    check(text.contains('"matrix": [\n') && text.contains('"offset_mm": [0, 30]'), "frame offset:\n" + text);
+    check(text.contains('"thickness_mm": {') && text.contains('"value": 1.6'), "thickness from the solid");
     // The wall starts 4.4 above the top surface: the first cut in it is at 4.5, so the room recorded is 4.0, over the
     // board's part of the wall (x from 20 to 40, all of y).
-    check(text.indexOf('"wall-top-8"') >= 0, "zone named after the member, side and level:\n" + text);
-    check(text.indexOf('"rects_mm": [\n        [20, 0, 40, 30]') >= 0, "the wall's rectangle on the board:\n" + text);
-    check(text.indexOf('"value": 4,') >= 0 || text.indexOf('"value": 4\n') >= 0,
+    check(text.contains('"wall-top-8"'), "zone named after the member, side and level:\n" + text);
+    check(text.contains('"rects_mm": [\n        [20, 0, 40, 30]'), "the wall's rectangle on the board:\n" + text);
+    check(text.contains('"value": 4,') || text.contains('"value": 4\n'),
       "4 mm of room under the wall:\n" + text);
-    check(text.indexOf('"bottom"') >= 0 && text.indexOf('"wall-bottom') < 0, "nothing below the board");
+    check(text.contains('"bottom"') && !text.contains('"wall-bottom'), "nothing below the board");
     var refused = false;
     try BoardEnvelope.write(sample(true), spec()) catch (_:Exception) refused = true;
     check(refused, "an interior cut-out that is not a declared hole is refused");

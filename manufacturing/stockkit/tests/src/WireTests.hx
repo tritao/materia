@@ -14,7 +14,7 @@ class WireTests {
       Line(new Vec3(0, 0, 1), new Vec3(1, 0, 1)));
     var rejected = "";
     try Stock.sweepMotion(tool, Path(g), Z, 0, 0) catch (error:Exception) rejected = '$error';
-    Assert.check(rejected.indexOf("CutMotion.Wire") >= 0, "point stock sweeps cannot silently choose a wire face");
+    Assert.check(rejected.contains("CutMotion.Wire"), "point stock sweeps cannot silently choose a wire face");
     var program = new toolpathkit.path.ToolpathProgram([
       toolpathkit.path.ToolpathOp.Move(Cut, g, 0.01, 0, Provenance.cam(7))
     ],
@@ -27,7 +27,7 @@ class WireTests {
       ]);
     rejected = "";
     try stockkit.CutMoves.fromProgram(program) catch (error:Exception) rejected = '$error';
-    Assert.check(rejected.indexOf("cam:7") >= 0 && rejected.indexOf("swept slabs") >= 0,
+    Assert.check(rejected.contains("cam:7") && rejected.contains("swept slabs"),
       "stock conversion refuses wire paths with provenance even before a tool change");
     var wire = new WireSweep(new Vec3(-0.001, -0.001, 0.005),
       new Vec3(0.011, -0.001, 0.005),

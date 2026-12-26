@@ -18,7 +18,7 @@ class FoundationDatumTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
   static function withFrame(frame:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return new AssemblyFrame(x
     == null ? frame.x : x, frame.y, z == null ? frame.z : z, frame.qx, frame.qy, frame.qz, qw == null ? frame.qw : qw);

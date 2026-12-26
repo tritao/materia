@@ -242,7 +242,7 @@ class CoreXyTests extends MotionKitTestSupport {
     model.addCoupling(new robotkit.model.JointCoupling("xm", "x", "motor", 1, 0));
     model.addCoupling(new robotkit.model.JointCoupling("ym", "y", "motor", 1, 0));
     var derived = motionkit.robot.MotorSpaceConstraints.of(model, ["x", "y"]);
-    check(derived.rows.length == 1 && derived.jerks[0] == 2 && derived.jerkProvenance[0].indexOf("shared motor") >= 0,
+    check(derived.rows.length == 1 && derived.jerks[0] == 2 && derived.jerkProvenance[0].contains("shared motor"),
       "shared motor rows carry their stated jerk and provenance without summing axis jerk caps");
     var missing = false;
     var zero = [0.0, 0.0], goal = [0.1, 0.1];
@@ -643,7 +643,7 @@ class CoreXyTests extends MotionKitTestSupport {
         var accuracy = diagnostic.kind == motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy;
         this.check((diagnostic.assumed.indexOf("belt stiffness") >= 0) == accuracy,
           "only accuracy findings use the belt stiffness assumption");
-        this.check(diagnostic.describe().indexOf("assumed:") >= 0, "findings expose the assumptions they use");
+        this.check(diagnostic.describe().contains("assumed:"), "findings expose the assumptions they use");
       }
 
       var names = [for (diagnostic in result.diagnostics) if (diagnostic.kind

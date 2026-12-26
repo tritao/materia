@@ -35,7 +35,7 @@ class VisionKitRobotKitTests {
     var rows = ["000000", "011000", "001000", "011110", "000100", "000000"];
     for (y in 0...120) for (x in 0...120) {
       var row = rows[(y / 20).toInt()];
-      if (row.charAt((x / 20).toInt()) == "0") {
+      if (row.utf8Bytes().get((x / 20).toInt()) == "0".code) {
         var offset = ((180 + y) * width + 260 + x) * 3;
         pixels.set(offset, 0);
         pixels.set(offset + 1, 0);
@@ -70,7 +70,7 @@ class VisionKitRobotKitTests {
     detector.dispose();
     for (y in 0...120) for (x in 0...120) {
       var row = rows[(y / 20).toInt()];
-      if (row.charAt((x / 20).toInt()) == "0") {
+      if (row.utf8Bytes().get((x / 20).toInt()) == "0".code) {
         var offset = ((180 + y) * width + 80 + x) * 3;
         pixels.set(offset, 0);
         pixels.set(offset + 1, 0);

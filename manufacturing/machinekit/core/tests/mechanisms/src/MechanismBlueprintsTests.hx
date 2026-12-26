@@ -183,7 +183,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
     final bp1 = desc.build(new Map()).unwrap();
     final bp2 = desc.build(new Map()).unwrap();
     Expect.that(!bp1.hasErrors());
-    Expect.equal(bp1.hash().length, 64);
+    Expect.equal(bp1.hash().byteLength(), 64);
     Expect.equal(bp1.hash(), bp2.hash());
     assertPurchasingAndBom(bp1);
   }

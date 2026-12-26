@@ -73,7 +73,7 @@ class UniversalSweepTests {
         continue;
       }
       var failure = worker.currentJobFailure();
-      if (failure != null && mayRefuse && failure.indexOf("beyond the") >= 0) {
+      if (failure != null && mayRefuse && failure.contains("beyond the")) {
         refused.push('$label: ${failure}');
         continue;
       }

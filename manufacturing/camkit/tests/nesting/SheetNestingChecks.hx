@@ -153,10 +153,9 @@ class SheetNestingChecks {
     check(restored.requirements[0].shape != null && angles.length == 4, "codec preserves polygon and angle snapshots");
     var checked = SheetPlanValidator.validate(restored.plans[0], s, restored.requirements);
     check(checked.valid, "independent free-form validation after round trip");
-    check(SheetPlanExporter.svg(restored.plans[0], s, restored.requirements, checked).indexOf("fill-rule") >= 0,
+    check(SheetPlanExporter.svg(restored.plans[0], s, restored.requirements, checked).contains("fill-rule"),
       "free-form SVG exports polygon geometry");
-    check(SheetPlanExporter.csv(restored.plans[0], s, restored.requirements, checked).indexOf("polygon_loops_json")
-      >= 0,
+    check(SheetPlanExporter.csv(restored.plans[0], s, restored.requirements, checked).contains("polygon_loops_json"),
       "free-form CSV preserves geometry instead of claiming guillotine cuts");
     var first = SheetFreeLayout.placements(restored.plans[0])[0],
       second = SheetFreeLayout.placements(restored.plans[0])[1];

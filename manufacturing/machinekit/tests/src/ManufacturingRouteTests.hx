@@ -29,7 +29,7 @@ class ManufacturingRouteTests {
     var steel = GroundStock.plate(GroundStock.STEEL, 15), aluminium = GroundStock.plate(GroundStock.ALUMINIUM, 15);
     check(steel.material == "steel" && aluminium.material == "aluminium 6061" && steel.id != aluminium.id,
       "plate rows carry their own material");
-    check(steel.assumed && steel.source.length > 0 && GroundStock.bar(60, 16).thicknessTolerance >= 0.03,
+    check(steel.assumed && steel.source != "" && GroundStock.bar(60, 16).thicknessTolerance >= 0.03,
       "stock tolerances are as bought, with a source and the assumed flag");
   }
 

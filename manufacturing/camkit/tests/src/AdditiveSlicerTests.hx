@@ -147,11 +147,11 @@ class AdditiveSlicerTests {
     check(speeds.exists("20000"), "the first layer prints at its own speed");
     // Start and end sequences.
     var text = gcode(program);
-    check(text.indexOf("M190 S60") >= 0 && text.indexOf("M109 S210") >= 0,
+    check(text.contains("M190 S60") && text.contains("M109 S210"),
       "the start heats the bed and the hotend and waits");
-    check(text.indexOf("M104 S0") >= 0 && text.indexOf("M140 S0") >= 0 && text.indexOf("M107") >= 0,
+    check(text.contains("M104 S0") && text.contains("M140 S0") && text.contains("M107"),
       "the end switches the heaters and the fan off");
-    check(text.indexOf("M106 S255") >= 0, "the fan comes on after the first layers");
+    check(text.contains("M106 S255"), "the fan comes on after the first layers");
     // Same input, same program.
     check(gcode(Slicer.slice(part, settings).program) == text, "slicing is deterministic");
     // The G-code reads back to the same volume.

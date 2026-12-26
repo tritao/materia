@@ -104,8 +104,8 @@ class CamIndexedFixture {
     controller.setRotaryAxis("A");
     controller.setWorkOffset(55, 0.1, 0.2, -0.3);
     var source = CncWriter.write(program, controller);
-    check(source.indexOf("G55") >= 0 && source.indexOf("G0 A90") >= 0, "indexed job writes G55 and the A word");
-    check(source.indexOf("S2000 M4") >= 0, "tapping reverses the spindle at the bottom");
+    check(source.contains("G55") && source.contains("G0 A90"), "indexed job writes G55 and the A word");
+    check(source.contains("S2000 M4"), "tapping reverses the spindle at the bottom");
     var compiled = CncCompiler.compileDetailed(source, controller, new Vec3(0.1, 0.2, -0.1));
     check(compiled.diagnostics.length == 0, 'indexed job compiles back: ${compiled.diagnostics}');
     var written = [for (op in program.ops) switch op {

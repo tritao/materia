@@ -21,7 +21,7 @@ class InsertManufacturingTests {
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
-    check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
+    check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
   static function withDraft(d:InsertManufacturing, ?blank:InsertBlank,
       ?holeRoutes:Array<{holeId:String, route:InsertHoleRoute}>, ?inspections:Array<InsertInspection>,
@@ -169,7 +169,7 @@ class InsertManufacturingTests {
     var pending = InsertManufacturingPlan.build(insert);
     check(pending.operations.filter(op -> op.kind == Drill || op.kind == TransferDrill).length == 0,
       "unassigned source hole generates no guessed drilling operation");
-    check(pending.validation.filter(v -> v.status == Pending && v.message.indexOf("hole route fixing") >= 0).length
+    check(pending.validation.filter(v -> v.status == Pending && v.message.contains("hole route fixing")).length
       == 1,
       "missing hole route blocks manufacturing readiness with source hole ID");
     draft = withDraft(draft, null, [{holeId: "missing", route: InsertHoleRoute.BeforeCasting}]);

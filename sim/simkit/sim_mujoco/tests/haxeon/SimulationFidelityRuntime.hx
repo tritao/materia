@@ -92,7 +92,7 @@ class SimulationFidelityRuntime {
 
   static function rejectWorker(requirement:SimulationRequirement, level:SimulationFidelity, message:String):Bool {
     try SimulationAcceptance.run("worker admission", requirement, () -> inWorker(() -> ownedWorld(level)))
-    catch (error:Exception) return '$error'.indexOf(message) >= 0;
+    catch (error:Exception) return '$error'.contains(message);
     return false;
   }
 

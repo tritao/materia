@@ -508,7 +508,7 @@ class CoreXyPrinter extends AxisBuilder {
     var screwLength = carrierBottom + 8 + 6 - screwBottom + 12;
     var driverFor = addDriver;
     for (entry in SCREWS) {
-      var motorId = 'motor' + entry.id.substr(5);
+      var motorId = 'motor' + entry.id.removePrefix("screw");
       attach(motorId,
         NemaStepper.frame(17),
         AxisBuilder.orient(entry.x, entry.y, motorBase, [0.0, 1, 0], up),

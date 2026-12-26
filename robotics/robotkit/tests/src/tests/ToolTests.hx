@@ -197,20 +197,20 @@ class ToolTests {
     check(bare.safe, "Tool alone fits the load chart through the move");
     var loaded = PayloadChecker.checkPath(manipulator, tool, part, chart, [[0.2], [1.2]], 0.1);
     check(!loaded.safe && loaded.firstFailureSegment == 1 && loaded.segmentFraction > 0
-      && loaded.segmentFraction < 1 && loaded.reason != null && loaded.reason.indexOf("moment") >= 0,
+      && loaded.segmentFraction < 1 && loaded.reason != null && loaded.reason.contains("moment"),
       "Workpiece load violates the chart between two sampled waypoints");
     check(loaded.checkedSamples > 2, "Payload checker samples the joint path between waypoints");
     var outside = PayloadChecker.checkPath(manipulator, tool, null, chart, [[2.0]]);
     check(outside.safe, "Last chart band includes its reach boundary");
     var beyond = PayloadChecker.checkPath(manipulator, tool, null, chart, [[2.1]]);
-    check(!beyond.safe && beyond.reason != null && beyond.reason.indexOf("outside") >= 0,
+    check(!beyond.safe && beyond.reason != null && beyond.reason.contains("outside"),
       "Robot poses beyond the load chart are rejected");
     var missingCentre = false;
     try PayloadChecker.checkPath(manipulator,
       new Tool("mass-only", "mass-only", Transform3.identity(), [], 1.0),
       null,
       chart,
-      [[0.2]]) catch (error:Exception) missingCentre = '$error'.indexOf("centre of mass") >= 0;
+      [[0.2]]) catch (error:Exception) missingCentre = '$error'.contains("centre of mass");
     check(missingCentre, "Payload check rejects legacy tools with mass but no centre of mass");
   }
 
@@ -232,12 +232,12 @@ class ToolTests {
       grip,
       [staticSample, new SuctionMotionSample(Transform3.identity(), new Vec3(5, 0, 0))]);
     check(!slipping.safe
-      && slipping.firstFailureIndex == 1 && slipping.reason != null && slipping.reason.indexOf("Tangential") >= 0,
+      && slipping.firstFailureIndex == 1 && slipping.reason != null && slipping.reason.contains("Tangential"),
       "Path reports the first sideways slip risk separately from suction tension");
     var lifting = SuctionCapacityChecker.checkPath(part,
       grip,
       [new SuctionMotionSample(Transform3.identity(), new Vec3(0, 0, 10))]);
-    check(!lifting.safe && lifting.reason != null && lifting.reason.indexOf("Normal") >= 0,
+    check(!lifting.safe && lifting.reason != null && lifting.reason.contains("Normal"),
       "Upward acceleration can exceed normal suction capacity");
     var weakVacuum = SuctionCapacityChecker.checkPath(part, new SuctionGrip(down, area, 10, 0.5, 2.0), [staticSample]);
     check(!weakVacuum.safe && weakVacuum.worstNormalMarginN < 0,
@@ -246,13 +246,13 @@ class ToolTests {
     var vertical = SuctionCapacityChecker.checkPath(part,
       new SuctionGrip(sidewaysCup, area, 60, 0.5, 2.0),
       [staticSample]);
-    check(!vertical.safe && vertical.reason != null && vertical.reason.indexOf("Tangential") >= 0,
+    check(!vertical.safe && vertical.reason != null && vertical.reason.contains("Tangential"),
       "A vertical cup must hold the workpiece through friction");
     var offsetPart = new WorkpieceLoad("offset",
       new MassProperties(2.0, new Vec3(0.1, 0, 0), Inertia3.zero()),
       Transform3.identity());
     var unknownMoment = SuctionCapacityChecker.checkPath(offsetPart, grip, [staticSample]);
-    check(!unknownMoment.safe && unknownMoment.reason != null && unknownMoment.reason.indexOf("unverified") >= 0,
+    check(!unknownMoment.safe && unknownMoment.reason != null && unknownMoment.reason.contains("unverified"),
       "An offset workpiece cannot pass without a cup moment rating");
     var ratedMoment = SuctionCapacityChecker.checkPath(offsetPart,
       new SuctionGrip(down, area, 60, 0.5, 2.0, 5.0),

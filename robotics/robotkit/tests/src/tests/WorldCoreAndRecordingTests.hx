@@ -477,13 +477,13 @@ class WorldCoreAndRecordingTests {
     var decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Exception) decodeError =
       '$error';
-    check(decodeError.indexOf("mount dimensions") >= 0, "recorded sensor mount position requires three finite values");
+    check(decodeError.contains("mount dimensions"), "recorded sensor mount position requires three finite values");
     corruptSensor.mountPosition = [0.0, 0.0, 0.0];
     corruptSensor.mountRotation = [0.0, 0.0, 0.0, 2.0];
     decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Exception) decodeError =
       '$error';
-    check(decodeError.indexOf("unit quaternion") >= 0, "recorded sensor mount rotation requires unit length");
+    check(decodeError.contains("unit quaternion"), "recorded sensor mount rotation requires unit length");
     var first = new RobotSnapshot("robot-a",
       Int64.parseString("9007199254740995"),
       Int64.parseString("9223372036854775000"),
@@ -502,7 +502,7 @@ class WorldCoreAndRecordingTests {
     decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSnapshot(corruptSnapshot) catch (error:Exception) decodeError =
       '$error';
-    check(decodeError.indexOf("not finite") >= 0, "recorded snapshot rejects non-finite joint values");
+    check(decodeError.contains("not finite"), "recorded snapshot rejects non-finite joint values");
     var second = new RobotSnapshot("robot-b",
       Int64.ofInt(3),
       Int64.ofInt(10),
@@ -546,14 +546,15 @@ class WorldCoreAndRecordingTests {
       + "/fixtures/recording-v5.mcap";
     var v5Error = "";
     try McapRecordingReader.load(v5Path) catch (error:Exception) v5Error = '$error';
-    check(v5Error.indexOf("schema version is not 9") >= 0, "Haxe reader rejects a pre-v7 MCAP file");
-    var fixtureRoot = v5Path.substr(0, v5Path.lastIndexOf("/") + 1);
+    check(v5Error.contains("schema version is not 9"), "Haxe reader rejects a pre-v7 MCAP file");
+    var v5Parts = v5Path.splitOnceLast("/");
+    var fixtureRoot = v5Parts == null ? "" : v5Parts.before + "/";
     var mismatchPath = fixtureRoot + "recording-schema-mismatch.mcap";
     var mismatch = new McapRecordingReader(mismatchPath, null, true);
     var schemaError = "";
     try mismatch.next() catch (error:Exception) schemaError = '$error';
     mismatch.close();
-    check(schemaError.indexOf("schema mismatch") >= 0, "strict Haxe reader rejects an embedded schema mismatch");
+    check(schemaError.contains("schema mismatch"), "strict Haxe reader rejects an embedded schema mismatch");
     mismatch = new McapRecordingReader(mismatchPath);
     check(mismatch.next() == null && mismatch.skippedUnknown == 1,
       "non-strict Haxe reader counts an embedded schema mismatch");

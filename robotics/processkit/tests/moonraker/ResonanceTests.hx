@@ -12,7 +12,7 @@ class ResonanceTests {
     var m = measurement();
     check(Math.abs(m.frequencyHz / 57 - 1) < 1e-5 && Math.abs(m.dampingRatio / 0.085 - 1) < 1e-4,
       "recover continuous natural frequency and damping, not PSD/shaper peak");
-    check(m.fitError < 1e-5 && m.decaySource.indexOf("#sha256=") > 0,
+    check(m.fitError < 1e-5 && m.decaySource.contains("#sha256=") && !m.decaySource.startsWith("#sha256="),
       "verified free waveform and content-addressed provenance");
     var y = KlipperResonance.measure("y", spectrum(37), decay(57, 0.085), 0, 0.2, "spectrum", "two-channel decay");
     check(Math.abs(y.frequencyHz / 37 - 1) < 1e-5 && Math.abs(y.dampingRatio / 0.11 - 1) < 1e-4,

@@ -163,7 +163,7 @@ class CabinetProduct {
       var entry = member(id);
       result.addComponent(id, entry.component, entry.target);
       if (ids.indexOf(entry.parent) >= 0) result.addMate(id + "-seat", AssemblyJointType.Fixed,
-        entry.parent, entry.connector, id, id.indexOf("screw") >= 0 ? "head" : "mount");
+        entry.parent, entry.connector, id, id.contains("screw") ? "head" : "mount");
     }
     return result;
   }
@@ -203,7 +203,7 @@ class CabinetProduct {
       }
       assembly.addComponent(entry.id, entry.component, pose);
       if (finished && entry.parent != "") assembly.addMate(entry.id + "-seat", AssemblyJointType.Fixed,
-        entry.parent, entry.connector, entry.id, entry.id.indexOf("screw") >= 0 ? "head" : "mount");
+        entry.parent, entry.connector, entry.id, entry.id.contains("screw") ? "head" : "mount");
     }
     return assembly;
   }

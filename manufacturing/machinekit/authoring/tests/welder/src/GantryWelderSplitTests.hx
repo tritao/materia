@@ -219,7 +219,7 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
 
   // Deterministic hash & generator drift detection without version bump.
   final repeat = GantryWelderBlueprint.descriptor().build(new Map()).unwrap();
-  Expect.equal(bp.hash().length, 64);
+  Expect.equal(bp.hash().byteLength(), 64);
   Expect.equal(bp.hash(), repeat.hash());
   final drifted = GantryWelderBlueprint.descriptor("1.0.0", 10.0).build(new Map()).unwrap();
   Expect.equal(drifted.version, bp.version);

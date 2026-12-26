@@ -202,7 +202,7 @@ class CertifiedPathTests extends MotionKitTestSupport {
             null,
             robotkit.execution.ExecutionPlanPurpose.Program,
             new robotkit.execution.PathClockPolicy(60, Trajectory.nanoseconds(plan.durationSeconds), 0.001));
-        } catch (error:Exception) refused = '$error'.indexOf("checked law") >= 0;
+        } catch (error:Exception) refused = '$error'.contains("checked law");
         check(refused, "J7 publication refuses a forged jerkUnchecked flag");
       }
       var owned = plan.retainContext();

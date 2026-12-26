@@ -46,7 +46,7 @@ class EnclosureKitPreview {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == root || parent.length == 0) throw "Cannot locate enclosure example repository";
+      if (parent == root || parent == "") throw "Cannot locate enclosure example repository";
       root = parent;
     }
     var output = root + "/manufacturing/machinekit/examples/enclosure-kit/build";

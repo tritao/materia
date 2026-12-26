@@ -450,15 +450,16 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     var closest = [for (k in 0...3) moving0[k] + axis[k] * folded];
     var space = dot([for (k in 0...3) closest[k] - origin[k]], along);
     var plan = new WayCoverPlan(WayCoverCatalog.get(row), width, height, leader.upper - leader.lower, space, shape);
-    var wall = "wall" + id.substr(5);
-    attach(wall, new WayCoverMount("MILL-COVER-WALL-" + id.substr(5).toUpperCase(), plan.fullPlateHalf() + COVER_MARGIN,
+    var suffix = id.removePrefix("cover");
+    var wall = "wall" + suffix;
+    attach(wall, new WayCoverMount("MILL-COVER-WALL-" + suffix.toUpperCase(), plan.fullPlateHalf() + COVER_MARGIN,
       plan.plateHigh() + COVER_MARGIN, COVER_PLATE, wallBores, wallCuts,
       wallBelow, MillCoverFeet.of(wall)), orient(origin[0], origin[1], origin[2], up, along), wallParent);
     var host = movingParent;
     if (carrierBores != null) {
-      host = "carrier" + id.substr(5);
+      host = "carrier" + suffix;
       attach(host,
-        new WayCoverMount("MILL-COVER-CARRIER-" + id.substr(5).toUpperCase(), plan.plateHalf() + COVER_MARGIN,
+        new WayCoverMount("MILL-COVER-CARRIER-" + suffix.toUpperCase(), plan.plateHalf() + COVER_MARGIN,
         plan.plateHigh() + COVER_MARGIN, COVER_PLATE, carrierBores, null, wallBelow, MillCoverFeet.of(host)),
         orient(moving0[0], moving0[1], moving0[2], up, [-along[0], -along[1], -along[2]]), movingParent);
     }

@@ -27,7 +27,7 @@ class BackplateFasteningFaultTests {
     }
     var failure:Null<String> = null;
     try sequence.run() catch (error:Exception) failure = '${error}';
-    check(failure != null && failure.indexOf("no screw") >= 0, 'Missing later-module screw must refuse: $failure');
+    check(failure != null && failure.contains("no screw"), 'Missing later-module screw must refuse: $failure');
     check(sequence.results.length == 2 && sequence.modeledSeconds > 0,
       "Only the preceding two actual fasteners may complete");
     for (i in 0...2) {

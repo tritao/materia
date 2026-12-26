@@ -43,7 +43,7 @@ class ThreadDrawingPreview {
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     for (drawing in ThreadDrawingPreview.exports()) {
       std.fs.Files.writeText(directory + "/" + drawing.name, drawing.svg).unwrap();
-      println('Exported CAD drawing ${drawing.name} (${drawing.svg.length} characters)');
+      println('Exported CAD drawing ${drawing.name} (${drawing.svg.codePointCount()} characters)');
     }
   }
 }

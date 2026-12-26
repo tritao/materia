@@ -333,14 +333,14 @@ class CellCollisionTests {
     var pads = world.distances(1.0).filter(d -> d.b == build.objects[fixture] && (d.a == left || d.a == right));
     check(pads.length == 2 && Math.abs(pads[0].distance - (0.25 - 0.12)) < 1e-6,
       'the pads are measured (${pads.length})');
-    var ignored = description.assumptions.filter(a -> a.indexOf("simulation-only") >= 0);
+    var ignored = description.assumptions.filter(a -> a.contains("simulation-only"));
     check(ignored.length == 2, 'the ignored settings are recorded (${ignored.length})');
     var flagged = new RobotCollisionOptions("arm-2") {
       selfCollision = false,
       rootPose = Transform3.from(new Vec3(0, -5, 0), new Quat(0, 0, 0, 1))
     };
     RobotCollision.describe(description, arm(), flagged);
-    check(description.assumptions.filter(a -> a.indexOf("self-collision") >= 0).length == 1,
+    check(description.assumptions.filter(a -> a.contains("self-collision")).length == 1,
       "the self-collision opt-out is recorded as ignored");
     world.dispose();
   }
@@ -363,7 +363,7 @@ class CellCollisionTests {
     check(pieces.length >= 2, 'the L needs several pieces (${pieces.length})');
     var inflation = description.objects[pieces[0]].inflation;
     check(inflation > 0 && inflation < 0.005, 'the inflation is small against the part ($inflation)');
-    var recorded = description.assumptions.filter(t -> t.indexOf("bracket") >= 0 && t.indexOf("inflated") >= 0);
+    var recorded = description.assumptions.filter(t -> t.contains("bracket") && t.contains("inflated"));
     check(recorded.length == 1, "the inflation is recorded");
     if (recorded.length == 1) println(recorded[0]);
     // Again: the cached pieces are reused.
