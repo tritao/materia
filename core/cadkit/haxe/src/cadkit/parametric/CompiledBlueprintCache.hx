@@ -65,12 +65,15 @@ private class CacheEntry {
   public final compiled:CompiledBlueprint;
   public final view:CachedBlueprint;
   public var openingVerified:Bool;
+  public var accessSeq:Int = 0;
+  public var pinCount:Int = 0;
 
-  public function new(hash:String, compiled:CompiledBlueprint, openingVerified:Bool = false) {
+  public function new(hash:String, compiled:CompiledBlueprint, openingVerified:Bool = false, accessSeq:Int = 0) {
     this.hash = hash;
     this.compiled = compiled;
     this.view = new CachedBlueprint(compiled);
     this.openingVerified = openingVerified;
+    this.accessSeq = accessSeq;
   }
 }
 
@@ -88,13 +91,18 @@ private class CacheEntry {
  */
 class CompiledBlueprintCache implements std.Disposable {
   var entries:Map<String, CacheEntry> = new Map();
+  var accessCounter:Int = 0;
 
+  /** Maximum number of cached entries retained (`0` means unbounded). Pinned entries are never evicted. */
+  public final maxEntries:Int;
   public private(set) var hits:Int = 0;
   public private(set) var misses:Int = 0;
   public private(set) var evictions:Int = 0;
   public private(set) var closed:Bool = false;
 
-  public function new() {}
+  public function new(maxEntries:Int = 0) {
+    this.maxEntries = maxEntries < 0 ? 0 : maxEntries;
+  }
 
   /** Number of live compiled blueprints currently retained in this cache. */
   public function size():Int {
@@ -120,7 +128,9 @@ class CompiledBlueprintCache implements std.Disposable {
   public function get(hash:String):Null<CachedBlueprint> {
     if (closed) return null;
     final entry = entries.get(hash);
-    return entry == null ? null : entry.view;
+    if (entry == null) return null;
+    touch(entry);
+    return entry.view;
   }
 
   /**
@@ -135,17 +145,19 @@ class CompiledBlueprintCache implements std.Disposable {
     final hash = BlueprintHash.digest(blueprint);
     final existing = entries.get(hash);
     if (existing != null) {
+      touch(existing);
       hits++;
       return Ok(existing.view);
     }
     misses++;
     final compiled = if (registry != null) {
-      try BlueprintCompiler.compileWithRegistry(blueprint, registry, assetResolver, maxDepth);
+      try BlueprintCompiler.compileWithRegistry(blueprint, registry, assetResolver, maxDepth, this);
     } else {
       try BlueprintCompiler.compile(blueprint, assetResolver);
     };
-    final entry = new CacheEntry(hash, compiled, false);
+    final entry = new CacheEntry(hash, compiled, false, ++accessCounter);
     entries.set(hash, entry);
+    _ = evictOverflow();
     return Ok(entry.view);
   }
 
@@ -170,6 +182,7 @@ class CompiledBlueprintCache implements std.Disposable {
           return Err('Compiled opening blueprint "${blueprint.componentId}" did not resolve "opening" port');
         existing.openingVerified = true;
       }
+      touch(existing);
       hits++;
       return Ok(existing.view);
     }
@@ -184,8 +197,9 @@ class CompiledBlueprintCache implements std.Disposable {
       compiled.close();
       return Err('Compiled opening blueprint "${blueprint.componentId}" did not resolve "opening" port');
     }
-    final entry = new CacheEntry(hash, compiled, true);
+    final entry = new CacheEntry(hash, compiled, true, ++accessCounter);
     entries.set(hash, entry);
+    _ = evictOverflow();
     return Ok(entry.view);
   }
 
@@ -249,22 +263,71 @@ class CompiledBlueprintCache implements std.Disposable {
     if (existing != null) {
       if (!replaceExisting) {
         if (existing.compiled != compiled) compiled.close();
+        touch(existing);
         hits++;
         return existing.view;
       }
-      if (existing.compiled == compiled) return existing.view;
+      if (existing.compiled == compiled) {
+        touch(existing);
+        return existing.view;
+      }
       existing.compiled.close();
       evictions++;
     }
     misses++;
-    final entry = new CacheEntry(hash, compiled, false);
+    final entry = new CacheEntry(hash, compiled, false, ++accessCounter);
     entries.set(hash, entry);
+    _ = evictOverflow();
     return entry.view;
   }
 
   /** Record cache hits for previously peeked entries once an atomic transaction commits. */
   public function recordHits(count:Int):Void {
     if (count > 0) hits += count;
+  }
+
+  /** Pin a cached hash so bounded LRU eviction will not dispose its borrowed native handles while active. */
+  public function pin(hash:String):Void {
+    if (closed) return;
+    final entry = entries.get(hash);
+    if (entry != null) {
+      entry.pinCount++;
+      touch(entry);
+    }
+  }
+
+  /** Unpin a previously pinned hash, triggering LRU trimming if the cache exceeds `maxEntries`. */
+  public function unpin(hash:String):Void {
+    if (closed) return;
+    final entry = entries.get(hash);
+    if (entry != null && entry.pinCount > 0) {
+      entry.pinCount--;
+      if (entry.pinCount == 0 && maxEntries > 0) _ = evictOverflow();
+    }
+  }
+
+  function touch(entry:CacheEntry):Void {
+    entry.accessSeq = ++accessCounter;
+  }
+
+  function evictOverflow():Int {
+    if (maxEntries <= 0) return 0;
+    var removed = 0;
+    while (size() > maxEntries) {
+      var oldestHash:Null<String> = null;
+      var oldestSeq = 0;
+      for (hash => entry in entries) {
+        if (entry.pinCount > 0) continue;
+        if (oldestHash == null || entry.accessSeq < oldestSeq) {
+          oldestHash = hash;
+          oldestSeq = entry.accessSeq;
+        }
+      }
+      if (oldestHash == null) break;
+      if (!evict(oldestHash)) break;
+      removed++;
+    }
+    return removed;
   }
 
   /** Evict and dispose a single cached blueprint by content hash. Returns true if an entry was evicted. */

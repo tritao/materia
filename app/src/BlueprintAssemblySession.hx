@@ -148,6 +148,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   @:unobservable var compiledById:Map<String, CompiledBlueprint> = new Map();
   @:unobservable var compiledByHash:Map<String, CompiledBlueprint> = new Map();
   @:unobservable var sessionOwnedByHash:Map<String, CompiledBlueprint> = new Map();
+  @:unobservable var pinnedCacheHashes:Map<String, Bool> = new Map();
   @:unobservable public private(set) var blueprintCache:CompiledBlueprintCache;
   @:unobservable final ownsBlueprintCache:Bool;
   @:unobservable var previewMeshesById:Map<String, FastPreviewMesh> = new Map();
@@ -1831,6 +1832,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     compiledById = new Map();
     compiledByHash = new Map();
     sessionOwnedByHash = new Map();
+    releaseAllCachePins();
     disposeUnique(oldSessionOwned);
     disposeUnique(oldPreviewOwned);
     if (ownsBlueprintCache) blueprintCache.close();
@@ -1930,8 +1932,30 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       final retained = new Map<String, Bool>();
       for (hash in nextByHash.keys()) retained.set(hash, true);
       _ = blueprintCache.retainHashes(retained);
+    } else {
+      syncCachePins(nextByHash);
     }
     return oldSessionOwned;
+  }
+
+  function syncCachePins(activeByHash:Map<String, CompiledBlueprint>):Void {
+    final nextPinned = new Map<String, Bool>();
+    for (hash in activeByHash.keys()) {
+      if (sessionOwnedByHash.exists(hash) || !blueprintCache.contains(hash)) continue;
+      nextPinned.set(hash, true);
+      if (!pinnedCacheHashes.exists(hash)) blueprintCache.pin(hash);
+    }
+    for (hash in pinnedCacheHashes.keys()) {
+      if (!nextPinned.exists(hash)) blueprintCache.unpin(hash);
+    }
+    pinnedCacheHashes = nextPinned;
+  }
+
+  function releaseAllCachePins():Void {
+    if (!ownsBlueprintCache && !blueprintCache.closed) {
+      for (hash in pinnedCacheHashes.keys()) blueprintCache.unpin(hash);
+    }
+    pinnedCacheHashes = new Map();
   }
 
   function clearPreviewStateOnly():Map<String, CompiledBlueprint> {
@@ -2158,7 +2182,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
           }
         }
       }
-      switch BlueprintCompiler.compileWithRegistry(bp, reg, resolver, MAX_SUBASSEMBLY_DEPTH) {
+      switch BlueprintCompiler.compileWithRegistry(bp, reg, resolver, MAX_SUBASSEMBLY_DEPTH, cache) {
         case Ok(compiledBp):
           nextByHash.set(key, compiledBp);
           compiledById.set(occ.id, compiledBp);

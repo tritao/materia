@@ -104,7 +104,7 @@ class BlueprintCompiler {
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
       ?assetResolver:String->Result<String, String>):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, null, assetResolver, 16, []);
+    return compileInternal(blueprint, null, assetResolver, 16, [], new Map(), null);
   }
 
   /**
@@ -314,15 +314,19 @@ class BlueprintCompiler {
   }
 
   /** Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)
-      into a CadKit `Part` and concrete 3D port frames. */
+      into a CadKit `Part` and concrete 3D port frames. Identical child blueprint hashes within a
+      `SubAssembly` compile once and clone via `Shape.cloneShape()`; when `cache` is provided,
+      already-cached child solids are cloned directly with zero OCCT recompiles. */
   public static function compileWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
-      ?assetResolver:String->Result<String, String>, maxDepth:Int = 16):Result<CompiledBlueprint, String> {
-    return compileInternal(blueprint, registry, assetResolver, maxDepth, []);
+      ?assetResolver:String->Result<String, String>, maxDepth:Int = 16,
+      ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
+    return compileInternal(blueprint, registry, assetResolver, maxDepth, [], new Map(), cache);
   }
 
   static function compileInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
       assetResolver:Null<String->Result<String, String>>, maxDepth:Int,
-      activeStack:Array<String>):Result<CompiledBlueprint, String> {
+      activeStack:Array<String>, inPassPrototypes:Map<String, CompiledBlueprint>,
+      externalCache:Null<CompiledBlueprintCache>):Result<CompiledBlueprint, String> {
     if (maxDepth < 0)
       return Err('Blueprint "${blueprint.componentId}" exceeded maximum SubAssembly recursion depth');
     final componentKey = blueprint.componentId + "@" + blueprint.version;
@@ -445,11 +449,27 @@ class BlueprintCompiler {
                 closeOwned();
                 return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" build failed: $e');
             };
-            final childCompiled = switch compileInternal(childBp, registry, assetResolver, maxDepth - 1, nextStack) {
-              case Ok(c): c;
-              case Err(e):
-                closeOwned();
-                return Err(e);
+            final childHash = childBp.hash();
+            final proto = inPassPrototypes.get(childHash);
+            final cachedChild = (proto == null || proto.part.shape.isClosed()) && externalCache != null
+              ? externalCache.get(childHash) : null;
+            final childCompiled:CompiledBlueprint = if (proto != null && !proto.part.shape.isClosed()) {
+              CompiledBlueprintCache.cloneCompiled(proto);
+            } else if (cachedChild != null && !cachedChild.isClosed()) {
+              final cloned = cachedChild.cloneCompiled();
+              if (externalCache != null) externalCache.recordHits(1);
+              inPassPrototypes.set(childHash, cloned);
+              cloned;
+            } else {
+              final compiled = switch compileInternal(childBp, registry, assetResolver, maxDepth - 1, nextStack,
+                inPassPrototypes, externalCache) {
+                  case Ok(c): c;
+                  case Err(e):
+                    closeOwned();
+                    return Err(e);
+                };
+              inPassPrototypes.set(childHash, compiled);
+              compiled;
             };
             compiledChildren.set(child.id, childCompiled);
 

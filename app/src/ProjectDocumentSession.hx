@@ -11,6 +11,7 @@ import app.workbench.WorkbenchRegistry;
 import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;
+import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import cadkit.parametric.InstanceElement;
@@ -380,7 +381,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   };
 
   function openBuilding(absolute:Null<String>, source:String, ?importBase:String):Void {
-    final editing = new ArchitectureSession(this, source, importBase ?? absolute);
+    final editing = new ArchitectureSession(this, source, importBase ?? absolute, sharedBlueprintCache);
     final owner = createDocument();
     var next:Null<EditorScene> = null;
     var sensors:SensorConfiguration;
@@ -402,7 +403,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   function openSite(absolute:Null<String>, source:String):Void {
-    final siteSession = new SiteSession(source, absolute);
+    final siteSession = new SiteSession(source, absolute, sharedBlueprintCache);
     final owner = createDocument();
     var next:Null<EditorScene> = null;
     var nextSensors:Null<SensorConfiguration> = null;
@@ -425,6 +426,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public private(set) var mechanical:Null<RecipeProject>;
+  @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = new CompiledBlueprintCache(128);
   public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
   public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
@@ -1483,6 +1485,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     blueprintSyncedRevision = -1;
     blueprintSyncedParameterPreviewRevision = -1;
     blueprintSimModel = null;
+    sharedBlueprintCache.dispose();
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
     sensors.dispose();

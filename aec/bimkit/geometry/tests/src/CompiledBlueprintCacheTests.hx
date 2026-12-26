@@ -390,3 +390,38 @@ function expectSameBoundsAndVolume(a:cadkit.Shape, b:cadkit.Shape):Void {
   Expect.equal(cache.hits, 10);
   Expect.that(uncachedMs > 0.0 && cachedMs > 0.0);
 }
+
+@:test function boundedLruEvictionRespectsPinsAndDisposesOldest():Void {
+  final w1 = makeWindowBp(1000.0, 1200.0, 200.0);
+  final w2 = makeWindowBp(1100.0, 1200.0, 200.0);
+  final w3 = makeWindowBp(1200.0, 1200.0, 200.0);
+  final h1 = BlueprintHash.digest(w1);
+  final h2 = BlueprintHash.digest(w2);
+  final h3 = BlueprintHash.digest(w3);
+
+  final cache = new CompiledBlueprintCache(2);
+  defer cache.dispose();
+
+  final v1 = cache.getOrCompileOpening(w1).unwrap();
+  final v2 = cache.getOrCompileOpening(w2).unwrap();
+  Expect.equal(cache.size(), 2);
+
+  // Pin w1 so inserting w3 evicts w2 (oldest unpinned), keeping w1 live!
+  cache.pin(h1);
+  final v3 = cache.getOrCompileOpening(w3).unwrap();
+  Expect.equal(cache.size(), 2);
+  Expect.that(cache.contains(h1) && !v1.isClosed());
+  Expect.that(!cache.contains(h2) && v2.isClosed());
+  Expect.that(cache.contains(h3) && !v3.isClosed());
+  Expect.equal(cache.evictions, 1);
+
+  // Unpin w1, touch w3, then insert w2 again -> evicts w1 (now oldest unpinned).
+  cache.unpin(h1);
+  Expect.that(cache.get(h3) != null);
+  final v2Again = cache.getOrCompileOpening(w2).unwrap();
+  Expect.equal(cache.size(), 2);
+  Expect.that(!cache.contains(h1) && v1.isClosed());
+  Expect.that(cache.contains(h2) && !v2Again.isClosed());
+  Expect.that(cache.contains(h3) && !v3.isClosed());
+  Expect.equal(cache.evictions, 2);
+}

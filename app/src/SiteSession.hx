@@ -56,16 +56,20 @@ class SiteSession implements Observable implements std.Disposable {
   @:unobservable var liveModels:Map<String, LiveModel> = new Map();
   @:unobservable var previewCaches:Map<String, FastPreviewCache> = new Map();
   @:unobservable var previewGeometries:Map<String, ArchitectureGeometry> = new Map();
-  @:unobservable public final blueprintCache:CompiledBlueprintCache = new CompiledBlueprintCache();
+  @:unobservable public final sharedBlueprintPreviews:FastPreviewCache = new FastPreviewCache();
+  @:unobservable public final blueprintCache:CompiledBlueprintCache;
+  @:unobservable final ownsBlueprintCache:Bool;
   @:unobservable final workbenches:WorkbenchRegistry = BuiltinWorkbenches.standard();
 
-  public function new(source:String, ?sourcePath:String) {
+  public function new(source:String, ?sourcePath:String, ?blueprintCache:CompiledBlueprintCache) {
     this.source = source;
     this.sourcePath = sourcePath;
+    this.ownsBlueprintCache = blueprintCache == null;
+    this.blueprintCache = blueprintCache ?? new CompiledBlueprintCache();
     final loaded = switch loadState(source, sourcePath) {
       case Ok(v): v;
       case Err(reason):
-        blueprintCache.dispose();
+        if (this.ownsBlueprintCache) this.blueprintCache.dispose();
         throw new Exception('Could not load the site: $reason');
     };
     document = loaded.document;
@@ -234,8 +238,9 @@ class SiteSession implements Observable implements std.Disposable {
     previewGeometries = new Map();
     for (cache in previewCaches) cache.clear();
     previewCaches = new Map();
+    sharedBlueprintPreviews.clear();
     lastPreviewStats = null;
-    blueprintCache.dispose();
+    if (ownsBlueprintCache) blueprintCache.dispose();
   }
 
   function prunePreviewCaches(activeKeys:Map<String, Bool>):Void {
@@ -252,6 +257,7 @@ class SiteSession implements Observable implements std.Disposable {
   }
 
   function pruneBlueprintCache(models:Map<String, LiveModel>):Void {
+    if (!ownsBlueprintCache) return;
     final retained = new Map<String, Bool>();
     for (live in models) {
       for (hash in live.activeBlueprintHashes()) retained.set(hash, true);
@@ -353,7 +359,7 @@ class SiteSession implements Observable implements std.Disposable {
       final local:PreparedSiteScene = if (cachedLocal != null) cachedLocal else {
         var cache = previewCaches.get(key);
         if (cache == null) {
-          cache = new FastPreviewCache();
+          cache = sharedBlueprintPreviews.withSharedBlueprints();
           previewCaches.set(key, cache);
         }
         var geom = previewGeometries.get(key);
@@ -368,7 +374,7 @@ class SiteSession implements Observable implements std.Disposable {
         };
         final fallbackLive = useExistingLiveFallback ? liveModels.get(key) : null;
         final built:PreparedSiteScene = try {
-          final res = geom.prepareFastPreview(placed.building, null, services, fallbackLive);
+          final res = geom.prepareFastPreview(placed.building, null, services, fallbackLive, 0, blueprintCache);
           totalEntries += res.stats.totalEntries;
           manifoldEntries += res.stats.manifoldEntries;
           analyticBoxEntries += res.stats.analyticBoxEntries;

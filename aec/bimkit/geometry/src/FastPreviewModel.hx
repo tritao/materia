@@ -18,6 +18,7 @@ import cadkit.Mesh;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
+import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.Document;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintFeature;
@@ -63,12 +64,19 @@ struct FastPreviewStats {
 class FastPreviewCache {
   final elements = new Map<String, PreviewMeshEntry>();
   final openingBuckets = new Map<String, Map<String, PreviewMeshEntry>>();
-  final blueprints = new Map<String, FastPreviewMesh>();
+  final blueprints:Map<String, FastPreviewMesh>;
+  final ownsBlueprints:Bool;
 
   public private(set) var hits:Int = 0;
   public private(set) var misses:Int = 0;
 
-  public function new() {}
+  public function new(?sharedBlueprints:Map<String, FastPreviewMesh>) {
+    this.ownsBlueprints = sharedBlueprints == null;
+    this.blueprints = sharedBlueprints ?? new Map<String, FastPreviewMesh>();
+  }
+
+  /** Create a sibling cache with isolated element IDs that shares this cache's content-hashed blueprint meshes. */
+  public function withSharedBlueprints():FastPreviewCache return new FastPreviewCache(blueprints);
 
   public function size():Int {
     var count = 0;
@@ -90,7 +98,7 @@ class FastPreviewCache {
   public function clear():Void {
     elements.clear();
     openingBuckets.clear();
-    blueprints.clear();
+    if (ownsBlueprints) blueprints.clear();
   }
 
   /** Retain only cached element entries whose IDs are in `activeIds`. Returns evicted count. */
@@ -487,7 +495,8 @@ class FastPreviewModel {
    * opening sub-parts (`infill`, `frame`, `trim`, `threshold`, `casing`) in `EditorScene`.
    */
   public static function build(building:Building, ?cache:FastPreviewCache, ?fallbackLive:LiveModel,
-      circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel {
+      circularSegments:Int = 0, includeOpeningParts:Bool = false,
+      ?blueprintCache:CompiledBlueprintCache):FastPreviewModel {
     final index = new GeometryIndex(building);
     final entries = new Map<String, PreviewMeshEntry>();
     final openingParts = new Map<String, Map<String, PreviewMeshEntry>>();
@@ -647,7 +656,7 @@ class FastPreviewModel {
           final oz = part.bottom + o.sill;
           final openKey = 'poly-open:${part.key()}:${o.id}:${o.layoutKey(part.depth)}:$ox:$oy:$oz';
           buildHostedOpening(o, part.depth, ox, oy, oz, xDir, openKey, circularSegments, includeOpeningParts,
-            cache, buildOrCache, openingParts);
+            cache, blueprintCache, buildOrCache, openingParts);
         }
       }
 
@@ -682,7 +691,7 @@ class FastPreviewModel {
           final openKey =
             'open:${w.id}:$ox:$oy:$oz:${w.vertical}:${w.assembly.thickness}:${o.kind}:${o.width}:${o.height}:${o.frame()}:${o.layoutKey(w.assembly.thickness)}';
           buildHostedOpening(o, w.assembly.thickness, ox, oy, oz, xDir, openKey, circularSegments,
-            includeOpeningParts, cache, buildOrCache, openingParts);
+            includeOpeningParts, cache, blueprintCache, buildOrCache, openingParts);
         }
       }
     }
@@ -1040,7 +1049,7 @@ class FastPreviewModel {
 
   static function buildHostedOpening(o:Opening, wallDepth:Float, ox:Float, oy:Float, oz:Float,
       xDir:Vector, contentKey:String, circularSegments:Int, includeOpeningParts:Bool,
-      cache:Null<FastPreviewCache>,
+      cache:Null<FastPreviewCache>, blueprintCache:Null<CompiledBlueprintCache>,
       buildOrCache:(String, String, () -> Result<MeshExecOutput, String>,
     ? () -> Null<{ox:Float, oy:Float, oz:Float, sx:Float, sy:Float, sz:Float}>,
     ? () -> Result<MeshExecOutput, String>) -> Void,
@@ -1055,7 +1064,7 @@ class FastPreviewModel {
       if (bp == null) return Err('Opening ${o.id} could not build blueprint');
       return buildBlueprintPlaced(bp, ox, oy, oz, xDir, circularSegments, null);
     }, () -> openingAnalyticBounds(o, wallDepth, ox, oy, oz, xDir),
-      bp == null ? null : () -> occtBlueprintFallback(bp, ox, oy, oz, xDir));
+      bp == null ? null : () -> occtBlueprintFallback(bp, ox, oy, oz, xDir, blueprintCache));
 
     if (!includeOpeningParts || bp == null) return;
     final fullKey = '$contentKey:seg=$circularSegments';
@@ -1353,12 +1362,18 @@ class FastPreviewModel {
     return occtElementFallback((cad, storey) -> Materialize.polygonPart(cad, storey, part));
 
   static function occtBlueprintFallback(blueprint:Blueprint, ox:Float, oy:Float, oz:Float,
-      xDir:Vector):Result<MeshExecOutput, String> {
-    final compiled = try BlueprintCompiler.compile(blueprint);
-    defer compiled.close();
+      xDir:Vector, ?blueprintCache:CompiledBlueprintCache):Result<MeshExecOutput, String> {
+    final shape = if (blueprintCache != null) {
+      try blueprintCache.cloneShape(blueprint);
+    } else {
+      final compiled = try BlueprintCompiler.compile(blueprint);
+      defer compiled.close();
+      compiled.part.shape.cloneShape();
+    };
+    defer shape.close();
     try {
       final loc = new cadkit.modeling.Plane(new Vector(ox, oy, oz), xDir, Vector.Z()).location();
-      final placed = loc.apply(compiled.part.shape);
+      final placed = loc.apply(shape);
       defer placed.close();
       final mesh = placed.tessellate(0.5, 0.75);
       return Ok({

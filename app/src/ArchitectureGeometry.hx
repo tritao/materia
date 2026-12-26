@@ -14,6 +14,7 @@ import bimkit.geometry.GeometryIndex;
 import bimkit.geometry.LiveModel;
 import cabinetrykit.BaseCabinets;
 import cadkit.modeling.Plane;
+import cadkit.parametric.CompiledBlueprintCache;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
@@ -714,12 +715,13 @@ class ArchitectureGeometry {
    */
   public function prepareFastPreview(building:Building, ?scene:EditorScene,
       ?services:archkit.ServiceLayout.ServiceRoutes, ?fallbackLive:LiveModel,
-      circularSegments:Int = 0):{
+      circularSegments:Int = 0, ?blueprintCache:CompiledBlueprintCache):{
         records:Array<SceneObjectData>,
         meshes:Map<String, GeometryData>,
         stats:FastPreviewStats
       } {
-    final model = FastPreviewModel.build(building, previewCache, fallbackLive, circularSegments, true);
+    final model = FastPreviewModel.build(building, previewCache, fallbackLive, circularSegments, true,
+      blueprintCache);
     final records:Array<SceneObjectData> = [];
     final meshes = new Map<String, GeometryData>();
     final nextSections = new Map<String, GeometryData>();

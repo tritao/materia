@@ -24,6 +24,7 @@ typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
 class ArchitectureSession implements Observable implements std.Disposable {
   public final live:LiveModel;
   @:unobservable public final blueprintCache:CompiledBlueprintCache;
+  @:unobservable final ownsBlueprintCache:Bool;
   public private(set) var sourcePath:Null<String>;
   public var frameSelection:Null<Void->Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
@@ -1094,22 +1095,25 @@ class ArchitectureSession implements Observable implements std.Disposable {
       target -> std.fs.Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), normalized, framing);
   }
 
-  public function new(session:ProjectDocumentSession, source:String, ?sourcePath:String) {
+  public function new(session:ProjectDocumentSession, source:String, ?sourcePath:String,
+      ?blueprintCache:CompiledBlueprintCache) {
     this.session = session;
     this.sourcePath = sourcePath;
-    final cache = new CompiledBlueprintCache();
+    final owns = blueprintCache == null;
+    final cache = blueprintCache ?? new CompiledBlueprintCache();
     geometry = new ArchitectureGeometry(workbenches);
     plan = switch loadPlan(source, sourcePath, framingkit.authoring.FramingAuthoring.extension()) {
       case Ok(loaded): loaded;
       case Err(reason):
-        cache.dispose();
+        if (owns) cache.dispose();
         throw new Exception('Could not load the building: $reason');
     };
     live = try new LiveModel(plan.building, cache) catch (error:Exception) {
-      cache.dispose();
+      if (owns) cache.dispose();
       throw error;
     };
-    blueprintCache = cache;
+    this.ownsBlueprintCache = owns;
+    this.blueprintCache = cache;
     draft = source;
     checks = new BuildingChecks(this);
     for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
@@ -1147,7 +1151,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public function dispose():Void {
     geometry.clearFastPreviewCache();
     live.close();
-    blueprintCache.dispose();
+    if (ownsBlueprintCache) blueprintCache.dispose();
   }
 
   function chooseAssembly():Void {
@@ -1257,7 +1261,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
         geometry.prepare(live, candidate.building, session.scene, shownServices(candidate));
       });
     } catch (error:Exception) {
-      _ = blueprintCache.retainHashList(live.activeBlueprintHashes());
+      if (ownsBlueprintCache) _ = blueprintCache.retainHashList(live.activeBlueprintHashes());
       throw error;
     }
     live.cad.clearHistory();
@@ -1267,7 +1271,8 @@ class ArchitectureSession implements Observable implements std.Disposable {
 
   /** Update the live preview meshes via Manifold fast-preview. Source, accepted plan, OCCT live model and history remain unchanged. */
   public function previewGeometry(candidate:Plan, preserveError:Bool = false):Bool {
-    try geometry.prepareFastPreview(candidate.building, session.scene, shownServices(candidate), live)
+    try geometry.prepareFastPreview(candidate.building, session.scene, shownServices(candidate), live, 0,
+      blueprintCache)
     catch (error:Exception) {
       status = error.message;
       return false;
@@ -1279,7 +1284,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
   // The project owns undo and redo. Both replay validated snapshots through the same transaction.
   function install(candidate:Plan):Void {
     projectGeometry(candidate);
-    _ = blueprintCache.retainHashList(live.activeBlueprintHashes());
+    if (ownsBlueprintCache) _ = blueprintCache.retainHashList(live.activeBlueprintHashes());
     final storey = plan.levels[floorIndex].id;
     if (candidate.building.terrain?.id != plan.building.terrain?.id || candidate.building.roofs.length
       != plan.building.roofs.length || candidate.building.columns.length != plan.building.columns.length

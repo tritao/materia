@@ -763,6 +763,488 @@
      ]
     },
     {
+     "name": "FeatureGraphBounds",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphProgram.hx",
+     "doc": "Axis-aligned 3D bounding box in millimetres.",
+     "fields": [
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)",
+       "doc": "Axis-aligned 3D bounding box in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "FeatureGraphLowerer",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphLowerer.hx",
+     "doc": "Pure-data Layer-1 lowerer from `.part.hxon` documents (`block`, `cylinder`, primitive `sketch`\nincluding `rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude`/`revolve`, polygonal\n`profile` + `extrude`/`revolve`, unconstrained closed-loop `constrained` sketches with optional\ninner cutouts + `extrude`/`revolve`, `plain`/`counterbore` `hole`, `boolean`, `linearPattern`,\n`circularPattern`) into unified `FeatureGraph` IR.\n\nDocuments using B-Rep-only operations outside the flat batch IR (constraint-solved sketches,\narcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors,\nsheet-metal, pinned assets, countersunk holes, non-mm units, or suppressed features) return\n`Ok(null)` so `cadkit` falls back cleanly to `DocumentHxon`.",
+     "fields": [
+      {
+       "name": "tryLowerSource",
+       "kind": "method",
+       "signature": "(source:String, ?params:Map<String, Value>, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String>",
+       "static": true,
+       "doc": "Parse and lower a `.part.hxon` source string into pure-data `BlueprintFeature` IR.\n\nOptional `params` override matching `param` block values directly in the expression evaluator.\nOptional `solvedProfiles` supply pre-solved constrained sketches for live-drag fast previews.\nOptional `targetOutputId` selects a mid-history feature instead of the final part output."
+      },
+      {
+       "name": "lowerHxonPart",
+       "kind": "method",
+       "signature": "(source:String, ?params:Map<String, Value>, circularSegments:Int = 0, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String):Result<Null<FeatureGraphProgramData>, String>",
+       "static": true,
+       "doc": "Parse, lower, and encode a `.part.hxon` source string directly into a `FeatureGraphProgramData`.\nReturns `Ok(null)` when the document requires full B-Rep (`DocumentHxon`) evaluation."
+      },
+      {
+       "name": "tryLowerParsedDocument",
+       "kind": "method",
+       "signature": "(doc:Document, ?params:Map<String, Value>, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String):Null<LoweredFeatureGraph>",
+       "static": true,
+       "doc": "Attempt to lower an already-parsed `std.document.Document` into `LoweredFeatureGraph`."
+      },
+      {
+       "name": "isValidSimpleLoop",
+       "kind": "method",
+       "signature": "(pts:Array<LoweredPoint2D>):Bool",
+       "static": true,
+       "doc": "Validate that a 2D loop has `>= 3` non-degenerate edges and non-zero area."
+      }
+     ]
+    },
+    {
+     "name": "FeatureGraphOpCode",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphProgram.hx",
+     "doc": "Opcode and flag constants matching `cad_feature_op` in `core/cadkit/core/include/cadkit.h`.",
+     "fields": [
+      {
+       "name": "BOX",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CYLINDER",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HOLE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FUSE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CUT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COMMON",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "TRANSLATE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "TRANSFORM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SPHERE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FILLET_ALL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CHAMFER_ALL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EXTRUDE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "REVOLVE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LINEAR_PATTERN",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CIRCULAR_PATTERN",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "NO_INPUT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FLAG_CIRCULAR_NO_ORIENT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_PATTERN_INSTANCES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_PROFILE_SEGMENTS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "FeatureGraphOpData",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphProgram.hx",
+     "doc": "Pure-data FeatureGraph operation matching every field of C ABI `cad_feature_op` plus its feature tag.",
+     "fields": [
+      {
+       "name": "opcode",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "flags",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ax",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ay",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "az",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "by",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "p0",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "p1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "p2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "p3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "profileLoopOffset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "profileLoopCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(opcode:Int, flags:Int, target:Int, tool:Int, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, p0:Float, p1:Float, p2:Float, p3:Float, profileLoopOffset:Int, profileLoopCount:Int, tag:String)",
+       "doc": "Pure-data FeatureGraph operation matching every field of C ABI `cad_feature_op` plus its feature tag."
+      }
+     ]
+    },
+    {
+     "name": "FeatureGraphProgram",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphProgram.hx",
+     "doc": "Pure-data Layer-1 encoder, 2D profile tessellator, and conservative/exact AABB estimator for\n`FeatureGraph` blueprints. Consumed identically by `cadkit` (OCCT + Manifold native),\n`machines/web` (Wasm-GC + Manifold-WASM), and `simkit-assembly` (proxy bounds & inertia).",
+     "fields": [
+      {
+       "name": "fromFeatures",
+       "kind": "method",
+       "signature": "(features:ReadonlyArray<BlueprintFeature>, circularSegments:Int = 0, tagPrefix:String = \"bp-\", ?explicitOutputId:String, ownerLabel:String = \"FeatureGraph\"):Result<FeatureGraphProgramData, String>",
+       "static": true,
+       "doc": "Encode a sequence of pure-data `BlueprintFeature`s into a flat `FeatureGraphProgramData`\ncommand buffer with deterministic 2D profile tessellation and CCW/CW winding normalization."
+      },
+      {
+       "name": "fallbackBox",
+       "kind": "method",
+       "signature": "(sx:Float, sy:Float, sz:Float, cx:Float, cy:Float, cz:Float):FeatureGraphProgramData",
+       "static": true,
+       "doc": "Build a single-box fallback program centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`."
+      },
+      {
+       "name": "estimateBounds",
+       "kind": "method",
+       "signature": "(program:FeatureGraphProgramData):Null<FeatureGraphBounds>",
+       "static": true,
+       "doc": "Compute tight local-space AABB (in millimetres) for a `FeatureGraphProgramData`.\n\nHandles all opcodes (box, cylinder with exact perpendicular radius, sphere, extrude, revolve\nwith closed-form arc extrema, linear/circular patterns, translations, rigid transforms, and\nbooleans excluding subtracted `cut` tools)."
+      },
+      {
+       "name": "tessellateBulgeLoop",
+       "kind": "method",
+       "signature": "(rawPts:Array<{bulge:Float, x:Float, y:Float}>, segs:Int = FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Deterministic CCW tessellation for `[x, y, bulge]` polyline/arc loops."
+      },
+      {
+       "name": "tessellateRoundedRect",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, radius:Float, segs:Int = FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Deterministic CCW rounded-rectangle loop hitting exact cardinal tangent points."
+      },
+      {
+       "name": "tessellateSlot",
+       "kind": "method",
+       "signature": "(length:Float, width:Float, segs:Int = FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Deterministic CCW horizontal slot (capsule) loop hitting exact ±length/2 and ±width/2 bounds."
+      },
+      {
+       "name": "tessellateCircle",
+       "kind": "method",
+       "signature": "(radius:Float, segs:Int = FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Deterministic CCW circle loop with vertex count divisible by 4 for exact cardinal bounds."
+      },
+      {
+       "name": "signedArea2D",
+       "kind": "method",
+       "signature": "(pts:Array<{x:Float, y:Float}>):Float",
+       "static": true,
+       "doc": "Signed 2D shoelace area (`> 0` for CCW, `< 0` for CW)."
+      },
+      {
+       "name": "normalizeLoopWinding",
+       "kind": "method",
+       "signature": "(pts:Array<{x:Float, y:Float}>, wantCcw:Bool):Array<{x:Float, y:Float}>",
+       "static": true,
+       "doc": "Normalize 2D loop winding to CCW (`wantCcw = true`) or CW (`wantCcw = false`)."
+      }
+     ]
+    },
+    {
+     "name": "FeatureGraphProgramData",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphProgram.hx",
+     "doc": "Complete backend-agnostic FeatureGraph IR program (ops, 2D profile side-table, and index metadata).",
+     "fields": [
+      {
+       "name": "ops",
+       "kind": "var",
+       "signature": ":ReadonlyArray<FeatureGraphOpData>",
+       "final": true
+      },
+      {
+       "name": "profileXy",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "profileLoopCounts",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "final": true
+      },
+      {
+       "name": "outputOpIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "idToOpIndex",
+       "kind": "var",
+       "signature": ":Map<String, Int>",
+       "final": true
+      },
+      {
+       "name": "consumed",
+       "kind": "var",
+       "signature": ":Map<Int, Bool>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ops:ReadonlyArray<FeatureGraphOpData>, profileXy:ReadonlyArray<Float>, profileLoopCounts:ReadonlyArray<Int>, outputOpIndex:Int, idToOpIndex:Map<String, Int>, consumed:Map<Int, Bool>)",
+       "doc": "Complete backend-agnostic FeatureGraph IR program (ops, 2D profile side-table, and index metadata)."
+      }
+     ]
+    },
+    {
      "name": "FieldControl",
      "kind": "class",
      "file": "core/componentkit/src/ComponentDescriptor.hx",
@@ -919,6 +1401,232 @@
        "doc": "Output of `describe(inputs, host)`: dynamic choices, bounds, visibility and pre-build findings."
       }
      ]
+    },
+    {
+     "name": "LoweredFeatureGraph",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphLowerer.hx",
+     "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR.",
+     "fields": [
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintFeature>",
+       "final": true
+      },
+      {
+       "name": "outputFeatureId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "tagPrefix",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(features:ReadonlyArray<BlueprintFeature>, outputFeatureId:String, tagPrefix:String)",
+       "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR."
+      }
+     ]
+    },
+    {
+     "name": "LoweredPlane3D",
+     "kind": "class",
+     "file": "core/componentkit/src/FeatureGraphLowerer.hx",
+     "doc": "Kernel-free 3D workplane (origin + orthonormal `x`, `y`, `normal` basis in millimetres).",
+     "fields": [
+      {
+       "name": "ox",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "nx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ny",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "nz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "planeXY",
+       "kind": "method",
+       "signature": "(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D",
+       "static": true
+      },
+      {
+       "name": "planeXZ",
+       "kind": "method",
+       "signature": "(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D",
+       "static": true
+      },
+      {
+       "name": "planeYZ",
+       "kind": "method",
+       "signature": "(ox:Float = 0.0, oy:Float = 0.0, oz:Float = 0.0):LoweredPlane3D",
+       "static": true
+      },
+      {
+       "name": "offsetAlongNormal",
+       "kind": "method",
+       "signature": "(distance:Float):LoweredPlane3D",
+       "doc": "Shift plane origin along its normal by `distance`."
+      },
+      {
+       "name": "translateOrigin",
+       "kind": "method",
+       "signature": "(dx:Float, dy:Float, dz:Float):LoweredPlane3D",
+       "doc": "Translate plane origin by `(dx, dy, dz)` in world space."
+      },
+      {
+       "name": "fromOriginXNormal",
+       "kind": "method",
+       "signature": "(ox:Float, oy:Float, oz:Float, xDirX:Float, xDirY:Float, xDirZ:Float, nX:Float, nY:Float, nZ:Float):LoweredPlane3D",
+       "static": true,
+       "doc": "Construct an orthonormal plane from origin, xDirection, and normal (matching `cadkit.modeling.Plane`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ox:Float, oy:Float, oz:Float, xx:Float, xy:Float, xz:Float, yx:Float, yy:Float, yz:Float, nx:Float, ny:Float, nz:Float)",
+       "doc": "Kernel-free 3D workplane (origin + orthonormal `x`, `y`, `normal` basis in millimetres)."
+      }
+     ]
+    },
+    {
+     "name": "LoweredPoint2D",
+     "kind": "typedef",
+     "file": "core/componentkit/src/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Kernel-free 2D point in millimetres."
+    },
+    {
+     "name": "LoweredProfile2D",
+     "kind": "typedef",
+     "file": "core/componentkit/src/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holes",
+       "kind": "var",
+       "signature": ":Array<Array<LoweredPoint2D>>"
+      },
+      {
+       "name": "isCircle",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "isRectangle",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "outer",
+       "kind": "var",
+       "signature": ":Array<LoweredPoint2D>"
+      },
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":LoweredPlane3D"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shapeKind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Pure-data 2D sketch or profile description anchored on a `LoweredPlane3D`."
     },
     {
      "name": "ParameterHints",
@@ -1177,6 +1885,24 @@
        "final": true
       }
      ]
+    },
+    {
+     "name": "SolvedSketchProfile",
+     "kind": "typedef",
+     "file": "core/componentkit/src/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":LoweredProfile2D"
+      },
+      {
+       "name": "supportId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Pre-solved constrained sketch profile supplied during live drag fast previews."
     },
     {
      "name": "StructDescriptor",

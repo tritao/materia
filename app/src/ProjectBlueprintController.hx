@@ -20,7 +20,7 @@ class ProjectBlueprintController {
       case Err(reason): throw new Exception(reason);
     };
     final ownerDoc = ProjectDocumentSession.createDocument();
-    final bpSession = new BlueprintAssemblySession(null, null, ownerDoc.history);
+    final bpSession = new BlueprintAssemblySession(null, null, ownerDoc.history, session.sharedBlueprintCache);
     var next:Null<EditorScene> = null;
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;

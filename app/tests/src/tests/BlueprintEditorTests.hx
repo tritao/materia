@@ -3310,6 +3310,95 @@ assembly "Locked Drive Cell" {
       'SubAssembly fast preview native handle leak: shapes ${preCounts.get_shapeCount()}->${finalCounts.get_shapeCount()}');
   }
 
+  static function subAssemblyOcctChildDedupAndDocumentSwitchCache():Void {
+    final preCounts = CadKit.resourceCountsGetChecked();
+    final reg = new ComponentRegistry();
+    reg.register(ExtrusionFrameBlueprint.descriptor()).unwrap();
+    reg.register(ServoBlueprint.descriptor()).unwrap();
+    reg.register(XyzStageBlueprint.descriptor()).unwrap();
+
+    // 1. SubAssembly OCCT child dedup + external CompiledBlueprintCache reuse on XyzStageBlueprint (3 identical servos):
+    final cache = new CompiledBlueprintCache(8);
+    try {
+      final servoBp = ServoBlueprint.descriptor().build(["power" => Value.Number(400.0, "power")]).unwrap();
+      final cachedServo = cache.getOrCompile(servoBp).unwrap();
+      check(cache.misses == 1 && cache.hits == 0, "seeded servo in cache");
+
+      final stageBp = XyzStageBlueprint.descriptor().build(["travelX" => Units.lengthMm(300.0)]).unwrap();
+      final stageCompiled = BlueprintCompiler.compileWithRegistry(stageBp, reg, null, 16, cache).unwrap();
+      defer stageCompiled.close();
+      check(cache.hits >= 1 && cache.misses == 1,
+        'SubAssembly compileWithRegistry reused cached servo child with 0 new misses '
+        + '(hits=${cache.hits}, misses=${cache.misses})');
+      near(stageCompiled.part.volume(), cachedServo.volume() * 3.0,
+        "SubAssembly OCCT volume equals 3 cloned servos", 5.0);
+    } catch (e:Exception) {
+      cache.close();
+      throw e;
+    }
+    cache.close();
+
+    // 2. Switching between two blueprint assemblies in one ProjectDocumentSession reuses sharedBlueprintCache!
+    scoped var tmp = TempDir.create("materia-doc-switch-cache-").unwrap();
+    final dir = Files.canonical(tmp.path).unwrap().toString();
+    final asm1 = 'assembly "Cell One" #cell1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "frame" { component = "${ExtrusionFrameBlueprint.ID}" version = "${ExtrusionFrameBlueprint.DEFAULT_VERSION}" }\n'
+      + '  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }\n'
+      + '  component "Frame" #f1 {\n'
+      + '    of = "frame"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "width" { value = 700mm }\n'
+      + '    set "depth" { value = 500mm }\n'
+      + '    set "height" { value = 600mm }\n'
+      + '  }\n'
+      + '  component "Servo" #s1 {\n'
+      + '    of = "servo"\n'
+      + '    x = 700mm\n'
+      + '    y = 0mm\n'
+      + '    z = 120mm\n'
+      + '    set "power" { value = 400W }\n'
+      + '  }\n'
+      + '}\n';
+    final asm2 = asm1.replace("Cell One", "Cell Two").replace("#cell1", "#cell2").replace("x = 700mm", "x = -700mm");
+    final path1 = Path.of(dir).join("cell1.assembly.hxon").toString();
+    final path2 = Path.of(dir).join("cell2.assembly.hxon").toString();
+    Files.writeText(path1, asm1).unwrap();
+    Files.writeText(path2, asm2).unwrap();
+
+    final docSession = new ProjectDocumentSession(false);
+    try {
+      docSession.open(path1);
+      final bp1 = docSession.blueprintAssembly ?? throw new Exception("Missing bp1");
+      check(bp1.compileCount == 2 && docSession.sharedBlueprintCache.size() == 2,
+        'cell1 compiled 2 unique solids into sharedBlueprintCache '
+        + '(compiles=${bp1.compileCount}, cache=${docSession.sharedBlueprintCache.size()})');
+
+      // Switch to cell2 with identical part blueprints at different pose -> 0 OCCT compiles!
+      docSession.open(path2);
+      final bp2 = docSession.blueprintAssembly ?? throw new Exception("Missing bp2");
+      check(bp1.closed && !docSession.sharedBlueprintCache.closed,
+        "switching documents closed bp1 while keeping sharedBlueprintCache warm");
+      check(bp2.compileCount == 0 && docSession.sharedBlueprintCache.hits >= 2,
+        'cell2 hit sharedBlueprintCache with 0 OCCT compiles '
+        + '(compiles=${bp2.compileCount}, hits=${docSession.sharedBlueprintCache.hits})');
+      docSession.dispose();
+    } catch (e:Exception) {
+      docSession.dispose();
+      throw e;
+    }
+
+    final finalCounts = CadKit.resourceCountsGetChecked();
+    check(finalCounts.get_shapeCount() == preCounts.get_shapeCount()
+      && finalCounts.get_meshCount() == preCounts.get_meshCount()
+      && finalCounts.get_operationCount() == preCounts.get_operationCount(),
+      'Document switch shared cache native leak: shapes ${preCounts.get_shapeCount()}->${finalCounts.get_shapeCount()}, '
+      + 'meshes ${preCounts.get_meshCount()}->${finalCounts.get_meshCount()}, '
+      + 'ops ${preCounts.get_operationCount()}->${finalCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -3334,5 +3423,6 @@ assembly "Locked Drive Cell" {
     viewportDimensionHandleDragManifoldPreviewAndCommit();
     productionExportsStepStlBomAndMjcfRoundTrip();
     subAssemblyManifoldFastPreviewDrag();
+    subAssemblyOcctChildDedupAndDocumentSwitchCache();
   }
 }

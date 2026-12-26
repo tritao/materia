@@ -7549,9 +7549,9 @@
       {
        "name": "compileWithRegistry",
        "kind": "method",
-       "signature": "(blueprint:Blueprint, registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16):Result<CompiledBlueprint, String>",
+       "signature": "(blueprint:Blueprint, registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16, ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String>",
        "static": true,
-       "doc": "Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)\ninto a CadKit `Part` and concrete 3D port frames."
+       "doc": "Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)\ninto a CadKit `Part` and concrete 3D port frames. Identical child blueprint hashes within a\n`SubAssembly` compile once and clone via `Shape.cloneShape()`; when `cache` is provided,\nalready-cached child solids are cloned directly with zero OCCT recompiles."
       },
       {
        "name": "poseToFrame",
@@ -7573,27 +7573,6 @@
        "signature": "(shape:Shape, target:TopologySelector):Result<AssemblyFrame, String>",
        "static": true,
        "doc": "Resolve a `TopologySelector` against `shape` into a concrete 3D `AssemblyFrame`."
-      },
-      {
-       "name": "tessellateRoundedRect",
-       "kind": "method",
-       "signature": "(width:Float, height:Float, radius:Float, segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
-       "static": true,
-       "doc": "Deterministic CCW rounded-rectangle loop hitting exact cardinal tangent points."
-      },
-      {
-       "name": "tessellateSlot",
-       "kind": "method",
-       "signature": "(length:Float, width:Float, segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
-       "static": true,
-       "doc": "Deterministic CCW horizontal slot (capsule) loop hitting exact ±length/2 and ±width/2 bounds."
-      },
-      {
-       "name": "tessellateCircle",
-       "kind": "method",
-       "signature": "(radius:Float, segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}>",
-       "static": true,
-       "doc": "Deterministic CCW circle loop with vertex count divisible by 4 for exact cardinal bounds."
       }
      ]
     },
@@ -7900,6 +7879,13 @@
      "doc": "Content-hash cache of compiled ADR-006 `CompiledBlueprint` OCCT solids, keyed by\n`BlueprintHash.digest(blueprint)`.\n\nOwnership contract:\n- Entries returned by `get`, `getOrCompile`, and `getOrCompileOpening` are read-only\n`CachedBlueprint` views borrowed from this cache (non-`Disposable`, cannot be closed by callers).\n- Callers that need an independent, caller-owned OCCT handle must call `cloneShape`, `clonePart`,\n`compileOwned`, or `CachedBlueprint.cloneCompiled`.\n- This cache owns every cached `CompiledBlueprint` and closes its native handles on `evict`,\n`retainHashes` / `retainHashList`, `clear`, and `close` / `dispose`.",
      "fields": [
       {
+       "name": "maxEntries",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Maximum number of cached entries retained (`0` means unbounded). Pinned entries are never evicted."
+      },
+      {
        "name": "hits",
        "kind": "var",
        "signature": "(default, null):Int"
@@ -7922,7 +7908,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(maxEntries:Int = 0)"
       },
       {
        "name": "size",
@@ -8002,6 +7988,18 @@
        "kind": "method",
        "signature": "(count:Int):Void",
        "doc": "Record cache hits for previously peeked entries once an atomic transaction commits."
+      },
+      {
+       "name": "pin",
+       "kind": "method",
+       "signature": "(hash:String):Void",
+       "doc": "Pin a cached hash so bounded LRU eviction will not dispose its borrowed native handles while active."
+      },
+      {
+       "name": "unpin",
+       "kind": "method",
+       "signature": "(hash:String):Void",
+       "doc": "Unpin a previously pinned hash, triggering LRU trimming if the cache exceeds `maxEntries`."
       },
       {
        "name": "evict",
@@ -11941,21 +11939,14 @@
      "name": "FeatureGraphLowerer",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` including\n`rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude` / `revolve`, polygonal `profile` +\n`extrude` / `revolve`, unconstrained polygon `constrained` sketches with optional inner cutouts +\n`extrude` / `revolve`, `plain`/`counterbore` `hole`, `boolean`, `linearPattern`,\n`circularPattern`) into pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them\nthrough the exact same single-call native C++ batch executor (both OCCT and Manifold) as\nprocedural `FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (constraint-solved\nsketches, arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells,\ndrafts, mirrors, countersunk/tapped holes, non-mm units, or suppressed features)\nreturn `null` and fall back cleanly to `DocumentHxon`.",
+     "doc": "CadKit bridge over Layer-1 `componentkit.FeatureGraphLowerer`: validates `.part.hxon` sources\nagainst `DocumentHxonSchema` and samples OCCT-solved `ConstrainedSketchFeature` profiles for\nManifold live-drag fast previews while delegating all pure-data lowering to `componentkit`.",
      "fields": [
       {
        "name": "tryLowerSource",
        "kind": "method",
        "signature": "(source:String, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String>",
        "static": true,
-       "doc": "Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.\nReturns `Ok(null)` when the document requires the full `DocumentHxon` B-Rep pipeline.\nOptional `solvedProfiles` supply pre-solved constrained sketches (including arcs/circles and\nface attachments) for sub-millisecond Manifold live-drag previews; optional `targetOutputId`\ntargets a specific mid-history feature instead of the final part output."
-      },
-      {
-       "name": "profileFromSolvedSketch",
-       "kind": "method",
-       "signature": "(feature:ConstrainedSketchFeature, ?supportId:String, arcSegments:Int = 32):Null<SolvedSketchProfile>",
-       "static": true,
-       "doc": "Sample an already-solved `ConstrainedSketchFeature` (lines, arcs, circles, inner cutouts) into\na 2D polygonal `SolvedSketchProfile` suitable for Manifold fast-preview lowering."
+       "doc": "Parse a `.part.hxon` source string with `DocumentHxonSchema` and attempt to lower it into\n`FeatureGraph` IR. Returns `Ok(null)` when the document requires full `DocumentHxon` B-Rep."
       },
       {
        "name": "tryLowerDocument",
@@ -11963,6 +11954,13 @@
        "signature": "(hxon:HxonDocument<HxonPart>, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String):Null<LoweredFeatureGraph>",
        "static": true,
        "doc": "Attempt to lower an already-bound `HxonDocument<HxonPart>` into `FeatureGraph` IR."
+      },
+      {
+       "name": "profileFromSolvedSketch",
+       "kind": "method",
+       "signature": "(feature:ConstrainedSketchFeature, ?supportId:String, arcSegments:Int = 32):Null<SolvedSketchProfile>",
+       "static": true,
+       "doc": "Sample an already-solved `ConstrainedSketchFeature` (lines, arcs, circles, inner cutouts) into\na pure-data 2D polygonal `SolvedSketchProfile` suitable for Manifold fast-preview lowering."
       }
      ]
     },
@@ -13353,171 +13351,6 @@
       },
       {
        "name": "topOffset",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "LoweredBoxMeta",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "fields": [
-      {
-       "name": "faceHoles",
-       "kind": "var",
-       "signature": ":Map<String, Array<LoweredFaceHole>>"
-      },
-      {
-       "name": "xmax",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "xmin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ymax",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ymin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "zmax",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "zmin",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "LoweredFaceHole",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "fields": [
-      {
-       "name": "r",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "u",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "v",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "LoweredFeatureGraph",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR.",
-     "fields": [
-      {
-       "name": "features",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BlueprintFeature>",
-       "final": true
-      },
-      {
-       "name": "outputFeatureId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "tagPrefix",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(features:ReadonlyArray<BlueprintFeature>, outputFeatureId:String, tagPrefix:String)",
-       "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR."
-      }
-     ]
-    },
-    {
-     "name": "LoweredPoint2D",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "LoweredProfile2D",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "fields": [
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "holes",
-       "kind": "var",
-       "signature": ":Array<Array<LoweredPoint2D>>"
-      },
-      {
-       "name": "isCircle",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "isRectangle",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "outer",
-       "kind": "var",
-       "signature": ":Array<LoweredPoint2D>"
-      },
-      {
-       "name": "plane",
-       "kind": "var",
-       "signature": ":Plane"
-      },
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shapeKind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "width",
        "kind": "var",
        "signature": ":Float"
       }
@@ -15648,18 +15481,7 @@
      "name": "SolvedSketchProfile",
      "kind": "typedef",
      "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
-     "fields": [
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":LoweredProfile2D"
-      },
-      {
-       "name": "supportId",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ],
+     "alias": "SolvedSketchProfile",
      "doc": "Pre-solved constrained sketch profile supplied during live drag fast previews."
     },
     {

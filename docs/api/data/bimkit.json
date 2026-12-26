@@ -8605,7 +8605,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?sharedBlueprints:Map<String, FastPreviewMesh>)"
+      },
+      {
+       "name": "withSharedBlueprints",
+       "kind": "method",
+       "signature": "():FastPreviewCache",
+       "doc": "Create a sibling cache with isolated element IDs that shares this cache's content-hashed blueprint meshes."
       },
       {
        "name": "size",
@@ -8742,7 +8748,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(building:Building, ?cache:FastPreviewCache, ?fallbackLive:LiveModel, circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel",
+       "signature": "(building:Building, ?cache:FastPreviewCache, ?fallbackLive:LiveModel, circularSegments:Int = 0, includeOpeningParts:Bool = false, ?blueprintCache:CompiledBlueprintCache):FastPreviewModel",
        "static": true,
        "doc": "Build a Manifold fast-preview model for `building` without allocating an OCCT `Document`\non supported geometry. Pass `cache` across interactive drag frames to skip rebuilding\nunchanged elements, and pass `includeOpeningParts = true` when rendering per-material\nopening sub-parts (`infill`, `frame`, `trim`, `threshold`, `casing`) in `EditorScene`."
       }
