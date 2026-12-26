@@ -438,7 +438,168 @@ part "Turned Bushing" #b001 {
       check(DocumentHxon.parse(profiles + invalid + '}').isErr(), "reject invalid sections");
   }
 
+  static function datumGeometry():Void {
+    final source = 'part "Datum Demo" #d001 {
+  length_unit = "mm"
+  output = "b4"
+
+  block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
+  datumPlane "Top Offset" #dp1 { mode = "offset" base = "XY" offset = 15mm }
+  datumPlane "Mid Height" #dp2 { mode = "midplane" base = "XY" offset = 0mm second_offset = 10mm }
+  datumPlane "Tilted" #dp3 { mode = "angle" base = "XZ" angle = 45deg }
+  datumPlane "Three Pt" #dp4 { mode = "threePoint" origin = [0, 0, 20] x_point = [10, 0, 20] y_point = [0, 10, 20] }
+  datumPlane "Flipped Top" #dp5 { mode = "offset" from = "dp1" offset = 5mm flipped = true }
+  datumPlane "Face Offset" #dp6 { mode = "offset" support = "b1" face_axis = [0, 0, 1] face_position = "max" offset = 4mm }
+  datumAxis "Spin Axis" #da1 { origin_x = 0mm origin_y = 0mm origin_z = 0mm direction = [0, 0, 1] }
+  datumAxis "Pin Axis" #da2 { origin_x = 10mm origin_y = 0mm origin_z = 15mm direction = [0, 0, 1] }
+
+  sketch "Upper Pad Profile" #s1 { datum_plane = "dp1" profile = "rectangle" width = 20mm height = 10mm }
+  extrude "Upper Pad" #b2 { source = "s1" amount = 5mm direction = [0, 0, 1] }
+  cylinder "Datum Pin" #b3 { datum_axis = "da2" radius = 3mm from = 0mm to = 10mm }
+  mirror "Mirrored Pin" #b4 { source = "b3" datum_plane = "dp1" mode = "both" }
+}';
+    final doc = DocumentHxon.parse(source).unwrap();
+    defer doc.close();
+    final dp1 = doc.datumPlane("dp1") ?? throw new Exception("Missing dp1");
+    near(dp1.origin.z, 15.0, "dp1 offset Z");
+    final dp2 = doc.datumPlane("dp2") ?? throw new Exception("Missing dp2");
+    near(dp2.origin.z, 5.0, "dp2 midplane Z");
+    final dp3 = doc.datumPlane("dp3") ?? throw new Exception("Missing dp3");
+    near(Math.abs(dp3.normal.z), Math.sin(Math.PI / 4), "dp3 45deg tilt");
+    final dp4 = doc.datumPlane("dp4") ?? throw new Exception("Missing dp4");
+    near(dp4.origin.z, 20.0, "dp4 three-point origin Z");
+    final dp5 = doc.datumPlane("dp5") ?? throw new Exception("Missing dp5");
+    near(dp5.origin.z, 20.0, "dp5 chained offset Z");
+    near(dp5.normal.z, -1.0, "dp5 flipped normal Z");
+    final dp6 = doc.datumPlane("dp6") ?? throw new Exception("Missing dp6");
+    near(dp6.origin.z, 14.0, "dp6 face-offset Z (10mm top + 4mm)");
+    final da2 = doc.datumAxis("da2") ?? throw new Exception("Missing da2");
+    near(da2.origin.x, 10.0, "da2 origin X");
+    near(da2.origin.z, 15.0, "da2 origin Z");
+
+    final upperPad = doc.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing b2");
+    near(upperPad.bounds().get_min().get_z(), 15.0, "sketch on datumPlane dp1 starts at Z=15");
+    near(upperPad.bounds().get_max().get_z(), 20.0, "extrude on datumPlane dp1 ends at Z=20");
+
+    final pin = doc.featureByBlockId("b3")?.currentShape() ?? throw new Exception("Missing b3");
+    near(pin.bounds().get_min().get_z(), 15.0, "cylinder on datumAxis da2 starts at Z=15");
+    near(pin.bounds().get_max().get_z(), 25.0, "cylinder on datumAxis da2 ends at Z=25");
+
+    // Mirror across dp1 (Z=15) mirrors pin [15..25] to [5..15], so combined bounds are Z=[5..25].
+    near(doc.result().bounds().get_min().get_z(), 5.0, "mirror across datumPlane dp1 reaches Z=5");
+    near(doc.result().bounds().get_max().get_z(), 25.0, "mirror across datumPlane dp1 keeps Z=25");
+
+    // Datum axis drives revolve and circularPattern too.
+    final revSource = 'part "Datum Revolve" #d002 {
+  length_unit = "mm"
+  output = "r1"
+  datumAxis "Z Axis" #da1 { origin_x = 0mm origin_y = 0mm origin_z = 0mm direction = [0, 0, 1] }
+  profile "Ring" #pr1 {
+    plane = "XZ"
+    vertex "A" #v1 { u = 10mm v = 0mm }
+    vertex "B" #v2 { u = 15mm v = 0mm }
+    vertex "C" #v3 { u = 15mm v = 5mm }
+    vertex "D" #v4 { u = 10mm v = 5mm }
+  }
+  revolve "Ring Solid" #r1 { source = "pr1" datum_axis = "da1" angle = 360deg }
+  cylinder "Lug Pin" #c1 { radius = 2mm from = 0mm to = 5mm }
+  circularPattern "Four Pins" #p1 { source = "c1" datum_axis = "da1" count = 4 radius = 12mm span = 360deg }
+}';
+    final revDoc = DocumentHxon.parse(revSource).unwrap();
+    defer revDoc.close();
+    near(revDoc.result().volume(), Math.PI * (15.0 * 15.0 - 10.0 * 10.0) * 5.0,
+      "datumAxis revolve volume", 1.0);
+    final patShape = revDoc.featureByBlockId("p1")?.currentShape() ?? throw new Exception("Missing p1");
+    near(patShape.volume(), 4.0 * Math.PI * 4.0 * 5.0, "datumAxis circularPattern volume", 0.5);
+  }
+
+  static function sheetMetalPart():Void {
+    final source = 'part "Bracket" #sm01 {
+  length_unit = "mm"
+  output = "h1"
+
+  constrained "Base Profile" #s1 {
+    plane = "XY"
+    point #p1 { x = 0mm y = 0mm }
+    point #p2 { x = 80mm y = 0mm }
+    point #p3 { x = 80mm y = 50mm }
+    point #p4 { x = 0mm y = 50mm }
+    line #l1 { start = "p1" end = "p2" }
+    line #l2 { start = "p2" end = "p3" }
+    line #l3 { start = "p3" end = "p4" }
+    line #l4 { start = "p4" end = "p1" }
+    fixed #c1 { point = "p1" }
+    horizontal #c2 { line = "l1" }
+    vertical #c3 { line = "l2" }
+    horizontal #c4 { line = "l3" }
+    vertical #c5 { line = "l4" }
+    distance "Width" #c6 { start = "p1" end = "p2" length = 80mm }
+    distance "Height" #c7 { start = "p2" end = "p3" length = 50mm }
+  }
+  sheetBase "Base Wall" #sh1 {
+    source = "s1"
+    material = "steel.mild"
+    thickness = 2mm
+    k_factor = 0.4
+  }
+  sheetFlange "Right Flange" #fl1 {
+    source = "sh1"
+    wall = 1
+    edge_id = "sketch:l2"
+    length = 25mm
+    angle = 90deg
+    radius = 2mm
+  }
+  sheetHem "Top Hem" #h1 {
+    source = "fl1"
+    wall = 2
+    edge_id = "flange:tip"
+    type = "open"
+    length = 8mm
+    gap = 1mm
+  }
+}';
+    final doc = DocumentHxon.parse(source).unwrap();
+    defer doc.close();
+    final sheet = doc.sheetFeature() ?? throw new Exception("Missing sheet output feature");
+    check(sheet.sheet().walls().length == 3, 'expected 3 walls (base + flange + hem), got ${sheet.sheet().walls().length}');
+    check(sheet.sheet().bends().length == 2, 'expected 2 bends (flange + hem), got ${sheet.sheet().bends().length}');
+
+    final pattern = doc.sheetFlatPattern() ?? throw new Exception("Missing flat pattern");
+    check(pattern.bends().length == 2, "flat pattern exposes both bend lines");
+    final flat = doc.sheetFlatShape() ?? throw new Exception("Missing flat 3D shape");
+    defer flat.close();
+    near(flat.bounds().get_max().get_z() - flat.bounds().get_min().get_z(), 2.0,
+      "flat 3D sheet thickness equals 2mm");
+    check(flat.bounds().get_max().get_x() - flat.bounds().get_min().get_x() > 105.0,
+      "flat blank unfolds flange and hem length");
+
+    final dxf = doc.exportSheetFlat(false);
+    check(dxf.contains("SECTION") && dxf.contains("ENTITIES"), "DXF flat export contains valid DXF sections");
+    final svg = doc.exportSheetFlat(true);
+    check(svg.contains("<svg") && svg.contains("</svg>"), "SVG flat export contains valid SVG markup");
+
+    // Incremental flange length edit should work cleanly and update blank width.
+    final taller = doc.editField("fl1", "length", Units.lengthMm(35.0)).unwrap();
+    defer taller.close();
+    check(taller.lastEditWasIncremental, "sheetFlange length edit is incremental");
+    final tallerFlat = taller.sheetFlatShape() ?? throw new Exception("Missing taller flat shape");
+    defer tallerFlat.close();
+    near((tallerFlat.bounds().get_max().get_x() - tallerFlat.bounds().get_min().get_x())
+      - (flat.bounds().get_max().get_x() - flat.bounds().get_min().get_x()), 10.0,
+      "increasing flange length by 10mm grows flat blank by 10mm");
+
+    // Adjacent flanges + corner relief compile cleanly in .part.hxon.
+    final cornerSource = source.replace('output = "h1"', 'output = "cr1"')
+      .replace('sheetHem "Top Hem" #h1 {', 'sheetFlange "Top Flange" #fl2 { source = "fl1" wall = 1 edge_id = "sketch:l3" length = 25mm angle = 90deg radius = 2mm }\n  sheetCorner "Corner Seam" #cr1 { source = "fl2" first_wall = 2 first_edge = "flange:end" second_wall = 3 second_edge = "flange:start" join = "gap" gap = 1mm relief = "round" relief_size = 2mm }\n  sheetHem "Top Hem" #h1 { active = false');
+    final cornerDoc = DocumentHxon.parse(cornerSource).unwrap();
+    defer cornerDoc.close();
+    check(cornerDoc.sheetFeature() != null, "sheetCorner compiles into sheet output");
+  }
+
   public static function run():Void {
+    datumGeometry();
+    sheetMetalPart();
     openPaths();
     profileOperations();
     patternedSolids();

@@ -25,6 +25,23 @@ import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.SketchFeature;
+import cadkit.sheetmetal.CornerJoin;
+import cadkit.sheetmetal.CornerRelief;
+import cadkit.sheetmetal.FlangePosition;
+import cadkit.sheetmetal.HemSpec;
+import cadkit.sheetmetal.LengthSpec;
+import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetCornerFeature;
+import cadkit.sheetmetal.SheetEdgeFeature;
+import cadkit.sheetmetal.SheetEdgeFlangeFeature;
+import cadkit.sheetmetal.SheetEdgeReference;
+import cadkit.sheetmetal.SheetFeature;
+import cadkit.sheetmetal.SheetHemFeature;
+import cadkit.sheetmetal.SheetMaterial;
+import cadkit.sheetmetal.SheetRipFeature;
+import cadkit.sheetmetal.SheetSide;
+import materia.project.MaterialLibrary;
+import materialkit.sheetmetal.KFactorTable;
 import spatialkit.LengthUnit;
 import std.document.Block;
 import std.schema.Binding;
@@ -42,12 +59,19 @@ typedef FeatureEntry = {
   final solid:Bool;
 }
 
+typedef DatumAxisData = {
+  final origin:Vector;
+  final direction:Vector;
+}
+
 typedef CompileOutput = {
   final document:Document;
   final mmPerUnit:Float;
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
   final elementsByBodyId:Map<String, Element>;
+  final datumPlanes:Map<String, Plane>;
+  final datumAxes:Map<String, DatumAxisData>;
   final hasProjections:Bool;
 }
 
@@ -65,6 +89,9 @@ class DocumentHxonCompiler {
     if (feature is DraftFeature) return feature.source;
     if (feature is MirrorFeature) return feature.source;
     if (feature is ChamferFeature) return feature.source;
+    if (feature is SheetEdgeFeature) return feature.source;
+    if (feature is SheetRipFeature) return feature.source;
+    if (feature is SheetCornerFeature) return feature.source;
     return null;
   }
 
@@ -87,6 +114,8 @@ class DocumentHxonCompiler {
 
     // Resolve typed bindings independently of the source order used for history.
     final sketches = featureIndex(part.sketch, part.body, body -> body.sketch, item -> item.header);
+    final datumPlaneDefs = featureIndex(part.datumPlane, part.body, body -> body.datumPlane, item -> item.header);
+    final datumAxisDefs = featureIndex(part.datumAxis, part.body, body -> body.datumAxis, item -> item.header);
     final constrained = featureIndex(part.constrained, part.body, body -> body.constrained, item -> item.header);
     final profiles = featureIndex(part.profile, part.body, body -> body.profile, item -> item.header);
     final blocks = featureIndex(part.block, part.body, body -> body.block, item -> item.header);
@@ -104,6 +133,11 @@ class DocumentHxonCompiler {
     final drafts = featureIndex(part.draft, part.body, body -> body.draft, item -> item.header);
     final sweeps = featureIndex(part.sweep, part.body, body -> body.sweep, item -> item.header);
     final lofts = featureIndex(part.loft, part.body, body -> body.loft, item -> item.header);
+    final sheetBases = featureIndex(part.sheetBase, part.body, body -> body.sheetBase, item -> item.header);
+    final sheetFlanges = featureIndex(part.sheetFlange, part.body, body -> body.sheetFlange, item -> item.header);
+    final sheetHems = featureIndex(part.sheetHem, part.body, body -> body.sheetHem, item -> item.header);
+    final sheetRips = featureIndex(part.sheetRip, part.body, body -> body.sheetRip, item -> item.header);
+    final sheetCorners = featureIndex(part.sheetCorner, part.body, body -> body.sheetCorner, item -> item.header);
     final bodies = new Map<String, HxonPartBody>();
     for (body in part.body) bodies.set(headerPath(body.header), body);
 
@@ -112,6 +146,9 @@ class DocumentHxonCompiler {
     final entriesByBlockId = new Map<String, FeatureEntry>();
     final featureLookup = new Map<String, Feature>();
     final elementsByBodyId = new Map<String, Element>();
+    final datumPlanes = new Map<String, Plane>();
+    final datumAxes = new Map<String, DatumAxisData>();
+    final datumPathsDone = new Map<String, Bool>();
     var lastSolidFeature:Null<Feature> = null;
     final projectedSketches:Array<ConstrainedSketchFeature> = [];
 
@@ -180,8 +217,39 @@ class DocumentHxonCompiler {
         return source;
       }
 
+      function sheetInput(key:String, owner:String):SheetFeature {
+        final source = compileByRef(key, owner);
+        final sheet = source as? SheetFeature;
+        if (sheet == null) throw new ParametricError('$owner requires a sheet feature source');
+        return sheet;
+      }
+
+      function datumPlaneByRef(key:String, owner:String):Plane {
+        final existing = datumPlanes.get(key);
+        if (existing != null) return existing;
+        final targetRec = nodeLookup.get(key);
+        if (targetRec == null || targetRec.node.kind != "datumPlane")
+          throw new ParametricError('Unknown datum plane "$key" in $owner');
+        compileRecord(targetRec);
+        final resolved = datumPlanes.get(key);
+        if (resolved == null) throw new ParametricError('Datum plane "$key" is inactive or unresolved in $owner');
+        return resolved;
+      }
+
+      function datumAxisByRef(key:String, owner:String):DatumAxisData {
+        final existing = datumAxes.get(key);
+        if (existing != null) return existing;
+        final targetRec = nodeLookup.get(key);
+        if (targetRec == null || targetRec.node.kind != "datumAxis")
+          throw new ParametricError('Unknown datum axis "$key" in $owner');
+        compileRecord(targetRec);
+        final resolved = datumAxes.get(key);
+        if (resolved == null) throw new ParametricError('Datum axis "$key" is inactive or unresolved in $owner');
+        return resolved;
+      }
+
       compileRecord = function(rec:{node:Block, path:String, bodyName:Null<String>}):Void {
-        if (entriesByPath.exists(rec.path)) return;
+        if (entriesByPath.exists(rec.path) || datumPathsDone.exists(rec.path)) return;
         if (visiting.exists(rec.path)) throw new ParametricError('Cyclic feature dependency involving ${rec.path}');
         visiting.set(rec.path, true);
         final previous = building;
@@ -189,6 +257,38 @@ class DocumentHxonCompiler {
         final node = rec.node;
         final path = rec.path;
         final bodyName = rec.bodyName;
+        if (node.kind == "datumPlane") {
+          final data = datumPlaneDefs.get(path);
+          if (data == null) throw new ParametricError('Missing bound datumPlane at $path');
+          if (data.active) {
+            final resolved = compileDatumPlane(data, node, path, mmPerUnit, cadDoc, compileByRef, datumPlaneByRef);
+            final id = data.header.id;
+            if (id != null) datumPlanes.set(id, resolved);
+            datumPlanes.set(path, resolved);
+            _ = cadDoc.createReferencePlane(labelOf(data.header), resolved);
+          }
+          datumPathsDone.set(path, true);
+          building = previous;
+          visiting.remove(rec.path);
+          return;
+        }
+        if (node.kind == "datumAxis") {
+          final data = datumAxisDefs.get(path);
+          if (data == null) throw new ParametricError('Missing bound datumAxis at $path');
+          if (data.active) {
+            final origin = new Vector(data.origin_x.value / mmPerUnit, data.origin_y.value / mmPerUnit,
+              data.origin_z.value / mmPerUnit);
+            final dir = resolveVector(data.direction, 'datumAxis "${labelOf(data.header)}" direction');
+            final axisData:DatumAxisData = {origin: origin, direction: dir};
+            final id = data.header.id;
+            if (id != null) datumAxes.set(id, axisData);
+            datumAxes.set(path, axisData);
+          }
+          datumPathsDone.set(path, true);
+          building = previous;
+          visiting.remove(rec.path);
+          return;
+        }
         final built:Null<{
           final header:BlockHeader;
           final outputFeature:Feature;
@@ -199,8 +299,10 @@ class DocumentHxonCompiler {
           case "sketch":
             final data = sketches.get(path);
             if (data == null) throw new ParametricError('Missing bound sketch at $path');
-            final plane = resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit,
-              data.z.value / mmPerUnit);
+            final plane = data.datum_plane != null
+              ? offsetPlane(datumPlaneByRef(data.datum_plane, 'sketch "$path" datum_plane'),
+                data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
+              : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
             final feat = cadDoc.add(new SketchFeature(data.profile,
               data.width.value / mmPerUnit,
               data.height.value / mmPerUnit,
@@ -216,8 +318,8 @@ class DocumentHxonCompiler {
             final axis = data.face_axis;
             if (support == null && (axis != null || data.face_name != null || node.field("face_position") != null))
               throw new ParametricError("A face selector requires a sketch support");
-            if (support != null && (axis == null || node.field("plane") != null || node.field("x") != null
-              || node.field("y") != null || node.field("z") != null))
+            if (support != null && (axis == null || node.field("plane") != null || data.datum_plane != null
+              || node.field("x") != null || node.field("y") != null || node.field("z") != null))
               throw new ParametricError("An attached sketch requires face_axis and cannot specify a fixed plane or origin");
             final attachment = if (support != null && axis != null) {
               final normal = resolveVector(axis, 'constrained "$path" face_axis');
@@ -239,11 +341,14 @@ class DocumentHxonCompiler {
               };
             }];
             if (attachment != null || projections.length > 0) cadDoc.recompute();
-            final plane = attachment == null
-              ? resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
-              : cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
-              ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false,
-              new EvaluationContext(cadDoc));
+            final plane = attachment != null
+              ? cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
+                ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false,
+                new EvaluationContext(cadDoc))
+              : data.datum_plane != null
+              ? offsetPlane(datumPlaneByRef(data.datum_plane, 'constrained "$path" datum_plane'),
+                data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
+              : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
             final feat = cadDoc.add(HxonSketch.build(data, plane, part.length_unit, projections, attachment, node));
             if (projections.length > 0) projectedSketches.push(feat);
             {
@@ -254,8 +359,10 @@ class DocumentHxonCompiler {
             if (data == null) throw new ParametricError('Missing bound profile at $path');
             if (data.vertex.length < 3)
               throw new ParametricError('profile "${labelOf(data.header)}" requires at least 3 vertex blocks');
-            final plane = resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit,
-              data.z.value / mmPerUnit);
+            final plane = data.datum_plane != null
+              ? offsetPlane(datumPlaneByRef(data.datum_plane, 'profile "$path" datum_plane'),
+                data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
+              : resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit);
             final edges:Array<ProfileEdge> = [];
             for (i in 0...data.vertex.length) {
               final cur = data.vertex[i];
@@ -282,8 +389,11 @@ class DocumentHxonCompiler {
           case "cylinder":
             final data = cylinders.get(path);
             if (data == null) throw new ParametricError('Missing bound cylinder at $path');
-            final axis = resolveVector(data.axis, 'cylinder "${labelOf(data.header)}" axis');
-            final origin = new Vector(data.origin_x.value / mmPerUnit,
+            final datum = data.datum_axis == null ? null
+              : datumAxisByRef(data.datum_axis, 'cylinder "${labelOf(data.header)}" datum_axis');
+            final axis = datum != null ? datum.direction
+              : resolveVector(data.axis, 'cylinder "${labelOf(data.header)}" axis');
+            final origin = datum != null ? datum.origin : new Vector(data.origin_x.value / mmPerUnit,
               data.origin_y.value / mmPerUnit,
               data.origin_z.value / mmPerUnit);
             final feat = cadDoc.add(new CylinderAlongFeature(origin,
@@ -334,15 +444,14 @@ class DocumentHxonCompiler {
             final data = revolves.get(path);
             if (data == null) throw new ParametricError('Missing bound revolve at $path');
             final src = profileInput(data.source, 'revolve "${labelOf(data.header)}" source');
-            final axis = resolveVector(data.axis, 'revolve "${labelOf(data.header)}" axis');
-            final feat = cadDoc.add(new RevolveFeature(src,
-              data.origin_x.value / mmPerUnit,
-              data.origin_y.value / mmPerUnit,
-              data.origin_z.value / mmPerUnit,
-              axis.x,
-              axis.y,
-              axis.z,
-              data.angle.value));
+            final datum = data.datum_axis == null ? null
+              : datumAxisByRef(data.datum_axis, 'revolve "${labelOf(data.header)}" datum_axis');
+            final axis = datum != null ? datum.direction
+              : resolveVector(data.axis, 'revolve "${labelOf(data.header)}" axis');
+            final ox = datum != null ? datum.origin.x : data.origin_x.value / mmPerUnit;
+            final oy = datum != null ? datum.origin.y : data.origin_y.value / mmPerUnit;
+            final oz = datum != null ? datum.origin.z : data.origin_z.value / mmPerUnit;
+            final feat = cadDoc.add(new RevolveFeature(src, ox, oy, oz, axis.x, axis.y, axis.z, data.angle.value));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -422,11 +531,13 @@ class DocumentHxonCompiler {
             if (data.count < 2) throw new ParametricError("Choose at least two instances");
             if (data.span.value == 0 || Math.abs(data.span.value) > 2 * Math.PI)
               throw new ParametricError("Choose a nonzero span up to 360°");
-            final axis = resolveVector(data.axis, "pattern axis");
+            final datum = data.datum_axis == null ? null : datumAxisByRef(data.datum_axis, "pattern datum_axis");
+            final axis = datum != null ? datum.direction : resolveVector(data.axis, "pattern axis");
+            final origin = datum != null ? datum.origin : new Vector();
             final radial = data.radial == null ? (Math.abs(axis.x) > 0.999 ? Vector.Y() : Vector.X())
               : resolveVector(data.radial, "pattern radial direction");
             final feat = cadDoc.add(new PolarPatternFeature(source, data.count, data.radius.value / mmPerUnit,
-              data.span.value, new Vector(), axis, radial, data.orient, data.start.value));
+              data.span.value, origin, axis, radial, data.orient, data.start.value));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -477,9 +588,77 @@ class DocumentHxonCompiler {
           case "mirror":
             final data = mirrors.get(path) ?? throw new ParametricError('Missing mirror at $path');
             final source = solidInput(data.source, path);
-            final normal = resolveVector(data.normal, "mirror normal");
-            final feat = cadDoc.add(new MirrorFeature(source, normal.scale(data.offset.value / mmPerUnit), normal,
-              data.mode));
+            final datum = data.datum_plane == null ? null : datumPlaneByRef(data.datum_plane, "mirror datum_plane");
+            final normal = datum != null ? datum.normal : resolveVector(data.normal, "mirror normal");
+            final origin = datum != null ? datum.origin : normal.scale(data.offset.value / mmPerUnit);
+            final feat = cadDoc.add(new MirrorFeature(source, origin, normal, data.mode));
+            {
+              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+            };
+          case "sheetBase":
+            final data = sheetBases.get(path) ?? throw new ParametricError('Missing sheetBase at $path');
+            final sketch = compileByRef(data.source, 'sheetBase "$path" source') as? ConstrainedSketchFeature
+              ?? throw new ParametricError('sheetBase "$path" requires a constrained sketch source');
+            final stock = buildSheetMaterial(data.material, data.thickness.value / mmPerUnit, data.k_factor,
+              data.grain_angle == null ? null : data.grain_angle.value);
+            final side = data.side == "B" ? SheetSide.B : SheetSide.A;
+            final feat = cadDoc.add(new SheetBaseFeature(sketch, stock, side));
+            {
+              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+            };
+          case "sheetFlange":
+            final data = sheetFlanges.get(path) ?? throw new ParametricError('Missing sheetFlange at $path');
+            final source = sheetInput(data.source, 'sheetFlange "$path" source');
+            final ref = new SheetEdgeReference(data.wall, data.edge_id);
+            final radiusVal:Null<Float> = data.radius == null ? null : data.radius.value / mmPerUnit;
+            final feat = cadDoc.add(new SheetEdgeFlangeFeature(source, [ref],
+              data.length.value / mmPerUnit,
+              data.angle.value,
+              radiusVal,
+              parseLengthSpec(data.length_spec),
+              parseFlangePosition(data.position),
+              data.offset.value / mmPerUnit,
+              data.gap1.value / mmPerUnit,
+              data.gap2.value / mmPerUnit,
+              data.extend1.value / mmPerUnit,
+              data.extend2.value / mmPerUnit));
+            {
+              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+            };
+          case "sheetHem":
+            final data = sheetHems.get(path) ?? throw new ParametricError('Missing sheetHem at $path');
+            final source = sheetInput(data.source, 'sheetHem "$path" source');
+            final ref = new SheetEdgeReference(data.wall, data.edge_id);
+            final hemSpec:HemSpec = switch data.type {
+              case "closed": HemSpec.Closed;
+              case "open": HemSpec.Open(data.gap.value / mmPerUnit);
+              case "teardrop": HemSpec.Teardrop(data.gap.value / mmPerUnit,
+                data.radius == null ? null : data.radius.value / mmPerUnit);
+              case other: throw new ParametricError('Unknown hem type "$other"');
+            };
+            final side = data.side == "B" ? SheetSide.B : SheetSide.A;
+            final feat = cadDoc.add(new SheetHemFeature(source, [ref], hemSpec, data.length.value / mmPerUnit, side));
+            {
+              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+            };
+          case "sheetRip":
+            final data = sheetRips.get(path) ?? throw new ParametricError('Missing sheetRip at $path');
+            final source = sheetInput(data.source, 'sheetRip "$path" source');
+            final feat = cadDoc.add(new SheetRipFeature(source, data.bend));
+            {
+              header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
+            };
+          case "sheetCorner":
+            final data = sheetCorners.get(path) ?? throw new ParametricError('Missing sheetCorner at $path');
+            final source = sheetInput(data.source, 'sheetCorner "$path" source');
+            final first = new SheetEdgeReference(data.first_wall, data.first_edge);
+            final second = new SheetEdgeReference(data.second_wall, data.second_edge);
+            final feat = cadDoc.add(new SheetCornerFeature(source, first, second,
+              parseCornerJoin(data.join),
+              data.gap.value / mmPerUnit,
+              data.overlap.value / mmPerUnit,
+              parseCornerRelief(data.relief),
+              data.relief_size.value / mmPerUnit));
             {
               header: data.header, outputFeature: feat, editableFeature: feat, isActive: data.active, isSolid: true
             };
@@ -595,7 +774,9 @@ class DocumentHxonCompiler {
         mmPerUnit: mmPerUnit,
         entriesByPath: entriesByPath,
         entriesByBlockId: entriesByBlockId,
-        elementsByBodyId: elementsByBodyId
+        elementsByBodyId: elementsByBodyId,
+        datumPlanes: datumPlanes,
+        datumAxes: datumAxes
       });
     } catch (error:Exception) {
       if (error is RecomputeError) {
@@ -685,6 +866,113 @@ class DocumentHxonCompiler {
     if (x == 0.0 && y == 0.0 && z == 0.0) return base;
     return new Plane(new Vector(x, y, z), base.xDirection, base.normal);
   }
+
+  static function offsetPlane(base:Plane, x:Float, y:Float, z:Float):Plane {
+    if (x == 0.0 && y == 0.0 && z == 0.0) return base;
+    return new Plane(base.origin.add(new Vector(x, y, z)), base.xDirection, base.normal);
+  }
+
+  static function compileDatumPlane(data:cadkit.parametric.DocumentHxonSchema.HxonPartDatumPlane,
+      node:Block, path:String, mmPerUnit:Float, cadDoc:Document,
+      compileByRef:(String, String) -> Feature,
+      datumPlaneByRef:(String, String) -> Plane):Plane {
+    final owner = 'datumPlane "${labelOf(data.header)}"';
+    var result:Plane;
+    if (data.mode == "threePoint") {
+      final o = data.origin ?? throw new ParametricError('$owner threePoint mode requires origin');
+      final xp = data.x_point ?? throw new ParametricError('$owner threePoint mode requires x_point');
+      final yp = data.y_point ?? throw new ParametricError('$owner threePoint mode requires y_point');
+      if (o.length != 3 || xp.length != 3 || yp.length != 3)
+        throw new ParametricError('$owner threePoint points require 3 coordinates');
+      final p0 = new Vector(o[0] / mmPerUnit, o[1] / mmPerUnit, o[2] / mmPerUnit);
+      final p1 = new Vector(xp[0] / mmPerUnit, xp[1] / mmPerUnit, xp[2] / mmPerUnit);
+      final p2 = new Vector(yp[0] / mmPerUnit, yp[1] / mmPerUnit, yp[2] / mmPerUnit);
+      final vx = p1.subtract(p0);
+      final vy = p2.subtract(p0);
+      final normal = vx.cross(vy);
+      if (normal.length() < 1e-12) throw new ParametricError('$owner threePoint points are collinear');
+      result = new Plane(p0, vx.normalized(), normal.normalized());
+    } else {
+      var base:Plane = if (data.support != null) {
+        final axis = data.face_axis ?? throw new ParametricError('$owner support requires face_axis');
+        final normal = resolveVector(axis, '$owner face_axis');
+        final source = compileByRef(data.support, '$owner support');
+        final recipe = HxonFaceSupport.recipe(normal, data.face_name, data.face_position,
+          node.field("face_position") != null);
+        cadDoc.recompute();
+        cadkit.sketch.FaceWorkplane.resolve(source.currentShape()
+          ?? throw new ParametricError('$owner support has no solid'),
+          recipe, cadkit.sketch.FaceWorkplane.xForNormal(normal), 0, false, new EvaluationContext(cadDoc));
+      } else if (data.from != null) {
+        datumPlaneByRef(data.from, '$owner from');
+      } else {
+        resolvePlane(data.base, 0, 0, 0);
+      };
+
+      final offset = data.offset.value / mmPerUnit;
+      result = switch data.mode {
+        case "offset":
+          offset == 0.0 ? base : base.offset(offset);
+        case "midplane":
+          final second = data.second_offset == null ? 0.0 : data.second_offset.value / mmPerUnit;
+          base.offset((offset + second) * 0.5);
+        case "angle":
+          final rotAxis = data.axis == null ? base.xDirection : resolveVector(data.axis, '$owner axis');
+          final shifted = offset == 0.0 ? base : base.offset(offset);
+          final theta = data.angle.value;
+          final newNormal = rotateAround(shifted.normal, rotAxis, theta).normalized();
+          final newX = rotateAround(shifted.xDirection, rotAxis, theta).normalized();
+          new Plane(shifted.origin, newX, newNormal);
+        default:
+          throw new ParametricError('$owner unknown mode "${data.mode}"');
+      };
+    }
+    return data.flipped ? new Plane(result.origin, result.xDirection, result.normal.scale(-1)) : result;
+  }
+
+  static function rotateAround(v:Vector, axis:Vector, angle:Float):Vector {
+    final c = Math.cos(angle), s = Math.sin(angle);
+    return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1.0 - c)));
+  }
+
+  static function buildSheetMaterial(materialId:String, thickness:Float, kFactor:Null<Float>,
+      grainAngle:Null<Float>):SheetMaterial {
+    final def = MaterialLibrary.get(materialId);
+    if (def != null && def.sheet != null) {
+      final stock = SheetMaterial.fromDefinition(def, thickness, def.sheet.grain ? (grainAngle ?? 0.0) : null);
+      if (kFactor == null) return stock;
+      return new SheetMaterial(stock.id, thickness, new KFactorTable([0], [kFactor]), null, stock.mechanical,
+        stock.defaultRadiusRatio, stock.minRadiusRatio, stock.grainAngle);
+    }
+    final k = kFactor ?? 0.44;
+    return new SheetMaterial(materialId, thickness, new KFactorTable([0], [k]), null,
+      def == null ? null : def.mechanical, 1.0, 0.5, grainAngle);
+  }
+
+  static function parseLengthSpec(value:String):LengthSpec return switch value {
+    case "outer-sharp": LengthSpec.OuterSharp;
+    case "inner-sharp": LengthSpec.InnerSharp;
+    case "tangential": LengthSpec.Tangential;
+    default: LengthSpec.Leg;
+  };
+
+  static function parseFlangePosition(value:String):FlangePosition return switch value {
+    case "material-inside": FlangePosition.MaterialInside;
+    case "material-outside": FlangePosition.MaterialOutside;
+    case "offset": FlangePosition.Offset;
+    default: FlangePosition.BendOutside;
+  };
+
+  static function parseCornerJoin(value:String):CornerJoin return switch value {
+    case "overlap-first": CornerJoin.OverlapFirst;
+    case "overlap-second": CornerJoin.OverlapSecond;
+    default: CornerJoin.Gap;
+  };
+
+  static function parseCornerRelief(value:String):CornerRelief return switch value {
+    case "square": CornerRelief.Square;
+    default: CornerRelief.Round;
+  };
 
   @:allow(cadkit.parametric.HxonReferenceRepair)
   static function resolveVector(values:Array<Float>, owner:String):Vector {

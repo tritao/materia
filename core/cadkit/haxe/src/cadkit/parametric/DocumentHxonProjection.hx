@@ -21,6 +21,10 @@ import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.SketchFeature;
+import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetCornerFeature;
+import cadkit.sheetmetal.SheetEdgeFlangeFeature;
+import cadkit.sheetmetal.SheetHemFeature;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import std.expression.Evaluator;
@@ -108,6 +112,12 @@ class DocumentHxonProjection {
         || fieldName == "recess_diameter" || fieldName == "recess_depth" || fieldName == "included_angle";
       case "fillet": fieldName == "radius";
       case "chamfer": fieldName == "distance";
+      case "sheetBase": fieldName == "thickness";
+      case "sheetFlange": fieldName == "length" || fieldName == "angle" || fieldName == "radius"
+        || fieldName == "offset" || fieldName == "gap1" || fieldName == "gap2" || fieldName == "extend1"
+        || fieldName == "extend2";
+      case "sheetHem": fieldName == "length" || fieldName == "gap" || fieldName == "radius";
+      case "sheetCorner": fieldName == "gap" || fieldName == "overlap" || fieldName == "relief_size";
       default: false;
     };
   }
@@ -163,6 +173,31 @@ class DocumentHxonProjection {
         final chamferFeature = feature as? ChamferFeature
           ?? throw new ParametricError("expected chamfer feature: " + prefix);
         chamferFeature.distance.set(requireLength(evaluator, prefix + ".distance", mmPerUnit));
+      case "sheetBase":
+        final sb = feature as? SheetBaseFeature ?? throw new ParametricError("expected sheetBase feature: " + prefix);
+        sb.thickness.set(requireLength(evaluator, prefix + ".thickness", mmPerUnit));
+      case "sheetFlange":
+        final sf = feature as? SheetEdgeFlangeFeature
+          ?? throw new ParametricError("expected sheetFlange feature: " + prefix);
+        sf.length.set(requireLength(evaluator, prefix + ".length", mmPerUnit));
+        sf.angle.set(requireAngle(evaluator, prefix + ".angle"));
+        if (!sf.useMaterialRadius) sf.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+        sf.offset.set(requireLength(evaluator, prefix + ".offset", mmPerUnit));
+        sf.gap1.set(requireLength(evaluator, prefix + ".gap1", mmPerUnit));
+        sf.gap2.set(requireLength(evaluator, prefix + ".gap2", mmPerUnit));
+        sf.extend1.set(requireLength(evaluator, prefix + ".extend1", mmPerUnit));
+        sf.extend2.set(requireLength(evaluator, prefix + ".extend2", mmPerUnit));
+      case "sheetHem":
+        final sh = feature as? SheetHemFeature ?? throw new ParametricError("expected sheetHem feature: " + prefix);
+        sh.length.set(requireLength(evaluator, prefix + ".length", mmPerUnit));
+        if (sh.gap != null) sh.gap.set(requireLength(evaluator, prefix + ".gap", mmPerUnit));
+        if (sh.radius != null) sh.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+      case "sheetCorner":
+        final sc = feature as? SheetCornerFeature
+          ?? throw new ParametricError("expected sheetCorner feature: " + prefix);
+        sc.gap.set(requireLength(evaluator, prefix + ".gap", mmPerUnit));
+        sc.overlap.set(requireLength(evaluator, prefix + ".overlap", mmPerUnit));
+        sc.reliefSize.set(requireLength(evaluator, prefix + ".relief_size", mmPerUnit));
       default:
     }
   }
@@ -177,6 +212,8 @@ class DocumentHxonProjection {
         prev.material,
         prev.description,
         [for (p in prev.param) projectParam(p, evaluator, dirty)],
+        prev.datumPlane,
+        prev.datumAxis,
         [for (b in prev.body) projectBody(b, evaluator, dirty)],
         [for (s in prev.sketch) projectSketch(s, evaluator, dirty)],
         prev.constrained,
@@ -189,7 +226,8 @@ class DocumentHxonProjection {
         [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
         [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
         prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep,
-        prev.loft, prev.port, prev.pinnedAsset, prev.facet);
+        prev.loft, prev.sheetBase, prev.sheetFlange, prev.sheetHem, prev.sheetRip, prev.sheetCorner, prev.port,
+        prev.pinnedAsset, prev.facet);
     } catch (_:Exception) {
       return null;
     }
@@ -201,6 +239,8 @@ class DocumentHxonProjection {
     return new HxonPartBody(prev.header,
       prev.output,
       prev.active,
+      prev.datumPlane,
+      prev.datumAxis,
       [for (s in prev.sketch) projectSketch(s, evaluator, dirty)],
       prev.constrained,
       prev.profile,
@@ -212,7 +252,7 @@ class DocumentHxonProjection {
       [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
       [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
       prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep,
-      prev.loft);
+      prev.loft, prev.sheetBase, prev.sheetFlange, prev.sheetHem, prev.sheetRip, prev.sheetCorner);
   }
 
   static function projectParam(prev:HxonPartParam,
@@ -241,6 +281,7 @@ class DocumentHxonProjection {
       requireMillimetres(evaluator, prefix + ".height"),
       requireMillimetres(evaluator, prefix + ".radius"),
       prev.plane,
+      prev.datum_plane,
       prev.x,
       prev.y,
       prev.z,
@@ -273,6 +314,7 @@ class DocumentHxonProjection {
       prev.origin_y,
       prev.origin_z,
       prev.axis,
+      prev.datum_axis,
       prev.active);
   }
 
@@ -303,6 +345,7 @@ class DocumentHxonProjection {
       requireMillimetres(evaluator, prefix + ".origin_y"),
       requireMillimetres(evaluator, prefix + ".origin_z"),
       prev.axis,
+      prev.datum_axis,
       prev.active);
   }
 

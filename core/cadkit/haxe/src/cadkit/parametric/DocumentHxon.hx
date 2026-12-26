@@ -1,14 +1,22 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
+import cadkit.drawing.Drawing2D;
+import cadkit.drawing.Dxf;
+import cadkit.drawing.Svg;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxonCompiler.CompileOutput;
+import cadkit.parametric.DocumentHxonCompiler.DatumAxisData;
 import cadkit.parametric.DocumentHxonCompiler.FeatureEntry;
 import cadkit.parametric.DocumentHxonProjection.ProjectionResult;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.PocketFeature;
+import cadkit.sheetmetal.FlatPattern;
+import cadkit.sheetmetal.SheetFeature;
+import cadkit.sheetmetal.SheetSolid;
 import materia.project.Patterns;
 import std.document.Block;
 import std.document.Field;
@@ -57,6 +65,8 @@ class DocumentHxon implements std.Disposable {
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
   final elementsByBodyId:Map<String, Element>;
+  final datumPlanes:Map<String, Plane>;
+  final datumAxes:Map<String, DatumAxisData>;
   final hasProjections:Bool;
 
   function new(hxon:HxonDocument<HxonPart>,
@@ -73,6 +83,8 @@ class DocumentHxon implements std.Disposable {
     this.entriesByPath = compiled.entriesByPath;
     this.entriesByBlockId = compiled.entriesByBlockId;
     this.elementsByBodyId = compiled.elementsByBodyId;
+    this.datumPlanes = compiled.datumPlanes;
+    this.datumAxes = compiled.datumAxes;
     this.lastEvaluatedKeys = lastEvaluatedKeys;
     this.lastReusedKeys = lastReusedKeys;
     this.lastDirtyFeatureBlockIds = lastDirtyFeatureBlockIds;
@@ -94,6 +106,37 @@ class DocumentHxon implements std.Disposable {
 
   /** Primary evaluated OCCT solid/shape output of the parametric document. */
   @:borrowed public function result():Shape return document.result();
+
+  /** Resolved datum plane by block ID or path, or null if absent/inactive. */
+  public function datumPlane(id:String):Null<Plane> return datumPlanes.get(id);
+
+  /** Resolved datum axis by block ID or path, or null if absent/inactive. */
+  public function datumAxis(id:String):Null<DatumAxisData> return datumAxes.get(id);
+
+  /** Active sheet-metal output feature, or null when this part is not a sheet metal part. */
+  public function sheetFeature():Null<SheetFeature>
+    return document.displayedFeature() as? SheetFeature;
+
+  /** Developed flat pattern for the current sheet-metal output, or null for non-sheet parts. */
+  public function sheetFlatPattern():Null<FlatPattern> {
+    final sheet = sheetFeature();
+    return sheet == null ? null : FlatPattern.of(sheet.sheet());
+  }
+
+  /** Owned 3D flat-pattern solid for sheet-metal parts; caller must close the returned shape. */
+  public function sheetFlatShape():Null<Shape> {
+    final sheet = sheetFeature();
+    if (sheet == null) return null;
+    final model = sheet.sheet();
+    return SheetSolid.build(model, model.flat());
+  }
+
+  /** Export the developed flat pattern as DXF or SVG text. */
+  public function exportSheetFlat(svg:Bool = false):String {
+    final pattern = sheetFlatPattern() ?? throw new ParametricError("Part output is not a sheet-metal feature");
+    final drawing = Drawing2D.of(pattern);
+    return svg ? Svg.write(drawing) : Dxf.write(drawing);
+  }
 
   public function timeline():Array<HxonTimelineStep> {
     final outputs = new Map<Int, FeatureEntry>();
@@ -558,7 +601,9 @@ class DocumentHxon implements std.Disposable {
         mmPerUnit: mmPerUnit,
         entriesByPath: entriesByPath,
         entriesByBlockId: entriesByBlockId,
-        elementsByBodyId: elementsByBodyId
+        elementsByBodyId: elementsByBodyId,
+        datumPlanes: datumPlanes,
+        datumAxes: datumAxes
       },
         evaluator.evaluatedKeys(),
         evaluator.reusedKeys(),

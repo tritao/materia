@@ -7,6 +7,8 @@ schema "part" {
     labels = 1
     children = [
       "param",
+      "datumPlane",
+      "datumAxis",
       "body",
       "sketch",
       "constrained",
@@ -26,6 +28,11 @@ schema "part" {
       "draft",
       "sweep",
       "loft",
+      "sheetBase",
+      "sheetFlange",
+      "sheetHem",
+      "sheetRip",
+      "sheetCorner",
       "port",
       "pinnedAsset",
       "facet"
@@ -85,6 +92,8 @@ schema "part" {
   block "body" {
     labels = 1
     children = [
+      "datumPlane",
+      "datumAxis",
       "sketch",
       "constrained",
       "profile",
@@ -102,7 +111,12 @@ schema "part" {
       "shell",
       "draft",
       "sweep",
-      "loft"
+      "loft",
+      "sheetBase",
+      "sheetFlange",
+      "sheetHem",
+      "sheetRip",
+      "sheetCorner"
     ]
     field "output" { type = "reference" required = false }
     field "active" { type = "Bool" default = true }
@@ -118,6 +132,7 @@ schema "part" {
     field "height" { type = "quantity:length" default = 1mm }
     field "radius" { type = "quantity:length" default = 0mm }
     field "plane" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
+    field "datum_plane" { type = "reference" required = false }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
@@ -140,6 +155,7 @@ schema "part" {
     field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
     field "face_name" { type = "String" required = false }
     field "plane" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
+    field "datum_plane" { type = "reference" required = false }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
@@ -333,6 +349,7 @@ schema "part" {
     labels = 1
     children = ["vertex"]
     field "plane" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
+    field "datum_plane" { type = "reference" required = false }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
@@ -367,6 +384,7 @@ schema "part" {
     field "origin_y" { type = "quantity:length" default = 0mm }
     field "origin_z" { type = "quantity:length" default = 0mm }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "datum_axis" { type = "reference" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -389,6 +407,7 @@ schema "part" {
     field "origin_y" { type = "quantity:length" default = 0mm }
     field "origin_z" { type = "quantity:length" default = 0mm }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "datum_axis" { type = "reference" required = false }
     field "active" { type = "Bool" default = true }
   }
 
@@ -472,6 +491,7 @@ schema "part" {
     field "count" { type = "Int" }
     field "radius" { type = "quantity:length" }
     field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "datum_axis" { type = "reference" required = false }
     field "radial" { type = "List<Float>" required = false }
     field "start" { type = "quantity:angle" default = 0deg }
     field "span" { type = "quantity:angle" default = 360deg }
@@ -520,7 +540,113 @@ schema "part" {
     field "source" { type = "reference" }
     field "normal" { type = "List<Float>" default = [1, 0, 0] }
     field "offset" { type = "quantity:length" default = 0mm }
+    field "datum_plane" { type = "reference" required = false }
     field "mode" { type = "String" default = "both" values = ["copy", "both", "fuse"] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "datumPlane" {
+    labels = 1
+    field "mode" {
+      type = "String"
+      default = "offset"
+      values = ["offset", "midplane", "angle", "threePoint"]
+    }
+    field "base" { type = "String" default = "XY" values = ["XY", "XZ", "YZ"] }
+    field "from" { type = "reference" required = false }
+    field "support" { type = "reference" required = false }
+    field "face_axis" { type = "List<Float>" required = false }
+    field "face_position" { type = "String" default = "max" values = ["all", "min", "max", "ends"] }
+    field "face_name" { type = "String" required = false }
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "second_offset" { type = "quantity:length" required = false }
+    field "angle" { type = "quantity:angle" default = 0deg }
+    field "axis" { type = "List<Float>" required = false }
+    field "origin" { type = "List<Float>" required = false }
+    field "x_point" { type = "List<Float>" required = false }
+    field "y_point" { type = "List<Float>" required = false }
+    field "flipped" { type = "Bool" default = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "datumAxis" {
+    labels = 1
+    field "origin_x" { type = "quantity:length" default = 0mm }
+    field "origin_y" { type = "quantity:length" default = 0mm }
+    field "origin_z" { type = "quantity:length" default = 0mm }
+    field "direction" { type = "List<Float>" default = [0, 0, 1] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sheetBase" {
+    labels = 1
+    field "source" { type = "reference" }
+    field "material" { type = "String" default = "steel.mild" }
+    field "thickness" { type = "quantity:length" }
+    field "k_factor" { type = "Float" required = false }
+    field "grain_angle" { type = "quantity:angle" required = false }
+    field "side" { type = "String" default = "A" values = ["A", "B"] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sheetFlange" {
+    labels = 1
+    field "source" { type = "reference" }
+    field "wall" { type = "Int" default = 1 }
+    field "edge_id" { type = "String" }
+    field "length" { type = "quantity:length" }
+    field "angle" { type = "quantity:angle" default = 90deg }
+    field "radius" { type = "quantity:length" required = false }
+    field "length_spec" {
+      type = "String"
+      default = "leg"
+      values = ["leg", "outer-sharp", "inner-sharp", "tangential"]
+    }
+    field "position" {
+      type = "String"
+      default = "bend-outside"
+      values = ["material-inside", "material-outside", "bend-outside", "offset"]
+    }
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "gap1" { type = "quantity:length" default = 0mm }
+    field "gap2" { type = "quantity:length" default = 0mm }
+    field "extend1" { type = "quantity:length" default = 0mm }
+    field "extend2" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sheetHem" {
+    labels = 1
+    field "source" { type = "reference" }
+    field "wall" { type = "Int" default = 1 }
+    field "edge_id" { type = "String" }
+    field "type" { type = "String" default = "closed" values = ["closed", "open", "teardrop"] }
+    field "length" { type = "quantity:length" }
+    field "gap" { type = "quantity:length" default = 0mm }
+    field "radius" { type = "quantity:length" required = false }
+    field "side" { type = "String" default = "A" values = ["A", "B"] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sheetRip" {
+    labels = 1
+    field "source" { type = "reference" }
+    field "bend" { type = "Int" }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sheetCorner" {
+    labels = 1
+    field "source" { type = "reference" }
+    field "first_wall" { type = "Int" default = 1 }
+    field "first_edge" { type = "String" }
+    field "second_wall" { type = "Int" default = 1 }
+    field "second_edge" { type = "String" }
+    field "join" { type = "String" default = "gap" values = ["gap", "overlap-first", "overlap-second"] }
+    field "gap" { type = "quantity:length" default = 0mm }
+    field "overlap" { type = "quantity:length" default = 0mm }
+    field "relief" { type = "String" default = "round" values = ["round", "square"] }
+    field "relief_size" { type = "quantity:length" default = 0mm }
     field "active" { type = "Bool" default = true }
   }
 
