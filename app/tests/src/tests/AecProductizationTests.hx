@@ -61,11 +61,11 @@ class AecProductizationTests {
 
   static function testVariantSafeSaveGuard():Void {
     scoped var temp = TempDir.create().unwrap();
-    final t2Source = Files.readText(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2-m3.hxon")).unwrap();
-    final t1Source = Files.readText(RepositoryFiles.resolve("aec/framingkit/examples/housing-t1.hxon")).unwrap();
-    final t2Path = temp.path.join("housing-t2-m3.hxon").toString();
-    final t1Path = temp.path.join("housing-t1.hxon").toString();
-    final resolvedPath = temp.path.join("housing-t1-resolved.hxon").toString();
+    final t2Source = DocumentVariant.open(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon")).unwrap();
+    final t1Source = 'variant "Study" {\n  base = "housing-t2.hxon"\n  set "a1" { depth = 5400mm }\n}\n';
+    final t2Path = temp.path.join("housing-t2.hxon").toString();
+    final t1Path = temp.path.join("housing-t2-study.hxon").toString();
+    final resolvedPath = temp.path.join("housing-t2-study-resolved.hxon").toString();
     Files.writeText(t2Path, t2Source).unwrap();
     Files.writeText(t1Path, t1Source).unwrap();
 
@@ -80,8 +80,8 @@ class AecProductizationTests {
     session.save();
     final afterSave = Files.readText(t1Path).unwrap();
     check(afterSave.trim().startsWith("variant ") && !afterSave.contains("Building "),
-      "save keeps housing-t1.hxon as a variant overlay instead of flattening it");
-    check(Files.readText(t2Path).unwrap() == t2Source, "base housing-t2-m3.hxon stays untouched on variant save");
+      "save keeps housing-t2-study.hxon as a variant overlay instead of flattening it");
+    check(Files.readText(t2Path).unwrap() == t2Source, "base housing-t2.hxon stays untouched on variant save");
 
     // saveAsResolved refuses to overwrite the variant overlay or its base layer.
     expectThrows(() -> session.saveAsResolved(t1Path), "Refusing to overwrite variant",
@@ -146,13 +146,13 @@ class AecProductizationTests {
     final frame = new LayoutFrame(720, 1400);
     final tokens = Theme.light().tokens;
 
-    // 1. Live building delivery review on housing-t2-m3.hxon
-    final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2-m3.hxon");
-    final housePlan = Plan.load(Files.readText(housePath).unwrap()).unwrap();
+    // 1. Live building delivery review on housing-t2.hxon
+    final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon");
+    final housePlan = framingkit.authoring.FramingPipeline.loadFile(housePath).unwrap();
     final state = new AecDeliveryState();
     state.refreshFromPlan(housePlan, housePath);
 
-    check(state.hasBuildingReport && !state.hasSiteReport, "building delivery state active for housing-t2-m3");
+    check(state.hasBuildingReport && !state.hasSiteReport, "building delivery state active for housing-t2");
     check(state.houseCheck != null && state.houseCheckError == null,
       "HouseCheck succeeded: " + (state.houseCheckError ?? ""));
     check(state.rulesTotal > 0, 'codes-pt evaluated rules (${state.rulesTotal})');
@@ -161,7 +161,7 @@ class AecProductizationTests {
     check(state.accounting != null && state.accountedCount > 0,
       'HousingAccounting reconciled ${state.accountedCount} items');
     check(state.wallLiningBudget != null || state.wallLiningError != null,
-      "WallLiningBudget evaluated cleanly for housing-t2-m3");
+      "WallLiningBudget evaluated cleanly for housing-t2");
     check(state.kitPinCount > 0, 'KitLockfile discovered ${state.kitPinCount} AEC blueprint pins');
     final captured = state.captureKitLockfile(housePlan).unwrap();
     check(captured.contains("lockfile") && state.kitLockClean,
@@ -325,14 +325,14 @@ class AecProductizationTests {
     check(reloadedLiving.depth == 6100, 'reloadFromDisk() applied external 6100mm depth (got ${reloadedLiving.depth})');
 
     // 6. Variant base layer external edit hot-reloads open variant cleanly!
-    final t2Source = Files.readText(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2-m3.hxon")).unwrap();
-    final t1Source = Files.readText(RepositoryFiles.resolve("aec/framingkit/examples/housing-t1.hxon")).unwrap();
-    final t2Path = Path.of(dir).join("housing-t2-m3.hxon").toString();
-    final t1Path = Path.of(dir).join("housing-t1.hxon").toString();
+    final t2Source = DocumentVariant.open(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon")).unwrap();
+    final t1Source = 'variant "Study" {\n  base = "housing-t2.hxon"\n  set "a1" { depth = 5400mm }\n}\n';
+    final t2Path = Path.of(dir).join("housing-t2.hxon").toString();
+    final t1Path = Path.of(dir).join("housing-t2-study.hxon").toString();
     Files.writeText(t2Path, t2Source).unwrap();
     Files.writeText(t1Path, t1Source).unwrap();
     session.open(t1Path);
-    final varEditing = session.architecture ?? throw new Exception("Expected ArchitectureSession for housing-t1");
+    final varEditing = session.architecture ?? throw new Exception("Expected ArchitectureSession for housing-t2-study");
     check(session.isVariantDocument && session.isWatchingFiles(),
       "opening variant re-synced active OS file watcher");
     final updatedBase = t2Source.replace('space "Living + kitchen" #a1', 'space "Living Room + kitchen" #a1');
@@ -366,27 +366,34 @@ class AecProductizationTests {
     check(siteSession.document.site.buildings.length == 3,
       'expected 3 placed buildings, got ${siteSession.document.site.buildings.length}');
     check(siteSession.liveModelCount() >= 1,
-      'shared housing-t2-m3 compiles via LiveModel (got ${siteSession.liveModelCount()})');
+      'canonical housing models compile via LiveModel (got ${siteSession.liveModelCount()})');
 
     // Verify EditorScene contains terrain, all 3 buildings at distinct world transforms, and visual guides.
     final records = session.scene.records();
     check(records.exists(r -> r.id.startsWith("site:terrain:")), "EditorScene includes site terrain mesh");
 
-    function avgX(prefix:String):{count:Int, x:Float, y:Float, z:Float} {
+    function avgX(prefix:String):{count:Int, x:Float, y:Float, z:Float, minX:Float, minZ:Float} {
       var count = 0;
       var sx = 0.0, sy = 0.0, sz = 0.0;
+      var minX = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
       for (r in records) {
         if (!r.id.startsWith(prefix)) continue;
         count++;
         sx += r.x;
         sy += r.y;
         sz += r.z;
+        final left = r.x - r.width * 0.5;
+        final bottom = r.z - r.height * 0.5;
+        if (left < minX) minX = left;
+        if (bottom < minZ) minZ = bottom;
       }
       return {
         count: count,
         x: count == 0 ? 0.0 : sx / count,
         y: count == 0 ? 0.0 : sy / count,
-        z: count == 0 ? 0.0 : sz / count
+        z: count == 0 ? 0.0 : sz / count,
+        minX: minX,
+        minZ: minZ
       };
     }
 
@@ -395,10 +402,10 @@ class AecProductizationTests {
     final wh = avgX(SiteSession.buildingObjectPrefix("warehouse-1"));
     check(h1.count > 10 && h2.count > 10 && wh.count > 10,
       'all 3 placed buildings populated EditorScene (h1=${h1.count}, h2=${h2.count}, wh=${wh.count})');
-    check(Math.abs((h2.x - h1.x) - 16.0) < 0.05,
-      'house-2 is translated +16m east of house-1 (dx=${h2.x - h1.x}m)');
-    check(Math.abs((h2.z - h1.z) - (-0.2)) < 0.05,
-      'house-2 sits 0.2m lower than house-1 (dz=${h2.z - h1.z}m)');
+    check(Math.abs((h2.minX - h1.minX) - 16.0) < 0.05,
+      'house-2 is translated +16m east of house-1 (dx=${h2.minX - h1.minX}m)');
+    check(Math.abs((h2.minZ - h1.minZ) - (-0.2)) < 0.05,
+      'house-2 sits 0.2m lower than house-1 (dz=${h2.minZ - h1.minZ}m)');
     check(wh.x > h2.x + 10.0 && wh.y < h1.y - 10.0,
       'warehouse-1 sits in SE quadrant distinct from both houses (wh=${wh.x},${wh.y})');
 

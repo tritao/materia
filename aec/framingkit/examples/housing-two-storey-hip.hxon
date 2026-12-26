@@ -7,21 +7,6 @@ import "../../archkit/examples/kits/casa-patio-lgs.hxon"
 Building "Casa Serra T3 Two-Storey Hip" #1 {
   exterior = #c2
   partition = #c1
-  windowType "Bedroom" #fe3 {
-    width = 1200mm
-    height = 1400mm
-    sill = 850mm
-    operation = "tilt-and-turn"
-    frameWidth = 55mm
-    frameDepth = 80mm
-    frameFinish = "black"
-    frameMaterial = #bc1
-    panelMaterial = #bc2
-    panelThickness = 24mm
-    sillThickness = 20mm
-    sillProjection = 40mm
-    trimMaterial = #bc1
-  }
   use "HVAC Split" #u_hvac { component = "archkit.hvac_unit" }
   use "ITED Cabinet" #u_cabinet { component = "archkit.electrical_cabinet" }
   use "Wet-Wall Frame" #u_frame { component = "archkit.service_frame" }

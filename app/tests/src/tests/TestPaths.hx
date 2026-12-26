@@ -17,6 +17,7 @@ class TestPaths {
     if (fonts != null) return fonts;
     var made = haxeon.ui.FontCollection.create();
     made.add(font());
+    app.HxonCodePanel.loadFont(made);
     sharedFonts = made;
     return made;
   }

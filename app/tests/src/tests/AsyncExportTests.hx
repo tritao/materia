@@ -5,6 +5,7 @@ import app.FramingInspector;
 import app.HousingCostState;
 import app.Main.ReferenceEditorApp;
 import app.QuantityPanel;
+import app.RepositoryFiles;
 import app.SheetInspector;
 import app.SheetSettings.BackgroundExport;
 import app.model.SceneCadFeatures;
@@ -245,7 +246,8 @@ class AsyncExportTests {
 
   static function costs(events:EventPump, folder:Path):Void {
     final plan =
-      framingkit.authoring.FramingPipeline.load(source("aec/framingkit/examples/housing-t2-m3.hxon")).unwrap();
+      framingkit.authoring.FramingPipeline.loadFile(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2.hxon"))
+      .unwrap();
     final measures = HousingMeasures.read(plan).unwrap();
     final cost = new HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
     final layout = measures.panels ?? throw new Exception("The study has no roof panels");
