@@ -71,6 +71,8 @@ class BlueprintGeometryCache {
   public private(set) var hits:Int = 0;
   public private(set) var occtTessellations:Int = 0;
   public private(set) var previewBuilds:Int = 0;
+  public private(set) var articulationCompiles:Int = 0;
+  public private(set) var poseOnlySyncs:Int = 0;
 
   public function new() {}
 
@@ -84,6 +86,8 @@ class BlueprintGeometryCache {
     hits = 0;
     occtTessellations = 0;
     previewBuilds = 0;
+    articulationCompiles = 0;
+    poseOnlySyncs = 0;
   }
 
   public function clear():Void entries = new Map();
@@ -99,6 +103,10 @@ class BlueprintGeometryCache {
     if (isPreview) previewBuilds++;
     else occtTessellations++;
   }
+
+  internal function recordArticulationCompile():Void articulationCompiles++;
+
+  internal function recordPoseOnlySync():Void poseOnlySyncs++;
 
   internal function prune(activeKeys:Map<String, Bool>, keepCommittedOcct:Bool):Void {
     final stale:Array<String> = [];
@@ -124,7 +132,7 @@ class BlueprintSimulationBridge {
   static inline final MIN_HULL_THICKNESS_MM = 1.0;
 
   public static function prepare(session:BlueprintAssemblySession, generation:Int,
-      ?geometryCache:BlueprintGeometryCache):PreparedBlueprintScene {
+      ?geometryCache:BlueprintGeometryCache, skipSimulationCompile:Bool = false):PreparedBlueprintScene {
     final records:Array<SceneObjectData> = [];
     final meshes = new Map<String, GeometryData>();
     final localCenters = new Map<String, Array<Float>>();
@@ -186,7 +194,7 @@ class BlueprintSimulationBridge {
         activeCacheKeys.set(cacheKey, true);
         var cached = cache.get(cacheKey);
         if (cached == null) {
-          cached = buildPreviewPartGeometry(preview);
+          cached = buildPreviewPartGeometry(preview, !skipSimulationCompile);
           cache.put(cacheKey, cached, true);
         }
         cachedByOccId.set(occ.id, cached);
@@ -223,16 +231,22 @@ class BlueprintSimulationBridge {
     cache.prune(activeCacheKeys, session.fastPreviewActive);
 
     // Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic tree joints
-    // through Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`).
-    final simModel:Null<AssemblySimModel> = switch AssemblyArticulationCompiler.compile(assembly, session.registry, {
-      expandSubAssemblies: false,
-      defaultDensityKgM3: DEFAULT_DENSITY,
-      minMassKg: 1e-3,
-      maxMassKg: 1e6,
-      resolvedPortPoses: resolvedPortPoses
-    }, compiledBoundsByOccId) {
-      case Ok(model): model;
-      case Err(_): null;
+    // through Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`). Skipped during live
+    // Manifold parameter drag (`skipSimulationCompile == true`) and rebuilt once on commit/cancel.
+    final simModel:Null<AssemblySimModel> = if (skipSimulationCompile) {
+      null;
+    } else {
+      cache.recordArticulationCompile();
+      switch AssemblyArticulationCompiler.compile(assembly, session.registry, {
+        expandSubAssemblies: false,
+        defaultDensityKgM3: DEFAULT_DENSITY,
+        minMassKg: 1e-3,
+        maxMassKg: 1e6,
+        resolvedPortPoses: resolvedPortPoses
+      }, compiledBoundsByOccId) {
+        case Ok(model): model;
+        case Err(_): null;
+      }
     };
 
     final componentDefs = new Map<String, AssemblyComponentDefinition>();
@@ -347,7 +361,8 @@ class BlueprintSimulationBridge {
     };
   }
 
-  static function buildPreviewPartGeometry(preview:FastPreviewMesh):CachedPartGeometry {
+  static function buildPreviewPartGeometry(preview:FastPreviewMesh,
+      computeCollisionHull:Bool = true):CachedPartGeometry {
     final bounds = preview.bounds;
     final low = bounds.get_min(), high = bounds.get_max();
     final localCenter = [
@@ -363,8 +378,9 @@ class BlueprintSimulationBridge {
       depth: Math.max((high.get_z() - low.get_z()) * scale, minSize)
     };
     final geometry = CadSceneGeometry.fromFastPreviewMesh(preview.mesh, bounds, preview.watertight, localCenter);
-    final hull = ConvexHullVertices.safeFromMesh(preview.mesh.vertices, preview.mesh.vertexCount,
-      MIN_HULL_THICKNESS_MM);
+    final hull = computeCollisionHull
+      ? ConvexHullVertices.safeFromMesh(preview.mesh.vertices, preview.mesh.vertexCount, MIN_HULL_THICKNESS_MM)
+      : {vertices: [], warning: null, errorRatio: 0.0};
 
     final dx = Math.max(MIN_HULL_THICKNESS_MM, high.get_x() - low.get_x());
     final dy = Math.max(MIN_HULL_THICKNESS_MM, high.get_y() - low.get_y());

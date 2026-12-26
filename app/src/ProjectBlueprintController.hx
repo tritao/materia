@@ -2,7 +2,9 @@ package app;
 
 import app.BlueprintSimulationBridge.BlueprintGeometryCache;
 import cadkit.modeling.AssemblyState;
+import cadkit.parametric.BlueprintCompiler;
 import componentkit.ComponentRegistry;
+import materia.assembly.AssemblyFrames;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 
@@ -37,6 +39,8 @@ class ProjectBlueprintController {
       session.replace(next, nextSensors, absolute, null, ownerDoc);
       session.setBlueprintAssembly(bpSession);
       session.setBlueprintGeometryCache(geomCache);
+      session.blueprintSyncedRevision = bpSession.revision;
+      session.blueprintSyncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
       installBlueprintAssembly(session, prepared, next);
       final targetScene = next;
       bpSession.onChanged = () -> syncBlueprintScene(session, bpSession, targetScene);
@@ -76,8 +80,22 @@ class ProjectBlueprintController {
   public static function syncBlueprintScene(session:ProjectDocumentSession, bpSession:BlueprintAssemblySession,
       target:EditorScene):Void {
     if (session.blueprintAssembly != bpSession || bpSession.closed) return;
-    final prepared = BlueprintSimulationBridge.prepare(bpSession, ++session.blueprintSceneRevision,
-      session.blueprintGeometryCache);
+    final geomCache = session.blueprintGeometryCache;
+
+    // Fast path for live kinematic joint preview (`setJointPreview` / `resetJointsToHome`):
+    // geometry and topology are unchanged, so update occurrence transforms in-place without
+    // rebuilding meshes or recompiling `AssemblyArticulationCompiler`.
+    if (!bpSession.fastPreviewActive && bpSession.revision == session.blueprintSyncedRevision
+      && bpSession.parameterPreviewRevision == session.blueprintSyncedParameterPreviewRevision
+      && tryApplyJointPreviewTransforms(session, bpSession, target)) {
+      geomCache?.recordPoseOnlySync();
+      BlueprintScene.applyIntegrityHighlights(target, bpSession.integrityOverlay);
+      return;
+    }
+
+    final livePreview = bpSession.fastPreviewActive;
+    final prepared = BlueprintSimulationBridge.prepare(bpSession, ++session.blueprintSceneRevision, geomCache,
+      livePreview);
     for (record in prepared.records) {
       final previous = target.object(record.id);
       if (previous != null) {
@@ -86,8 +104,37 @@ class ProjectBlueprintController {
       }
     }
     target.replaceGeneratedGeometry(prepared.records, prepared.meshes);
-    installBlueprintAssembly(session, prepared, target);
+    session.blueprintSyncedRevision = bpSession.revision;
+    session.blueprintSyncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
+    if (!livePreview) installBlueprintAssembly(session, prepared, target);
     BlueprintScene.applyIntegrityHighlights(target, bpSession.integrityOverlay);
+  }
+
+  static function tryApplyJointPreviewTransforms(session:ProjectDocumentSession, bpSession:BlueprintAssemblySession,
+      target:EditorScene):Bool {
+    final assembly = bpSession.assembly;
+    final centers = session.assemblyLocalCentersByDefinition;
+    if (assembly == null || centers == null || assembly.resolved.length == 0) return false;
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
+    for (occ in assembly.resolved) {
+      if (bpSession.compiled(occ.id) == null) continue;
+      final sceneId = BlueprintScene.objectId(occ.id);
+      final center = centers.get(occ.id);
+      if (center == null || center.length != 3 || target.object(sceneId) == null) return false;
+      final frame = BlueprintCompiler.poseToFrame(occ.pose);
+      final world = AssemblyFrames.transformPoint(frame, center[0], center[1], center[2]);
+      transforms.push({
+        id: sceneId,
+        x: world.x * scale,
+        y: world.y * scale,
+        z: world.z * scale,
+        rotation: [frame.qx, frame.qy, frame.qz, frame.qw]
+      });
+    }
+    if (transforms.length == 0) return false;
+    target.setAssemblyOccurrenceTransforms(transforms);
+    return true;
   }
 
   public static function retryBlueprintRegistry(session:ProjectDocumentSession):Result<EvaluatedAssembly, String> {

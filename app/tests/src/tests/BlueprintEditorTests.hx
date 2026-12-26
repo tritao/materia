@@ -1953,7 +1953,18 @@ assembly "Locked Drive Cell" {
     final restSceneX = toteRestScene.x;
 
     // Live preview scrub -> updates pose + 3D viewport scene WITHOUT dirtying .assembly.hxon!
+    final pickCache = pickSession.blueprintGeometryCache
+      ?? throw new Exception("Missing blueprintGeometryCache on picking-station");
+    final pickOcctBeforeDrag = pickCache.occtTessellations;
+    final pickArticBeforeDrag = pickCache.articulationCompiles;
     near(pickBp.setJointPreview("j_tote_shuttle", 150.0).unwrap(), 150.0, "scrubbed j_tote_shuttle to 150mm", 1e-6);
+    check(pickCache.occtTessellations == pickOcctBeforeDrag
+      && pickCache.articulationCompiles == pickArticBeforeDrag
+      && pickCache.poseOnlySyncs == 1,
+      'setJointPreview used pose-only transform sync with 0 OCCT tessellations and 0 articulation compiles '
+      + '(occt ${pickOcctBeforeDrag}->${pickCache.occtTessellations}, '
+      + 'artic ${pickArticBeforeDrag}->${pickCache.articulationCompiles}, '
+      + 'poseSyncs=${pickCache.poseOnlySyncs})');
     check(!pickBp.isDirty && !pickSession.isDirty(), "live joint preview does NOT dirty .assembly.hxon");
     check(pickBp.undoCount == 0 && pickBp.hasDirtyJointPreview(), "preview is dirty without adding undo step");
     near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0) - restPoseX, 150.0,
@@ -2562,8 +2573,10 @@ assembly "Locked Drive Cell" {
       check(bp.compileCount == 3, 'initial open compiled 3 distinct parts (got ${bp.compileCount})');
       final geomCache = docSession.blueprintGeometryCache
         ?? throw new Exception("Missing blueprintGeometryCache on ProjectDocumentSession");
-      check(geomCache.occtTessellations == 3 && geomCache.previewBuilds == 0,
-        'initial open tessellated 3 OCCT parts (got occt=${geomCache.occtTessellations}, preview=${geomCache.previewBuilds})');
+      check(geomCache.occtTessellations == 3 && geomCache.previewBuilds == 0 && geomCache.articulationCompiles == 1,
+        'initial open tessellated 3 OCCT parts with 1 articulation compile '
+        + '(occt=${geomCache.occtTessellations}, preview=${geomCache.previewBuilds}, '
+        + 'artic=${geomCache.articulationCompiles})');
       final baselineCounts = CadKit.resourceCountsGetChecked();
       final baselineCompileCount = bp.compileCount;
       final frameSceneId = BlueprintScene.objectId("frm1");
@@ -2604,9 +2617,9 @@ assembly "Locked Drive Cell" {
       }
 
       // Also scrub the lowerable .part.hxon drilled plate parameter -> still ZERO OCCT shapes or re-tessellations!
-      check(geomCache.occtTessellations == 3 && geomCache.hits >= 8,
-        '4 drag ticks triggered 0 OCCT re-tessellations and hit cached geometry for unchanged parts '
-        + '(occt=${geomCache.occtTessellations}, hits=${geomCache.hits})');
+      check(geomCache.occtTessellations == 3 && geomCache.hits >= 8 && geomCache.articulationCompiles == 1,
+        '4 drag ticks triggered 0 OCCT re-tessellations and 0 articulation compiles '
+        + '(occt=${geomCache.occtTessellations}, hits=${geomCache.hits}, artic=${geomCache.articulationCompiles})');
       check(bp.previewParameter("plt1", "plate_w", Value.Number(180.0, "length")).unwrap(),
         "previewParameter plt1.plate_w=180mm succeeded");
       check(bp.fastPreviewCompileCount == 5,
@@ -2658,8 +2671,9 @@ assembly "Locked Drive Cell" {
       check(bp.isDirty && bp.undoCount == 1, "commitParameterPreview marked dirty with 1 undo step");
       check(bp.compileCount == baselineCompileCount + 2,
         'commit compiled only the 2 modified parts in OCCT (got ${bp.compileCount})');
-      check(geomCache.occtTessellations == 5,
-        'commit tessellated only the 2 modified OCCT parts (srv1 hit cache, got ${geomCache.occtTessellations})');
+      check(geomCache.occtTessellations == 5 && geomCache.articulationCompiles == 3,
+        'commit tessellated only the 2 modified OCCT parts and compiled articulation once on cancel + once on commit '
+        + '(occt=${geomCache.occtTessellations}, artic=${geomCache.articulationCompiles})');
       final committedFrame = scene.object(frameSceneId) ?? throw new Exception("Missing committed frm1");
       final committedPlate = scene.object(plateSceneId) ?? throw new Exception("Missing committed plt1");
       near(committedFrame.width, 1.054, "committed frm1 outer width is 1054mm in EditorScene", 2e-3);

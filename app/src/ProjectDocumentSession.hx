@@ -429,6 +429,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
   public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
   @:unobservable internal var blueprintSceneRevision:Int = 0;
+  @:unobservable internal var blueprintSyncedRevision:Int = -1;
+  @:unobservable internal var blueprintSyncedParameterPreviewRevision:Int = -1;
   public var insertion:Null<PartInsertion>;
   public function activeInsertion():Null<PartInsertion> return insertion?.live(this) == true ? insertion : null;
 
@@ -1296,6 +1298,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     blueprintAssembly = null;
     blueprintGeometryCache?.clear();
     blueprintGeometryCache = null;
+    blueprintSyncedRevision = -1;
+    blueprintSyncedParameterPreviewRevision = -1;
     blueprintSimModel = null;
     savedSource = null;
     pendingRefresh = [];
@@ -1476,6 +1480,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     blueprintAssembly = null;
     blueprintGeometryCache?.clear();
     blueprintGeometryCache = null;
+    blueprintSyncedRevision = -1;
+    blueprintSyncedParameterPreviewRevision = -1;
     blueprintSimModel = null;
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
