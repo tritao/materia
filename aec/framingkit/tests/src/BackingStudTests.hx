@@ -1,17 +1,17 @@
-import archkit.Plan;
 import archkit.WallEdit;
 import drawingkit.SheetSvg;
 import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function backingSource():String return Embed.text("../../examples/backing-stud.hxon");
 
 @:test function backingStudMovesWithoutReschedulingGeneratedStuds():Void {
-  final before = Plan.load(backingSource()).unwrap();
+  final before = FramingPipeline.load(backingSource()).unwrap();
   final edited = before.setLength("d1", "along", 2630).unwrap();
-  final bare = Plan.load(backingSource()
+  final bare = FramingPipeline.load(backingSource()
     .replace('backingStud "Window backing stud" #d1 { along = 2510mm facing = "start" }', "")).unwrap();
   final standard = new ResolvedFraming(bare.building).walls[0].schedule;
   for (plan in [before, edited]) {
@@ -59,16 +59,16 @@ function backingSource():String return Embed.text("../../examples/backing-stud.h
 }
 
 @:test function backingStudRequiresClearSteelSpace():Void {
-  final original = Plan.load(backingSource()).unwrap();
+  final original = FramingPipeline.load(backingSource()).unwrap();
   for (station in [2, 1600, 2420, 3890, 7190])
     Expect.equal(original.setLength("d1", "along", station).isErr(), true);
-  Expect.equal(Plan.load(backingSource().replace('facing = "start"', 'facing = "sideways"')).isErr(), true);
-  Expect.equal(Plan.load(backingSource().replace('facing = "start" }',
+  Expect.equal(FramingPipeline.load(backingSource().replace('facing = "start"', 'facing = "sideways"')).isErr(), true);
+  Expect.equal(FramingPipeline.load(backingSource().replace('facing = "start" }',
     'facing = "start" } backingStud "Second backing" #d2 { along = 2530mm }')).isErr(), true);
 }
 
 @:test function wallEditsKeepTheBackingStudAtItsStation():Void {
-  final original = Plan.load(backingSource()).unwrap();
+  final original = FramingPipeline.load(backingSource()).unwrap();
   final resized = WallEdit.resize(original, "a1", false, 200).unwrap().levels[0].walls[0];
   Expect.equal(resized.x + resized.backingStuds[0].along, 2510);
   final split = WallEdit.split(original, "a1", 1000).unwrap();

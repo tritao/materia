@@ -1,10 +1,11 @@
-import archkit.Plan;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function blockingRespectsOpeningsAndPanels():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
@@ -42,11 +43,11 @@ import std.test.Expect;
     src.replace("1000mm\n      steelBlock", "1200mm\n      steelBlock"),
     src.replace("1000mm\n      steelBlock", "880mm\n      steelBlock")
   ])
-    Expect.equal(Plan.load(bad).isErr(), true);
+    Expect.equal(FramingPipeline.load(bad).isErr(), true);
   final service = Embed.text("../../examples/authored-machining.hxon").replace('assembly = "e1"',
     'assembly = "e1" steelBlockHeight = 1400mm');
-  Expect.equal(Plan.load(service).isErr(), true);
-  final plan = Plan.load(src).unwrap();
+  Expect.equal(FramingPipeline.load(service).isErr(), true);
+  final plan = FramingPipeline.load(src).unwrap();
   final edit = archkit.Authoring.fastening(plan, "a3", "steelBlockHeight", Number(1600, "length")).unwrap();
   final before = new ResolvedFraming(plan.building);
   final after = new ResolvedFraming(edit.building);

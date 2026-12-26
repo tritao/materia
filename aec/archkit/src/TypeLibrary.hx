@@ -38,7 +38,7 @@ class TypeLibrary {
     for (field in block.fields)
       text += "\n  " + field.name + " = " + bytes.getString(field.start, field.end - field.start);
     final root = plan.binding.document.roots[0];
-    return Plan.resolve(try plan.binding.restructure([Insert(root, text + "\n}")]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(root, text + "\n}")]));
   }
 
   public function remove(id:String):Result<Plan, String> {
@@ -46,6 +46,6 @@ class TypeLibrary {
     final block = plan.binding.document.byId(id);
     if (entry == null || block == null) return Err("Choose a type");
     if (entry.users.length > 0) return Err('Reassign or detach the instances of #$id first');
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

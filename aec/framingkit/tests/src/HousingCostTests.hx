@@ -1,8 +1,8 @@
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function pataiasCatalogueRejectsBrokenOffers():Void {
   final template = HousingPrices.defaults();
@@ -20,9 +20,9 @@ import std.test.Expect;
 
 @:test function pataiasComparisonMeasuresBothSnapshots():Void {
   final source = Embed.text("../../examples/housing-t2.hxon");
-  final baseline = HousingMeasures.read(Plan.load(source).unwrap()).unwrap();
+  final baseline = HousingMeasures.read(FramingPipeline.load(source).unwrap()).unwrap();
   final variant =
-    HousingMeasures.read(Plan.load(source.replace("width = 1200mm\n    height = 1200mm\n    sill = 1050mm",
+    HousingMeasures.read(FramingPipeline.load(source.replace("width = 1200mm\n    height = 1200mm\n    sill = 1050mm",
     "width = 1000mm\n    height = 1200mm\n    sill = 1050mm")
     .replace("depth = 2400mm\n      surface", "depth = 1800mm\n      surface")).unwrap()).unwrap();
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();

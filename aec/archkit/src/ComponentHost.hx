@@ -7,6 +7,7 @@ import bimkit.core.Storey;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
+import componentkit.ComponentRegistry;
 import std.expression.Value;
 import std.json.JsonValue;
 
@@ -58,7 +59,8 @@ class PlacedComponent {
 
 /** Resolves ADR-006 `use` and `component` blocks inside a Building against `AecComponentRegistry`. */
 class ComponentHost {
-  public static function resolve(building:Building, input:BuildingInput):Result<Array<PlacedComponent>, String> {
+  public static function resolve(building:Building, input:BuildingInput,
+      ?registry:ComponentRegistry):Result<Array<PlacedComponent>, String> {
     final uses:Map<String, UseInput> = [];
     for (u in input.use) {
       final id = try Plan.identity(u.header);
@@ -66,7 +68,7 @@ class ComponentHost {
       uses.set(id, u);
     }
 
-    final registry = AecComponentRegistry.create();
+    final activeRegistry = registry ?? AecComponentRegistry.create();
     final placed:Array<PlacedComponent> = [];
 
     function place(c:ComponentInput, containerId:String, levelId:Null<String>,
@@ -74,7 +76,7 @@ class ComponentHost {
       final id = try Plan.identity(c.header);
       final use = uses.get(c.of);
       if (use == null) return Err('Component #$id references unknown use #${c.of}');
-      final descriptor = try registry.resolve(use.component, use.version);
+      final descriptor = try activeRegistry.resolve(use.component, use.version);
 
       final inputs:Map<String, Value> = [];
       for (s in c.set) {
@@ -152,7 +154,8 @@ class ComponentHost {
       // Explicit `host` blocks always override automatic host context.
       for (name => value in authoredHost) hostInputs.set(name, value);
 
-      final blueprint = try AecComponentRegistry.buildWith(registry, use.component, inputs, hostInputs, use.version);
+      final blueprint = try AecComponentRegistry.buildWith(activeRegistry, use.component, inputs, hostInputs,
+        use.version);
       final diagnostics = [for (d in blueprint.findings) d];
       for (diag in diagnostics) {
         if (diag.severity == Error) return Err('Component #$id (${use.component}): ${diag.message}');

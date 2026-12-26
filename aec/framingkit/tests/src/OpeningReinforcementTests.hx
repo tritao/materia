@@ -1,10 +1,10 @@
-import archkit.Plan;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function reinforcedDoorAndWindowMaintainClearanceAndConnections():Void {
-  final plan = Plan.load(Embed.text("../../examples/reinforced.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/reinforced.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final run = frame.walls[0];
   final audit = new ConnectionAudit(frame);
@@ -43,16 +43,16 @@ import std.test.Expect;
 
 @:test function openingOptionIsLocalAndReversible():Void {
   final source = Embed.text("../../examples/reinforced.hxon");
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final standard = archkit.Authoring.openingOption(plan, "b1", "steelReinforced", Boolean(false)).unwrap();
   final frame = new ResolvedFraming(standard.building);
   Expect.equal(frame.walls[0].schedule.exists(e -> e.member.component.id == "b1/jamb-start"), true);
   Expect.equal(frame.walls[0].schedule.exists(e -> e.member.component.id == "d1/king-start"), true);
-  Expect.equal(Plan.load(source.replace("1100mm", "110mm")).isErr(), true);
-  Expect.equal(Plan.load(source.replace("2100mm", "2900mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("1100mm", "110mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("2100mm", "2900mm")).isErr(), true);
   final reversed = source.replace('steelBase = "foundation"',
     'steelBase = "foundation" steelRowSide = "mate" steelRivet = "R40"');
-  final other = new ResolvedFraming(Plan.load(reversed).unwrap().building);
+  final other = new ResolvedFraming(FramingPipeline.load(reversed).unwrap().building);
   Expect.equal(new ConnectionAudit(other).errors, 0);
   Expect.equal(other.walls[0].rivets.exists(p -> p.dz < 0 && p.code == "R40"), true);
 }

@@ -63,11 +63,11 @@ class ServiceReview {
   }
 
   /** Where a service runs into steel, a raft anchor, a beam, a column, a door or window, a roof panel or its edge, a board or cabinet, the space over a hatch or another run, and where a box meets wall steel. Runs may meet at a shared point. */
-  public static function clashes(plan:Plan):Result<Array<ServiceClash>, String> {
-    final routes = try ServiceLayout.resolve(plan), result:Array<ServiceClash> = [];
+  public static function clashes(plan:Plan, ?framing:FramingExtension):Result<Array<ServiceClash>, String> {
+    final ext = framing ?? plan.framing;
+    final routes = try ServiceLayout.resolve(plan, ext), result:Array<ServiceClash> = [];
     if (routes.length == 0 && plan.building.serviceBoxes.length == 0) return Ok(result);
     final boxes = OrientedBox.openings(plan.building).concat(OrientedBox.roofing(plan.building));
-    final ext = FramingHooks.current();
     if (ext != null) ext.collectServiceClashes(plan.building, boxes, result);
     for (b in plan.building.beams)
       boxes.push(OrientedBox.aligned(b.spec.id, [b.left, b.south, b.bottom], [b.sizeX(), b.sizeY(), b.spec.depth]));
@@ -139,9 +139,9 @@ class ServiceReview {
     return Math.sqrt(square((low + high) / 2));
   }
 
-  public static function clashCsv(plan:Plan):Result<String, String> {
+  public static function clashCsv(plan:Plan, ?framing:FramingExtension):Result<String, String> {
     final rows = ["run,segment,other,overlap_mm"], text = QuantityExport.field;
-    for (c in try clashes(plan)) rows.push('${text(c.run)},${c.segment},${text(c.other)},${c.overlap}');
+    for (c in try clashes(plan, framing)) rows.push('${text(c.run)},${c.segment},${text(c.other)},${c.overlap}');
     return Ok(rows.join("\r\n") + "\r\n");
   }
 }

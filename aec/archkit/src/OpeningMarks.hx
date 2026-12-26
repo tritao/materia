@@ -107,7 +107,7 @@ class OpeningMarks {
       pos = p.end;
     }
     out.append(bytes.getString(pos, bytes.length - pos));
-    return Plan.resolve(try plan.binding.rebindSource(out.toString()), plan.idHighWater);
+    return plan.resolveBinding(try plan.binding.rebindSource(out.toString()), plan.idHighWater);
   }
 
   public static function customize(plan:Plan, id:String, value:String):Result<Plan, String> {

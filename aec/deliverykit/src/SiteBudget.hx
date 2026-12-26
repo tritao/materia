@@ -15,6 +15,7 @@ import supplykit.SupplyAccounting.MeasuredQuantity;
 import supplykit.SupplyAccounting.QuantityAccount;
 import supplykit.SupplyAccounting.QuantityBasis;
 import supplykit.SupplyAccounting.SupplyStatus;
+import supplykit.SupplyBudget;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 
@@ -140,22 +141,22 @@ class SiteBudget {
           final liningTotal = lining?.grandTotalIncVat ?? 0.0;
           final cost = new HousingCost(measures, resolvedPrices);
           final buildingAccount = try HousingAccounting.read(plan, cost, option:, revision:);
-          try mergeScoped(account, buildingAccount, placed.id);
+          try account.merge(buildingAccount, 'building/${placed.id}', '${placed.id}:');
           final selfEur = cost.get("self_house");
           final hiredEur = cost.get("hired_house");
           final steelKg = measures.get("steel_kg") + measures.get("purlin_kg") + measures.get("roof_beam_kg");
           final concreteM3 = measures.get("raft_m3");
           entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), Housing, footprint, floor, cost,
             lining, selfEur, hiredEur, liningTotal, steelKg, concreteM3, "Pataias housing catalogue"));
-          totalSelf = HousingCost.money(totalSelf + selfEur);
-          totalHired = HousingCost.money(totalHired + hiredEur);
-          totalWallLining = HousingCost.money(totalWallLining + liningTotal);
+          totalSelf = SupplyBudget.money(totalSelf + selfEur);
+          totalHired = SupplyBudget.money(totalHired + hiredEur);
+          totalWallLining = SupplyBudget.money(totalWallLining + liningTotal);
           totalSteel += steelKg;
           totalConcrete += concreteM3;
           housingCount++;
         case Err(_):
           final generalBudget = try BuildingBudget.compute(plan, resolvedBuildingCfg, catalog, resolvedDate, revision);
-          try mergeScoped(account, generalBudget.account, placed.id);
+          try account.merge(generalBudget.account, 'building/${placed.id}', '${placed.id}:');
           final lining = generalBudget.wallLining;
           final liningTotal = lining?.grandTotalIncVat ?? 0.0;
           final totalEur = generalBudget.grandTotalIncVat;
@@ -164,9 +165,9 @@ class SiteBudget {
           final note = 'General building (${generalBudget.byCategory.length} categories, materials + labour)';
           entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), General, footprint, floor, null,
             lining, totalEur, totalEur, liningTotal, steelKg, concreteM3, note, generalBudget));
-          totalSelf = HousingCost.money(totalSelf + totalEur);
-          totalHired = HousingCost.money(totalHired + totalEur);
-          totalWallLining = HousingCost.money(totalWallLining + liningTotal);
+          totalSelf = SupplyBudget.money(totalSelf + totalEur);
+          totalHired = SupplyBudget.money(totalHired + totalEur);
+          totalWallLining = SupplyBudget.money(totalWallLining + liningTotal);
           totalSteel += steelKg;
           totalConcrete += concreteM3;
           generalCount++;
@@ -190,36 +191,6 @@ class SiteBudget {
       case Ok(budget): budget.byRoom.length > 0 ? budget : null;
       case Err(_): null;
     };
-  }
-
-  static function mergeScoped(target:QuantityAccount, source:QuantityAccount, buildingId:String):Result<Void, String> {
-    final pathPrefix = 'building/$buildingId/';
-    final linePrefix = '$buildingId:';
-    for (entry in source.items) {
-      final path = pathPrefix + entry.path;
-      final status = switch entry.status {
-        case Supplied(line):
-          SupplyStatus.Supplied(linePrefix + line);
-        case Included(owner):
-          source.byPath(owner) != null
-            ? SupplyStatus.Included(pathPrefix + owner)
-            : SupplyStatus.Included(linePrefix + owner);
-        case NotSupplied:
-          SupplyStatus.NotSupplied;
-        case Unresolved:
-          SupplyStatus.Unresolved;
-      };
-      final appliesTo = if (entry.appliesTo == "") {
-        "";
-      } else if (source.byPath(entry.appliesTo) != null
-        || source.items.exists(other -> other.path.startsWith(entry.appliesTo + "/"))) {
-        pathPrefix + entry.appliesTo;
-      } else {
-        linePrefix + entry.appliesTo;
-      };
-      try target.add(new AccountedItem(path, entry.item, entry.quantity, status, entry.lossAllowance, appliesTo));
-    }
-    return Ok();
   }
 
   static function summariseEarthworks(site:Site):SiteEarthworksSummary {
@@ -375,16 +346,7 @@ class SiteBudget {
     return out.toString();
   }
 
-  static function slug(text:String):String {
-    final out = new StringBuilder();
-    final lower = text.trim().toLowerCase();
-    for (c in lower.codePoints()) {
-      final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code) || c == "-".code;
-      out.appendChar(ok ? c : "-".code);
-    }
-    final s = out.toString();
-    return s == "" ? "item" : s;
-  }
+  static function slug(text:String):String return SupplyBudget.slug(text, "item");
 
-  static function round3(n:Float):Float return Math.fround(n * 1000.0) / 1000.0;
+  static function round3(n:Float):Float return SupplyBudget.round3(n);
 }

@@ -6,3 +6,5 @@ name = "cabinetrykit-tests"
 [dependencies]
 "archkit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
+"componentkit" = { workspace = true }
+"haxeon-expression" = { workspace = true }

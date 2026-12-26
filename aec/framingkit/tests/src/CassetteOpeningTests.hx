@@ -1,10 +1,10 @@
-import archkit.Plan;
 import archkit.RoofEdit;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function light():String return Embed.text("../../examples/roof-light.hxon");
 function flue():String return Embed.text("../../examples/roof-flue.hxon");
@@ -17,7 +17,7 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
     flue().replace("3300mm", "1100mm"),
     light().replace('ridge = "x"', 'ridge = "y"').replace("south", "west").replace("north", "east")
   ]) {
-    final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
+    final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
     final audit = new ConnectionAudit(frame);
     Expect.equal(audit.errors + audit.reviews, 0);
     final units = frame.cassettes.filter(u -> u.cuts.length > 0);
@@ -58,7 +58,7 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
 }
 
 @:test function openingEditsAndAutoFrame():Void {
-  final plan = Plan.load(light()).unwrap();
+  final plan = FramingPipeline.load(light()).unwrap();
   final removed = RoofEdit.removeSkylight(plan, "c2").unwrap();
   Expect.equal(new ResolvedFraming(removed.building).cassettes[0].cuts.length, 0);
   final added = RoofEdit.addSkylight(removed, "c1", 1200, 1200).unwrap();
@@ -67,7 +67,8 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
   Expect.equal(RoofEdit.addDormer(removed, "c1", 1200, 1200).isErr(), true);
   final rules = new SteelRules("", "", "", roofPattern: "WARREN");
   for (input in [light(), flue()]) {
-    final base = Plan.load(input.replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm', ''))
+    final base = FramingPipeline.load(input.replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm',
+      ''))
       .unwrap();
     final proposal = SteelLayout.preview(base, rules).unwrap();
     Expect.equal(proposal.supports.roofs.length, 1);
@@ -77,13 +78,13 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
     light().replace("x = 1200mm", "x = 420mm"),
     light().replace("y = 1200mm", "y = 500mm"),
     flue().replace("3300mm", "2200mm")
-  ]) Expect.equal(Plan.load(input).isErr(), true);
+  ]) Expect.equal(FramingPipeline.load(input).isErr(), true);
 }
 
 @:test function sideBySideLights():Void {
   final input = light().replace("width = 2400mm", "width = 4800mm").replace("    cassettePattern",
     '    skylight "Second" #c3 { x = 3600mm y = 1200mm width = 700mm depth = 800mm }\n    cassettePattern');
-  final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
   final u = frame.cassettes[0];
   Expect.equal(u.cuts.length, 2);
   Expect.equal(u.schedule.filter(e -> e.member.role == "opening-header").length, 4);
@@ -92,7 +93,7 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
 }
 
 @:test function missingHeaderFixing():Void {
-  final frame = new ResolvedFraming(Plan.load(light()).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(light()).unwrap().building);
   final u = frame.cassettes[0];
   final pin = u.rivets.find(p -> p.first.startsWith("opening-header/")) ?? throw new Exception("Missing header pin");
   for (i in 0...u.rivets.length) if (u.rivets[i].id == pin.id) {
@@ -108,7 +109,7 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
 }
 
 @:test function shortJoistSheetsIncludeHeaderDrop():Void {
-  final frame = new ResolvedFraming(Plan.load(light()).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(light()).unwrap().building);
   final sheets = framingkit.FabricationSheets.pages(frame.building, frame);
   final short = sheets.filter(s -> s.id.contains("/lattice/short/"));
   Expect.equal(short.length, 2);

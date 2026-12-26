@@ -1,13 +1,13 @@
 import archkit.DoorBlueprint;
 import archkit.ElectricalCabinetBlueprint;
 import archkit.HvacUnitBlueprint;
-import archkit.KitchenCabinetBlueprint;
 import archkit.Plan;
 import archkit.SanitaryFixtureBlueprint;
 import archkit.ServiceFrameBlueprint;
 import archkit.ServiceLayout;
 import archkit.ServiceReview;
 import archkit.WindowBlueprint;
+import cabinetrykit.KitchenCabinetBlueprint;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.BlueprintBomBridge;
@@ -27,6 +27,7 @@ import std.fs.Path;
 import std.test.Expect;
 import supplykit.SupplyAccounting.QuantityBasis;
 import supplykit.SupplyAccounting.SupplyStatus;
+import framingkit.authoring.FramingPipeline;
 
 final cleanT1Path = "../examples/housing-t1-clean.hxon";
 final cleanT2Path = "../examples/housing-t2-clean.hxon";
@@ -42,13 +43,13 @@ function approx(actual:Float, expected:Float, tol:Float = 1e-4):Void
   Expect.that((actual - expected).abs() <= tol, '$actual, expected $expected');
 
 function loadCleanWithSource(source:String):Plan
-  return Plan.loadWithImports(source, path -> switch path {
+  return FramingPipeline.loadWithImports(source, path -> switch path {
     case "../../archkit/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
     default: Err('Missing import "$path"');
   }).unwrap();
 
 function loadReferenceVariant(variantSource:String):Plan
-  return Plan.load(DocumentVariant.compose(variantSource, m3HouseEmbedded).unwrap()).unwrap();
+  return FramingPipeline.load(DocumentVariant.compose(variantSource, m3HouseEmbedded).unwrap()).unwrap();
 
 function clashList(plan:Plan):String
   return [for (c in ServiceReview.clashes(plan).unwrap()) '${c.run}[${c.segment}]:${c.other}(${c.overlap})'].join("; ");
@@ -91,7 +92,7 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.that(diskText.contains("mepCircuit "), 'Expected $path to declare mepCircuit blocks');
   Expect.that(diskText.contains("mepPipe "), 'Expected $path to declare mepPipe blocks');
 
-  final plan = Plan.loadFile(path).unwrap();
+  final plan = FramingPipeline.loadFile(path).unwrap();
   assertExactRoomParity(plan, reference, roomIds);
 
   // Framing & steel connection audit: zero errors, zero disconnected groups, zero isolated members.
@@ -134,7 +135,7 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
 }
 
 @:test function cleanHouseT2ParityAutoMepAndCompliance():Void {
-  final refT2 = Plan.loadFile(m3HousePath).unwrap();
+  final refT2 = FramingPipeline.loadFile(m3HousePath).unwrap();
   final m3Lines = Files.readText(Path.of(m3HousePath)).unwrap().trim().split("\n").length;
   final t2Lines = Files.readText(Path.of(cleanT2Path)).unwrap().trim().split("\n").length;
   Expect.that(m3Lines > t2Lines * 9, 'Expected >9x reduction: m3=$m3Lines vs clean=$t2Lines');
@@ -184,7 +185,7 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
 }
 
 @:test function cleanHouseAdr006LockfileAndBomReconciliation():Void {
-  final clean = Plan.loadFile(cleanT2Path).unwrap();
+  final clean = FramingPipeline.loadFile(cleanT2Path).unwrap();
   final pins = KitLockfile.pinsFromPlan(clean).unwrap();
 
   function countKind(id:String):Int return pins.count(p -> p.blueprint.componentId == id);

@@ -14,7 +14,6 @@ private typedef FloorTrial = {
 /** Each upper level has a single profile and direction. Resolve complete
     trial models so cuts, beam elevations and actual fixing rows count. */
 class SteelFloorLayout {
-  static function __init__():Void FramingAuthoring.register();
 
   public static function stage(plan:Plan, rules:SteelRules, supports:SteelSupports,
       ?alternative:SteelRules):Result<Plan, String> {
@@ -91,7 +90,7 @@ class SteelFloorLayout {
         case Err(problem): return Err(problem.message);
       };
     }
-    final staged = try Plan.load(doc.source);
+    final staged = try FramingPipeline.load(doc.source);
     final frame = new ResolvedFraming(staged.building);
     final bays:Array<String> = [];
     var span = 0;

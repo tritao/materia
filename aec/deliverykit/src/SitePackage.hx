@@ -54,8 +54,6 @@ class SitePackageResult {
 
 /** Multi-building site review package: runs SiteCheck, per-building HouseCheck where applicable, and SiteBudget. */
 class SitePackage {
-  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
-
   /** Build the package files in memory from an already loaded SiteDocument. */
   public static function build(doc:SiteDocument, option:String = "self",
       revision:String = ""):Result<SitePackageResult, String> {

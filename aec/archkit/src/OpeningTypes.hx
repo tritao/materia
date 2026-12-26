@@ -78,7 +78,8 @@ class OpeningTypes {
     final extra = kind == "window" ? ' sill = ${sill}mm' : "";
     final text = kind + "Type " + Json.print(Text(label.trim()))
       + ' #$id { width = ${width}mm height = ${height}mm$extra }';
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]), plan.idHighWater);
+    return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]),
+      plan.idHighWater);
   }
 
   /** Change all literal dimensions and the name in one validated transaction. */
@@ -241,7 +242,7 @@ class OpeningTypes {
     for (name in properties(block.kind)) fields.push(name + " = " + (try value(plan, block, name)));
     final text = block.kind + "Type " + Json.print(Text(label.trim())) + " #" + type + " { " + fields.join(" ") + " }";
     final binding = try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]);
-    return assign(try Plan.resolve(binding, plan.idHighWater), id, type);
+    return assign(try plan.resolveBinding(binding, plan.idHighWater), id, type);
   }
 
   public static function setProperty(plan:Plan, id:String, name:String, value:Null<Value>):Result<Plan, String> {

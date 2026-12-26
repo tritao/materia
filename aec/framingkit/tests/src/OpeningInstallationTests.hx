@@ -1,9 +1,9 @@
-import archkit.Plan;
 import framingkit.OpeningInstallation;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function installationPartsFollowTheLinedOpening():Void {
-  final level = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.storeys[0];
+  final level = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.storeys[0];
   final ids:Map<String, Bool> = [];
   var count = 0, brackets = 0;
   for (w in level.walls) for (o in w.openings) {
@@ -45,10 +45,11 @@ import std.test.Expect;
 
 @:test function installationIsOptionalAndRejectsImpossibleGeometry():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
-  final disabled = Plan.load(source.replace("bracketPitch = 600mm", "").replace("jointWidth = 6mm", "")).unwrap();
+  final disabled = FramingPipeline.load(source.replace("bracketPitch = 600mm", "").replace("jointWidth = 6mm",
+    "")).unwrap();
   Expect.equal(OpeningInstallation.csv(disabled.building).trim().split("\n").length, 1);
-  Expect.that(Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 30mm")).isErr());
-  Expect.that(Plan.load(source.replace("installationGap = 10mm", "installationGap = 5mm")).isErr());
-  final closer = Plan.load(source.replace("bracketPitch = 600mm", "bracketPitch = 450mm")).unwrap();
+  Expect.that(FramingPipeline.load(source.replace("bracketPitch = 600mm", "bracketPitch = 30mm")).isErr());
+  Expect.that(FramingPipeline.load(source.replace("installationGap = 10mm", "installationGap = 5mm")).isErr());
+  final closer = FramingPipeline.load(source.replace("bracketPitch = 600mm", "bracketPitch = 450mm")).unwrap();
   Expect.equal(OpeningInstallation.csv(closer.building).trim().split("\n").length, 165);
 }

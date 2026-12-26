@@ -30,7 +30,7 @@ class WallDistance {
       final parent = plan.binding.document.byId(level.id);
       if (parent == null) return Err("Missing wall storey");
       final source = text(Authoring.allocator(plan)(), target, driver, positive ? "low" : "high", gap);
-      return Plan.resolve(try plan.binding.restructure([Insert(parent, source)]));
+      return plan.resolveBinding(try plan.binding.restructure([Insert(parent, source)]));
     }
     return Err("Choose parallel independent walls on one storey");
   }

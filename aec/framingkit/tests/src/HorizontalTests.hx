@@ -1,12 +1,12 @@
-import archkit.Plan;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function floorOpeningKeepsFullTrimmersAndPairedWebHoles():Void {
   final source = Embed.text("../../examples/floor-opening.hxon");
-  final building = Plan.load(source).unwrap().building;
+  final building = FramingPipeline.load(source).unwrap().building;
   final frame = new ResolvedFraming(building);
   Expect.equal(frame.floors.length, 4);
   var area = 0, headers = 0, sides = 0, pins = 0;
@@ -35,13 +35,13 @@ import std.test.Expect;
   final pin = run.rivets.find(r -> r.secondHost != "") ?? throw new Exception("Missing rivet");
   run.rivets.splice(run.rivets.map(r -> r.id).indexOf(pin.id), 1);
   Expect.equal(new ConnectionAudit(frame).errors > 0, true);
-  Expect.equal(Plan.load(source.replace("1450mm", "4450mm")).isErr(), true);
-  Expect.equal(Plan.load(source.replace('"x"', '"z"')).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("1450mm", "4450mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace('"x"', '"z"')).isErr(), true);
 }
 
 @:test function ceilingSupportJoinsBothRimsAndTrimmers():Void {
   final source = Embed.text("../../examples/ceiling-opening.hxon");
-  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   var rims = 0, sides = 0;
   for (run in frame.floors) if (run.panel.id != "c2") {
     final p = run.panel.part;
@@ -53,13 +53,13 @@ import std.test.Expect;
   }
   Expect.equal(rims > 0 && sides > 0, true);
   Expect.equal(new ConnectionAudit(frame).errors, 0);
-  Expect.equal(Plan.load(source.replace("x = 2400mm", "y = 2400mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("x = 2400mm", "y = 2400mm")).isErr(), true);
 }
 
 @:test function rotatedFoundationUsesPlanCoordinates():Void {
   final source = Embed.text("../../examples/floor.hxon").replace("joistSpacing =",
     'joistAxis = "x" floorFoundation = 180mm joistSpacing =');
-  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   final run = frame.floors[0];
   Expect.equal(run.foundations.exists(a -> a.x > 1800), true);
   for (a in run.foundations) Expect.equal(a.y >= 60 && a.y <= 1740, true);
@@ -70,7 +70,7 @@ import std.test.Expect;
   final source = Embed.text("../../../archkit/examples/stair.hxon")
     .replace("elevation = 3m\n    height = 3m\n    slab = 200mm",
     'elevation = 3m\n    height = 3m\n    floorProfile = "C90S41"\n    joistAxis = "x"');
-  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.floors.length, 4);
   for (run in frame.floors) {
     Expect.equal(run.panel.floorProfile, "C90S41");
@@ -82,11 +82,11 @@ import std.test.Expect;
 
 @:test function floorSupportBreaksSpanAndPairsRims():Void {
   final source = Embed.text("../../examples/floor-support.hxon");
-  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.floors.length, 2);
   for (run in frame.floors) Expect.equal(run.panel.span(), 900);
   final pins = frame.floors[1].rivets.filter(r -> r.secondHost == "slab-a1");
   Expect.equal(pins.length, 4);
   Expect.equal(new ConnectionAudit(frame).errors, 0);
-  Expect.equal(Plan.load(source.replace("900mm", "1800mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("900mm", "1800mm")).isErr(), true);
 }

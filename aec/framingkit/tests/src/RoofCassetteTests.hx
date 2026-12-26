@@ -1,4 +1,3 @@
-import archkit.Plan;
 import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
 import framingkit.RoofCassette;
@@ -6,6 +5,7 @@ import framingkit.SteelFraming;
 import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function cassetteSource():String return Embed.text("../../examples/cassettes.hxon");
 
@@ -17,7 +17,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
   for (entry in captures) {
     final capture = entry.asObject() ?? throw new Exception("Expected object");
     final pitch = ((capture.number("rise") ?? throw new Exception("Missing rise")) / 10).toInt();
-    final plan = Plan.load(cassetteSource().replace("pitch = 20", "pitch = " + pitch)).unwrap();
+    final plan = FramingPipeline.load(cassetteSource().replace("pitch = 20", "pitch = " + pitch)).unwrap();
     final result = new ResolvedFraming(plan.building);
     Expect.equal(result.cassettes.length, 2);
     final src = capture.array("cassettes") ?? throw new Exception("Missing cassettes");
@@ -85,7 +85,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 @:test function rotatedCassetteSeamAndInvalidSettings():Void {
   final source = cassetteSource().replace('ridge = "x"', 'ridge = "y"').replace("width = 2000mm",
     "x = 250mm y = 500mm width = 5600mm");
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final units = RoofCassette.resolve(plan.building.roofs[0]);
   final a = units[0], b = units[1];
   final start = a.point(0, a.width, 0), end = b.point(b.length, b.width, 0);
@@ -103,14 +103,14 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     source.replace("gable", "hip"),
     source.replace("5600mm", "250mm")
   ])
-    Expect.equal(Plan.load(bad).isErr(), true);
+    Expect.equal(FramingPipeline.load(bad).isErr(), true);
   final off = archkit.Authoring.cassetteOption(plan, "c1", "cassettePattern", Text("")).unwrap();
   Expect.equal(new ResolvedFraming(off.building).cassettes.length, 0);
 }
 
 @:test function ridgeSeatAndBevelFollowSlope():Void {
   for (pitch in [1, 20, 30, 60, 100]) {
-    final plan = Plan.load(cassetteSource().replace("pitch = 20", "pitch = " + pitch)).unwrap();
+    final plan = FramingPipeline.load(cassetteSource().replace("pitch = 20", "pitch = " + pitch)).unwrap();
     final units = RoofCassette.resolve(plan.building.roofs[0]);
     final a = units[0], b = units[1];
     final joint = a.joint;
@@ -137,7 +137,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     Expect.equal(SteelFraming.machiningSchedule(plan.building).split("EDGE_BEVEL").length, 3);
     Expect.equal(WallSheathing.takeoff(plan.building).split("Ridge plate").length, 3);
   }
-  Expect.equal(Plan.load(cassetteSource().replace("depth = 2000mm", "depth = 420mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(cassetteSource().replace("depth = 2000mm", "depth = 420mm")).isErr(), true);
 }
 
 @:test function seatsMeetActualWallsAndLowerChords():Void {
@@ -148,7 +148,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     src.replace("pitch = 20", "pitch = 30"),
     src.replace('ridge = "x"', 'ridge = "y"').replace("south", "west").replace("north", "east")
   ]) {
-    final plan = Plan.load(input).unwrap();
+    final plan = FramingPipeline.load(input).unwrap();
     final result = new ResolvedFraming(plan.building);
     for (unit in result.cassettes) {
       Expect.equal(unit.bearings.length, 1);
@@ -172,13 +172,13 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
       }
     }
   }
-  Expect.equal(Plan.load(src.replace("200mm", "0mm").replace("pitch = 20", "pitch = 100")).isErr(), true);
+  Expect.equal(FramingPipeline.load(src.replace("200mm", "0mm").replace("pitch = 20", "pitch = 100")).isErr(), true);
 }
 
 @:test function connectionBoresPairAndCountOnce():Void {
   final src = Embed.text("../../examples/eaves.hxon");
   for (input in [src, src.replace("pitch = 20", "pitch = 30"), cassetteSource()]) {
-    final plan = Plan.load(input).unwrap();
+    final plan = FramingPipeline.load(input).unwrap();
     final result = new ResolvedFraming(plan.building);
     final holes:Map<String, Int> = [];
     function collect(entries:Array<framingkit.FramingMachining.MemberSchedule>):Void {
@@ -216,7 +216,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
   final shifted = src.replace('face = "south" assembly = "e1" }',
     'face = "south" assembly = "e1" steelMachining "Services" #e2 { '
     + 'trackServiceRun "Conflict" #e22 { along = 180mm from = 2980mm to = 3000mm } } }');
-  final frame = new ResolvedFraming(Plan.load(shifted).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(shifted).unwrap().building);
   final unit = frame.cassettes.find(u -> u.bearings[0].wall.id == "a2") ?? throw new Exception("Missing south eave");
   final seat = unit.bearings[0];
   final bay = seat.bays[0];
@@ -231,7 +231,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
   Expect.equal(Math.abs(foot.x - center) <= 10, true);
   Expect.equal(new framingkit.ConnectionAudit(frame).errors, 0);
   final blocked = shifted.replace("180mm", "1950mm").replace("width = 2000mm", "width = 1970mm");
-  final plan = Plan.load(blocked);
+  final plan = FramingPipeline.load(blocked);
   Expect.equal(plan.isErr(), true);
   Expect.equal(switch plan {
     case Err(reason): reason.contains("No clear top-track hole");
@@ -247,7 +247,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     src.replace("200mm", "0mm"),
     src.replace('ridge = "x"', 'ridge = "y"').replace("south", "west").replace("north", "east")
   ]) {
-    final plan = Plan.load(input).unwrap();
+    final plan = FramingPipeline.load(input).unwrap();
     final result = new ResolvedFraming(plan.building);
     Expect.equal(SteelFraming.cutList(plan.building, result), SteelFraming.cutList(plan.building));
     for (unit in result.cassettes) {
@@ -273,7 +273,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
 @:test function narrowEaveBayPreservesClearanceOrReportsMissingTie():Void {
   final src = Embed.text("../../examples/eaves.hxon");
   for (input in [src, src.replace("width = 2000mm", "width = 1970mm")]) {
-    final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
+    final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
     final fits = input == src;
     final audit = new framingkit.ConnectionAudit(frame);
     Expect.equal(audit.findings.filter(r -> r.code == "TIE_COVERAGE").length, fits ? 0 : 2);

@@ -1,4 +1,3 @@
-import archkit.Plan;
 import framingkit.ConnectionAudit;
 import framingkit.GeneralRoofFraming;
 import framingkit.GeneralRoofFraming.EndCutKind;
@@ -13,6 +12,7 @@ import framingkit.PieceIdentity;
 import framingkit.ResolvedFraming;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function near(a:Float, b:Float, tol:Float = 1e-6):Void Expect.that(Math.abs(a - b) < tol);
 
@@ -96,7 +96,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
 @:test function rectangularHipRoofFramesRidgeHipsAndClippedJackRafters():Void {
   final plan =
-    Plan.load('Building "Rect Hip" #1 {
+    FramingPipeline.load('Building "Rect Hip" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 8000mm depth = 5000mm }
@@ -152,7 +152,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
 @:test function squarePyramidHipRoofConnectsFourHipsAtApex():Void {
   final plan =
-    Plan.load('Building "Pyramid" #1 {
+    FramingPipeline.load('Building "Pyramid" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Square" #a1 { use = "living" x = 0mm y = 0mm width = 6000mm depth = 6000mm }
@@ -176,7 +176,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
 @:test function lShapedValleyRoofFramesRidgesHipsValleyAndClippedValleyJacks():Void {
   final plan =
-    Plan.load('Building "L House" #1 {
+    FramingPipeline.load('Building "L House" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Main" #a1 { use = "living" x = 0mm y = 0mm width = 8000mm depth = 5000mm }
@@ -220,7 +220,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
       penetration "Flue" #p1 { kind = "vent" profile = "circular" x = 4000mm y = 1600mm width = 250mm depth = 250mm height = 600mm thickness = 20mm }
     }
   }';
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final frame = new ResolvedFraming(plan.building);
   Expect.equal(frame.generalRoofs.length, 1);
   final rf = frame.generalRoofs[0];
@@ -265,7 +265,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
   // Circular penetration on a hip roof trapezoidal face also frames and connects cleanly.
   final hipVent =
-    Plan.load('Building "Hip Vent" #1 {
+    FramingPipeline.load('Building "Hip Vent" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 8000mm depth = 6000mm }
@@ -288,7 +288,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   Expect.that(tooTight.isErr());
 
   // Rejected clearance case 2: circular penetration placed too close to eave for lower header clearance.
-  final nearEave = Plan.load(source.replace("y = 1600mm", "y = -50mm")).unwrap().building.roofs[0];
+  final nearEave = FramingPipeline.load(source.replace("y = 1600mm", "y = -50mm")).unwrap().building.roofs[0];
   final badMargin = GeneralRoofFraming.resolveResult(nearEave);
   Expect.that(badMargin.isErr());
 }
@@ -322,7 +322,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
   final results:Array<GeneralRoofFraming> = [];
   for (src in [northSource, southSource, eastSource]) {
-    final plan = Plan.load(src).unwrap();
+    final plan = FramingPipeline.load(src).unwrap();
     final frame = new ResolvedFraming(plan.building);
     Expect.equal(frame.generalRoofs.length, 1);
     final rf = frame.generalRoofs[0];
@@ -370,7 +370,8 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   Expect.that(south.dormers[0].faceIndex != north.dormers[0].faceIndex);
 
   // Unsupported gable dormer returns clean Err rather than crashing.
-  final gableDormer = Plan.load(northSource.replace('form = "shed"', 'form = "gable"')).unwrap().building.roofs[0];
+  final gableDormer = FramingPipeline.load(northSource.replace('form = "shed"',
+    'form = "gable"')).unwrap().building.roofs[0];
   Expect.that(GeneralRoofFraming.resolveResult(gableDormer).isErr());
 }
 
@@ -382,7 +383,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     {src: Embed.text("../../examples/mono-roof.hxon"), cassettes: 1},
     {src: Embed.text("../../examples/roof-light.hxon"), cassettes: 1}
   ]) {
-    final plan = Plan.load(spec.src).unwrap();
+    final plan = FramingPipeline.load(spec.src).unwrap();
     final frame = new ResolvedFraming(plan.building);
     Expect.equal(frame.generalRoofs.length, 0);
     Expect.equal(frame.cassettes.length, spec.cassettes);
@@ -392,7 +393,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
   // Casa Patio M3 (cassette gable roof)
   final m3Source = Embed.text("../../examples/housing-t2-m3.hxon");
-  final m3Plan = Plan.load(m3Source).unwrap();
+  final m3Plan = FramingPipeline.load(m3Source).unwrap();
   final m3Frame = new ResolvedFraming(m3Plan.building);
   Expect.equal(m3Frame.generalRoofs.length, 0);
   Expect.equal(m3Frame.cassettes.length, 2);
@@ -411,7 +412,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     final text = zFiles.get(path);
     return text == null ? Err('Missing $path') : Ok(text);
   }).unwrap() ?? throw new Exception("Expected Z-roof variant");
-  final zFrame = new ResolvedFraming(Plan.load(zVariant.source).unwrap().building);
+  final zFrame = new ResolvedFraming(FramingPipeline.load(zVariant.source).unwrap().building);
   Expect.equal(zFrame.generalRoofs.length, 0);
   Expect.equal(zFrame.purlins.length, 1);
   Expect.equal(zFrame.purlins[0].parts.length, 28);
@@ -421,13 +422,13 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
   // Casa Patio T1
   final t1Source = DocumentVariant.compose(Embed.text("../../examples/housing-t1.hxon"), m3Source).unwrap();
-  final t1Frame = new ResolvedFraming(Plan.load(t1Source).unwrap().building);
+  final t1Frame = new ResolvedFraming(FramingPipeline.load(t1Source).unwrap().building);
   Expect.equal(t1Frame.generalRoofs.length, 0);
   Expect.equal(new ConnectionAudit(t1Frame).errors, 0);
 
   // Explicit GeneralRoofFraming.resolve also handles plain rectangular gable & mono roofs cleanly.
   final plainGable =
-    Plan.load('Building "Plain Gable" #1 {
+    FramingPipeline.load('Building "Plain Gable" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 6000mm depth = 4000mm }

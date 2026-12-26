@@ -7,6 +7,7 @@ import framingkit.SteelFraming;
 import framingkit.authoring.SteelEdit;
 import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function overrideSource():String return Embed.text("../../examples/stud-overrides.hxon");
 
@@ -17,8 +18,8 @@ function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
   return schedule.find(entry -> entry.member.component.id == id) ?? throw new Exception('Missing member $id');
 
 @:test function generatedStudOverridesUpdateOnlyTheirOwnLayoutAndCuts():Void {
-  final before = new ResolvedFraming(Plan.load(withoutOverrides(overrideSource())).unwrap().building);
-  final after = new ResolvedFraming(Plan.load(overrideSource()).unwrap().building);
+  final before = new ResolvedFraming(FramingPipeline.load(withoutOverrides(overrideSource())).unwrap().building);
+  final after = new ResolvedFraming(FramingPipeline.load(overrideSource()).unwrap().building);
   final original = before.walls[0].schedule, edited = after.walls[0].schedule;
   final movedId = "end-start/stud/1", suppressedId = "end-start/stud/2";
   final old = findStud(original, movedId).member, moved = findStud(edited, movedId).member;
@@ -52,24 +53,25 @@ function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
     '
       window "Earlier window" #b2 { along = 750mm width = 200mm height = 1000mm sill = 900mm }
       panelBreak');
-  final layout = new ResolvedFraming(Plan.load(withoutOverrides(changed)).unwrap().building).walls[0].schedule;
+  final layout =
+    new ResolvedFraming(FramingPipeline.load(withoutOverrides(changed)).unwrap().building).walls[0].schedule;
   Expect.equal(findStud(layout, "end-start/stud/1").member.bayEnd, "b2/jamb-start");
-  final error = switch Plan.load(changed) {
+  final error = switch FramingPipeline.load(changed) {
     case Err(reason): reason;
     default: "";
   };
   Expect.equal(error.contains("Stale stud override #d1"), true);
-  Expect.equal(Plan.load(source.replace("end-start/stud/1", "b1/jamb-start")).isErr(), true);
-  Expect.equal(Plan.load(source.replace("end-start/stud/1", "end-start/stud/20")).isErr(), true);
-  Expect.equal(Plan.load(source.replace("end-start/stud/2", "end-start/stud/1")).isErr(), true);
-  final plan = Plan.load(source).unwrap();
+  Expect.equal(FramingPipeline.load(source.replace("end-start/stud/1", "b1/jamb-start")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("end-start/stud/1", "end-start/stud/20")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("end-start/stud/2", "end-start/stud/1")).isErr(), true);
+  final plan = FramingPipeline.load(source).unwrap();
   Expect.equal(plan.setLength("c1", "along", 500).isErr(), true);
   final resized = archkit.WallEdit.resize(plan, "a1", false, 100).unwrap();
   final run = new ResolvedFraming(resized.building).walls[0];
   Expect.equal(run.wall.x + run.wall.startTrim + findStud(run.schedule, "end-start/stud/1").member.component.along,
     500.0);
-  Expect.equal(Plan.load(source.replace("along = 500mm", "along = 4050mm")).isErr(), true);
-  Expect.equal(Plan.load(source.replace("along = 500mm", "along = 1210mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("along = 500mm", "along = 4050mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("along = 500mm", "along = 1210mm")).isErr(), true);
 }
 
 function withoutWitness(source:String):String return source.replace("        spacing = 400mm\n", "");
@@ -90,23 +92,25 @@ function problem(result:Result<Plan, String>):String return switch result {
   final suppressOnly = source.substring(0, source.indexOf("      moveStud"))
     + source.substring(source.indexOf("      suppressStud"));
   // Each member still exists in the same bay at 600 mm, as a different stud.
-  final wide = new ResolvedFraming(Plan.load(respaced(withoutOverrides(source))).unwrap().building).walls[0].schedule;
+  final wide =
+    new ResolvedFraming(FramingPipeline.load(respaced(withoutOverrides(source))).unwrap().building).walls[0].schedule;
   Expect.equal(findStud(wide, "end-start/stud/1").member.component.along, 600.0);
   Expect.equal(findStud(wide, "end-start/stud/1").member.bayEnd, "b1/jamb-start");
   for (text in [moveOnly, suppressOnly.replace("stud/2", "stud/1"), suppressOnly]) {
-    Expect.equal(Plan.load(text).isOk(), true);
-    final reason = problem(Plan.load(respaced(text)));
+    Expect.equal(FramingPipeline.load(text).isOk(), true);
+    final reason = problem(FramingPipeline.load(respaced(text)));
     Expect.equal(reason.contains("Stale stud override #d") && reason.contains("400 mm") && reason.contains("600 mm"),
       true);
   }
   // Spacing inherited from the wall's assembly is checked the same way.
   final inherited = moveOnly.replace("steelAssembly =", 'steelPreset = "C90S41" studSpacing = 600mm steelAssembly =');
-  Expect.equal(problem(Plan.load(inherited)).contains("Stale stud override #d1"), true);
-  Expect.equal(Plan.load(moveOnly.replace("spacing = 400mm", "spacing = 0mm")).isErr(), true);
+  Expect.equal(problem(FramingPipeline.load(inherited)).contains("Stale stud override #d1"), true);
+  Expect.equal(FramingPipeline.load(moveOnly.replace("spacing = 400mm", "spacing = 0mm")).isErr(), true);
 }
 
 @:test function olderOverridesKeepTheirLayoutAndWarn():Void {
-  final current = Plan.load(overrideSource()).unwrap(), older = Plan.load(withoutWitness(overrideSource())).unwrap();
+  final current = FramingPipeline.load(overrideSource()).unwrap(),
+    older = FramingPipeline.load(withoutWitness(overrideSource())).unwrap();
   Expect.equal(SteelFraming.cutList(older.building), SteelFraming.cutList(current.building));
   Expect.equal(current.warnings(current.levels[0]).get("d1") == null, true);
   for (id in ["d1", "d2"])
@@ -122,9 +126,9 @@ function problem(result:Result<Plan, String>):String return switch result {
 @:test function editorRefusesSpacingUnderOverrides():Void {
   final older = withoutSuppression(withoutWitness(overrideSource()));
   // Without a recorded spacing the layout itself still accepts the slot, now another stud.
-  Expect.equal(Plan.load(respaced(older)).isOk(), true);
+  Expect.equal(FramingPipeline.load(respaced(older)).isOk(), true);
   for (text in [overrideSource(), older]) {
-    final plan = Plan.load(text).unwrap();
+    final plan = FramingPipeline.load(text).unwrap();
     for (edit in [
       SteelEdit.frame(plan, ["a1"], "C90S41", 600),
       SteelTemplates.spacing(plan, "a1", 600)
@@ -133,19 +137,22 @@ function problem(result:Result<Plan, String>):String return switch result {
     Expect.equal(plan.binding.document.source, text);
   }
   final linked = older.replace("steelAssembly =", 'steelPreset = "C90S41" steelAssembly =');
-  final plan = Plan.load(linked).unwrap();
+  final plan = FramingPipeline.load(linked).unwrap();
   final reason = problem(SteelTemplates.spacing(plan, "a0", 600));
   Expect.equal(reason.contains("Wall #a1 has stud overrides set at 400 mm spacing (#d1)"), true);
   final wider = plan.binding.document.source.replace('  level "Ground"',
     '  assembly "Wide" #a9 { steelPreset = "C90S41" studSpacing = 600mm steelAssembly = "InteriorGypsumBothSides" }\n  level "Ground"');
-  Expect.equal(problem(SteelTemplates.apply(Plan.load(wider).unwrap(), ["a1"], "a9")).contains("spacing (#d1)"), true);
+  Expect.equal(problem(SteelTemplates.apply(FramingPipeline.load(wider).unwrap(), ["a1"],
+    "a9")).contains("spacing (#d1)"), true);
 }
 
 @:test function movingAStudKeepsAuthoredExpressions():Void {
   final source = overrideSource().replace("spacing = 400mm\n        along = 500mm",
     "spacing = 800mm / 2 // as laid out\n        along = 500mm");
-  final moved = SteelEdit.move(Plan.load(source).unwrap(), "a1", "end-start/stud/1", "b1/jamb-start", 520).unwrap();
+  final moved = SteelEdit.move(FramingPipeline.load(source).unwrap(), "a1", "end-start/stud/1", "b1/jamb-start",
+    520).unwrap();
   Expect.equal(moved.binding.document.source, source.replace("along = 500mm", "along = 520mm"));
-  final formula = Plan.load(withoutWitness(overrideSource()).replace("along = 500mm", "along = 250mm * 2")).unwrap();
+  final formula = FramingPipeline.load(withoutWitness(overrideSource()).replace("along = 500mm",
+    "along = 250mm * 2")).unwrap();
   Expect.equal(SteelEdit.move(formula, "a1", "end-start/stud/1", "b1/jamb-start", 520).isErr(), true);
 }

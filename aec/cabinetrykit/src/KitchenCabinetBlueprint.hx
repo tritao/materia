@@ -1,4 +1,4 @@
-package archkit;
+package cabinetrykit;
 
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
@@ -28,7 +28,7 @@ struct KitchenCabinetBlueprintParams {
 
 /** Pure-data ADR-006 blueprint for base, sink, hob, tall, and wall kitchen cabinetry modules. */
 class KitchenCabinetBlueprint {
-  public static final ID = "archkit.kitchen_cabinet";
+  public static final ID = "cabinetrykit.kitchen-cabinet";
   public static final LABEL = "Kitchen Cabinet";
   public static final VERSION = "1.0";
 
@@ -165,10 +165,10 @@ class KitchenCabinetBlueprint {
     final boardAreaM2 = round3((2.0 * params.depth * params.height + 2.0 * params.width * params.depth
       + params.width * params.height) / 1000000.0);
     final overallHeight = round3(params.height + (isWall ? 0.0 : params.plinthHeight));
-    final sku = 'ARCH-CAB-${params.kind.toUpperCase()}-${Math.round(params.width)}-${params.doorStyle.toUpperCase()}';
+    final sku = 'CAB-${params.kind.toUpperCase()}-${Math.round(params.width)}-${params.doorStyle.toUpperCase()}';
 
     final facets:Array<BlueprintFacet> = [
-      new BlueprintFacet("archkit.cabinetry", [
+      new BlueprintFacet("cabinetrykit.cabinetry", [
         "kind" => Text(params.kind),
         "width" => Number(params.width, "length"),
         "depth" => Number(params.depth, "length"),
@@ -185,7 +185,7 @@ class KitchenCabinetBlueprint {
         "predefinedType" => Text("USERDEFINED"),
         "objectType" => Text('kitchen_cabinet.${params.kind}')
       ]),
-      new BlueprintFacet("archkit.supply", [
+      new BlueprintFacet("cabinetrykit.supply", [
         "category" => Text("cabinetry"),
         "sku" => Text(sku),
         "unit" => Text("ea"),

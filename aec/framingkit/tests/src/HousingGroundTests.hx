@@ -2,8 +2,8 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingFloor;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - expected) < 1e-6);
 
@@ -15,7 +15,7 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
     Embed.text("../../examples/housing-t2-g1.hxon")
   ];
   for (i in 0...models.length) {
-    final m = HousingMeasures.read(Plan.load(models[i]).unwrap()).unwrap();
+    final m = HousingMeasures.read(FramingPipeline.load(models[i]).unwrap()).unwrap();
     closeGround(m.get("raft_mat_m3"), 17.7408);
     closeGround(m.get("raft_edge_m3"), 6.768);
     closeGround(m.get("raft_m3"), m.get("raft_mat_m3") + m.get("raft_edge_m3"));
@@ -39,7 +39,7 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
 }
 
 @:test function floorStockConservesNetArea():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-g1.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-g1.hxon")).unwrap();
   final rows = HousingFloor.cuts(plan).unwrap().trim().split("\n");
   rows.shift();
   for (axis in ["X", "Y"]) for (batch in ["separate", "pooled"]) {

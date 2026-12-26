@@ -1,4 +1,3 @@
-import archkit.Plan;
 import framingkit.ConnectionAudit;
 import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
@@ -6,6 +5,7 @@ import framingkit.SteelFraming;
 import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function studio():String return Embed.text("../../examples/ceiling.hxon");
 
@@ -15,7 +15,7 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
   for (i in 2...4) {
     final fixture = fixtures[i].asObject() ?? throw new Exception("Expected object");
     final spacing = fixture.int("spacing") ?? throw new Exception("Missing spacing");
-    final plan = Plan.load(studio().replace("600mm", spacing + "mm")).unwrap();
+    final plan = FramingPipeline.load(studio().replace("600mm", spacing + "mm")).unwrap();
     final frame = new ResolvedFraming(plan.building);
     final run = frame.floors[0], panel = run.panel;
     Expect.equal(run.storey.slabs.length, 0);
@@ -45,7 +45,7 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
 
 @:test function ceilingZonesRespectSupportsOpeningsAndIndependentHeight():Void {
   final source = Embed.text("../../examples/ceiling-zones.hxon");
-  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.floors.length, 8);
   var area = 0.0;
   for (run in frame.floors) {
@@ -66,13 +66,13 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
   }
   Expect.equal(area, 3000.0 * 3600 - 600 * 600);
   Expect.equal(new ConnectionAudit(frame).errors, 0);
-  Expect.equal(Plan.load(source.replace("slab-a1", "unknown")).isErr(), true);
-  Expect.equal(Plan.load(source.replace("3200mm\n      y", "0mm\n      y")
+  Expect.equal(FramingPipeline.load(source.replace("slab-a1", "unknown")).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace("3200mm\n      y", "0mm\n      y")
     .replace("2400mm\n      spacing", "2750mm\n      spacing")).isErr(), true);
 }
 
 @:test function ceilingEditsFollowRoomAndRejectImpossibleAssemblies():Void {
-  final plan = Plan.load(studio()).unwrap();
+  final plan = FramingPipeline.load(studio()).unwrap();
   final resized = plan.setLength("a1", "width", 3600).unwrap();
   Expect.equal(resized.building.storeys[0].ceilings[0].part.width, 3600);
   for (bad in [
@@ -81,5 +81,5 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
     studio().replace("C90S41", "U153S41"),
     studio().replace("600mm", "20mm")
   ])
-    Expect.equal(Plan.load(bad).isErr(), true);
+    Expect.equal(FramingPipeline.load(bad).isErr(), true);
 }

@@ -5,10 +5,10 @@ import archkit.ServiceReview;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.HousingCost.HousingPrices;
+import framingkit.authoring.FramingAuthoring;
 
 /** The questions to ask after every change to a house. All answers come from the house file, never from an export. */
 class HouseCheck {
-  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   /** What has to be put right. */
   public final problems:Array<String> = [];
   final lines:Array<String> = [];
@@ -28,7 +28,7 @@ class HouseCheck {
   function new() {}
 
   function clashes(plan:Plan):Result<Void, String> {
-    final found = try ServiceReview.clashes(plan);
+    final found = try ServiceReview.clashes(plan, FramingAuthoring.extension());
     section("Clashes", found.length == 0 ? "none" : '${found.length}');
     headline.push('${found.length} clashes');
     for (c in found)

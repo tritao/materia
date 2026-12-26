@@ -25,7 +25,8 @@ class Authoring {
     return IdAllocator.reserve(document, minSerial);
 
   static function apply(plan:Plan, changes:Array<StructureEdit>):Result<Plan, String>
-    return OpeningMarks.preserve(plan, try Plan.resolve(try plan.binding.restructure(changes), plan.idHighWater));
+    return OpeningMarks.preserve(plan,
+      try plan.resolveBinding(try plan.binding.restructure(changes), plan.idHighWater));
 
   public static function polygonRoom(plan:Plan, level:String, points:Array<{x:Int, y:Int}>):Result<Plan, String> {
     final parent = plan.binding.document.byId(level);
@@ -401,7 +402,7 @@ class Authoring {
     final count = block.fields.length;
     final at = count > 0 ? block.fields[count - 1].end : bodyStart(bytes, block.start);
     final nextSource = bytes.getString(0, at) + ' $name = $value' + bytes.getString(at, bytes.length - at);
-    return Plan.resolve(try plan.binding.rebindSource(nextSource), plan.idHighWater);
+    return plan.resolveBinding(try plan.binding.rebindSource(nextSource), plan.idHighWater);
   }
 
   /** The offset after the opening brace of the block at `start`. A brace inside a quoted label does not count. */
@@ -506,7 +507,7 @@ class Authoring {
       final key = allocator(plan)();
       final text = spaceText(key, new RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
         vertical ? high - at : s.width, vertical ? s.depth : high - at, finishOf(plan, s.id, true));
-      final next = try Plan.resolve(try binding.restructure([Insert(parent, text)]), plan.idHighWater);
+      final next = try plan.resolveBinding(try binding.restructure([Insert(parent, text)]), plan.idHighWater);
       return preserveOutline(plan, next);
     }
     return Err("Select a room to split");
@@ -563,7 +564,7 @@ class Authoring {
       final field = binding.document.byId(a.id)?.field(w.vertical ? "width" : "depth");
       if (field == null) return Err("Missing room dimension");
       final size = w.vertical ? a.width * 1.0 + b.width : a.depth * 1.0 + b.depth;
-      final next = try Plan.resolve(try binding.edit([{field: field, value: Number(size, "length")}]),
+      final next = try plan.resolveBinding(try binding.edit([{field: field, value: Number(size, "length")}]),
         plan.idHighWater);
       return preserveOutline(plan, next);
     }

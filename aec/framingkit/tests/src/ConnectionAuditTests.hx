@@ -1,10 +1,11 @@
-import archkit.Plan;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function foundationPaths():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/foundation.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/foundation.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.verifiedPins, 18);
@@ -19,7 +20,7 @@ import std.test.Expect;
   Expect.equal(disconnected.findings.filter(row -> row.code == "NO_FOUNDATION_PATH").length, 9);
 }
 @:test function eaves():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/eaves.hxon")).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/eaves.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.verifiedPins, 227);
@@ -34,7 +35,7 @@ import std.test.Expect;
     floor.replace("C90S41", "C150S41"),
     floor.replace('floorProfile =', 'latticePattern = "WARREN" floorProfile =')
   ]) {
-    final audit = new ConnectionAudit(new ResolvedFraming(Plan.load(input).unwrap().building));
+    final audit = new ConnectionAudit(new ResolvedFraming(FramingPipeline.load(input).unwrap().building));
     Expect.equal(audit.errors, 0);
     Expect.equal(audit.verifiedPins, input.contains("WARREN") ? 126 : input.contains("west") ? 42 : 46);
     Expect.equal(audit.findings.exists(row -> row.code == "FLOOR_SUPPORT"), true);
@@ -43,7 +44,8 @@ import std.test.Expect;
 }
 
 @:test function missingAndMisalignedHoles():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/foundation.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/foundation.hxon")).unwrap().building);
   final track = frame.walls[0].schedule.find(e -> e.member.role == "bottom-track") ?? throw new Exception("No track");
   final ops = track.operations;
   var i = 0;
@@ -62,7 +64,8 @@ import std.test.Expect;
 }
 
 @:test function unsupportedRoof():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/cassettes.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/cassettes.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   for (code in ["NO_BEARING", "NO_FOUNDATION_PATH"])
@@ -76,7 +79,7 @@ import std.test.Expect;
   final input = Embed.text("../../examples/eaves.hxon")
     .replace("height = 3000mm", 'height = 3000mm floorProfile = "C90S41"')
     .replace('assembly = "e1"', 'assembly = "e1" steelBase = "floor"');
-  final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.verifiedPins, 245);
@@ -96,7 +99,7 @@ import std.test.Expect;
   for (pattern in ["PRATT", "HOWE", "WARREN"]) for (profile in ["C90S41", "C150S41"]) {
     final input = Embed.text("../../examples/lattice.hxon").replace("WARREN", pattern)
       .replace("C90S41", profile).replace("1290mm", "1500mm");
-    final frame = new ResolvedFraming(Plan.load(input).unwrap().building);
+    final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
     final floor = frame.floors[0];
     final braces = floor.schedule.filter(e -> e.member.braceRise != 0);
     Expect.equal(braces.length > 0, true);
@@ -125,7 +128,7 @@ import std.test.Expect;
     input.replace("overhang = 200mm", "overhang = 900mm"),
     Embed.text("../../examples/cassettes.hxon")
   ]) {
-    final frame = new ResolvedFraming(Plan.load(src).unwrap().building);
+    final frame = new ResolvedFraming(FramingPipeline.load(src).unwrap().building);
     for (unit in frame.cassettes) {
       final straps = unit.schedule.filter(e -> e.member.role == "transverse-strap");
       Expect.equal(straps.length, 2);
@@ -143,7 +146,7 @@ import std.test.Expect;
 }
 
 @:test function flangeEvidenceAndStableIds():Void {
-  final plan = Plan.load(Embed.text("../../examples/foundation.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/foundation.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final run = frame.walls[0];
   Expect.equal(run.rivets.length, 14);
@@ -170,7 +173,8 @@ import std.test.Expect;
 }
 
 @:test function openingAndSlopedConnections():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/authored-machining.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/authored-machining.hxon")).unwrap().building);
   for (part in ["b1/header", "b1/sill"])
     Expect.equal(frame.walls[0].rivets.exists(r -> r.first == part), true);
   final src = Embed.text("../../examples/sloped-wall.hxon");
@@ -180,7 +184,7 @@ import std.test.Expect;
     src.replace("pitch = 20", "pitch = 30"),
     Embed.text("../../examples/gable-wall.hxon")
   ]) {
-    final sloped = new ResolvedFraming(Plan.load(input).unwrap().building);
+    final sloped = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
     final audit = new ConnectionAudit(sloped);
     Expect.equal(audit.errors, 0);
     Expect.equal(audit.findings.exists(r -> r.code == "UNRESOLVED_FLANGE" || r.code == "DISCONNECTED_GROUP"), false);

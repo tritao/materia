@@ -96,10 +96,11 @@ class Sheets {
       }
       edits.push({field: field, value: Number(axis == "x" ? x : y, "length")});
     }
-    return Plan.resolve(try plan.binding.edit(edits));
+    return Plan.resolve(try plan.binding.edit(edits), plan.idHighWater, plan.framing);
   }
 
-  public static function compose(plan:Plan, id:String, ?block:TitleBlock):Result<Sheet, String> {
+  public static function compose(plan:Plan, id:String, ?block:TitleBlock,
+      ?framing:FramingExtension):Result<Sheet, String> {
     final def = plan.binding.value.sheet.find(s -> s.header.id == id);
     if (def == null) return Err('Unknown sheet #$id');
     final latest = def.revision.length == 0 ? null : def.revision[def.revision.length - 1];
@@ -137,7 +138,7 @@ class Sheets {
       final level = plan.levels.find(l -> l.id == v.view);
       if (level != null) page.views.push(floor(plan, level, v));
       else {
-        final ext = FramingHooks.current();
+        final ext = framing ?? plan.framing;
         final workshop = ext == null ? null : ext.serviceFrameViewport(plan, v);
         if (workshop != null) {
           page.views.push(workshop);

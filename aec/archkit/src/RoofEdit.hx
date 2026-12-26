@@ -13,7 +13,7 @@ class RoofEdit {
       final id = Authoring.allocator(plan)();
       final text =
         'roof "Roof" #$id {\n  level = ${Json.print(Text(level))}\n  form = ${Json.print(Text(form))}\n  ridge = ${Json.print(Text(ridge))}\n  pitch = $pitch\n  thickness = ${thickness}mm\n  overhang = ${overhang}mm\n}';
-      return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
+      return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
     }
     final s = current.spec;
     final block = plan.binding.document.byId(s.id);
@@ -31,7 +31,7 @@ class RoofEdit {
     if (s.thickness != thickness) try set("thickness", Number(thickness, "length"));
     if (s.overhang != overhang) try set("overhang", Number(overhang, "length"));
     if (changes.length == 0) return Ok(plan);
-    return Plan.resolve(try plan.binding.edit(changes));
+    return plan.resolveBinding(try plan.binding.edit(changes));
   }
 
   /** The pitch that `form` accepts, as close to `pitch` as it allows: flat has none, and only mono may fall either way. */
@@ -56,12 +56,12 @@ class RoofEdit {
     if (existing != null) {
       final child = plan.binding.document.byId(existing);
       if (child == null || child.kind != "gable") return Err("Missing gable override");
-      return Plan.resolve(try plan.binding.restructure([Delete(child)]));
+      return plan.resolveBinding(try plan.binding.restructure([Delete(child)]));
     }
     final key = Authoring.allocator(plan)();
     final owner = Json.print(Text(end.owner));
     final text = 'gable "Gable" #$key { owner = $owner face = "${end.face}" }';
-    return Plan.resolve(try plan.binding.restructure([Insert(block, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(block, text)]));
   }
 
   /** A direct manipulation must never shadow a formula with a new literal. */
@@ -107,14 +107,17 @@ class RoofEdit {
       if (child == null || child.kind != kind) return Err('Missing $kind override');
       final field = child.field(name);
       if (field == null) return Err('Missing $name');
-      if (value == null) return Plan.resolve(try plan.binding.restructure([Delete(child)]));
-      return Plan.resolve(try plan.binding.edit([{field: field, value: Number(value, unit == "mm" ? "length" : "")}]));
+      if (value == null) return plan.resolveBinding(try plan.binding.restructure([Delete(child)]));
+      return plan.resolveBinding(try plan.binding.edit([{
+        field: field,
+        value: Number(value, unit == "mm" ? "length" : "")
+      }]));
     }
     if (value == null) return Ok(plan);
     final key = Authoring.allocator(plan)();
     final owner = Json.print(Text(end.owner));
     final text = '$kind "$label" #$key { owner = $owner face = "${end.face}" $name = $value$unit }';
-    return Plan.resolve(try plan.binding.restructure([Insert(block, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(block, text)]));
   }
 
   public static function addPenetration(plan:Plan, id:String, x:Int, y:Int, kind:String):Result<Plan, String> {
@@ -130,13 +133,13 @@ class RoofEdit {
     final afterFirst = kind.indexAfter(kind.startIndex());
     final label = kind.slice(kind.startIndex(), afterFirst).toUpperCase() + kind.slice(afterFirst);
     final text = 'penetration "$label" #$key { kind = "$kind" x = ${x}mm y = ${y}mm $fields }';
-    return Plan.resolve(try plan.binding.restructure([Insert(roof, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(roof, text)]));
   }
 
   public static function removePenetration(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "penetration") return Err("Select a roof penetration");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 
   public static function addDormer(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {
@@ -145,13 +148,13 @@ class RoofEdit {
     final key = Authoring.allocator(plan)();
     final text =
       'dormer "Dormer" #$key { x = ${x}mm y = ${y}mm width = 1800mm depth = 1600mm height = 1250mm form = "gable" pitch = 25 junction = "auto" overhang = 150mm }';
-    return Plan.resolve(try plan.binding.restructure([Insert(roof, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(roof, text)]));
   }
 
   public static function removeDormer(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "dormer") return Err("Select a dormer");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 
   public static function addSkylight(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {
@@ -159,18 +162,18 @@ class RoofEdit {
     if (roof == null || roof.kind != "roof") return Err("Select a roof");
     final key = Authoring.allocator(plan)();
     final text = 'skylight "Skylight" #$key { x = ${x}mm y = ${y}mm width = 900mm depth = 1200mm }';
-    return Plan.resolve(try plan.binding.restructure([Insert(roof, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(roof, text)]));
   }
 
   public static function removeSkylight(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "skylight") return Err("Select a skylight");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "roof") return Err("Missing roof");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

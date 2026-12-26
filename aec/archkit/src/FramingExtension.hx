@@ -30,7 +30,7 @@ struct ServiceRunSpec {
 }
 
 /** Optional structural framing rules, validations, clash geometry, and workshop frame drawings
-    supplied by higher-layer structural authoring packages. */
+    passed explicitly by higher-layer structural authoring packages. */
 interface FramingExtension {
   function isLatticePattern(name:String):Bool;
   function floorProfile(name:String):Null<FloorProfileSpec>;
@@ -53,34 +53,20 @@ interface FramingExtension {
   function routeMepIntent(plan:Plan):Result<Array<ServiceRunSpec>, String>;
 }
 
-/** Process-wide hook point through which a framing-aware authoring layer registers structural checks. */
-class FramingHooks {
+/** Pure stateless defaults used when `archkit` runs without an explicit `FramingExtension`. */
+class FramingDefaults {
   public static inline final STEEL_CONTRIBUTION = "lgs-90";
   public static inline final CUSTOM_STEEL_ASSEMBLY = "Custom";
-  static final DEFAULT_LATTICE_PATTERNS = ["PRATT", "HOWE", "WARREN"];
-  static inline final DEFAULT_FLOOR_BASE_MIN_DEPTH = 110.0;
-  static inline final DEFAULT_FLOOR_ANCHOR_CLEARANCE = 25.0;
-  static inline final DEFAULT_EAVE_BEARING_CLEARANCE = 25.0;
+  static final LATTICE_PATTERNS = ["PRATT", "HOWE", "WARREN"];
+  static inline final FLOOR_BASE_MIN_DEPTH = 110.0;
+  static inline final FLOOR_ANCHOR_CLEARANCE = 25.0;
+  static inline final EAVE_BEARING_CLEARANCE = 25.0;
 
-  // No `= null` initializer: Haxeon runs `__init__` before static field initializers, so an explicit
-  // `= null` would clear an extension registered by a higher-layer `__init__` hook.
-  @:processWide("optional structural framing extension registered during startup")
-  static var provider:Null<FramingExtension>;
+  public static function isLatticePattern(name:String, ?framing:FramingExtension):Bool
+    return framing != null ? framing.isLatticePattern(name) : LATTICE_PATTERNS.contains(name);
 
-  public static function register(extension:FramingExtension):Void {
-    provider = extension;
-  }
-
-  public static function current():Null<FramingExtension> return provider;
-
-  public static function isLatticePattern(name:String):Bool {
-    final ext = provider;
-    return ext != null ? ext.isLatticePattern(name) : DEFAULT_LATTICE_PATTERNS.contains(name);
-  }
-
-  public static function floorProfile(name:String):Null<FloorProfileSpec> {
-    final ext = provider;
-    if (ext != null) return ext.floorProfile(name);
+  public static function floorProfile(name:String, ?framing:FramingExtension):Null<FloorProfileSpec> {
+    if (framing != null) return framing.floorProfile(name);
     return switch name {
       case "C90S41", "C90S41-0.838": new FloorProfileSpec(90, 41);
       case "C150S41": new FloorProfileSpec(150, 41);
@@ -88,18 +74,12 @@ class FramingHooks {
     };
   }
 
-  public static function floorBaseMinDepth():Float {
-    final ext = provider;
-    return ext != null ? ext.floorBaseMinDepth() : DEFAULT_FLOOR_BASE_MIN_DEPTH;
-  }
+  public static function floorBaseMinDepth(?framing:FramingExtension):Float
+    return framing != null ? framing.floorBaseMinDepth() : FLOOR_BASE_MIN_DEPTH;
 
-  public static function floorAnchorClearance():Float {
-    final ext = provider;
-    return ext != null ? ext.floorAnchorClearance() : DEFAULT_FLOOR_ANCHOR_CLEARANCE;
-  }
+  public static function floorAnchorClearance(?framing:FramingExtension):Float
+    return framing != null ? framing.floorAnchorClearance() : FLOOR_ANCHOR_CLEARANCE;
 
-  public static function eaveBearingClearance():Float {
-    final ext = provider;
-    return ext != null ? ext.eaveBearingClearance() : DEFAULT_EAVE_BEARING_CLEARANCE;
-  }
+  public static function eaveBearingClearance(?framing:FramingExtension):Float
+    return framing != null ? framing.eaveBearingClearance() : EAVE_BEARING_CLEARANCE;
 }

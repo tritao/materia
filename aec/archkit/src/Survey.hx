@@ -38,7 +38,7 @@ class Survey {
       + (code == "" ? "" : " code = " + Json.print(Text(code))) + " }";
 
   static function insert(plan:Plan, body:String):Result<Plan, String> {
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], body)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], body)]));
   }
 
   // Survey files use decimal metres. Reject partial numbers and unsupported precision.
@@ -101,7 +101,7 @@ class Survey {
     if (angle != null && angle != site.placement.degrees) _ = try write("buildingAngle", angle);
     if (floor != null && floor != site.frame.datum + plan.levels[0].elevation)
       _ = try write("datum", floor - plan.levels[0].elevation);
-    return doc == plan.binding.document ? Ok(plan) : Plan.load(doc.source);
+    return doc == plan.binding.document ? Ok(plan) : plan.reload(doc.source);
   }
 
   static function parcel(text:String):Result<Null<terrainkit.Parcel>, String> {
@@ -159,7 +159,7 @@ class Survey {
       tokens.push(Math.fround(pose.east(a.x, a.y)) + "," + Math.fround(pose.north(a.x, a.y)) + "," + d);
     }
     return switch plan.binding.document.setField(block, "parcel", Json.print(Text(tokens.join(" ")))) {
-      case Ok(doc): Plan.load(doc.source);
+      case Ok(doc): plan.reload(doc.source);
       case Err(_): Err("Cannot write the property line");
     };
   }
@@ -198,7 +198,7 @@ class Survey {
     final body = 'platform ' + Json.print(Text(label.trim())) + ' #' + id + ' { gradeLevel = ' + Math.fround(level)
       + 'mm platformRings = '
       + Json.print(Text(ringsText(shape))) + ' }';
-    return Plan.resolve(try plan.binding.restructure([Insert(parent, body)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(parent, body)]));
   }
 
   static function outline(plan:Plan, id:String):Result<Null<GradeFootprint>, String> {
@@ -467,7 +467,7 @@ class Survey {
       if (source.faces != faces) _ = try set(old.id, "faces", faces);
       for (p in rows) if (existing.exists(p.label) && prior.get(p.label) != codes.get(p.label))
         _ = try set(p.id, "code", codes.get(p.label) ?? "");
-      return doc == edited.document ? Plan.resolve(edited) : Plan.load(doc.source);
+      return doc == edited.document ? plan.resolveBinding(edited) : plan.reload(doc.source);
     }
     final b = PlanDrawing.bounds(plan.levels, plan.building.columns);
     final control = rows.find(p -> p.label == data.anchor);
@@ -524,7 +524,7 @@ class Survey {
       value = paths.join("; ");
     }
     return switch plan.binding.document.setField(block, name, Json.print(Text(value))) {
-      case Ok(doc): Plan.load(doc.source);
+      case Ok(doc): plan.reload(doc.source);
       case Err(_): Err("Cannot write the survey path");
     };
   }
@@ -548,7 +548,7 @@ class Survey {
     final id = Authoring.allocator(plan)();
     final body = point(id, "Point " + id, Math.fround(site.frame.east(x, y)), Math.fround(site.frame.north(x, y)),
       Math.fround(site.elevationAt(x, y) ?? site.frame.datum));
-    return Plan.resolve(try plan.binding.restructure([Insert(parent, body)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(parent, body)]));
   }
 
   public static function benchmark(plan:Plan, id:String, enabled:Bool):Result<Plan, String> {
@@ -562,17 +562,17 @@ class Survey {
     if (check != null) {
       final block = plan.binding.document.byId(try Plan.identity(check.header));
       if (block == null) return Err("Missing benchmark");
-      return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+      return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
     }
     final text =
       'benchmark ${Json.print(Text(p.label))} #${Authoring.allocator(plan)()} { easting = ${p.easting}mm northing = ${p.northing}mm elevation = ${p.elevation}mm }';
-    return Plan.resolve(try plan.binding.restructure([Insert(parent, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(parent, text)]));
   }
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || (block.kind != "surveyPoint" && block.kind != "platform" && block.kind != "terrain"))
       return Err("Select a survey point or terrain");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

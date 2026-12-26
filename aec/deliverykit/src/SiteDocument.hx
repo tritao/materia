@@ -1,6 +1,7 @@
 package deliverykit;
 
 import archkit.Plan;
+import framingkit.authoring.FramingPipeline;
 import archkit.Survey;
 import bimkit.core.Site;
 import bimkit.core.Site.PlacedBuilding;
@@ -251,7 +252,7 @@ class SiteDocument {
           .mapErr(error -> 'Building #$id ($rawSource): $error');
         final buildingText = variant != null ? variant.source
           : try cachedRead(resolvedPath).mapErr(error -> 'Building #$id ($rawSource): $error');
-        plan = try Plan.load(buildingText).mapErr(error -> 'Building #$id ($rawSource): $error');
+        plan = try FramingPipeline.load(buildingText).mapErr(error -> 'Building #$id ($rawSource): $error');
         planCache.set(resolvedPath, plan);
       }
       plans.set(id, plan);

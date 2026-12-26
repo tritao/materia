@@ -1,12 +1,13 @@
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import archkit.RainwaterReview;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function review(source:String):Array<Array<String>> {
-  final rows = RainwaterReview.csv(Plan.load(source).unwrap(), codes.pt.Rainfall.regionA()).unwrap().trim().split("\n");
+  final rows = RainwaterReview.csv(FramingPipeline.load(source).unwrap(),
+    codes.pt.Rainfall.regionA()).unwrap().trim().split("\n");
   _ = rows.shift();
   return [for (row in rows) row.split(",")];
 }
@@ -58,18 +59,20 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 
 @:test function rainDrainsDescendAndGapsStayOutside():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
-  Expect.that(Plan.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm")).isErr());
-  final uphill = Plan.load(source.replace("height = -519mm", "height = -500mm"));
+  Expect.that(FramingPipeline.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm")).isErr());
+  final uphill = FramingPipeline.load(source.replace("height = -519mm", "height = -500mm"));
   Expect.that(uphill.isErr() || HousingMeasures.read(uphill.unwrap()).isErr());
 }
 
 @:test function rainwaterIsPricedOutsideTheHouseSubtotal():Void {
-  final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap()).unwrap();
+  final m =
+    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap()).unwrap();
   Expect.that(Math.abs(m.get("rain_m") - 13.897575) < 0.00001);
   Expect.equal(m.get("rain_gullies"), 2.0);
   Expect.equal(m.get("rain_chambers"), 2.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   Expect.equal(new HousingCost(m, rates).get("self_house"), 133012.16);
-  final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
+  final before =
+    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("rain_gullies") + before.get("rain_chambers"), 0.0);
 }

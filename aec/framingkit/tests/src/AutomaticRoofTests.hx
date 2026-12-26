@@ -1,12 +1,13 @@
-import archkit.Plan;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/automatic-roof.hxon");
 function settings():SteelRules return new SteelRules("c2", "c1", "c3", "", true, true, "C90S41", roofPattern: "WARREN");
 function onlyRoof():SteelRules return new SteelRules("", "", "", roofPattern: "WARREN");
-function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.preview(Plan.load(text).unwrap(),
+function layout(text:String,
+    rules:SteelRules):SteelLayout return SteelLayout.preview(FramingPipeline.load(text).unwrap(),
   rules).unwrap();
 
 @:test function connectedGable():Void {
@@ -145,7 +146,7 @@ function layout(text:String, rules:SteelRules):SteelLayout return SteelLayout.pr
 
 @:test function monoOverhangRows():Void {
   final text = Embed.text("../../examples/mono-roof.hxon").replace("overhang = 200mm", "overhang = 900mm");
-  final frame = new framingkit.ResolvedFraming(Plan.load(text).unwrap().building);
+  final frame = new framingkit.ResolvedFraming(FramingPipeline.load(text).unwrap().building);
   final unit = frame.cassettes[0];
   for (tail in ["tail1", "high-tail1"])
     Expect.equal(unit.schedule.exists(e -> e.member.panel == "lattice/" + tail), true);

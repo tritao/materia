@@ -5,6 +5,7 @@ import archkit.SheetExport;
 import codes.pt.Rule.RuleResult;
 import deliverykit.HousingCost.HousingPrices;
 import framingkit.ShopPanels.ShopPanel;
+import framingkit.authoring.FramingPipeline;
 import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -19,10 +20,9 @@ struct PackageFile {
 
 /** One review issue of a house. Every file is resolved from the same source, whose hash is the revision. */
 class HousingPackage {
-  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   public static function write(house:String, directory:String):Result<String, String> {
     final source = try DocumentVariant.open(house);
-    final plan = try Plan.load(source);
+    final plan = try FramingPipeline.load(source);
     final digest = Sha256.digest(Bytes.ofString(source)).toHex();
     final revision = "R-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
     final files = try registers(plan, revision);

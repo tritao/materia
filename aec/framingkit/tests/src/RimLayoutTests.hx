@@ -1,9 +1,9 @@
-import archkit.Plan;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/split-rim.hxon");
 function stripFixings(text:String):String {
@@ -26,18 +26,18 @@ function stripFixings(text:String):String {
 function auto(text:String):SteelLayout {
   final bare = stripFixings(text.replace('floorProfile = "C90S41"', ''));
   final settings = new SteelRules("", "", "", "20", false, true, "C90S41", "y", 600);
-  return SteelLayout.preview(Plan.load(bare).unwrap(), settings).unwrap();
+  return SteelLayout.preview(FramingPipeline.load(bare).unwrap(), settings).unwrap();
 }
 
 @:test function splitSupports():Void {
-  final manual = new ResolvedFraming(Plan.load(source()).unwrap().building);
+  final manual = new ResolvedFraming(FramingPipeline.load(source()).unwrap().building);
   final layout = auto(source());
   Expect.equal(layout.supports.seats.length, 3);
   Expect.equal(layout.bearings.length, manual.bearings.length);
   Expect.equal(layout.audit.errors, 0);
   Expect.equal(layout.audit.reviews, 0);
   final saved = layout.accept(layout.base, layout.rules).unwrap().binding.document.source;
-  final reopened = new ResolvedFraming(Plan.load(saved).unwrap().building);
+  final reopened = new ResolvedFraming(FramingPipeline.load(saved).unwrap().building);
   for (frame in [manual, layout.frame, reopened]) {
     final row = frame.bearings.filter(b -> b.spec.rim == "start");
     Expect.equal(row.length, 4);
@@ -57,7 +57,7 @@ function auto(text:String):SteelLayout {
 
 @:test function disconnectedRim():Void {
   final gap = source().replace("startX = 925mm", "startX = 1025mm");
-  Expect.equal(Plan.load(gap).isErr(), true);
+  Expect.equal(FramingPipeline.load(gap).isErr(), true);
   final layout = auto(gap);
   final issue = layout.supports.reviews[0].diagnostic ?? throw new Exception("Missing gap");
   Expect.equal(issue.a.x == 925 && issue.b.x == 1025, true);
@@ -65,14 +65,14 @@ function auto(text:String):SteelLayout {
   Expect.equal(layout.repair(issue, "x", 600).isErr(), true);
   Expect.equal(layout.frame.bearings.length, 0);
   Expect.equal(layout.supports.reviews.exists(r -> r.reason.contains("unsupported")), true);
-  Expect.equal(Plan.load(source().replace('target = "b3"', 'target = "b1"')).isErr(), true);
+  Expect.equal(FramingPipeline.load(source().replace('target = "b3"', 'target = "b1"')).isErr(), true);
 }
 
 @:test function splitBeams():Void {
   final text = Embed.text("../../examples/split-beam-rim.hxon");
-  final frame = new ResolvedFraming(Plan.load(text).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(text).unwrap().building);
   final bare = stripFixings(text.replace('floorProfile = "C90S41"', '').replace('joistAxis = "x"', ''));
-  final layout = SteelLayout.preview(Plan.load(bare).unwrap(),
+  final layout = SteelLayout.preview(FramingPipeline.load(bare).unwrap(),
     new SteelRules("", "", "", "20", false, true, "C90S41", "x")).unwrap();
   for (snapshot in [frame, layout.frame]) {
     final row = snapshot.bearings.filter(b -> b.spec.rim == "start");
@@ -84,7 +84,7 @@ function auto(text:String):SteelLayout {
     Expect.equal(audit.errors, 0);
     Expect.equal(audit.findings.filter(f -> f.code == "BEAM_SUPPORT").length, 3);
   }
-  Expect.equal(Plan.load(text.replace("y = 2000mm\n    width = 300mm\n    depth = 300mm",
+  Expect.equal(FramingPipeline.load(text.replace("y = 2000mm\n    width = 300mm\n    depth = 300mm",
     "y = 2000mm\n    width = 300mm\n    depth = 600mm")).isErr(), true);
 }
 
@@ -100,7 +100,8 @@ function auto(text:String):SteelLayout {
   Expect.equal(row[4].spec.target, "b4");
   Expect.equal(layout.audit.errors, 0);
   for (i in 1...row.length) Expect.equal(row[i].x - row[i - 1].x <= 600, true);
-  final reopened = new ResolvedFraming(Plan.load(layout.candidate.binding.document.source).unwrap().building);
+  final reopened =
+    new ResolvedFraming(FramingPipeline.load(layout.candidate.binding.document.source).unwrap().building);
   Expect.equal(reopened.bearings.length, 9);
   for (a in row) Expect.equal(reopened.bearings.exists(b -> b.id == a.id && b.x == a.x), true);
 }
@@ -124,7 +125,7 @@ function auto(text:String):SteelLayout {
 
 @:test function repairPreview():Void {
   final text = Embed.text("../../examples/rim-repair.hxon");
-  final base = Plan.load(text).unwrap();
+  final base = FramingPipeline.load(text).unwrap();
   final settings = new SteelRules("c2", "c1", "c3", "", true, true, "C90S41", "y");
   final original = SteelLayout.preview(base, settings).unwrap();
   final issue = original.supports.reviews[0].diagnostic ?? throw new Exception("Missing diagnostic");
@@ -139,14 +140,14 @@ function auto(text:String):SteelLayout {
   Expect.equal(original.frame.bearings.length, 0);
   Expect.equal(base.binding.document.source, text);
   Expect.equal(fixed.accept(base, settings.with(joistSpacing: 400)).isErr(), true);
-  Expect.equal(fixed.accept(Plan.load(text).unwrap(), settings).isErr(), true);
+  Expect.equal(fixed.accept(FramingPipeline.load(text).unwrap(), settings).isErr(), true);
   Expect.equal(fixed.accept(base, settings).isOk(), true);
   Expect.equal(fixed.repair(issue, "x", 300).isErr(), true);
 }
 
 @:test function inspectSavedPanel():Void {
   final bare = stripFixings(source());
-  final base = Plan.load(bare).unwrap();
+  final base = FramingPipeline.load(bare).unwrap();
   final opts = new SteelRules("", "", "", autoBase: true, rimPanel: "slab-a2");
   final proposal = SteelLayout.preview(base, opts).unwrap();
   Expect.equal(proposal.walls.length, 0);
@@ -159,7 +160,7 @@ function auto(text:String):SteelLayout {
   final reversed = stripFixings(Embed.text("../../examples/split-beam-rim.hxon")
     .replace("y = 2000mm\n    width = 300mm\n    depth = 300mm",
     "y = 2000mm\n    width = 300mm\n    depth = 600mm"));
-  final plan = Plan.load(reversed).unwrap();
+  final plan = FramingPipeline.load(reversed).unwrap();
   final review = SteelLayout.preview(plan, opts).unwrap();
   final d = review.supports.reviews[0].diagnostic ?? throw new Exception("Missing blocked row");
   Expect.equal(d.issue.blocked, true);

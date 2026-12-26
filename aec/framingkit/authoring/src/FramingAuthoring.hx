@@ -3,10 +3,9 @@ package framingkit.authoring;
 import archkit.BuildingInput.MepCircuitInput;
 import archkit.BuildingInput.MepPipeInput;
 import archkit.BuildingInput.ViewportInput;
-import archkit.FramingHooks;
-import archkit.FramingHooks.FloorProfileSpec;
-import archkit.FramingHooks.FramingExtension;
-import archkit.FramingHooks.ServiceRunSpec;
+import archkit.FramingExtension;
+import archkit.FramingExtension.FloorProfileSpec;
+import archkit.FramingExtension.ServiceRunSpec;
 import archkit.Plan;
 import archkit.ServiceLayout;
 import archkit.ServiceLayout.ResolvedServicePoint;
@@ -44,14 +43,12 @@ import framingkit.authoring.MepIntent.MepWaypoint;
 import framingkit.authoring.MepIntent.PipeIntent;
 import framingkit.authoring.MepIntent.RoutingCorridor;
 
-/** Structural framing implementation of `archkit.FramingExtension`, registered automatically when
-    `framingkit.authoring` is linked. */
+/** Explicit structural framing implementation of `archkit.FramingExtension`. */
 class FramingAuthoring implements FramingExtension {
-  static function __init__():Void register();
+  static final shared:FramingExtension = new FramingAuthoring();
 
-  public static function register():Void {
-    if (FramingHooks.current() == null) FramingHooks.register(new FramingAuthoring());
-  }
+  /** Returns the stateless structural framing extension to pass explicitly to `archkit` entrypoints. */
+  public static function extension():FramingExtension return shared;
 
   public function new() {}
 

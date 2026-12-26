@@ -1,12 +1,12 @@
-import archkit.Plan;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/automatic-floor.hxon");
 function rules():SteelRules return new SteelRules("c2", "c1", "c3", "", true, true, "C90S41");
 function layout(text:String, settings:SteelRules):SteelLayout
-  return SteelLayout.preview(Plan.load(text).unwrap(), settings).unwrap();
+  return SteelLayout.preview(FramingPipeline.load(text).unwrap(), settings).unwrap();
 
 @:test function automaticDeck():Void {
   final p = layout(source(), rules());
@@ -32,7 +32,7 @@ function onlyFloor():SteelRules return new SteelRules("", "", "", "20", false, t
   Expect.equal(p.base.levels[1].slabs.length, 0);
   Expect.equal(p.accept(p.base, opts.with(joistSpacing: 300)).isErr(), true);
   final saved = p.accept(p.base, opts).unwrap().binding.document.source;
-  Expect.equal(Plan.load(saved).unwrap().levels[1].slabs[0].thickness, 150);
+  Expect.equal(FramingPipeline.load(saved).unwrap().levels[1].slabs[0].thickness, 150);
   Expect.equal(SteelLayout.preview(p.base, opts.with(level: "10")).isErr(), true);
   Expect.equal(SteelLayout.preview(p.base, opts.with(joistAxis: "z")).isErr(), true);
   Expect.equal(SteelLayout.preview(p.base, opts.with(joistSpacing: 10)).isErr(), true);

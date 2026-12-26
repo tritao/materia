@@ -2,8 +2,8 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
 import deliverykit.HousingOpenings;
-import archkit.Plan;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function openingStudyRetainsWallCutsAndSeparatesHardware():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
@@ -14,7 +14,7 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-o3.hxon")
   ];
   for (i in 0...models.length) {
-    final plan = Plan.load(models[i]).unwrap();
+    final plan = FramingPipeline.load(models[i]).unwrap();
     final m = HousingMeasures.read(plan).unwrap();
     final cost = new HousingCost(m, prices);
     Expect.equal(cost.get("opening_package"), 9333.0);

@@ -29,7 +29,7 @@ struct ServiceFrameBlueprintParams {
 /**
  * Pure-data ADR-006 recursive `SubAssembly` blueprint for warehouse-prefabricated wet-wall
  * service frames. Composes steel frame structure metadata with child `SanitaryFixtureBlueprint`
- * and `KitchenCabinetBlueprint` occurrences via `BlueprintBody.SubAssembly(children)`, exposing
+ * and `cabinetrykit.kitchen-cabinet` occurrences via `BlueprintBody.SubAssembly(children)`, exposing
  * site-connection manifold ports (`cold_main`, `hot_main`, `waste_stack`, `vent`) and aggregated
  * `archkit.prefab` / `archkit.supply` facets.
  */
@@ -38,6 +38,8 @@ class ServiceFrameBlueprint {
   public static final LABEL = "Prefabricated Service Frame";
   public static final VERSION = "1.0";
 
+  static inline final KITCHEN_CABINET_ID = "cabinetrykit.kitchen-cabinet";
+  static inline final KITCHEN_CABINET_VERSION = "1.0";
   static inline final FIXTURE_GAP_MM = 120.0;
   static inline final MIN_CISTERN_DEPTH_MM = 140.0;
 
@@ -89,7 +91,6 @@ class ServiceFrameBlueprint {
 
     final children = composeChildren(params);
     final sanitaryDesc = SanitaryFixtureBlueprint.descriptor();
-    final cabinetDesc = KitchenCabinetBlueprint.descriptor();
 
     var coldBranches = 0;
     var hotBranches = 0;
@@ -98,25 +99,35 @@ class ServiceFrameBlueprint {
     final childSkus:Array<Value> = [];
 
     for (child in children) {
-      final childBp = if (child.componentId == SanitaryFixtureBlueprint.ID) {
-        try sanitaryDesc.build(child.inputs);
-      } else if (child.componentId == KitchenCabinetBlueprint.ID) {
-        try cabinetDesc.build(child.inputs);
+      if (child.componentId == SanitaryFixtureBlueprint.ID) {
+        final childBp = try sanitaryDesc.build(child.inputs);
+        if (childBp.port("cold_water") != null) coldBranches++;
+        if (childBp.port("hot_water") != null) hotBranches++;
+        if (childBp.port("waste") != null) wasteBranches++;
+        final powerPort = childBp.port("power");
+        if (powerPort != null) {
+          if (powerPort.metadata.get("ratedPowerW") is Number(w, _)) {
+            powerLoadW += w;
+          }
+        }
+        final sku = facetText(childBp, "archkit.supply", "sku");
+        if (sku != null) childSkus.push(Text(sku));
+      } else if (child.componentId == KITCHEN_CABINET_ID) {
+        // Sink base cabinet from peer `cabinetrykit` connects cold, hot, and waste branches.
+        final cabKind = readText(child.inputs, "kind") ?? "base";
+        final cabWidth = readLength(child.inputs, "width") ?? 600.0;
+        final doorStyle = readText(child.inputs, "doorStyle") ?? "slab";
+        if (cabKind == "sink_base") {
+          coldBranches++;
+          hotBranches++;
+          wasteBranches++;
+        } else if (cabKind == "hob_base") {
+          powerLoadW += 7200.0;
+        }
+        childSkus.push(Text('CAB-${cabKind.toUpperCase()}-${Math.round(cabWidth)}-${doorStyle.toUpperCase()}'));
       } else {
         return Err('Unsupported child component "${child.componentId}" in $ID');
-      };
-
-      if (childBp.port("cold_water") != null) coldBranches++;
-      if (childBp.port("hot_water") != null) hotBranches++;
-      if (childBp.port("waste") != null) wasteBranches++;
-      final powerPort = childBp.port("power");
-      if (powerPort != null) {
-        if (powerPort.metadata.get("ratedPowerW") is Number(w, _)) {
-          powerLoadW += w;
-        }
       }
-      final sku = facetText(childBp, "archkit.supply", "sku");
-      if (sku != null) childSkus.push(Text(sku));
     }
 
     final postCount = Math.max(2, Math.ceil(params.width / 800.0) + 1);
@@ -221,7 +232,7 @@ class ServiceFrameBlueprint {
         final washerX = round3(sinkX + 800.0 + FIXTURE_GAP_MM);
         final heaterX = round3(washerX + 600.0 + FIXTURE_GAP_MM);
         [
-          new BlueprintChild("sink_cabinet", KitchenCabinetBlueprint.ID, KitchenCabinetBlueprint.VERSION, [
+          new BlueprintChild("sink_cabinet", KITCHEN_CABINET_ID, KITCHEN_CABINET_VERSION, [
             "kind" => Text("sink_base"),
             "width" => Number(800.0, "length"),
             "depth" => Number(600.0, "length"),

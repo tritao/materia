@@ -1,8 +1,8 @@
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function wallStudySeparatesSpacingReinforcementAndSection():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
@@ -11,7 +11,7 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-w1.hxon"),
     Embed.text("../../examples/housing-t2-w2.hxon"),
     Embed.text("../../examples/housing-t2-w3.hxon")
-  ]) HousingMeasures.read(Plan.load(source).unwrap()).unwrap()];
+  ]) HousingMeasures.read(FramingPipeline.load(source).unwrap()).unwrap()];
   for (i in 0...models.length) {
     final m = models[i];
     Expect.equal(m.get("wall_members"), [251.0, 213.0, 227.0, 209.0][i]);
@@ -38,6 +38,6 @@ import std.test.Expect;
 @:test function wallStudyRejectsUnpricedEpsAndLowDoubledSill():Void {
   final source = Embed.text("../../examples/housing-t2-w1.hxon");
   final changed = source.replace('thickness = 80mm material = "cc4"', 'thickness = 100mm material = "cc4"');
-  Expect.that(HousingMeasures.read(Plan.load(changed).unwrap()).isErr());
-  Expect.that(Plan.load(source.replace('mark = "D02"', 'steelReinforced = true mark = "D02"')).isErr());
+  Expect.that(HousingMeasures.read(FramingPipeline.load(changed).unwrap()).isErr());
+  Expect.that(FramingPipeline.load(source.replace('mark = "D02"', 'steelReinforced = true mark = "D02"')).isErr());
 }

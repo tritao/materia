@@ -1,12 +1,12 @@
-import archkit.Plan;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/automatic-perimeter.hxon");
 function layout(text:String):SteelLayout {
-  final plan = Plan.load(text).unwrap();
+  final plan = FramingPipeline.load(text).unwrap();
   return SteelLayout.preview(plan, new SteelRules("c2", "c1", "c3", "", true, true)).unwrap();
 }
 
@@ -26,7 +26,7 @@ function layout(text:String):SteelLayout {
       Expect.equal(a.run.storey.id, "10");
     }
     final updated = p.accept(p.base, p.rules).unwrap().binding.document.source;
-    final restored = new ResolvedFraming(Plan.load(updated).unwrap().building);
+    final restored = new ResolvedFraming(FramingPipeline.load(updated).unwrap().building);
     Expect.equal(restored.anchors.length, p.anchors.length);
     Expect.equal(restored.anchors.exists(a -> a.run.wall.id == "a2"), mode == "raft");
     Expect.equal(p.audit.findings.exists(f -> f.code == "NO_FOUNDATION_PATH" && f.host == "b1"), false);
@@ -47,8 +47,8 @@ function layout(text:String):SteelLayout {
   final opted = layout(source().replace('face = "north"', 'face = "north" steelBase = "none"'));
   Expect.equal(opted.anchors.exists(a -> a.run.wall.id == "b2"), false);
   final anchored = layout(source()).candidate.binding.document.source;
-  Expect.equal(Plan.load(anchored.replace(strip, strip + " slab = 180mm")).isErr(), true);
-  Expect.equal(Plan.load(anchored.replace(strip, "raftThickness = 180mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(anchored.replace(strip, strip + " slab = 180mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(anchored.replace(strip, "raftThickness = 180mm")).isErr(), true);
 }
 
 @:test function concreteSeamsAndRimDepth():Void {

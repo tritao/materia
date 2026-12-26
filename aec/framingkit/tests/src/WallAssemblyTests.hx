@@ -3,8 +3,9 @@ import framingkit.SteelFraming;
 import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
-function assemblyExample():Plan return Plan.load(Embed.text("../../examples/wall-assemblies.hxon")).unwrap();
+function assemblyExample():Plan return FramingPipeline.load(Embed.text("../../examples/wall-assemblies.hxon")).unwrap();
 
 function rounded(value:Float):Float return Math.ffloor(value * 1000 + 0.5) / 1000;
 
@@ -23,7 +24,7 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
     final fixture = entry.asObject() ?? throw new Exception("Expected object");
     final name = fixture.string("assembly") ?? throw new Exception("Missing assembly");
     final exterior = name.startsWith("Exterior");
-    final original = Plan.load(source.replace(exterior ? "ExteriorWithEPS60" : "InteriorGypsumBothSides",
+    final original = FramingPipeline.load(source.replace(exterior ? "ExteriorWithEPS60" : "InteriorGypsumBothSides",
       name)).unwrap();
     final index = exterior ? 1 : 0;
     final id = exterior ? "a2" : "a1";
@@ -96,7 +97,7 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
 
 @:test function sidedFinishesMeetAtCornerAndTee():Void {
   final plan =
-    Plan.load('Building "Joints" #1 {
+    FramingPipeline.load('Building "Joints" #1 {
     assembly "Exterior" #e1 { steelAssembly = "ExteriorWithEPS60" }
     assembly "Interior" #c1 { steelAssembly = "InteriorGypsumBothSides" }
     level "Ground" #10 {
@@ -124,15 +125,16 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
   final source = Embed.text("../../examples/wall-assemblies.hxon")
     .replace('steelAssembly = "InteriorGypsumBothSides"',
     'steelAssembly = "InteriorGypsumBothSides" steelCore = 150mm');
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final level = plan.levels[0], wall = level.walls[0];
   Expect.equal(wall.assembly.thickness, 175.0);
   Expect.equal(SteelFraming.preset(wall).profile, "C150S41");
-  Expect.equal(Plan.load(source.replace('assembly = "c1"', 'assembly = "c1" steelPreset = "C90S41"')).isErr(), true);
+  Expect.equal(FramingPipeline.load(source.replace('assembly = "c1"',
+    'assembly = "c1" steelPreset = "C90S41"')).isErr(), true);
 }
 
 @:test function matchesFreeCadCapsWrapsAndMovingTee():Void {
-  final before = Plan.load(Embed.text("../../examples/wall-returns.hxon")).unwrap();
+  final before = FramingPipeline.load(Embed.text("../../examples/wall-returns.hxon")).unwrap();
   final moved = archkit.WallEdit.move(before, "d2", 2400).unwrap();
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-returns.json")).unwrap().asList()
     ?? throw new Exception("Expected array");
@@ -190,7 +192,7 @@ function finishKey(material:String, bounds:Array<Float>, volume:Float):String
   final source = Embed.text("../../examples/wall-returns.hxon")
     .replace("startX = 1500mm\n      startY = 7500mm\n      endX = 1500mm\n      endY = 9500mm",
     "startX = 1500mm\n      startY = 9500mm\n      endX = 1500mm\n      endY = 11500mm");
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final takeoff = WallSheathing.takeoff(plan.building);
   Expect.equal(takeoff.contains('"10","d1",EPS,60 mm,5,0,14.4,0.864'), true);
 }

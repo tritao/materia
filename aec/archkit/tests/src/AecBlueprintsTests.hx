@@ -1,7 +1,6 @@
 import archkit.AecComponentRegistry;
 import archkit.ElectricalCabinetBlueprint;
 import archkit.HvacUnitBlueprint;
-import archkit.KitchenCabinetBlueprint;
 import archkit.SanitaryFixtureBlueprint;
 import archkit.ServiceFrameBlueprint;
 import archkit.WindowBlueprint;
@@ -71,7 +70,6 @@ function expectAllPosesValid(bp:Blueprint):Void {
     "archkit.hvac_unit",
     "archkit.electrical_cabinet",
     "archkit.sanitary_fixture",
-    "archkit.kitchen_cabinet",
     "archkit.service_frame"
   ];
   Expect.equal(AecComponentRegistry.ids().length, expectedIds.length);
@@ -338,81 +336,6 @@ function expectAllPosesValid(bp:Blueprint):Void {
   Expect.that(basin600.hash() != basin800.hash());
 }
 
-@:test function kitchenCabinetBlueprintCoversAllKindsPortsFacetsAndDynamicControls():Void {
-  final base = AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, ["kind" => Text("base")]).unwrap();
-  Expect.that(!base.hasErrors());
-  expectAllPosesValid(base);
-  Expect.that(base.port("wall_mount") != null);
-  Expect.that(base.port("counter_top") != null);
-  Expect.that(base.port("cold_water") == null);
-  Expect.that(base.port("power") == null);
-
-  final sink = AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, [
-    "kind" => Text("sink_base"),
-    "width" => Number(800.0, "length"),
-    "doorStyle" => Text("shaker"),
-    "facing" => Text("north")
-  ]).unwrap();
-  Expect.that(!sink.hasErrors());
-  expectAllPosesValid(sink);
-  for (portName in ["wall_mount", "counter_top", "cold_water", "hot_water", "waste"]) {
-    Expect.that(sink.port(portName) != null);
-  }
-  Expect.that(sink.port("power") == null);
-  final sinkCab = sink.facet("archkit.cabinetry") ?? throw new Exception("Missing cabinetry facet");
-  expectText(sinkCab.fields.get("doorStyle"), "shaker");
-  expectText(sinkCab.fields.get("facing"), "north");
-  expectNumber(sinkCab.fields.get("doorCount"), 2.0, "");
-
-  final hob = AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, [
-    "kind" => Text("hob_base"),
-    "width" => Number(600.0, "length")
-  ]).unwrap();
-  Expect.that(!hob.hasErrors());
-  Expect.that(hob.port("wall_mount") != null);
-  Expect.that(hob.port("counter_top") != null);
-  Expect.that(hob.port("power") != null);
-  Expect.that(hob.port("cold_water") == null);
-
-  final tall = AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, ["kind" => Text("tall")]).unwrap();
-  Expect.that(!tall.hasErrors());
-  Expect.that(tall.port("wall_mount") != null);
-  Expect.that(tall.port("counter_top") == null);
-
-  // Wall unit hides plinthHeight and defaults it to 0; non-zero plinthHeight is rejected.
-  final wallState = KitchenCabinetBlueprint.descriptor().describe(["kind" => Text("wall_unit")]);
-  Expect.that(wallState.controls.get("plinthHeight")?.visible == false);
-  final wallUnit = AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, ["kind" => Text("wall_unit")])
-    .unwrap();
-  Expect.that(!wallUnit.hasErrors());
-  expectNumber(facetField(wallUnit, "archkit.cabinetry", "plinthHeight"), 0.0, "length");
-  Expect.that(AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, [
-    "kind" => Text("wall_unit"),
-    "plinthHeight" => Number(100.0, "length")
-  ]).isErr());
-
-  // IFC and supply facets present
-  expectText(facetField(sink, "archkit.ifc", "entity"), "IfcFurniture");
-  Expect.that(sink.facet("archkit.supply") != null);
-
-  // Hash determinism and drift detection
-  final sinkAgain = AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, [
-    "kind" => Text("sink_base"),
-    "width" => Number(800.0, "length"),
-    "doorStyle" => Text("shaker"),
-    "facing" => Text("north")
-  ]).unwrap();
-  final sinkEast = AecComponentRegistry.build(AecComponentRegistry.KITCHEN_CABINET, [
-    "kind" => Text("sink_base"),
-    "width" => Number(800.0, "length"),
-    "doorStyle" => Text("shaker"),
-    "facing" => Text("east")
-  ]).unwrap();
-  Expect.equal(sink.hash(), sinkAgain.hash());
-  Expect.that(sink.hash() != sinkEast.hash());
-  Expect.that(sink.hash() != hob.hash());
-}
-
 @:test function serviceFrameSubAssemblyResolvesEveryChildThroughRegistry():Void {
   final registry = AecComponentRegistry.create();
   final desc = ServiceFrameBlueprint.descriptor();
@@ -453,6 +376,11 @@ function expectAllPosesValid(bp:Blueprint):Void {
         }
         for (child in children) {
           Expect.that(child.pose.isValid());
+          if (child.componentId == "cabinetrykit.kitchen-cabinet") {
+            // Peer `cabinetrykit` component resolved in delivery/full registries.
+            Expect.equal(child.id, "sink_cabinet");
+            continue;
+          }
           Expect.that(registry.has(child.componentId, child.version));
           final childBp = AecComponentRegistry.buildWith(registry, child.componentId, child.inputs, null,
             child.version).unwrap();

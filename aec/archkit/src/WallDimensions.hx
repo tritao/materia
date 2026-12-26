@@ -64,6 +64,6 @@ class WallDimensions {
         edits.push(Delete(block));
       }
     }
-    return Plan.resolve(try plan.binding.restructure(edits), plan.idHighWater);
+    return plan.resolveBinding(try plan.binding.restructure(edits), plan.idHighWater);
   }
 }

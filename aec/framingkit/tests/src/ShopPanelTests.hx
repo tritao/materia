@@ -9,6 +9,7 @@ import framingkit.authoring.CableRun;
 import framingkit.authoring.WorkshopFrame;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 final base = Embed.text("../../examples/housing-t2-m3.hxon");
 /** What the houses share. Each adds its own windows and front joint. */
@@ -26,7 +27,7 @@ function open(file:String, settings:String):Result<Plan, String> {
     final text = files.get(path);
     return text == null ? Err('Missing $path') : Ok(text);
   });
-  return variant == null ? Err("Expected a variant") : Plan.load(variant.source);
+  return variant == null ? Err("Expected a variant") : FramingPipeline.load(variant.source);
 }
 
 function house(settings:String):Result<Plan, String> return open("housing-t2-m3-panels.hxon", settings);
@@ -36,7 +37,7 @@ function panels(plan:Plan):Array<ShopPanel> return ShopPanel.all(new ResolvedFra
 function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.height, p.thickness);
 
 @:test function onlySplitGablesFitAnOrdinaryLorry():Void {
-  final whole = panels(Plan.load(base).unwrap());
+  final whole = panels(FramingPipeline.load(base).unwrap());
   Expect.equal(whole.length, 18);
   Expect.equal([for (p in whole) if (carried(p) == "OVERSIZE") p.id].join(" "), "b2 b3 b4 b5");
   final split = panels(house(change).unwrap());
@@ -76,12 +77,12 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
       if (p.source?.id == id) sum += p.area() / 1e6;
     return sum;
   }
-  final before = Plan.load(base).unwrap(), after = house(change).unwrap();
+  final before = FramingPipeline.load(base).unwrap(), after = house(change).unwrap();
   for (id in ["cb1", "cb2", "cb3", "cb4"]) Expect.that(Math.abs(area(before, id) - area(after, id)) < 1e-6);
 }
 
 @:test function panelWeightCountsOnlyWorkshopLayers():Void {
-  final bare = panels(Plan.load(base).unwrap());
+  final bare = panels(FramingPipeline.load(base).unwrap());
   for (p in bare) Expect.equal(p.layers, 0.0);
   final split = panels(house(change).unwrap());
   for (p in split) Expect.equal(p.layers > 0, p.run.wall.assembly.id == "c2");

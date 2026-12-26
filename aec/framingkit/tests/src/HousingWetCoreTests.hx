@@ -1,12 +1,12 @@
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import archkit.ServiceLayout;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function wetCoreSharesWaterBranchesAndOneWasteOutlet():Void {
-  final house = Plan.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap();
+  final house = FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap();
   final runs = ServiceLayout.resolve(house).unwrap();
   Expect.equal(runs.length, 136);
   for (system in ["hot", "cold"]) {
@@ -25,8 +25,10 @@ import std.test.Expect;
 }
 
 @:test function wetCoreIsolatesSupplyAndWasteCosts():Void {
-  final base = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap()).unwrap();
-  final wet = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap()).unwrap();
+  final base =
+    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap()).unwrap();
+  final wet =
+    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap()).unwrap();
   for (key in base.keys) if (![
     "hot_m",
     "cold_m",

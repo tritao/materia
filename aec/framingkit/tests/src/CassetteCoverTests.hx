@@ -1,16 +1,16 @@
 import archkit.AssemblyEdit;
-import archkit.Plan;
 import bimkit.core.QuantityQuery;
 import bimkit.core.QuantitySchedule;
 import framingkit.ResolvedFraming;
 import framingkit.RoofCassette;
 import framingkit.WallSheathing;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001);
 
 @:test function coveredCassetteGeometry():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   final roof = plan.building.roofs[0];
   final units = RoofCassette.resolve(roof, plan.building);
   final factor = Math.sqrt(1.04);
@@ -44,7 +44,7 @@ function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
 }
 
 @:test function changingCoverPreservesCassetteDepth():Void {
-  final base = Plan.load(Embed.text("../../examples/cassettes.hxon")).unwrap();
+  final base = FramingPipeline.load(Embed.text("../../examples/cassettes.hxon")).unwrap();
   final added = AssemblyEdit.create(base, "Cover", "Board", 18).unwrap();
   final key = added.binding.value.assembly[0].header.id ?? "";
   final assigned = AssemblyEdit.assign(added, "c1", key).unwrap();
@@ -58,7 +58,8 @@ function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
   closeCover(a.origin.z, b.origin.z);
   closeCover(b.roof.peak() - a.roof.peak(), 7 / b.normal.z);
   Expect.equal(a.schedule.length, b.schedule.length);
-  Expect.that(Plan.load(base.binding.document.source.replace("pitch = 20", "pitch = 20 ventGap = 40mm")).isErr());
-  Expect.that(Plan.load(base.binding.document.source.replace("pitch = 20",
+  Expect.that(FramingPipeline.load(base.binding.document.source.replace("pitch = 20",
+    "pitch = 20 ventGap = 40mm")).isErr());
+  Expect.that(FramingPipeline.load(base.binding.document.source.replace("pitch = 20",
     'pitch = 20 cassetteCover = "missing"')).isErr());
 }

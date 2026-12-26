@@ -2,11 +2,11 @@ import archkit.AecComponentRegistry;
 import archkit.DoorBlueprint;
 import archkit.ElectricalCabinetBlueprint;
 import archkit.HvacUnitBlueprint;
-import archkit.KitchenCabinetBlueprint;
 import archkit.Plan;
 import archkit.SanitaryFixtureBlueprint;
 import archkit.ServiceFrameBlueprint;
 import archkit.WindowBlueprint;
+import cabinetrykit.KitchenCabinetBlueprint;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
@@ -790,7 +790,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   // Supplying a custom registry rebuilds plan.components so silent generator drift is detected cleanly.
   final customReg = new ComponentRegistry();
   final origHvac = HvacUnitBlueprint.descriptor();
-  for (d in AecComponentRegistry.descriptors()) {
+  for (d in AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()])) {
     if (d.id == HvacUnitBlueprint.ID) {
       customReg.register(new ComponentDescriptor(HvacUnitBlueprint.ID, origHvac.label, origHvac.version, Code,
         [for (i in origHvac.inputs) i], [for (h in origHvac.hostInputs) h], (inputs, host) -> {

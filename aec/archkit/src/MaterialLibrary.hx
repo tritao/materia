@@ -138,7 +138,7 @@ class MaterialLibrary {
     if (id == "") {
       final key = Authoring.allocator(plan)();
       final text = 'material ${quote(name)} #$key { color = ${quote(color)} density = $density }';
-      return Plan.resolve(try plan.binding.restructure([Insert(doc.roots[0], text)]));
+      return plan.resolveBinding(try plan.binding.restructure([Insert(doc.roots[0], text)]));
     }
     final block = doc.byId(id);
     final old = plan.binding.value.material.find(item -> item.header.id == id);
@@ -167,7 +167,7 @@ class MaterialLibrary {
       if (target == null) return Err("Missing material");
       binding = try binding.restructure([Rename(target, 0, name)]);
     }
-    return Plan.resolve(binding);
+    return plan.resolveBinding(binding);
   }
 
   public static function assign(plan:Plan, layer:String, id:String):Result<Plan, String> {
@@ -181,7 +181,7 @@ class MaterialLibrary {
     }
     return switch doc.setField(block, "material", quote(id == "" ? "" : reference(plan, id).key())) {
       case Err(problem): Err(problem.message);
-      case Ok(next): Plan.load(next.source);
+      case Ok(next): plan.reload(next.source);
     };
   }
 
@@ -189,6 +189,6 @@ class MaterialLibrary {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "material") return Err("Choose a material");
     if (users(plan, id) > 0) return Err("Unlink this material from all users first");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

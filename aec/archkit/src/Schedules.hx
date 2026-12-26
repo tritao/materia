@@ -147,7 +147,7 @@ class Schedules {
   static function insert(plan:Plan, title:String, fields:String):Result<Plan, String> {
     final id = Authoring.allocator(plan)();
     final text = 'schedule ${quote(title.trim())} #$id {\n$fields}';
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
   }
 
   public static function create(plan:Plan, title:String, q:QuantityQuery):Result<Plan, String> {
@@ -192,10 +192,11 @@ class Schedules {
       doc = try Plan.setText(doc, block, change.name, change.value);
     }
     final binding = doc == plan.binding.document ? plan.binding : try Plan.bindSource(doc.source);
-    if (title.trim() == original.header.labels[0]) return binding == plan.binding ? Ok(plan) : Plan.resolve(binding);
+    if (title.trim() == original.header.labels[0]) return binding == plan.binding
+      ? Ok(plan) : plan.resolveBinding(binding);
     final target = binding.document.byId(id);
     if (target == null) return Err("Missing schedule");
-    return Plan.resolve(try binding.restructure([Rename(target, 0, title.trim())]));
+    return plan.resolveBinding(try binding.restructure([Rename(target, 0, title.trim())]));
   }
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
@@ -203,6 +204,6 @@ class Schedules {
     if (block == null || block.kind != "schedule") return Err("Missing schedule");
     for (sheet in plan.binding.value.sheet) if (sheet.viewport.exists(v -> v.view == id))
       return Err('Remove the schedule from sheet ${sheet.number} first');
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

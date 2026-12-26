@@ -1,7 +1,7 @@
 package deliverykit;
 
-import archkit.QuantityExport;
 import supplykit.SupplyAccounting.QuantityBasis;
+import supplykit.SupplyBudget;
 
 struct PriceLine {
   public final id:String;
@@ -14,7 +14,7 @@ struct PriceLine {
   public final basis:String;
 
   public function quantity(m:HousingMeasures):Float return measure == "fixed" ? factor : m.get(measure) * factor;
-  public function amount(m:HousingMeasures):Float return HousingCost.money(quantity(m) * rate);
+  public function amount(m:HousingMeasures):Float return SupplyBudget.money(quantity(m) * rate);
   public function quantityBasis():QuantityBasis return HousingMeasures.basis(measure);
   public function isLossAllowance():Bool return id == "PT04";
 }
@@ -68,7 +68,7 @@ class HousingCost {
   public final measures:HousingMeasures;
   public final prices:HousingPrices;
   public final totals:Map<String, Float> = [];
-  public static function money(n:Float):Float return Math.fround(n * 100) / 100;
+  public static function money(n:Float):Float return SupplyBudget.money(n);
   public function get(key:String):Float return totals.get(key) ?? 0;
   public static final summary = [
     "roof_package",
@@ -150,8 +150,8 @@ class HousingCost {
     final before = new HousingCost(base, prices);
     final rows =
       ["type,id,package,scope,unit,measure,baseline_qty,current_qty,delta_qty,gross_unit_eur,baseline_eur,current_eur,delta_eur,basis"];
-    final text = QuantityExport.field;
-    function q(n:Float):String return '${Math.fround(n*1e6)/1e6}';
+    final text = SupplyBudget.csvField;
+    function q(n:Float):String return '${SupplyBudget.round6(n)}';
     final keys = base.keys.copy();
     for (key in measures.keys) if (!keys.contains(key)) keys.push(key);
     for (key in keys) {

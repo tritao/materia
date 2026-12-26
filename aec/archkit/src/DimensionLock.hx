@@ -36,7 +36,7 @@ class DimensionLock {
       if (parent == null) return Err("Missing storey");
       edit = Insert(parent, text(Authoring.allocator(plan)(), id, axis(dimension.horizontal), dimension.length));
     }
-    return Plan.resolve(try plan.binding.restructure([edit]));
+    return plan.resolveBinding(try plan.binding.restructure([edit]));
   }
 
   public static function pinned(plan:Plan, target:String, name:String):Bool {
@@ -74,13 +74,13 @@ class DimensionLock {
       if (enabled) return Ok(plan);
       final block = plan.binding.document.byId(try Plan.identity(lock.header));
       if (block == null) return Err("Missing dimension lock");
-      return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+      return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
     }
     if (!enabled) return Ok(plan);
     final parent = plan.binding.document.byId(level.id);
     if (parent == null) return Err("Missing storey");
     final source = featureText(Authoring.allocator(plan)(), target, name, mm);
-    return Plan.resolve(try plan.binding.restructure([Insert(parent, source)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(parent, source)]));
   }
 
   internal static function measure(plan:Plan, levelId:String, lock:LockInput):Result<ClearDimension, String> {

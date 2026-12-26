@@ -7,22 +7,23 @@ import archkit.ServiceLayout;
 import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceReview;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 final source = Embed.text("../../examples/housing-t2-m3.hxon");
 
 function rejects(from:String, to:String, reason:String):Void {
   Expect.that(source.contains(from));
-  switch Plan.load(source.replace(from, to)) {
+  switch FramingPipeline.load(source.replace(from, to)) {
     case Ok(_): Expect.that(false);
     case Err(error): Expect.that(error.contains(reason));
   }
 }
 
 function clashes(text:String):Array<String>
-  return [for (c in ServiceReview.clashes(Plan.load(text).unwrap()).unwrap()) '${c.run} ${c.other}'];
+  return [for (c in ServiceReview.clashes(FramingPipeline.load(text).unwrap()).unwrap()) '${c.run} ${c.other}'];
 
 @:test function cablesOnlyJoinInsideDeviceBoxes():Void {
-  final cables = CableRun.all(Plan.load(source).unwrap(), []);
+  final cables = CableRun.all(FramingPipeline.load(source).unwrap(), []);
   for (c in cables) switch c.from.device {
     case "board": Expect.equal(c.system, "electrical");
     case "cabinet": Expect.equal(c.system, "telecom");
@@ -42,18 +43,19 @@ function clashes(text:String):Array<String>
 }
 
 @:test function lowCablesStayInsideTheSkirting():Void {
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final low = ServiceLayout.resolve(plan).unwrap().filter(s -> (s.system == "electrical" || s.system == "telecom")
     && s.a.z == s.b.z && s.a.z < 400 && s.length() > 100 && s.label != "Street entry");
   Expect.equal(low.length, 14);
   for (s in low) Expect.that(ServiceLayout.inSkirting(plan.building, s));
   // Tile skirting is solid, so nothing runs in it.
-  final solid = Plan.load(source.replace('skirtingAssembly = "aa9"', 'skirtingAssembly = "aa7"')).unwrap();
+  final solid = FramingPipeline.load(source.replace('skirtingAssembly = "aa9"', 'skirtingAssembly = "aa7"')).unwrap();
   for (s in low) Expect.equal(ServiceLayout.inSkirting(solid.building, s), false);
 }
 
 @:test function boardHoldsEveryCircuitWithRoomToSpare():Void {
-  final board = BoardSchedule.resolve(Plan.load(source).unwrap()).unwrap() ?? throw new Exception("Missing board");
+  final board = BoardSchedule.resolve(FramingPipeline.load(source).unwrap()).unwrap()
+    ?? throw new Exception("Missing board");
   Expect.equal(board.circuits.length, 15);
   Expect.equal(board.used, 31);
   Expect.equal(board.spare(), 4);
@@ -93,7 +95,7 @@ function clashes(text:String):Array<String>
   final taller = source.replace(wall, "    height = 3200mm\n").replace(ceiling, "ceilingHeight = 2850mm");
   Expect.equal(clashes(taller).join(", "), "");
   // One number moves the five rooms behind the living room, with their services.
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   function clashes(house:Plan):String
     return [for (c in ServiceReview.clashes(house).unwrap()) '${c.run} ${c.other}'].join(", ");
   function at(house:Plan,
@@ -108,7 +110,7 @@ function clashes(text:String):Array<String>
 }
 
 @:test function roomsKeepTheirFormulasWhenDragged():Void {
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   function room(house:Plan, id:String):bimkit.core.Space
     return house.levels[0].spaces.find(s -> s.id == id) ?? throw new Exception('Missing $id');
   final deeper = RoomResize.move(plan, "a1", North, 4500).unwrap();
@@ -129,7 +131,7 @@ function clashes(text:String):Array<String>
 }
 
 @:test function wallDevicesStandBetweenTheFaces():Void {
-  for (row in ElectricalLayout.csv(Plan.load(source).unwrap()).trim().split("\r\n").slice(1)) {
+  for (row in ElectricalLayout.csv(FramingPipeline.load(source).unwrap()).trim().split("\r\n").slice(1)) {
     final fields = row.split(","), x = Float.parse(fields[7]).unwrap(), y = Float.parse(fields[8]).unwrap();
     final z = Float.parse(fields[9]).unwrap();
     if (z >= 2800 || y == -200 || y == 4110) continue;
@@ -141,7 +143,7 @@ function clashes(text:String):Array<String>
 }
 
 @:test function everyMainRoomHasItsAirConditioner():Void {
-  final plan = Plan.load(source).unwrap(), routes = ServiceLayout.routes(plan).unwrap();
+  final plan = FramingPipeline.load(source).unwrap(), routes = ServiceLayout.routes(plan).unwrap();
   final feeds = routes.points.filter(p -> p.device == "appliance" && p.label.contains("air conditioning"));
   final units = routes.points.filter(p -> p.device == "outdoor-unit");
   Expect.equal([for (p in feeds) p.circuit].join(" "), "13 14 14");
@@ -160,7 +162,7 @@ function clashes(text:String):Array<String>
 @:test function emptyConduitStartsAtASpareBox():Void {
   Expect.that(source.contains('device = "spare"'));
   // Nothing is wired to the box, so it has no cable of its own.
-  Expect.that(!CableRun.all(Plan.load(source).unwrap(), []).exists(c -> c.device.device == "spare"));
+  Expect.that(!CableRun.all(FramingPipeline.load(source).unwrap(), []).exists(c -> c.device.device == "spare"));
   rejects('device = "spare"', 'device = "spare" circuit = "15"', "Spare box #eb50 takes no circuit");
   rejects('device = "spare"', "", "Unterminated electrical route");
 }

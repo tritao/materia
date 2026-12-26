@@ -4,11 +4,13 @@ import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 final base = Embed.text("../../examples/housing-t2-m3.hxon");
 final change = Embed.text("../../examples/housing-t1.hxon");
 
-function house(source:String):Plan return Plan.load(DocumentVariant.compose(change, source).unwrap()).unwrap();
+function house(source:String):Plan return FramingPipeline.load(DocumentVariant.compose(change,
+  source).unwrap()).unwrap();
 
 @:test function oneBedroomHouseIsComplete():Void {
   final plan = house(base);
@@ -22,7 +24,8 @@ function house(source:String):Plan return Plan.load(DocumentVariant.compose(chan
 
 @:test function theTwoHousesShareTheirParts():Void {
   // One edit in the larger house reaches the smaller one.
-  final deeper = house(Plan.load(base).unwrap().setLength("a1", "depth", 4500).unwrap().binding.document.source);
+  final deeper = house(FramingPipeline.load(base).unwrap().setLength("a1", "depth",
+    4500).unwrap().binding.document.source);
   final bath = deeper.levels[0].spaces.find(s -> s.id == "a4") ?? throw new Exception("Missing bathroom");
   Expect.equal(bath.y, 6000);
   Expect.equal(ServiceReview.clashes(deeper).unwrap().length, 0);

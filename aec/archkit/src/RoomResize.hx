@@ -117,7 +117,7 @@ class RoomResize {
       start = at;
     }
     out.append(bytes.getString(start, bytes.length - start));
-    return Plan.provisional(try plan.binding.rebindSource(out.toString()), plan.idHighWater);
+    return Plan.provisional(try plan.binding.rebindSource(out.toString()), plan.idHighWater, plan.framing);
   }
 
   static function resize(plan:Plan, level:Storey, room:Space, face:Face, target:Int, preserve:Bool,

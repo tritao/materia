@@ -1,12 +1,12 @@
-import archkit.Plan;
 import bimkit.core.QuantitySchedule;
 import bimkit.core.Section;
 import deliverykit.HousingMeasures;
 import framingkit.RoomCourse;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function raftEdgeCoursesWrapTheRaftUnderTheFacade():Void {
-  final building = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building;
+  final building = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building;
   final raft = building.raft ?? throw new Exception("Expected a raft");
   Expect.equal(building.raftEdge.length, 12);
   var volume = 0.0;
@@ -32,7 +32,7 @@ import std.test.Expect;
 @:test function raftExposureLowersTheDownpipeFoot():Void {
   final src = Embed.text("../../examples/housing-t2-m3.hxon");
   function foot(text:String):Float {
-    for (part in Plan.load(text).unwrap().building.roofs[0].trim) for (run in part.runs) {
+    for (part in FramingPipeline.load(text).unwrap().building.roofs[0].trim) for (run in part.runs) {
       final end = run.discharge;
       if (end != null) return end.foot.z;
     }
@@ -40,20 +40,21 @@ import std.test.Expect;
   }
   Expect.equal(foot(src), -50.0);
   Expect.equal(foot(src.replace("raftExposure = 150mm", "raftExposure = 0mm")), 100.0);
-  Expect.that(Plan.load(src.replace("raftExposure = 150mm", "raftExposure = 481mm")).isErr());
-  Expect.that(Plan.load(src.replace('raftEdgeAssembly = "dd1"', 'raftEdgeAssembly = "missing"')).isErr());
-  Expect.that(Plan.load(src.replace("raftThickness = 180mm", "raftThickness = 0mm")).isErr());
+  Expect.that(FramingPipeline.load(src.replace("raftExposure = 150mm", "raftExposure = 481mm")).isErr());
+  Expect.that(FramingPipeline.load(src.replace('raftEdgeAssembly = "dd1"', 'raftEdgeAssembly = "missing"')).isErr());
+  Expect.that(FramingPipeline.load(src.replace("raftThickness = 180mm", "raftThickness = 0mm")).isErr());
 }
 
 @:test function raftEdgeIsMeasuredOnceForPricing():Void {
-  final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap()).unwrap();
+  final m =
+    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap()).unwrap();
   // Middle of the insulation, 32 mm outside the raft face.
   final perimeter = 2 * (10.98 + 8.58) + 4 * 2 * 0.032;
   Expect.that(Math.abs(m.get("raft_edge_insulation_m2") - perimeter * 0.48) < 0.0001);
 }
 
 @:test function raftEdgeLayersStayOutOfTheSkirtingTotal():Void {
-  final building = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building;
+  final building = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building;
   final total = new QuantitySchedule(building).summarize().total;
   // Entrance door D01 widened from 900 mm to 1000 mm in ad172b7a95, reducing skirting by 0.10 m.
   Expect.that(Math.abs(total.skirtingM - 69.30) < 0.005);

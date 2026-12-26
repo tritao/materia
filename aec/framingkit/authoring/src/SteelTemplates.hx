@@ -14,7 +14,6 @@ import std.json.Json;
 
 /** A template is a named HXON assembly. Its ID is the link shared by all users. */
 class SteelTemplates {
-  static function __init__():Void FramingAuthoring.register();
 
   static function quote(value:String):String return Json.print(Text(value));
 
@@ -39,7 +38,7 @@ class SteelTemplates {
     add("Exterior 153 / EPS",
       'steelAssembly = "ExteriorWithEPS60" steelCore = 153mm steelPreset = "C150S41" steelTrack = "U153S41" studSpacing = 450mm');
     if (changes.length == 0) return Err("Both starter assembly names are already in use.");
-    return Plan.resolve(try plan.binding.restructure(changes));
+    return FramingPipeline.resolve(try plan.binding.restructure(changes));
   }
 
   public static function capture(plan:Plan, wall:Wall, label:String):Result<Plan, String> {
@@ -74,7 +73,8 @@ class SteelTemplates {
       rows.push('  layer ${quote(l.header.labels[0])} #${fresh()} { thickness = ${l.thickness.amount}mm$material$face }');
     }
     rows.push("}");
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], rows.join("\n"))]));
+    return FramingPipeline.resolve(try
+      plan.binding.restructure([Insert(plan.binding.document.roots[0], rows.join("\n"))]));
   }
 
   static function literal(doc:Document, key:String, name:String):Result<Void, String> {
@@ -148,7 +148,7 @@ class SteelTemplates {
       replacements.push({field: field, text: quote(target.system)});
     }
     return switch doc.edit(replacements) {
-      case Ok(updated): SteelEdit.keepsStuds(plan, try Plan.load(updated.source));
+      case Ok(updated): SteelEdit.keepsStuds(plan, try FramingPipeline.load(updated.source));
       case Err(problem): Err(problem.message);
     };
   }
@@ -165,7 +165,7 @@ class SteelTemplates {
     if (block == null || block.id == null) return Err("Missing framing target");
     _ = try literal(current.binding.document, block.id, "studSpacing");
     return switch current.binding.document.setField(block, "studSpacing", mm + "mm") {
-      case Ok(doc): SteelEdit.keepsStuds(plan, try Plan.load(doc.source));
+      case Ok(doc): SteelEdit.keepsStuds(plan, try FramingPipeline.load(doc.source));
       case Err(problem): Err(problem.message);
     };
   }

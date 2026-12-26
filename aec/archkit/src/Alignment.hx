@@ -108,7 +108,7 @@ class Alignment {
     final id = Authoring.allocator(plan)();
     final text =
       'align "${name(face)}" #$id { room = ${Json.print(Text(room))} driver = ${Json.print(Text(driver))} side = "${name(side)}" }';
-    return Plan.resolve(try plan.binding.restructure([Insert(parent, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(parent, text)]));
   }
 
   /** Match the edge under the handle, preferring the same side of a shared seam. */
@@ -117,7 +117,7 @@ class Alignment {
     if (existing != null) {
       final block = plan.binding.document.byId(try Plan.identity(existing.header));
       if (block == null) return Err("Missing alignment");
-      return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+      return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
     }
     if (reference == null) return Err("Choose a reference level first");
     final target = try endpoint(plan, room, face);

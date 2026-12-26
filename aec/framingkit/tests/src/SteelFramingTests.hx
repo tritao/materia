@@ -4,8 +4,9 @@ import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
-function example():Plan return Plan.load(Embed.text("../../examples/wall.hxon")).unwrap();
+function example():Plan return FramingPipeline.load(Embed.text("../../examples/wall.hxon")).unwrap();
 
 function jsonText(value:JsonValue):String return switch value {
   case Text(s): s;
@@ -146,7 +147,7 @@ function memberKey(role:String, profile:String, length:Float, along:Float, eleva
 function micronKey(mm:Float):Int return Math.round(mm * 1000);
 
 function checkAuthoredPreset(source:String, capture:String, profile:String):Void {
-  final before = Plan.load(source).unwrap();
+  final before = FramingPipeline.load(source).unwrap();
   final moved = before.setLength("b1", "along", 3800).unwrap();
   final resized = archkit.WallEdit.resize(moved, "a1", true, 6400).unwrap();
   final plans = [before, moved, resized];
@@ -215,7 +216,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
       message: "need the lgs-90 contribution"
     }
   ]) {
-    final level = Plan.load(test.source).unwrap().levels[0];
+    final level = FramingPipeline.load(test.source).unwrap().levels[0];
     var message = "";
     try {
       SteelFraming.machining(level.walls[0], level);
@@ -227,7 +228,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
 @:test function canChamferOnlyOneEnd():Void {
   final source = Embed.text("../../examples/authored-machining.hxon");
   for (end in ["start", "end"]) {
-    final plan = Plan.load(source.replace('end = "both"', 'end = "$end"')).unwrap();
+    final plan = FramingPipeline.load(source.replace('end = "both"', 'end = "$end"')).unwrap();
     final storey = plan.levels[0];
     final entry = SteelFraming.machining(storey.walls[0], storey)
       .find(row -> row.member.component.id == "top-track");
@@ -243,7 +244,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
   final source = Embed.text("../fixtures/junctions.hxon")
     .replace("140mm", "200mm")
     .replace('partition "Tee through wall" #b1 {', 'partition "Tee through wall" #b1 { steelPreset = "C150S41"');
-  final level = Plan.load(source).unwrap().levels[0];
+  final level = FramingPipeline.load(source).unwrap().levels[0];
   final branch = level.walls.find(w -> w.id == "b2") ?? throw new Exception("Missing tee branch");
   final track = SteelFraming.members(branch, level).find(m -> m.role == "top-track")
     ?? throw new Exception("Missing tee track");
@@ -252,7 +253,7 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
 }
 
 @:test function matchesFreeCadCornerAndTee():Void {
-  final before = Plan.load(Embed.text("../fixtures/junctions.hxon")).unwrap();
+  final before = FramingPipeline.load(Embed.text("../fixtures/junctions.hxon")).unwrap();
   final edited = archkit.WallEdit.move(before, "b2", 1900).unwrap();
   final fixtures = Json.parse(Embed.text("../fixtures/freecad-junctions.json")).unwrap().asList()
     ?? throw new Exception("Expected array");

@@ -51,7 +51,7 @@ class CabinetEdit {
     if (host == null) return Err("Missing wall");
     final id = Authoring.allocator(plan)();
     final text = 'baseRun "Base cabinets" #$id { along = ${along}mm count = $count side = "$side" }';
-    return Plan.resolve(try plan.binding.restructure([Insert(host, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(host, text)]));
   }
 
   static function update(plan:Plan, wall:Wall, along:Int, count:Int, side:String):Result<Plan, String> {

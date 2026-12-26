@@ -2,6 +2,7 @@ package archkit;
 
 import archkit.BuildingInput.DoorInput;
 import archkit.BuildingInput.WindowInput;
+import archkit.FramingExtension.FramingDefaults;
 import bimkit.core.Assembly;
 import bimkit.core.Boundary;
 import bimkit.core.Building;
@@ -26,11 +27,11 @@ internal class Construction {
     return value == "" ? defaultPositive : value == "positive";
 
   static function fastening(id:String, rivet:String, pitch:std.schema.Quantity, end:std.schema.Quantity,
-      edge:std.schema.Quantity, flange:String, side:String):Result<Null<bimkit.core.WallFastening>, String> {
+      edge:std.schema.Quantity, flange:String, side:String,
+      ?framing:FramingExtension):Result<Null<bimkit.core.WallFastening>, String> {
     final rule = new bimkit.core.WallFastening(rivet, try Plan.mm(pitch, id), try Plan.mm(end, id),
       try Plan.mm(edge, id), flange, side);
-    final ext = FramingHooks.current();
-    final problem = ext == null ? "" : ext.wallFasteningProblem(rule);
+    final problem = framing == null ? "" : framing.wallFasteningProblem(rule);
     if (problem != "") return Err('Wall #$id: $problem');
     return Ok(rule.same(bimkit.core.WallFastening.defaults) ? null : rule);
   }
@@ -55,29 +56,28 @@ internal class Construction {
     return Ok(spec.same(bimkit.core.WallBracing.defaults) ? null : spec);
   }
 
-  static function validateSteel(wall:Wall, linked:Bool):Result<Void, String> {
+  static function validateSteel(wall:Wall, linked:Bool, ?framing:FramingExtension):Result<Void, String> {
     for (o in wall.openings) if (o.installationGap != 0) {
       final gap = o.installationGap;
-      if (wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION || o.lintelHeight > 0 || gap < 0
+      if (wall.assembly.wallContribution != FramingDefaults.STEEL_CONTRIBUTION || o.lintelHeight > 0 || gap < 0
         || gap > o.along || gap > wall.length - o.along - o.width)
         return Err('Invalid steel installation gap on #${o.id}');
     }
     if (wall.openings.exists(o -> o.steelReinforced)
-      && wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
+      && wall.assembly.wallContribution != FramingDefaults.STEEL_CONTRIBUTION)
       return Err('Wall #${wall.id} needs steel framing for reinforced openings');
     if ((wall.fastening != null || wall.bracing != null)
-      && wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
+      && wall.assembly.wallContribution != FramingDefaults.STEEL_CONTRIBUTION)
       return Err('Wall #${wall.id} needs steel framing for fastening settings');
-    if (wall.studSpacing != 400 && wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
+    if (wall.studSpacing != 400 && wall.assembly.wallContribution != FramingDefaults.STEEL_CONTRIBUTION)
       return Err('Stud spacing requires steel framing on #${wall.id}');
-    final ext = FramingHooks.current();
-    if (ext == null) return Ok();
+    if (framing == null) return Ok();
     if (wall.fastening != null) {
-      final problem = ext.wallFasteningProblem(wall.fastening);
+      final problem = framing.wallFasteningProblem(wall.fastening);
       if (problem != "") return Err('Wall #${wall.id}: $problem');
     }
     if (linked || wall.assembly.coreThickness > 0 || wall.steelTrack != "" || wall.studSpacing != 400)
-      try ext.validateWallSteel(wall, linked);
+      try framing.validateWallSteel(wall, linked);
     return Ok();
   }
 
@@ -193,7 +193,8 @@ internal class Construction {
     return Ok();
   }
 
-  static function serviceFrames(building:Building, input:BuildingInput):Result<Void, String> {
+  static function serviceFrames(building:Building, input:BuildingInput,
+      ?framing:FramingExtension):Result<Void, String> {
     for (f in input.serviceFrame) {
       final id = try Plan.identity(f.header);
       final at = try WallFace.footprint(building.storeys, id, f.wall, f.space, try Plan.mm(f.along, id),
@@ -205,8 +206,7 @@ internal class Construction {
       building.serviceFrames.push(new bimkit.core.ServiceFrame(id, f.header.labels[0], level.id, at.x, at.y,
         at.width, at.depth, height, level.elevation, at.face, f.profile, try Plan.mm(f.spacing, id, true), rails));
     }
-    final ext = FramingHooks.current();
-    return ext == null ? Ok() : ext.validateServiceFrames(building);
+    return framing == null ? Ok() : framing.validateServiceFrames(building);
   }
 
   static function openingAlong(id:String, length:Int, width:Int, along:Null<std.schema.Quantity>,
@@ -277,22 +277,21 @@ internal class Construction {
   }
 
   public static function resolveAssemblies(input:BuildingInput, materials:MaterialLinks,
-      ?reuse:SpaceProjection):Result<Map<String, Assembly>, String> {
+      ?reuse:SpaceProjection, ?framing:FramingExtension):Result<Map<String, Assembly>, String> {
     final assemblies:Map<String, Assembly>= [];
     for (a in input.assembly) {
       final key = try Plan.identity(a.header);
-      final custom = a.steelAssembly == FramingHooks.CUSTOM_STEEL_ASSEMBLY;
-      if (custom && a.wallContribution != "" && a.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
+      final custom = a.steelAssembly == FramingDefaults.CUSTOM_STEEL_ASSEMBLY;
+      if (custom && a.wallContribution != "" && a.wallContribution != FramingDefaults.STEEL_CONTRIBUTION)
         return Err('Custom steel assembly #$key has a conflicting contribution');
       if (a.steelAssembly != "" && !custom) {
         if (a.layer.length != 0
-          || (a.wallContribution != "" && a.wallContribution != FramingHooks.STEEL_CONTRIBUTION))
+          || (a.wallContribution != "" && a.wallContribution != FramingDefaults.STEEL_CONTRIBUTION))
           return Err('Catalog steel assembly #$key supplies its own layers and framing contribution');
         final core = try Plan.mm(a.steelCore, key, true);
-        final ext = FramingHooks.current();
-        if (ext == null)
+        if (framing == null)
           return Err('Steel assembly preset "${a.steelAssembly}" requires a structural framing extension');
-        assemblies.set(key, try ext.resolveSteelAssembly(key, a.header.labels[0], a.steelAssembly, core));
+        assemblies.set(key, try framing.resolveSteelAssembly(key, a.header.labels[0], a.steelAssembly, core));
         continue;
       }
       final layers:Array<Layer>= [];
@@ -319,9 +318,8 @@ internal class Construction {
       }
       if (custom) {
         final core = try Plan.mm(a.steelCore, key, true);
-        final ext = FramingHooks.current();
-        assemblies.set(key, ext != null ? try ext.customSteelAssembly(key, a.header.labels[0], core, layers)
-          : try Assembly.framed(key, a.header.labels[0], FramingHooks.STEEL_CONTRIBUTION,
+        assemblies.set(key, framing != null ? try framing.customSteelAssembly(key, a.header.labels[0], core, layers)
+          : try Assembly.framed(key, a.header.labels[0], FramingDefaults.STEEL_CONTRIBUTION,
           new Layer(key + "/core", "Steel framing", core), layers));
         continue;
       }
@@ -334,7 +332,7 @@ internal class Construction {
   }
 
   static function resolveSteelSystems(input:BuildingInput, document:std.document.Document,
-      assemblies:Map<String, Assembly>):Result<Map<String, SteelSystem>, String> {
+      assemblies:Map<String, Assembly>, ?framing:FramingExtension):Result<Map<String, SteelSystem>, String> {
     final systems = new Map<String, SteelSystem>();
     for (a in input.assembly) {
       final assemblyId = try Plan.identity(a.header);
@@ -348,10 +346,10 @@ internal class Construction {
       if (assembly == null) return Err('Missing framing assembly #$assemblyId');
       final system = new SteelSystem(a.steelPreset, a.steelTrack, try Plan.mm(a.studSpacing, assemblyId, true),
         try fastening(assemblyId, a.steelRivet, a.steelPitch, a.steelEndDistance, a.steelEdgeDistance,
-        a.steelFlangeSide, a.steelRowSide),
+        a.steelFlangeSide, a.steelRowSide, framing),
         try bracing(assemblyId, a.steelBrace, a.steelBraceWidth, a.steelBraceGauge, a.steelBridgeHeight,
         a.steelBlockHeight, a.steelBlockSpacing));
-      try system.validate(assembly);
+      try system.validate(assembly, framing);
       systems.set(assemblyId, system);
     }
     return Ok(systems);
@@ -460,7 +458,7 @@ internal class Construction {
       solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>, document:std.document.Document,
       hostedDoors:Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>,
       hostedWindows:Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>,
-      used:Array<String>):Result<Null<Wall>, String> {
+      used:Array<String>, ?framing:FramingExtension):Result<Null<Wall>, String> {
     final side = face(edge);
     final other = edge.neighbor ?? "";
     var key = (other == "" ? input.exterior : input.partition) ?? "";
@@ -496,7 +494,7 @@ internal class Construction {
       straps = try bracing(wallId, w.steelBrace, w.steelBraceWidth, w.steelBraceGauge, w.steelBridgeHeight,
         w.steelBlockHeight, w.steelBlockSpacing);
       rules = try fastening(wallId, w.steelRivet, w.steelPitch, w.steelEndDistance, w.steelEdgeDistance,
-        w.steelFlangeSide, w.steelRowSide);
+        w.steelFlangeSide, w.steelRowSide, framing);
       bearing = w.bearing;
       if (w.open) {
         if (bearing == "yes") return Err("An open boundary cannot be load-bearing");
@@ -550,7 +548,7 @@ internal class Construction {
 
   static function buildPartitionWall(p:archkit.BuildingInput.PartitionInput, assemblies:Map<String, Assembly>,
       links:MaterialLinks, solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>,
-      document:std.document.Document):Result<Wall, String> {
+      document:std.document.Document, ?framing:FramingExtension):Result<Wall, String> {
     final key = try Plan.identity(p.header);
     final assembly = assemblies.get(p.assembly);
     if (assembly == null) return Err('Wall #$key needs a known assembly');
@@ -576,7 +574,7 @@ internal class Construction {
       try panelBreak(p.panelBreak, key), try backingStuds(p.backingStud),
       try studOverrides(p.moveStud, p.suppressStud), p.steelRoofHead, p.steelBase,
       try fastening(key, p.steelRivet, p.steelPitch, p.steelEndDistance, p.steelEdgeDistance, p.steelFlangeSide,
-      p.steelRowSide),
+      p.steelRowSide, framing),
       try bracing(key, p.steelBrace, p.steelBraceWidth, p.steelBraceGauge, p.steelBridgeHeight, p.steelBlockHeight,
       p.steelBlockSpacing), p.bearing, p.steelTrack, try Plan.mm(p.studSpacing, key, true)), key, systems, document);
   }
@@ -584,7 +582,7 @@ internal class Construction {
   static function resolveLevelWalls(level:Layout, input:BuildingInput, document:std.document.Document,
       assemblies:Map<String, Assembly>, links:MaterialLinks, reuse:Null<SpaceProjection>,
       solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>,
-      used:Array<String>):Result<Array<Wall>, String> {
+      used:Array<String>, ?framing:FramingExtension):Result<Array<Wall>, String> {
     final existing = reuse == null ? null : reuse.unchanged.get(level.id);
     if (existing != null) {
       for (w in input.wall) if (existing.spaces.exists(s -> s.id == w.owner)) used.push(try Plan.identity(w.header));
@@ -609,11 +607,12 @@ internal class Construction {
         continue;
       }
       final wall = try buildBoundaryWall(edge, ei, level, input, labels, simple, assemblies, links, solver, systems,
-        document, hosted.doors, hosted.windows, used);
+        document, hosted.doors, hosted.windows, used, framing);
       if (wall != null) walls.push(wall);
     }
     // Normalize only the physical baseline. HXON retains the authored direction.
-    for (p in level.partitions) walls.push(try buildPartitionWall(p, assemblies, links, solver, systems, document));
+    for (p in level.partitions)
+      walls.push(try buildPartitionWall(p, assemblies, links, solver, systems, document, framing));
     return Ok(walls);
   }
 
@@ -651,13 +650,13 @@ internal class Construction {
   }
 
   static function populateFloorSlabs(storey:Storey, level:Layout,
-      sourceLevel:Null<archkit.BuildingInput.LevelInput>, slabs:Array<Slab>):Result<Void, String> {
+      sourceLevel:Null<archkit.BuildingInput.LevelInput>, slabs:Array<Slab>,
+      ?framing:FramingExtension):Result<Void, String> {
     if (level.slab > 0) for (space in storey.spaces) for (p in space.parts) {
       final panel = new Slab("slab-" + p.id, space, level.slab, p, level.slabAssembly, level.floorProfile,
         level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing,
         floorFoundation: level.floorFoundation, turned: sourceLevel?.joistAxis == "x");
-      final ext = FramingHooks.current();
-      final problem = ext == null ? null : ext.floorFramingProblem(panel);
+      final problem = framing == null ? null : framing.floorFramingProblem(panel);
       if (problem != null) return Err(problem);
       slabs.push(panel);
     }
@@ -673,8 +672,7 @@ internal class Construction {
       for (bi in 0...bays.length) {
         final key = bi == 0 ? target.id : target.id + "-" + cut.id + "-" + bi;
         final bay = target.bay(key, bays[bi], target.frameCuts.concat([cut]));
-        final ext = FramingHooks.current();
-        final problem = ext == null ? null : ext.floorFramingProblem(bay);
+        final problem = framing == null ? null : framing.floorFramingProblem(bay);
         if (problem != null) return Err(problem);
         slabs.insert(at + bi, bay);
       }
@@ -689,9 +687,8 @@ internal class Construction {
         final at = slabs.indexOf(target);
         slabs[at] = target.bay(target.id, parts[0], target.frameCuts);
         slabs.insert(at + 1, target.bay(target.id + "-" + key, parts[1], target.frameCuts));
-        final ext = FramingHooks.current();
-        if (ext != null) for (si in at...(at + 2)) {
-          final problem = ext.floorFramingProblem(slabs[si]);
+        if (framing != null) for (si in at...(at + 2)) {
+          final problem = framing.floorFramingProblem(slabs[si]);
           if (problem != null) return Err(problem);
         }
       }
@@ -702,7 +699,8 @@ internal class Construction {
 
   static function buildStorey(levels:Array<Layout>, i:Int, input:BuildingInput, assemblies:Map<String, Assembly>,
       links:MaterialLinks, deferRooms:Null<String>, reuse:Null<SpaceProjection>, solver:Null<OpeningConstraints>,
-      systems:Map<String, SteelSystem>, hosts:Map<String, Array<Wall>>):Result<Storey, String> {
+      systems:Map<String, SteelSystem>, hosts:Map<String, Array<Wall>>,
+      ?framing:FramingExtension):Result<Storey, String> {
     final level = levels[i];
     final existing = reuse == null ? null : reuse.unchanged.get(level.id);
     if (existing != null) return Ok(existing);
@@ -716,7 +714,7 @@ internal class Construction {
       if (underside <= level.elevation) return Err('Slab above #${level.id} leaves no clear height');
       if (underside < level.elevation + clear) clear = underside - level.elevation;
     }
-    for (wall in walls) try validateSteel(wall, systems.exists(wall.assembly.id));
+    for (wall in walls) try validateSteel(wall, systems.exists(wall.assembly.id), framing);
     final slabs:Array<Slab> = [];
     final sourceLevel = input.level.find(l -> l.header.id == level.id);
     final polygons = try buildPolygonRooms(level, sourceLevel, clear, links, solver);
@@ -729,10 +727,9 @@ internal class Construction {
       fix.target, fix.mode));
     for (wall in storey.walls) if (!wall.steelRoofHead
       && (wall.panelBreak != null || wall.backingStuds.length + wall.studOverrides.length > 0)) {
-      if (wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
+      if (wall.assembly.wallContribution != FramingDefaults.STEEL_CONTRIBUTION)
         return Err('Authored panels and studs on wall #${wall.id} need a steel framing assembly');
-      final ext = FramingHooks.current();
-      if (ext != null) try ext.validateWallOverrides(wall, storey);
+      if (framing != null) try framing.validateWallOverrides(wall, storey);
     }
     if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
     try PolygonClearance.check(storey);
@@ -742,15 +739,14 @@ internal class Construction {
       for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
         && (o.installationGap > o.cutBase() || o.installationGap > clear - o.sill - o.height))
         return Err('Installation gap exceeds wall height on #${o.id}');
-      final ext = FramingHooks.current();
-      if (ext != null) for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
-        final issue = ext.openingInstallationProblem(wall, o);
+      if (framing != null) for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
+        final issue = framing.openingInstallationProblem(wall, o);
         if (issue != null) return Err('Installation #${o.id}: $issue');
       }
       _ = try DeckLayout.add(storey, input, sourceLevel, assemblies);
     }
-    try populateFloorSlabs(storey, level, sourceLevel, slabs);
-    if (sourceLevel != null) for (spec in sourceLevel.ceiling) try CeilingLayout.add(storey, spec);
+    try populateFloorSlabs(storey, level, sourceLevel, slabs, framing);
+    if (sourceLevel != null) for (spec in sourceLevel.ceiling) try CeilingLayout.add(storey, spec, framing);
     return Ok(storey);
   }
 
@@ -824,7 +820,8 @@ internal class Construction {
   }
 
   static function buildRoofSpec(r:archkit.BuildingInput.RoofInput, assemblies:Map<String, Assembly>,
-      links:MaterialLinks, wallIds:Map<String, String>):Result<bimkit.core.Roof.RoofSpec, String> {
+      links:MaterialLinks, wallIds:Map<String, String>,
+      ?framing:FramingExtension):Result<bimkit.core.Roof.RoofSpec, String> {
     final key = try Plan.identity(r.header);
     final gables:Array<bimkit.core.RoofEnd.GableSpec> = [];
     for (g in r.gable) gables.push(new bimkit.core.RoofEnd.GableSpec(try Plan.identity(g.header), g.owner, g.face));
@@ -888,7 +885,7 @@ internal class Construction {
       thickness, try Plan.mm(r.overhang, key), gables, slopes, eaves, assembly, r.cassettePattern,
       try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true), trim, lights, dormers, penetrations,
       cover, try Plan.mm(r.ventGap, key + ".ventGap"),
-      cover == null || purlins != null ? 0 : FramingHooks.eaveBearingClearance(), purlins:));
+      cover == null || purlins != null ? 0 : FramingDefaults.eaveBearingClearance(framing), purlins:));
   }
 
   static function buildStairs(input:BuildingInput):Result<Array<bimkit.core.Stair.StairSpec>, String> {
@@ -974,9 +971,9 @@ internal class Construction {
   }
 
   public static function build(id:String, input:BuildingInput, document:std.document.Document, levels:Array<Layout>,
-      assemblies:Map<String, Assembly>, links:MaterialLinks,
-      ?deferRooms:String, ?reuse:SpaceProjection, ?solver:OpeningConstraints):Result<Building, String> {
-    final systems = try resolveSteelSystems(input, document, assemblies);
+      assemblies:Map<String, Assembly>, links:MaterialLinks, ?deferRooms:String, ?reuse:SpaceProjection,
+      ?solver:OpeningConstraints, ?framing:FramingExtension):Result<Building, String> {
+    final systems = try resolveSteelSystems(input, document, assemblies, framing);
     final used:Array<String> = [];
     final storeys:Array<Storey> = [];
     // Resolve every baseline before following links. A driver may be above
@@ -984,10 +981,11 @@ internal class Construction {
     final hosts = new Map<String, Array<Wall>>();
     for (level in levels)
       hosts.set(level.id, try resolveLevelWalls(level, input, document, assemblies, links, reuse, solver, systems,
-        used));
+        used, framing));
     if (OpeningAlignment.active(input)) _ = try OpeningAlignment.resolve(input, hosts, solver);
     for (i in 0...levels.length)
-      storeys.push(try buildStorey(levels, i, input, assemblies, links, deferRooms, reuse, solver, systems, hosts));
+      storeys.push(try buildStorey(levels, i, input, assemblies, links, deferRooms, reuse, solver, systems, hosts,
+        framing));
     for (w in input.wall) {
       final key = try Plan.identity(w.header);
       if (!used.contains(key)) return Err('Wall #$key has no matching boundary');
@@ -999,7 +997,7 @@ internal class Construction {
     final wallIds = [for (w in input.wall) if (w.span != "") w.header.id ?? "" => WallIdentity.generated(w.owner,
       w.face, w.neighbor ?? "", w.span)];
     final roofs:Array<bimkit.core.Roof.RoofSpec> = [];
-    for (r in input.roof) roofs.push(try buildRoofSpec(r, assemblies, links, wallIds));
+    for (r in input.roof) roofs.push(try buildRoofSpec(r, assemblies, links, wallIds, framing));
     final stairs = try buildStairs(input);
     final foundations = try buildFoundations(input, ground);
     final building = try createBuildingWithSite(id, input, storeys, columns, beams, roofs, stairs, foundations.strip,
@@ -1007,11 +1005,10 @@ internal class Construction {
     _ = try FloorFinishes.resolve(building, input, assemblies);
     _ = try Skirting.resolve(building, input, assemblies);
     _ = try WallFinishes.resolve(building, input, assemblies);
-    try serviceFrames(building, input);
+    try serviceFrames(building, input, framing);
     try serviceBoxes(building, input, wallIds);
     _ = try RaftEdging.resolve(building, input, assemblies);
-    final ext = FramingHooks.current();
-    if (ext != null) try ext.validateBuilding(building);
+    if (framing != null) try framing.validateBuilding(building);
     return Ok(building);
   }
 }

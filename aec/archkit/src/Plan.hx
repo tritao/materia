@@ -8,6 +8,7 @@ import archkit.BuildingInput.DoorInput;
 import archkit.BuildingInput.LevelInput;
 import archkit.BuildingInput.SpaceInput;
 import archkit.ComponentHost.PlacedComponent;
+import archkit.FramingExtension.FramingDefaults;
 import std.document.Block;
 import std.document.Document;
 import std.document.ImportResolver;
@@ -128,8 +129,10 @@ class Plan {
   public function door(id:String):Null<DoorInput> return doors.get(id);
 
   internal var cachedServiceRoutes:Null<ServiceLayout.ServiceRoutes>;
-  internal var cachedServiceExt:Null<FramingHooks.FramingExtension>;
+  internal var cachedServiceExt:Null<FramingExtension>;
 
+  /** Optional explicit structural framing extension attached to this plan snapshot. */
+  public final framing:Null<FramingExtension>;
   public final building:Building;
   public final binding:Binding<BuildingInput>;
   public final components:Array<PlacedComponent>;
@@ -147,7 +150,8 @@ class Plan {
   public function component(id:String):Null<PlacedComponent> return components.find(c -> c.id == id);
 
   function new(building:Building, binding:Binding<BuildingInput>, components:Array<PlacedComponent>,
-      minIdSerial:Int = 0) {
+      minIdSerial:Int = 0, ?framing:FramingExtension) {
+    this.framing = framing;
     this.building = building;
     this.binding = binding;
     this.components = components;
@@ -206,19 +210,30 @@ class Plan {
     return doc.setField(block, name, "null").mapErr(problem -> problem.message);
   }
 
-  public static function load(source:String):Result<Plan, String> return resolve(try bindSource(source));
+  public static function load(source:String, ?framing:FramingExtension):Result<Plan, String>
+    return resolve(try bindSource(source), 0, framing);
 
   /** Load an HXON building source along with any `import`ed kit files supplied by `resolve`. */
   public static function loadWithImports(source:String, escaping resolveImport:ImportResolver,
-      sourcePath:String = ""):Result<Plan, String>
-    return resolve(try bindWithImports(source, resolveImport, sourcePath));
+      sourcePath:String = "", ?framing:FramingExtension):Result<Plan, String>
+    return resolve(try bindWithImports(source, resolveImport, sourcePath), 0, framing);
 
   /** Load an HXON building file from disk, resolving relative `import` directives against its directory. */
-  public static function loadFile(path:String):Result<Plan, String> {
+  public static function loadFile(path:String, ?framing:FramingExtension):Result<Plan, String> {
     final normalized = path.replace("\\", "/");
     final text = try Files.readText(Path.of(normalized)).mapErr(e -> 'Cannot read "$path": $e');
-    return loadWithImports(text, target -> Files.readText(Path.of(target)).mapErr(e -> '$e'), normalized);
+    return loadWithImports(text, target -> Files.readText(Path.of(target)).mapErr(e -> '$e'), normalized, framing);
   }
+
+  /** Re-resolves this plan with an explicit `FramingExtension` (or null for pure `archkit`). */
+  public function withFraming(nextFraming:Null<FramingExtension>):Result<Plan, String>
+    return framing == nextFraming ? Ok(this) : Plan.resolve(binding, idHighWater, nextFraming);
+
+  internal function resolveBinding(next:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>
+    return Plan.resolve(next, minIdSerial, framing);
+
+  internal function reload(source:String):Result<Plan, String>
+    return Plan.load(source, framing);
 
   static function expressionContext():Context {
     final ctx = new Context();
@@ -308,7 +323,7 @@ class Plan {
   }
 
   static function level(input:LevelInput, assembly:Null<bimkit.core.Assembly>,
-      reuse:Null<SpaceProjection>):Result<Layout, String> {
+      reuse:Null<SpaceProjection>, ?framing:FramingExtension):Result<Layout, String> {
     final id = try identity(input.header);
     final elevation = try mm(input.elevation, '#$id.elevation');
     final height = try mm(input.height, '#$id.height', true);
@@ -319,21 +334,22 @@ class Plan {
     final spacing = try mm(input.joistSpacing, '#$id.joistSpacing', true);
     final depth = try mm(input.latticeDepth, '#$id.latticeDepth', true);
     final pitch = try mm(input.braceSpacing, '#$id.braceSpacing', true);
-    if (input.latticePattern != "" && !FramingHooks.isLatticePattern(input.latticePattern))
+    if (input.latticePattern != "" && !FramingDefaults.isLatticePattern(input.latticePattern, framing))
       return Err('Unknown lattice pattern at #$id');
     final foundation = try mm(input.floorFoundation, '#$id.floorFoundation');
-    if (foundation != 0 && (input.floorProfile == "" || foundation < FramingHooks.floorBaseMinDepth()))
+    if (foundation != 0 && (input.floorProfile == "" || foundation < FramingDefaults.floorBaseMinDepth(framing)))
       return Err('Floor foundation at #$id requires steel framing and at least 110 mm of concrete');
     var slab = assembly == null ? try mm(input.slab, "#" + id + ".slab") : (assembly.thickness).toInt();
     if (input.floorProfile != "") {
-      final system = FramingHooks.floorProfile(input.floorProfile);
+      final system = FramingDefaults.floorProfile(input.floorProfile, framing);
       if (system == null) return Err('Unknown floor profile "${input.floorProfile}" at #$id');
       if (assembly != null || slab != 0) return Err('Floor framing replaces the slab or slab assembly at #$id');
       if (spacing < 2 * system.flange) return Err('Joist spacing too small at #$id');
       slab = input.latticePattern == "" ? (system.web).toInt() : depth;
     }
     if (slab < 0 || elevation < -2147483648.0 + slab + foundation + (foundation > 0
-      && input.latticePattern != "" ? FramingHooks.floorAnchorClearance() : 0)) return Err("Invalid slab at #" + id);
+      && input.latticePattern != "" ? FramingDefaults.floorAnchorClearance(framing) : 0))
+      return Err("Invalid slab at #" + id);
     final existing = reuse == null ? null : reuse.unchanged.get(id);
     if (existing != null) return Ok(new Layout(id, existing.label, elevation, height, slab, assembly,
       input.floorProfile, spacing,
@@ -350,35 +366,37 @@ class Plan {
       input.latticePattern, depth, pitch, foundation, input.room, input.partition, spaces, boundaries));
   }
 
-  public static function resolve(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>
-    return PlanTransaction.validate(try provisional(binding, minIdSerial));
+  public static function resolve(binding:Binding<BuildingInput>, minIdSerial:Int = 0,
+      ?framing:FramingExtension):Result<Plan, String>
+    return PlanTransaction.validate(try provisional(binding, minIdSerial, framing));
 
   /** Only for intermediate geometry inside an atomic dimension edit. */
-  internal static function provisional(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String> {
-    final building = try structure(binding);
+  internal static function provisional(binding:Binding<BuildingInput>, minIdSerial:Int = 0,
+      ?framing:FramingExtension):Result<Plan, String> {
+    final building = try structure(binding, null, null, null, framing);
     final components = try ComponentHost.resolve(building, binding.value);
-    return Ok(new Plan(building, binding, components, minIdSerial));
+    return Ok(new Plan(building, binding, components, minIdSerial, framing));
   }
 
   // Reuse the validated structure when no source correction is needed.
   // After a write, resolve again so expressions see the corrected offsets.
   function proposed(next:Binding<BuildingInput>):Result<Plan, String> {
     if (!OpeningConstraints.active(this) && !OpeningAlignment.active(next.value))
-      return provisional(next, idHighWater);
+      return provisional(next, idHighWater, framing);
     final solver = new OpeningConstraints(this, next);
-    final building = try structure(next, null, null, solver);
+    final building = try structure(next, null, null, solver, framing);
     final corrected = try solver.apply();
     if (corrected == next) {
       final components = try ComponentHost.resolve(building, next.value);
-      return Ok(new Plan(building, next, components, idHighWater));
+      return Ok(new Plan(building, next, components, idHighWater, framing));
     }
-    return provisional(corrected, idHighWater);
+    return provisional(corrected, idHighWater, framing);
   }
 
   internal function prepareWallEdit(next:Binding<BuildingInput>, level:String):Result<Binding<BuildingInput>, String> {
     if (!OpeningConstraints.active(this)) return Ok(next);
     final solver = new OpeningConstraints(this, next);
-    _ = try structure(next, level, null, solver);
+    _ = try structure(next, level, null, solver, framing);
     return solver.apply();
   }
 
@@ -387,10 +405,10 @@ class Plan {
     if (OpeningConstraints.active(this)) return proposed(try binding.edit(changes));
     final reuse = new SpaceProjection(this);
     final next = try binding.editProjected(changes, reuse.project);
-    if (!reuse.applied) return provisional(next, idHighWater);
-    final building = try structure(next, null, reuse);
+    if (!reuse.applied) return provisional(next, idHighWater, framing);
+    final building = try structure(next, null, reuse, null, framing);
     final components = try ComponentHost.resolve(building, next.value);
-    final candidate = new Plan(building, next, components, idHighWater);
+    final candidate = new Plan(building, next, components, idHighWater, framing);
     for (storey in reuse.unchanged) for (room in storey.spaces) {
       final cached = roomMeasures.get(room.id);
       if (cached != null) candidate.roomMeasures.set(room.id, cached);
@@ -400,7 +418,7 @@ class Plan {
 
   /** A wall transaction can defer room assignment on the storey being edited. */
   internal static function structure(binding:Binding<BuildingInput>, ?deferRooms:String, ?reuse:SpaceProjection,
-      ?solver:OpeningConstraints):Result<Building, String> {
+      ?solver:OpeningConstraints, ?framing:FramingExtension):Result<Building, String> {
     if (!binding.value.northAngle.isFinite() || Math.abs(binding.value.northAngle) > 360)
       return Err("Choose a northAngle between -360 and 360 degrees");
     if (!["mm", "cm", "m"].contains(binding.value.dimensionUnit)) return Err("Choose mm, cm or m for dimensionUnit");
@@ -419,7 +437,7 @@ class Plan {
     }
     final levels:Array<Layout>= [];
     final links = try MaterialLibrary.resolve(binding.value);
-    final assemblies = try Construction.resolveAssemblies(binding.value, links, reuse);
+    final assemblies = try Construction.resolveAssemblies(binding.value, links, reuse, framing);
     for (input in binding.value.level) {
       final assembly = assemblies.get(input.slabAssembly ?? "");
       if (assembly != null) {
@@ -427,7 +445,7 @@ class Plan {
         if (binding.document.byId(key)?.field("slab") != null)
           return Err('Level #$key cannot specify both slab and slabAssembly');
       }
-      levels.push(try level(input, assembly, reuse));
+      levels.push(try level(input, assembly, reuse, framing));
     }
     if (levels.length == 0) return Err('Building #$id needs at least one level');
     levels.sort((a, b) -> a.elevation < b.elevation ? -1 : a.elevation > b.elevation ? 1 : 0);
@@ -437,7 +455,7 @@ class Plan {
       if (lower.elevation + lower.height > upper.elevation) return Err('Levels #${lower.id} and #${upper.id} overlap');
     }
     return Construction.build(id, binding.value, binding.document, levels, assemblies, links, deferRooms, reuse,
-      solver);
+      solver, framing);
   }
 
   public function lockWallLength(id:String, locked:Bool):Result<Plan, String>
@@ -462,7 +480,7 @@ class Plan {
         length ? Math.round(wall.length()) + "mm" : '${new PolygonAngle(room,wall).shown()}')
         : field == null ? Ok(doc) : doc.removeField(field);
       return switch change {
-        case Ok(next): Plan.resolve(try binding.rebind(next), idHighWater);
+        case Ok(next): Plan.resolve(try binding.rebind(next), idHighWater, framing);
         case Err(_): Err('Cannot change dimension lock on #$key');
       };
     }

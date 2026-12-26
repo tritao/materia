@@ -1,12 +1,12 @@
-import archkit.Plan;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/automatic-storeys.hxon");
 function layout(text:String):SteelLayout {
-  final plan = Plan.load(text).unwrap();
+  final plan = FramingPipeline.load(text).unwrap();
   return SteelLayout.preview(plan, new SteelRules("c2", "c1", "c3", "", true, true)).unwrap();
 }
 
@@ -35,7 +35,8 @@ function layout(text:String):SteelLayout {
   Expect.equal(p.audit.errors, 0);
   Expect.equal(p.audit.findings.exists(f -> f.code == "NO_FOUNDATION_PATH" || f.code == "FLOOR_SUPPORT"), false);
   final restored =
-    new ResolvedFraming(Plan.load(p.accept(p.base, p.rules).unwrap().binding.document.source).unwrap().building);
+    new ResolvedFraming(FramingPipeline.load(p.accept(p.base,
+    p.rules).unwrap().binding.document.source).unwrap().building);
   Expect.equal(restored.bearings.length, 18);
 }
 
@@ -45,11 +46,11 @@ function layout(text:String):SteelLayout {
   Expect.equal(p.candidate.binding.document.source.contains("frameFixing"), false);
   Expect.equal(p.supports.reviews.exists(r -> r.reason.contains("end rim")), true);
   Expect.equal(p.audit.route("a3/bottom-track-end").length, 0);
-  final scoped = SteelLayout.preview(Plan.load(source()).unwrap(),
+  final scoped = SteelLayout.preview(FramingPipeline.load(source()).unwrap(),
     new SteelRules("c2", "c1", "c3", "20", true, true)).unwrap();
   Expect.equal(scoped.bearings.length, 0);
   Expect.equal(scoped.audit.findings.exists(f -> f.code == "FLOOR_SUPPORT"), true);
-  final off = SteelLayout.preview(Plan.load(source()).unwrap(),
+  final off = SteelLayout.preview(FramingPipeline.load(source()).unwrap(),
     new SteelRules("c2", "c1", "c3", "", true, false)).unwrap();
   Expect.equal(off.frame.bearings.length, 0);
 }
@@ -126,7 +127,8 @@ function layout(text:String):SteelLayout {
 }
 
 @:test function absentJointKeepsItsInspectionPoint():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/junction-foundation.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/junction-foundation.hxon")).unwrap().building);
   final id = "a4/fastener/tee/a2/1";
   final expected = new framingkit.ConnectionAudit(frame).borePoint(id) ?? throw new Exception("Missing tee hole");
   for (run in frame.walls) {
@@ -145,7 +147,8 @@ function layout(text:String):SteelLayout {
 }
 
 @:test function inspectConcreteRoute():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/beam-to-pad.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/beam-to-pad.hxon")).unwrap().building);
   final audit = new framingkit.ConnectionAudit(frame);
   final steps = audit.steps("slab-a2/rim/start");
   Expect.equal(steps.length, 3);

@@ -6,7 +6,6 @@ import archkit.BuildingInput.ServiceBoxInput;
 import archkit.BuildingInput.ServicePointInput;
 import archkit.ElectricalCabinetBlueprint;
 import archkit.HvacUnitBlueprint;
-import archkit.KitchenCabinetBlueprint;
 import archkit.OpeningBlueprint;
 import archkit.Plan;
 import archkit.SanitaryFixtureBlueprint;
@@ -15,9 +14,11 @@ import archkit.ServiceLayout;
 import archkit.ServiceLayout.ServicePoint;
 import bimkit.core.FootprintPart;
 import bimkit.core.Space;
+import cabinetrykit.KitchenCabinetBlueprint;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
+import framingkit.authoring.FramingAuthoring;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentLockfile;
 import std.collections.ReadonlyArray;
@@ -123,8 +124,14 @@ struct KitUpgradeResult {
  * `projectkit.authoring.ComponentLockfile` and `componentkit.BlueprintHash`.
  */
 class KitLockfile {
-  /** Fresh scoped registry populated with all standard AEC component descriptors. */
-  public static function defaultRegistry():ComponentRegistry return AecComponentRegistry.create();
+  /** Fresh scoped registry populated with all standard AEC and cabinetry component descriptors. */
+  public static function defaultRegistry():ComponentRegistry {
+    final registry = AecComponentRegistry.create();
+    if (registry.register(KitchenCabinetBlueprint.descriptor()) is Err(error)) {
+      throw new Exception('Failed to register KitchenCabinetBlueprint: $error');
+    }
+    return registry;
+  }
 
   /**
    * Evaluates every modelled AEC component in `plan` through `registry` as deterministic
@@ -237,7 +244,7 @@ class KitLockfile {
 
     // 3. HVAC indoor split units & outdoor condensers from coordinated service points.
     if (allServicePoints.length > 0) {
-      final routes = try ServiceLayout.routes(plan);
+      final routes = try ServiceLayout.routes(plan, FramingAuthoring.extension());
       final circuitsByCode = new Map<String, CircuitInput>();
       for (c in input.circuit) circuitsByCode.set(c.code, c);
       final spInputById = new Map<String, ServicePointInput>();

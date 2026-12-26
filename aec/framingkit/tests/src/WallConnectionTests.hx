@@ -1,11 +1,11 @@
-import archkit.Plan;
 import archkit.WallEdit;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function cornerAndOpposedTeesUseTheActualGauges():Void {
-  final plan = Plan.load(Embed.text("../../examples/junction-framing.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/junction-framing.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
@@ -33,7 +33,7 @@ import std.test.Expect;
 }
 
 @:test function teeMovesAndReusesExistingStud():Void {
-  final source = Plan.load(Embed.text("../fixtures/junctions.hxon")).unwrap();
+  final source = FramingPipeline.load(Embed.text("../fixtures/junctions.hxon")).unwrap();
   for (x in [1500, 1900, 1620]) {
     final plan = x == 1500 ? source : WallEdit.move(source, "b2", x).unwrap();
     final frame = new ResolvedFraming(plan.building);
@@ -50,7 +50,7 @@ import std.test.Expect;
 
 @:test function anchoredJunctionsAndBlockedWeb():Void {
   final src = Embed.text("../../examples/junction-foundation.hxon");
-  final frame = new ResolvedFraming(Plan.load(src).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(src).unwrap().building);
   final clean = new ConnectionAudit(frame);
   Expect.equal(clean.errors, 0);
   Expect.equal(clean.reviews, 0);
@@ -62,12 +62,12 @@ import std.test.Expect;
     true);
   final blocked = src.replace('      startX = 1900mm',
     '      steelMachining "Services" #f1 { studServiceRun "Route" #f2 { from = 0mm to = 200mm elevation = 100mm } }\n      startX = 1900mm');
-  final conflict = new ResolvedFraming(Plan.load(blocked).unwrap().building);
+  final conflict = new ResolvedFraming(FramingPipeline.load(blocked).unwrap().building);
   Expect.equal(new ConnectionAudit(conflict).findings.exists(r -> r.code == "WALL_JOINT" && r.host == "a4"), true);
 }
 
 @:test function crossingAndSplitTeeRows():Void {
-  final plan = Plan.load(Embed.text("../../examples/four-way.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/four-way.hxon")).unwrap();
   final moved = WallEdit.move(plan, "a4", 2200).unwrap();
   for (candidate in [plan, moved]) {
     final frame = new ResolvedFraming(candidate.building);
@@ -104,9 +104,9 @@ import std.test.Expect;
 
 @:test function splitTeeAndAuthoredSeam():Void {
   final source = Embed.text("../../examples/junction-foundation.hxon");
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final split = WallEdit.split(plan, "a2", 1900).unwrap();
-  final panel = Plan.load(source.replace('partition "Through wall" #a2 {',
+  final panel = FramingPipeline.load(source.replace('partition "Through wall" #a2 {',
     'partition "Through wall" #a2 { panelBreak "Second" #f9 { along = 1500mm }')).unwrap();
   for (candidate in [split, panel]) {
     final frame = new ResolvedFraming(candidate.building);
@@ -124,7 +124,7 @@ import std.test.Expect;
 
 @:test function configuredCrossingUsesSelectedHardwareAndSpacing():Void {
   final source = Embed.text("../../examples/fastening.hxon");
-  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
@@ -155,14 +155,14 @@ import std.test.Expect;
     source.replace("12mm", "21mm"),
     source.replace('"mate"', '"both"')
   ])
-    Expect.equal(Plan.load(bad).isErr(), true);
+    Expect.equal(FramingPipeline.load(bad).isErr(), true);
 }
 
 @:test function reversedRowsExchangeGripAndKeepBoresAligned():Void {
   final options = ' steelRivet = "R40" steelRowSide = "mate"';
   final tee = Embed.text("../../examples/junction-framing.hxon").replace('assembly = "e2"',
     'assembly = "e2"' + options);
-  final frame = new ResolvedFraming(Plan.load(tee).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(tee).unwrap().building);
   Expect.equal(new ConnectionAudit(frame).errors, 0);
   final branch = frame.walls.find(r -> r.wall.id == "b2") ?? throw new Exception("Missing tee");
   final pin = branch.rivets.find(p -> p.secondHost == "b1") ?? throw new Exception("Missing rivet");
@@ -170,14 +170,14 @@ import std.test.Expect;
   Expect.equal(pin.front, 0.8382);
   Expect.equal(pin.back, 1.5);
   final seam = Embed.text("../../examples/panel-break.hxon").replace('assembly = "a0"', 'assembly = "a0"' + options);
-  final panels = new ResolvedFraming(Plan.load(seam).unwrap().building);
+  final panels = new ResolvedFraming(FramingPipeline.load(seam).unwrap().building);
   Expect.equal(new ConnectionAudit(panels).errors, 0);
   final row = panels.walls[0].rivets.filter(p -> p.dx == -1 && p.code == "R40");
   Expect.equal(row.length, 6);
 }
 
 @:test function splitKeepsFasteningAndJoinRejectsConflictingRules():Void {
-  final plan = Plan.load(Embed.text("../../examples/fastening.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/fastening.hxon")).unwrap();
   final changed = archkit.Authoring.fastening(plan, "a3", "steelPitch", Number(500, "length")).unwrap();
   Expect.equal(WallEdit.join(changed, "a2", "a3").isErr(), true);
   final joined = WallEdit.join(plan, "a2", "a3").unwrap();

@@ -6,10 +6,11 @@ import archkit.Plan;
 import archkit.ServiceLayout;
 import archkit.ServiceReview;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function m3KeepsM2DevicesAndDrainageWithRevisedSteelCuts():Void {
-  final before = Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap();
-  final after = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
+  final before = FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap();
+  final after = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
   // The points moved into the walls, but each keeps its circuit and name.
   function names(p:Plan):Array<String>
     return [for (row in ElectricalLayout.csv(p).trim().split("\r\n")) row.split(",").slice(0, 5).join(",")];
@@ -31,7 +32,7 @@ import std.test.Expect;
 
 @:test function m3PowersEveryRoomAndFan():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final m = HousingMeasures.read(plan).unwrap();
   Expect.equal(m.get("electrical_terminals"), 45.0);
   Expect.equal(m.get("telecom_outlets"), 7.0);
@@ -54,15 +55,15 @@ import std.test.Expect;
 @:test function telecomIsItsOwnTree():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
   // Each change breaks one rule: no cabinet, a circuit on an outlet, a power device, and a shared point.
-  Expect.that(Plan.load(source.replace('device = "cabinet"', "")).isErr());
-  Expect.that(Plan.load(source.replace('device = "outlet"', 'device = "outlet" circuit = "03"')).isErr());
-  Expect.that(Plan.load(source.replace('device = "outlet"', 'device = "socket" circuit = "03"')).isErr());
+  Expect.that(FramingPipeline.load(source.replace('device = "cabinet"', "")).isErr());
+  Expect.that(FramingPipeline.load(source.replace('device = "outlet"', 'device = "outlet" circuit = "03"')).isErr());
+  Expect.that(FramingPipeline.load(source.replace('device = "outlet"', 'device = "socket" circuit = "03"')).isErr());
   Expect.that(source.contains('path = ["ec252",'));
-  Expect.that(Plan.load(source.replace('path = ["ec252",', 'path = ["ec100",')).isErr());
+  Expect.that(FramingPipeline.load(source.replace('path = ["ec252",', 'path = ["ec100",')).isErr());
 }
 
 @:test function m3MixerTerminatesAtRearOfTray():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
   final tray = plan.building.storeys[0].spaces.flatMap(s -> s.furniture).find(f -> f.bounds.id == "f123")
     ?? throw new Exception("Missing shower");
   final runs = ServiceLayout.resolve(plan).unwrap();
@@ -80,7 +81,7 @@ import std.test.Expect;
 }
 
 @:test function m3TurnsEachLayerAtAllFourCorners():Void {
-  final level = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.storeys[0];
+  final level = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.storeys[0];
   var turns = 0;
   for (wall in level.walls) {
     final parts = framingkit.WallSheathing.faces(wall, level);
@@ -104,7 +105,7 @@ import std.test.Expect;
 
 @:test function m3FitsNominalProductsInsideLargerLinedCuts():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
-  final level = Plan.load(source).unwrap().building.storeys[0];
+  final level = FramingPipeline.load(source).unwrap().building.storeys[0];
   var count = 0;
   for (wall in level.walls) for (o in wall.openings) {
     final cut = o.framingCut();
@@ -117,5 +118,5 @@ import std.test.Expect;
   }
   Expect.equal(count, 8);
   for (value in ["-1mm", "140mm"])
-    Expect.that(Plan.load(source.replace("installationGap = 10mm", "installationGap = " + value)).isErr());
+    Expect.that(FramingPipeline.load(source.replace("installationGap = 10mm", "installationGap = " + value)).isErr());
 }

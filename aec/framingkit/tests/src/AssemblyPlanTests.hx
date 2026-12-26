@@ -1,13 +1,13 @@
-import archkit.Plan;
 import framingkit.AssemblyPlan;
 import framingkit.AssemblyPlan.KitLimits;
 import framingkit.AssemblyReport;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function model():ResolvedFraming {
-  return new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+  return new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
 }
 
 @:test function kitRegisterReconcilesAndKeepsSubassemblies():Void {

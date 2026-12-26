@@ -1,13 +1,13 @@
-import archkit.Plan;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function sample():String return Embed.text("../../examples/automatic-walls.hxon");
 
 @:test function automaticBases():Void {
-  final plan = Plan.load(sample()).unwrap();
+  final plan = FramingPipeline.load(sample()).unwrap();
   final rules = new SteelRules("c2", "c1", "c3", "", true, true);
   final layout = SteelLayout.preview(plan, rules).unwrap();
   Expect.equal(layout.audit.errors, 0);
@@ -16,13 +16,13 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxon"
   Expect.equal(layout.supports.reviews.length, 5);
   Expect.equal(layout.supports.reviews.exists(r -> r.wall == "a3" && r.reason.contains("#a2")), true);
   Expect.equal(layout.accept(plan, new SteelRules("c2", "c1", "c3", "", true)).isErr(), true);
-  final reopened = Plan.load(layout.accept(plan, rules).unwrap().binding.document.source).unwrap();
+  final reopened = FramingPipeline.load(layout.accept(plan, rules).unwrap().binding.document.source).unwrap();
   Expect.equal(new ResolvedFraming(reopened.building).anchors.length, 7);
   Expect.equal(plan.binding.document.source, sample());
 }
 
 @:test function existingAndDisabled():Void {
-  final plan = Plan.load(sample()).unwrap();
+  final plan = FramingPipeline.load(sample()).unwrap();
   final mapping = new SteelRules("", "c1", "", "10");
   final framed = SteelLayout.preview(plan, mapping).unwrap().candidate;
   final rules = new SteelRules("", "c1", "", "10", true, true);
@@ -33,13 +33,13 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxon"
   final accepted = fix.accept(framed, rules).unwrap();
   Expect.equal(SteelLayout.preview(accepted, rules).isErr(), true);
   Expect.equal(SteelLayout.preview(framed, new SteelRules("", "c1", "", "10", false, true)).isErr(), true);
-  final explicit = Plan.load(framed.binding.document.source.replace('partition "Divider" #a2 {',
+  final explicit = FramingPipeline.load(framed.binding.document.source.replace('partition "Divider" #a2 {',
     'partition "Divider" #a2 { steelBase = "none"')).unwrap();
   final untouched = SteelLayout.preview(explicit, rules).unwrap();
   Expect.equal(untouched.supports.reviews.length, 1);
   Expect.equal(untouched.accept(explicit, rules).isErr(), true);
   Expect.equal(untouched.candidate.binding.document.source, explicit.binding.document.source);
-  final thin = Plan.load(sample().replace("slab = 180mm", "slab = 90mm")).unwrap();
+  final thin = FramingPipeline.load(sample().replace("slab = 180mm", "slab = 90mm")).unwrap();
   final noBase = SteelLayout.preview(thin, rules).unwrap();
   Expect.equal(noBase.anchors.length, 0);
   Expect.equal(noBase.supports.reviews.length, 1);
@@ -50,7 +50,7 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxon"
     .replace('wallContribution = "lgs-90"', 'wallContribution = "lgs-90" steelPreset = "C90S41"')
     .replace(' steelBase = "floor"', '');
   for (s in [input, input.replace("south", "west").replace("north", "east")]) {
-    final plan = Plan.load(s).unwrap();
+    final plan = FramingPipeline.load(s).unwrap();
     final rules = new SteelRules("e1", "", "", "10", true, true);
     final layout = SteelLayout.preview(plan, rules).unwrap();
     Expect.equal(layout.walls.length, 4);
@@ -65,7 +65,7 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxon"
 }
 
 @:test function incompleteRowDoesNotDrill():Void {
-  final plan = Plan.load(sample()).unwrap();
+  final plan = FramingPipeline.load(sample()).unwrap();
   final layout = SteelLayout.preview(plan, new SteelRules("", "c1", "", "10")).unwrap();
   final run = layout.frame.walls.find(r -> r.wall.id == "a2") ?? throw new Exception("Missing divider");
   final slab = run.storey.slabs[0];
@@ -86,7 +86,7 @@ function sample():String return Embed.text("../../examples/automatic-walls.hxon"
   final input = Embed.text("../../examples/wall-floor.hxon")
     .replace('wallContribution = "lgs-90"', 'wallContribution = "lgs-90" steelPreset = "C90S41"')
     .replace('exterior = "e0"', 'exterior = "e1"');
-  final plan = Plan.load(input).unwrap();
+  final plan = FramingPipeline.load(input).unwrap();
   final rules = new SteelRules("e1", "", "", "10", true, true);
   final layout = SteelLayout.preview(plan, rules).unwrap();
   Expect.equal(layout.walls.length, 2);

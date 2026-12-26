@@ -2,8 +2,8 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingFitout;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function kitchenStudyMeasuresBothLegsOnce():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
@@ -13,7 +13,7 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-k2.hxon")
   ];
   for (i in 0...models.length) {
-    final plan = Plan.load(models[i]).unwrap();
+    final plan = FramingPipeline.load(models[i]).unwrap();
     final fit = new HousingFitout(plan.building);
     final m = HousingMeasures.read(plan).unwrap();
     final c = new HousingCost(m, prices);
@@ -41,7 +41,7 @@ import std.test.Expect;
 
 @:test function brokenKitchenRunDoesNotBridgeGap():Void {
   final source = Embed.text("../../examples/housing-t2-k2.hxon");
-  final plan = Plan.load(source.replace("x = 2489mm\n        y = 3541mm",
+  final plan = FramingPipeline.load(source.replace("x = 2489mm\n        y = 3541mm",
     "x = 2529mm\n        y = 3541mm")).unwrap();
   Expect.that(new HousingFitout(plan.building).csv().isErr());
 }

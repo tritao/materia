@@ -115,7 +115,7 @@ class DrawingSet {
 
     final binding = try plan.binding.restructure(added);
     final groups = [plans, fronts.concat(cuts)];
-    final layouts = try arrange(binding, groups);
+    final layouts = try arrange(binding, groups, plan.framing);
     final blank = sheets.filter(untouched);
     final numbers = [for (s in sheets) if (!untouched(s)) s.number.trim()];
     final titles = [
@@ -142,7 +142,7 @@ class DrawingSet {
           "A" + serial, layout.format, layout.pages[j])));
       }
     }
-    return Plan.resolve(try binding.restructure(edits));
+    return plan.resolveBinding(try binding.restructure(edits));
   }
 
   /** A sheet as the New sheet command leaves it. A renamed one is the user's, even without views. */
@@ -194,8 +194,8 @@ class DrawingSet {
   }
 
   /** One layout for each group, null for a group without views. Trial sheets measure the views as they will print. */
-  static function arrange(binding:std.schema.Binding<BuildingInput>,
-      groups:Array<Array<SetView>>):Result<Array<Null<SetLayout>>, String> {
+  static function arrange(binding:std.schema.Binding<BuildingInput>, groups:Array<Array<SetView>>,
+      ?framing:FramingExtension):Result<Array<Null<SetLayout>>, String> {
     final fresh = Authoring.reserve(binding.document);
     final trials:Array<StructureEdit> = [];
     final keys:Map<String, String> = [];
@@ -207,7 +207,7 @@ class DrawingSet {
       trials.push(Insert(binding.document.roots[0],
         sheetText(id, fresh, "Trial", "trial " + id, format, [for (v in groups[i]) new SetPlace(v, LEFT, TOP)])));
     }
-    final measured = try Plan.resolve(try binding.restructure(trials));
+    final measured = try Plan.resolve(try binding.restructure(trials), 0, framing);
     final result:Array<Null<SetLayout>> = [];
     for (i in 0...groups.length) {
       var layout:Null<SetLayout> = null;

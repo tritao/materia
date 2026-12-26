@@ -1,8 +1,8 @@
-import archkit.Plan;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function baseSupportsAndMatchingOperations():Void {
   final floor = Embed.text("../../examples/wall-floor.hxon");
@@ -14,7 +14,7 @@ import std.test.Expect;
     floor.replace('floorProfile =', 'latticePattern = "WARREN" floorProfile ='),
     slab
   ]) {
-    final plan = Plan.load(input).unwrap();
+    final plan = FramingPipeline.load(input).unwrap();
     final frame = new ResolvedFraming(plan.building);
     Expect.equal(frame.anchors.length, input == slab ? 4 : 8);
     final csv = SteelFraming.machiningSchedule(plan.building);
@@ -30,7 +30,8 @@ import std.test.Expect;
     slab.replace('= "foundation"', '= "floor"'),
     floor.replace('= "floor"', '= "foundation"')
   ])
-    Expect.equal(Plan.load(bad).isErr(), true);
-  Expect.equal(new ResolvedFraming(Plan.load(slab.replace('= "foundation"', '= "none"')).unwrap().building).anchors
+    Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  Expect.equal(new ResolvedFraming(FramingPipeline.load(slab.replace('= "foundation"', '= "none"')).unwrap().building)
+    .anchors
     .length, 0);
 }

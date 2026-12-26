@@ -17,7 +17,6 @@ struct SupportReview {
 
 /** Base attachments are wall options. They are never inherited from a system. */
 class SteelSupports {
-  static function __init__():Void FramingAuthoring.register();
 
   public final proposed:Map<String, String> = [];
   public final reviews:Array<SupportReview> = [];
@@ -81,7 +80,7 @@ class SteelSupports {
         case Err(error): return Err(error.message);
       };
     }
-    final staged = try Plan.load(doc.source);
+    final staged = try FramingPipeline.load(doc.source);
     if (frame.floors.length == 0) return Ok(staged);
     return seatFloors(staged, new ResolvedFraming(staged.building));
   }
@@ -127,7 +126,7 @@ class SteelSupports {
         switch current.binding.restructure(edits) {
           case Err(reason): return Err(reason);
           case Ok(binding):
-            switch Plan.resolve(binding) {
+            switch FramingPipeline.resolve(binding) {
               case Err(reason): problem = reason;
               case Ok(next):
                 current = next;

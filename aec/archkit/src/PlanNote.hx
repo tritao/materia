@@ -135,7 +135,7 @@ struct PlanNote {
       case Decimal(_, _), Negative(Decimal(_, _)):
       default: return Err("Edit the note position formula in Code");
     }
-    return Plan.resolve(try plan.binding.edit([
+    return plan.resolveBinding(try plan.binding.edit([
       {field: a, value: Number(x, "length")},
       {field: b, value: Number(y, "length")}
     ]), plan.idHighWater);
@@ -144,6 +144,6 @@ struct PlanNote {
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "note") return Err("Select a note");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]), plan.idHighWater);
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]), plan.idHighWater);
   }
 }

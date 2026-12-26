@@ -5,6 +5,7 @@ import archkit.Plan;
 import framingkit.PurlinRoof;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 final base = Embed.text("../../examples/housing-t2-m3.hxon");
 /** What the houses share, then what the T2 adds. */
@@ -13,7 +14,7 @@ final change = Embed.text("../../examples/housing-t2-m3-z-roof.hxon");
 
 function open(file:String, settings:String, roof:String):Result<Plan, String> {
   final stacked = try stack(file, ["housing-z-roof.hxon" => settings, "z-roof.hxon" => roof]);
-  return stacked == null ? Err("Expected a variant") : Plan.load(stacked.source);
+  return stacked == null ? Err("Expected a variant") : FramingPipeline.load(stacked.source);
 }
 
 function house():Result<Plan, String> return open("z-roof.hxon", shared, change);
@@ -27,7 +28,7 @@ function rejects(from:String, to:String, reason:String):Void {
 }
 
 @:test function variantSwapsOnlyTheRoofSteel():Void {
-  final before = HousingMeasures.read(Plan.load(base).unwrap()).unwrap();
+  final before = HousingMeasures.read(FramingPipeline.load(base).unwrap()).unwrap();
   final plan = house().unwrap(), after = HousingMeasures.read(plan).unwrap();
   Expect.equal(plan.label, "Casa Pátio T2 M3 coordinated services · Z purlin roof");
   for (key in [
@@ -132,7 +133,7 @@ function stack(file:String, files:Map<String, String>):Result<Null<DocumentVaria
     .unwrap() ?? throw new Exception("Expected a variant");
   Expect.equal(both.summary(),
     "Casa Pátio T2 M3 coordinated services + Shared Z roof settings + Z purlin roof + Workshop panels + Shop-built, Z roof");
-  final plan = Plan.load(both.source).unwrap(), document = plan.binding.document;
+  final plan = FramingPipeline.load(both.source).unwrap(), document = plan.binding.document;
   Expect.equal(PurlinRoof.resolve(plan.building).length, 1);
   for (wall => part in ["b1" => "ee1", "b4" => "ee2"])
     Expect.that(document.byId(wall)?.children?.exists(child -> child.id == part) == true);
@@ -143,7 +144,8 @@ function stack(file:String, files:Map<String, String>):Result<Null<DocumentVaria
     PurlinRoof.resolve(roofOnly.building)[0].parts.length);
   // One option can also build on the other.
   final chained = stack("chain.hxon", ["chain.hxon" => panels.replace("housing-t2-m3.hxon", "z-roof.hxon")]).unwrap();
-  Expect.equal(archkit.ServiceLayout.csv(Plan.load(chained?.source ?? "").unwrap()), archkit.ServiceLayout.csv(plan));
+  Expect.equal(archkit.ServiceLayout.csv(FramingPipeline.load(chained?.source ?? "").unwrap()),
+    archkit.ServiceLayout.csv(plan));
 }
 
 @:test function roofOptionsMustAgree():Void {
@@ -158,7 +160,7 @@ function stack(file:String, files:Map<String, String>):Result<Null<DocumentVaria
   }
   // The combining variant decides.
   files.set("both.hxon", (files.get("both.hxon") ?? "").replace(" }", ' set "f9" { thickness = 150mm } }'));
-  Expect.that(Plan.load(stack("both.hxon", files).unwrap()?.source ?? "").isOk());
+  Expect.that(FramingPipeline.load(stack("both.hxon", files).unwrap()?.source ?? "").isOk());
 }
 
 @:test function serviceClashesAreScreened():Void

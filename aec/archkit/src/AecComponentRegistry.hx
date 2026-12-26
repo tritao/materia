@@ -12,11 +12,10 @@ class AecComponentRegistry {
   public static final HVAC_UNIT = HvacUnitBlueprint.ID;
   public static final ELECTRICAL_CABINET = ElectricalCabinetBlueprint.ID;
   public static final SANITARY_FIXTURE = SanitaryFixtureBlueprint.ID;
-  public static final KITCHEN_CABINET = KitchenCabinetBlueprint.ID;
   public static final SERVICE_FRAME = ServiceFrameBlueprint.ID;
 
   public static function ids():Array<String>
-    return [WINDOW, DOOR, HVAC_UNIT, ELECTRICAL_CABINET, SANITARY_FIXTURE, KITCHEN_CABINET, SERVICE_FRAME];
+    return [WINDOW, DOOR, HVAC_UNIT, ELECTRICAL_CABINET, SANITARY_FIXTURE, SERVICE_FRAME];
 
   public static function descriptors():Array<ComponentDescriptor> return [
     WindowBlueprint.descriptor(),
@@ -24,7 +23,6 @@ class AecComponentRegistry {
     HvacUnitBlueprint.descriptor(),
     ElectricalCabinetBlueprint.descriptor(),
     SanitaryFixtureBlueprint.descriptor(),
-    KitchenCabinetBlueprint.descriptor(),
     ServiceFrameBlueprint.descriptor()
   ];
 

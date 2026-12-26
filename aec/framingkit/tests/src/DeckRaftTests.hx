@@ -1,12 +1,12 @@
-import archkit.Plan;
 import framingkit.DeckRaftReview;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function terraceChecksOverlapAndFaceContact():Void {
   final src = Embed.text("../../examples/housing-t2-m3.hxon");
-  function check(text:String):String return DeckRaftReview.csv(Plan.load(text).unwrap().building);
+  function check(text:String):String return DeckRaftReview.csv(FramingPipeline.load(text).unwrap().building);
   Expect.that(!check(src).contains("INTERSECTION"));
-  Expect.that(Plan.load(src.replace("wallGap = 76mm", "wallGap = -1mm")).isErr());
+  Expect.that(FramingPipeline.load(src.replace("wallGap = 76mm", "wallGap = -1mm")).isErr());
   final original = src.replace("raftProjection = 90mm", "raftProjection = 200mm").replace("wallGap = 76mm",
     "wallGap = 0mm")
     .replace("drop = 6mm\n      outwardFall = 48mm\n      jointWidth = 6mm", "drop = 40mm")
@@ -23,7 +23,7 @@ import std.test.Expect;
 
 @:test function outdoorCoursesSlopeAwayFromBothDoors():Void {
   final src = Embed.text("../../examples/housing-t2-m3.hxon");
-  final building = Plan.load(src).unwrap().building;
+  final building = FramingPipeline.load(src).unwrap().building;
   final decks = building.storeys[0].decks;
   Expect.equal(decks.length, 2);
   for (deck in decks) {
@@ -46,9 +46,9 @@ import std.test.Expect;
     Expect.equal(cut.pick(-248, 89) ?? "", deck.id + ":derived:web");
   }
   for (change in ["outwardFall = -5mm", "outwardFall = 0mm", "outwardFall = 2400mm"])
-    Expect.that(Plan.load(src.replace("outwardFall = 48mm", change)).isErr());
-  Expect.that(Plan.load(src.replace("wallGap = 76mm", "wallGap = 20mm")).isErr());
-  Expect.that(Plan.load(src.replace("drop = 6mm", "drop = 40mm")).isErr());
+    Expect.that(FramingPipeline.load(src.replace("outwardFall = 48mm", change)).isErr());
+  Expect.that(FramingPipeline.load(src.replace("wallGap = 76mm", "wallGap = 20mm")).isErr());
+  Expect.that(FramingPipeline.load(src.replace("drop = 6mm", "drop = 40mm")).isErr());
 }
 
 @:test function fallFollowsTheHostFace():Void {
@@ -56,7 +56,7 @@ import std.test.Expect;
   for (face in ["south", "north", "east", "west"]) {
     final vertical = face == "east" || face == "west";
     final positive = face == "east" || face == "north";
-    final plan = Plan.load(src.replace("#d1 {\n      along = 2m", "#d1 {\n      along = 1m")
+    final plan = FramingPipeline.load(src.replace("#d1 {\n      along = 2m", "#d1 {\n      along = 1m")
       .replace('owner = "a1"\n    face = "south"', 'owner = "a1"\n    face = "' + face + '"')
       .replace("width = 5m\n      depth = 3m", "width = 3m\n      depth = 3m\n      outwardFall = 60mm")).unwrap();
     final deck = plan.levels[0].decks[0];

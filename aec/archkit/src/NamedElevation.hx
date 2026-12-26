@@ -77,7 +77,8 @@ struct NamedElevation {
         case Ok(next): next;
       }
     }
-    return doc == plan.binding.document ? Ok(plan) : Plan.resolve(try plan.binding.rebind(doc), plan.idHighWater);
+    return doc == plan.binding.document ? Ok(plan) : plan.resolveBinding(try plan.binding.rebind(doc),
+      plan.idHighWater);
   }
 
   public static function save(plan:Plan, id:Null<String>, label:String, side:Face):Result<Plan, String> {
@@ -87,7 +88,7 @@ struct NamedElevation {
     if (id == null) {
       final key = Authoring.allocator(plan)();
       final text = 'elevation ${Json.print(Text(name))} #$key { from = "$value" }';
-      return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
+      return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
     }
     final current = find(plan, id);
     final block = plan.binding.document.byId(id);
@@ -103,12 +104,12 @@ struct NamedElevation {
       if (target == null) return Err("Missing elevation #" + id);
       binding = try binding.restructure([Rename(target, 0, name)]);
     }
-    return binding == plan.binding ? Ok(plan) : Plan.resolve(binding);
+    return binding == plan.binding ? Ok(plan) : plan.resolveBinding(binding);
   }
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "elevation") return Err("Missing elevation #" + id);
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

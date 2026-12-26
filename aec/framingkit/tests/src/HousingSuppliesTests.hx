@@ -2,11 +2,11 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
 import deliverykit.HousingSupplies;
-import archkit.Plan;
 import std.test.Expect;
 import std.time.DateTime;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
+import framingkit.authoring.FramingPipeline;
 
 function supplies(from:String = "", to:String = ""):SupplyCatalog {
   final main = Embed.text("../../../../core/supplykit/examples/supplies.hxon");
@@ -19,7 +19,7 @@ function supplies(from:String = "", to:String = ""):SupplyCatalog {
 }
 
 function house(source:String):HousingSupplies {
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final cost = new HousingCost(HousingMeasures.read(plan).unwrap(),
     HousingPrices.parse(HousingPrices.defaults()).unwrap());
   return HousingSupplies.read(plan, cost).unwrap();

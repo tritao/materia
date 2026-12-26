@@ -317,7 +317,8 @@ class PlanTransform {
       edit.nameCopies(rooms, taken);
       try edit.write(plan, fresh, inserts, bytes);
     }
-    return OpeningMarks.preserve(plan, try Plan.resolve(try plan.binding.restructure(inserts), plan.idHighWater));
+    return OpeningMarks.preserve(plan,
+      try plan.resolveBinding(try plan.binding.restructure(inserts), plan.idHighWater));
   }
 
   function write(plan:Plan, fresh:Void->String, inserts:Array<StructureEdit>, ?source:Bytes):Result<Plan, String> {
@@ -493,7 +494,7 @@ class PlanTransform {
         case Err(_): return Err("Cannot write " + item.key);
       };
     }
-    final result = try Plan.resolve(try plan.binding.rebind(next), plan.idHighWater);
+    final result = try plan.resolveBinding(try plan.binding.rebind(next), plan.idHighWater);
     final after = result.levels.find(l -> l.id == level.id);
     if (after == null) return Err("Missing transformed level");
     for (room in level.spaces) if (!plan.followsWalls(room.id)) {

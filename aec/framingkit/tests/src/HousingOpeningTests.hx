@@ -1,11 +1,11 @@
 import archkit.OpeningSchedule;
-import archkit.Plan;
 import bimkit.core.Orthographic;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function housingJoineryFollowsTypesAndOverrides():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   final level = plan.levels[0];
   final openings = [for (w in level.walls) for (o in w.openings) o];
   Expect.equal(openings.length, 11);
@@ -28,7 +28,7 @@ import std.test.Expect;
 }
 
 @:test function housingOpeningSeatsFollowCutBase():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final run = frame.walls.find(r -> r.wall.id == "b1") ?? throw new Exception("Missing front wall");
   for (o in run.wall.openings) {

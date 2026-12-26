@@ -1,16 +1,16 @@
-import archkit.Plan;
 import archkit.RoofMoistureReview;
 import deliverykit.HousingMeasures;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function moisture(source:String):Array<Array<String>> {
-  final rows = RoofMoistureReview.csv(Plan.load(source).unwrap()).unwrap().trim().split("\n");
+  final rows = RoofMoistureReview.csv(FramingPipeline.load(source).unwrap()).unwrap().trim().split("\n");
   _ = rows.shift();
   return [for (row in rows) row.split(",")];
 }
 
 @:test function rimJoinsTheWallHeadToThePanel():Void {
-  final roof = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.roofs[0];
+  final roof = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.roofs[0];
   final parts = roof.trim.filter(p -> p.id.contains(":derived:rim-"));
   Expect.equal(parts.length, 2);
   // Finished faces are 11149 x 8749 mm apart. Rings sit 6 mm behind them.
@@ -51,8 +51,9 @@ function moisture(source:String):Array<Array<String>> {
 
 @:test function rimRejectsUnsupportedRoofs():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxon");
-  Expect.that(Plan.load(source.replace('rimAssembly = "de6"', 'rimAssembly = "missing"')).isErr());
-  Expect.that(Plan.load(source.replace("rimInset = 6mm", "rimInset = 6000mm")).isErr());
-  final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
+  Expect.that(FramingPipeline.load(source.replace('rimAssembly = "de6"', 'rimAssembly = "missing"')).isErr());
+  Expect.that(FramingPipeline.load(source.replace("rimInset = 6mm", "rimInset = 6000mm")).isErr());
+  final before =
+    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("roof_rim_m2"), 0.0);
 }

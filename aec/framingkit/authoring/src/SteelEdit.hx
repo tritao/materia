@@ -11,7 +11,6 @@ import std.json.Json;
 
 /** All selected walls are published in one validated document revision. */
 class SteelEdit {
-  static function __init__():Void FramingAuthoring.register();
 
   static function wall(plan:Plan, id:String):Result<Wall, String> {
     for (level in plan.levels) for (w in level.walls) if (w.id == id) return Ok(w);
@@ -33,7 +32,8 @@ class SteelEdit {
           final layer = fresh();
           final text =
             'assembly "LGS ${preset.web} mm" #$assembly { wallContribution = "${SteelFraming.ID}" layer "Steel core" #$layer { thickness = ${preset.web}mm } }';
-          next = try Plan.resolve(try next.binding.restructure([Insert(next.binding.document.roots[0], text)]));
+          next = try
+            FramingPipeline.resolve(try next.binding.restructure([Insert(next.binding.document.roots[0], text)]));
         }
         next = try AssemblyEdit.assign(next, id, assembly);
       }
@@ -57,7 +57,7 @@ class SteelEdit {
           case Err(error): return Err(error.message);
         };
       }
-      next = try Plan.load(doc.source);
+      next = try FramingPipeline.load(doc.source);
     }
     return keepsStuds(plan, next);
   }
@@ -88,14 +88,14 @@ class SteelEdit {
       // Placing the stud again confirms which one an older override means.
       final placed = moved.binding.document.byId(existing.id) ?? throw new Exception("Missing adjustment");
       return switch moved.binding.document.setField(placed, "spacing", w.studSpacing + "mm") {
-        case Ok(doc): Plan.load(doc.source);
+        case Ok(doc): FramingPipeline.load(doc.source);
         case Err(problem): Err(problem.message);
       };
     }
     final key = Authoring.allocator(target)();
     final text =
       'moveStud "Adjusted stud" #$key { member = ${Json.print(Text(member))} bayEnd = ${Json.print(Text(bayEnd))} spacing = ${w.studSpacing}mm along = ${along}mm }';
-    return Plan.resolve(try target.binding.restructure([Insert(block, text)]));
+    return FramingPipeline.resolve(try target.binding.restructure([Insert(block, text)]));
   }
 
   public static function reset(plan:Plan, id:String, member:String):Result<Plan, String> {
@@ -103,6 +103,6 @@ class SteelEdit {
     final change = w.studOverrides.find(o -> o.member == member && o.along != null);
     if (change == null) return Err("Stud already follows the layout");
     final block = plan.binding.document.byId(change.id) ?? throw new Exception("Missing adjustment");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return FramingPipeline.resolve(try plan.binding.restructure([Delete(block)]));
   }
 }

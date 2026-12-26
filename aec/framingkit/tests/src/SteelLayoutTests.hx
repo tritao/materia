@@ -1,4 +1,3 @@
-import archkit.Plan;
 import framingkit.authoring.SteelEdit;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
@@ -7,12 +6,13 @@ import framingkit.ResolvedFraming;
 import framingkit.WallClash;
 import framingkit.WallClash.JunctionPart;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/automatic-walls.hxon");
 
 @:test function buildingPreview():Void {
   final original = source().replace('face = "north"', 'face = "north" steelFlangeSide = "positive"');
-  final plan = Plan.load(original).unwrap();
+  final plan = FramingPipeline.load(original).unwrap();
   final defaults = SteelLayout.preview(plan, new SteelRules("c2", "c1", "c3")).unwrap();
   Expect.equal(defaults.skipped, 1);
   Expect.equal(defaults.changed.exists("b2"), false);
@@ -26,7 +26,7 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
   Expect.equal(plan.binding.document.source, original);
   final floor = new SteelRules("c2", "c1", "c3", "10", true);
   Expect.equal(preview.accept(plan, floor).isErr(), true);
-  Expect.equal(preview.accept(Plan.load(source()).unwrap(), rules).isErr(), true);
+  Expect.equal(preview.accept(FramingPipeline.load(source()).unwrap(), rules).isErr(), true);
   final updated = preview.accept(plan, rules).unwrap();
   Expect.equal(updated.levels[0].walls.exists(w -> w.id == "b1" && w.openings.length == 1), true);
   Expect.equal(updated.levels[0].walls.exists(w -> w.id == "b2" && w.fastening?.flangeSide == "positive"), true);
@@ -39,14 +39,14 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
 }
 
 @:test function remapKeepsOverrides():Void {
-  final plan = Plan.load(source()).unwrap();
+  final plan = FramingPipeline.load(source()).unwrap();
   final framed = SteelTemplates.apply(plan, ["a2"], "c1").unwrap();
   final spaced = SteelTemplates.spacing(framed, "a2", 500).unwrap();
   final moved = SteelEdit.move(spaced, "a2", "end-start/stud/1", "end-end", 450).unwrap();
   Expect.equal(SteelLayout.preview(moved, new SteelRules("", "c3", "")).isErr(), true);
   final rules = new SteelRules("", "c3", "", "10", true);
   final remap = SteelLayout.preview(moved, rules).unwrap();
-  final result = Plan.load(remap.accept(moved, rules).unwrap().binding.document.source).unwrap();
+  final result = FramingPipeline.load(remap.accept(moved, rules).unwrap().binding.document.source).unwrap();
   final divider = result.levels[0].walls.find(w -> w.id == "a2") ?? throw new Exception("Missing divider");
   Expect.equal(divider.assembly.id, "c3");
   Expect.equal(divider.studSpacing, 500);
@@ -57,20 +57,20 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
 }
 
 @:test function classificationAndConflicts():Void {
-  final plan = Plan.load(source()).unwrap();
+  final plan = FramingPipeline.load(source()).unwrap();
   final wall = plan.levels[0].walls.find(w -> w.id == "b1") ?? throw new Exception("Missing exterior");
   Expect.equal(SteelLayout.category(wall.with(neighbor: "a4")), "Interior");
   Expect.equal(SteelLayout.category(wall.with(neighbor: "a4", bearing: "yes")), "Bearing");
   final local = source().replace('assembly = "e0"\n      startX',
     'assembly = "c2"\n      steelTrack = "U153S41"\n      startX');
-  final existing = Plan.load(local).unwrap();
+  final existing = FramingPipeline.load(local).unwrap();
   final rules = new SteelRules("c2", "c1", "c3", "", true);
   Expect.equal(SteelLayout.preview(existing, rules).isErr(), true);
   Expect.equal(existing.binding.document.source, local);
 }
 
 @:test function junctionStudConstraints():Void {
-  final plan = Plan.load(source().replace("studSpacing = 400mm", "studSpacing = 600mm")).unwrap();
+  final plan = FramingPipeline.load(source().replace("studSpacing = 400mm", "studSpacing = 600mm")).unwrap();
   final rules = new SteelRules("", "c1", "", "10");
   final key = "end-start/stud/6";
   final hit = new WallClash(new JunctionPart("a2", key), new JunctionPart("b2", "end-start"), 1);
@@ -100,7 +100,7 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
 }
 
 @:test function flangeRepairAndManualSettings():Void {
-  final plan = Plan.load(source()).unwrap();
+  final plan = FramingPipeline.load(source()).unwrap();
   final rules = new SteelRules("c2", "", "", "10", true);
   function obstacle(frame:ResolvedFraming, changed:Map<String, String>):Array<WallClash> {
     final run = frame.walls.find(r -> r.wall.id == "b2") ?? throw new Exception("No north wall");
@@ -113,7 +113,8 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
   Expect.equal(fixed.adjustments.length, 1);
   Expect.equal(fixed.accept(plan,
     rules).unwrap().levels[0].walls.exists(w -> w.id == "b2" && w.fastening?.flangeSide == "positive"), true);
-  final locked = Plan.load(source().replace('face = "north"', 'face = "north" steelFlangeSide = "negative"')).unwrap();
+  final locked = FramingPipeline.load(source().replace('face = "north"',
+    'face = "north" steelFlangeSide = "negative"')).unwrap();
   final stopped = SteelLayout.preview(locked, rules, obstacle).unwrap();
   Expect.equal(stopped.clashes.length, 1);
   Expect.equal(stopped.accept(locked, rules).isErr(), true);
@@ -123,7 +124,8 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
 }
 
 @:test function reversedNestedRivets():Void {
-  final plan = Plan.load(source().replace('steelCore = 153mm', 'steelCore = 153mm steelRowSide = "mate"')).unwrap();
+  final plan = FramingPipeline.load(source().replace('steelCore = 153mm',
+    'steelCore = 153mm steelRowSide = "mate"')).unwrap();
   final layout = SteelLayout.preview(plan, new SteelRules("c2", "", "", "10", true)).unwrap();
   Expect.equal(layout.audit.errors, 0);
   final branch = layout.frame.walls.find(r -> r.wall.face == "east") ?? throw new Exception("No return");

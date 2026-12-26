@@ -21,6 +21,7 @@ import framingkit.SteelFraming.CutMember;
 import framingkit.SteelReconciliation;
 import framingkit.SteelReconciliation.SteelLine;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function specimen(id:String, length:Float, station:Float, flip:Bool = false, axis:Float = 1):ShopPart {
   final component = new WallComponent(id, "Stud", 0, 0, 41, length, 90, new WallSection(1.5, 8, false, flip));
@@ -56,14 +57,15 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
 }
 
 @:test function blockingAndClipsHaveStockMass():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
   final audit = ManufacturingAudit.resolve(frame);
   for (role in ["blocking", "block-clip"])
     Expect.that(audit.families.exists(f -> f.parts[0].entry.member.role == role && f.kgPerMetre > 0));
 }
 
 @:test function m2AuditAndCentredSeatTrial():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final original = SteelFraming.machiningSchedule(plan.building, frame);
   final audit = ManufacturingAudit.resolve(frame);
@@ -90,12 +92,12 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
 }
 
 function m3(zRoof:Bool):Plan
-  return Plan.load(HouseFiles.source(zRoof ? "housing-t2-m3-z-roof.hxon" : "housing-t2-m3.hxon")).unwrap();
+  return FramingPipeline.load(HouseFiles.source(zRoof ? "housing-t2-m3-z-roof.hxon" : "housing-t2-m3.hxon")).unwrap();
 
 @:test function roofScheduleKeepsEachRoofWithOneHeader():Void {
   final first = new ResolvedFraming(m3(true).building).purlins[0];
   final source = HouseFiles.source("housing-t2-m3-z-roof.hxon").replace("#f9 ", "#f900 ");
-  final second = new ResolvedFraming(Plan.load(source).unwrap().building).purlins[0];
+  final second = new ResolvedFraming(FramingPipeline.load(source).unwrap().building).purlins[0];
   Expect.that(first.roof.spec.id != second.roof.spec.id);
   final rows = second.report().split("\n").slice(1).join("\n");
   Expect.equal(PurlinRoof.schedule([first, second]), first.report() + rows);
@@ -162,7 +164,7 @@ function m3(zRoof:Bool):Plan
 }
 
 @:test function buildingWithoutRoofNeedsNoScopeNote():Void {
-  final building = Plan.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building;
+  final building = FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building;
   Expect.equal(building.roofs.length, 0);
   final audit = ManufacturingAudit.resolve(new ResolvedFraming(building)), all = new SteelReconciliation(audit);
   Expect.that(audit.members > 0);

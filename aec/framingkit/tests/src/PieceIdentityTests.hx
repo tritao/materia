@@ -6,6 +6,7 @@ import framingkit.ResolvedFraming;
 import framingkit.WallSheathing.SheathingPiece;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function loadVariant(entry:String):Plan {
   final files = [
@@ -19,7 +20,7 @@ function loadVariant(entry:String):Plan {
     final text = files.get(path);
     return text == null ? Err('Missing $path') : Ok(text);
   }).unwrap() ?? throw new Exception('Expected variant $entry');
-  return Plan.load(variant.source).unwrap();
+  return FramingPipeline.load(variant.source).unwrap();
 }
 
 function boardSignature(p:SheathingPiece):String {
@@ -40,7 +41,7 @@ function boardSignature(p:SheathingPiece):String {
 
 @:test function everyM3SteelMemberHasAUniquePhysicalPieceIdWhilePreservingMarks():Void {
   for (plan in [
-    Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap(),
+    FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap(),
     loadVariant("housing-t2-m3-panels.hxon"),
     loadVariant("housing-t2-m3-z-roof.hxon")
   ]) {
@@ -88,8 +89,8 @@ function boardSignature(p:SheathingPiece):String {
   final splitSource =
     wholeSource.replace('window "Window" #w1 { along = 600mm width = 1200mm height = 1200mm sill = 900mm }',
     'window "Window" #w1 { along = 600mm width = 1200mm height = 1200mm sill = 900mm }\n        panelBreak "Split" #p1 { along = 3600mm }');
-  final before = new ResolvedFraming(Plan.load(wholeSource).unwrap().building).walls[0];
-  final after = new ResolvedFraming(Plan.load(splitSource).unwrap().building).walls[0];
+  final before = new ResolvedFraming(FramingPipeline.load(wholeSource).unwrap().building).walls[0];
+  final after = new ResolvedFraming(FramingPipeline.load(splitSource).unwrap().building).walls[0];
 
   final beforeById:Map<String, String> = [];
   final beforeByGeom:Map<String, String> = [];
@@ -122,7 +123,8 @@ function boardSignature(p:SheathingPiece):String {
 }
 
 @:test function m3PanelSplitPreservesEveryUnchangedBoardWithoutStaleIdReuse():Void {
-  final before = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building);
+  final before =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building);
   final after = new ResolvedFraming(loadVariant("housing-t2-m3-panels.hxon").building);
 
   final beforeById:Map<String, String> = [];

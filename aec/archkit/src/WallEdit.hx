@@ -197,7 +197,7 @@ class WallEdit {
         if (child == null) return Err("Missing backing stud");
         transfers.push(Move(child, host));
       }
-      final next = try Plan.resolve(try expanded.restructure(transfers));
+      final next = try Plan.resolve(try expanded.restructure(transfers), plan.idHighWater, plan.framing);
       return verifySeam(level, next, id, key, at, true);
     }
     return Err("Select an independent wall");
@@ -219,7 +219,8 @@ class WallEdit {
     return result;
   }
 
-  public static function join(plan:Plan, first:String, second:String):Result<Plan, String> {
+  public static function join(plan:Plan, first:String, second:String,
+      ?framing:FramingExtension):Result<Plan, String> {
     for (level in plan.levels) {
       final a = level.walls.find(w -> w.id == first && w.independent());
       final b = level.walls.find(w -> w.id == second && w.independent());
@@ -229,7 +230,7 @@ class WallEdit {
       if (left.vertical != right.vertical || line(left) != line(right) || high(left) != low(right))
         return Err("Join two collinear walls that share an endpoint");
       if (left.assembly.id != right.assembly.id) return Err("Wall assemblies must match");
-      final ext = FramingHooks.current();
+      final ext = framing ?? plan.framing;
       if (ext != null) try ext.canJoinWalls(left, right);
       final straps = left.bracing ?? bimkit.core.WallBracing.defaults;
       if (!straps.same(right.bracing ?? bimkit.core.WallBracing.defaults))
@@ -259,7 +260,7 @@ class WallEdit {
       if (parent == null) return Err("Missing wall");
       final transfers:Array<StructureEdit> = [Delete(removed)];
       for (child in removed.children) transfers.push(Move(child, parent));
-      final next = try Plan.resolve(try edited.restructure(transfers));
+      final next = try Plan.resolve(try edited.restructure(transfers), plan.idHighWater, ext);
       return verifySeam(level, next, left.id, right.id, low(right), false);
     }
     return Err("Select two independent walls on the same storey");

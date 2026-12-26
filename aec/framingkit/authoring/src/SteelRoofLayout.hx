@@ -10,7 +10,6 @@ import framingkit.authoring.SteelSupports.SupportReview;
 
 /** Only attach cassettes to authored roofs after wall and floor supports resolve. */
 class SteelRoofLayout {
-  static function __init__():Void FramingAuthoring.register();
 
   public static function stage(plan:Plan, rules:SteelRules, supports:SteelSupports):Result<Plan, String> {
     if (!LatticeJoist.patterns().contains(rules.roofPattern)) return Err("Unknown roof lattice pattern");
@@ -47,7 +46,7 @@ class SteelRoofLayout {
         case Err(problem): return Err(problem.message);
       };
     }
-    final staged = try Plan.load(doc.source);
+    final staged = try FramingPipeline.load(doc.source);
     final frame = new ResolvedFraming(staged.building);
     final problem = check(id, frame, new ConnectionAudit(frame));
     return problem == null ? Ok(staged) : Err(problem);

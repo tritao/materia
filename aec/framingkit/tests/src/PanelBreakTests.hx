@@ -6,8 +6,9 @@ import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
-function panelExample():Plan return Plan.load(Embed.text("../../examples/panel-break.hxon")).unwrap();
+function panelExample():Plan return FramingPipeline.load(Embed.text("../../examples/panel-break.hxon")).unwrap();
 
 @:test function panelBreakSplitsTracksAndMachiningAndKeepsMemberIds():Void {
   final original = panelExample();
@@ -66,7 +67,7 @@ function panelExample():Plan return Plan.load(Embed.text("../../examples/panel-b
   final original = panelExample();
   final edited = original.setLength("c1", "along", 4500).unwrap();
   final src = Embed.text("../../examples/panel-break.hxon");
-  final vertical = Plan.load(src.replace("endX = 7200mm endY = 0mm", "endX = 0mm endY = 7200mm")).unwrap();
+  final vertical = FramingPipeline.load(src.replace("endX = 7200mm endY = 0mm", "endX = 0mm endY = 7200mm")).unwrap();
   for (plan in [original, edited, vertical]) {
     final frame = new ResolvedFraming(plan.building);
     final run = frame.walls[0];
@@ -98,7 +99,7 @@ function panelExample():Plan return Plan.load(Embed.text("../../examples/panel-b
 @:test function blockedPanelWebStaysUnconnected():Void {
   final src = Embed.text("../../examples/panel-break.hxon").replace('      panelBreak',
     '      steelMachining "Services" #e2 { studServiceRun "Route" #e21 { from = 3700mm to = 4200mm elevation = 100mm } }\n      panelBreak');
-  final frame = new ResolvedFraming(Plan.load(src).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(src).unwrap().building);
   Expect.equal(frame.walls[0].rivets.exists(pin -> pin.dx != 0), false);
   final audit = new framingkit.ConnectionAudit(frame);
   for (code in ["PANEL_JOINT", "DISCONNECTED_GROUP"])
@@ -106,7 +107,8 @@ function panelExample():Plan return Plan.load(Embed.text("../../examples/panel-b
 }
 
 @:test function supportedPanelsStillNeedTheirWebFixings():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/roof-panels.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-panels.hxon")).unwrap().building);
   final audit = new framingkit.ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);

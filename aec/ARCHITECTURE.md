@@ -32,6 +32,7 @@ flowchart TD
   archkit --> deliverykit
   framingkit --> deliverykit
   framingauth --> deliverykit
+  cabinetrykit --> deliverykit
   codespt --> deliverykit
   bimcore --> geometry
   archkit --> geometry
@@ -51,12 +52,12 @@ The workspace `[layering]` policy in [materia.workspace.toml](../materia.workspa
 | --- | --- | --- | --- |
 | `terrainkit` | Site surfaces & geodetic math | Survey frames (`geokit.SurveyFrame`), triangulated terrain, parcel setbacks, polygonal cut/fill earthworks, survey contours | `bimkit.core`, `cadkit`, `supplykit` |
 | `bimkit.core` | Single BIM & Site semantic model | `Building`, `Site`, `SiteReview`, `Storey`, `Space`, `Wall`, `Opening`, `Slab`, `Roof`, `Assembly`, `OrientedBox`, wall network, `QuantitySchedule` | `cadkit`, `archkit`, `framingkit`, `supplykit` |
-| `archkit` | Architectural authoring | HXON binding, spatial topology, constraints and dimension locks, services layout, `FramingExtension` hook point, `WindowBlueprint` / ADR-006 architectural blueprints, 2D plan/section/elevation/sheet drawings, schedules, room finishes | `cadkit`, `framingkit`, `supplykit`, `codes-pt`, project-specific pricing/takeoff |
+| `archkit` | Architectural authoring | HXON binding, spatial topology, constraints and dimension locks, services layout, explicit `FramingExtension` / `FramingDefaults` boundary, `WindowBlueprint` / ADR-006 architectural blueprints (6 components), 2D plan/section/elevation/sheet drawings, schedules, room finishes | `cadkit`, `framingkit`, `cabinetrykit`, `supplykit`, `codes-pt`, project-specific pricing/takeoff |
 | `framingkit` | Structural framing | Steel section profiles (`steelkit.*`), headless `MemberPose`, stable `PieceIdentity`, `RoofTopology` + `GeneralRoofFraming`, light-gauge steel wall/floor/roof framing, connections, sheathing/board layouts, shop panels, manufacturing audit, bar production plans | `cadkit`, `archkit`, `supplykit`, `codes-pt` |
-| `framingkit.authoring` | Framing-aware authoring | Interactive steel layout and editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), panel-attributed `CableRun`, `WorkshopFrame` sheet elevations, `FramingAuthoring` implementation of `archkit.FramingExtension` | `cadkit`, `supplykit`, `codes-pt`, `deliverykit` |
-| `cabinetrykit` | Millwork & cabinetry | Base cabinet geometry, panel blanks, cut lists | `cadkit`, `archkit`, `framingkit`, `supplykit` |
+| `framingkit.authoring` | Framing-aware authoring | Interactive steel layout and editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), panel-attributed `CableRun`, `WorkshopFrame` sheet elevations, `FramingAuthoring` implementation of `archkit.FramingExtension`, explicit staged `FramingPipeline` (`Building → Framing → MepRouter`) | `cadkit`, `supplykit`, `codes-pt`, `deliverykit` |
+| `cabinetrykit` | Millwork & cabinetry | Base cabinet geometry, panel blanks, cut lists, ADR-006 `KitchenCabinetBlueprint` (`cabinetrykit.kitchen-cabinet`) | `cadkit`, `archkit`, `framingkit`, `supplykit` |
 | `codes-pt` | Jurisdiction compliance | Portuguese building rules (RGEU, RTIEBT, ITED, DL 163/2006, DR 23/95), regional climate/rainfall inputs, permit submission package | `cadkit`, `framingkit`, `deliverykit`, `supplykit` |
-| `deliverykit` | Cross-discipline delivery | Multi-building `Site` HXON authoring (`SiteDocument`, `SiteCheck`, `--check-site`), project measures, rate-catalogue pricing, procurement mapping (`supplykit`), quantity accounting/reconciliation, multi-discipline house check, review package export, CLI workflows | `cadkit`, UI |
+| `deliverykit` | Cross-discipline delivery | Multi-building `Site` HXON authoring (`SiteDocument`, `SiteCheck`, `--check-site`), project measures, building/wall-lining/site budgets delegating to `supplykit.SupplyBudget`, procurement mapping (`supplykit`), quantity accounting/reconciliation, multi-discipline house check, review package export, CLI workflows | `cadkit`, UI |
 | `bimkit` / `bimkit.geometry` | Native BIM geometry | CadKit-backed BIM projection runtime, live model updates, IFC4 export | `deliverykit`, `codes-pt` |
 | `framingkit.geometry` | Native framing geometry | CadKit solids for machined steel members and profiles, two-phase exact `SolidClashReview` | `deliverykit`, `codes-pt` |
 | `archkit-ifc` | IFC export CLI | Composes `archkit`, `framingkit.authoring`, `bimkit.geometry`, and `framingkit.geometry` to export buildings with decomposed framing to IFC4 | `deliverykit`, `supplykit` |
@@ -65,8 +66,9 @@ The workspace `[layering]` policy in [materia.workspace.toml](../materia.workspa
 
 `archkit`, `framingkit`, and `cabinetrykit` sit as peers at the same workspace layer over `bimkit.core`, with zero dependency in either direction between `archkit` and `framingkit`:
 
-- `archkit` exposes the `FramingExtension` / `FramingHooks` boundary for optional structural framing validation, framing clash geometry, and workshop service-frame viewports.
-- `framingkit.authoring` sits one layer above both `archkit` and `framingkit` (and below `codes-pt`, `deliverykit`, `archkit-ifc`, and `app`), owning interactive steel layout/editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), `CableRun`, `WorkshopFrame`, and `FramingAuthoring`.
+- `archkit` exposes the explicit `FramingExtension` / `FramingDefaults` boundary (carried on `Plan.framing` or passed explicitly to validation/layout/sheet entrypoints — with zero process-wide global hooks or `__init__` registration) for optional structural framing validation, framing clash geometry, MEP intent routing, and workshop service-frame viewports.
+- `framingkit.authoring` sits one layer above both `archkit` and `framingkit` (and below `codes-pt`, `deliverykit`, `archkit-ifc`, and `app`), owning interactive steel layout/editing (`SteelLayout`, `SteelFloorLayout`, `SteelRoofLayout`, `SteelSupports`, `SteelEdit`, `SteelTemplates`), `CableRun`, `WorkshopFrame`, `FramingAuthoring.extension()`, and explicit staged `FramingPipeline` (`Building → Framing → MepRouter`).
+- `cabinetrykit` remains an independent peer kit alongside `archkit` and `framingkit`, owning millwork geometry/cut lists and `KitchenCabinetBlueprint` (`cabinetrykit.kitchen-cabinet`), composed alongside `AecComponentRegistry` in `deliverykit` (`KitLockfile.defaultRegistry()`).
 - `bimkit.core.OrientedBox` provides shared pure-data oriented bounding box math without coupling `archkit` to `framingkit`.
 
 Do not add `framingkit` imports to `archkit` or `archkit` imports to `framingkit`. Framing-aware plan edits and inspections belong in `framingkit.authoring` (or `deliverykit` for cross-discipline packaging).
@@ -96,7 +98,7 @@ Multi-building plots are modelled with `Site` above `Building`. `Site` owns plot
 
 ### 5. Quantity accounting invariant (`audit/quantities`)
 
-Within a single model revision and a single chosen option, every physical item and costed requirement follows the accounting contract in [SupplyAccounting](../core/supplykit/src/SupplyAccounting.hx) and [HousingAccounting](deliverykit/src/HousingAccounting.hx):
+Within a single model revision and a single chosen option, every physical item and costed requirement follows the accounting and budget contract in [SupplyAccounting](../core/supplykit/src/SupplyAccounting.hx), [SupplyBudget](../core/supplykit/src/SupplyBudget.hx), and [HousingAccounting](deliverykit/src/HousingAccounting.hx):
 
 - **Single supply status per physical item:** every item has exactly one `SupplyStatus`—`Supplied(line)`, `Included(owner)`, `NotSupplied`, or `Unresolved`. Duplicate physical paths are rejected, every `Included(owner)` must resolve to an existing supplied line or item, and `Unresolved` items are reported explicitly rather than silently dropped.
 - **Explicit basis and unit on every quantity:** every `MeasuredQuantity` states a non-empty `unit` and a `QuantityBasis` (`Net`, `Ordered`, or `Lot`). Totals never mix units or bases.

@@ -1,11 +1,11 @@
 import archkit.AssemblyEdit;
-import archkit.Plan;
 import framingkit.WallSheathing;
 import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function expandSteelPresetAndEditLayers():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap();
   final custom = AssemblyEdit.customize(plan, "e1").unwrap();
   final wall = custom.levels[0].walls[0];
   Expect.equal(wall.assembly.thickness, 186.7);
@@ -31,7 +31,7 @@ import std.test.Expect;
 }
 
 @:test function sharedPilotLayersSurviveCaptureAndVariants():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
   for (mm in [60, 80, 100]) {
     final variant = AssemblyEdit.edit(plan, "cb3", "Continuous insulation", mm).unwrap();
     final level = variant.levels[0];
@@ -53,5 +53,5 @@ import std.test.Expect;
   Expect.equal(last.layer[2].material, "cc4");
   Expect.equal(last.layer[2].face, "exterior");
   Expect.that(last.layer[2].header.id != "cb3");
-  Expect.that(Plan.load(copy.binding.document.source).isOk());
+  Expect.that(FramingPipeline.load(copy.binding.document.source).isOk());
 }

@@ -8,11 +8,11 @@ import framingkit.ResolvedFraming;
 import framingkit.RoofPanelLayout;
 import framingkit.RoomCourse;
 import framingkit.SteelPreset;
+import framingkit.authoring.FramingAuthoring;
 import supplykit.SupplyAccounting.QuantityBasis;
 
 /** Snapshot of the Casa Pátio assembly specification. No live plan references. */
 class HousingMeasures {
-  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   public private(set) var panels:Null<RoofPanelLayout>;
   final values:Map<String, Float> = [];
   public final keys:Array<String> = [];
@@ -241,7 +241,7 @@ class HousingMeasures {
       m.add("worktop_m", Math.max(top.width, top.depth) / 1000);
       m.add("worktop_m2", top.width * 1.0 * top.depth / 1e6);
     }
-    final services = try ServiceLayout.resolve(plan);
+    final services = try ServiceLayout.resolve(plan, FramingAuthoring.extension());
     final chambers:Array<String> = [];
     for (segment in services) {
       m.add(ServiceLayout.inSkirting(b, segment) ? "skirting_routes_m" : segment.system + "_m",

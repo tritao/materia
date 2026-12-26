@@ -5,3 +5,5 @@ name = "cabinetrykit"
 
 [dependencies]
 "bimkit.core" = { workspace = true }
+"componentkit" = { workspace = true }
+"haxeon-expression" = { workspace = true }

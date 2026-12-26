@@ -14,6 +14,7 @@ import framingkit.authoring.MepIntent.RoutingCorridor;
 import framingkit.authoring.MepRouter;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 final t2Base = Embed.text("../../examples/housing-t2-m3.hxon");
 final zRoofShared = Embed.text("../../examples/housing-z-roof.hxon");
@@ -146,7 +147,7 @@ function loadZRoofPlan():Plan {
     final text = files.get(path);
     return text == null ? Err('Missing $path') : Ok(text);
   }).unwrap() ?? throw new Exception("Expected Z-roof variant");
-  return Plan.load(stacked.source).unwrap();
+  return FramingPipeline.load(stacked.source).unwrap();
 }
 
 function assertOrthogonal(run:framingkit.authoring.MepRouter.RoutedRun):Void {
@@ -163,7 +164,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   return [for (c in routed.clashes) '${c.run}[${c.segment}]:${c.other}(${c.overlap})'].join("; ");
 
 @:test function electricalSkirtingAndLoftCircuitAcrossTwoRooms():Void {
-  final plan = Plan.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
   final framing = new ResolvedFraming(plan.building);
 
   final intent = new MepPlanIntent([
@@ -205,7 +206,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
   final hxon = routed.toHxon(plan);
   final insertAt = twoRoomHouse.lastIndexOf("}");
   final enriched = twoRoomHouse.substr(0, insertAt) + "\n" + hxon + "}\n";
-  final reloaded = Plan.load(enriched).unwrap();
+  final reloaded = FramingPipeline.load(enriched).unwrap();
   Expect.equal(ServiceLayout.resolve(reloaded).unwrap().length, segments.length);
   Expect.equal(ServiceReview.clashes(reloaded).unwrap().length, 0);
 
@@ -278,7 +279,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 }
 
 @:test function itedTelecomStarTopology():Void {
-  final plan = Plan.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
   final framing = new ResolvedFraming(plan.building);
 
   final intent = new MepPlanIntent([
@@ -310,7 +311,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 }
 
 @:test function plumbingAndHvacGravityCondensateSlope():Void {
-  final plan = Plan.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
   final framing = new ResolvedFraming(plan.building);
 
   final intent = new MepPlanIntent([
@@ -378,7 +379,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 }
 
 @:test function manualViaOverrideAndRoomRemovalStability():Void {
-  final plan = Plan.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
   final framing = new ResolvedFraming(plan.building);
 
   final pinnedVia = MepWaypoint.at(2400.0, 2100.0, 3030.0, "pinned_hub");

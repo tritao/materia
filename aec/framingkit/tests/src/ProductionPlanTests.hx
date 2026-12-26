@@ -1,4 +1,3 @@
-import archkit.Plan;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
 import framingkit.FramingMachining.MemberSchedule;
@@ -9,6 +8,7 @@ import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming.CutMember;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function channel(id:String, length:Float):ShopPart {
   final c = new WallComponent(id, "Stud", 0, 0, 41, length, 90, new WallSection(1.5, 8, false, false));
@@ -55,7 +55,8 @@ function channel(id:String, length:Float):ShopPart {
 }
 
 @:test function m2ProductionReconcilesAndPreservesLongMembers():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
   final audit = ManufacturingAudit.resolve(frame);
   final plan = new ProductionPlan(audit, new ProductionLimits());
   Expect.equal(plan.batches.length, 10);

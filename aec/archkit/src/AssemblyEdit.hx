@@ -1,5 +1,6 @@
 package archkit;
 
+import archkit.FramingExtension.FramingDefaults;
 import std.document.Block;
 import std.document.StructureEdit;
 import std.expression.Value;
@@ -66,7 +67,7 @@ class AssemblyEdit {
   }
 
   /** Expand a stock wall in one transaction so shared wall links stay intact. */
-  public static function customize(plan:Plan, id:String):Result<Plan, String> {
+  public static function customize(plan:Plan, id:String, ?framing:FramingExtension):Result<Plan, String> {
     final a = plan.binding.value.assembly.find(item -> item.header.id == id);
     final field = plan.binding.document.byId(id)?.field("steelAssembly");
     if (a == null || field == null) return Err("Choose a steel preset");
@@ -74,10 +75,10 @@ class AssemblyEdit {
       case Text(_):
       default: return Err("Edit the assembly formula in HXON");
     }
-    final ext = FramingHooks.current();
+    final ext = framing ?? plan.framing;
     if (ext == null) return Err("Steel assembly customization requires a structural framing extension");
     final stock = try ext.resolveSteelAssembly(id, a.header.labels[0], a.steelAssembly, a.steelCore.amount);
-    final binding = try plan.binding.edit([{field: field, value: Text(FramingHooks.CUSTOM_STEEL_ASSEMBLY)}]);
+    final binding = try plan.binding.edit([{field: field, value: Text(FramingDefaults.CUSTOM_STEEL_ASSEMBLY)}]);
     final parent = binding.document.byId(id);
     if (parent == null) return Err("Missing assembly");
     final fresh = Authoring.allocator(plan);
@@ -91,7 +92,7 @@ class AssemblyEdit {
     for (part in stock.layers) if (part.face != "") try append(part);
     if (stock.cavity != null) try append(stock.cavity);
     if (stock.openingLiner != null) try append(stock.openingLiner);
-    return Plan.resolve(try binding.restructure(changes));
+    return Plan.resolve(try binding.restructure(changes), plan.idHighWater, ext);
   }
 
   static function layer(id:String, material:String, mm:Float, face:String = ""):Result<String, String> {
@@ -107,19 +108,19 @@ class AssemblyEdit {
     final id = fresh();
     final first = try layer(fresh(), material, mm);
     final text = 'assembly ${quote(name.trim())} #$id {\n  $first\n}';
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
   }
 
   public static function rename(plan:Plan, id:String, name:String):Result<Plan, String> {
     final block = try assembly(plan, id);
     if (name.trim() == "") return Err("Enter an assembly name");
-    return Plan.resolve(try plan.binding.restructure([Rename(block, 0, name.trim())]));
+    return plan.resolveBinding(try plan.binding.restructure([Rename(block, 0, name.trim())]));
   }
 
   public static function add(plan:Plan, id:String, material:String, mm:Float, face:String = ""):Result<Plan, String> {
     final block = try assembly(plan, id);
     final text = try layer(Authoring.allocator(plan)(), material, mm, face);
-    return Plan.resolve(try plan.binding.restructure([Insert(block, text)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(block, text)]));
   }
 
   public static function edit(plan:Plan, id:String, material:String, mm:Float, face:String = ""):Result<Plan, String> {
@@ -153,7 +154,7 @@ class AssemblyEdit {
       if (target == null) return Err("Missing layer");
       binding = try binding.restructure([Rename(target, 0, material.trim())]);
     }
-    return Plan.resolve(binding);
+    return plan.resolveBinding(binding);
   }
 
   public static function move(plan:Plan, id:String, child:String, step:Int):Result<Plan, String> {
@@ -166,14 +167,15 @@ class AssemblyEdit {
     layers[i] = layers[j];
     layers[j] = item;
     // Move appends in transaction order. Keep the unchanged prefix verbatim.
-    return Plan.resolve(try plan.binding.restructure([for (k in i.min(j)...layers.length) Move(layers[k], parent)]));
+    return plan.resolveBinding(try
+      plan.binding.restructure([for (k in i.min(j)...layers.length) Move(layers[k], parent)]));
   }
 
   public static function remove(plan:Plan, id:String, child:String):Result<Plan, String> {
     final parent = try assembly(plan, id);
     final item = parent.children.find(b -> b.id == child);
     if (item == null || parent.children.length == 1) return Err("An assembly needs at least one layer");
-    return Plan.resolve(try plan.binding.restructure([Delete(item)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(item)]));
   }
 
   public static function ceilingHeight(plan:Plan, room:String, mm:Float):Result<Plan, String>
@@ -193,7 +195,7 @@ class AssemblyEdit {
       default: return Err("Edit the height formula in Code");
     }
     return switch doc.setField(block, name, Math.round(mm) + "mm") {
-      case Ok(next): Plan.load(next.source);
+      case Ok(next): plan.reload(next.source);
       case Err(_): Err("Cannot update the height");
     };
   }
@@ -212,7 +214,7 @@ class AssemblyEdit {
       case Text(_), Reference(_), Nil:
       default: return Err("Edit the assembly formula in Code");
     }
-    return Plan.load((try Plan.setText(doc, block, name, id)).source);
+    return plan.reload((try Plan.setText(doc, block, name, id)).source);
   }
 
   public static function assign(plan:Plan, target:String, id:String):Result<Plan, String> {
@@ -232,7 +234,7 @@ class AssemblyEdit {
       }
       return switch doc.setField(block, name, quote(id), field == null ? null : previous) {
         case Err(problem): Err(problem.message);
-        case Ok(changed): Plan.load(changed.source);
+        case Ok(changed): plan.reload(changed.source);
       };
     }
     return defineBoundary(plan, target, id);
@@ -250,7 +252,7 @@ class AssemblyEdit {
     if (plan.wallBlock(target) != null) return Err("This wall already has a definition");
     for (level in plan.levels) for (w in level.walls) if (w.id == target && !w.independent()) {
       final text = boundaryText(w, Authoring.allocator(plan)(), id);
-      return Plan.resolve(try plan.binding.restructure([Insert(doc.roots[0], text)]));
+      return plan.resolveBinding(try plan.binding.restructure([Insert(doc.roots[0], text)]));
     }
     return Err("Select a wall, roof or floor");
   }

@@ -1,10 +1,10 @@
-import archkit.Plan;
 import framingkit.MemberPose;
 import framingkit.MemberPose.Vec3;
 import framingkit.PurlinRoof;
 import framingkit.ResolvedFraming;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function nearVec(a:Vec3, b:Vec3, tol:Float = 1e-6):Void {
   Expect.that(Math.abs(a.x - b.x) < tol);
@@ -25,7 +25,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 }
 
 @:test function headlessPosesCoverEveryM3MemberIncludingRakingTracks():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
   final frame = new ResolvedFraming(plan.building);
   var rakingTracks = 0;
   var wallMembers = 0;
@@ -75,7 +75,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
     final text = panelFiles.get(path);
     return text == null ? Err('Missing $path') : Ok(text);
   }).unwrap() ?? throw new Exception("Expected panelized variant");
-  final panelFrame = new ResolvedFraming(Plan.load(panelVariant.source).unwrap().building);
+  final panelFrame = new ResolvedFraming(FramingPipeline.load(panelVariant.source).unwrap().building);
   var panelRaking = 0;
   for (run in panelFrame.walls) for (entry in run.schedule) {
     final world = MemberPose.forWallMember(run.wall, run.storey, entry.member);
@@ -99,7 +99,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
 @:test function headlessPosesCoverStrapsBlockingBracesOpeningsFloorsAndPurlins():Void {
   // Straps
-  final strapFrame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
+  final strapFrame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
   var straps = 0;
   for (run in strapFrame.walls) for (entry in run.schedule) {
     assertOrthonormalRightHanded(MemberPose.forWallMember(run.wall, run.storey, entry.member));
@@ -108,7 +109,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   Expect.that(straps > 0);
 
   // Blocking and angle clips
-  final blockFrame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
+  final blockFrame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
   var clips = 0;
   for (run in blockFrame.walls) for (entry in run.schedule) {
     assertOrthonormalRightHanded(MemberPose.forWallMember(run.wall, run.storey, entry.member));
@@ -118,7 +120,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Roof opening headers & lattice diagonal braces
   final skylightFrame =
-    new ResolvedFraming(Plan.load(Embed.text("../../examples/roof-light.hxon")).unwrap().building);
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-light.hxon")).unwrap().building);
   var headers = 0, braces = 0;
   for (unit in skylightFrame.cassettes) for (entry in unit.schedule) {
     assertOrthonormalRightHanded(MemberPose.forCassetteMember(unit, entry.member));
@@ -130,7 +132,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Turned and unturned floor framing
   final floorFrame =
-    new ResolvedFraming(Plan.load(Embed.text("../../examples/automatic-storeys.hxon")).unwrap().building);
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/automatic-storeys.hxon")).unwrap().building);
   Expect.that(floorFrame.floors.length > 0);
   for (floor in floorFrame.floors) for (entry in floor.schedule) {
     final pose = MemberPose.forFloorMember(floor, entry.member);
@@ -149,7 +151,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
     final text = files.get(path);
     return text == null ? Err('Missing $path') : Ok(text);
   }).unwrap() ?? throw new Exception("Expected variant");
-  final zPlan = Plan.load(variant.source).unwrap();
+  final zPlan = FramingPipeline.load(variant.source).unwrap();
   final purlins = PurlinRoof.resolve(zPlan.building);
   Expect.equal(purlins.length, 1);
   Expect.equal(purlins[0].parts.length, 28);

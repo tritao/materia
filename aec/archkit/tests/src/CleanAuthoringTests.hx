@@ -315,8 +315,8 @@ Building "Override" #1 {
 }
 
 @:test function adr006UseAndComponentHostContextAndFindings():Void {
-  // All 7 ADR-006 AEC component blueprints evaluate cleanly inside a Building with automatic host context.
-  final allSeven = Plan.loadWithImports('import "kits/casa-patio-lgs.hxon"
+  // All 6 ADR-006 archkit component blueprints evaluate cleanly inside a Building with automatic host context.
+  final allSix = Plan.loadWithImports('import "kits/casa-patio-lgs.hxon"
 Building "AllComponents" #1 {
   exterior = #c2
   partition = #c1
@@ -325,7 +325,6 @@ Building "AllComponents" #1 {
   use "HVAC" #u_hvac { component = "archkit.hvac_unit" }
   use "Cab" #u_cab { component = "archkit.electrical_cabinet" }
   use "San" #u_san { component = "archkit.sanitary_fixture" }
-  use "Kit" #u_kit { component = "archkit.kitchen_cabinet" }
   use "Frame" #u_sf { component = "archkit.service_frame" }
   level "Ground" #10 {
     elevation = 0mm height = 3000mm
@@ -356,10 +355,6 @@ Building "AllComponents" #1 {
         of = #u_san x = 4500mm y = 3200mm
         set "kind" { value = "basin" }
       }
-      component "Sink Base" #c_kit {
-        of = #u_kit x = 1500mm y = 3200mm
-        set "kind" { value = "sink_base" }
-      }
       component "Wet Frame" #c_sf {
         of = #u_sf face = "north" along = 2500mm
         set "layout" { value = "bathroom" }
@@ -369,8 +364,8 @@ Building "AllComponents" #1 {
   }
 }', kitResolver([])).unwrap();
 
-  Expect.equal(allSeven.components.length, 7);
-  final win = allSeven.component("c_win");
+  Expect.equal(allSix.components.length, 6);
+  final win = allSix.component("c_win");
   Expect.that(win != null && win.componentId == "archkit.window" && win.face == "south");
   // Exterior 153 total thickness = 153 + 12.5 + 12 + 80 + 6 = 263.5mm supplied automatically!
   if (win != null) {
@@ -379,7 +374,7 @@ Building "AllComponents" #1 {
     Expect.that(win.hostInputs.get("wallOpeningHeight") == Number(3000.0, "length"));
   }
 
-  final sf = allSeven.component("c_sf");
+  final sf = allSix.component("c_sf");
   Expect.that(sf != null && sf.blueprint.body.match(SubAssembly(_)));
 
   // Placing a 150mm recessed ITED cabinet on a thin 118mm Interior 93 partition wall surfaces the Error finding!

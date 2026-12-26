@@ -74,6 +74,6 @@ class ConstraintIndex {
     if (id == "" || !ids.exists(id)) return Err('Unknown constraint #$id');
     final block = plan.binding.document.byId(id);
     if (block == null) return Err('Missing constraint #$id');
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

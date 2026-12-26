@@ -1,4 +1,3 @@
-import archkit.Plan;
 import framingkit.FabricationSheets;
 import framingkit.LatticeJoist;
 import framingkit.ResolvedFraming;
@@ -7,6 +6,7 @@ import framingkit.SteelPreset;
 import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function latticeSource():String return Embed.text("../../examples/lattice.hxon");
 
@@ -84,7 +84,7 @@ function latticeSource():String return Embed.text("../../examples/lattice.hxon")
 }
 
 @:test function latticeFloorRepetitionAndValidation():Void {
-  final plan = Plan.load(latticeSource()).unwrap();
+  final plan = FramingPipeline.load(latticeSource()).unwrap();
   final result = new ResolvedFraming(plan.building);
   final schedule = result.floors[0].schedule;
   Expect.equal(schedule.length, 33);
@@ -103,5 +103,5 @@ function latticeSource():String return Embed.text("../../examples/lattice.hxon")
     latticeSource().replace("braceSpacing = 600mm", "braceSpacing = 0mm"),
     latticeSource().replace("joistSpacing = 600mm", "joistSpacing = 80mm")
   ])
-    Expect.equal(Plan.load(source).isErr(), true);
+    Expect.equal(FramingPipeline.load(source).isErr(), true);
 }

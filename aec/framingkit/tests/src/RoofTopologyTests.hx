@@ -1,4 +1,3 @@
-import archkit.Plan;
 import framingkit.ResolvedFraming;
 import framingkit.RoofCassette;
 import framingkit.RoofTopology;
@@ -6,6 +5,7 @@ import framingkit.RoofTopology.RoofEdgeRole;
 import framingkit.RoofTopology.RoofFaceNode;
 import framingkit.RoofTopology.RoofOpeningKind;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function near(a:Float, b:Float, tol:Float = 1e-6):Void Expect.that(Math.abs(a - b) < tol);
 
@@ -60,7 +60,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
     Embed.text("../../examples/cassettes.hxon").replace('ridge = "x"', 'ridge = "y"')
       .replace("width = 2000mm", "x = 250mm y = 500mm width = 5600mm")
   ]) {
-    final roof = Plan.load(src).unwrap().building.roofs[0];
+    final roof = FramingPipeline.load(src).unwrap().building.roofs[0];
     final graph = RoofTopology.from(roof);
     Expect.that(graph.isRegularGableOrMono());
     Expect.equal(graph.faces.length, 2);
@@ -94,7 +94,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
   // Mono-pitch (positive and negative pitch)
   final monoBase = Embed.text("../../examples/mono-roof.hxon");
   for (src in [monoBase, monoBase.replace("pitch = 20", "pitch = -20")]) {
-    final roof = Plan.load(src).unwrap().building.roofs[0];
+    final roof = FramingPipeline.load(src).unwrap().building.roofs[0];
     final graph = RoofTopology.from(roof);
     Expect.that(graph.isRegularGableOrMono());
     Expect.equal(graph.faces.length, 1);
@@ -113,7 +113,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
 @:test function hipAndPyramidRoofsClassifyRidgesHipsAndEavesWithSingleOwners():Void {
   // Rectangular hip roof: 4 faces, 1 ridge, 4 hips, 4 eaves.
   final rectHip =
-    Plan.load('Building "Rect Hip" #1 {
+    FramingPipeline.load('Building "Rect Hip" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 8000mm depth = 5000mm }
@@ -143,7 +143,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
 
   // Square pyramid hip roof: 4 triangular faces meeting at apex, 0 ridge, 4 hips, 4 eaves.
   final pyramid =
-    Plan.load('Building "Pyramid" #1 {
+    FramingPipeline.load('Building "Pyramid" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Square" #a1 { use = "living" x = 0mm y = 0mm width = 6000mm depth = 6000mm }
@@ -166,7 +166,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
 
 @:test function lShapedRoofExtractsValleysHipsRidgesAndSingleOwners():Void {
   final lPlan =
-    Plan.load('Building "L House" #1 {
+    FramingPipeline.load('Building "L House" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Main" #a1 { use = "living" x = 0mm y = 0mm width = 8000mm depth = 5000mm }
@@ -196,7 +196,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
 
 @:test function flatRoofTopologyUsesCanonicalHorizontalFrame():Void {
   final flat =
-    Plan.load('Building "Flat" #1 {
+    FramingPipeline.load('Building "Flat" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Box" #a1 { use = "living" x = 0mm y = 0mm width = 5000mm depth = 4000mm }
@@ -216,7 +216,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
 
 @:test function openingsProjectOntoTheirHostFacesForSkylightsPenetrationsAndDormers():Void {
   // Rectangular skylight on cassette gable roof
-  final lightPlan = Plan.load(Embed.text("../../examples/roof-light.hxon")).unwrap();
+  final lightPlan = FramingPipeline.load(Embed.text("../../examples/roof-light.hxon")).unwrap();
   final lightRoof = lightPlan.building.roofs[0];
   final lightGraph = RoofTopology.from(lightRoof);
   Expect.that(lightGraph.openings.length >= 1);
@@ -234,7 +234,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
 
   // Circular service penetration + gable dormer on a multi-opening roof
   final mixed =
-    Plan.load('Building "Dormer and Vent" #1 {
+    FramingPipeline.load('Building "Dormer and Vent" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Hall" #a1 { use = "living" x = 0mm y = 0mm width = 10000mm depth = 8000mm }
@@ -261,7 +261,7 @@ function assertSingleOwnerJoints(graph:RoofTopology):Void {
   Expect.that(dormer.faceIndex != skylight.faceIndex);
   // Adding or moving an opening preserves face-local axes identically.
   final moved =
-    Plan.load('Building "Dormer and Vent" #1 {
+    FramingPipeline.load('Building "Dormer and Vent" #1 {
     level "Ground" #10 {
       elevation = 0mm height = 3000mm
       space "Hall" #a1 { use = "living" x = 0mm y = 0mm width = 10000mm depth = 8000mm }

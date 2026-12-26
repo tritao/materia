@@ -58,7 +58,7 @@ class SheetEdit {
         source += '  viewport ${quote(v.header.labels[0])} #${allocate()} {$values }\n';
       }
     }
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], source + "}")]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], source + "}")]));
   }
 
   public static function update(plan:Plan, id:String, number:String, title:String, paper:String,
@@ -102,12 +102,12 @@ class SheetEdit {
       if (target == null) return Err("Missing sheet");
       next = try next.restructure([Rename(target, 0, title.trim())]);
     }
-    if (extra == "") return next == plan.binding ? Ok(plan) : Plan.resolve(next);
+    if (extra == "") return next == plan.binding ? Ok(plan) : plan.resolveBinding(next);
     // Defaults have no token to edit. Insert after the required number in the updated snapshot.
     final anchor = next.document.byId(id)?.field("number");
     if (anchor == null) return Err("Missing sheet number");
     final bytes = Bytes.ofString(next.document.source);
-    return Plan.load(bytes.getString(0, anchor.end) + extra + bytes.getString(anchor.end, bytes.length - anchor.end));
+    return plan.reload(bytes.getString(0, anchor.end) + extra + bytes.getString(anchor.end, bytes.length - anchor.end));
   }
 
   public static function revise(plan:Plan, id:String, code:String, date:String,
@@ -118,20 +118,20 @@ class SheetEdit {
     final key = Authoring.allocator(plan)();
     final source =
       'revision ${quote(code.trim())} #$key { date = ${quote(date.trim())} description = ${quote(description.trim())} }';
-    return Plan.resolve(try plan.binding.restructure([Insert(block, source)]));
+    return plan.resolveBinding(try plan.binding.restructure([Insert(block, source)]));
   }
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || (block.kind != "sheet" && block.kind != "viewport")) return Err("Missing sheet or viewport");
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 
   public static function rescale(plan:Plan, id:String, scale:Int):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     final field = block?.field("scale");
     if (block == null || block.kind != "viewport" || field == null) return Err("Missing viewport scale");
-    return Plan.resolve(try plan.binding.edit([{field: field, value: Number(scale, "")}]));
+    return plan.resolveBinding(try plan.binding.edit([{field: field, value: Number(scale, "")}]));
   }
 
   public static function pinnedDimensions(plan:Plan, id:String, enabled:Bool):Result<Plan, String> {
@@ -147,12 +147,12 @@ class SheetEdit {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "viewport") return Err("Select a viewport");
     final field = block.field("dimensions");
-    if (field != null) return Plan.resolve(try plan.binding.edit([{field: field, value: Boolean(enabled)}]));
+    if (field != null) return plan.resolveBinding(try plan.binding.edit([{field: field, value: Boolean(enabled)}]));
     if (!enabled) return Ok(plan);
     final anchor = block.field("scale");
     if (anchor == null) return Err("Missing scale");
     final bytes = Bytes.ofString(plan.binding.document.source);
-    return Plan.load(bytes.getString(0, anchor.end) + " dimensions = true" + bytes.getString(anchor.end,
+    return plan.reload(bytes.getString(0, anchor.end) + " dimensions = true" + bytes.getString(anchor.end,
       bytes.length - anchor.end));
   }
 
@@ -168,7 +168,7 @@ class SheetEdit {
     final option = plan.levels.exists(l -> l.id == view) ? " dimensions = true" : "";
     final text =
       'viewport ${quote(title)} #$key { view = ${quote(view)} scale = $scale$option x = 12mm y = 12mm }';
-    final inserted = try Plan.resolve(try plan.binding.restructure([Insert(sheet, text)]));
+    final inserted = try plan.resolveBinding(try plan.binding.restructure([Insert(sheet, text)]));
     final page = try Sheets.compose(inserted, id);
     final item = page.views.pop();
     if (item == null || item.id != key) return Err("Missing new viewport");

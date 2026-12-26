@@ -1,10 +1,11 @@
-import archkit.Plan;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function pairedWallStrapsFollowStudsAndHardware():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
@@ -41,7 +42,7 @@ import std.test.Expect;
     src.replace('endX = 3400mm\n      endY = 500mm',
       'endX = 3400mm\n      endY = 500mm\n      window "Opening" #b1 { along = 900mm width = 1200mm height = 1200mm sill = 900mm }')
   ])
-    Expect.equal(Plan.load(bad).isErr(), true);
-  final bridge = new ResolvedFraming(Plan.load(src.replace('"falling"', '"none"')).unwrap().building);
+    Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  final bridge = new ResolvedFraming(FramingPipeline.load(src.replace('"falling"', '"none"')).unwrap().building);
   Expect.equal(bridge.walls[1].schedule.filter(e -> e.member.strap != null).length, 1);
 }

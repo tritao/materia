@@ -42,7 +42,6 @@ struct SteelRules {
 /** A read-only proposal based on one plan revision. Quantities describe the
     proposed walls, floors and roofs, while the connection audit covers the complete building. */
 class SteelLayout {
-  static function __init__():Void FramingAuthoring.register();
 
   public final base:Plan;
   public final candidate:Plan;
@@ -212,7 +211,7 @@ class SteelLayout {
       switch candidate.binding.document.setField(block, "steelFlangeSide", '"' + side + '"') {
         case Err(_): continue;
         case Ok(doc):
-          final next = trial(Plan.load(doc.source), '#$id flange side → $side');
+          final next = trial(FramingPipeline.load(doc.source), '#$id flange side → $side');
           if (next != null) return next;
       }
     }

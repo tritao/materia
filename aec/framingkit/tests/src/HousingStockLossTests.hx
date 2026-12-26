@@ -2,12 +2,12 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingCost.PriceLine;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import framingkit.ManufacturingAudit;
 import framingkit.ProductionPlan;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 final lattice = Embed.text("../../examples/housing-t2-m3.hxon");
 
@@ -34,7 +34,7 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 }
 
 @:test function barPlanStaysOutOfThePricedSteel():Void {
-  final plan = Plan.load(lattice).unwrap(), prices = rates();
+  final plan = FramingPipeline.load(lattice).unwrap(), prices = rates();
   final m = HousingMeasures.read(plan).unwrap();
   final bars = new ProductionPlan(ManufacturingAudit.resolve(new ResolvedFraming(plan.building)),
     new ProductionLimits());
@@ -49,7 +49,8 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 
 @:test function fittedPurlinsCarryNoStockLoss():Void {
   final prices = rates();
-  final m = HousingMeasures.read(Plan.load(HouseFiles.source("housing-t2-m3-z-roof.hxon")).unwrap()).unwrap();
+  final m =
+    HousingMeasures.read(FramingPipeline.load(HouseFiles.source("housing-t2-m3-z-roof.hxon")).unwrap()).unwrap();
   Expect.that(m.get("purlin_kg") > 0 && m.get("roof_beam_kg") > 0);
   Expect.that(near(m.get("steel_kg"), m.get("wall_kg")));
   Expect.that(near(line(prices, "PT04").quantity(m), 0.05 * m.get("wall_kg")));
@@ -57,7 +58,7 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 
 /** A quote that includes stock loss sets PT04 to zero. No other line may move. */
 @:test function lossInclusiveQuoteDropsOnlyPT04():Void {
-  final m = HousingMeasures.read(Plan.load(lattice).unwrap()).unwrap(), prices = rates();
+  final m = HousingMeasures.read(FramingPipeline.load(lattice).unwrap()).unwrap(), prices = rates();
   final offer = HousingPrices.parse(HousingPrices.defaults().replace("steel_kg\t0.05", "steel_kg\t0")).unwrap();
   final net = new HousingCost(m, prices), inclusive = new HousingCost(m, offer);
   final allowance = line(prices, "PT04").amount(m);

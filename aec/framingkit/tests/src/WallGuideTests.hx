@@ -1,13 +1,14 @@
-import archkit.Plan;
 import framingkit.AssemblyPlan;
 import framingkit.AssemblyPlan.KitLimits;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
 import framingkit.WallGuide;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function assembly(count:Int):AssemblyPlan {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
   return new AssemblyPlan(frame, new KitLimits(count:, revision: "M2-A01"), new ProductionLimits());
 }
 

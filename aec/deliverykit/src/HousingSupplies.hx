@@ -4,32 +4,13 @@ import archkit.BoardSchedule;
 import archkit.Plan;
 import archkit.ServiceLayout;
 import bimkit.core.Opening;
+import framingkit.authoring.FramingAuthoring;
 import std.regex.Regex;
-import std.text.Numbers;
+import supplykit.SupplyBudget;
+import supplykit.SupplyBudget.AllowanceComparison;
+import supplykit.SupplyBudget.AllowanceTarget;
 import supplykit.SupplyPlan;
-import supplykit.SupplyPlan.PartSupply;
 import supplykit.SupplyPlan.SupplyMeasures;
-
-/** Material cost of one part from one market. `total` leaves out the `missing` items. */
-struct MarketCost {
-  public final total:Float;
-  public final missing:Array<String>;
-  public final old:Bool;
-}
-
-struct AllowanceComparison {
-  public final supply:PartSupply;
-  public final quantity:Float;
-  public final unit:String;
-  public final allowance:Float;
-  public final labour:Float;
-  public final sundries:Float;
-  public final contracted:Float;
-  public final local:MarketCost;
-  public final imported:MarketCost;
-
-  public function materials():Float return allowance - labour - sundries;
-}
 
 /** What a house needs to buy: its cost measures, and counts of openings, fixtures, devices and rooms from the model. */
 class HousingSupplies implements SupplyMeasures {
@@ -116,7 +97,7 @@ class HousingSupplies implements SupplyMeasures {
   }
 
   function countServices(plan:Plan):Result<Void, String> {
-    final routes = try ServiceLayout.routes(plan);
+    final routes = try ServiceLayout.routes(plan, FramingAuthoring.extension());
     final heaters = new HousingFitout(plan.building).fixtures.filter(fixture -> fixture.role == "water-heater")
       .map(fixture -> fixture.bounds.id);
     final outlets:Array<String> = [], extracts:Array<String> = [];
@@ -180,70 +161,14 @@ class HousingSupplies implements SupplyMeasures {
   public function counted():Array<String>
     return [for (key in values.keys()) key].filter(key -> purchases.exists(prefix -> key.startsWith(prefix)));
 
-  public function allowances(plan:SupplyPlan):Result<Array<AllowanceComparison>, String> {
-    final result:Array<AllowanceComparison> = [];
-    for (row in plan.parts) {
-      final part = row.part;
-      if (part.cost == "") continue;
-      final price = cost.prices.rows.find(entry -> entry.id == part.cost);
-      if (price == null) return Err('Unknown cost line ${part.cost}');
-      if (part.labour + part.sundries > price.rate)
-        return Err('${part.cost} splits more than its ${price.rate} allowance');
-      final quantity = price.quantity(cost.measures), allowance = price.amount(cost.measures);
-      final labour = HousingCost.money(quantity * part.labour);
-      final sundries = HousingCost.money(quantity * part.sundries);
-      final materials = allowance - labour - sundries, settings = plan.catalog.input;
-      final contracted = part.contract ? materials * (100 + settings.contractVat) / (100 + settings.vat) : materials;
-      result.push(new AllowanceComparison(row, quantity, price.unit, allowance, labour, sundries, contracted,
-        market(row, true), market(row, false)));
-    }
-    return Ok(result);
-  }
-
-  static function market(row:PartSupply, local:Bool):MarketCost {
-    var total = 0.0, old = false;
-    final missing:Array<String> = [];
-    for (entry in row.items) {
-      final best = entry.supply.best(local);
-      if (best == null) missing.push(entry.item.name());
-      else {
-        total += best.unit() * entry.need;
-        if (best.old) old = true;
-      }
-    }
-    return new MarketCost(HousingCost.money(total), missing, old);
-  }
-
-  static function marketCell(cost:MarketCost, items:Int):String {
-    final priced = items - cost.missing.length;
-    if (priced == 0) return "–";
-    final note = cost.old ? " · old price" : "", total = SupplyPlan.euros(cost.total);
-    return priced == items ? total + note : '$total for $priced of $items$note';
-  }
+  public function allowances(plan:SupplyPlan):Result<Array<AllowanceComparison>, String>
+    return SupplyBudget.compareAllowances(plan, id -> {
+      final price = cost.prices.rows.find(entry -> entry.id == id);
+      price == null ? null : new AllowanceTarget(price.quantity(cost.measures), price.unit, price.rate,
+        price.amount(cost.measures));
+    });
 
   /** The materials in each allowance against the best offers from both markets. */
-  public function comparison(plan:SupplyPlan):Result<String, String> {
-    final settings = plan.catalog.input, rows = try allowances(plan), euros = SupplyPlan.euros;
-    final out = [
-      '# Allowances and offers · ${SupplyPlan.cell(settings.header.labels[0])}',
-      "",
-      'Compared on ${plan.day()}. Prices older than ${settings.maxAgeDays} days or without a date are old. '
-        + 'All amounts include ${settings.vat}% VAT except the contracted column.',
-      "",
-      '| Part | Quantity | Allowance | Labour | Sundries | Materials | Contracted at ${settings.contractVat}% | Best PT/ES | Best import |',
-      "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
-    ];
-    for (row in rows) {
-      final part = row.supply.part, items = row.supply.items.length;
-      final contracted = part.contract ? euros(row.contracted) : "–";
-      out.push('| ${part.cost} ${SupplyPlan.cell(part.name())} | ${Numbers.fixed(row.quantity, 2)} ${row.unit} | '
-        + '${euros(row.allowance)} | ${euros(row.labour)} | ${euros(row.sundries)} | ${euros(row.materials())} | '
-        + '$contracted | ${marketCell(row.local, items)} | ${marketCell(row.imported, items)} |');
-    }
-    out.push("");
-    out.push("## Where each split comes from");
-    out.push("");
-    for (row in rows) out.push('- **${row.supply.part.cost}.** ${row.supply.part.basis}');
-    return Ok(out.join("\n") + "\n");
-  }
+  public function comparison(plan:SupplyPlan):Result<String, String>
+    return Ok(SupplyBudget.renderAllowances(plan, try allowances(plan)));
 }

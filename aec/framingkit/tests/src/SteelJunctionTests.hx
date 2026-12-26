@@ -1,9 +1,9 @@
-import archkit.Plan;
 import archkit.WallEdit;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
 import std.json.Json;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function mm(value:Float):Int return Math.round(value * 1000);
 
@@ -14,7 +14,7 @@ function memberSignature(role:String, profile:String, length:Float, along:Float,
 function startAlong(wall:Wall):Float return (wall.vertical ? wall.y : wall.x) + wall.startTrim;
 
 @:test function matchesFreeCadSteelAtMixedExteriorCornerAndTee():Void {
-  final original = Plan.load(Embed.text("../../examples/junction-framing.hxon")).unwrap();
+  final original = FramingPipeline.load(Embed.text("../../examples/junction-framing.hxon")).unwrap();
   final captured = Json.parse(Embed.text("../fixtures/freecad-steel-junctions.json")).unwrap().asList()
     ?? throw new Exception("Expected array");
   for (entry in captured) {

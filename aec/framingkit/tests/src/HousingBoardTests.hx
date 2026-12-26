@@ -1,8 +1,8 @@
 import deliverykit.HousingBoards;
-import archkit.Plan;
 import framingkit.WallBoardLayout;
 import framingkit.WallBoardLayout.WallBoardBlank;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function boardGapsAndLengthsConstrainPurchase():Void {
   final blanks = [new WallBoardBlank("a", 1200, 1200, 1440000), new WallBoardBlank("b", 1200, 1200, 1440000)];
@@ -14,7 +14,7 @@ import std.test.Expect;
 }
 
 @:test function w1BoardsConserveAreasAndKeepCutsSeparate():Void {
-  final plan = Plan.load(Embed.text("../../examples/housing-t2-w1.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-w1.hxon")).unwrap();
   final rows = HousingBoards.csv(plan).unwrap().trim().split("\n");
   rows.shift();
   Expect.equal(rows.length, 824);

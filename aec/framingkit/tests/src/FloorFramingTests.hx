@@ -1,17 +1,17 @@
-import archkit.Plan;
 import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
 import std.json.Json;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function floorSource():String return Embed.text("../../examples/floor.hxon");
 
 @:test function rectangularFloorsMatchCapturedMembersAndIncludeJoistsInTakeoff():Void {
   final captures = Json.parse(Embed.text("../fixtures/freecad-joists.json")).unwrap().asList()
     ?? throw new Exception("Expected array");
-  final plan = Plan.load(floorSource()).unwrap();
+  final plan = FramingPipeline.load(floorSource()).unwrap();
   for (i in 0...2) {
     final capture = captures[i].asObject() ?? throw new Exception("Expected object");
     final spacing = capture.int("spacing") ?? throw new Exception("Missing spacing");
@@ -56,7 +56,7 @@ function floorSource():String return Embed.text("../../examples/floor.hxon");
 }
 
 @:test function floorProfileControlsDepthAndRejectsImpossibleFrames():Void {
-  final wide = Plan.load(floorSource().replace("C90S41", "C150S41")).unwrap();
+  final wide = FramingPipeline.load(floorSource().replace("C90S41", "C150S41")).unwrap();
   final floor = new ResolvedFraming(wide.building).floors[0];
   Expect.equal(floor.panel.thickness, 150);
   Expect.equal(floor.schedule[0].member.length, 1800 - 2 * 0.8382);
@@ -67,11 +67,11 @@ function floorSource():String return Embed.text("../../examples/floor.hxon");
     floorSource().replace("1800mm", "90mm"),
     floorSource().replace("floorProfile", "slab = 100mm floorProfile")
   ])
-    Expect.equal(Plan.load(source).isErr(), true);
+    Expect.equal(FramingPipeline.load(source).isErr(), true);
 }
 
 @:test function framingCanBeEnabledEditedAndRemovedOnAnExistingLevel():Void {
-  final bare = Plan.load(floorSource().replace('floorProfile = "C90S41"', "").replace("joistSpacing = 600mm",
+  final bare = FramingPipeline.load(floorSource().replace('floorProfile = "C90S41"', "").replace("joistSpacing = 600mm",
     "")).unwrap();
   final framed = archkit.Authoring.floorOption(bare, "10", "floorProfile", Text("C90S41")).unwrap();
   Expect.equal(framed.building.storeys[0].slabs[0].joistSpacing, 600);

@@ -2,13 +2,14 @@ import archkit.Plan;
 import framingkit.ResolvedFraming;
 import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function systems():String return Embed.text("../../examples/wall-systems.hxon");
 function panel(plan:Plan, id:String):bimkit.core.Wall
   return plan.levels[0].walls.find(w -> w.id == id) ?? throw new Exception("Missing wall");
 
 @:test function linkedSteelDefaults():Void {
-  final plan = Plan.load(systems()).unwrap();
+  final plan = FramingPipeline.load(systems()).unwrap();
   Expect.equal(SteelTemplates.list(plan).length, 2);
   Expect.equal(panel(plan, "a2").studSpacing, 600);
   Expect.equal(panel(plan, "a3").studSpacing, 400);
@@ -24,7 +25,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
   Expect.equal(local.wallBlock("a2")?.field("steelPreset") == null, true);
   Expect.equal(panel(local, "a3").studSpacing, 450);
   final batch = SteelTemplates.apply(local, ["a2", "a3"], "c2").unwrap();
-  final frame = new ResolvedFraming(Plan.load(batch.binding.document.source).unwrap().building);
+  final frame = new ResolvedFraming(FramingPipeline.load(batch.binding.document.source).unwrap().building);
   Expect.equal(frame.walls.length, 2);
   for (run in frame.walls) {
     Expect.equal(run.wall.steelTrack, "U153S41");
@@ -34,14 +35,14 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
   }
   Expect.equal(SteelTemplates.apply(local, ["a2", "bad"], "c2").isErr(), true);
   Expect.equal(SteelTemplates.apply(local, ["a2"], "missing").isErr(), true);
-  Expect.equal(Plan.load(systems().replace('steelCore = 153mm', 'steelCore = 90mm')).isErr(), true);
-  Expect.equal(Plan.load(systems().replace('450mm', '20mm')).isErr(), true);
-  final formula = Plan.load(systems().replace('400mm', '200mm + 200mm')).unwrap();
+  Expect.equal(FramingPipeline.load(systems().replace('steelCore = 153mm', 'steelCore = 90mm')).isErr(), true);
+  Expect.equal(FramingPipeline.load(systems().replace('450mm', '20mm')).isErr(), true);
+  final formula = FramingPipeline.load(systems().replace('400mm', '200mm + 200mm')).unwrap();
   Expect.equal(SteelTemplates.apply(formula, ["a2", "a3"], "c2").isErr(), true);
 }
 
 @:test function saveSteelSystem():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap();
   final saved = SteelTemplates.capture(plan, panel(plan, "a3"), "Braced").unwrap();
   final key = SteelTemplates.list(saved)[0].id;
   final changed = SteelTemplates.apply(saved, ["a2"], key).unwrap();
@@ -58,7 +59,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
 @:test function implicitSteelSystem():Void {
   final source = Embed.text("../../examples/wall-workbench.hxon").replace('assembly "Standard wall" #e0 {',
     'assembly "Standard wall" #e0 { steelPreset = "C150S41" studSpacing = 600mm wallContribution = "lgs-90"');
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   for (w in plan.levels[0].walls) Expect.equal(w.studSpacing, 600);
   final north = plan.levels[0].walls.find(w -> w.face == "north") ?? throw new Exception("Missing north");
   final changed = SteelTemplates.spacing(plan, north.id, 400).unwrap();
@@ -67,7 +68,7 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
 }
 
 @:test function starterSystemsOnPlainWalls():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-workbench.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/wall-workbench.hxon")).unwrap();
   final added = SteelTemplates.addStarters(plan).unwrap();
   final systems = SteelTemplates.list(added);
   Expect.equal(systems.length, 2);
@@ -87,9 +88,9 @@ function panel(plan:Plan, id:String):bimkit.core.Wall
 @:test function steelDefaultsPreserveHostedCabinets():Void {
   final source = systems().replace('partition "Standard" #a2 {',
     'partition "Standard" #a2 { baseRun "Kitchen" #d1 { count = 3 along = 250mm }');
-  final plan = Plan.load(source).unwrap();
+  final plan = FramingPipeline.load(source).unwrap();
   final changed = SteelTemplates.spacing(plan, "c1", 450).unwrap();
-  final wall = panel(Plan.load(changed.binding.document.source).unwrap(), "a2");
+  final wall = panel(FramingPipeline.load(changed.binding.document.source).unwrap(), "a2");
   Expect.equal(wall.studSpacing, 450);
   Expect.equal(wall.cabinetRun?.id ?? "", "d1");
   Expect.equal(wall.cabinetRun?.count ?? 0, 3);

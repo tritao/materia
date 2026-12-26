@@ -1,10 +1,10 @@
-import archkit.Plan;
 import framingkit.ResolvedFraming;
 import framingkit.authoring.SteelEdit;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function frameStandardWalls():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-workbench.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/wall-workbench.hxon")).unwrap();
   final implicit = plan.levels[0].walls.find(w -> w.face == "north") ?? throw new Exception("Missing north wall");
   final next = SteelEdit.frame(plan, ["a2", "b1", implicit.id], "C150S41", 600).unwrap();
   final frame = new ResolvedFraming(next.building);
@@ -31,7 +31,8 @@ import std.test.Expect;
 }
 
 @:test function editInheritedSteel():Void {
-  final plan = Plan.load(Embed.text("../../examples/wall-workbench.hxon").replace('assembly "Standard wall" #e0 {',
+  final plan =
+    FramingPipeline.load(Embed.text("../../examples/wall-workbench.hxon").replace('assembly "Standard wall" #e0 {',
     'assembly "Standard wall" #e0 { wallContribution = "lgs-90"')).unwrap();
   final run = new ResolvedFraming(plan.building).walls.find(r -> r.wall.face == "north")
     ?? throw new Exception("Missing north wall");

@@ -6,6 +6,7 @@ name = "framingkit-tests"
 [dependencies]
 "projectkit.authoring" = { workspace = true }
 "archkit" = { workspace = true }
+"cabinetrykit" = { workspace = true }
 "codes-pt" = { workspace = true }
 "deliverykit" = { workspace = true }
 "framingkit" = { workspace = true }

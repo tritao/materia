@@ -29,9 +29,9 @@ class RoomDetails {
       }
     }
     final binding = doc == plan.binding.document ? plan.binding : try Plan.bindSource(doc.source);
-    if (name.trim() == block.labels[0]) return binding == plan.binding ? Ok(plan) : Plan.resolve(binding);
+    if (name.trim() == block.labels[0]) return binding == plan.binding ? Ok(plan) : plan.resolveBinding(binding);
     final target = binding.document.byId(id);
     if (target == null) return Err("Missing room");
-    return Plan.resolve(try binding.restructure([Rename(target, 0, name.trim())]));
+    return plan.resolveBinding(try binding.restructure([Rename(target, 0, name.trim())]));
   }
 }

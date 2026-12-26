@@ -7,6 +7,8 @@ import deliverykit.HousingCost.HousingPrices;
 import deliverykit.WallLiningBudget.LayerLabourRates;
 import deliverykit.WallLiningBudget.WallLiningConfig;
 import framingkit.ShopPanels.ShopPanel;
+import framingkit.authoring.FramingAuthoring;
+import framingkit.authoring.FramingPipeline;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
@@ -23,7 +25,7 @@ import supplykit.SupplyPlan;
 class DeliveryCli {
   /** Every command accepts a complete house or a variant of one. */
   public static function loadHouse(path:String):Result<Plan, String> {
-    return Plan.load(try DocumentVariant.open(path));
+    return FramingPipeline.load(try DocumentVariant.open(path));
   }
 
   static function readText(path:String):Result<String, String> {
@@ -465,7 +467,7 @@ class DeliveryCli {
     if (detail && (args.length != 2 || machining || takeoff))
       return Err("Usage: --base-detail wall-id building.hxon");
     final wall = detail ? args.shift() : "";
-    final plan = args.length == 0 ? try Plan.load(defaultSource) : try loadHouse(args[0]);
+    final plan = args.length == 0 ? try FramingPipeline.load(defaultSource) : try loadHouse(args[0]);
     if (fitout) {
       print(try new HousingFitout(plan.building).csv());
       return Ok();
@@ -489,7 +491,7 @@ class DeliveryCli {
       return Ok();
     }
     if (containment) {
-      print(new archkit.ServiceReview(try archkit.ServiceLayout.resolve(plan)).csv());
+      print(new archkit.ServiceReview(try archkit.ServiceLayout.resolve(plan, FramingAuthoring.extension())).csv());
       return Ok();
     }
     if (electrical) {
@@ -497,11 +499,11 @@ class DeliveryCli {
       return Ok();
     }
     if (clashes) {
-      print(try archkit.ServiceReview.clashCsv(plan));
+      print(try archkit.ServiceReview.clashCsv(plan, FramingAuthoring.extension()));
       return Ok();
     }
     if (services) {
-      print(archkit.ServiceLayout.csv(plan));
+      print(archkit.ServiceLayout.csv(plan, FramingAuthoring.extension()));
       return Ok();
     }
     if (lots) {

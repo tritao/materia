@@ -85,7 +85,7 @@ class RoomNumbering {
         case Err(problem): return Err(problem.message);
       }
     }
-    final result = try Plan.load(doc.source);
+    final result = try plan.reload(doc.source);
     // A reference can change another room's number without changing its source.
     for (level in base.levels) for (room in level.spaces) {
       final item = checks.get(room.id);

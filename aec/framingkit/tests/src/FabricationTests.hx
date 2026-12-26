@@ -1,10 +1,10 @@
-import archkit.Plan;
 import archkit.WallEdit;
 import drawingkit.Sheet;
 import drawingkit.SheetSvg;
 import framingkit.FabricationSheets;
 import framingkit.SteelFraming;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 function marks(sheet:Sheet):Array<String> {
   final list:Array<String> = [];
@@ -16,7 +16,7 @@ function marks(sheet:Sheet):Array<String> {
 }
 
 @:test function windowElevationAndSchedulesUseStableMemberMarks():Void {
-  final original = Plan.load(Embed.text("../../examples/authored-machining.hxon")).unwrap();
+  final original = FramingPipeline.load(Embed.text("../../examples/authored-machining.hxon")).unwrap();
   final moved = original.setLength("b1", "along", 3800).unwrap();
   for (plan in [original, moved]) {
     final level = plan.levels[0], wall = level.walls[0];
@@ -49,7 +49,7 @@ function marks(sheet:Sheet):Array<String> {
 }
 
 @:test function teeStationFollowsConnectedWall():Void {
-  final before = Plan.load(Embed.text("../../examples/wall-returns.hxon")).unwrap();
+  final before = FramingPipeline.load(Embed.text("../../examples/wall-returns.hxon")).unwrap();
   final moved = WallEdit.move(before, "d2", 2400).unwrap();
   final first = FabricationSheets.pages(before.building);
   final second = FabricationSheets.pages(moved.building);

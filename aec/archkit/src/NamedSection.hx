@@ -36,7 +36,7 @@ struct NamedSection {
     if (id == null) {
       final key = Authoring.allocator(plan)();
       final text = 'section ${Json.print(Text(name))} #$key { plane = "$plane" offset = ${offset}mm }';
-      return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
+      return plan.resolveBinding(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
     }
     final current = find(plan, id);
     final block = plan.binding.document.byId(id);
@@ -63,12 +63,12 @@ struct NamedSection {
       if (target == null) return Err("Missing section #" + id);
       binding = try binding.restructure([Rename(target, 0, name)]);
     }
-    return Plan.resolve(binding);
+    return plan.resolveBinding(binding);
   }
 
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "section") return Err("Missing section #" + id);
-    return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

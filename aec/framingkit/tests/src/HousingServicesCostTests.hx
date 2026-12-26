@@ -2,10 +2,10 @@ import archkit.ElectricalLayout;
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.Plan;
 import archkit.ServiceLayout;
 import archkit.ServiceReview;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function containmentSavingsKeepDevicesAndCircuits():Void {
   final models = [
@@ -14,9 +14,9 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-m2.hxon")
   ];
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  final devices = ElectricalLayout.csv(Plan.load(models[0]).unwrap());
+  final devices = ElectricalLayout.csv(FramingPipeline.load(models[0]).unwrap());
   for (i in 0...models.length) {
-    final plan = Plan.load(models[i]).unwrap();
+    final plan = FramingPipeline.load(models[i]).unwrap();
     final m = HousingMeasures.read(plan).unwrap();
     final review = new ServiceReview(ServiceLayout.resolve(plan).unwrap());
     Expect.equal(ElectricalLayout.csv(plan), devices);

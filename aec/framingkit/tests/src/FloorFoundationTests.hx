@@ -1,14 +1,14 @@
-import archkit.Plan;
 import framingkit.BaseAnchor;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import framingkit.WallSheathing;
 import std.test.Expect;
+import framingkit.authoring.FramingPipeline;
 
 @:test function floorAnchorsCarryRoofRoutes():Void {
   final input = Embed.text("../../examples/roof-to-foundation.hxon");
   for (text in [input, input.replace("C90S41", "C150S41"), Embed.text("../../examples/lattice-foundation.hxon")]) {
-    final plan = Plan.load(text).unwrap();
+    final plan = FramingPipeline.load(text).unwrap();
     final frame = new ResolvedFraming(plan.building);
     final floor = frame.floors[0];
     final audit = new ConnectionAudit(frame);
@@ -42,7 +42,7 @@ import std.test.Expect;
 
 @:test function floorFoundationIsOptInAndGroundOnly():Void {
   final src = Embed.text("../../examples/lattice-foundation.hxon");
-  final disabled = Plan.load(src.replace("180mm", "0mm")).unwrap();
+  final disabled = FramingPipeline.load(src.replace("180mm", "0mm")).unwrap();
   Expect.equal(new ResolvedFraming(disabled.building).floors[0].foundations.length, 0);
   for (bad in [
     src.replace("180mm", "109mm"),
@@ -51,8 +51,8 @@ import std.test.Expect;
     src.replace('level "Ground"',
       'level "Below" #20 { elevation = -3200mm height = 3000mm space "Lower" #b1 { use = "work" width = 2400mm depth = 1290mm } } level "Ground"')
   ])
-    Expect.equal(Plan.load(bad).isErr(), true);
-  final plan = Plan.load(src).unwrap();
+    Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  final plan = FramingPipeline.load(src).unwrap();
   final edited = plan.setLength("10", "floorFoundation", 200).unwrap();
   Expect.equal(edited.building.storeys[0].slabs[0].floorFoundation, 200);
 }
@@ -60,11 +60,11 @@ import std.test.Expect;
 @:test function standaloneFloorHasConsistentTakeoffColumns():Void {
   final input = Embed.text("../../examples/floor.hxon").replace("joistSpacing =",
     "floorFoundation = 180mm joistSpacing =");
-  final plan = Plan.load(input).unwrap();
+  final plan = FramingPipeline.load(input).unwrap();
   final frame = new ResolvedFraming(plan.building);
   final csv = WallSheathing.takeoff(plan.building, frame);
   Expect.equal(csv.contains("Concrete,Floor foundation 180 mm"), true);
   for (line in csv.split("\n")) if (line != "") Expect.equal(line.split(",").length, 10);
   Expect.equal(new ConnectionAudit(frame).verifiedPins, frame.floors[0].foundations.length + 10);
-  Expect.equal(Plan.load(input.replace("2400mm", "300mm")).isErr(), true);
+  Expect.equal(FramingPipeline.load(input.replace("2400mm", "300mm")).isErr(), true);
 }

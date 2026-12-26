@@ -11,12 +11,13 @@ import supplykit.SupplyAccounting.MeasuredQuantity;
 import supplykit.SupplyAccounting.QuantityAccount;
 import supplykit.SupplyAccounting.QuantityBasis;
 import supplykit.SupplyAccounting.SupplyStatus;
+import supplykit.SupplyBudget;
+import supplykit.SupplyBudget.CatalogOfferMatch;
+import supplykit.SupplyBudget.SheetOrderQuote;
+import supplykit.SupplyBudget.SheetOrderSpec;
 import supplykit.SupplyCatalog;
-import supplykit.SupplyCatalog.OfferInput;
 import supplykit.SupplyCatalog.ProductInput;
-import supplykit.SupplyCatalog.SupplierInput;
 import supplykit.SupplyPlan;
-import supplykit.SupplyPlan.DeliveredOffer;
 
 /** Configurable labour rates in euros per net m² (ex-VAT) for wall-lining installation and finishing. */
 struct LayerLabourRates {
@@ -46,12 +47,13 @@ struct BoardOfferSpec {
   public final freightExVat:Float = 0.0;
   public final minimumPacks:Int = 1;
 
-  public function sheetAreaM2():Float return widthMm * lengthMm / 1e6;
+  public function sheetAreaM2():Float return toSheetSpec().sheetAreaM2();
 
-  public function valid():Bool
-    return productId.trim() != "" && widthMm.isFinite() && widthMm > 0 && lengthMm.isFinite() && lengthMm > 0
-      && packSheets >= 1 && packPriceExVat.isFinite() && packPriceExVat >= 0
-      && vatPercent.isFinite() && vatPercent >= 0 && freightExVat.isFinite() && freightExVat >= 0 && minimumPacks >= 1;
+  public function valid():Bool return toSheetSpec().valid();
+
+  public function toSheetSpec():SheetOrderSpec
+    return new SheetOrderSpec(productId, productName, offerName, supplierName, widthMm, lengthMm, packSheets,
+      packPriceExVat, vatPercent, freightExVat, minimumPacks);
 
   /** Standard 1200 × 2500 mm plasterboard sheet priced at €6.00 ex-VAT (€7.38 inc. 23% VAT). */
   public static function standardPlasterboard():BoardOfferSpec
@@ -184,7 +186,7 @@ struct RoomBudgetSummary {
 }
 
 private enum ResolvedBoardSource {
-  CatalogOffer(product:ProductInput, offer:OfferInput, supplier:SupplierInput, vat:Float, perEuro:Float, old:Bool);
+  CatalogOffer(match:CatalogOfferMatch);
   ExplicitSpec(spec:BoardOfferSpec);
   MissingOffer;
 }
@@ -351,68 +353,29 @@ class WallLiningBudget {
 
       final boardSource = try resolveBoard(mat, cfg, catalog, today);
       final rates = cfg.ratesFor(mat);
-      final needWithWasteM2 = matNetM2 * (1.0 + cfg.cutWastePercent / 100.0);
 
-      var productId = "";
-      var productName = mat;
-      var offerName = "–";
-      var supplierName = "–";
-      var supplied = false;
-      var widthMm = 0.0;
-      var lengthMm = 0.0;
-      var sheetAreaM2 = 0.0;
-      var packSheets = 1;
-      var orderedPacks = 0;
-      var orderedSheets = 0;
-      var orderedAreaM2 = 0.0;
-      var matExVat = 0.0;
-      var matVat = 0.0;
-      var matTotal = 0.0;
+      final quote:Null<SheetOrderQuote> = switch boardSource {
+        case CatalogOffer(match): SupplyBudget.orderCatalogSheets(match, matNetM2, cfg.cutWastePercent);
+        case ExplicitSpec(spec): SupplyBudget.orderSheets(spec.toSheetSpec(), matNetM2, cfg.cutWastePercent);
+        case MissingOffer: null;
+      };
 
-      switch boardSource {
-        case CatalogOffer(product, offer, supplier, vat, perEuro, old):
-          final delivered = DeliveredOffer.price(offer, supplier, offer.price ?? 0.0, needWithWasteM2, perEuro, vat,
-            old);
-          productId = product.id();
-          productName = product.name();
-          offerName = offer.name();
-          supplierName = supplier.name();
-          supplied = true;
-          widthMm = offer.width?.amount ?? 0.0;
-          lengthMm = offer.length?.amount ?? 0.0;
-          sheetAreaM2 = offer.sheet() ?? 0.0;
-          packSheets = offer.sheets() > 0 ? offer.sheets() : 1;
-          orderedPacks = delivered.packs;
-          orderedSheets = orderedPacks * packSheets;
-          orderedAreaM2 = orderedSheets * sheetAreaM2;
-          matExVat = money(delivered.goods + delivered.freight + delivered.duty);
-          matVat = money(delivered.vat);
-          matTotal = money(delivered.total());
-
-        case ExplicitSpec(spec):
-          productId = spec.productId;
-          productName = spec.productName;
-          offerName = spec.offerName;
-          supplierName = spec.supplierName;
-          supplied = true;
-          widthMm = spec.widthMm;
-          lengthMm = spec.lengthMm;
-          sheetAreaM2 = spec.sheetAreaM2();
-          packSheets = spec.packSheets;
-          final packAreaM2 = sheetAreaM2 * packSheets;
-          orderedPacks = Math.ceil(needWithWasteM2 / packAreaM2 - 1e-9).max(spec.minimumPacks);
-          orderedSheets = orderedPacks * packSheets;
-          orderedAreaM2 = orderedSheets * sheetAreaM2;
-          matExVat = money(orderedPacks * spec.packPriceExVat + spec.freightExVat);
-          matVat = money(matExVat * spec.vatPercent / 100.0);
-          matTotal = money(matExVat + matVat);
-
-        case MissingOffer:
-          supplied = false;
-      }
-
-      final matWasteM2 = supplied ? Math.max(0.0, orderedAreaM2 - matNetM2) : 0.0;
-      final matWastePct = (supplied && matNetM2 > 0) ? (matWasteM2 / matNetM2) * 100.0 : 0.0;
+      final supplied = quote != null;
+      final productId = quote?.productId ?? "";
+      final productName = quote?.productName ?? mat;
+      final offerName = quote?.offerName ?? "–";
+      final supplierName = quote?.supplierName ?? "–";
+      final widthMm = quote?.widthMm ?? 0.0;
+      final lengthMm = quote?.lengthMm ?? 0.0;
+      final sheetAreaM2 = quote?.sheetAreaM2 ?? 0.0;
+      final orderedPacks = quote?.orderedPacks ?? 0;
+      final orderedSheets = quote?.orderedSheets ?? 0;
+      final orderedAreaM2 = quote?.orderedAreaM2 ?? 0.0;
+      final matExVat = quote?.materialsExVat ?? 0.0;
+      final matVat = quote?.materialsVat ?? 0.0;
+      final matTotal = quote?.materialsIncVat ?? 0.0;
+      final matWasteM2 = quote?.wasteAreaM2 ?? 0.0;
+      final matWastePct = quote?.wastePercent ?? 0.0;
       final matNeedsJoint = supplied && lengthMm > 0 && matMaxCoverMm > lengthMm;
 
       final matInstallLab = money(matNetM2 * rates.installPerM2);
@@ -643,44 +606,8 @@ class WallLiningBudget {
 
   static function selectBestCatalogOffer(catalog:SupplyCatalog, product:ProductInput,
       date:DateTime):Result<ResolvedBoardSource, String> {
-    var bestOffer:Null<OfferInput> = null;
-    var bestSupplier:Null<SupplierInput> = null;
-    var bestDelivered:Null<DeliveredOffer> = null;
-    var bestPerEuro = 1.0;
-    var bestOld = true;
-
-    for (offer in product.offer) {
-      if (offer.sheet() == null || !offer.suitable) continue;
-      final quote = offer.price;
-      final supplier = catalog.supplier(offer.supplier);
-      if (quote == null || supplier == null) continue;
-      var old = true;
-      if (offer.date != "") {
-        final parsed = try DateTime.parseIso(offer.date).mapErr(_ -> 'Invalid offer date "${offer.date}"');
-        final days = date.secondsSince(parsed) / 86400.0;
-        if (days < 0) {
-          final iso = date.toIso();
-          final sep = iso.find("T");
-          final day = sep == null ? iso : iso.slice(iso.startIndex(), sep);
-          return Err('Offer "${offer.name()}" is dated after $day');
-        }
-        old = days > catalog.input.maxAgeDays;
-      }
-      final perEuro = catalog.perEuro(offer.currency);
-      final candidate = DeliveredOffer.price(offer, supplier, quote, offer.packed(), perEuro, catalog.input.vat, old);
-      if (!candidate.usable()) continue;
-      final better = bestDelivered == null
-        || (old == bestOld ? candidate.unit() < bestDelivered.unit() : !old);
-      if (better) {
-        bestOffer = offer;
-        bestSupplier = supplier;
-        bestDelivered = candidate;
-        bestPerEuro = perEuro;
-        bestOld = old;
-      }
-    }
-    if (bestOffer == null || bestSupplier == null) return Ok(MissingOffer);
-    return Ok(CatalogOffer(product, bestOffer, bestSupplier, catalog.input.vat, bestPerEuro, bestOld));
+    final match = try SupplyBudget.bestCatalogOffer(catalog, product, 0.0, date, true, true);
+    return Ok(match == null ? MissingOffer : CatalogOffer(match));
   }
 
   static function findMapCaseInsensitive<T>(map:Map<String, T>, key:String):Null<T> {
@@ -699,18 +626,8 @@ class WallLiningBudget {
     return null;
   }
 
-  static function slug(text:String):String {
-    final out = new StringBuilder();
-    final lower = text.trim().toLowerCase();
-    for (c in lower.codePoints()) {
-      final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code) || c == "-".code;
-      out.appendChar(ok ? c : "-".code);
-    }
-    final s = out.toString();
-    return s == "" ? "layer" : s;
-  }
-
-  static function money(n:Float):Float return Math.fround(n * 100.0) / 100.0;
-  static function round2(n:Float):Float return Math.fround(n * 100.0) / 100.0;
-  static function round6(n:Float):Float return Math.fround(n * 1e6) / 1e6;
+  static function slug(text:String):String return SupplyBudget.slug(text, "layer");
+  static function money(n:Float):Float return SupplyBudget.money(n);
+  static function round2(n:Float):Float return SupplyBudget.round2(n);
+  static function round6(n:Float):Float return SupplyBudget.round6(n);
 }
