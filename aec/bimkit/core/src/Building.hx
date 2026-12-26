@@ -1,5 +1,12 @@
 package bimkit.core;
 
+/** Room-facing layers. Net coverage is measured once at the wall face, in mm². */
+struct WallFinish {
+  public final assembly:Assembly;
+  public final parts:Array<PolygonRoom.PolygonPart>;
+  public final area:Float;
+}
+
 /** Shared building snapshot. Lengths are millimetres. Treat the collections as read-only. */
 class Building {
   public final id:String;
@@ -21,6 +28,7 @@ class Building {
 
   /** Vertical courses on the outer face of the raft, innermost first. */
   public final raftEdge:Array<PolygonRoom.PolygonPart> = [];
+  public final wallFinishes:Map<String, WallFinish> = [];
   public final skirtings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
   public final roomCeilings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
   public final serviceFrames:Array<ServiceFrame> = [];
@@ -30,10 +38,13 @@ class Building {
     final parts = [for (room in level.polygons) for (part in room.parts) part];
     for (deck in level.decks) for (part in deck.parts) parts.push(part);
     if (raft != null && raft.spec.level == level.id) for (part in raftEdge) parts.push(part);
-    if (floorFinishes.keys().hasNext() || roomCeilings.keys().hasNext() || skirtings.keys().hasNext()) {
+    if (wallFinishes.keys().hasNext() || floorFinishes.keys().hasNext() || roomCeilings.keys().hasNext()
+      || skirtings.keys().hasNext()) {
       function append(id:String):Void {
         final finish = floorFinishes.get(id);
         if (finish != null) for (part in finish) parts.push(part);
+        final lining = wallFinishes.get(id);
+        if (lining != null) for (part in lining.parts) parts.push(part);
         final trim = skirtings.get(id);
         if (trim != null) for (part in trim) parts.push(part);
         final ceiling = roomCeilings.get(id);

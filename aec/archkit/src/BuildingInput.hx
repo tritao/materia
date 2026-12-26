@@ -21,6 +21,7 @@ struct FurnitureInput {
 }
 
 struct SpaceInput {
+  public final wallFinish:Null<String>;
   public final floorFinish:Null<String>;
   public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
@@ -81,6 +82,7 @@ struct BaseRunInput {
 }
 
 struct RoomInput {
+  public final wallFinish:Null<String>;
   public final floorFinish:Null<String>;
   public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;
@@ -141,6 +143,7 @@ struct CornerInput {
 }
 
 struct PolygonRoomInput {
+  public final wallFinish:Null<String>;
   public final floorFinish:Null<String>;
   public final ceilingAssembly:Null<String>;
   public final ceilingHeight:Quantity;

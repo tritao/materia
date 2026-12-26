@@ -24,6 +24,11 @@ struct RoomLine {
   public final perimeter:Float;
   public final height:Float;
   public final volume:Float;
+  public final floorFinish:String = "";
+  public final skirting:String = "";
+  public final ceiling:String = "";
+  public final wallFinish:String = "";
+  public final wallArea:Float = 0;
 }
 
 private class RoomGroup {
@@ -33,6 +38,7 @@ private class RoomGroup {
   var usable = 0.0;
   var perimeter = 0.0;
   var volume = 0.0;
+  var wallArea = 0.0;
 
   public function new(name:String) this.name = name;
   public function add(row:RoomLine):Void {
@@ -41,9 +47,11 @@ private class RoomGroup {
     usable += row.usable;
     perimeter += row.perimeter;
     volume += row.volume;
+    wallArea += row.wallArea;
   }
   public function total():RoomLine
-    return new RoomLine("", name + " (" + rows.length + ")", "", "", "", "", gross, usable, perimeter, 0, volume);
+    return new RoomLine("", name + " (" + rows.length + ")", "", "", "", "", gross, usable, perimeter, 0, volume,
+      wallArea:);
 }
 
 /** One row per spatial identity, including multi-part and wall-defined rooms. */
@@ -56,10 +64,16 @@ class RoomSchedule {
   public static function columns():Array<String>
     return ["number", "name", "storey", "use", "gross", "usable", "perimeter", "height", "volume"];
 
+  public static function finishColumns():Array<String>
+    return ["number", "name", "storey", "floorFinish", "wallFinish", "wallArea", "skirting", "ceiling", "usable"];
+
   public static function query(def:ScheduleInput):RoomQuery
     return new RoomQuery(level: def.level ?? "", use: def.use, groupBy: def.groupBy == "" ? "storey" : def.groupBy);
 
   public function new(plan:Plan, q:RoomQuery) {
+    function assembly(parts:Null<Array<bimkit.core.PolygonRoom.PolygonPart>>):String
+      return parts == null || parts.length == 0 ? "" : parts[0].assembly?.label ?? "";
+    final building = plan.building;
     final all = new RoomGroup("Total");
     final groups:Array<RoomGroup> = [];
     final byKey:Map<String, RoomGroup> = [];
@@ -85,8 +99,11 @@ class RoomSchedule {
       for (room in level.spaces) if (include(room.use)) {
         final floor = plan.roomMeasure(level, room);
         final number = plan.roomNumber(room.id);
+        final lining = building.wallFinishes.get(room.id);
         append(new RoomLine(room.id, room.label, number == "" ? "#" + room.id : number, level.id, level.label,
-          room.use, room.areaM2(), floor.areaM2, floor.perimeterM, height, floor.areaM2 * height));
+          room.use, room.areaM2(), floor.areaM2, floor.perimeterM, height, floor.areaM2 * height,
+          assembly(building.floorFinishes.get(room.id)), assembly(building.skirtings.get(room.id)),
+          assembly(building.roomCeilings.get(room.id)), lining?.assembly?.label ?? "", (lining?.area ?? 0) / 1e6));
       }
       for (room in level.polygons) if (include("Unspecified")) {
         var perimeter = 0.0;
@@ -96,8 +113,11 @@ class RoomSchedule {
           perimeter += Math.sqrt(dx * dx + dy * dy);
           a = b;
         }
+        final lining = building.wallFinishes.get(room.id);
         append(new RoomLine(room.id, room.label, "#" + room.id, level.id, level.label, "Unspecified",
-          room.areaM2, room.usableM2, perimeter / 1000, height, room.usableM2 * height));
+          room.areaM2, room.usableM2, perimeter / 1000, height, room.usableM2 * height,
+          assembly(building.floorFinishes.get(room.id)), assembly(building.skirtings.get(room.id)),
+          assembly(building.roomCeilings.get(room.id)), lining?.assembly?.label ?? "", (lining?.area ?? 0) / 1e6));
       }
     }
     final result:Array<RoomLine> = [];
@@ -116,6 +136,11 @@ class RoomSchedule {
     case "name": "Room";
     case "storey": "Storey";
     case "use": "Use";
+    case "wallFinish": "Wall finish";
+    case "wallArea": "Net wall (m²)";
+    case "floorFinish": "Floor finish";
+    case "skirting": "Skirting";
+    case "ceiling": "Ceiling";
     case "gross": "Gross (m²)";
     case "usable": "Usable (m²)";
     case "perimeter": "Inside (m)";
@@ -125,12 +150,18 @@ class RoomSchedule {
   }
 
   public static function cell(row:RoomLine, key:String, exact:Bool = false):String {
+    function finish(label:String):String return row.id != "" && label == "" ? "Unassigned" : label;
     function value(v:Float):String return '${exact ? v : Math.fround(v*1000)/1000}';
     return switch key {
       case "number": row.number;
       case "name": row.name;
       case "storey": row.storey;
       case "use": row.use;
+      case "wallFinish": finish(row.wallFinish);
+      case "wallArea": row.id != "" && row.wallFinish == "" ? "" : value(row.wallArea);
+      case "floorFinish": finish(row.floorFinish);
+      case "skirting": finish(row.skirting);
+      case "ceiling": finish(row.ceiling);
       case "gross": value(row.gross);
       case "usable": value(row.usable);
       case "perimeter": value(row.perimeter);
@@ -148,7 +179,8 @@ class RoomSchedule {
       final values = [QuantityExport.field(row.id)];
       for (key in keys) {
         final text = cell(row, key, true);
-        values.push(["name", "number", "use", "storey"].contains(key) ? QuantityExport.field(text) : text);
+        values.push(["name", "number", "use", "storey", "floorFinish", "wallFinish", "skirting",
+          "ceiling"].contains(key) ? QuantityExport.field(text) : text);
       }
       output.push(values.join(","));
     }

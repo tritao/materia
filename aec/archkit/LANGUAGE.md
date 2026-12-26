@@ -275,6 +275,17 @@ A chain resolves from driver to follower. Loading HXON checks the recorded
 geometry without moving it. Editing through the plan updates literal
 positions in one transaction. Releasing a rule keeps the last positions.
 
+### Door and window quantities
+
+Use `groupBy = "summary"` for quantity rows on sheets and in CSV. For example, inside a building with [typed openings](examples/opening-types.hxon),
+
+```hxon
+schedule "Window totals" #f9a { type = "windows" groupBy = "summary" }
+schedule "Ground floor doors" #f9b { type = "doors" level = #10 groupBy = "summary" }
+```
+
+The schedule groups by type ID, resolved width, height, sill, operation, hinge and swing. Untyped openings share the Individual group when these values match. Material, trim and frame differences within a type do not split rows. Use the supplier CSV for individual specifications. The default table includes marks and the combined area. A custom column list gets `"quantity"` first unless already present. The same key is optional on detailed schedules.
+
 ### One window type in different walls
 
 In [Studio window host studies](examples/window-hosts.hxon), three windows reference
@@ -1021,6 +1032,27 @@ Window sills remain relative to the storey datum.
 Use `type = "materials" category = "finish"` to schedule the layers separately.
 See [Garden studio](examples/room-finishes.hxon) for oak and porcelain floors
 that reach the same height with different screed thicknesses.
+
+### Wall finishes
+
+Set `wallFinish` on a `space`, `room` or `polygonRoom` to an assembly ID. Omitting it or setting `null` leaves the room unlined. Layers run from the supporting wall towards the room. Both sides of a shared wall can use different assemblies. Open boundaries have no finish.
+
+[Garden studio](examples/wall-finishes.hxon) shows plaster in the studio and plaster plus tile in the kitchen. Coverage starts above the finished floor and any skirting and stops at the underside of a suspended ceiling or the storey's clear height. The calculation deducts door and window cuts within that band, including sill recesses. It excludes jamb returns, waste and additional deductions for applied casings. Room dimensions and usable floor area continue to reference the underlying walls.
+
+The `wallFinish` room column names the assembly. `wallArea` reports its net coverage in m² once, regardless of layer count. Use `type = "materials" category = "wallfinish"` for individual layers. Material volumes use net face area times each layer’s nominal thickness.
+
+### Room finish schedules
+
+A room schedule can show assembly names for each room. Add these columns in any order, alongside the required `name` column.
+
+```hxon
+schedule "Room finishes" #f3 {
+  type = "rooms"
+  columns = ["number", "name", "storey", "floorFinish", "wallFinish", "wallArea", "skirting", "ceiling", "usable"]
+}
+```
+
+The columns `floorFinish`, `wallFinish`, `skirting` and `ceiling` read the room’s `floorFinish`, `wallFinish`, `skirtingAssembly` and `ceilingAssembly` assignments. Missing assignments display as **Unassigned**. Subtotal and total rows leave those cells blank. The `usable` column measures the area inside wall faces in m². Use material schedules for layer quantities.
 
 ### Room skirting
 

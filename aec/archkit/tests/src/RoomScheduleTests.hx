@@ -89,3 +89,43 @@ import std.test.Expect;
   final renamed = archkit.RoomDetails.edit(plan, "a2", "Shared", "X", "public").unwrap();
   Expect.that(renamed.binding.document.source.contains("use = space.id_a1.use"));
 }
+
+@:test function liveRoomFinishes():Void {
+  final plan = Plan.load(Embed.text("../../examples/room-finishes.hxon")).unwrap();
+  final q = new RoomQuery();
+  final schedule = new RoomSchedule(plan, q);
+  final keys = RoomSchedule.finishColumns();
+  Expect.equal(schedule.lines[0].floorFinish, "Oak boards");
+  Expect.equal(schedule.lines[1].floorFinish, "Porcelain tiles");
+  Expect.equal(schedule.lines[0].skirting, "Oak skirting");
+  Expect.equal(RoomSchedule.cell(schedule.lines[0], "ceiling"), "Unassigned");
+  Expect.equal(RoomSchedule.cell(schedule.total, "ceiling"), "");
+  Expect.that(!RoomSchedule.columns().contains("floorFinish"));
+  final csv = schedule.csv(keys);
+  Expect.that(csv.contains('"Oak boards","Unassigned",,"Oak skirting","Unassigned"'));
+  final saved = Schedules.saveRooms(plan, "", "Room finishes", q, true).unwrap();
+  final def = saved.binding.value.schedule.find(s -> s.header.labels[0] == "Room finishes");
+  if (def == null) throw new Exception("Missing room finishes");
+  Expect.equal(Schedules.columns(def).join(","), keys.join(","));
+  final sheet = archkit.SheetEdit.create(saved).unwrap();
+  final id = sheet.binding.value.sheet[0].header.id ?? "";
+  final placed = archkit.SheetEdit.place(sheet, id, def.header.id ?? "", 1).unwrap();
+  final edited = archkit.AssemblyEdit.assignFinish(placed, "a1", "e2").unwrap();
+  final reopened = Plan.load(edited.binding.document.source).unwrap();
+  final page = archkit.Sheets.compose(reopened, id).unwrap();
+  final svg = drawingkit.SheetSvg.render(page).unwrap();
+  Expect.that(!svg.contains("Oak boards") && svg.contains("Porcelain tiles") && svg.contains("Unassigned"));
+  final filtered = new RoomSchedule(reopened, new RoomQuery(use: "work"));
+  Expect.equal(filtered.count, 1);
+  Expect.equal(filtered.lines[0].floorFinish, "Porcelain tiles");
+}
+
+@:test function ceilingAndPolygonFinishes():Void {
+  final library = Plan.load(Embed.text("../../examples/suspended-ceiling.hxon")).unwrap();
+  final row = new RoomSchedule(library, new RoomQuery()).lines[0];
+  Expect.equal(row.ceiling, "Acoustic ceiling");
+  Expect.equal(RoomSchedule.cell(row, "skirting"), "Unassigned");
+  final studio = Plan.load(Embed.text("../../examples/polygon-floor.hxon")).unwrap();
+  final finished = archkit.AssemblyEdit.assignFinish(studio, "a1", "e8").unwrap();
+  Expect.equal(new RoomSchedule(finished, new RoomQuery()).lines[0].floorFinish, "Studio floor");
+}

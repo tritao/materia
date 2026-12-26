@@ -33,16 +33,19 @@ class AssemblyEdit {
       if (level.slabAssembly == id) count++;
       if (level.raftEdgeAssembly == id) count++;
       for (room in level.space) {
+        if (room.wallFinish == id) count++;
         if (room.floorFinish == id) count++;
         if (room.ceilingAssembly == id) count++;
         if (room.skirtingAssembly == id) count++;
       }
       for (room in level.room) {
+        if (room.wallFinish == id) count++;
         if (room.floorFinish == id) count++;
         if (room.ceilingAssembly == id) count++;
         if (room.skirtingAssembly == id) count++;
       }
       for (room in level.polygonRoom) {
+        if (room.wallFinish == id) count++;
         if (room.floorFinish == id) count++;
         if (room.ceilingAssembly == id) count++;
         if (room.skirtingAssembly == id) count++;
@@ -197,7 +200,8 @@ class AssemblyEdit {
     return roomAssembly(plan, room, id, ceiling ? "ceilingAssembly" : "floorFinish");
 
   public static function roomAssembly(plan:Plan, room:String, id:String, name:String):Result<Plan, String> {
-    if (!["floorFinish", "ceilingAssembly", "skirtingAssembly"].contains(name)) return Err("Unknown room assembly");
+    if (!["floorFinish", "wallFinish", "ceilingAssembly", "skirtingAssembly"].contains(name))
+      return Err("Unknown room assembly");
     final doc = plan.binding.document, block = doc.byId(room);
     if (block == null || !["space", "room", "polygonRoom"].contains(block.kind)) return Err("Select a room");
     if (id != "") _ = try assembly(plan, id);

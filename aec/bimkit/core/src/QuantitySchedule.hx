@@ -185,6 +185,10 @@ class QuantitySchedule {
         final parts = building.floorFinishes.get(id);
         if (parts != null) for (p in parts)
           panel(level.id, Finishes, parts[0].id, p.assembly, p.layers(), p.height, p.volume(), 0);
+        final lining = building.wallFinishes.get(id);
+        if (lining != null && lining.parts.length > 0) for (layer in lining.assembly.layers)
+          add(level.id, WallFinishes, lining.parts[0].id, lining.assembly, layer, layer.thickness,
+          lining.area * layer.thickness, 0);
         final trim = building.skirtings.get(id);
         if (trim != null) for (p in trim)
           add(level.id, Skirting, trim[0].id, p.assembly, p.assembly == null ? null : p.assembly.layers[0], p.depth,

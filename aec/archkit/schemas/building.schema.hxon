@@ -396,14 +396,14 @@ schema "Building" {
     }
     field "groupBy" {
       type = "String"
-      values = ["", "material", "storey", "size", "type", "use", "none"]
+      values = ["", "material", "storey", "size", "type", "summary", "use", "none"]
       default = ""
     }
     field "use" { type = "String" default = "" }
     field "level" { type = "Null<reference:level>" required = false }
     field "category" {
       type = "String"
-      values = ["", "wall", "roof", "deck", "skirting", "ceiling", "finish", "slab", "foundation"]
+      values = ["", "wall", "roof", "deck", "skirting", "ceiling", "finish", "wallfinish", "slab", "foundation"]
       default = ""
     }
     field "assembly" {
@@ -493,6 +493,7 @@ schema "Building" {
     field "y" { type = "quantity:length" }
   }
   block "polygonRoom" {
+    field "wallFinish" { type = "Null<reference:assembly>" required = false }
     field "floorFinish" { type = "Null<reference:assembly>" required = false }
     field "ceilingAssembly" { type = "Null<reference:assembly>" required = false }
     field "ceilingHeight" { type = "quantity:length" default = 0mm }
@@ -626,6 +627,7 @@ schema "Building" {
     field "length" { type = "quantity:length" }
   }
   block "room" {
+    field "wallFinish" { type = "Null<reference:assembly>" required = false }
     field "floorFinish" { type = "Null<reference:assembly>" required = false }
     field "ceilingAssembly" { type = "Null<reference:assembly>" required = false }
     field "ceilingHeight" { type = "quantity:length" default = 0mm }
@@ -718,6 +720,7 @@ schema "Building" {
     }
   }
   block "space" {
+    field "wallFinish" { type = "Null<reference:assembly>" required = false }
     field "floorFinish" { type = "Null<reference:assembly>" required = false }
     field "ceilingAssembly" { type = "Null<reference:assembly>" required = false }
     field "ceilingHeight" { type = "quantity:length" default = 0mm }

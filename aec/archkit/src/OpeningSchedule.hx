@@ -3,7 +3,6 @@ package archkit;
 import archkit.BuildingInput.ScheduleInput;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Table;
-import std.expression.Value;
 
 struct OpeningQuery {
   public final type:String;
@@ -30,6 +29,8 @@ struct OpeningLine {
   public final swing:String = "";
   public final specification:String = "";
   public final tag:String = "";
+  public final quantity:Int = 1;
+  public final references:String = "";
 }
 
 private class OpeningGroup {
@@ -42,7 +43,24 @@ private class OpeningGroup {
     rows.push(row);
     area += row.area;
   }
-  public function total():OpeningLine return new OpeningLine("", title + " (" + rows.length + ")", area);
+  public function total(showCount:Bool = true):OpeningLine return new OpeningLine("",
+    showCount ? title + " (" + rows.length + ")" : title, area,
+    quantity: rows.length);
+
+  public function summary():OpeningLine {
+    final first = rows[0];
+    function distinct(values:Array<String>):String {
+      final result:Array<String> = [];
+      for (value in values) if (!result.contains(value)) result.push(value);
+      return result.join(", ");
+    }
+    return new OpeningLine("", distinct([for (r in rows) r.name]), area,
+      storey: distinct([for (r in rows) r.storey]), wall: distinct([for (r in rows) r.wall]),
+      width: first.width, height: first.height, sill: first.sill, operation: first.operation,
+      hinge: first.hinge, swing: first.swing, specification: first.specification,
+      tag: [for (r in rows) r.tag].join(", "), quantity: rows.length,
+      references: [for (r in rows) r.id].join(", "));
+  }
 }
 
 class OpeningSchedule {
@@ -66,6 +84,19 @@ class OpeningSchedule {
     return keys;
   }
 
+  public static function displayColumns(q:OpeningQuery, ?custom:Array<String>):Array<String> {
+    final keys = custom != null && custom.length > 0 ? custom.copy() : columns(q.type);
+    if (q.groupBy == "summary") {
+      if (custom == null || custom.length == 0) {
+        keys.remove("storey");
+        keys.remove("wall");
+        if (q.type == "windows") keys.insert(keys.indexOf("sill"), "hinge");
+      }
+      if (!keys.contains("quantity")) keys.insert(0, "quantity");
+    }
+    return keys;
+  }
+
   public function new(plan:Plan, q:OpeningQuery) {
     query = q;
     final all = new OpeningGroup("Total");
@@ -76,11 +107,8 @@ class OpeningSchedule {
       for (wall in level.openingHosts()) for (o in wall.openings) {
         if (o.kind + "s" != q.type) continue;
         final door = plan.door(o.id);
-        final operation = switch plan.binding.model.resolve(o.kind + ".id_" + o.id + ".operation") {
-          case Ok(Text(value)): value;
-          default: door == null ? "fixed" : "single";
-        }
-        final hinge = door == null || operation != "single" ? "" : door.hinge;
+        final operation = o.operation != "" ? o.operation : door == null ? "fixed" : "single";
+        final hinge = o.hinged() ? o.hinge : door != null && operation == "single" ? door.hinge : "";
         final swing = door == null || operation == "sliding" ? "" : door.swing;
         final block = plan.binding.document.byId(o.id);
         final type = block == null ? "" : OpeningTypes.typeId(block);
@@ -92,7 +120,12 @@ class OpeningSchedule {
         all.add(row);
         if (q.groupBy == "none") continue;
         final size = o.width + " x " + o.height;
-        final key = q.groupBy == "type" ? type : q.groupBy == "size" ? size : level.id;
+        final key = switch q.groupBy {
+          case "summary": '$type/$size/${o.sill}/$operation/$hinge/$swing';
+          case "type": type;
+          case "size": size;
+          default: level.id;
+        }
         var group = byKey.get(key);
         if (group == null) {
           group = new OpeningGroup(q.groupBy == "type" ? label : q.groupBy == "size" ? size : level.label);
@@ -104,15 +137,20 @@ class OpeningSchedule {
     }
     final grouped:Array<OpeningLine> = [];
     for (group in groups) {
+      if (q.groupBy == "summary") {
+        grouped.push(group.summary());
+        continue;
+      }
       for (row in group.rows) grouped.push(row);
       grouped.push(group.total());
     }
     lines = q.groupBy == "none" ? all.rows : grouped;
     count = all.rows.length;
-    total = all.total();
+    total = all.total(q.groupBy != "summary");
   }
 
   public static function heading(key:String):String return switch key {
+    case "quantity": "Qty";
     case "tag": "Tag";
     case "name": "Opening";
     case "type": "Type";
@@ -129,7 +167,8 @@ class OpeningSchedule {
   }
 
   public static function cell(row:OpeningLine, key:String):String {
-    if (row.id == "" && key != "name" && key != "area") return "";
+    if (key == "quantity") return '${row.quantity}';
+    if (row.id == "" && row.references == "" && key != "name" && key != "area") return "";
     return switch key {
       case "tag": row.tag;
       case "name": row.name;
@@ -208,14 +247,15 @@ class OpeningSchedule {
   }
 
   public function csv(keys:Array<String>):String {
-    final header = ["Opening ID"];
+    final header = [query.groupBy == "summary" ? "Opening IDs" : "Opening ID"];
     for (key in keys) header.push(heading(key));
     final output = [header.join(",")];
     function append(row:OpeningLine):Void {
-      final values = [QuantityExport.field(row.id)];
+      final values = [QuantityExport.field(row.references == "" ? row.id : row.references)];
       for (key in keys) {
         final value = cell(row, key);
-        values.push(["width", "height", "sill", "area"].contains(key) ? value : QuantityExport.field(value));
+        values.push(["quantity", "width", "height", "sill", "area"].contains(key)
+          ? value : QuantityExport.field(value));
       }
       output.push(values.join(","));
     }

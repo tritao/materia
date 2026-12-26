@@ -6,6 +6,7 @@ enum abstract ElementCategory(String) {
   var Decks = "Deck";
   var Skirting = "Skirting";
   var Ceilings = "Ceiling";
+  var WallFinishes = "WallFinish";
   var Finishes = "Finish";
   var Slabs = "Slab";
   var Roofs = "Roof";

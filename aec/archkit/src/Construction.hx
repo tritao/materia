@@ -761,6 +761,7 @@ internal class Construction {
       site.showRunoff) : null);
     _ = try FloorFinishes.resolve(building, input, assemblies);
     _ = try Skirting.resolve(building, input, assemblies);
+    _ = try WallFinishes.resolve(building, input, assemblies);
     try serviceFrames(building, input);
     try serviceBoxes(building, input);
     _ = try RaftEdging.resolve(building, input, assemblies);

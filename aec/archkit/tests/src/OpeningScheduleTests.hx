@@ -87,3 +87,46 @@ import std.test.Expect;
   Expect.that(archkit.Sheets.compose(saved, "f3").isOk());
   Expect.that(!archkit.OpeningMarks.move(saved, "d3", 0, 0).unwrap().marks.moved("d3"));
 }
+
+@:test function openingTotals():Void {
+  final source = Embed.text("../../examples/opening-types.hxon");
+  final plan = Plan.load(source).unwrap();
+  final q = new OpeningQuery("windows", groupBy: "summary");
+  final totals = new OpeningSchedule(plan, q);
+  Expect.equal(totals.lines.length, 2);
+  final common = totals.lines[0];
+  Expect.equal(common.quantity, 3);
+  Expect.equal(common.references, "d2, d5, d6");
+  Expect.equal(common.tag, "W01, W03, W04");
+  Expect.equal(common.specification, "Studio #e5");
+  Expect.equal(OpeningSchedule.cell(common, "area"), "5.4");
+  Expect.equal(totals.lines[1].quantity, 1);
+  Expect.equal(totals.total.quantity, 4);
+  final csv = totals.csv(OpeningSchedule.displayColumns(q));
+  Expect.that(csv.contains('Opening IDs,Qty,Tag') && csv.contains('"d2, d5, d6",3,"W01, W03, W04"'));
+  Expect.equal(OpeningSchedule.displayColumns(q, ["name", "tag"]).join(","), "quantity,name,tag");
+  final hinged = source.replace('windowType "Studio" #e5 {', 'windowType "Studio" #e5 { operation = "casement"')
+    .replace('along = 6m type = "e5"', 'along = 6m type = "e5" hinge = "end"');
+  final casements = new OpeningSchedule(Plan.load(hinged).unwrap(), q);
+  Expect.equal(casements.lines.length, 3);
+  Expect.equal(casements.lines[0].operation, "casement");
+  final floor = new OpeningSchedule(plan, new OpeningQuery("windows", "20", "summary"));
+  Expect.equal(floor.lines.length, 1);
+  Expect.equal(floor.lines[0].quantity, 2);
+  final saved = Schedules.saveOpenings(plan, "f2", "Window totals", q).unwrap();
+  final reopened = Plan.load(saved.binding.document.source).unwrap();
+  final svg = drawingkit.SheetSvg.render(archkit.Sheets.compose(reopened, "f3").unwrap()).unwrap();
+  Expect.that(svg.contains(">Qty<") && svg.contains(">W01, W03, W04<"));
+  final resized = archkit.OpeningTypes.overrideDimension(reopened, "d2", "width", 1300).unwrap();
+  Expect.equal(new OpeningSchedule(resized, q).lines.length, 3);
+  for (field in ['sill = 800mm', 'operation = "sliding"']) {
+    final changed = Plan.load(source.replace('along = 6m type = "e5"', 'along = 6m type = "e5" ' + field)).unwrap();
+    Expect.equal(new OpeningSchedule(changed, q).lines.length, 3);
+  }
+  final doors = new OpeningQuery("doors", groupBy: "summary");
+  final same = source.replace('width = 1m\n      swing = "out"', 'hinge = "end"');
+  Expect.equal(new OpeningSchedule(Plan.load(same).unwrap(), doors).lines[0].quantity, 2);
+  final handed = same.replace('along = 500mm\n      type = "e4"\n      hinge = "end"',
+    'along = 500mm\n      type = "e4"\n      hinge = "start"');
+  Expect.equal(new OpeningSchedule(Plan.load(handed).unwrap(), doors).lines.length, 2);
+}
