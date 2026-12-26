@@ -50,7 +50,7 @@ typedef ExampleEntry = {
 }
 
 /** One catalog for desktop files and browser resources published by the examples build. */
-@:access(app.Main.ReferenceEditorApp) class ExampleCatalog {
+class ExampleCatalog {
   /** The Start page's categories in the order it lists them. */
   public static final categories:Array<ExampleCategory> = [
     ExampleCategory.RoboticsAndHandling,

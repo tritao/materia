@@ -331,6 +331,180 @@ internal class ComponentAssemblyEdits {
     return Ok(doc.source);
   }
 
+  static final POSE_FIELDS = ["x", "y", "z", "yaw", "pitch", "roll"];
+
+  internal static function clearPose(source:String, occurrenceId:String):Result<String, String> {
+    if (occurrenceId.trim() == "") return Err("Component ID must not be empty");
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final initial = doc.byId(occurrenceId);
+    if (initial == null || initial.kind != "component") return Err('Unknown component #$occurrenceId');
+
+    var changed = false;
+    for (fieldName in POSE_FIELDS) {
+      final blk = doc.byId(occurrenceId);
+      if (blk == null || blk.kind != "component") return Err('Unknown component #$occurrenceId');
+      final existing = blk.field(fieldName);
+      if (existing == null) continue;
+      doc = try removeFieldCleanly(doc, existing);
+      changed = true;
+    }
+    if (!changed) return Ok(source);
+
+    _ = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), blockPaths());
+    return Ok(doc.source);
+  }
+
+  static function removeFieldCleanly(doc:Document, field:std.document.Field):Result<Document, String> {
+    final text = doc.source;
+    final bytes = text.utf8Bytes();
+    final len = bytes.length;
+
+    // Scan backward to start of line over spaces/tabs only.
+    var lineStart = field.keyStart;
+    while (lineStart > 0 && (bytes.get(lineStart - 1) == 32 || bytes.get(lineStart - 1) == 9)) lineStart--;
+    final atLineStart = lineStart == 0 || bytes.get(lineStart - 1) == 10 || bytes.get(lineStart - 1) == 13;
+
+    // Scan forward to end of line over spaces/tabs only.
+    var lineEnd = field.end;
+    while (lineEnd < len && (bytes.get(lineEnd) == 32 || bytes.get(lineEnd) == 9)) lineEnd++;
+    var atLineEnd = false;
+    if (lineEnd == len) {
+      atLineEnd = true;
+    } else if (bytes.get(lineEnd) == 10) {
+      lineEnd++;
+      atLineEnd = true;
+    } else if (bytes.get(lineEnd) == 13) {
+      lineEnd++;
+      if (lineEnd < len && bytes.get(lineEnd) == 10) lineEnd++;
+      atLineEnd = true;
+    }
+
+    if (atLineStart && atLineEnd) {
+      final before = text.slice(text.startIndex(), bytes.textIndex(lineStart));
+      final after = text.slice(bytes.textIndex(lineEnd));
+      return switch doc.withSource(before + after) {
+        case Ok(next): Ok(next);
+        case Err(problem): Err(problem.describe(doc.source));
+      };
+    }
+
+    return switch doc.removeField(field) {
+      case Ok(next): Ok(next);
+      case Err(problem): Err(problem.describe(doc.source));
+    };
+  }
+
+  internal static function snapMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
+      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<{
+        id:String,
+        source:String,
+        poseCleared:Bool
+      }, String> {
+    final fromOcc = fromInstance.trim();
+    final toOcc = toInstance.trim();
+    _ = try formatPortRef(fromOcc, fromPort, "from");
+    _ = try formatPortRef(toOcc, toPort, "to");
+    if (fromOcc == toOcc) return Err('Cannot snap mate occurrence #$fromOcc to itself');
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final fromBlk = doc.byId(fromOcc);
+    if (fromBlk == null || fromBlk.kind != "component") return Err('Unknown component #$fromOcc');
+    final toBlk = doc.byId(toOcc);
+    if (toBlk == null || toBlk.kind != "component") return Err('Unknown component #$toOcc');
+
+    var alreadyConstrainedTo = false;
+    var hasOppositeMate = false;
+    for (child in doc.roots[0].children) {
+      if (child.kind != "mate") continue;
+      final existingTo = literalStringField(child, "to");
+      final existingFrom = literalStringField(child, "from");
+      final toRef = existingTo == null ? null : ComponentAssemblyEval.splitPortRef(existingTo);
+      final fromRef = existingFrom == null ? null : ComponentAssemblyEval.splitPortRef(existingFrom);
+      if (toRef != null && toRef.occId == toOcc) alreadyConstrainedTo = true;
+      if (fromRef != null && toRef != null && fromRef.occId == toOcc && toRef.occId == fromOcc)
+        hasOppositeMate = true;
+    }
+
+    var toHasPose = false;
+    for (fieldName in POSE_FIELDS) {
+      if (toBlk.field(fieldName) != null) {
+        toHasPose = true;
+        break;
+      }
+    }
+
+    final added = try addMate(source, fromOcc, fromPort, toOcc, toPort, "fixed", label, id);
+    final shouldClear = autoClearPose && toHasPose && !alreadyConstrainedTo && !hasOppositeMate;
+    if (!shouldClear) return Ok({id: added.id, source: added.source, poseCleared: false});
+
+    final cleared = try clearPose(added.source, toOcc);
+    return Ok({id: added.id, source: cleared, poseCleared: true});
+  }
+
+  internal static function setMateValues(source:String, overrides:Map<String, Float>):Result<String, String> {
+    final keys = sortedKeys(overrides);
+    if (keys.length == 0) return Ok(source);
+    for (k in keys) {
+      final v = overrides.get(k);
+      if (v == null || !Math.isFinite(v)) return Err('Joint value for "$k" must be a finite number');
+    }
+
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+
+    final matched = new Map<String, Bool>();
+    final mateCount = [for (c in doc.roots[0].children) if (c.kind == "mate") c].length;
+    for (mateIdx in 0...mateCount) {
+      final mates = [for (c in doc.roots[0].children) if (c.kind == "mate") c];
+      if (mateIdx >= mates.length) break;
+      final blk = mates[mateIdx];
+      final rawKind = (literalStringField(blk, "kind") ?? "fixed").trim().toLowerCase();
+      final isKin = rawKind == "prismatic" || rawKind == "revolute" || rawKind == "continuous";
+      final rawTo = literalStringField(blk, "to") ?? "";
+      final toOcc = ComponentAssemblyEval.occurrenceIdFromPortRef(rawTo);
+      final mateLabel = blk.labels.length > 0 ? blk.labels[0] : "";
+
+      var usedKey:Null<String> = null;
+      var nextVal:Null<Float> = null;
+      if (blk.id != null && overrides.exists(blk.id)) {
+        usedKey = blk.id;
+        nextVal = overrides.get(blk.id);
+      } else if (toOcc != null && overrides.exists(toOcc)) {
+        usedKey = toOcc;
+        nextVal = overrides.get(toOcc);
+      } else if (mateLabel.trim() != "" && overrides.exists(mateLabel)) {
+        usedKey = mateLabel;
+        nextVal = overrides.get(mateLabel);
+      }
+      if (usedKey == null || nextVal == null) continue;
+      if (!isKin) return Err('Mate "$usedKey" is not kinematic (kind="$rawKind")');
+      matched.set(usedKey, true);
+
+      final existing = blk.field("value");
+      if (existing != null && !isLiteral(existing.expression))
+        return Err('Cannot overwrite formula for "value" on mate "$usedKey"; edit the expression in HXON');
+
+      final suffix = rawKind == "prismatic" ? "mm" : "deg";
+      final encoded = formatNumber(nextVal) + suffix;
+      doc = switch doc.setField(blk, "value", encoded) {
+        case Ok(next): next;
+        case Err(problem): return Err(problem.describe(doc.source));
+      };
+    }
+
+    for (k in keys) {
+      if (!matched.exists(k)) return Err('Unknown kinematic mate "$k"');
+    }
+
+    _ = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), blockPaths());
+    return Ok(doc.source);
+  }
+
   internal static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
       toPort:String, kind:String = "fixed", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float,
       ?value:Float, ?home:Float):Result<{

@@ -8,7 +8,6 @@ import std.json.Json;
  * Catalogue hardware added to one recipe assembly revision as a single restructure: recipe declarations and types only
  * where no compatible one exists, then occurrences and fixed mates. Existing source text is kept.
  */
-@:access(machinekit.authoring.RecipeDocument)
 class HardwareInsert extends RecipeInsert {
   /** Members already mated to the plate, whose formula types it may share. */
   final onPlate:Array<Null<Block>>;

@@ -13,7 +13,7 @@ import std.bytes.Bytes;
  * path, and in the browser a picked file or save target is kept in the editor's own storage (BrowserFiles).
  */
 class SceneFileDialogs implements std.Disposable {
-  final host:DesktopUiHostContext;
+  internal final host:DesktopUiHostContext;
   /** Cancels and stops observing the chooser in flight; the ticket tells a stale completion from the current one. */
   var stopPending:Null<Void->Void> = null;
   var ticket = 0;

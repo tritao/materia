@@ -23,7 +23,7 @@ import nativekit.sim.SimulationFidelity;
 import std.Observable;
 
 /** Preview level, and the scrubbing of an open geometry preview. */
-@:access(app.ReferenceEditorApp) class FidelityPanel {
+class FidelityPanel {
   /** Every preview level, in the order they are offered. */
   public static final LEVELS:Array<SimulationFidelity> = [
     SimulationFidelity.Kinematic,

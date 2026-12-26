@@ -33,7 +33,6 @@ typedef BuildingWarning = {
  * The checks of the whole building: the warnings of its levels, drainage and steel frame, and the way from a warning to
  * the element it is about. The session holds what is shown; this class only moves it there.
  */
-@:access(app.ArchitectureSession) @:access(app.ArchitectureInspector) @:access(app.FramingInspector)
 class BuildingChecks {
   final state:ArchitectureSession;
 
@@ -189,7 +188,7 @@ class BuildingChecks {
   /** Turns the framing controls on and marks the issue in the 3D view. */
   function showFraming(index:Int):Void {
     if (state.draft != state.accepted) {
-      state.status = "Resolve or revert the text in Code first.";
+      state.setStatus("Resolve or revert the text in Code first.");
       return;
     }
     state.simpleMode = false;
@@ -229,7 +228,7 @@ class BuildingChecks {
     state.beginSurveyPath(-2);
     state.showFloor(0);
     state.platformId = "";
-    state.drainageIssue = index;
+    state.setDrainageIssue(index);
     state.camera.locate(issues[index].x, issues[index].y);
   }
 

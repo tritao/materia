@@ -54,7 +54,7 @@ class PrinterControls {
  * feed hold and resume, restart from a chosen line, and a speed override. Those steer the simulation; a project with a
  * print job also has a section for the real printer.
  */
-@:access(toolpathkit.motion.ToolpathPlayer) class CncPanel implements Observable {
+class CncPanel implements Observable {
   public static inline final ROW_HEIGHT = 24.0;
   final scroll = new ScrollController();
   final model = new GcodeListModel();
@@ -187,7 +187,7 @@ class PrinterControls {
     return new CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
 
-  function describe(simulation:ApplicationSimulation,
+  internal function describe(simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       printer:Null<String>,
       printerLink:Null<app.PrinterLink>,
@@ -235,7 +235,7 @@ class PrinterControls {
         holdBlocked(controls) == null);
       var resume = new Button("Resume", null, () -> simulation.control(() -> activePlayer.resume()),
         controls.held && !controls.failed);
-      var move = line > 0 ? firstMoveFrom(activePlayer, line) : 0;
+      var move = line > 0 ? activePlayer.firstMoveFrom(line) : 0;
       var blocked = restartBlocked(activePlayer, line, move, controls.restart);
       var restart = new Tooltip(new Button(line > 0 ? 'Restart at line $line' : "Restart at line", null,
         () -> restartAt(simulation, line, move), blocked == null),
@@ -385,16 +385,6 @@ class PrinterControls {
       : controls.held ? "The feed is already held."
       : controls.finished ? "The program has finished."
       : !controls.started ? "The program has not started. Press Play to run it." : null;
-  }
-
-  /** The first line from `line` on that moves the machine, where a restart there begins; 0 when none does. */
-  static function firstMoveFrom(player:ToolpathPlayer, line:Int):Int {
-    var first = 0;
-    for (entry in player.sourceMap.entries) {
-      var at = entry.provenance.line;
-      if (at >= line && entry.endDistance > entry.startDistance && (first == 0 || at < first)) first = at;
-    }
-    return first;
   }
 
   /** Why the program cannot restart at `line`, or null when it can. */
@@ -638,7 +628,7 @@ private struct CncControls implements Equatable {
   }
 }
 
-@:access(app.editor.CncPanel) private class CncPanelView implements View {
+private class CncPanelView implements View {
   final panel:CncPanel;
   final simulation:ApplicationSimulation;
   final tokens:ThemeTokens;

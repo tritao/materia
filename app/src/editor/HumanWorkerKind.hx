@@ -22,7 +22,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 
 /** Scene object and inspector for an authored human worker. */
-@:access(app.EditorScene) class HumanWorkerKind implements ObjectKindProvider {
+class HumanWorkerKind implements ObjectKindProvider {
   public static inline var KIND = "human-worker";
   /** The bundled worker re-skinned onto the library skeleton (animkit/tools/ual/reskin_worker.py): it crouches, kneels and holds its feet. */
   public static inline var DEFAULT_ASSET = "sim/animkit/assets/quaternius/worker-ual.glb";

@@ -32,7 +32,7 @@ import materia.project.CanonicalJson;
 import spatialkit.LengthUnit;
 
 /** Assembly kinematics, mates, drag preview, and presentation authoring for `ProjectDocumentSession`. */
-@:access(app.ProjectDocumentSession) class ProjectAssemblyController {
+class ProjectAssemblyController {
   public static function configureAssembly(session:ProjectDocumentSession, target:EditorScene,
       definition:Null<AssemblyDefinition>):Void {
     target.extrusionTargetProvider = session.extrusionTarget;
@@ -57,19 +57,19 @@ import spatialkit.LengthUnit;
     session.assemblyOccurrenceIds.clear();
     session.assemblyFaceDescriptors = faceDescriptors == null ? new Map() : faceDescriptors;
     session.assemblyDefinitionRevision++;
-    session.assemblyMates = mates == null ? ProjectAssemblyMates.empty() : mates;
+    session.setAssemblyMates(mates == null ? ProjectAssemblyMates.empty() : mates);
     session.generatedAssemblyDefinition = generated == null ? definition : generated;
-    session.assemblyMateResult = null;
-    session.assemblyMateProblem = mateProblem;
+    session.setAssemblyMateResult(null);
+    session.setAssemblyMateProblem(mateProblem);
     session.assemblyRevision++;
     session.assemblyDependentJoints.clear();
-    session.projectAssemblyDefinition = definition;
+    session.setProjectAssemblyDefinition(definition);
     session.assemblyRuntime = session.suspendedAssembly == null ? state : null;
     session.assemblyRuntimeDefinition = definition;
     session.assemblyLocalCentersByDefinition = centers;
     session.assemblyMetresPerUnit = metresPerUnit;
     if (definition == null || state == null) {
-      session.projectAssemblyState = null;
+      session.setProjectAssemblyState(null);
       session.initialAssemblyState = null;
       return;
     }
@@ -79,7 +79,7 @@ import spatialkit.LengthUnit;
     for (id in dependencies) session.assemblyDependentJoints.set(id, true);
     for (occurrence in definition.occurrences) session.assemblyOccurrenceIds.set(session.assemblySceneId(occurrence.id),
       true);
-    session.projectAssemblyState = state.record();
+    session.setProjectAssemblyState(state.record());
     session.initialAssemblyState = state.record();
     if (session.assemblyMates.mates.length > 0 && session.assemblyMateProblem == null) layMates(session, state);
     session.scene.refreshExtrusionMates();
@@ -118,10 +118,10 @@ import spatialkit.LengthUnit;
     if (generated == null) return;
     try {
       var solved = session.assemblyMates.solve(generated, state.record());
-      session.assemblyMateResult = solved.result;
+      session.setAssemblyMateResult(solved.result);
       if (solved.result.converged) applyAssemblyStateRecord(session, solved.state);
     } catch (error:Exception) {
-      session.assemblyMateProblem = describeMateError(error);
+      session.setAssemblyMateProblem(describeMateError(error));
     }
   }
 
@@ -198,15 +198,15 @@ import spatialkit.LengthUnit;
       initial:Null<AssemblyStateRecord>):Void {
     session.initialAssemblyState = initial;
     session.assemblyDefinitionRevision++;
-    session.assemblyMates = overlay;
-    session.assemblyMateProblem = null;
-    session.projectAssemblyDefinition = definition;
+    session.setAssemblyMates(overlay);
+    session.setAssemblyMateProblem(null);
+    session.setProjectAssemblyDefinition(definition);
     applyAssemblyStateRecord(session, state);
     var generated = session.generatedAssemblyDefinition;
-    session.assemblyMateResult = overlay.mates.length == 0
-      || generated == null ? null : overlay.solve(generated, state).result;
+    session.setAssemblyMateResult(overlay.mates.length == 0
+      || generated == null ? null : overlay.solve(generated, state).result);
     session.scene.refreshAssemblyProperties();
-    session.generation++;
+    session.bumpGeneration();
   }
 
   static function freshJointId(definition:AssemblyDefinition, base:String):String {
@@ -382,11 +382,11 @@ import spatialkit.LengthUnit;
       overlay:ProjectAssemblyMates,
       result:Null<AssemblyMateSolveResult>, state:Null<AssemblyStateRecord>):Void {
     session.assemblyDefinitionRevision++;
-    session.assemblyMates = overlay;
-    session.assemblyMateResult = result;
-    session.assemblyMateProblem = null;
+    session.setAssemblyMates(overlay);
+    session.setAssemblyMateResult(result);
+    session.setAssemblyMateProblem(null);
     var generated = session.generatedAssemblyDefinition, runtime = session.assemblyRuntime;
-    if (generated != null) session.projectAssemblyDefinition = overlay.effective(generated);
+    if (generated != null) session.setProjectAssemblyDefinition(overlay.effective(generated));
     if (state != null) applyAssemblyStateRecord(session, state);
     else if (runtime != null) applyAssemblyStateRecord(session, runtime.record());
     session.scene.refreshAssemblyProperties();
@@ -626,10 +626,10 @@ import spatialkit.LengthUnit;
       previous = session.presentation;
     session.document.apply(new EditOperation("Save procedure " + copy.label, () -> {
       session.authoredPresentation = next;
-      session.presentation = merged;
+      session.setPresentation(merged);
     }, () -> {
       session.authoredPresentation = prior;
-      session.presentation = previous;
+      session.setPresentation(previous);
     }));
   }
 
@@ -663,10 +663,10 @@ import spatialkit.LengthUnit;
       previous = session.presentation;
     session.document.apply(new EditOperation("Edit explode offset " + copy.select.occurrence, () -> {
       session.authoredPresentation = next;
-      session.presentation = merged;
+      session.setPresentation(merged);
     }, () -> {
       session.authoredPresentation = prior;
-      session.presentation = previous;
+      session.setPresentation(previous);
     }));
   }
 
@@ -689,10 +689,10 @@ import spatialkit.LengthUnit;
     var previous = session.presentation;
     session.document.apply(new EditOperation("Save presentation view " + copy.label, () -> {
       session.authoredPresentation = next;
-      session.presentation = merged;
+      session.setPresentation(merged);
     }, () -> {
       session.authoredPresentation = prior;
-      session.presentation = previous;
+      session.setPresentation(previous);
     }));
   }
 
@@ -929,7 +929,7 @@ import spatialkit.LengthUnit;
     session.scene.setAssemblyOccurrenceTransforms(transforms);
     session.assemblyRuntime = candidate;
     session.assemblyRuntimeDefinition = definition;
-    session.projectAssemblyState = nextRecord;
+    session.setProjectAssemblyState(nextRecord);
     session.assemblyRevision++;
   }
 

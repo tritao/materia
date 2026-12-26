@@ -32,7 +32,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
-@:access(app.Main.ReferenceEditorApp) class HierarchyPanel {
+class HierarchyPanel {
   public static inline var SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
 
   /** The least height the tree keeps above a part's tools: three rows. */
@@ -77,7 +77,7 @@ import haxeon.ui.widgets.text.TextField;
   }
 
   /** `button`, which says why on hover while `reason` keeps it off. */
-  static function explained(button:Button, reason:Null<String>):View
+  internal static function explained(button:Button, reason:Null<String>):View
     return reason == null ? button : new Tooltip(button, new Text(reason), placement: TooltipPlacement.Below);
 
   /** A text field where Enter runs `apply`, which keeps a refused text open with its reason, and Escape `cancel`. */

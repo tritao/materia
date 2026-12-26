@@ -1,10 +1,12 @@
 package app;
 
+import app.BlueprintQuantityInput.DisplayUnitSystem;
 import archkit.AecComponentRegistry;
 import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PartComponent;
+import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
@@ -13,6 +15,7 @@ import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityOptions;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
 import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -30,6 +33,26 @@ import std.fs.Files;
 import std.fs.Path;
 
 typedef LockfileVerification = LockVerification;
+
+/** Live inspector descriptor for one kinematic mate (`prismatic`, `revolute`, or `continuous`). */
+typedef KinematicJointState = {
+  final key:String;
+  final id:Null<String>;
+  final label:String;
+  final kind:String;
+  final axis:String;
+  final from:String;
+  final to:String;
+  final unit:String;
+  final min:Null<Float>;
+  final max:Null<Float>;
+  final sliderMin:Float;
+  final sliderMax:Float;
+  final home:Float;
+  final value:Float;
+  final previewValue:Float;
+  final isPreviewDirty:Bool;
+}
 
 private typedef CompiledRevision = {
   final assembly:EvaluatedAssembly;
@@ -92,6 +115,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public private(set) var registry:ComponentRegistry;
   public private(set) var revision:Int = 0;
   public private(set) var integrityRevision:Int = 0;
+  public private(set) var jointPreviewRevision:Int = 0;
+  public private(set) var parameterErrorRevision:Int = 0;
+  public private(set) var displayUnitSystem:DisplayUnitSystem = Metric;
+  public private(set) var snapFromPort:Null<String> = null;
+  public private(set) var snapToPort:Null<String> = null;
   public private(set) var lastError:Null<String>;
   public private(set) var closed:Bool = false;
 
@@ -99,6 +127,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   @:unobservable public var onChanged:Null<Void->Void> = null;
 
   @:unobservable var assetResolver:Null<String->Result<String, String>>;
+  @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
+  @:unobservable var jointOverrides:Map<String, Float> = new Map();
+  @:unobservable var parameterErrors:Map<String, String> = new Map();
   @:unobservable var compiledById:Map<String, CompiledBlueprint> = new Map();
   @:unobservable var undoStack:Array<SessionSnapshot> = [];
   @:unobservable var redoStack:Array<SessionSnapshot> = [];
@@ -591,7 +622,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.previousLockfileSource = null;
     this.cachedLockVerification = null;
     this.integrityState = null;
+    this.authoredAssembly = built.assembly;
     this.assembly = built.assembly;
+    this.jointOverrides = new Map();
+    this.parameterErrors = new Map();
+    this.snapFromPort = null;
+    this.snapToPort = null;
     this.compiledById = built.compiled;
     this.undoStack = [];
     this.redoStack = [];
@@ -599,6 +635,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.closed = false;
     this.revision++;
     this.integrityRevision++;
+    this.jointPreviewRevision++;
+    this.parameterErrorRevision++;
     disposeMap(previous);
     notifyChanged();
     return Ok(built.assembly);
@@ -771,10 +809,117 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
   }
 
-  /** Current evaluated ADR-006 assembly, or null when closed/unopened. */
+  /** Current evaluated ADR-006 assembly (including any live kinematic joint preview), or null when closed. */
   public function evaluated():Null<EvaluatedAssembly> {
     _ = revision;
+    _ = jointPreviewRevision;
     return assembly;
+  }
+
+  /** Set the active display unit system (`Metric` or `Imperial`) for inspector formatting and bare-number input. */
+  public function setDisplayUnitSystem(system:DisplayUnitSystem):Void {
+    if (displayUnitSystem == system) return;
+    displayUnitSystem = system;
+    parameterErrorRevision++;
+  }
+
+  /** Toggle between `Metric` and `Imperial` display unit systems and return the newly active system. */
+  public function toggleDisplayUnitSystem():DisplayUnitSystem {
+    final next = BlueprintQuantityInput.toggle(displayUnitSystem);
+    setDisplayUnitSystem(next);
+    return next;
+  }
+
+  /** Inline validation error for `(targetId, paramName)`, or null if valid. */
+  public function parameterError(targetId:String, paramName:String):Null<String> {
+    _ = parameterErrorRevision;
+    return parameterErrors.get(paramErrorKey(targetId, paramName));
+  }
+
+  /** Clear any stored inline validation error for `(targetId, paramName)`. */
+  public function clearParameterError(targetId:String, paramName:String):Void {
+    final key = paramErrorKey(targetId, paramName);
+    if (!parameterErrors.exists(key)) return;
+    parameterErrors.remove(key);
+    parameterErrorRevision++;
+  }
+
+  /** Clear all inline parameter validation errors. */
+  public function clearAllParameterErrors():Void {
+    var hasAny = false;
+    for (_ in parameterErrors.keys()) {
+      hasAny = true;
+      break;
+    }
+    if (!hasAny) return;
+    parameterErrors = new Map();
+    parameterErrorRevision++;
+  }
+
+  /**
+   * Parse and apply a raw text parameter value (supporting physical units such as `"1.5in"`, `"0.6m"`,
+   * `"0.5kW"`, `"0.5rad"`, or bare numbers in the active `displayUnitSystem`) as one undo step.
+   * Rejects incompatible dimensions or out-of-range values with a clear inline error without corrupting state.
+   */
+  public function setParameterFromText(targetId:String, paramName:String, rawText:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final param = switch inspectParam(targetId, paramName) {
+      case Ok(state): state;
+      case Err(reason):
+        setParamError(targetId, paramName, reason);
+        lastError = reason;
+        return Err(reason);
+    };
+    final parsed = switch BlueprintQuantityInput.parseParameterText(rawText, param, displayUnitSystem) {
+      case Ok(val): val;
+      case Err(reason):
+        setParamError(targetId, paramName, reason);
+        lastError = reason;
+        return Err(reason);
+    };
+    return switch setInput(targetId, paramName, parsed) {
+      case Ok(changed):
+        clearParameterError(targetId, paramName);
+        Ok(changed);
+      case Err(reason):
+        setParamError(targetId, paramName, reason);
+        Err(reason);
+    };
+  }
+
+  /** Parse and apply a raw text host input value (with physical unit conversion and validation) as one undo step. */
+  public function setHostParameterFromText(occurrenceId:String, hostName:String,
+      rawText:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final occ = occurrence(occurrenceId);
+    if (occ == null) {
+      final reason = 'Unknown component #$occurrenceId';
+      lastError = reason;
+      return Err(reason);
+    }
+    var hostType = "Any";
+    for (spec in occ.descriptor.hostInputs) {
+      if (spec.name == hostName) {
+        hostType = spec.type;
+        break;
+      }
+    }
+    final currentVal = occ.resolvedHost.get(hostName);
+    final parsed = switch BlueprintQuantityInput.parseTypedText(rawText, hostType, currentVal, displayUnitSystem) {
+      case Ok(val): val;
+      case Err(reason):
+        setParamError(occurrenceId, "host:" + hostName, reason);
+        lastError = reason;
+        return Err(reason);
+    };
+    return switch setHostInput(occurrenceId, hostName, parsed) {
+      case Ok(changed):
+        clearParameterError(occurrenceId, "host:" + hostName);
+        Ok(changed);
+      case Err(reason):
+        setParamError(occurrenceId, "host:" + hostName, reason);
+        Err(reason);
+    };
   }
 
   /** Insert any component kind (`HxonPart`, `PinnedAsset`, `Code`, `Assembly`) as one undo step. */
@@ -829,6 +974,249 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         return Err(reason);
     };
     return commitCandidate(candidate);
+  }
+
+  /**
+   * Losslessly remove authored pose fields (`x`/`y`/`z`/`yaw`/`pitch`/`roll`) on `#occurrenceId` as one
+   * undo step so the rigid port-to-port mate solver (`solveRigidMates`) owns its placement.
+   */
+  public function clearPose(occurrenceId:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.clearPose(source, occurrenceId) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
+  }
+
+  /**
+   * Pin `#occurrenceId` at its current solved 3D `BlueprintPose` by writing explicit pose fields into
+   * `.assembly.hxon` as one undo step.
+   */
+  public function pinPose(occurrenceId:String):Result<Bool, String> {
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final occ = current.occurrence(occurrenceId);
+    if (occ == null) {
+      final reason = 'Unknown component #$occurrenceId';
+      lastError = reason;
+      return Err(reason);
+    }
+    final euler = poseToEulerDeg(occ.pose);
+    final hasRot = Math.abs(euler.yaw) > 1e-6 || Math.abs(euler.pitch) > 1e-6 || Math.abs(euler.roll) > 1e-6;
+    return hasRot
+      ? setPose(occurrenceId, occ.pose.ox, occ.pose.oy, occ.pose.oz, euler.yaw, euler.pitch, euler.roll)
+      : setPose(occurrenceId, occ.pose.ox, occ.pose.oy, occ.pose.oz);
+  }
+
+  /**
+   * Atomically add a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` AND clear manual pose fields
+   * on `#toInstance` (when `autoClearPose` is true and `#toInstance` is not otherwise constrained) as ONE
+   * undo step, so `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort`.
+   */
+  public function snapMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      ?label:String, ?id:String, autoClearPose:Bool = true):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final snapped = switch ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id,
+      autoClearPose) {
+        case Ok(result): result;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    _ = try commitCandidate(snapped.source);
+    return Ok(snapped.id);
+  }
+
+  /** Whether occurrence `#occurrenceId` is currently auto-positioned by rigid/kinematic mates rather than pinned. */
+  public function isAutoPosed(occurrenceId:String):Bool {
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return false;
+    final occ = current.occurrence(occurrenceId);
+    if (occ == null || occ.hasExplicitPose) return false;
+    for (mate in current.mates) {
+      final fromOcc = splitPortRef(mate.from)?.occId;
+      final toOcc = splitPortRef(mate.to)?.occId;
+      if (fromOcc == occurrenceId || toOcc == occurrenceId) return true;
+    }
+    return false;
+  }
+
+  /** All sorted `"occurrenceId.portName"` port references available on currently resolved occurrences. */
+  public function availablePortRefs():Array<String> {
+    _ = revision;
+    final current = assembly;
+    if (closed || current == null) return [];
+    final refs:Array<String> = [];
+    for (occ in current.resolved) {
+      final bp = occ.blueprint;
+      if (bp == null) continue;
+      for (port in bp.ports) {
+        final ref = '${occ.id}.${port.name}';
+        if (!refs.contains(ref)) refs.push(ref);
+      }
+    }
+    refs.sort((a, b) -> std.Comparison.compare(a, b));
+    return refs;
+  }
+
+  /** Set the draft source `"occ.port"` selection for the inspector's Snap Fixed Mate control. */
+  public function setSnapFromPort(portRef:Null<String>):Void {
+    snapFromPort = portRef;
+    parameterErrorRevision++;
+  }
+
+  /** Set the draft target `"occ.port"` selection for the inspector's Snap Fixed Mate control. */
+  public function setSnapToPort(portRef:Null<String>):Void {
+    snapToPort = portRef;
+    parameterErrorRevision++;
+  }
+
+  /**
+   * All kinematic mates (`prismatic`, `revolute`, `continuous`) in the open assembly with their
+   * limits, home position, authored value, and current live preview coordinate.
+   */
+  public function kinematicJoints():Array<KinematicJointState> {
+    _ = revision;
+    _ = jointPreviewRevision;
+    final base = authoredAssembly;
+    if (closed || base == null) return [];
+    final out:Array<KinematicJointState> = [];
+    for (mate in base.mates) {
+      if (!mate.isKinematic()) continue;
+      final key = canonicalMateKey(mate);
+      final normKind = mate.kind.trim().toLowerCase();
+      final unit = normKind == "prismatic" ? "mm" : "deg";
+      final bounds = sliderBoundsFor(mate, normKind);
+      final preview = jointOverrides.get(key) ?? mate.value;
+      final displayLabel = mate.label.trim() != "" ? mate.label.trim() : (mate.id ?? mate.to);
+      out.push({
+        key: key,
+        id: mate.id,
+        label: displayLabel,
+        kind: normKind,
+        axis: mate.axis,
+        from: mate.from,
+        to: mate.to,
+        unit: unit,
+        min: mate.min,
+        max: mate.max,
+        sliderMin: bounds.min,
+        sliderMax: bounds.max,
+        home: mate.home,
+        value: mate.value,
+        previewValue: preview,
+        isPreviewDirty: Math.abs(preview - mate.value) > 1e-6
+      });
+    }
+    return out;
+  }
+
+  /** Whether any live kinematic joint preview currently differs from its authored `.assembly.hxon` value. */
+  public function hasDirtyJointPreview():Bool {
+    _ = revision;
+    _ = jointPreviewRevision;
+    final base = authoredAssembly;
+    if (closed || base == null) return false;
+    for (mate in base.mates) {
+      if (!mate.isKinematic()) continue;
+      final preview = jointOverrides.get(canonicalMateKey(mate));
+      if (preview != null && Math.abs(preview - mate.value) > 1e-6) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Scrub a kinematic joint live (clamped to `[min, max]` when limited) via `EvaluatedAssembly.withJointValues`,
+   * updating evaluated poses and the live 3D scene immediately WITHOUT modifying or dirtying `.assembly.hxon`.
+   */
+  public function setJointPreview(jointKey:String, value:Float):Result<Float, String> {
+    final base = authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    if (!Math.isFinite(value)) return Err('Joint value for "$jointKey" must be a finite number');
+    final mate = findKinematicMate(base, jointKey);
+    if (mate == null) {
+      final reason = 'Unknown kinematic joint "$jointKey"';
+      lastError = reason;
+      return Err(reason);
+    }
+    final key = canonicalMateKey(mate);
+    final clamped = clampJointValue(mate, value);
+    final nextOverrides = copyFloatMap(jointOverrides);
+    if (Math.abs(clamped - mate.value) <= 1e-9) nextOverrides.remove(key)
+    else nextOverrides.set(key, clamped);
+    _ = try applyJointOverrides(base, nextOverrides);
+    return Ok(clamped);
+  }
+
+  /** Reset a single kinematic joint's live preview coordinate to its authored `home` value. */
+  public function resetJointToHome(jointKey:String):Result<Float, String> {
+    final base = authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final mate = findKinematicMate(base, jointKey);
+    if (mate == null) {
+      final reason = 'Unknown kinematic joint "$jointKey"';
+      lastError = reason;
+      return Err(reason);
+    }
+    return setJointPreview(canonicalMateKey(mate), mate.home);
+  }
+
+  /** Reset all kinematic joints' live preview coordinates to their authored `home` values in one update. */
+  public function resetJointsToHome():Result<Bool, String> {
+    final base = authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final nextOverrides = new Map<String, Float>();
+    var hasKin = false;
+    for (mate in base.mates) {
+      if (!mate.isKinematic()) continue;
+      hasKin = true;
+      final key = canonicalMateKey(mate);
+      final clampedHome = clampJointValue(mate, mate.home);
+      if (Math.abs(clampedHome - mate.value) > 1e-9) nextOverrides.set(key, clampedHome);
+    }
+    if (!hasKin) return Ok(false);
+    _ = try applyJointOverrides(base, nextOverrides);
+    return Ok(true);
+  }
+
+  /**
+   * Persist all currently previewed kinematic joint values into `.assembly.hxon` as one undoable edit
+   * ("Apply to File"). Returns `Ok(false)` when no preview differs from the authored file.
+   */
+  public function commitJointValues():Result<Bool, String> {
+    final base = authoredAssembly;
+    if (closed || base == null) return Err("No open blueprint assembly");
+    final toPersist = new Map<String, Float>();
+    var count = 0;
+    for (mate in base.mates) {
+      if (!mate.isKinematic()) continue;
+      final key = canonicalMateKey(mate);
+      final preview = jointOverrides.get(key);
+      if (preview != null && Math.abs(preview - mate.value) > 1e-6) {
+        toPersist.set(key, preview);
+        count++;
+      }
+    }
+    if (count == 0) return Ok(false);
+    final candidate = switch ComponentAssembly.setMateValues(source, toPersist) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final savedOverrides = copyFloatMap(jointOverrides);
+    jointOverrides = new Map();
+    return switch commitCandidate(candidate) {
+      case Ok(changed):
+        jointPreviewRevision++;
+        Ok(changed);
+      case Err(reason):
+        jointOverrides = savedOverrides;
+        Err(reason);
+    };
   }
 
   /** Add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step. */
@@ -1011,7 +1399,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Deterministically capture a canonical `.lock.hxon` for the current evaluated assembly as one undo step. */
   public function captureLockfile():Result<String, String> {
-    final current = assembly;
+    final current = authoredAssembly ?? assembly;
     if (closed || current == null) return Err("No open blueprint assembly");
     final captured = switch ComponentLockfile.capture(current) {
       case Ok(text): text;
@@ -1144,7 +1532,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     previousLockfileSource = currentLock;
     source = workingSource;
     lockfileSource = capturedLock;
-    assembly = built.assembly;
+    installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
     refreshLockfileCache();
     lastError = null;
@@ -1253,7 +1641,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Run on-demand `BlueprintIntegrityBridge.check` (rest overlaps + fixed-mate contacts) for the active revision. */
   public function runIntegrityCheck(?options:BlueprintIntegrityOptions):Result<BlueprintIntegrityReport, String> {
-    final current = assembly;
+    final current = authoredAssembly ?? assembly;
     if (closed || current == null) return Err("No open blueprint assembly");
     final opts:BlueprintIntegrityOptions = if (options == null) {
       assetResolver == null ? {} : {assetResolver: assetResolver};
@@ -1308,8 +1696,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     source = previous.source;
     lockfileSource = previous.lockfileSource;
     previousLockfileSource = previous.previousLockfileSource;
-    assembly = built.assembly;
+    installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
+    clearAllParameterErrors();
     refreshLockfileCache();
     lastError = null;
     revision++;
@@ -1335,8 +1724,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     source = next.source;
     lockfileSource = next.lockfileSource;
     previousLockfileSource = next.previousLockfileSource;
-    assembly = built.assembly;
+    installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
+    clearAllParameterErrors();
     refreshLockfileCache();
     lastError = null;
     revision++;
@@ -1368,13 +1758,18 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     savedSource = diskSource;
     undoStack = [];
     redoStack = [];
+    authoredAssembly = built.assembly;
     assembly = built.assembly;
+    jointOverrides = new Map();
+    parameterErrors = new Map();
     compiledById = built.compiled;
     refreshLockfileCache();
     lastError = null;
     revision++;
     integrityState = null;
     integrityRevision++;
+    jointPreviewRevision++;
+    parameterErrorRevision++;
     disposeMap(oldCompiled);
     notifyChanged();
     return Ok(built.assembly);
@@ -1398,7 +1793,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final oldCompiled = compiledById;
     registry = scoped;
     assetResolver = resolver;
-    assembly = built.assembly;
+    installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
     refreshLockfileCache();
     lastError = null;
@@ -1441,7 +1836,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     disposeMap(oldCompiled);
     undoStack = [];
     redoStack = [];
+    authoredAssembly = null;
     assembly = null;
+    jointOverrides = new Map();
+    parameterErrors = new Map();
+    snapFromPort = null;
+    snapToPort = null;
     lockfileSource = null;
     savedLockfileSource = null;
     previousLockfileSource = null;
@@ -1452,6 +1852,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     closed = true;
     revision++;
     integrityRevision++;
+    jointPreviewRevision++;
+    parameterErrorRevision++;
   }
 
   public function dispose():Void close();
@@ -1465,7 +1867,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   function refreshLockfileCache():Void {
-    final current = assembly;
+    final current = authoredAssembly ?? assembly;
     final content = lockfileSource;
     if (current == null || content == null) {
       cachedLockVerification = null;
@@ -1496,7 +1898,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     source = candidateSource;
     lockfileSource = nextLockSource;
     previousLockfileSource = nextPreviousLock;
-    assembly = built.assembly;
+    installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
     refreshLockfileCache();
     lastError = null;
@@ -1526,7 +1928,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     undoStack.push(currentSnapshot());
     redoStack = [];
     source = candidateSource;
-    assembly = built.assembly;
+    installAuthoredAssembly(built.assembly);
     compiledById = built.compiled;
     refreshLockfileCache();
     lastError = null;
@@ -1534,6 +1936,136 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     disposeMap(oldCompiled);
     notifyChanged();
     return Ok(true);
+  }
+
+  function installAuthoredAssembly(nextAuthored:EvaluatedAssembly):Void {
+    authoredAssembly = nextAuthored;
+    final pruned = new Map<String, Float>();
+    var count = 0;
+    for (mate in nextAuthored.mates) {
+      if (!mate.isKinematic()) continue;
+      final key = canonicalMateKey(mate);
+      final existing = jointOverrides.get(key);
+      if (existing != null) {
+        final clamped = clampJointValue(mate, existing);
+        if (Math.abs(clamped - mate.value) > 1e-9) {
+          pruned.set(key, clamped);
+          count++;
+        }
+      }
+    }
+    jointOverrides = pruned;
+    if (count == 0) {
+      assembly = nextAuthored;
+    } else {
+      switch nextAuthored.withJointValues(pruned, registry) {
+        case Ok(previewed): assembly = previewed;
+        case Err(_):
+          jointOverrides = new Map();
+          assembly = nextAuthored;
+      }
+    }
+  }
+
+  function applyJointOverrides(base:EvaluatedAssembly, nextOverrides:Map<String, Float>):Result<Void, String> {
+    var hasAny = false;
+    for (_ in nextOverrides.keys()) {
+      hasAny = true;
+      break;
+    }
+    final nextAssembly = if (!hasAny) {
+      base;
+    } else {
+      switch base.withJointValues(nextOverrides, registry) {
+        case Ok(previewed): previewed;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      }
+    };
+    jointOverrides = nextOverrides;
+    assembly = nextAssembly;
+    lastError = null;
+    jointPreviewRevision++;
+    notifyChanged();
+    return Ok();
+  }
+
+  function setParamError(targetId:String, paramName:String, message:String):Void {
+    parameterErrors.set(paramErrorKey(targetId, paramName), message);
+    parameterErrorRevision++;
+  }
+
+  static function paramErrorKey(targetId:String, paramName:String):String return '$targetId:$paramName';
+
+  static function canonicalMateKey(mate:AssemblyMate):String {
+    if (mate.id != null && mate.id.trim() != "") return mate.id.trim();
+    final toOcc = splitPortRef(mate.to)?.occId;
+    if (toOcc != null && toOcc != "") return toOcc;
+    return mate.label.trim();
+  }
+
+  static function findKinematicMate(base:EvaluatedAssembly, jointKey:String):Null<AssemblyMate> {
+    for (mate in base.mates) {
+      if (!mate.isKinematic()) continue;
+      if (mate.id != null && mate.id == jointKey) return mate;
+      final toOcc = splitPortRef(mate.to)?.occId;
+      if (toOcc != null && toOcc == jointKey) return mate;
+      if (mate.label.trim() != "" && mate.label == jointKey) return mate;
+    }
+    return null;
+  }
+
+  static function clampJointValue(mate:AssemblyMate, value:Float):Float {
+    var out = value;
+    if (mate.min != null && Math.isFinite(mate.min) && out < mate.min) out = mate.min;
+    if (mate.max != null && Math.isFinite(mate.max) && out > mate.max) out = mate.max;
+    return out;
+  }
+
+  static function sliderBoundsFor(mate:AssemblyMate, normKind:String):{min:Float, max:Float} {
+    final defaultLo = normKind == "prismatic" ? -250.0 : -180.0;
+    final defaultHi = normKind == "prismatic" ? 250.0 : 180.0;
+    var lo = (mate.min != null && Math.isFinite(mate.min)) ? mate.min : defaultLo;
+    var hi = (mate.max != null && Math.isFinite(mate.max)) ? mate.max : defaultHi;
+    if (hi <= lo) {
+      lo = Math.min(lo, mate.value) - (normKind == "prismatic" ? 100.0 : 90.0);
+      hi = Math.max(hi, mate.value) + (normKind == "prismatic" ? 100.0 : 90.0);
+    }
+    return {min: lo, max: hi};
+  }
+
+  static function poseToEulerDeg(pose:BlueprintPose):{yaw:Float, pitch:Float, roll:Float} {
+    final radToDeg = 180.0 / Math.PI;
+    final sp = Math.max(-1.0, Math.min(1.0, -pose.xz));
+    final pitchRad = Math.asin(sp);
+    final cp = Math.cos(pitchRad);
+    var yawDeg = 0.0;
+    var rollDeg = 0.0;
+    if (Math.abs(cp) > 1e-6) {
+      yawDeg = Math.atan2(pose.xy, pose.xx) * radToDeg;
+      rollDeg = Math.atan2(pose.yz, pose.zz) * radToDeg;
+    } else {
+      yawDeg = Math.atan2(-pose.yx, pose.yy) * radToDeg;
+    }
+    final pitchDeg = pitchRad * radToDeg;
+    return {
+      yaw: Math.abs(yawDeg) < 1e-9 ? 0.0 : yawDeg,
+      pitch: Math.abs(pitchDeg) < 1e-9 ? 0.0 : pitchDeg,
+      roll: Math.abs(rollDeg) < 1e-9 ? 0.0 : rollDeg
+    };
+  }
+
+  static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
+    final pair = ref.trim().splitOnce(".");
+    if (pair == null || pair.before.trim() == "" || pair.after.trim() == "") return null;
+    return {occId: pair.before.trim(), portName: pair.after.trim()};
+  }
+
+  static function copyFloatMap(sourceMap:Map<String, Float>):Map<String, Float> {
+    final out = new Map<String, Float>();
+    for (k => v in sourceMap) out.set(k, v);
+    return out;
   }
 
   static function evaluateAndCompile(candidateSource:String, reg:ComponentRegistry,

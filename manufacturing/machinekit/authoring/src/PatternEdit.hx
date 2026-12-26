@@ -20,7 +20,6 @@ typedef PatternSpec = {
 }
 
 /** Source edits of `linearPattern` and `circularPattern` blocks, evaluated by `OccurrencePattern`. */
-@:access(machinekit.authoring.RecipeDocument)
 class PatternEdit {
   static final LINEAR_FIELDS = ["space", "count", "dx", "dy", "dz"];
   static final CIRCULAR_FIELDS = ["space", "count", "angle", "axis", "centerX", "centerY", "centerZ"];

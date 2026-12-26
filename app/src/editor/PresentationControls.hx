@@ -19,7 +19,7 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 
 /** Shared controls for the main viewport, dock and picture-in-picture. */
-@:access(app.EditorPerspectiveViewport) class PresentationControls {
+class PresentationControls {
   /**
    * Label of the assembly view the latest `build` showed, for the scene card's summary. Read from what build
    * already read, so the card adds no reads of the presentation of its own; empty without a presentation.

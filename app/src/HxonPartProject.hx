@@ -58,7 +58,7 @@ class HxonPartProject implements std.Observable {
   public function faceName(index:Int):Null<String> return editingFeature ? null : faces.names.get(index);
 
   /** A real face pick retains its exact index and hit point for sketch-on-face. */
-  @:allow(app.EditorScene) function focusPickedFace(index:Int):Bool {
+  internal function focusPickedFace(index:Int):Bool {
     if (editingFeature) return false;
     final id = faces.owners.get(index);
     final step = id == null ? null : timeline.find(item -> id == item.id);

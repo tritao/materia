@@ -80,6 +80,8 @@ class Main {
   @:processWide("the one editor a development host keeps across reloads, on the editor's thread")
   static var liveEditor:Null<ReferenceEditorApp>;
 
+  internal static function setLiveEditor(editor:Null<ReferenceEditorApp>):Void liveEditor = editor;
+
   public static function liveState():String {
     var editor = liveEditor;
     return editor == null ? "" : editor.liveState();
@@ -181,9 +183,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var statusCopiedAt:Float = -100.0;
 
   public final ui:UiContext;
-  @:allow(tests.MillMissionTests) @:allow(tests.MissionRetention) @:allow(app.editor
-    .HobberScenePanel) @:allow(app.editor.InspectorPanel) @:allow(app.editor.SensorPanel) @:allow(app.editor
-    .StartPanel) var appearance:EditorAppearance;
+  @:allow(tests.MillMissionTests) @:allow(tests.MissionRetention) internal var appearance:EditorAppearance;
   public final commands:CommandRegistry;
   public final workspace:DockWorkspaceModel;
   var workspacePanelContents:Array<DockPanelContent> = [];
@@ -417,7 +417,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   final consoleDocument:TextDocument = new TextDocument("");
   final logLengths:Array<Int> = [];
   /** The last edit or command that failed, shown in the status bar until one succeeds or the selection moves on. */
-  var lastFailure:Null<String> = null;
+  internal var lastFailure:Null<String> = null;
   var lastFailureSelection:String = "";
   @:allow(app.editor.SceneViewCommands) var gridVisible:Bool = true;
   @:allow(app.editor.SceneViewCommands) var cosmeticThreadsVisible:Bool = true;
@@ -968,7 +968,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * Whether Escape has a plan popover to close or a drawing tool to leave when the plan does not have the focus, as after
    * a click on a button that then disappears. A focused text field keeps the key, and so does a drag in the 3D view.
    */
-  @:access(app.ArchKitPanel) function canLeavePlanTool():Bool {
+  function canLeavePlanTool():Bool {
     final building = session.architecture;
     if (building == null || overlayOpen() || perspectiveViewport?.dragging() == true) return false;
     if (ui.focus.focusedNode()?.semantics?.role == AccessibilityRole.TextField) return false;
@@ -977,7 +977,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   /** What Escape does in the plan: closes its open popover, or else leaves the tool. */
-  @:access(app.ArchKitPanel) function leavePlanTool():Void {
+  function leavePlanTool():Void {
     final building = session.architecture;
     if (building == null) return;
     if (building.displayMenuOpen || building.checksOpen) building.closePopovers();
@@ -1606,14 +1606,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   /** Follows the current document's scene: its selection, and the objects created in it. */
-  @:access(app.EditorScene) function observeScene():Void {
+  function observeScene():Void {
     scene.onSelectionChanged = updateCommandContext;
     scene.onSketchRefused = reason -> reportFailure("Could not apply sketch: " + reason);
     scene.model.onCreated = revealCreated;
   }
 
   /** Frames a new object that is partly outside the 3D view or too small in it to notice; otherwise the view stays. */
-  @:access(app.EditorPerspectiveViewport) function revealCreated(id:String):Void {
+  function revealCreated(id:String):Void {
     var viewport = perspectiveViewport, item = scene.object(id);
     if (viewport == null || item == null) return;
     var size = Math.max(item.width, Math.max(item.height, item.depth));

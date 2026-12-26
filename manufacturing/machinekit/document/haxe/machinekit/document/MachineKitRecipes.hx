@@ -137,7 +137,7 @@ class MachineKitRecipes {
   }
 
   /** Geometry and connectors share the evaluator's bound recipe. */
-  static function componentFor(instance:InstanceElement, type:ComponentType):MachineComponent {
+  internal static function componentFor(instance:InstanceElement, type:ComponentType):MachineComponent {
     var documentIdentity = '${instance.document.runtimeIdentity()}';
     watchDocument(instance.document, documentIdentity);
     var identity = documentIdentity + ":" + instance.id.value;
@@ -433,7 +433,6 @@ private typedef RecipeReconcileEntry = {
   var freshDefinition:Definition;
 }
 
-@:access(machinekit.document.MachineKitRecipes)
 private class MachineKitRecipeEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
   public final type:ComponentType;
 

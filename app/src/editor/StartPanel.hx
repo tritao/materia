@@ -29,7 +29,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
 /** Start page dock panel: new document shortcuts, recent files, and bundled examples. */
-@:access(app.Main.ReferenceEditorApp) class StartPanel {
+class StartPanel {
   /** The width of a card with a picture: an example or a recent file. */
   static inline var CARD_WIDTH:Float = 250.0;
 

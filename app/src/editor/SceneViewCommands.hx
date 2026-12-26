@@ -12,7 +12,7 @@ import haxeon.ui.properties.PropertyValue;
  * Viewport, lighting, grid, and nudge command registrations. Grid and lighting
  * commands change the saved settings; the editor applies them from there.
  */
-@:access(app.Main.ReferenceEditorApp) class SceneViewCommands {
+class SceneViewCommands {
   public static function install(app:ReferenceEditorApp):Void {
     app.commands.register(new Command("scene.frame-selected", "Frame selected", () -> {
       if (app.perspectiveViewport != null) app.perspectiveViewport.frameSelected();

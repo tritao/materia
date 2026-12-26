@@ -21,7 +21,7 @@ import nativekit.scene.MaterialData;
 import nativekit.scene.ChangeSet;
 
 /** SceneKit resources, renderer changes, and hover presentation state. */
-@:access(app.EditorScene) class ScenePresentation {
+class ScenePresentation {
   public final sourceFaces:SourceFacePresentation = new SourceFacePresentation();
   public final threads:CosmeticThreadPresentation = new CosmeticThreadPresentation();
   public var bridge:SceneBridge;

@@ -2,6 +2,8 @@ package tests;
 
 import app.ApplicationSimulation;
 import app.BlueprintAssemblySession;
+import app.BlueprintQuantityInput;
+import app.BlueprintQuantityInput.DisplayUnitSystem;
 import app.BlueprintScene;
 import app.HxonFileWatcher;
 import app.MachineControlModel;
@@ -1340,7 +1342,7 @@ assembly "Locked Drive Cell" {
   static function adr006MachineControlAndPlaySimulation():Void {
     // 1. picking-station: kinematic prismatic X-axis #j_tote_shuttle (0..250mm) -> Machine Control + Undo/Redo + MuJoCo Play.
     final pickingPath = TestPaths.of("machines/picking-station/materia.project.hxon");
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.openProject(pickingPath), "open machines/picking-station");
     check(session.projectAssemblyDefinition != null && session.projectAssemblyState != null
@@ -1398,7 +1400,7 @@ assembly "Locked Drive Cell" {
     sim.clear();
 
     // 2. machine-tending: cross-machine sub-assembly + prismatic Y-axis #j_tending_drawer (0..200mm) + MuJoCo Play.
-    final tendingSession = new ProjectDocumentSession(null, false);
+    final tendingSession = new ProjectDocumentSession(false);
     defer tendingSession.dispose();
     check(tendingSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
       "open machines/machine-tending");
@@ -1424,7 +1426,7 @@ assembly "Locked Drive Cell" {
     tendingSim.clear();
 
     // 3. xyz-stage: 0-DOF fixed-mate ADR-006 assembly enters & steps MuJoCo Play cleanly.
-    final xyzSession = new ProjectDocumentSession(null, false);
+    final xyzSession = new ProjectDocumentSession(false);
     defer xyzSession.dispose();
     check(xyzSession.openProject(TestPaths.of("machines/xyz-stage/materia.project.hxon")),
       "open machines/xyz-stage");
@@ -1471,7 +1473,7 @@ assembly "Locked Drive Cell" {
       + '}\n';
     Files.writeText(assemblyPath, initialAssembly).unwrap();
 
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
     final bp = session.blueprintAssembly ?? throw new Exception("Expected blueprintAssembly");
@@ -1558,6 +1560,290 @@ assembly "Locked Drive Cell" {
     check(!watcher.isWatching(), "watcher stopped cleanly on dispose");
   }
 
+  static function quantityParsingFormattingAndDisplayUnitToggle():Void {
+    // 1. Pure BlueprintQuantityInput parsing and unit conversions.
+    switch BlueprintQuantityInput.parseQuantity("1.5in", "length", Metric) {
+      case Ok(Number(n, dim)):
+        check(dim == "length", "1.5in dimension is length");
+        near(n, 38.1, "1.5in -> 38.1mm", 1e-6);
+      default:
+        check(false, "expected 1.5in to parse");
+    }
+    switch BlueprintQuantityInput.parseQuantity("0.6m", "length", Metric) {
+      case Ok(Number(n, dim)):
+        check(dim == "length", "0.6m dimension is length");
+        near(n, 600.0, "0.6m -> 600mm", 1e-6);
+      default:
+        check(false, "expected 0.6m to parse");
+    }
+    switch BlueprintQuantityInput.parseQuantity("0.5kW", "power", Metric) {
+      case Ok(Number(n, dim)):
+        check(dim == "power", "0.5kW dimension is power");
+        near(n, 500.0, "0.5kW -> 500W", 1e-6);
+      default:
+        check(false, "expected 0.5kW to parse");
+    }
+    switch BlueprintQuantityInput.parseQuantity("0.5rad", "angle", Metric) {
+      case Ok(Number(n, dim)):
+        check(dim == "angle", "0.5rad dimension is angle");
+        near(n, 28.64788975654116, "0.5rad -> 28.648deg", 1e-6);
+      default:
+        check(false, "expected 0.5rad to parse");
+    }
+    switch BlueprintQuantityInput.parseQuantity("14", "length", Metric) {
+      case Ok(Number(n, dim)):
+        check(dim == "length" && Math.abs(n - 14.0) < 1e-6, "bare 14 in Metric -> 14mm");
+      default:
+        check(false, "expected bare 14 to parse");
+    }
+    switch BlueprintQuantityInput.parseQuantity("1.5", "length", Imperial) {
+      case Ok(Number(n, dim)):
+        check(dim == "length", "bare 1.5 in Imperial dimension is length");
+        near(n, 38.1, "bare 1.5 in Imperial -> 38.1mm", 1e-6);
+      default:
+        check(false, "expected bare 1.5 in Imperial to parse");
+    }
+
+    // Dimension mismatch and unknown unit rejection.
+    switch BlueprintQuantityInput.parseQuantity("400W", "length", Metric) {
+      case Err(msg):
+        check(msg.contains("Incompatible unit") && msg.contains("W") && msg.contains("power")
+          && msg.contains("length"), 'clear dimension mismatch error: $msg');
+      case Ok(_):
+        check(false, "400W must be rejected for length parameter");
+    }
+    check(BlueprintQuantityInput.parseQuantity("12widgets", "length", Metric).isErr(),
+      "unknown unit rejected cleanly");
+
+    // Metric <-> Imperial formatting.
+    check(BlueprintQuantityInput.formatQuantity(600.0, "length", Metric) == "600 mm", "Metric 600 mm");
+    check(BlueprintQuantityInput.formatQuantity(600.0, "length", Imperial) == "23.622 in", "Imperial 23.622 in");
+    check(BlueprintQuantityInput.formatQuantity(14.0, "length", Metric) == "14 mm", "Metric 14 mm");
+    check(BlueprintQuantityInput.formatQuantity(14.0, "length", Imperial) == "0.551 in", "Imperial 0.551 in");
+    check(BlueprintQuantityInput.formatQuantity(28.64788975654116, "angle", Metric) == "28.648 deg", "28.648 deg");
+    check(BlueprintQuantityInput.formatQuantity(1.3558179483314004, "torque", Imperial) == "1 lbf·ft",
+      "Imperial 1 lbf·ft");
+
+    // 2. End-to-end session quantity editing, inline error retention, and display unit toggle in panel.
+    final registry = BlueprintAssemblySession.discoverRegistry([ServoBlueprint.descriptor()], null,
+      ["parts/pivot-lug" => lugPartSource()]).unwrap();
+    final source = 'assembly "Units Cell" {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "lug" { component = "parts/pivot-lug" version = "1.0.0" }\n'
+      + '  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }\n'
+      + '  component "Pivot Lug" #lug { of = "lug" x = 0mm y = 0mm z = 0mm }\n'
+      + '  component "Main Servo" #srv { of = "servo" x = 200mm y = 0mm z = 0mm set "power" { value = 400W } }\n'
+      + '}\n';
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+    session.open(source, registry).unwrap();
+
+    // Enter "1in" -> 25.4mm canonical length in .assembly.hxon + updated OCCT solid volume!
+    check(session.setParameterFromText("lug", "thickness", "1in").unwrap(), "set lug thickness via 1in");
+    check(session.source.contains("25.4mm"), "canonical 25.4mm written to .assembly.hxon");
+    near(requireVolume(session, "lug"), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 25.4,
+      "lug OCCT volume reflects 25.4mm thickness", 1.0);
+
+    // Enter "0.5kW" -> 500W canonical power!
+    check(session.setParameterFromText("srv", "power", "0.5kW").unwrap(), "set servo power via 0.5kW");
+    check(session.source.contains("500W"), "canonical 500W written to .assembly.hxon");
+
+    // Enter dimension-mismatched "400W" into lug reach (length) -> rejected cleanly with inline error!
+    final revBefore = session.revision;
+    final srcBefore = session.source;
+    check(session.setParameterFromText("lug", "reach", "400W").isErr(), "reject 400W into length field");
+    check(session.revision == revBefore && session.source == srcBefore,
+      "incompatible unit left accepted revision and source untouched");
+    final inlineErr = session.parameterError("lug", "reach") ?? "";
+    check(inlineErr.contains("Incompatible unit") && inlineErr.contains("power"),
+      'inline error recorded: $inlineErr');
+
+    // Panel renders inline error and Metric unit summary; toggling to Imperial switches formatted labels!
+    final metricLabels = renderPanelLabels(session, "lug");
+    check(hasText(metricLabels, "Metric (mm / deg / W / Nm)"), "panel renders Metric unit summary");
+    check(hasText(metricLabels, "Incompatible unit"), "panel renders inline parameter error");
+    check(hasText(metricLabels, "25.4 mm"), "panel renders Metric thickness");
+
+    check(session.toggleDisplayUnitSystem() == Imperial, "toggled to Imperial display units");
+    final imperialLabels = renderPanelLabels(session, "lug");
+    check(hasText(imperialLabels, "Imperial (in / deg / W / lbf·ft)"), "panel renders Imperial unit summary");
+    check(hasText(imperialLabels, "Switch to Metric"), "panel renders Switch to Metric button");
+    check(hasText(imperialLabels, "1 in"), "panel formats 25.4mm as 1 in");
+
+    // Bare numeric entry in Imperial mode writes canonical mm into .assembly.hxon!
+    check(session.setParameterFromText("lug", "reach", "3").unwrap(), "bare 3 in Imperial -> 76.2mm");
+    check(session.source.contains("76.2mm"), "Imperial bare number wrote canonical 76.2mm");
+    check(session.parameterError("lug", "reach") == null, "successful edit cleared inline error");
+  }
+
+  static function rigidSnapMatePoseToggleAndParametricFollow():Void {
+    final registry = new ComponentRegistry();
+    BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
+
+    final source = '// Snap mate test assembly\n'
+      + 'assembly "Snap Workcell" #snap_cell {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "worktable" { component = "machinekit:worktable" version = "1" }\n'
+      + '  use "linear_stage" { component = "machinekit:linear-stage" version = "1" }\n'
+      + '  component "Workbench" #bench {\n'
+      + '    of = "worktable"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "kind" { value = "slotted" }\n'
+      + '    set "widthMm" { value = 1200mm }\n'
+      + '    set "depthMm" { value = 800mm }\n'
+      + '    set "heightMm" { value = 850mm }\n'
+      + '  }\n'
+      + '  component "Stage" #stage {\n'
+      + '    of = "linear_stage"\n'
+      + '    x = 300mm\n'
+      + '    y = 100mm\n'
+      + '    z = 1200mm\n'
+      + '    set "travel" { value = 250mm }\n'
+      + '  }\n'
+      + '}\n';
+
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+    session.open(source, registry).unwrap();
+
+    check(session.occurrence("stage")?.hasExplicitPose == true, "stage starts explicitly posed");
+    near(session.occurrence("stage")?.pose?.oz ?? 0.0, 1200.0, "stage starts floating at Z=1200mm", 1e-4);
+
+    // 1. snapMate atomically adds fixed mate AND clears stage pose -> snaps flush onto bench.top_surface (Z=850mm)!
+    final mateId = session.snapMate("bench", "top_surface", "stage", "base_mount", "Stage on Bench",
+      "m_snap_stage").unwrap();
+    check(mateId == "m_snap_stage", "snapMate returned mate ID");
+    check(session.undoCount == 1, "snapMate recorded as one atomic undo step");
+    check(session.occurrence("stage")?.hasExplicitPose == false, "stage pose cleared for auto-solve");
+    check(session.isAutoPosed("stage"), "stage reported as auto-posed");
+    near(session.occurrence("stage")?.pose?.ox ?? -1.0, 0.0, "stage snapped X=0mm", 1e-4);
+    near(session.occurrence("stage")?.pose?.oy ?? -1.0, 0.0, "stage snapped Y=0mm", 1e-4);
+    near(session.occurrence("stage")?.pose?.oz ?? -1.0, 850.0, "stage snapped flush Z=850mm (0.000mm gap)", 1e-4);
+
+    // Panel renders Auto-Posed badge, Pin Pose toggle, and Snap Fixed Mate control.
+    final autoLabels = renderPanelLabels(session, "stage");
+    check(hasText(autoLabels, "Auto-Posed"), "panel shows Auto-Posed badge");
+    check(hasText(autoLabels, "Pin Pose"), "panel shows Pin Pose toggle");
+    check(hasText(autoLabels, "Snap Fixed Mate (Auto-Pose)"), "panel shows Snap Fixed Mate control");
+
+    // 2. Parametric parent resize (bench height 850mm -> 1m = 1000mm) keeps #stage locked at Z=1000mm!
+    check(session.setParameterFromText("bench", "heightMm", "1m").unwrap(), "resize bench height to 1m");
+    near(session.occurrence("stage")?.pose?.oz ?? -1.0, 1000.0,
+      "stage followed parent height resize to Z=1000mm automatically", 1e-4);
+
+    // 3. Pin Pose writes explicit pose; subsequent parent resize does NOT move pinned stage; Auto-Solve re-snaps!
+    check(session.pinPose("stage").unwrap(), "pinPose succeeded");
+    check(session.occurrence("stage")?.hasExplicitPose == true && !session.isAutoPosed("stage"),
+      "stage is now pinned");
+    final pinnedLabels = renderPanelLabels(session, "stage");
+    check(hasText(pinnedLabels, "Pinned Pose") && hasText(pinnedLabels, "Auto-Solve Pose"),
+      "panel shows Pinned Pose badge and Auto-Solve Pose toggle");
+
+    check(session.setParameterFromText("bench", "heightMm", "900mm").unwrap(), "resize bench height to 900mm");
+    near(session.occurrence("stage")?.pose?.oz ?? -1.0, 1000.0, "pinned stage stayed at Z=1000mm", 1e-4);
+
+    check(session.clearPose("stage").unwrap(), "clearPose restored auto-solve");
+    near(session.occurrence("stage")?.pose?.oz ?? -1.0, 900.0, "cleared stage snapped immediately to Z=900mm", 1e-4);
+
+    // 4. Undo all the way back past snapMate -> restores original floating Z=1200mm and 0 mates, then redo!
+    check(session.undo().unwrap(), "undo clearPose");
+    check(session.undo().unwrap(), "undo bench 900mm");
+    check(session.undo().unwrap(), "undo pinPose");
+    check(session.undo().unwrap(), "undo bench 1m");
+    check(session.undo().unwrap(), "undo snapMate");
+    check(session.evaluated()?.mates?.length == 0, "undo snapMate removed fixed mate");
+    check(session.occurrence("stage")?.hasExplicitPose == true, "undo snapMate restored explicit pose");
+    near(session.occurrence("stage")?.pose?.oz ?? 0.0, 1200.0, "undo snapMate restored Z=1200mm", 1e-4);
+
+    check(session.redo().unwrap(), "redo snapMate");
+    check(session.evaluated()?.mates?.length == 1 && session.isAutoPosed("stage"), "redo restored snapped mate");
+    near(session.occurrence("stage")?.pose?.oz ?? 0.0, 850.0, "redo restored Z=850mm", 1e-4);
+  }
+
+  static function liveKinematicJointSlidersAndCommitOnRealMachines():Void {
+    // 1. Real machines/picking-station: prismatic tote shuttle #j_tote_shuttle (0..250mm, home=0mm).
+    final pickSession = new ProjectDocumentSession(false);
+    defer pickSession.dispose();
+    check(pickSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
+      "open machines/picking-station");
+    final pickBp = pickSession.blueprintAssembly ?? throw new Exception("Missing picking-station blueprintAssembly");
+
+    final joints = pickBp.kinematicJoints();
+    check(joints.length == 1 && joints[0].key == "j_tote_shuttle", "picking-station exposes j_tote_shuttle");
+    check(joints[0].kind == "prismatic" && joints[0].unit == "mm" && joints[0].min == 0.0 && joints[0].max == 250.0
+      && joints[0].home == 0.0 && joints[0].value == 0.0 && joints[0].previewValue == 0.0
+      && !joints[0].isPreviewDirty, "initial j_tote_shuttle state matches authored file");
+
+    final toteRestPose = pickBp.occurrence("tote_shuttle")?.pose ?? throw new Exception("Missing tote_shuttle pose");
+    final toteRestScene = pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing tote_shuttle scene object");
+    final restPoseX = toteRestPose.ox;
+    final restSceneX = toteRestScene.x;
+
+    // Live preview scrub -> updates pose + 3D viewport scene WITHOUT dirtying .assembly.hxon!
+    near(pickBp.setJointPreview("j_tote_shuttle", 150.0).unwrap(), 150.0, "scrubbed j_tote_shuttle to 150mm", 1e-6);
+    check(!pickBp.isDirty && !pickSession.isDirty(), "live joint preview does NOT dirty .assembly.hxon");
+    check(pickBp.undoCount == 0 && pickBp.hasDirtyJointPreview(), "preview is dirty without adding undo step");
+    near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0) - restPoseX, 150.0,
+      "evaluated tote_shuttle shifted +150mm", 1e-4);
+    final toteScrubbed = pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing scrubbed tote_shuttle");
+    near(toteScrubbed.x - restSceneX, 0.150, "live 3D scene tote_shuttle shifted +0.150m", 1e-4);
+
+    // Clamping to [min, max] = [0, 250].
+    near(pickBp.setJointPreview("j_tote_shuttle", 999.0).unwrap(), 250.0, "clamped above max to 250mm", 1e-6);
+    near(pickBp.setJointPreview("j_tote_shuttle", -40.0).unwrap(), 0.0, "clamped below min to 0mm", 1e-6);
+
+    // Panel renders Joints section automatically with formatted value, Home, Home All, Apply to File.
+    _ = pickBp.setJointPreview("j_tote_shuttle", 180.0).unwrap();
+    final overviewLabels = renderOverviewLabels(pickBp);
+    check(hasText(overviewLabels, "Joints") && hasText(overviewLabels, "1 DOF"), "panel renders Joints section");
+    check(hasText(overviewLabels, "180 mm"), "panel renders live 180 mm preview value");
+    check(hasText(overviewLabels, "Home All") && hasText(overviewLabels, "Apply to File"),
+      "panel renders Home All and Apply to File buttons");
+
+    // Reset to home returns to 0mm without dirtying file.
+    check(pickBp.resetJointsToHome().unwrap(), "resetJointsToHome succeeded");
+    check(!pickBp.hasDirtyJointPreview() && !pickBp.isDirty, "home reset cleared preview dirty state");
+    near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0), restPoseX, "home restored rest pose X", 1e-4);
+
+    // Commit ("Apply to File") persists value = 125mm as ONE undoable edit!
+    _ = pickBp.setJointPreview("j_tote_shuttle", 125.0).unwrap();
+    check(pickBp.commitJointValues().unwrap(), "commitJointValues persisted 125mm");
+    check(pickBp.isDirty && pickBp.undoCount == 1 && !pickBp.hasDirtyJointPreview(),
+      "commitJointValues dirtied buffer with 1 undo step and cleared preview delta");
+    check(pickBp.source.contains("value = 125mm"), "committed source contains value = 125mm");
+    near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0) - restPoseX, 125.0,
+      "committed pose stays at +125mm", 1e-4);
+
+    // Undo / redo cleanly reverts and re-applies committed joint coordinate!
+    check(pickBp.undo().unwrap(), "undo commitJointValues");
+    near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0), restPoseX, "undo restored 0mm rest pose", 1e-4);
+    check(pickBp.redo().unwrap(), "redo commitJointValues");
+    near((pickBp.occurrence("tote_shuttle")?.pose?.ox ?? 0.0) - restPoseX, 125.0, "redo restored 125mm pose", 1e-4);
+
+    // 2. Real machines/machine-tending: prismatic #j_tending_drawer with non-zero authored home = 100mm!
+    final tendSession = new ProjectDocumentSession(false);
+    defer tendSession.dispose();
+    check(tendSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
+      "open machines/machine-tending");
+    final tendBp = tendSession.blueprintAssembly ?? throw new Exception("Missing machine-tending blueprintAssembly");
+    final tendJoints = tendBp.kinematicJoints();
+    check(tendJoints.length == 1 && tendJoints[0].key == "j_tending_drawer" && tendJoints[0].home == 100.0,
+      "machine-tending exposes j_tending_drawer with home=100mm");
+
+    final drawerRestY = (tendSession.scene.object(BlueprintScene.objectId("tending_drawer"))
+      ?? throw new Exception("Missing tending_drawer")).y;
+    check(tendBp.resetJointsToHome().unwrap(), "resetJointsToHome drove drawer to home=100mm");
+    check(!tendBp.isDirty && tendBp.hasDirtyJointPreview(),
+      "driving to non-zero home=100mm keeps file clean while marking preview delta");
+    final drawerHomeY = (tendSession.scene.object(BlueprintScene.objectId("tending_drawer"))
+      ?? throw new Exception("Missing tending_drawer after home")).y;
+    near(drawerHomeY - drawerRestY, 0.100, "live 3D scene tending_drawer moved +0.100m to home=100mm", 1e-4);
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -1569,5 +1855,8 @@ assembly "Locked Drive Cell" {
     openAllTwentyAdr006Machines();
     adr006MachineControlAndPlaySimulation();
     externalHxonFileWatcherHotReload();
+    quantityParsingFormattingAndDisplayUnitToggle();
+    rigidSnapMatePoseToggleAndParametricFollow();
+    liveKinematicJointSlidersAndCommitOnRealMachines();
   }
 }

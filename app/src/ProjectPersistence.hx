@@ -34,7 +34,7 @@ import std.wire.JsonWire;
 import toolpathkit.motion.CncJob;
 
 /** Generated project loading, delta materialization, saving, and live-reload state for `ProjectDocumentSession`. */
-@:access(app.ProjectDocumentSession) class ProjectPersistence {
+class ProjectPersistence {
   static final EDITABLE_FIELDS:ReadonlyArray<String> = [
     "label",
     "x",
@@ -137,11 +137,11 @@ import toolpathkit.motion.CncJob;
       case null:
         if (destination == null) throw "Live document state has no destination";
         session.openContent(destination, content);
-        session.path = oldPath;
+        session.setPath(oldPath);
       default: throw "Unknown live document type";
     }
     if (project != null) session.attachProject(project);
-    session.variant = liveLayers(state);
+    session.setVariant(liveLayers(state));
     session.savedSource = state.string("saved");
     if (state.bool("dirty") == true) session.document.markExternallyDirty();
   }
@@ -194,17 +194,17 @@ import toolpathkit.motion.CncJob;
       generated.printJob,
       generated.wireJob,
       generated.patternTexturesBySnapshot);
-    session.projectVariant = generated.projectVariant;
-    session.presentationGeometryFingerprint = generated.presentationGeometryFingerprint
-      == null ? "" : generated.presentationGeometryFingerprint;
+    session.setProjectVariant(generated.projectVariant);
+    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint
+      == null ? "" : generated.presentationGeometryFingerprint);
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
-    session.navigation = generated.navigation;
+    session.setNavigation(generated.navigation);
     session.generatedPresentation = generated.presentation;
     var presentationDefinition = generated.assemblyDefinition;
-    session.presentation = presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
+    session.setPresentation(presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       session.generatedPresentation,
-      session.authoredPresentation);
+      session.authoredPresentation));
   }
 
   /** Remember each part's recorded steps with the frame of its static geometry, so it can be rolled back later. */
@@ -285,7 +285,7 @@ import toolpathkit.motion.CncJob;
     }
     var nextRecipe = ProjectDocumentSession.decodeRecipe(recipeText);
     session.replace(next, nextSensors, null, null, nextDocument);
-    session.recipeDocument = nextRecipe;
+    session.setRecipeDocument(nextRecipe);
     ProjectAssemblyController.installAssemblyRuntime(session,
       assemblyDefinition,
       runtime,
@@ -293,22 +293,21 @@ import toolpathkit.motion.CncJob;
       metresPerUnit,
       null,
       faceDescriptors);
-    session.projectPhysical = physical;
-    session.robotMotions = motions == null ? [] : motions.copy();
-    session.cncJob = cnc;
-    session.mobileBase = mobile;
-    session.missions = work == null ? null : work.copy();
-    session.robotTools = tools == null ? [] : tools.copy();
-    session.robotSensors = sensors == null ? [] : sensors.copy();
-    session.machineMotion = machine;
-    session.hobbingScenario = machine == null || machine.hobbing == null ? null : machine.hobbing.scenario;
-    session.controllers = cellControllers == null ? [] : cellControllers.copy();
-    session.signals = cellSignals == null ? [] : cellSignals.copy();
-    session.sheets = sheetStocks == null ? [] : sheetStocks.copy();
-    session.printJob = print;
-    session.wireJob = wire;
+    session.setGeneratedSimulationData(physical,
+      motions,
+      cnc,
+      mobile,
+      work,
+      tools,
+      sensors,
+      machine,
+      cellControllers,
+      cellSignals,
+      sheetStocks,
+      print,
+      wire);
     if (reference != null) {
-      session.projectReference = reference;
+      session.setProjectReference(reference);
       session.projectBaseline = data;
     }
   }
@@ -419,21 +418,21 @@ import toolpathkit.motion.CncJob;
     }
     var nextRecipe = ProjectDocumentSession.decodeRecipe(generated.recipeDocument);
     session.replace(next, nextSensors, absolute, null, nextDocument);
-    session.recipeDocument = nextRecipe;
-    session.projectReference = reference;
+    session.setRecipeDocument(nextRecipe);
+    session.setProjectReference(reference);
     session.projectBaseline = baseline;
-    session.projectVariant = generated.projectVariant;
+    session.setProjectVariant(generated.projectVariant);
     session.authoredPresentation = savedPresentation;
-    session.presentationGeometryFingerprint = generated.presentationGeometryFingerprint
-      == null ? "" : generated.presentationGeometryFingerprint;
+    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint
+      == null ? "" : generated.presentationGeometryFingerprint);
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
-    session.navigation = generated.navigation;
+    session.setNavigation(generated.navigation);
     session.generatedPresentation = generated.presentation;
     var presentationDefinition = generated.assemblyDefinition;
-    session.presentation = presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
+    session.setPresentation(presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       session.generatedPresentation,
-      session.authoredPresentation);
+      session.authoredPresentation));
     session.suspendedAssembly = suspended ? project : null;
     session.staleProjectEdits = diagnostics;
     session.staleProjectRecord = diagnostics.length == 0 ? null : project;
@@ -447,21 +446,19 @@ import toolpathkit.motion.CncJob;
       suspended ? original : overlaid.overlay,
       generatedDefinition,
       suspended ? "Joint editing paused until the generator is repaired. " + overlaid.problem : overlaid.problem);
-    session.projectPhysical = generated.physical;
-    session.robotMotions = generated.robotMotions == null ? [] : generated.robotMotions.copy();
-    session.cncJob = generated.cncJob;
-    session.mobileBase = generated.mobileBase;
-    session.missions = generated.missions;
-    session.robotTools = generated.robotTools == null ? [] : generated.robotTools.copy();
-    session.robotSensors = generated.robotSensors == null ? [] : generated.robotSensors.copy();
-    session.machineMotion = generated.machineMotion;
-    session.hobbingScenario = session.machineMotion == null || session.machineMotion.hobbing == null ? null
-      : session.machineMotion.hobbing.scenario;
-    session.controllers = generated.controllers == null ? [] : generated.controllers.copy();
-    session.signals = generated.signals == null ? [] : generated.signals.copy();
-    session.sheets = generated.sheets == null ? [] : generated.sheets.copy();
-    session.printJob = generated.printJob;
-    session.wireJob = generated.wireJob;
+    session.setGeneratedSimulationData(generated.physical,
+      generated.robotMotions,
+      generated.cncJob,
+      generated.mobileBase,
+      generated.missions,
+      generated.robotTools,
+      generated.robotSensors,
+      generated.machineMotion,
+      generated.controllers,
+      generated.signals,
+      generated.sheets,
+      generated.printJob,
+      generated.wireJob);
   }
 
   public static function save(session:ProjectDocumentSession, ?file:String):Void {
@@ -477,7 +474,7 @@ import toolpathkit.motion.CncJob;
       // A draft that changed nothing has nothing to lose.
       if (part.editingFeature) part.cancelFeature();
       writeDesign(session, absolute, part.current.source);
-      session.path = absolute;
+      session.setPath(absolute);
       session.document.markSaved();
       session.scene.markSaved();
       final notify = session.onPartSaved;
@@ -490,7 +487,7 @@ import toolpathkit.motion.CncJob;
         throw "Save a blueprint assembly with the .assembly.hxon extension";
       writeDesign(session, absolute, blueprint.source);
       blueprint.markSaved(absolute);
-      session.path = absolute;
+      session.setPath(absolute);
       session.document.markSaved();
       session.scene.markSaved();
       final notify = session.onPartSaved;
@@ -524,7 +521,7 @@ import toolpathkit.motion.CncJob;
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
       writeDesign(session, absolute, editing.accepted);
-      session.path = absolute;
+      session.setPath(absolute);
       session.document.markSaved();
       session.scene.markSaved();
       return;
@@ -541,7 +538,7 @@ import toolpathkit.motion.CncJob;
       session.recipeDocument == null ? null : DocumentCodec.encode(session.recipeDocument),
       session.robotMotions));
     // Do not move the savepoint or change the document path until publication succeeds.
-    session.path = absolute;
+    session.setPath(absolute);
     session.document.markSaved();
     session.scene.markSaved();
     if (session.scriptOwnership != null) session.scriptOwnership.markSaved();
@@ -684,7 +681,7 @@ import toolpathkit.motion.CncJob;
     }
     checkSavedFiles(session, absolute);
     AtomicWrite.text(absolute, overlayText);
-    session.variant = next;
+    session.setVariant(next);
   }
 
   public static function refreshRecipeScene(session:ProjectDocumentSession):Void {
@@ -726,13 +723,13 @@ import toolpathkit.motion.CncJob;
     session.scene.refreshGenerated(data, generated.geometryBySnapshot, generated.patternTexturesBySnapshot);
     // The next refresh compares the scene with this baseline, so the two change together.
     session.projectBaseline = generated.objects;
-    session.presentationGeometryFingerprint = generated.presentationGeometryFingerprint
-      == null ? "" : generated.presentationGeometryFingerprint;
+    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint
+      == null ? "" : generated.presentationGeometryFingerprint);
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
-    session.navigation = generated.navigation;
+    session.setNavigation(generated.navigation);
     session.generatedPresentation = generated.presentation;
-    session.presentation = nextPresentation;
+    session.setPresentation(nextPresentation);
     session.suspendedAssembly = null;
     ProjectAssemblyController.installAssemblyRuntime(session,
       generated.assemblyDefinition,

@@ -33,7 +33,7 @@ import spatialkit.Metres;
 import spatialkit.Radians;
 
 /** Mission monitor, with recovery from a failed step. Other execution stays on the shared simulation transport. */
-@:access(app.MissionController) class MissionPanel implements Observable {
+class MissionPanel implements Observable {
   public static inline final ROW_HEIGHT = 32.0;
   final scroll = new ScrollController();
   final model = new MissionListModel();
@@ -142,7 +142,7 @@ import spatialkit.Radians;
     return joint + ": " + rounded(position, 1000);
   }
 
-  function describe(context:BuildContext, controller:MissionController, tokens:ThemeTokens,
+  internal function describe(context:BuildContext, controller:MissionController, tokens:ThemeTokens,
       showProgram:Null<Void->Void>):View {
     var state = controller.snapshot();
     var mission = state.mission;
@@ -309,7 +309,7 @@ private class MissionStepRow implements View {
   }
 }
 
-@:access(app.editor.MissionPanel) private class MissionPanelView implements View {
+private class MissionPanelView implements View {
   final panel:MissionPanel;
   final controller:MissionController;
   final tokens:ThemeTokens;

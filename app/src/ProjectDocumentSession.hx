@@ -61,24 +61,24 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public private(set) var scene:EditorScene;
   public private(set) var sensors:SensorConfiguration;
   public private(set) var recipeDocument:Null<cadkit.parametric.Document> = null;
-  final retainedFrameRecipes:Array<cadkit.parametric.Document> = [];
+  internal final retainedFrameRecipes:Array<cadkit.parametric.Document> = [];
   public private(set) var path:Null<String> = null;
   public private(set) var generation:Int = 0;
   public private(set) var scriptOwnership:Null<ScriptOwnership> = null;
   public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
   public private(set) var projectVariant:Null<String> = null;
-  var initialAssemblyState:Null<AssemblyStateRecord> = null;
+  internal var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
-  var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
+  internal var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
   public private(set) var presentationGeometryFingerprint:String = "";
   public private(set) var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
   public private(set) var presentation:Null<AssemblyPresentation> = null;
-  var generatedPresentation:Null<AssemblyPresentation>;
-  var authoredPresentation:Null<AuthoredPresentation>;
+  internal var generatedPresentation:Null<AssemblyPresentation>;
+  internal var authoredPresentation:Null<AuthoredPresentation>;
   public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition> = null;
   public private(set) var projectAssemblyState:Null<AssemblyStateRecord> = null;
-  var assemblyDragPreview:Null<AssemblyStateRecord> = null;
+  internal var assemblyDragPreview:Null<AssemblyStateRecord> = null;
   /**
    * The joint state the scene shows right now: the state a drag in the scene is previewing, else the recorded one. The recorded
    * state changes only when a drag is released, so whatever follows the joints live (the machine controls, a simulated display)
@@ -128,20 +128,20 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public private(set) var printJob:Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
   /** The project's wire-cutting job, run on its hot-wire cutter in the simulation. */
   public private(set) var wireJob:Null<WireCutJob> = null;
-  var assemblyRuntime:Null<AssemblyState> = null;
+  internal var assemblyRuntime:Null<AssemblyState> = null;
   /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
   public private(set) var assemblyMates:ProjectAssemblyMates = ProjectAssemblyMates.empty();
   /** The last placement by the mates: status and diagnosis; null when there are none. */
   public private(set) var assemblyMateResult:Null<AssemblyMateSolveResult> = null;
   /** Why the mates could not be laid over the rebuilt project (a face lost or ambiguous), or null. */
   public private(set) var assemblyMateProblem:Null<String> = null;
-  var assemblyFaceDescriptors:Map<String, String> = new Map();
+  internal var assemblyFaceDescriptors:Map<String, String> = new Map();
   /** The project's own definition, before the mates overlay; `projectAssemblyDefinition` is it with the overlay laid over. */
-  var generatedAssemblyDefinition:Null<AssemblyDefinition> = null;
-  var mateJointCache:Null<{key:String, joint:AssemblyMateJoint}> = null;
-  var assemblyRevision:Int = 0;
+  internal var generatedAssemblyDefinition:Null<AssemblyDefinition> = null;
+  internal var mateJointCache:Null<{key:String, joint:AssemblyMateJoint}> = null;
+  internal var assemblyRevision:Int = 0;
   /** Face picks survive pose updates, but not a new assembly definition or mate overlay. */
-  var assemblyDefinitionRevision:Int = 0;
+  internal var assemblyDefinitionRevision:Int = 0;
 
   @:allow(app.MatePickTool) function matePickCheck():Void->Bool {
     final loaded = generation, revision = assemblyDefinitionRevision;
@@ -150,16 +150,16 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       && (projection == null || !projection.isClosed());
   }
 
-  var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
-  var assemblyMetresPerUnit:Float = 1.0;
-  final assemblyOccurrenceIds:Map<String, Bool> = new Map();
-  final assemblyDependentJoints:Map<String, Bool> = new Map();
-  var projectBaseline:Null<Array<SceneObjectData>> = null;
+  internal var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
+  internal var assemblyMetresPerUnit:Float = 1.0;
+  internal final assemblyOccurrenceIds:Map<String, Bool> = new Map();
+  internal final assemblyDependentJoints:Map<String, Bool> = new Map();
+  internal var projectBaseline:Null<Array<SceneObjectData>> = null;
   final demoContent:Bool;
-  var staleProjectEdits:Array<String> = [];
-  var staleProjectRecord:Null<ProjectSceneRecord> = null;
+  internal var staleProjectEdits:Array<String> = [];
+  internal var staleProjectRecord:Null<ProjectSceneRecord> = null;
   /** Saved configuration that belongs to a joint overlay the generator cannot currently resolve. */
-  var suspendedAssembly:Null<ProjectSceneRecord> = null;
+  internal var suspendedAssembly:Null<ProjectSceneRecord> = null;
   public function staleEdits():ReadonlyArray<String> return staleProjectEdits;
   public function discardStaleEdits():Bool {
     if (staleProjectEdits.length == 0) return false;
@@ -177,6 +177,53 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public private(set) var assemblyRefreshError:Null<String> = null;
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
+  internal function setPath(value:Null<String>):Void path = value;
+  internal function setVariant(value:Null<DocumentVariant>):Void variant = value;
+  internal function setRecipeDocument(value:Null<cadkit.parametric.Document>):Void recipeDocument = value;
+  internal function setProjectReference(value:Null<String>):Void projectReference = value;
+  internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
+  internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
+  internal function setNavigation(value:Null<Array<materia.project.SceneSourceMap.SceneNavigation>>):Void
+    navigation = value;
+  internal function setPresentation(value:Null<AssemblyPresentation>):Void presentation = value;
+  internal function setProjectAssemblyDefinition(value:Null<AssemblyDefinition>):Void
+    projectAssemblyDefinition = value;
+  internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
+  internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
+  internal function setAssemblyMates(value:ProjectAssemblyMates):Void assemblyMates = value;
+  internal function setAssemblyMateResult(value:Null<AssemblyMateSolveResult>):Void assemblyMateResult = value;
+  internal function setAssemblyMateProblem(value:Null<String>):Void assemblyMateProblem = value;
+  internal function bumpGeneration():Void generation++;
+
+  internal function setGeneratedSimulationData(physical:Null<AssemblyPhysicalData>,
+      motions:Null<Array<RobotMotionTrack>>,
+      cnc:Null<CncJob>,
+      mobile:Null<SceneArtifactMobileBase>,
+      work:Null<Array<SceneArtifactMission>>,
+      tools:Null<Array<SceneArtifactRobotTool>>,
+      sensors:Null<Array<SceneArtifactRobotSensor>>,
+      machine:Null<materia.project.SceneArtifact.SceneArtifactMachineMotion>,
+      cellControllers:Null<Array<materia.project.SceneArtifact.SceneArtifactCellController>>,
+      cellSignals:Null<Array<materia.project.SceneArtifact.SceneArtifactCellSignal>>,
+      sheetStocks:Null<Array<materia.project.SceneArtifactSheet>>,
+      print:Null<materia.project.SceneArtifact.SceneArtifactPrinting>,
+      wire:Null<WireCutJob>):Void {
+    projectPhysical = physical;
+    robotMotions = motions == null ? [] : motions.copy();
+    cncJob = cnc;
+    mobileBase = mobile;
+    missions = work == null ? null : work.copy();
+    robotTools = tools == null ? [] : tools.copy();
+    robotSensors = sensors == null ? [] : sensors.copy();
+    machineMotion = machine;
+    hobbingScenario = machine == null || machine.hobbing == null ? null : machine.hobbing.scenario;
+    controllers = cellControllers == null ? [] : cellControllers.copy();
+    signals = cellSignals == null ? [] : cellSignals.copy();
+    sheets = sheetStocks == null ? [] : sheetStocks.copy();
+    printJob = print;
+    wireJob = wire;
+  }
+
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<Void->Void> = null;
 
@@ -312,7 +359,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** The text of the design file when it was last read or written here. A variant keeps the text of each layer instead. */
-  var savedSource:Null<String>;
+  internal var savedSource:Null<String>;
 
   /** Why the active variant file cannot hold this text of the document, or null when it can. */
   public function variantProblem(source:String):Null<String> return switch variant?.revise(source) {
@@ -507,7 +554,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return project.apply(base, project.current.motorMounts().placeBoltStack(plate, connector));
   }
 
-  function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject):Void {
+  internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>,
+      ?owner:DesignProject):Void {
     final parsed = switch std.document.Document.parse(source) {
       case Ok(document): document;
       case Err(problem): throw new Exception('Could not read the design: ${problem.describe(source)}');
@@ -527,7 +575,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     openMechanical(absolute, parsed, parts, owner:);
   }
 
-  function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void {
+  internal function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void {
     final built = switch buildBlueprintRegistry(absolute, owner, source) {
       case Ok(v): v;
       case Err(reason): throw new Exception(reason);
@@ -909,7 +957,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
         };
       }
 
-  function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
+  internal function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
       background:Bool = false, ?owner:DesignProject):Void {
     // Open, reopen and refresh all decide the contract here, before any generator can run.
     switch materia.hxon.AssemblyContract.resolve(parsed) {
@@ -978,7 +1026,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       + "links are not loaded. The file was not changed. Edit it as HXON source.";
   }
 
-  function openPart(absolute:Null<String>, source:String):Void {
+  internal function openPart(absolute:Null<String>, source:String):Void {
     final owner = createDocument();
     final part = HxonPartProject.open(source, owner);
     try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, owner)
@@ -1119,7 +1167,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function restoreLiveState(value:String):Void ProjectPersistence.restoreLiveState(this, value);
 
   @:allow(app.SceneDocumentController)
-  function openContent(absolute:String, text:String, ?snapshot:ProjectManifestSnapshot):Void {
+  internal function openContent(absolute:String, text:String, ?snapshot:ProjectManifestSnapshot):Void {
     var root = SceneCodec.parse(text);
     var motionsField = root.field("robotMotions");
     var loadedMotions = RobotMotionTrack.decode(motionsField == null || motionsField.match(std.json.JsonValue.Null)
@@ -1255,10 +1303,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return null;
   }
 
-  function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
+  internal function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
     ProjectAssemblyController.configureAssembly(this, target, definition);
 
-  function installAssemblyRuntime(definition:Null<AssemblyDefinition>,
+  internal function installAssemblyRuntime(definition:Null<AssemblyDefinition>,
       state:Null<AssemblyState>,
       centers:Null<Map<String, Array<Float>>>,
       metresPerUnit:Float,
@@ -1277,7 +1325,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     generated,
     mateProblem);
 
-  static function overlayDefinition(generated:Null<AssemblyDefinition>,
+  internal static function overlayDefinition(generated:Null<AssemblyDefinition>,
       overlay:ProjectAssemblyMates,
       descriptors:Null<Map<String, String>>):{
         definition:Null<AssemblyDefinition>,
@@ -1518,7 +1566,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     || (architecture != null && architecture.draft != architecture.accepted)
     || (blueprintAssembly != null && blueprintAssembly.isDirty);
 
-  function replace(next:EditorScene,
+  internal function replace(next:EditorScene,
       nextSensors:SensorConfiguration,
       file:Null<String>,
       nextOwnership:Null<ScriptOwnership>,
@@ -1673,7 +1721,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   function applyAssemblyStateRecord(stateRecord:AssemblyStateRecord):Void
     ProjectAssemblyController.applyAssemblyStateRecord(this, stateRecord);
 
-  function projectSaveData(destination:String):{record:ProjectSceneRecord,
+  internal function projectSaveData(destination:String):{record:ProjectSceneRecord,
     authored:Array<SceneObjectData>} return ProjectPersistence.projectSaveData(this, destination);
 
   static function addDeltas(result:Array<ProjectFieldOverride>,
@@ -1689,7 +1737,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       materials:Array<MaterialDef>):SceneObjectData
     return ProjectPersistence.applyDeltas(source, id, edits, diagnostics, materials);
 
-  static function materializeProject(baseline:Array<SceneObjectData>,
+  internal static function materializeProject(baseline:Array<SceneObjectData>,
       project:ProjectSceneRecord,
       authored:Array<SceneObjectData>,
       diagnostics:Array<String>,
@@ -1697,7 +1745,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return ProjectPersistence.materializeProject(baseline, project, authored, diagnostics, materials);
 
   @:allow(app.SceneDocumentController)
-  static function checkedPath(value:String):String {
+  internal static function checkedPath(value:String):String {
     if (value.trim() == "" || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
     // fullPath/realpath requires an existing destination; Save As does not.
     return std.fs.Path.of(value).isAbsolute() ? value : std.fs.Files.workingDirectory().toString() + "/" + value;
@@ -1730,13 +1778,13 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
   }
 
-  static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
+  internal static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {
     if (text == null) return null;
     machinekit.extrusion.ExtrusionComponents.registerDefault();
     return MachineKitRecipes.decode(text);
   }
 
-  static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
+  internal static function reconcileRecipe(freshText:String, savedText:String, diagnostics:Array<String>):{
     text:String,
     changed:Bool
   } {
@@ -1744,6 +1792,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return MachineKitRecipes.reconcile(freshText, savedText, diagnostics);
   }
 
-  static function createDocument():EditorDocument return new EditorDocument("project",
+  internal static function createDocument():EditorDocument return new EditorDocument("project",
     new EditHistory(MAX_HISTORY_OPERATIONS, MAX_HISTORY_ESTIMATED_BYTES));
 }

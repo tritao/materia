@@ -28,7 +28,7 @@ import nativekit.scene.Transform;
 import spatialkit.Millimetres;
 
 /** Object creation, imports, extrusion mounting, transforms, appearance, worker visuals, and generated refreshes for `EditorScene`. */
-@:access(app.EditorScene) class SceneObjectMutations {
+class SceneObjectMutations {
   public static function addObject(s:EditorScene,
       id:String,
       label:String,

@@ -11,7 +11,7 @@ import nativekit.scene.NodeId;
 import nativekit.scene.SceneView;
 
 /** Display-only translucent solid of a pending linked part. It adds no object, mass or pick target. */
-@:access(app.EditorScene) class InsertionPresentation {
+class InsertionPresentation {
   /** Hidden in the scene and shown only by `apply`. */
   public private(set) var node:Null<NodeId> = null;
 

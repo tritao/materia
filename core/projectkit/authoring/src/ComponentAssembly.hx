@@ -556,6 +556,22 @@ class EvaluatedAssembly {
     return ComponentAssembly.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll);
   }
 
+  /** Losslessly remove authored pose fields (`x`/`y`/`z`/`yaw`/`pitch`/`roll`) on `#occurrenceId` for auto-solving. */
+  public function clearPose(occurrenceId:String):Result<String, String> {
+    return ComponentAssembly.clearPose(source, occurrenceId);
+  }
+
+  /**
+   * Atomically add a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields
+   * on `#toInstance` (when `autoClearPose` is true and `#toInstance` is not otherwise constrained) so rigid
+   * mate solving immediately snaps `#toInstance` flush onto `fromInstance.fromPort`.
+   */
+  public function snapMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      ?label:String, ?id:String, autoClearPose:Bool = true):Result<String, String> {
+    return ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id, autoClearPose)
+      .map(result -> result.source);
+  }
+
   /** Losslessly add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`. */
   public function addMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
       kind:String = "fixed", ?label:String, ?id:String):Result<String, String> {
@@ -795,6 +811,37 @@ class ComponentAssembly {
   public static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float,
       ?pitch:Float, ?roll:Float):Result<String, String> {
     return ComponentAssemblyEdits.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll);
+  }
+
+  /**
+   * Losslessly remove authored `x`/`y`/`z`/`yaw`/`pitch`/`roll` fields from component `#occurrenceId`
+   * so the rigid port-to-port mate solver (`solveRigidMates`) owns its placement.
+   */
+  public static function clearPose(source:String, occurrenceId:String):Result<String, String> {
+    return ComponentAssemblyEdits.clearPose(source, occurrenceId);
+  }
+
+  /**
+   * Atomically insert a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields
+   * on `#toInstance` (when `autoClearPose` is true and `#toInstance` is not already constrained by another mate),
+   * so `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort` with 0.000mm gap.
+   */
+  public static function snapMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
+      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<{
+        id:String,
+        source:String,
+        poseCleared:Bool
+      }, String> {
+    return ComponentAssemblyEdits.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id,
+      autoClearPose);
+  }
+
+  /**
+   * Losslessly persist kinematic joint `value` overrides (keyed by mate `#id`, target occurrence, or label)
+   * into the `.assembly.hxon` source with canonical units (`mm` for prismatic, `deg` for revolute/continuous).
+   */
+  public static function setMateValues(source:String, overrides:Map<String, Float>):Result<String, String> {
+    return ComponentAssemblyEdits.setMateValues(source, overrides);
   }
 
   /**

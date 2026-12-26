@@ -63,7 +63,6 @@ class BackgroundExport implements Observable {
 }
 
 /** Session-only selection and form drafts. A committed edit always goes through ArchitectureSession. */
-@:access(app.SceneFileDialogs)
 class SheetSettings implements Observable {
   public var active = "";
   public var selected = "";

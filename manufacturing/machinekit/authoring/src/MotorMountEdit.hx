@@ -8,7 +8,6 @@ import machinekit.assembly.MotorPlate;
 import machinekit.standard.SocketHeadCapScrew;
 
 /** Motor seat queries and fastener edits for one recipe revision. Caches live here, never on the revision. */
-@:access(machinekit.authoring.RecipeDocument)
 class MotorMountEdit {
   public final source:RecipeDocument;
   // Built on the first query and reused, since `source` never changes.

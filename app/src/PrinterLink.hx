@@ -15,10 +15,9 @@ class PrinterConfirmation {
   public final detail:String;
   /** The label of the button that agrees. */
   public final confirmLabel:String;
-  final action:Void->Void;
+  internal final action:Void->Void;
 
-  @:allow(app.PrinterLink)
-  function new(title:String, detail:String, confirmLabel:String, action:Void->Void) {
+  internal function new(title:String, detail:String, confirmLabel:String, action:Void->Void) {
     this.title = title;
     this.detail = detail;
     this.confirmLabel = confirmLabel;
@@ -417,7 +416,6 @@ class PrinterLink {
   }
 
   /** Runs the action waiting for the user, once. */
-  @:access(app.PrinterConfirmation)
   public function confirm():Void {
     var asked = confirmation;
     confirmation = null;

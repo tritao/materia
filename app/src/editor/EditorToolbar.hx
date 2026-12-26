@@ -32,7 +32,7 @@ import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 
 /** The 3D view's toolbar, and the controls laid over the view: angle, sketch tools, scene card and inspection camera. */
-@:access(app.Main.ReferenceEditorApp) class EditorToolbar {
+class EditorToolbar {
   /** The 3D view `content` under its toolbar, with its overlays, and the part timeline when there is one. */
   public static function viewportWithControls(app:ReferenceEditorApp, context:BuildContext, content:View,
       availableWidth:Float):View {

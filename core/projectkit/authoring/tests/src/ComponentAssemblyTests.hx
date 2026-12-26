@@ -1537,3 +1537,131 @@ function welderHeadDescriptor():ComponentDescriptor {
   final midP = overrideEval.occurrence("mid")?.pose ?? throw new Exception("Missing mid pose");
   Expect.that(Math.abs(midP.ox - 100.0) < 1e-6 && Math.abs(midP.oy) < 1e-6 && Math.abs(midP.xx - 1.0) < 1e-6);
 }
+
+@:test function clearPoseSnapMateAndSetMateValues():Void {
+  final reg = new ComponentRegistry();
+  final frameDesc = new ComponentDescriptor("snap.frame", "Frame", "1.0", Code, [
+    new InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
+  ], [], (inputs, _) -> {
+    final h = switch inputs.get("height") {
+      case Number(n, _): n;
+      default: 100.0;
+    };
+    Ok(new Blueprint("snap.frame", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
+      BlueprintPort.datum("top", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, h))
+    ], [], []));
+  });
+  final headDesc = new ComponentDescriptor("snap.head", "Head", "1.0", Code, [], [], (_, _) -> {
+    Ok(new Blueprint("snap.head", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("mount", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, -10.0)),
+      BlueprintPort.datum("tip", "cadkit.frame", BlueprintPose.translate(0.0, 0.0, 25.0))
+    ], [], []));
+  });
+  reg.register(frameDesc).unwrap();
+  reg.register(headDesc).unwrap();
+
+  final source =
+    '// Header comment preserved
+assembly "Snap Test" {
+  length_unit = "mm"
+  use "frame" { component = "snap.frame" version = "1.0" }
+  use "head" { component = "snap.head" version = "1.0" }
+
+  component "Base Frame" #base {
+    of = "frame"
+    x = 50mm
+    y = 20mm
+    z = 0mm
+    set "height" { value = 120mm }
+  }
+
+  component "Pick Head" #head {
+    of = "head"
+    // keep this comment
+    x = 400mm
+    y = 300mm
+    z = 250mm
+    yaw = 45deg
+  }
+}
+';
+
+  // 1. clearPose losslessly removes authored pose fields while keeping comments and sibling fields!
+  final cleared = ComponentAssembly.clearPose(source, "head").unwrap();
+  Expect.that(cleared.startsWith("// Header comment preserved"));
+  Expect.that(cleared.contains("// keep this comment"));
+  Expect.that(!cleared.contains("x = 400mm") && !cleared.contains("yaw = 45deg"));
+  Expect.that(cleared.contains("x = 50mm")); // #base untouched!
+  final clearedEval = ComponentAssembly.open(cleared, reg).unwrap();
+  Expect.that(!clearedEval.hasErrors());
+  Expect.that(clearedEval.occurrence("head")?.hasExplicitPose == false);
+  Expect.that(clearedEval.occurrence("base")?.hasExplicitPose == true);
+  // Idempotent on an occurrence that already has no pose fields.
+  Expect.equal(ComponentAssembly.clearPose(cleared, "head").unwrap(), cleared);
+  // Rejects unknown occurrence cleanly.
+  Expect.that(ComponentAssembly.clearPose(source, "missing").isErr());
+
+  // 2. snapMate atomically adds a fixed mate AND clears #head's manual pose so solveRigidMates snaps flush!
+  final snapped = ComponentAssembly.snapMate(source, "base", "top", "head", "mount", "Snap Head", "m_snap").unwrap();
+  Expect.equal(snapped.id, "m_snap");
+  Expect.that(snapped.poseCleared);
+  Expect.that(snapped.source.startsWith("// Header comment preserved"));
+  Expect.that(snapped.source.contains("// keep this comment"));
+  Expect.that(!snapped.source.contains("x = 400mm") && !snapped.source.contains("yaw = 45deg"));
+  final snappedEval = ComponentAssembly.open(snapped.source, reg).unwrap();
+  Expect.that(!snappedEval.hasErrors());
+  Expect.equal(snappedEval.mates.length, 1);
+  Expect.equal(snappedEval.mates[0].kind, "fixed");
+  Expect.that(snappedEval.occurrence("head")?.hasExplicitPose == false);
+  // base.top world = (50, 20, 120); head.mount local = (0, 0, -10) -> head.pose = (50, 20, 130) (0.000mm gap!)
+  final headPose = snappedEval.occurrence("head")?.pose ?? throw new Exception("Missing snapped head pose");
+  Expect.that(Math.abs(headPose.ox - 50.0) < 1e-6);
+  Expect.that(Math.abs(headPose.oy - 20.0) < 1e-6);
+  Expect.that(Math.abs(headPose.oz - 130.0) < 1e-6);
+
+  // 3. Parametric parent resize (height 120mm -> 260mm) keeps #head automatically snapped with 0.000mm gap!
+  final resized = ComponentAssembly.setInput(snapped.source, "base", "height", Number(260.0, "length")).unwrap();
+  final resizedEval = ComponentAssembly.open(resized, reg).unwrap();
+  Expect.that(!resizedEval.hasErrors());
+  final resizedHead = resizedEval.occurrence("head")?.pose ?? throw new Exception("Missing resized head pose");
+  Expect.that(Math.abs(resizedHead.ox - 50.0) < 1e-6);
+  Expect.that(Math.abs(resizedHead.oy - 20.0) < 1e-6);
+  Expect.that(Math.abs(resizedHead.oz - 270.0) < 1e-6);
+
+  // 4. snapMate rejects self-snap and unknown components cleanly.
+  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "base", "base").isErr());
+  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "nope", "mount").isErr());
+
+  // 5. setMateValues persists kinematic joint coordinates losslessly with canonical units.
+  final kinSource =
+    '// Kinematic assembly
+assembly "Kin" {
+  length_unit = "mm"
+  use "frame" { component = "snap.frame" version = "1.0" }
+  use "head" { component = "snap.head" version = "1.0" }
+  component "Base" #base { of = "frame" x = 0mm y = 0mm z = 0mm }
+  component "Head" #head { of = "head" }
+  mate "Slide" #j_slide {
+    from = "base.top"
+    to = "head.mount"
+    kind = "prismatic"
+    axis = "x"
+    min = 0mm
+    max = 200mm
+    value = 0mm
+    home = 50mm
+  }
+}
+';
+  final updatedKin = ComponentAssembly.setMateValues(kinSource, ["j_slide" => 125.0]).unwrap();
+  Expect.that(updatedKin.startsWith("// Kinematic assembly"));
+  Expect.that(updatedKin.contains("value = 125mm"));
+  final kinEval = ComponentAssembly.open(updatedKin, reg).unwrap();
+  Expect.that(!kinEval.hasErrors());
+  Expect.that(Math.abs(kinEval.mates[0].value - 125.0) < 1e-6);
+  Expect.that(Math.abs((kinEval.occurrence("head")?.pose?.ox ?? 0.0) - 125.0) < 1e-6);
+  // Rejects unknown or non-kinematic mate keys.
+  Expect.that(ComponentAssembly.setMateValues(kinSource, ["unknown_joint" => 10.0]).isErr());
+  Expect.that(ComponentAssembly.setMateValues(snapped.source, ["m_snap" => 10.0]).isErr());
+}

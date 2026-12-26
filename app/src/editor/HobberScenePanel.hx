@@ -13,7 +13,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 
 /** Process selection and presentation are independent; neither edits the authored assembly. */
-@:access(app.Main.ReferenceEditorApp) class HobberScenePanel {
+class HobberScenePanel {
   /** The narrowest bar with room for the scenarios and the whole of their state side by side. */
   static inline var STATE_IN_BAR = 800.0;
   /** A selector given this width at most shows no state of its own. */

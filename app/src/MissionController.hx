@@ -23,8 +23,8 @@ typedef MissionViewState = {
 
 /** Runtime mission execution and progress. Project variants are managed separately. */
 class MissionController implements Observable {
-  final session:ProjectDocumentSession;
-  final simulation:ApplicationSimulation;
+  internal final session:ProjectDocumentSession;
+  internal final simulation:ApplicationSimulation;
   final inspect:String->Void;
   final changed:Void->Void;
   /** The robot controller whose program the views follow; null follows the first. */

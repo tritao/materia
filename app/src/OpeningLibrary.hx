@@ -24,7 +24,7 @@ import haxeon.ui.widgets.text.TextField;
 class OpeningLibrary implements std.Observable {
   public var open = false;
   var active = "";
-  var base:Null<Plan>;
+  internal var base:Null<Plan>;
   var action = "";
   var draft:Null<OpeningDraft>;
   var group = "Size";

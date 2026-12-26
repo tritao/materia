@@ -13,7 +13,7 @@ import materia.project.Appearance.Appearances;
 import materia.project.MaterialLibrary;
 
 /** Builds inspector descriptors against a retained scene and stable object identity. */
-@:access(app.EditorScene) class ScenePropertyProvider {
+class ScenePropertyProvider {
   public static function build(scene:EditorScene):Array<PropertyDescriptor> {
     var id = scene.selectedId;
     if (scene.object(id) == null) return [];

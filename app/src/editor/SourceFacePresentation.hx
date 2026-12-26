@@ -8,7 +8,7 @@ import nativekit.scene.SceneView;
 private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face:Int, owned:Bool, geometry:Geometry};
 
 /** Display-only face overlays. They add no occurrence, mass or independent pick target. */
-@:access(app.EditorScene) class SourceFacePresentation {
+class SourceFacePresentation {
   public final entries:Map<String, SourceFaceEntry> = [];
   function entry(key:String):SourceFaceEntry {
     var found = entries.get(key);

@@ -31,7 +31,7 @@ import haxeon.ui.widgets.text.Text;
 import robotkit.core.RobotStatus;
 
 /** The editor's bars: file, mode and transport controls above the workspace, and the status bar below it. */
-@:access(app.Main.ReferenceEditorApp) class EditorChrome {
+class EditorChrome {
   public static inline var FILE_BAR_HEIGHT:Float = 38.0;
   static inline var CONTEXT_BAR_HEIGHT:Float = 40.0;
   /** File tier, one-pixel divider, and mode/transport tier. */

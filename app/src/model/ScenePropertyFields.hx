@@ -19,7 +19,7 @@ import spatialkit.Degrees;
 import spatialkit.Radians;
 
 /** Inspector fields of scene objects, CAD features and sketch drafts, each bound to a stable object or feature id. */
-@:access(app.EditorScene) class ScenePropertyFields {
+class ScenePropertyFields {
   public static function positionProperty(scene:EditorScene, id:String, axis:Int, prefix:String):PropertyDescriptor {
     var settings = new PropertyDescriptorOptions {category = "Transform", unit = "m", step = 0.1};
     return new PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),

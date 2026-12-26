@@ -27,7 +27,7 @@ import tests.PrismaticJointTests.rejects;
 
 /** Travel limits, removal and viewport dragging of prismatic and revolute joints. */
 @:access(app.EditorPerspectiveViewport)
-@:access(app.JointHandles) @:access(machinekit.authoring.RecipeDocument) class JointControlTests {
+@:access(app.JointHandles) class JointControlTests {
   static function jointed(pair:String, lug:String, prismatic:Bool):RecipeDocument {
     final project = new RecipeProject("picks", load(pair, lug));
     defer project.close();
@@ -427,8 +427,8 @@ import tests.PrismaticJointTests.rejects;
       final control = joint(reverted);
       final key = control.prismatic ? "position" : "angle", unit = control.prismatic ? "mm" : "deg";
       final block = reverted.document.byId(control.id) ?? throw new Exception("Missing joint block");
-      final formula = RecipeDocument.validate(reverted.binding,
-        reverted.document.setField(block, key, '${control.value}$unit * 1').unwrap()).unwrap();
+      final formula = RecipeDocument.load(reverted.binding,
+        reverted.document.setField(block, key, '${control.value}$unit * 1').unwrap().source).unwrap();
       check(project.apply(reverted, Ok(formula)).unwrap(), "Formula");
       ui.submit(viewport, viewportFrame);
       from = at(0);

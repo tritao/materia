@@ -1,6 +1,8 @@
 package app.editor;
 
 import app.BlueprintAssemblySession;
+import app.BlueprintQuantityInput;
+import app.BlueprintQuantityInput.DisplayUnitSystem;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor;
@@ -29,7 +31,6 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
-import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
@@ -73,35 +74,13 @@ class BlueprintInspectorPanel {
     };
   }
 
-  public static function boundsSummary(param:AssemblyParameterState):Null<String> {
-    final hints = param.control.hints;
-    if (hints.minimum == null && hints.maximum == null) return null;
-    final unit = unitSuffix(param);
-    final suffix = unit == "" ? "" : (" " + unit);
-    if (hints.minimum != null && hints.maximum != null)
-      return '${formatFloat(hints.minimum)}..${formatFloat(hints.maximum)}$suffix';
-    if (hints.minimum != null) return 'min ${formatFloat(hints.minimum)}$suffix';
-    final maxVal = hints.maximum ?? 0.0;
-    return 'max ${formatFloat(maxVal)}$suffix';
+  public static function boundsSummary(param:AssemblyParameterState,
+      system:DisplayUnitSystem = Metric):Null<String> {
+    return BlueprintQuantityInput.formatBounds(param, system);
   }
 
-  public static function formatValue(value:Value, ?unit:String):String {
-    return switch value {
-      case Number(n, dim):
-        final suffix = (unit != null && unit != "") ? unit : (ComponentAssembly.canonicalUnit(dim) ?? "");
-        suffix == "" ? formatFloat(n) : (formatFloat(n) + " " + suffix);
-      case Text(s): s;
-      case Boolean(b): b ? "true" : "false";
-      case Nil: "null";
-      case List(items): "[" + [for (item in items) formatValue(item)].join(", ") + "]";
-      case Record(fields):
-        final keys = [for (k in fields.keys()) k];
-        keys.sort((a, b) -> std.Comparison.compare(a, b));
-        "{" + [for (k in keys) {
-          final v = fields.get(k);
-          '$k: ${v == null ? "null" : formatValue(v)}';
-        }].join(", ") + "}";
-    };
+  public static function formatValue(value:Value, ?unit:String, system:DisplayUnitSystem = Metric):String {
+    return BlueprintQuantityInput.formatValue(value, system, unit);
   }
 
   static function appendTargetHeader(session:BlueprintAssemblySession,
@@ -140,28 +119,33 @@ class BlueprintInspectorPanel {
 
   static function appendHostInputs(session:BlueprintAssemblySession,
       resolved:projectkit.authoring.ComponentAssembly.ResolvedOccurrence, enabled:Bool, tokens:ThemeTokens,
-      rows:Array<Keyed>):Void {
+      wrap:TextStyleOverride, rows:Array<Keyed>):Void {
     if (resolved.descriptor.hostInputs.length == 0) return;
+    final unitSystem = session.displayUnitSystem;
     rows.push(new Keyed("host-divider", divider(tokens)));
     rows.push(new Keyed("host-heading", new Text("Host Context", null, tokens.textPrimary)));
     for (hostSpec in resolved.descriptor.hostInputs) {
       final currentVal = resolved.resolvedHost.get(hostSpec.name);
       final hostAuthored = resolved.hostInputs.get(hostSpec.name);
       final locked = hostAuthored != null && hostAuthored.formula;
-      final unit = hostSpec.type.startsWith("quantity:")
-        ? (ComponentAssembly.canonicalUnit(hostSpec.type.removePrefix("quantity:")) ?? "") : "";
-      final display = currentVal == null ? "" : editableText(currentVal);
-      rows.push(new Keyed("host-" + hostSpec.name, new Column([new Keyed("label", new Row([
+      final dim = BlueprintQuantityInput.dimensionOfType(hostSpec.type);
+      final unit = dim == null ? "" : BlueprintQuantityInput.displayUnit(dim, unitSystem);
+      final display = currentVal == null ? "" : BlueprintQuantityInput.formatEditable(currentVal, unitSystem);
+      final hostErr = session.parameterError(resolved.id, "host:" + hostSpec.name);
+      final hostChildren:Array<Keyed> = [new Keyed("label", new Row([
         new Keyed("name", new Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
         new Keyed("badge", badge(locked ? "fx · Locked" : (hostAuthored != null ? "Host" : "Unset"),
           locked ? tokens.warning : tokens.info, tokens))
       ], rowStyle(6.0))),
         new Keyed("input", new TextField(display, nextText -> {
           if (!enabled || locked) return;
-          final parsed = parseInputValue(nextText, hostSpec.type, currentVal);
-          if (parsed != null) _ = session.setHostInput(resolved.id, hostSpec.name, parsed);
+          _ = session.setHostParameterFromText(resolved.id, hostSpec.name, nextText);
         }, fieldStyle(), label: unit == "" ? hostSpec.name : '${hostSpec.name} ($unit)',
-          readOnly: !enabled || locked))], compactColumnStyle(3.0))));
+          readOnly: !enabled || locked))];
+      if (hostErr != null) {
+        hostChildren.push(new Keyed("error", new Text(hostErr, null, tokens.danger, wrap)));
+      }
+      rows.push(new Keyed("host-" + hostSpec.name, new Column(hostChildren, compactColumnStyle(3.0))));
     }
   }
 
@@ -212,9 +196,12 @@ class BlueprintInspectorPanel {
 
   public static function build(session:BlueprintAssemblySession, targetId:String, context:BuildContext,
       enabled:Bool = true, ?onRetry:Void->Void):View {
-    // Subscribe reactively to session mutations and on-demand integrity runs.
+    // Subscribe reactively to session mutations, unit toggle, validation errors, joint preview, and integrity runs.
     _ = session.revision;
     _ = session.integrityRevision;
+    _ = session.jointPreviewRevision;
+    _ = session.parameterErrorRevision;
+    _ = session.displayUnitSystem;
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
     final caption = TextStyleOverride.text(Length.px(11.0));
@@ -243,6 +230,12 @@ class BlueprintInspectorPanel {
     }
 
     appendTargetHeader(session, assembly, resolved, unresolved, variant, enabled, onRetry, tokens, wrap, caption, rows);
+    if (resolved != null) {
+      rows.push(new Keyed("pose-mode",
+        BlueprintInspectorSections.buildPoseModeRow(session, resolved, enabled, tokens, caption)));
+    }
+    rows.push(new Keyed("display-units",
+      BlueprintInspectorSections.buildDisplayUnitBar(session, enabled, tokens, caption)));
     if (session.lastError != null)
       rows.push(new Keyed("last-error", new Text(session.lastError ?? "", null, tokens.danger, wrap)));
 
@@ -265,11 +258,11 @@ class BlueprintInspectorPanel {
       rows.push(new Keyed("no-params", new Text("No exposed parameters.", null, tokens.textSecondary, caption)));
 
     if (resolved != null) {
-      appendHostInputs(session, resolved, enabled, tokens, rows);
+      appendHostInputs(session, resolved, enabled, tokens, wrap, rows);
       appendResolvedDetails(session, resolved, tokens, wrap, caption, rows);
     }
 
-    // Assembly-level Lockfile, BOM, and Physical Integrity sections
+    // Assembly-level Joints, Mates, Lockfile, BOM, and Physical Integrity sections
     appendAssemblySections(rows, session, assembly, enabled, tokens, wrap, caption);
 
     final viewportStyle = new LayoutStyle {
@@ -285,6 +278,9 @@ class BlueprintInspectorPanel {
       enabled:Bool = true, ?onRetry:Void->Void):View {
     _ = session.revision;
     _ = session.integrityRevision;
+    _ = session.jointPreviewRevision;
+    _ = session.parameterErrorRevision;
+    _ = session.displayUnitSystem;
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
     final caption = TextStyleOverride.text(Length.px(11.0));
@@ -308,6 +304,8 @@ class BlueprintInspectorPanel {
       ? '$total components · ${assembly.unresolved.length} unresolved · ${assembly.mates.length} mates'
       : '$total components · ${assembly.mates.length} mates · ${assembly.connections.length} connections';
     rows.push(new Keyed("header", buildHeader(assembly.name, subtitle, "Assembly", tokens.accent, tokens)));
+    rows.push(new Keyed("display-units",
+      BlueprintInspectorSections.buildDisplayUnitBar(session, enabled, tokens, caption)));
     rows.push(new Keyed("hint",
       new Text("Select a component or variant to inspect its parameters.", null, tokens.textSecondary, caption)));
     if (assembly.unresolved.length > 0 && onRetry != null) {
@@ -331,6 +329,14 @@ class BlueprintInspectorPanel {
   static function appendAssemblySections(rows:Array<Keyed>, session:BlueprintAssemblySession,
       assembly:EvaluatedAssembly, enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride,
       caption:TextStyleOverride):Void {
+    final jointsSection = BlueprintInspectorSections.buildJointsSection(session, enabled, tokens, caption);
+    if (jointsSection != null) {
+      rows.push(new Keyed("joints-divider", divider(tokens)));
+      rows.push(new Keyed("joints-section", jointsSection));
+    }
+    rows.push(new Keyed("mates-divider", divider(tokens)));
+    rows.push(new Keyed("mates-section",
+      BlueprintInspectorSections.buildMatesSection(session, assembly, enabled, tokens, wrap, caption)));
     rows.push(new Keyed("lockfile-divider", divider(tokens)));
     rows.push(new Keyed("lockfile-section", buildLockfileSection(session, enabled, tokens, wrap, caption)));
     rows.push(new Keyed("bom-divider", divider(tokens)));
@@ -594,10 +600,15 @@ class BlueprintInspectorPanel {
       case SchemaDefault: tokens.border;
     };
 
+    final unitSystem = session.displayUnitSystem;
+    final unitBadge = BlueprintQuantityInput.unitSuffix(param, unitSystem);
     final metaItems:Array<Keyed> = [
       new Keyed("name", new Text(param.spec.name, null, tokens.textPrimary)),
       new Keyed("origin", badge(originLabel(param.source), originColor, tokens))
     ];
+    if (unitBadge != "") {
+      metaItems.push(new Keyed("unit", badge(unitBadge, tokens.border, tokens)));
+    }
     if (param.formula) {
       metaItems.push(new Keyed("formula-lock", badge("fx · Locked", tokens.warning, tokens)));
     }
@@ -609,11 +620,14 @@ class BlueprintInspectorPanel {
       new Keyed("meta", new Row(metaItems, rowStyle(4.0)))
     ];
 
-    // Secondary detail line: inherited source, formula expression, or dynamic bounds
+    // Secondary detail line: formatted quantity value, inherited source, formula expression, or dynamic bounds
     final details:Array<String> = [];
+    if (BlueprintQuantityInput.dimensionOfParam(param) != null) {
+      details.push(BlueprintQuantityInput.formatValue(param.value, unitSystem, param.spec.unit));
+    }
     if (param.source is Inherited(varId)) details.push('from #$varId');
     if (param.formula && param.expression != null) details.push('= ${param.expression}');
-    final bounds = boundsSummary(param);
+    final bounds = boundsSummary(param, unitSystem);
     if (bounds != null) details.push('range $bounds');
     if (details.length > 0) {
       rowChildren.push(new Keyed("details", new Text(details.join(" · "), null, tokens.textSecondary, caption)));
@@ -625,10 +639,16 @@ class BlueprintInspectorPanel {
     ];
     if (param.canReset && !param.formula) {
       editorRow.push(new Keyed("reset", new Button("Reset", null, () -> {
+        session.clearParameterError(targetId, param.spec.name);
         _ = session.setInput(targetId, param.spec.name, null);
       }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Reset ${param.spec.name}')));
     }
     rowChildren.push(new Keyed("control", new Row(editorRow, rowStyle(6.0))));
+
+    final inlineError = session.parameterError(targetId, param.spec.name);
+    if (inlineError != null) {
+      rowChildren.push(new Keyed("inline-error", new Text(inlineError, null, tokens.danger, wrap)));
+    }
 
     if (param.spec.description != "") {
       rowChildren.push(new Keyed("doc", new Text(param.spec.description, null, tokens.textSecondary, wrap)));
@@ -670,13 +690,13 @@ class BlueprintInspectorPanel {
       }, enabled: editable);
     }
 
-    final unit = unitSuffix(param);
+    final unitSystem = session.displayUnitSystem;
+    final unit = BlueprintQuantityInput.unitSuffix(param, unitSystem);
     final label = unit == "" ? param.spec.name : '${param.spec.name} ($unit)';
-    final text = editableText(param.value);
+    final text = BlueprintQuantityInput.formatEditable(param.value, unitSystem, param.spec.unit);
     return new TextField(text, nextText -> {
       if (!editable) return;
-      final parsed = parseInputValue(nextText, param.spec.type, param.value);
-      if (parsed != null) _ = session.setInput(targetId, param.spec.name, parsed);
+      _ = session.setParameterFromText(targetId, param.spec.name, nextText);
     }, fieldStyle(), label:, readOnly: !editable);
   }
 
@@ -742,76 +762,6 @@ class BlueprintInspectorPanel {
     };
   }
 
-  static function unitSuffix(param:AssemblyParameterState):String {
-    if (param.spec.unit != null && param.spec.unit != "") return param.spec.unit;
-    return switch param.value {
-      case Number(_, dim): ComponentAssembly.canonicalUnit(dim) ?? "";
-      default:
-        param.spec.type.startsWith("quantity:")
-          ? (ComponentAssembly.canonicalUnit(param.spec.type.removePrefix("quantity:")) ?? "") : "";
-    };
-  }
-
-  static function editableText(value:Value):String {
-    return switch value {
-      case Number(n, _): formatFloat(n);
-      case Text(s): s;
-      case Boolean(b): b ? "true" : "false";
-      case Nil: "";
-      default: formatValue(value);
-    };
-  }
-
-  static function parseInputValue(raw:String, typeName:String, current:Null<Value>):Null<Value> {
-    final trimmed = raw.trim();
-    if (typeName.startsWith("Null<") && (trimmed == "" || trimmed == "null")) return Value.Nil;
-    final baseType = typeName.startsWith("Null<") && typeName.endsWith(">")
-      ? typeName.removePrefix("Null<").removeSuffix(">") : typeName;
-    if (baseType.startsWith("quantity:")) {
-      final dim = baseType.removePrefix("quantity:");
-      return switch Float.parse(trimmed) {
-        case Ok(n) if (Math.isFinite(n)): Number(n, dim);
-        default: null;
-      };
-    }
-    return switch baseType {
-      case "Float":
-        switch Float.parse(trimmed) {
-          case Ok(n) if (Math.isFinite(n)): Number(n, "");
-          default: null;
-        }
-      case "Int":
-        switch Int.parse(trimmed) {
-          case Ok(i): Number(i, "");
-          default: null;
-        }
-      case "Bool":
-        switch trimmed.toLowerCase() {
-          case "true", "1", "yes": Boolean(true);
-          case "false", "0", "no": Boolean(false);
-          default: null;
-        }
-      case "String":
-        Text(raw);
-      default:
-        switch current {
-          case Number(_, dim):
-            switch Float.parse(trimmed) {
-              case Ok(n) if (Math.isFinite(n)): Number(n, dim);
-              default: null;
-            }
-          case Boolean(_):
-            switch trimmed.toLowerCase() {
-              case "true": Boolean(true);
-              case "false": Boolean(false);
-              default: null;
-            }
-          default:
-            Text(raw);
-        }
-    };
-  }
-
   static function freshVariantId(assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly,
       baseId:String):String {
     var index = 1;
@@ -820,9 +770,6 @@ class BlueprintInspectorPanel {
   }
 
   static function formatFloat(n:Float):String {
-    final clean = n == 0.0 ? 0.0 : n;
-    final rounded = Math.round(clean);
-    if (Math.abs(clean - rounded) < 1e-9) return '${rounded}';
-    return '${clean}';
+    return BlueprintQuantityInput.formatNumber(n);
   }
 }

@@ -282,6 +282,16 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   /** Restarts the program at G-code line `line` or the first line after it that moves; false when the job cannot restart (or no later line moves). */
   public function restartFromLine(line:Int):Bool return false;
 
+  /** The first G-code line from `line` on that moves the machine, where a restart there begins; 0 when none does. */
+  public function firstMoveFrom(line:Int):Int {
+    var first = 0;
+    for (entry in sourceMap.entries) {
+      var at = entry.provenance.line;
+      if (at >= line && entry.endDistance > entry.startDistance && (first == 0 || at < first)) first = at;
+    }
+    return first;
+  }
+
   /** The job can be restarted from a line the operator picks. */
   public function canRestart():Bool return false;
 

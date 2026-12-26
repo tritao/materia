@@ -2724,6 +2724,12 @@
        "doc": "Restarts the program at G-code line `line` or the first line after it that moves; false when the job cannot restart (or no later line moves)."
       },
       {
+       "name": "firstMoveFrom",
+       "kind": "method",
+       "signature": "(line:Int):Int",
+       "doc": "The first G-code line from `line` on that moves the machine, where a restart there begins; 0 when none does."
+      },
+      {
        "name": "canRestart",
        "kind": "method",
        "signature": "():Bool",

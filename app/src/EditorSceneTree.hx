@@ -15,7 +15,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 import materia.assembly.AssemblyDefinition;
 
 /** Authored assembly ownership and CAD features. Physical motion does not reparent part occurrences. */
-@:access(app.EditorScene) class EditorSceneTree implements TreeViewModel {
+class EditorSceneTree implements TreeViewModel {
   public var canChangeVisibility:Null<Void->Bool>;
   public var onVisibilityChanged:Null<Void->Void>;
   public final scrollController = new haxeon.ui.widgets.scroll.ScrollController();

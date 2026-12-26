@@ -10,7 +10,7 @@ typedef VisibilityState = {
 }
 
 /** Authored object visibility and inherited tree masks are independent. Changes publish atomically. */
-@:access(app.EditorScene) class SceneVisibility {
+class SceneVisibility {
   public static function masks(value:Null<Array<String>>):Array<String> return value == null ? [] : value.copy();
   public static function shown(visible:Bool,
       hiddenBy:Null<Array<String>>):Bool return visible && (hiddenBy == null || hiddenBy.length == 0);

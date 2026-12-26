@@ -16,7 +16,6 @@ typedef JointControl = {
 }
 
 /** Source edits for the travel limits and removal of prismatic and revolute declarations. */
-@:access(machinekit.authoring.RecipeDocument)
 class JointControls {
   /** The joint declared on the part that concentric mate `mateId` places, or null. */
   public static function forMate(source:RecipeDocument, mateId:String):Null<JointControl>
