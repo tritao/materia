@@ -38,13 +38,10 @@ class FamilyPublishPanel {
       accessibilityLabel: (draft.expanded ? "Collapse" : "Expand") + " publish family"))];
     if (!draft.expanded) return new Column(rows, style);
 
-    if (draft.published) {
-      rows.push(new Keyed("message", new Text(draft.message, null, tokens.success, wrap)));
-      return new Column(rows, style);
-    }
     final editable = enabled;
     rows.push(new Keyed("scope",
-      new Text("Saves the selected inputs and connector in the project file.", null, tokens.textSecondary, wrap)));
+      new Text("Saves the selected inputs and base connector in this .part.hxon file.", null, tokens.textSecondary,
+      wrap)));
     if (draft.inputs.length == 0) rows.push(new Keyed("empty",
       new Text("No named literal lengths to use as parameters.", null, tokens.textSecondary, wrap)));
     else {
@@ -57,10 +54,10 @@ class FamilyPublishPanel {
     }
     rows.push(new Keyed("base", new Checkbox("Base face connector at origin", draft.base,
       value -> draft.base = value, enabled: editable)));
-    rows.push(new Keyed("publish", new Button("Publish", null,
+    rows.push(new Keyed("publish", new Button(draft.published ? "Update interface" : "Publish", null,
       () -> draft.publish(), editable, ButtonVariant.Primary)));
     if (draft.message != "") rows.push(new Keyed("message",
-      new Text(draft.message, null, tokens.danger, wrap)));
+      new Text(draft.message, null, draft.failed ? tokens.danger : tokens.success, wrap)));
     return new Column(rows, style);
   }
 }

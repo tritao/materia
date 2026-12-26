@@ -452,10 +452,97 @@ part "Spacer" #sp1 {
     check(BlueprintCompiler.compile(erroredBp).isErr(), "BlueprintCompiler refuses blueprints with error findings");
   }
 
+  /** Source-preserving interface editing: setInterface -> readInterface -> PartComponent.describe round-trip. */
+  static function interfaceEditingRoundTrip():Void {
+    final plainSpacer =
+      'part "Spacer" #b1 {
+  material = "machined-steel"
+  // primary thickness input
+  param "Thickness" #a1 { value = 5mm }
+  // derived width formula must stay intact
+  param "Width" #a2 { value = param.thickness.value * 2 }
+  param "Depth" #a3 { value = 20mm }
+  block "Body" #b2 { x = param.width.value y = param.depth.value z = param.thickness.value }
+}
+';
+    // Initial readInterface reports no exported params and no base port.
+    final initial = PartComponent.readInterface(plainSpacer).unwrap();
+    check(initial.exportedParams.length == 0, "plain spacer starts with 0 exported params");
+    check(initial.exportedParamIds.length == 0, "plain spacer starts with 0 exported param IDs");
+    check(!initial.hasBasePort, "plain spacer starts without base port");
+    check(initial.ports.length == 0, "plain spacer starts with 0 ports");
+
+    // Reject unknown and non-param block IDs before mutating anything.
+    check(PartComponent.setInterface(plainSpacer, ["missing"], false).isErr(), "reject unknown param ID");
+    check(PartComponent.setInterface(plainSpacer, ["b2"], false).isErr(), "reject feature block ID as param");
+
+    // Export Thickness (#a1) and Depth (#a3) + add origin base datum port.
+    final published = PartComponent.setInterface(plainSpacer, ["a1", "a3"], true).unwrap();
+    check(published.contains("// primary thickness input"), "setInterface preserves param comment");
+    check(published.contains("// derived width formula must stay intact"), "setInterface preserves formula comment");
+    check(published.contains("param.thickness.value * 2"), "setInterface preserves non-exported formula");
+    check(published.contains('port "base" #pt_base'), "setInterface adds base datum port");
+
+    final iface1 = PartComponent.readInterface(published).unwrap();
+    check(iface1.exportedParams.length == 2, 'expected 2 exported params, got ${iface1.exportedParams.length}');
+    check(iface1.exportedParamIds.length == 2 && iface1.exportedParamIds.contains("a1")
+      && iface1.exportedParamIds.contains("a3"), "readInterface returns exported param IDs");
+    check(iface1.exportedParams[0].name == "thickness" && iface1.exportedParams[0].id == "a1",
+      "first exported param is thickness #a1");
+    check(iface1.exportedParams[1].name == "depth" && iface1.exportedParams[1].id == "a3",
+      "second exported param is depth #a3");
+    check(iface1.hasBasePort && iface1.ports.length == 1, "readInterface detects base datum port");
+
+    // Round-trip through PartComponent.describe + BlueprintCompiler.compile.
+    final desc = PartComponent.describe("parts/spacer", published).unwrap();
+    check(desc.inputs.length == 2, "describe sees 2 exported inputs");
+    check(desc.input("thickness") != null && desc.input("depth") != null, "describe input names match");
+    check(desc.input("width") == null, "unexported formula param stays private");
+    final bp = desc.build(["thickness" => Units.lengthMm(7.0), "depth" => Units.lengthMm(30.0)]).unwrap();
+    check(bp.port("base") != null, "blueprint includes added base datum port");
+    final compiled = BlueprintCompiler.compile(bp).unwrap();
+    defer compiled.close();
+    near(compiled.part.volume(), 14.0 * 30.0 * 7.0, "compiled edited spacer volume matches 2t * depth * t", 0.5);
+
+    // Toggle off Depth (#a3) and base port while keeping Thickness (#a1).
+    final reduced = PartComponent.setInterface(published, ["a1"], false).unwrap();
+    check(reduced.contains("// primary thickness input"), "toggling off preserves comments");
+    check(reduced.contains("param.thickness.value * 2"), "toggling off preserves formula");
+    check(!reduced.contains('port "base"'), "toggling base off removes base port");
+
+    final iface2 = PartComponent.readInterface(reduced).unwrap();
+    check(iface2.exportedParams.length == 1 && iface2.exportedParams[0].id == "a1",
+      "only #a1 remains exported");
+    check(!iface2.hasBasePort && iface2.ports.length == 0, "base port removed");
+
+    // Toggle all exports off and verify describe returns 0 inputs.
+    final cleared = PartComponent.setInterface(reduced, [], false).unwrap();
+    final iface3 = PartComponent.readInterface(cleared).unwrap();
+    check(iface3.exportedParams.length == 0 && !iface3.hasBasePort, "all exports and base port cleared");
+    final clearedDesc = PartComponent.describe("parts/spacer-cleared", cleared).unwrap();
+    check(clearedDesc.inputs.length == 0, "cleared part describes 0 inputs");
+
+    // Existing custom base port + other ports on lugPartSource: keeping base preserves it, removing base keeps other ports.
+    final lug = lugPartSource();
+    final lugIface = PartComponent.readInterface(lug).unwrap();
+    check(lugIface.exportedParams.length == 3 && lugIface.hasBasePort && lugIface.ports.length == 3,
+      "readInterface reads existing lug exports and all 3 ports");
+    final lugKeptBase = PartComponent.setInterface(lug, ["p1", "p3"], true).unwrap();
+    final lugKeptIface = PartComponent.readInterface(lugKeptBase).unwrap();
+    check(lugKeptIface.exportedParams.length == 2 && lugKeptIface.hasBasePort && lugKeptIface.ports.length == 3,
+      "setInterface preserves existing custom base port and sibling ports");
+    check(lugKeptBase.contains("x = -param.reach.value"), "existing custom base port expression preserved");
+    final lugNoBase = PartComponent.setInterface(lugKeptBase, ["p1"], false).unwrap();
+    final lugNoBaseIface = PartComponent.readInterface(lugNoBase).unwrap();
+    check(lugNoBaseIface.exportedParams.length == 1 && !lugNoBaseIface.hasBasePort && lugNoBaseIface.ports.length == 2,
+      "removing base port keeps top_face and pin_axis ports intact");
+  }
+
   public static function run():Void {
     prototype1CadLug();
     prototype2StepBearing();
     featureGraphCompilation();
     zeroExportedParamsPart();
+    interfaceEditingRoundTrip();
   }
 }

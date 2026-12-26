@@ -237,7 +237,7 @@ class AssemblyLinkInspector {
           (axis, entered) -> SubassemblyEdit.place(session, project, source, owner, axis, entered));
       }
     }
-    final families = parts.filter(link -> link.family != null);
+    final families = SubassemblyEdit.families(session);
     if (families.length > 0 && session.allowsProjectFamilies()) {
       final style = new LayoutStyle();
       style.width = LayoutAxis.grow();

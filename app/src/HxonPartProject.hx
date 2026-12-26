@@ -1242,6 +1242,14 @@ class HxonPartProject implements std.Observable {
     return publish("Move feature", edit.source, null, id, edit.order);
   }
 
+  /** Apply a validated source-level interface edit (e.g. `PartComponent.setInterface`) as one undoable edit. */
+  public function applySource(label:String, after:String):Result<Bool, String> {
+    if (rolledBack) return Err("Return to the end of history to edit");
+    if (editingFeature) return Err("Apply or cancel feature edits first");
+    if (current.isDisposed) return Err("Part is closed");
+    return publish(label, after);
+  }
+
   function publish(label:String, after:String, ?preview:HxonSketchPatch, ?focus:String,
       ?order:Array<String>):Result<Bool, String> {
     final before = current.source;

@@ -25,6 +25,13 @@ class SubassemblyEdit {
     return design == null ? [] : design.links.filter(link -> link.kind == Part);
   }
 
+  /** Published part documents of the open project (self-describing `.part.hxon` or legacy manifest family). */
+  public static function families(session:ProjectDocumentSession):Array<ProjectLink> {
+    final design = session.designProject;
+    return design == null ? []
+      : design.links.filter(link -> link.kind == Part && ProjectFamilies.isLinkPublished(design, link));
+  }
+
   internal static function editable(session:ProjectDocumentSession, project:RecipeProject,
       base:RecipeDocument):Result<Void, String> {
     if (session.mechanical != project || project.current.isClosed() || project.current.source != base)
@@ -41,10 +48,15 @@ class SubassemblyEdit {
     final own = session.mechanicalDocumentId();
     if (!session.allowsProjectFamilies() || design == null || own == null) return Err("Project families unavailable");
     final link = design.links.find(candidate -> candidate.id == id);
-    final family = link?.family;
-    if (link == null || family == null) return Err('Unpublished part #$id');
+    if (link == null || link.kind != Part) return Err('Unpublished part #$id');
     try {
       final source = design.read(id).item.document.source;
+      final family = switch ProjectFamilies.resolveFamily(source, link.family) {
+        case Ok(found):
+          if (found == null) return Err('Unpublished part #$id');
+          found;
+        case Err(reason): return Err(reason);
+      };
       final type = try ProjectFamilies.bind(design, id, source, family);
       final next = try base.insertFamily(type, link.label);
       final item = design.read(own, next.source.document).item;
