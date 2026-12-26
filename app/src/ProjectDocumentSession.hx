@@ -637,6 +637,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       installBlueprintAssembly(prepared, next);
       final targetScene = next;
       bpSession.onChanged = () -> syncBlueprintScene(bpSession, targetScene);
+      bpSession.onIntegrityOverlayChanged = () -> {
+        if (blueprintAssembly == bpSession && !bpSession.closed) {
+          BlueprintScene.applyIntegrityHighlights(targetScene, bpSession.integrityOverlay);
+        }
+      };
     } catch (error:Exception) {
       if (!handedOff) {
         if (next != null) next.dispose();
@@ -677,6 +682,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
     target.replaceGeneratedGeometry(prepared.records, prepared.meshes);
     installBlueprintAssembly(prepared, target);
+    BlueprintScene.applyIntegrityHighlights(target, bpSession.integrityOverlay);
   }
 
   /** Scene object ID for an assembly occurrence (`blueprint:<id>` for ADR-006 assemblies, `project:<id>` otherwise). */

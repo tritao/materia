@@ -201,6 +201,7 @@ class BlueprintInspectorPanel {
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
     _ = session.parameterErrorRevision;
+    _ = session.authoringToolRevision;
     _ = session.displayUnitSystem;
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
@@ -280,6 +281,7 @@ class BlueprintInspectorPanel {
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
     _ = session.parameterErrorRevision;
+    _ = session.authoringToolRevision;
     _ = session.displayUnitSystem;
     final tokens = context.theme.tokens;
     final wrap = TextStyleOverride.paragraph(TextWrap.WordCharacter);
@@ -342,7 +344,8 @@ class BlueprintInspectorPanel {
     rows.push(new Keyed("bom-divider", divider(tokens)));
     rows.push(new Keyed("bom-section", buildBomSection(assembly, tokens, wrap, caption)));
     rows.push(new Keyed("integrity-divider", divider(tokens)));
-    rows.push(new Keyed("integrity-section", buildIntegritySection(session, enabled, tokens, wrap, caption)));
+    rows.push(new Keyed("integrity-section",
+      BlueprintInspectorSections.buildIntegritySection(session, enabled, tokens, wrap, caption)));
     final library = session.availableComponents();
     if (library.length > 0) {
       rows.push(new Keyed("library-divider", divider(tokens)));
@@ -500,56 +503,6 @@ class BlueprintInspectorPanel {
         }
       }
     }
-
-    return new Column(sectionRows, compactColumnStyle(4.0));
-  }
-
-  static function buildIntegritySection(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens,
-      wrap:TextStyleOverride, caption:TextStyleOverride):View {
-    final report = session.lastIntegrityReport();
-    final statusLabel = report == null ? "Not Checked" : (report.isOk() ? "Pass" : "Fail");
-    final statusColor = report == null ? tokens.border : (report.isOk() ? tokens.success : tokens.danger);
-
-    final sectionRows:Array<Keyed> = [
-      new Keyed("integrity-header", new Row([
-        new Keyed("heading", new Text("Physical Integrity", null, tokens.textPrimary)),
-        new Keyed("badge", badge(statusLabel, statusColor, tokens))
-      ], rowStyle(6.0)))
-    ];
-
-    if (report == null) {
-      sectionRows.push(new Keyed("integrity-hint",
-        new Text("Run on-demand overlap and mate contact diagnostics.", null, tokens.textSecondary, caption)));
-    } else if (report.isOk()) {
-      sectionRows.push(new Keyed("integrity-pass",
-        new Text('${report.occurrencesChecked} occurrences · 0 overlaps · ${report.mateContacts.length} mate contacts',
-        null, tokens.textSecondary, caption)));
-    } else {
-      final errors = report.errors();
-      sectionRows.push(new Keyed("integrity-fail",
-        new Text('${errors.length} issue(s) · ${report.overlaps.length} overlap(s) · '
-        + '${report.occurrencesChecked} occurrences checked', null, tokens.danger, caption)));
-      for (i in 0...report.overlaps.length) {
-        final ov = report.overlaps[i];
-        sectionRows.push(new Keyed('integrity-ov-$i',
-          new Text('Overlap: ${ov.a} / ${ov.b} (${formatFloat(ov.volume)} mm3)', null, tokens.danger, wrap)));
-      }
-      final shownErrors = errors.length > 6 ? 6 : errors.length;
-      for (i in 0...shownErrors) {
-        final d = errors[i];
-        sectionRows.push(new Keyed('integrity-err-$i',
-          new Text('[${d.code}] ${d.message}', null, tokens.warning, wrap)));
-      }
-      if (errors.length > shownErrors) {
-        sectionRows.push(new Keyed("integrity-more",
-          new Text('... and ${errors.length - shownErrors} more', null, tokens.textSecondary, caption)));
-      }
-    }
-
-    sectionRows.push(new Keyed("integrity-action",
-      new Row([new Keyed("check", new Button("Check Integrity", null, () -> {
-        _ = session.runIntegrityCheck();
-      }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
 
     return new Column(sectionRows, compactColumnStyle(4.0));
   }

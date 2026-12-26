@@ -582,16 +582,18 @@ class EvaluatedAssembly {
    * mate solving immediately snaps `#toInstance` flush onto `fromInstance.fromPort`.
    */
   public function snapMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      ?label:String, ?id:String, autoClearPose:Bool = true):Result<String, String> {
-    return ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id, autoClearPose)
-      .map(result -> result.source);
+      ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
+      ?offset:Array<Float>):Result<String, String> {
+    return ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id, autoClearPose,
+      align, roll, offset).map(result -> result.source);
   }
 
   /** Losslessly add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`. */
   public function addMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      kind:String = "fixed", ?label:String, ?id:String):Result<String, String> {
-    return ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label, id)
-      .map(result -> result.source);
+      kind:String = "fixed", ?label:String, ?id:String, ?align:String, ?roll:Float,
+      ?offset:Array<Float>):Result<String, String> {
+    return ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label, id, null, null,
+      null, null, null, align, roll, offset).map(result -> result.source);
   }
 
   /** Losslessly remove the `mate` block at 0-based `index`. */
@@ -758,13 +760,14 @@ class ComponentAssembly {
    * so `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort` with 0.000mm gap.
    */
   public static function snapMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
-      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<{
+      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
+      ?offset:Array<Float>):Result<{
         id:String,
         source:String,
         poseCleared:Bool
       }, String> {
     return ComponentAssemblyEdits.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id,
-      autoClearPose);
+      autoClearPose, align, roll, offset);
   }
 
   /**
@@ -780,12 +783,12 @@ class ComponentAssembly {
    */
   public static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
       toPort:String, kind:String = "fixed", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float,
-      ?value:Float, ?home:Float):Result<{
+      ?value:Float, ?home:Float, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{
         id:String,
         source:String
       }, String> {
     return ComponentAssemblyEdits.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label, id, axis,
-      min, max, value, home);
+      min, max, value, home, align, roll, offset);
   }
 
   /** Losslessly remove the `mate` block at 0-based `index` (matching `EvaluatedAssembly.mates[index]`). */

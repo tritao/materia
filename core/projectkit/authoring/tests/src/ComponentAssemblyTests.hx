@@ -1631,9 +1631,25 @@ assembly "Snap Test" {
   Expect.that(Math.abs(resizedHead.oy - 20.0) < 1e-6);
   Expect.that(Math.abs(resizedHead.oz - 270.0) < 1e-6);
 
-  // 4. snapMate rejects self-snap and unknown components cleanly.
+  // 4. snapMate rejects self-snap, unknown components, invalid align/offset, and supports align/roll/offset.
   Expect.that(ComponentAssembly.snapMate(source, "base", "top", "base", "base").isErr());
   Expect.that(ComponentAssembly.snapMate(source, "base", "top", "nope", "mount").isErr());
+  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "head", "mount", null, null, true, "bogus").isErr());
+  Expect.that(ComponentAssembly.snapMate(source, "base", "top", "head", "mount", null, null, true, "coincident", 0.0,
+    [1.0, 2.0]).isErr());
+
+  final f2fSnap = ComponentAssembly.snapMate(source, "base", "top", "head", "mount", "Face Snap", "m_f2f", true,
+    "face_to_face", 90.0, [10.0, -5.0, 2.0]).unwrap();
+  Expect.that(f2fSnap.source.contains('align = "face_to_face"'));
+  Expect.that(f2fSnap.source.contains("roll = 90deg"));
+  Expect.that(f2fSnap.source.contains("offset = [10mm, -5mm, 2mm]"));
+  final f2fEval = ComponentAssembly.open(f2fSnap.source, reg).unwrap();
+  Expect.that(!f2fEval.hasErrors());
+  Expect.equal(f2fEval.mates[0].align, "face_to_face");
+  Expect.that(Math.abs(f2fEval.mates[0].roll - 90.0) < 1e-6);
+  Expect.that(Math.abs(f2fEval.mates[0].offsetX - 10.0) < 1e-6);
+  Expect.that(Math.abs(f2fEval.mates[0].offsetY - (-5.0)) < 1e-6);
+  Expect.that(Math.abs(f2fEval.mates[0].offsetZ - 2.0) < 1e-6);
 
   // 5. setMateValues persists kinematic joint coordinates losslessly with canonical units.
   final kinSource =

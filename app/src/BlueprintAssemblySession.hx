@@ -114,14 +114,44 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public private(set) var integrityRevision:Int = 0;
   public private(set) var jointPreviewRevision:Int = 0;
   public private(set) var parameterErrorRevision:Int = 0;
+  public private(set) var authoringToolRevision:Int = 0;
   public private(set) var displayUnitSystem:DisplayUnitSystem = Metric;
   public private(set) var snapFromPort:Null<String> = null;
   public private(set) var snapToPort:Null<String> = null;
   public private(set) var lastError:Null<String>;
   public private(set) var closed:Bool = false;
 
+  @:unobservable var portSnapToolBacking:Null<BlueprintPortSnapTool> = null;
+  @:unobservable var jointGizmoBacking:Null<BlueprintJointGizmo> = null;
+  /** Interactive 3D port-to-port snap mating controller for this session. */
+  public var portSnapTool:BlueprintPortSnapTool {
+    get {
+      var tool = portSnapToolBacking;
+      if (tool == null) {
+        tool = new BlueprintPortSnapTool(this);
+        portSnapToolBacking = tool;
+      }
+      return tool;
+    }
+  }
+  /** Interactive 3D kinematic joint-drag gizmo controller for this session. */
+  public var jointGizmo:BlueprintJointGizmo {
+    get {
+      var gizmo = jointGizmoBacking;
+      if (gizmo == null) {
+        gizmo = new BlueprintJointGizmo(this);
+        jointGizmoBacking = gizmo;
+      }
+      return gizmo;
+    }
+  }
+  /** Live 3D clash & floating-mate highlight state derived from `runIntegrityCheck()`. */
+  @:unobservable public final integrityOverlay:BlueprintIntegrityOverlay = new BlueprintIntegrityOverlay();
+
   /** Optional listener invoked after every accepted state mutation (edit, undo, redo, retry). */
   @:unobservable public var onChanged:Null<Void->Void> = null;
+  /** Optional listener invoked whenever 3D integrity clash/floating highlights change. */
+  @:unobservable public var onIntegrityOverlayChanged:Null<Void->Void> = null;
 
   @:unobservable var assetResolver:Null<String->Result<String, String>>;
   @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
@@ -184,6 +214,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.registry = registry == null ? new ComponentRegistry() : registry.fork();
     this.assetResolver = assetResolver;
     this.history = history ?? new EditHistory();
+    this.portSnapToolBacking = new BlueprintPortSnapTool(this);
+    this.jointGizmoBacking = new BlueprintJointGizmo(this);
   }
 
   /**
@@ -321,6 +353,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.previousLockfileSource = null;
     this.cachedLockVerification = null;
     this.integrityState = null;
+    this.integrityOverlay.clear();
+    this.portSnapTool.cancel();
+    this.jointGizmo.reset();
     this.authoredAssembly = built.assembly;
     this.assembly = built.assembly;
     this.jointOverrides = new Map();
@@ -338,6 +373,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.jointPreviewRevision++;
     this.parameterErrorRevision++;
     disposeUnique(previousByHash);
+    notifyIntegrityOverlayChanged();
     notifyChanged();
     return Ok(built.assembly);
   }
@@ -710,10 +746,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * undo step, so `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort`.
    */
   public function snapMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
-      ?label:String, ?id:String, autoClearPose:Bool = true):Result<String, String> {
+      ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
+      ?offset:Array<Float>):Result<String, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final snapped = switch ComponentAssembly.snapMate(source, fromInstance, fromPort, toInstance, toPort, label, id,
-      autoClearPose) {
+      autoClearPose, align, roll, offset) {
         case Ok(result): result;
         case Err(reason):
           lastError = reason;
@@ -721,6 +758,37 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       };
     _ = try commitCandidate(snapped.source);
     return Ok(snapped.id);
+  }
+
+  /** Notify reactive inspector and viewport subscribers that 3D authoring tool state changed. */
+  public function notifyAuthoringToolChanged():Void {
+    authoringToolRevision++;
+  }
+
+  /** Toggle interactive 3D port-to-port snap mating mode and return whether it is now active. */
+  public function togglePortSnapMode():Bool return portSnapTool.toggle();
+
+  /** Exit interactive 3D port-to-port snap mating mode cleanly. */
+  public function cancelPortSnapMode():Void portSnapTool.cancel();
+
+  /** Toggle live 3D clash & floating-mate highlights on or off. */
+  public function setIntegrityHighlightsEnabled(nextEnabled:Bool):Void {
+    integrityOverlay.setEnabled(nextEnabled);
+    if (nextEnabled) {
+      final report = lastIntegrityReport();
+      if (report != null) integrityOverlay.updateFromReport(this, report);
+    }
+    authoringToolRevision++;
+    integrityRevision++;
+    notifyIntegrityOverlayChanged();
+  }
+
+  /** Clear all active 3D clash & floating-mate highlights without discarding the assembly state. */
+  public function clearIntegrityHighlights():Void {
+    integrityOverlay.clear();
+    authoringToolRevision++;
+    integrityRevision++;
+    notifyIntegrityOverlayChanged();
   }
 
   /** Whether occurrence `#occurrenceId` is currently auto-positioned by rigid/kinematic mates rather than pinned. */
@@ -1166,7 +1234,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     };
     final report = BlueprintIntegrityBridge.check(current, registry, opts);
     integrityState = {revision: revision, report: report};
+    if (report.isOk()) integrityOverlay.clear();
+    else integrityOverlay.updateFromReport(this, report);
     integrityRevision++;
+    authoringToolRevision++;
+    notifyIntegrityOverlayChanged();
     return Ok(report);
   }
 
@@ -1180,9 +1252,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Discard any cached integrity report without modifying the assembly. */
   public function clearIntegrityReport():Void {
-    if (integrityState == null) return;
+    final hadOverlay = integrityOverlay.active || integrityOverlay.hasIssues();
+    if (integrityState == null && !hadOverlay) return;
     integrityState = null;
+    integrityOverlay.clear();
     integrityRevision++;
+    authoringToolRevision++;
+    notifyIntegrityOverlayChanged();
   }
 
   /** Undo the previous accepted edit, restoring exact source, lockfile, blueprint hashes, and compiled solids. */
@@ -1233,9 +1309,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final oldByHash = installCompiled(built);
     clearAllParameterErrors();
     refreshLockfileCache();
+    integrityOverlay.clear();
     lastError = null;
     revision++;
     disposeUnretained(oldByHash, built.compiledByHash);
+    notifyIntegrityOverlayChanged();
     notifyChanged();
   }
 
@@ -1277,10 +1355,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
     revision++;
     integrityState = null;
+    integrityOverlay.clear();
+    portSnapTool.cancel();
+    jointGizmo.reset();
     integrityRevision++;
     jointPreviewRevision++;
     parameterErrorRevision++;
     disposeUnretained(oldByHash, built.compiledByHash);
+    notifyIntegrityOverlayChanged();
     notifyChanged();
     return Ok(built.assembly);
   }
@@ -1340,6 +1422,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   /** Cleanly dispose all compiled OCCT handles and release session state. Safe to call repeatedly. */
   public function close():Void {
     onChanged = null;
+    onIntegrityOverlayChanged = null;
     final oldByHash = compiledByHash;
     compiledById = new Map();
     compiledByHash = new Map();
@@ -1357,12 +1440,16 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     cachedLockVerification = null;
     lockfileError = null;
     integrityState = null;
+    integrityOverlay.clear();
+    portSnapTool.cancel();
+    jointGizmo.reset();
     lastError = null;
     closed = true;
     revision++;
     integrityRevision++;
     jointPreviewRevision++;
     parameterErrorRevision++;
+    authoringToolRevision++;
   }
 
   public function dispose():Void close();
@@ -1418,15 +1505,22 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final oldByHash = installCompiled(built);
     recordHistoryStep("Blueprint assembly transition", before, after);
     refreshLockfileCache();
+    integrityOverlay.clear();
     lastError = null;
     revision++;
     disposeUnretained(oldByHash, built.compiledByHash);
+    notifyIntegrityOverlayChanged();
     notifyChanged();
     return Ok(true);
   }
 
   function notifyChanged():Void {
     final cb = onChanged;
+    if (cb != null) cb();
+  }
+
+  function notifyIntegrityOverlayChanged():Void {
+    final cb = onIntegrityOverlayChanged;
     if (cb != null) cb();
   }
 
@@ -1448,9 +1542,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final oldByHash = installCompiled(built);
     recordHistoryStep("Edit blueprint assembly", before, after);
     refreshLockfileCache();
+    integrityOverlay.clear();
     lastError = null;
     revision++;
     disposeUnretained(oldByHash, built.compiledByHash);
+    notifyIntegrityOverlayChanged();
     notifyChanged();
     return Ok(true);
   }

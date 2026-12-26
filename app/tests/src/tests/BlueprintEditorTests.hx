@@ -2,6 +2,9 @@ package tests;
 
 import app.ApplicationSimulation;
 import app.BlueprintAssemblySession;
+import app.BlueprintIntegrityOverlay.ClashSeverity;
+import app.BlueprintPortSnapTool.PortMarkerRole;
+import app.BlueprintPortSnapTool.PortSnapAlignMode;
 import app.BlueprintQuantityInput;
 import app.BlueprintQuantityInput.DisplayUnitSystem;
 import app.BlueprintScene;
@@ -2090,6 +2093,401 @@ assembly "Locked Drive Cell" {
       + 'ops ${baseline.get_operationCount()}->${after.get_operationCount()}');
   }
 
+  static function makeBoxComponent(id:String, label:String, w:Float, d:Float, h:Float,
+      bottomOutwardMinusZ:Bool = false):componentkit.ComponentDescriptor {
+    final topPose = BlueprintPose.translate(0.0, 0.0, h);
+    final bottomPose = bottomOutwardMinusZ
+      ? BlueprintPose.fromEulerDeg(0.0, 0.0, 0.0, 0.0, 180.0, 0.0)
+      : BlueprintPose.identity();
+    return new componentkit.ComponentDescriptor(id, label, "1.0.0", Code, [], [], (inputs, host) -> {
+      _ = inputs;
+      _ = host;
+      final fields = new Map<String, Value>();
+      fields.set("width", Number(w, "length"));
+      fields.set("depth", Number(d, "length"));
+      fields.set("height", Number(h, "length"));
+      Ok(new Blueprint(id, "1.0.0", FeatureGraph([new componentkit.Blueprint.BlueprintFeature("b", "block", fields)]), [
+        BlueprintPort.datum("bottom", "machinekit.mount", bottomPose),
+        BlueprintPort.datum("top", "machinekit.mount", topPose),
+        BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(w * 0.5, 0.0, h * 0.5))
+      ], [], []));
+    });
+  }
+
+  static function portSnap3dRayPickingMatingAndUndoRedo():Void {
+    final registry = new ComponentRegistry();
+    registry.register(makeBoxComponent("test.base_block", "Base Block", 100.0, 100.0, 80.0, false)).unwrap();
+    // Cap block has outward -Z normal on its bottom port so zDot(base.top, cap.bottom) = -1.0 < -0.5!
+    registry.register(makeBoxComponent("test.cap_block", "Cap Block", 80.0, 80.0, 40.0, true)).unwrap();
+    final lugDesc = cadkit.parametric.PartComponent.describe("test.lug", lugPartSource(), "1.0.0").unwrap();
+    registry.register(lugDesc).unwrap();
+
+    final source = 'assembly "Port Snap 3D Test" #snap3d {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "base" { component = "test.base_block" version = "1.0.0" }\n'
+      + '  use "cap" { component = "test.cap_block" version = "1.0.0" }\n'
+      + '  use "lug" { component = "test.lug" version = "1.0.0" }\n'
+      + '  component "Base" #b1 { of = "base" x = 0mm y = 0mm z = 0mm }\n'
+      + '  component "Cap" #c1 { of = "cap" x = 300mm y = 0mm z = 250mm }\n'
+      + '  component "Lug" #l1 { of = "lug" x = -200mm y = 0mm z = 0mm }\n'
+      + '}\n';
+
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+    session.open(source, registry).unwrap();
+
+    // 1. Verify portMarkers() projects both datum ports AND OCCT-resolved topology ports into world metres.
+    final tool = session.portSnapTool;
+    final markers = tool.portMarkers();
+    var hasBaseTop = false;
+    var hasCapBottom = false;
+    var hasTopoTopFace = false;
+    for (m in markers) {
+      if (m.ref == "b1.top") {
+        hasBaseTop = true;
+        near(m.origin[0], 0.0, "b1.top X=0m", 1e-5);
+        near(m.origin[2], 0.08, "b1.top Z=0.08m", 1e-5);
+        near(m.axisZ[2], 1.0, "b1.top +Z=(0,0,1)", 1e-5);
+        check(!m.isTopologyResolved, "b1.top is datum port");
+      } else if (m.ref == "c1.bottom") {
+        hasCapBottom = true;
+        near(m.origin[0], 0.30, "c1.bottom X=0.30m", 1e-5);
+        near(m.origin[2], 0.25, "c1.bottom Z=0.25m", 1e-5);
+        near(m.axisZ[2], -1.0, "c1.bottom +Z=(0,0,-1) opposing", 1e-5);
+      } else if (m.ref == "l1.top_face") {
+        hasTopoTopFace = true;
+        check(m.isTopologyResolved, "l1.top_face is OCCT-resolved topology port");
+        near(m.origin[2], 0.012, "l1.top_face Z=0.012m", 1e-3);
+      }
+    }
+    check(hasBaseTop && hasCapBottom && hasTopoTopFace,
+      "portMarkers projected datum ports and OCCT-resolved topology ports");
+
+    // 2. Inspector toggle activates 3D port-snap mode, and cancel() exits cleanly.
+    final idleLabels = renderOverviewLabels(session);
+    check(hasText(idleLabels, "Snap Port in 3D"), "inspector renders Snap Port in 3D button");
+    check(session.togglePortSnapMode(), "entered 3D port-snap mode");
+    final activeLabels = renderOverviewLabels(session);
+    check(hasText(activeLabels, "Cancel 3D Port Snap"), "inspector renders Cancel 3D Port Snap while active");
+
+    // 3. Click 1 via 3D ray aimed at b1.top (0, 0, 0.08) -> selects source & highlights compatible targets.
+    final click1 = tool.clickRay([0.0, -1.0, 0.08], [0.0, 1.0, 0.0], 0.04);
+    check(click1.accepted && !click1.completed && click1.fromRef == "b1.top", "Click 1 ray-picked b1.top");
+    check(tool.sourceRef == "b1.top", "sourceRef set to b1.top");
+
+    final markersAfterClick1 = tool.portMarkers();
+    var c1BottomCompatible = false;
+    var b1BottomIncompatible = false;
+    var c1PowerIncompatible = false;
+    for (m in markersAfterClick1) {
+      if (m.ref == "c1.bottom" && m.role == PortMarkerRole.CompatibleTarget) c1BottomCompatible = true;
+      if (m.ref == "b1.bottom" && m.role == PortMarkerRole.Incompatible) b1BottomIncompatible = true;
+      if (m.ref == "c1.power_in" && m.role == PortMarkerRole.Incompatible) c1PowerIncompatible = true;
+    }
+    check(c1BottomCompatible, "c1.bottom marked CompatibleTarget");
+    check(b1BottomIncompatible, "same-occurrence b1.bottom marked Incompatible");
+    check(c1PowerIncompatible, "service port c1.power_in marked Incompatible");
+
+    // 4. Attempting self-mate via ray on b1.bottom (0, 0, 0) is rejected cleanly without mutating source!
+    final revBeforeSelf = session.revision;
+    final selfClick = tool.clickRay([0.0, -1.0, 0.0], [0.0, 1.0, 0.0], 0.04);
+    check(!selfClick.accepted && !selfClick.completed, "self-mate ray click rejected");
+    check(session.revision == revBeforeSelf && tool.sourceRef == "b1.top",
+      "rejected self-mate preserved revision and sourceRef");
+
+    // 5. Click 2 via 3D ray aimed at c1.bottom (0.30, 0, 0.25) -> auto-selects face_to_face (zDot = -1.0 < -0.5)!
+    final click2 = tool.clickRay([0.30, -1.0, 0.25], [0.0, 1.0, 0.0], 0.04);
+    check(click2.accepted && click2.completed, "Click 2 completed 3D port snap");
+    check(click2.align == "face_to_face", "opposing +Z normals auto-selected face_to_face");
+    check(session.source.contains('align = "face_to_face"'), "authored align = face_to_face in HXON");
+    check(!tool.active && tool.sourceRef == null, "completed snap exited port-snap mode cleanly");
+
+    // Verify child snapped flush at (0, 0, 80mm) with upright orientation (0.000mm gap)!
+    final capPose = session.occurrence("c1")?.pose ?? throw new Exception("Missing snapped c1 pose");
+    near(capPose.ox, 0.0, "c1 snapped X=0mm", 1e-4);
+    near(capPose.oy, 0.0, "c1 snapped Y=0mm", 1e-4);
+    near(capPose.oz, 80.0, "c1 snapped flush Z=80mm (0.000mm gap)", 1e-4);
+    near(capPose.zz, 1.0, "face_to_face kept c1 upright (+Z = +Z)", 1e-4);
+
+    // 6. Undo/redo cleanly reverts and re-applies the 3D snap mate!
+    check(session.undo().unwrap(), "undo 3D port snap");
+    check(session.evaluated()?.mates?.length == 0, "undo removed snapped mate");
+    near(session.occurrence("c1")?.pose?.ox ?? 0.0, 300.0, "undo restored c1 X=300mm", 1e-4);
+    near(session.occurrence("c1")?.pose?.oz ?? 0.0, 250.0, "undo restored c1 Z=250mm", 1e-4);
+    check(session.redo().unwrap(), "redo 3D port snap");
+    near(session.occurrence("c1")?.pose?.oz ?? 0.0, 80.0, "redo restored flush Z=80mm", 1e-4);
+
+    // 7. Test explicit Align override + 90deg Roll step (0 -> 90 -> 180 -> -90 -> 0).
+    check(session.undo().unwrap(), "undo before roll test");
+    tool.activate();
+    near(tool.stepRoll(), 90.0, "roll step 90deg", 1e-6);
+    near(tool.stepRoll(), 180.0, "roll step 180deg", 1e-6);
+    near(tool.stepRoll(), -90.0, "roll step -90deg", 1e-6);
+    near(tool.stepRoll(), 0.0, "roll step wraps to 0deg", 1e-6);
+    near(tool.stepRoll(), 90.0, "roll set to 90deg", 1e-6);
+    tool.setAlignMode(PortSnapAlignMode.FaceToFace);
+    _ = tool.clickPort("b1.top");
+    final rollRes = tool.clickPort("c1.bottom");
+    check(rollRes.completed && rollRes.align == "face_to_face" && Math.abs(rollRes.rollDeg - 90.0) < 1e-6,
+      "explicit FaceToFace + 90deg roll snap completed");
+    check(session.source.contains("roll = 90deg"), "roll = 90deg written into HXON");
+    final rolledCap = session.occurrence("c1")?.pose ?? throw new Exception("Missing rolled c1 pose");
+    near(rolledCap.oz, 80.0, "rolled c1 stays flush at Z=80mm", 1e-4);
+    near(Math.abs(rolledCap.xy), 1.0, "90deg roll rotated c1 X/Y basis by 90deg", 1e-4);
+  }
+
+  static function jointGizmo3dPrismaticAndRevoluteDrag():Void {
+    // Part A: Prismatic joint on real machines/picking-station (#j_tote_shuttle, X axis, 0..250mm).
+    final pickSession = new ProjectDocumentSession(false);
+    defer pickSession.dispose();
+    check(pickSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
+      "open machines/picking-station for 3D gizmo test");
+    final pickBp = pickSession.blueprintAssembly ?? throw new Exception("Missing picking-station blueprintAssembly");
+    final pickGizmo = pickBp.jointGizmo;
+
+    final handles = pickGizmo.gizmoHandles();
+    check(handles.length == 1 && handles[0].jointKey == "j_tote_shuttle",
+      "picking-station exposes 1 prismatic gizmo handle");
+    final shuttleHandle = handles[0];
+    check(shuttleHandle.kind == "prismatic" && shuttleHandle.min == 0.0 && shuttleHandle.max == 250.0,
+      "prismatic handle metadata matches j_tote_shuttle");
+    near(shuttleHandle.axis[0], 1.0, "j_tote_shuttle axis is +X", 1e-4);
+
+    final pivot = shuttleHandle.pivot;
+    final toteRestSceneX = (pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing tote_shuttle scene object")).x;
+
+    // Ray-pick the handle from Y = pivot.y - 1.0m looking along +Y directly through pivot!
+    final startOrigin = [pivot[0], pivot[1] - 1.0, pivot[2]];
+    final lookDir = [0.0, 1.0, 0.0];
+    final picked = pickGizmo.pickJointHandle(startOrigin, lookDir, 0.05);
+    check(picked != null && picked.jointKey == "j_tote_shuttle", "ray-picked prismatic handle j_tote_shuttle");
+
+    // Drag along +X by +0.120m (120mm) using an angled pointer ray aimed at (pivot.x + 0.120, pivot.y, pivot.z)!
+    _ = pickGizmo.beginDrag("j_tote_shuttle", startOrigin, lookDir).unwrap();
+    check(pickGizmo.isDragging() && pickGizmo.activeJointKey() == "j_tote_shuttle", "prismatic drag active");
+    final dragged120 = pickGizmo.updateDrag(startOrigin, [0.120, 1.0, 0.0]).unwrap();
+    near(dragged120, 120.0, "angled ray drag projects to exact +120.0mm along axis", 1e-3);
+    check(!pickBp.isDirty && !pickSession.isDirty(),
+      "3D prismatic gizmo drag keeps .assembly.hxon clean");
+    final toteDraggedX = (pickSession.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing dragged tote_shuttle")).x;
+    near(toteDraggedX - toteRestSceneX, 0.120, "3D scene tote_shuttle moved +0.120m live", 1e-4);
+
+    // Drag past max limit (+0.400m) -> clamped to 250mm; drag below min (-0.100m) -> clamped to 0mm!
+    near(pickGizmo.updateDrag(startOrigin, [0.400, 1.0, 0.0]).unwrap(), 250.0, "prismatic drag clamped to max 250mm",
+      1e-3);
+    near(pickGizmo.updateDrag(startOrigin, [-0.100, 1.0, 0.0]).unwrap(), 0.0, "prismatic drag clamped to min 0mm",
+      1e-3);
+
+    // Drag to +180mm and endDrag() -> preview stays at 180mm and file stays clean until commitJointValues()!
+    near(pickGizmo.updateDrag(startOrigin, [0.180, 1.0, 0.0]).unwrap(), 180.0, "prismatic drag set to 180mm", 1e-3);
+    pickGizmo.endDrag();
+    check(!pickGizmo.isDragging() && !pickBp.isDirty && pickBp.hasDirtyJointPreview(),
+      "endDrag preserves live preview without dirtying file");
+    check(pickBp.commitJointValues().unwrap(), "commitJointValues writes 180mm");
+    check(pickBp.isDirty && pickBp.source.contains("value = 180mm"), "committed 180mm persisted to HXON");
+
+    // Part B: Revolute joint 3D gizmo drag around +Z axis (min = -90deg, max = 90deg).
+    final revRegistry = new ComponentRegistry();
+    revRegistry.register(makeBoxComponent("test.rev_base", "Rev Base", 100.0, 100.0, 50.0, false)).unwrap();
+    revRegistry.register(makeBoxComponent("test.rev_arm", "Rev Arm", 160.0, 40.0, 20.0, false)).unwrap();
+    final revSource = 'assembly "Revolute Gizmo Test" #rev_test {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "base" { component = "test.rev_base" version = "1.0.0" }\n'
+      + '  use "arm" { component = "test.rev_arm" version = "1.0.0" }\n'
+      + '  component "Base" #r_base { of = "base" x = 0mm y = 0mm z = 0mm }\n'
+      + '  component "Arm" #r_arm { of = "arm" }\n'
+      + '  mate "Turret Yaw" #j_yaw {\n'
+      + '    from = "r_base.top"\n'
+      + '    to = "r_arm.bottom"\n'
+      + '    kind = "revolute"\n'
+      + '    axis = "z"\n'
+      + '    min = -90deg\n'
+      + '    max = 90deg\n'
+      + '    value = 0deg\n'
+      + '    home = 0deg\n'
+      + '  }\n'
+      + '}\n';
+
+    final revBp = new BlueprintAssemblySession();
+    defer revBp.dispose();
+    revBp.open(revSource, revRegistry).unwrap();
+    final revGizmo = revBp.jointGizmo;
+
+    final revHandles = revGizmo.gizmoHandles();
+    check(revHandles.length == 1 && revHandles[0].jointKey == "j_yaw" && revHandles[0].kind == "revolute",
+      "revolute gizmo exposes j_yaw handle");
+    final yawHandle = revHandles[0];
+    near(yawHandle.pivot[2], 0.050, "j_yaw pivot at Z=0.050m", 1e-5);
+    near(yawHandle.axis[2], 1.0, "j_yaw axis is +Z", 1e-5);
+
+    // Ray-pick on the revolute ring (radius 0.06m) from above looking down -Z!
+    final r = yawHandle.ringRadiusM;
+    final p0 = [
+      yawHandle.pivot[0] + yawHandle.tangentU[0] * r,
+      yawHandle.pivot[1] + yawHandle.tangentU[1] * r,
+      yawHandle.pivot[2] + 0.50
+    ];
+    final downDir = [0.0, 0.0, -1.0];
+    final pickedYaw = revGizmo.pickJointHandle(p0, downDir, 0.03);
+    check(pickedYaw != null && pickedYaw.jointKey == "j_yaw", "ray-picked revolute handle ring");
+
+    // Begin drag at 0deg along tangentU, then sweep ray +45deg around +Z (cos45*U + sin45*V)!
+    _ = revGizmo.beginDrag("j_yaw", p0, downDir).unwrap();
+    final c45 = Math.cos(Math.PI / 4.0) * r;
+    final s45 = Math.sin(Math.PI / 4.0) * r;
+    final p45 = [
+      yawHandle.pivot[0] + yawHandle.tangentU[0] * c45 + yawHandle.tangentV[0] * s45,
+      yawHandle.pivot[1] + yawHandle.tangentU[1] * c45 + yawHandle.tangentV[1] * s45,
+      yawHandle.pivot[2] + 0.50
+    ];
+    final angle45 = revGizmo.updateDrag(p45, downDir).unwrap();
+    near(angle45, 45.0, "revolute 3D drag rotated exact +45.0deg", 1e-3);
+    check(!revBp.isDirty, "revolute drag keeps .assembly.hxon clean");
+    final armPose45 = revBp.occurrence("r_arm")?.pose ?? throw new Exception("Missing r_arm pose");
+    near(armPose45.xx, Math.cos(Math.PI / 4.0), "r_arm rotated by 45deg (cos)", 1e-4);
+    near(armPose45.xy, Math.sin(Math.PI / 4.0), "r_arm rotated by 45deg (sin)", 1e-4);
+
+    // Sweep further to +120deg -> clamped to max +90deg!
+    final c120 = Math.cos(2.0 * Math.PI / 3.0) * r;
+    final s120 = Math.sin(2.0 * Math.PI / 3.0) * r;
+    final p120 = [
+      yawHandle.pivot[0] + yawHandle.tangentU[0] * c120 + yawHandle.tangentV[0] * s120,
+      yawHandle.pivot[1] + yawHandle.tangentU[1] * c120 + yawHandle.tangentV[1] * s120,
+      yawHandle.pivot[2] + 0.50
+    ];
+    near(revGizmo.updateDrag(p120, downDir).unwrap(), 90.0, "revolute drag clamped to max +90deg", 1e-3);
+
+    // Cancel drag restores 0deg cleanly!
+    near(revGizmo.cancelDrag().unwrap(), 0.0, "cancelDrag restored pre-drag 0deg", 1e-3);
+    check(!revGizmo.isDragging() && !revBp.hasDirtyJointPreview(), "cancelDrag cleared preview delta");
+  }
+
+  static function liveIntegrityClashAndFloatingMateHighlights():Void {
+    scoped var tmp = TempDir.create("materia-g3-integrity-overlay-").unwrap();
+    final asmPath = Path.of(tmp.path).join("clash_gap.assembly.hxon").toString();
+
+    // Assembly with:
+    // - #a and #b intentionally overlapping by 50x100x80 = 400,000 mm3 (Severe clash -> RED)
+    // - #c fixed-mated to a.top (Z=80mm) but manually posed floating at Z=130mm (50mm gap -> AMBER)
+    final brokenSource = 'assembly "Clash & Gap Highlight Test" #cg_test {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "worktable" { component = "machinekit:worktable" version = "1" }\n'
+      + '  use "linear_stage" { component = "machinekit:linear-stage" version = "1" }\n'
+      + '  component "Bench A" #bench_a {\n'
+      + '    of = "worktable"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "kind" { value = "slotted" }\n'
+      + '    set "widthMm" { value = 800mm }\n'
+      + '    set "depthMm" { value = 600mm }\n'
+      + '    set "heightMm" { value = 800mm }\n'
+      + '  }\n'
+      + '  component "Bench B Overlap" #bench_b {\n'
+      + '    of = "worktable"\n'
+      + '    x = 200mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "kind" { value = "slotted" }\n'
+      + '    set "widthMm" { value = 800mm }\n'
+      + '    set "depthMm" { value = 600mm }\n'
+      + '    set "heightMm" { value = 800mm }\n'
+      + '  }\n'
+      + '  component "Floating Stage" #stage_c {\n'
+      + '    of = "linear_stage"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 900mm\n'
+      + '    set "travel" { value = 200mm }\n'
+      + '  }\n'
+      + '  mate "Stage on Bench A" #m_float {\n'
+      + '    from = "bench_a.top_surface"\n'
+      + '    to = "stage_c.base_mount"\n'
+      + '    kind = "fixed"\n'
+      + '  }\n'
+      + '}\n';
+    Files.writeText(asmPath, brokenSource).unwrap();
+
+    final docSession = new ProjectDocumentSession(false);
+    defer docSession.dispose();
+    docSession.open(asmPath);
+    final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+    final overlay = bp.integrityOverlay;
+    final scene = docSession.scene;
+
+    // 1. Run integrity check -> populates red clash highlights + amber floating-mate highlights on BlueprintScene!
+    final failReport = bp.runIntegrityCheck().unwrap();
+    check(!failReport.isOk(), "integrity check detects clash + floating mate");
+    check(overlay.active && overlay.enabled, "integrityOverlay activated automatically");
+    check(overlay.clashingOccurrenceIds.contains("bench_a") && overlay.clashingOccurrenceIds.contains("bench_b"),
+      "overlay marked exact clashing occurrence IDs bench_a and bench_b");
+    check(overlay.clashSeverity == ClashSeverity.Severe, "large overlap classified as Severe");
+    check(overlay.floatingMateLinks.length == 1, "overlay captured 1 floating mate link");
+    final link = overlay.floatingMateLinks[0];
+    check(link.mateId == "m_float" && link.fromOccurrence == "bench_a" && link.toOccurrence == "stage_c",
+      "floating mate link identifies m_float (bench_a -> stage_c)");
+    near(link.fromPoint[2], 0.800, "floating mate fromPoint Z=0.800m", 1e-3);
+    near(link.toPoint[2], 0.900, "floating mate toPoint Z=0.900m", 1e-3);
+    near(link.gapMm, 100.0, "floating mate gap is ~100mm", 2.0);
+
+    // Live EditorScene / BlueprintScene tint & outline state!
+    check(scene.diagnosticHighlightOf(BlueprintScene.objectId("bench_a")) == "clash",
+      "bench_a tinted red (clash) in BlueprintScene");
+    check(scene.diagnosticHighlightOf(BlueprintScene.objectId("bench_b")) == "clash",
+      "bench_b tinted red (clash) in BlueprintScene");
+    check(scene.diagnosticHighlightOf(BlueprintScene.objectId("stage_c")) == "floating",
+      "stage_c tinted amber (floating) in BlueprintScene");
+    final outlined = scene.highlightedObjects ?? [];
+    check(outlined.contains(BlueprintScene.objectId("bench_a"))
+      && outlined.contains(BlueprintScene.objectId("bench_b"))
+      && outlined.contains(BlueprintScene.objectId("stage_c")),
+      "all 3 affected occurrences outlined in EditorScene");
+
+    final pairs = overlay.toCollisionPairs();
+    check(pairs.length >= 2, "toCollisionPairs emits clash + floating-mate pairs");
+    var hasRedPair = false;
+    var hasAmberPair = false;
+    for (p in pairs) {
+      if (p.colliding()) hasRedPair = true;
+      else hasAmberPair = true;
+    }
+    check(hasRedPair && hasAmberPair, "toCollisionPairs includes both red colliding and amber floating pairs");
+
+    // Inspector renders Clear Highlights toggle, Overlap row, and Floating mate row!
+    final failLabels = renderOverviewLabels(bp);
+    check(hasText(failLabels, "Clear Highlights"), "inspector shows Clear Highlights button when active");
+    check(hasText(failLabels, "Overlap: bench_a / bench_b"), "inspector lists overlap pair");
+    check(hasText(failLabels, "Floating mate: m_float"), "inspector lists floating mate gap");
+
+    // 2. User clears highlights -> clears BlueprintScene tints & outlines cleanly!
+    bp.clearIntegrityHighlights();
+    check(!overlay.active && scene.diagnosticHighlights == null && scene.highlightedObjects == null,
+      "clearIntegrityHighlights cleared all BlueprintScene tints and outlines");
+    final clearedLabels = renderOverviewLabels(bp);
+    check(hasText(clearedLabels, "Highlight Issues in 3D"), "inspector shows Highlight Issues in 3D after clear");
+
+    // 3. Re-enabling highlights restores them from the cached report!
+    bp.setIntegrityHighlightsEnabled(true);
+    check(overlay.active && scene.diagnosticHighlightOf(BlueprintScene.objectId("bench_a")) == "clash",
+      "re-enabling integrity highlights restored clash tint");
+
+    // 4. Fix both issues: move bench_b clear of bench_a (X=1200mm) and clear stage_c pose so it snaps flush!
+    check(bp.setPose("bench_b", 1200.0, 0.0, 0.0).unwrap(), "move bench_b clear of bench_a");
+    check(bp.clearPose("stage_c").unwrap(), "clear stage_c manual pose to snap flush onto bench_a.top_surface");
+    near(bp.occurrence("stage_c")?.pose?.oz ?? 0.0, 800.0, "stage_c snapped flush at Z=800mm", 1e-3);
+
+    // Re-run integrity check -> passes with 0 overlaps, 0 floating mates, and 0 highlights!
+    final passReport = bp.runIntegrityCheck().unwrap();
+    check(passReport.isOk(), "fixed assembly passes integrity check");
+    check(!overlay.active && overlay.clashingOccurrenceIds.length == 0 && overlay.floatingMateLinks.length == 0
+      && overlay.clashSeverity == ClashSeverity.None,
+      "passing integrity check cleared all overlay descriptors to 0");
+    check(scene.diagnosticHighlights == null && scene.highlightedObjects == null,
+      "passing integrity check cleared all BlueprintScene highlights");
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -2106,5 +2504,8 @@ assembly "Locked Drive Cell" {
     rigidSnapMatePoseToggleAndParametricFollow();
     liveKinematicJointSlidersAndCommitOnRealMachines();
     incrementalCompileCacheByHash();
+    portSnap3dRayPickingMatingAndUndoRedo();
+    jointGizmo3dPrismaticAndRevoluteDrag();
+    liveIntegrityClashAndFloatingMateHighlights();
   }
 }

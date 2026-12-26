@@ -1492,9 +1492,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * contact is tolerated. The world answers once per scene revision or presented frame.
    */
   function editingCollisions():Array<SceneCollision.SceneCollisionPair> {
+    final bp = session.blueprintAssembly;
+    final integrityPairs = (bp != null && bp.integrityOverlay.enabled && bp.integrityOverlay.active)
+      ? bp.integrityOverlay.toCollisionPairs() : NoCollisionPairs;
     if (!collisionsVisible) {
       collisionSummary = null;
-      return NoCollisionPairs;
+      return integrityPairs;
     }
     var collision = sceneCollision;
     if (collision
@@ -1509,13 +1512,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       frame.environment,
       frame.revision) catch (error:Exception) {
         collisionSummary = "Collisions unavailable: " + '$error';
-        return NoCollisionPairs;
+        return integrityPairs;
       }
     collisionSummary = SceneCollision.summary(pairs, id -> {
       var item = scene.object(id);
       return item == null ? id : item.label;
     });
-    return pairs;
+    return integrityPairs.length == 0 ? pairs : pairs.concat(integrityPairs);
   }
 
   /** Defer launch requests until Simulate; opening a scene never adds a Design camera. */

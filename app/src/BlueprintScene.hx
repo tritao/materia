@@ -35,4 +35,24 @@ class BlueprintScene {
     final prepared = BlueprintSimulationBridge.prepare(session, generation);
     return {records: prepared.records, meshes: prepared.meshes};
   }
+
+  /**
+   * Synchronize `BlueprintIntegrityOverlay` clash (red) and floating-mate (amber) tint & outline
+   * states onto `scene`, clearing all highlights cleanly when the overlay is inactive or clean.
+   */
+  public static function applyIntegrityHighlights(scene:EditorScene, overlay:BlueprintIntegrityOverlay):Void {
+    if (!overlay.enabled || !overlay.active) {
+      clearIntegrityHighlights(scene);
+      return;
+    }
+    final sceneIds = overlay.highlightedSceneIds();
+    scene.setDiagnosticHighlights(overlay.diagnosticHighlightMap());
+    scene.highlightObjects(sceneIds.length == 0 ? null : sceneIds);
+  }
+
+  /** Clear all integrity diagnostic tints and outline emphasis from `scene`. */
+  public static function clearIntegrityHighlights(scene:EditorScene):Void {
+    if (scene.diagnosticHighlights != null) scene.setDiagnosticHighlights(null);
+    if (scene.highlightedObjects != null) scene.highlightObjects(null);
+  }
 }

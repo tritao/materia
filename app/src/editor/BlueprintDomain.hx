@@ -2,6 +2,7 @@ package app.editor;
 
 import app.BlueprintAssemblySession;
 import app.BlueprintScene;
+import app.BlueprintViewportHandles;
 import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
 import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
@@ -46,7 +47,13 @@ class BlueprintDomain implements EditorDomain {
     viewport.fitAll();
   }
   public function attachViewportHandles(session:ProjectDocumentSession, viewport:EditorPerspectiveViewport,
-      scene:EditorScene):Void {}
+      scene:EditorScene):Void {
+    _ = scene;
+    final bp = session.blueprintAssembly;
+    if (viewport.parameters == null && bp != null && !bp.closed) {
+      viewport.parameters = new BlueprintViewportHandles(session, bp);
+    }
+  }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
   public function projectSections(session:ProjectDocumentSession,
       openPanel:String->Void):Null<Array<ProjectBrowserSection>> return null;

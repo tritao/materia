@@ -145,6 +145,8 @@ class BlueprintInspectorSections {
     }
 
     final portRefs = session.availablePortRefs();
+    rows.push(new Keyed("snap-3d-card", buildPortSnap3dCard(session, portRefs.length >= 2, enabled, tokens, wrap,
+      caption)));
     final defaults = resolveDefaultSnapPair(session, portRefs);
     if (defaults != null) {
       final fromRef = defaults.fromRef;
@@ -172,6 +174,99 @@ class BlueprintInspectorSections {
     }
 
     return new Column(rows, compactColumnStyle(5.0));
+  }
+
+  /** On-demand Physical Integrity section with red clash / amber floating-mate 3D highlight controls. */
+  public static function buildIntegritySection(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens,
+      wrap:TextStyleOverride, caption:TextStyleOverride):View {
+    final report = session.lastIntegrityReport();
+    final overlay = session.integrityOverlay;
+    final statusLabel = report == null ? "Not Checked" : (report.isOk() ? "Pass" : "Fail");
+    final statusColor = report == null ? tokens.border : (report.isOk() ? tokens.success : tokens.danger);
+
+    final sectionRows:Array<Keyed> = [
+      new Keyed("integrity-header", new Row([
+        new Keyed("heading", new Text("Physical Integrity", null, tokens.textPrimary)),
+        new Keyed("badge", badge(statusLabel, statusColor, tokens))
+      ], rowStyle(6.0)))
+    ];
+
+    if (report == null) {
+      sectionRows.push(new Keyed("integrity-hint",
+        new Text("Run on-demand overlap and mate contact diagnostics.", null, tokens.textSecondary, caption)));
+    } else if (report.isOk()) {
+      sectionRows.push(new Keyed("integrity-pass",
+        new Text('${report.occurrencesChecked} occurrences · 0 overlaps · ${report.mateContacts.length} mate contacts',
+        null, tokens.textSecondary, caption)));
+    } else {
+      final errors = report.errors();
+      final floatingLinks = overlay.floatingMateLinks;
+      sectionRows.push(new Keyed("integrity-fail",
+        new Text('${errors.length} issue(s) · ${report.overlaps.length} overlap(s) · '
+        + '${floatingLinks.length} floating mate(s) · ${report.occurrencesChecked} occurrences checked', null,
+        tokens.danger, caption)));
+      for (i in 0...report.overlaps.length) {
+        final ov = report.overlaps[i];
+        sectionRows.push(new Keyed('integrity-ov-$i',
+          new Text('Overlap: ${ov.a} / ${ov.b} (${BlueprintQuantityInput.formatNumber(ov.volume)} mm3)', null,
+          tokens.danger, wrap)));
+      }
+      for (i in 0...floatingLinks.length) {
+        final link = floatingLinks[i];
+        sectionRows.push(new Keyed('integrity-float-$i',
+          new Text('Floating mate: ${link.mateId} (${link.fromOccurrence} -> ${link.toOccurrence}, '
+          + '${BlueprintQuantityInput.formatNumber(link.gapMm)} mm)', null, tokens.warning, wrap)));
+      }
+      final shownErrors = errors.length > 6 ? 6 : errors.length;
+      for (i in 0...shownErrors) {
+        final d = errors[i];
+        sectionRows.push(new Keyed('integrity-err-$i',
+          new Text('[${d.code}] ${d.message}', null, tokens.warning, wrap)));
+      }
+      if (errors.length > shownErrors) {
+        sectionRows.push(new Keyed("integrity-more",
+          new Text('... and ${errors.length - shownErrors} more', null, tokens.textSecondary, caption)));
+      }
+    }
+
+    final highlightActive = overlay.enabled && overlay.active;
+    final highlightBtnLabel = highlightActive ? "Clear Highlights" : "Highlight Issues in 3D";
+    final actions:Array<Keyed> = [new Keyed("check", new Button("Check Integrity", null, () -> {
+      _ = session.runIntegrityCheck();
+    }, enabled, ButtonVariant.Secondary)),
+      new Keyed("highlight-toggle", new Button(highlightBtnLabel, null, () -> {
+      if (highlightActive) session.clearIntegrityHighlights();
+      else session.setIntegrityHighlightsEnabled(true);
+    }, enabled && (highlightActive || overlay.hasIssues() || !overlay.enabled), ButtonVariant.Secondary))];
+    sectionRows.push(new Keyed("integrity-action", new Row(actions, rowStyle(6.0))));
+
+    return new Column(sectionRows, compactColumnStyle(4.0));
+  }
+
+  static function buildPortSnap3dCard(session:BlueprintAssemblySession, hasPorts:Bool, enabled:Bool,
+      tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
+    final tool = session.portSnapTool;
+    final snapRows:Array<Keyed> = [new Keyed("snap3d-head", new Row([
+      new Keyed("title", new Text("3D Port Snap", null, tokens.textPrimary)),
+      new Keyed("state", badge(tool.active ? "Active" : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
+    ], rowStyle(6.0))),
+      new Keyed("snap3d-toggle",
+      new Row([new Keyed("mode", new Button(tool.active ? "Cancel 3D Port Snap" : "Snap Port in 3D", null, () -> {
+        _ = session.togglePortSnapMode();
+      }, enabled && hasPorts, ButtonVariant.Secondary)),
+        new Keyed("align", new Button('Align: ${tool.alignModeLabel()}', null, () -> {
+      _ = tool.cycleAlignMode();
+    }, enabled && hasPorts, ButtonVariant.Secondary)),
+      new Keyed("roll", new Button('Roll: ${Math.round(tool.rollDeg)}°', null, () -> {
+      _ = tool.stepRoll();
+    }, enabled && hasPorts, ButtonVariant.Secondary))], rowStyle(4.0)))];
+    if (tool.statusMessage != "") {
+      snapRows.push(new Keyed("snap3d-status", new Text(tool.statusMessage, null, tokens.textSecondary, wrap)));
+    } else if (!hasPorts) {
+      snapRows.push(new Keyed("snap3d-empty",
+        new Text("Add at least two components with ports to snap in 3D.", null, tokens.textSecondary, caption)));
+    }
+    return new Column(snapRows, cardStyle(tokens));
   }
 
   static function buildJointCard(session:BlueprintAssemblySession, joint:KinematicJointState,

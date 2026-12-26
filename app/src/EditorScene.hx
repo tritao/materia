@@ -321,6 +321,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     highlightedObjects = ids;
     markVisualChanged();
   }
+  /** Diagnostic tint categories per scene object ID (`"clash"` red, `"floating"` amber), without mutating document materials. */
+  public private(set) var diagnosticHighlights:Null<Map<String, String>> = null;
+  public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void {
+    diagnosticHighlights = highlights;
+    markVisualChanged();
+  }
+  public function diagnosticHighlightOf(id:String):Null<String> {
+    return diagnosticHighlights == null ? null : diagnosticHighlights.get(id);
+  }
   var disposed:Bool = false;
 
   internal function profileLoadStart():Float return loadProfilePhases == null ? -1.0 : std.time.Clock.unixTime();

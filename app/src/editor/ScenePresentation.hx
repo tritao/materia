@@ -1,24 +1,24 @@
 package app.editor;
 
-import app.EditorScene.SceneBridge;
-import app.EditorScene;
-import app.ApplicationSimulation.SimulationPoseVisual;
-import nativekit.scene.SceneView;
-import nativekit.scene.SelectionSet;
-import app.EditorScene.EditorSceneObject;
 import CadKit;
+import app.ApplicationSimulation.SimulationPoseVisual;
+import app.EditorScene;
+import app.EditorScene.EditorSceneObject;
+import app.EditorScene.SceneBridge;
 import cadkit.Shape;
-import nativekit.scene.GeometryData;
-import nativekit.scene.Transform;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
-import nativekit.scene.SceneSnapshot;
-import nativekit.scene.SpatialIndex;
-import nativekit.scene.NodeId;
+import nativekit.scene.ChangeSet;
 import nativekit.scene.Geometry;
+import nativekit.scene.GeometryData;
 import nativekit.scene.Material;
 import nativekit.scene.MaterialData;
-import nativekit.scene.ChangeSet;
+import nativekit.scene.NodeId;
+import nativekit.scene.SceneSnapshot;
+import nativekit.scene.SceneView;
+import nativekit.scene.SelectionSet;
+import nativekit.scene.SpatialIndex;
+import nativekit.scene.Transform;
 
 /** SceneKit resources, renderer changes, and hover presentation state. */
 class ScenePresentation {
@@ -189,6 +189,17 @@ class ScenePresentation {
       cosmeticThreads:Bool = true):SceneView {
     view.setViewProjection(viewProjection);
     view.clearDiagnosticTints();
+    final diagnosticHighlights = owner.diagnosticHighlights;
+    if (diagnosticHighlights != null) {
+      for (id => kind in diagnosticHighlights) {
+        var runtime = bridge.runtime(id);
+        if (runtime != null) {
+          var highlight = kind == "clash" ? collidingMaterial : nearMaterial;
+          view.setDiagnosticTint(runtime.node, highlight);
+          for (node in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(node, highlight);
+        }
+      }
+    }
     if (collisions != null) {
       // Red for objects in a colliding pair, amber for objects only near; the selection and the hovered
       // object keep their own highlight.

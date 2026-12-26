@@ -397,7 +397,8 @@ internal class ComponentAssemblyEdits {
   }
 
   internal static function snapMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
-      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<{
+      toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true, ?align:String, ?roll:Float,
+      ?offset:Array<Float>):Result<{
         id:String,
         source:String,
         poseCleared:Bool
@@ -437,7 +438,8 @@ internal class ComponentAssemblyEdits {
       }
     }
 
-    final added = try addMate(source, fromOcc, fromPort, toOcc, toPort, "fixed", label, id);
+    final added = try addMate(source, fromOcc, fromPort, toOcc, toPort, "fixed", label, id, null, null, null, null,
+      null, align, roll, offset);
     final shouldClear = autoClearPose && toHasPose && !alreadyConstrainedTo && !hasOppositeMate;
     if (!shouldClear) return Ok({id: added.id, source: added.source, poseCleared: false});
 
@@ -507,7 +509,7 @@ internal class ComponentAssemblyEdits {
 
   internal static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
       toPort:String, kind:String = "fixed", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float,
-      ?value:Float, ?home:Float):Result<{
+      ?value:Float, ?home:Float, ?align:String, ?roll:Float, ?offset:Array<Float>):Result<{
         id:String,
         source:String
       }, String> {
@@ -518,6 +520,18 @@ internal class ComponentAssemblyEdits {
     if ((min != null && !Math.isFinite(min)) || (max != null && !Math.isFinite(max))
       || (value != null && !Math.isFinite(value)) || (home != null && !Math.isFinite(home)))
       return Err("Mate kinematic bounds and coordinates must be finite numbers");
+    var normAlign:Null<String> = null;
+    if (align != null && align.trim() != "") {
+      final candidate = align.trim().toLowerCase();
+      if (candidate != "coincident" && candidate != "face_to_face")
+        return Err('Invalid mate align "$align" (expected "coincident" or "face_to_face")');
+      normAlign = candidate;
+    }
+    if (roll != null && !Math.isFinite(roll)) return Err("Mate roll must be a finite number");
+    if (offset != null) {
+      if (offset.length != 3 || !Math.isFinite(offset[0]) || !Math.isFinite(offset[1]) || !Math.isFinite(offset[2]))
+        return Err("Mate offset must be a 3-element vector of finite lengths");
+    }
 
     final doc = try Document.parse(source).mapErr(e -> e.describe(source));
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
@@ -546,6 +560,11 @@ internal class ComponentAssemblyEdits {
     if (max != null) buf.append('  max = ${formatNumber(max)}\n');
     if (value != null) buf.append('  value = ${formatNumber(value)}\n');
     if (home != null) buf.append('  home = ${formatNumber(home)}\n');
+    if (normAlign != null && normAlign != "coincident") buf.append('  align = ${Json.print(Text(normAlign))}\n');
+    if (roll != null && Math.abs(roll) > 1e-9) buf.append('  roll = ${formatNumber(roll)}deg\n');
+    if (offset != null && (Math.abs(offset[0]) > 1e-9 || Math.abs(offset[1]) > 1e-9 || Math.abs(offset[2]) > 1e-9)) {
+      buf.append('  offset = [${formatNumber(offset[0])}mm, ${formatNumber(offset[1])}mm, ${formatNumber(offset[2])}mm]\n');
+    }
     buf.append('}');
 
     final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
