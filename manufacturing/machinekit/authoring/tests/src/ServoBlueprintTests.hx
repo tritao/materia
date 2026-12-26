@@ -5,7 +5,6 @@ import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import machinekit.component.ServoBlueprint;
 import machinekit.facets.BoltedFaceFacet;
-import machinekit.facets.MotorDriveFacet;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Value;

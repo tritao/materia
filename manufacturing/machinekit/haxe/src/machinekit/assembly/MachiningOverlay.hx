@@ -14,6 +14,7 @@ import std.collections.ReadonlyArray;
  * solids on demand via `component.geometryWithOverlay(overlay.cutsFor(id))` (or `overlay.realize(...)`).
  */
 class MachiningOverlay {
+  @:processWide("immutable empty sentinel array, never mutated")
   static final EMPTY_CUTS:ReadonlyArray<HoleSpec> = [];
   static final EMPTY_OVERLAY = new MachiningOverlay();
 

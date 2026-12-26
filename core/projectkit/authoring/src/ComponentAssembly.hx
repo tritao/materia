@@ -356,11 +356,19 @@ class EvaluatedAssembly {
       if (pn == "" || !Math.isFinite(quantity) || quantity <= 0.0) return;
       final existing = byPartNumber.get(pn);
       if (existing != null) {
-        existing.quantity = Math.round((existing.quantity + quantity) * 1e6) / 1e6;
-        if (existing.description == "" && description.trim() != "") existing.description = description.trim();
-        if (existing.manufacturer == null && manufacturer != null && manufacturer.trim() != "")
-          existing.manufacturer = manufacturer.trim();
         existing.sources.push(sourceTag);
+        final desc = existing.description == "" && description.trim() != "" ? description.trim() : existing.description;
+        final mfg = existing.manufacturer == null && manufacturer != null && manufacturer.trim() != ""
+          ? manufacturer.trim() : existing.manufacturer;
+        byPartNumber.set(pn, {
+          partNumber: existing.partNumber,
+          description: desc,
+          quantity: Math.round((existing.quantity + quantity) * 1e6) / 1e6,
+          unit: existing.unit,
+          category: existing.category,
+          manufacturer: mfg,
+          sources: existing.sources
+        });
       } else {
         orderedKeys.push(pn);
         final cleanMfg = (manufacturer != null && manufacturer.trim() != "") ? manufacturer.trim() : null;

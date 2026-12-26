@@ -461,8 +461,7 @@ class SolidClashReview {
         if (!service.bounds.overlaps(member.bounds, cfg.broadphaseMargin)) continue;
         broadphasePairs++;
         final serviceSolid = service.part();
-        final memberSolid = member.machinedSolid();
-        final common = memberSolid.combineKept(serviceSolid, Intersect);
+        final common = member.machinedSolid().combineKept(serviceSolid, Intersect);
         defer common.close();
         final volume = common.isEmpty() ? 0.0 : Math.abs(common.volume());
         if (!volume.isFinite())
@@ -490,8 +489,7 @@ class SolidClashReview {
         }
         var clearedVolume = 0.0;
         if (cfg.verifyMachiningClearance) {
-          final blank = member.unmachinedSolid();
-          final rawCommon = blank.combineKept(serviceSolid, Intersect);
+          final rawCommon = member.unmachinedSolid().combineKept(serviceSolid, Intersect);
           defer rawCommon.close();
           clearedVolume = rawCommon.isEmpty() ? 0.0 : Math.abs(rawCommon.volume());
           if (!clearedVolume.isFinite())
