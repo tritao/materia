@@ -1,0 +1,20 @@
+version = 1
+entry = "GantryWelderSplitTests"
+sources = [
+  "src/GantryWelderSplitTests.hx",
+  "../../../haxe/src/machinekit/welding/GantryWelderBlueprint.hx",
+]
+sourceRoots = ["src", "../../../haxe/src"]
+outputDir = "build"
+
+[package]
+name = "machinekit-gantry-welder-split-tests"
+
+[dependencies]
+"componentkit" = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

@@ -171,6 +171,42 @@ struct AssemblyMate {
   public final offset:Int;
 }
 
+/** One service connection (hose, cable, pneumatic line, signal bus) routed between two occurrence ports. */
+struct AssemblyConnection {
+  public final id:Null<String>;
+  public final label:String;
+  public final kind:String;
+  public final from:String;
+  public final to:String;
+  public final spec:Null<String>;
+  public final length:Null<Float>;
+  public final offset:Int;
+}
+
+/** One parts-list-only item with no 3D geometry (e.g. wire spool, contact tips, shielding gas). */
+struct AssemblyBomItem {
+  public final id:Null<String>;
+  public final description:String;
+  public final partNumber:String;
+  public final quantity:Float;
+  public final unit:String;
+  public final category:String;
+  public final manufacturer:Null<String>;
+  public final forOccurrence:Null<String>;
+  public final offset:Int;
+}
+
+/** One aggregated line in the unified bill of materials (components + assembly-level bomItems). */
+struct BomLine {
+  public final partNumber:String;
+  public final description:String;
+  public final quantity:Float;
+  public final unit:String;
+  public final category:String;
+  public final manufacturer:Null<String>;
+  public final sources:ReadonlyArray<String>;
+}
+
 /** One child port promoted onto the assembly boundary so the assembly can be placed as a component. */
 struct AssemblyPromotedPort {
   public final name:String;
@@ -237,6 +273,8 @@ class EvaluatedAssembly {
   public final resolved:ReadonlyArray<ResolvedOccurrence>;
   public final unresolved:ReadonlyArray<UnresolvedOccurrence>;
   public final mates:ReadonlyArray<AssemblyMate>;
+  public final connections:ReadonlyArray<AssemblyConnection>;
+  public final bomItems:ReadonlyArray<AssemblyBomItem>;
   public final ports:ReadonlyArray<AssemblyPromotedPort>;
   public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
 
@@ -248,8 +286,8 @@ class EvaluatedAssembly {
 
   internal function new(name:String, lengthUnit:String, source:String, document:Document, uses:Array<AssemblyUse>,
       params:Array<AssemblyParam>, variants:Array<AssemblyVariant>, resolved:Array<ResolvedOccurrence>,
-      unresolved:Array<UnresolvedOccurrence>, mates:Array<AssemblyMate>, ports:Array<AssemblyPromotedPort>,
-      diagnostics:Array<ComponentDiagnostic>) {
+      unresolved:Array<UnresolvedOccurrence>, mates:Array<AssemblyMate>, connections:Array<AssemblyConnection>,
+      bomItems:Array<AssemblyBomItem>, ports:Array<AssemblyPromotedPort>, diagnostics:Array<ComponentDiagnostic>) {
     this.name = name;
     this.lengthUnit = lengthUnit;
     this.source = source;
@@ -260,6 +298,8 @@ class EvaluatedAssembly {
     this.resolved = resolved;
     this.unresolved = unresolved;
     this.mates = mates;
+    this.connections = connections;
+    this.bomItems = bomItems;
     this.ports = ports;
     this.diagnostics = diagnostics;
     usesByAlias = new Map();
@@ -291,6 +331,94 @@ class EvaluatedAssembly {
   public function hasErrors():Bool {
     for (d in diagnostics) if (d.severity == Error) return true;
     return false;
+  }
+
+  /**
+   * Aggregate purchasing lines uniformly from BOTH resolved components' `"machinekit.purchasing"` /
+   * `"supplykit.item"` facets AND assembly-level `bomItem` blocks, grouping identical part numbers
+   * and summing their quantities.
+   */
+  public function billOfMaterials():Array<BomLine> {
+    final byPartNumber = new Map<String, {
+      partNumber:String,
+      description:String,
+      quantity:Float,
+      unit:String,
+      category:String,
+      manufacturer:Null<String>,
+      sources:Array<String>
+    }>();
+    final orderedKeys:Array<String> = [];
+
+    function addLine(partNumber:String, description:String, quantity:Float, unit:String, category:String,
+        manufacturer:Null<String>, sourceTag:String):Void {
+      final pn = partNumber.trim();
+      if (pn == "" || !Math.isFinite(quantity) || quantity <= 0.0) return;
+      final existing = byPartNumber.get(pn);
+      if (existing != null) {
+        existing.quantity = Math.round((existing.quantity + quantity) * 1e6) / 1e6;
+        if (existing.description == "" && description.trim() != "") existing.description = description.trim();
+        if (existing.manufacturer == null && manufacturer != null && manufacturer.trim() != "")
+          existing.manufacturer = manufacturer.trim();
+        existing.sources.push(sourceTag);
+      } else {
+        orderedKeys.push(pn);
+        final cleanMfg = (manufacturer != null && manufacturer.trim() != "") ? manufacturer.trim() : null;
+        byPartNumber.set(pn, {
+          partNumber: pn,
+          description: description.trim() != "" ? description.trim() : pn,
+          quantity: Math.round(quantity * 1e6) / 1e6,
+          unit: unit.trim() != "" ? unit.trim() : "ea",
+          category: category.trim() != "" ? category.trim() : "component",
+          manufacturer: cleanMfg,
+          sources: [sourceTag]
+        });
+      }
+    }
+
+    for (occ in resolved) {
+      final bp = occ.blueprint;
+      if (bp == null) continue;
+      for (facet in bp.facets) {
+        if (facet.kind != "machinekit.purchasing" && facet.kind != "supplykit.item") continue;
+        final pn = facetString(facet, "partNumber") ?? facetString(facet, "sku");
+        if (pn == null || pn.trim() == "") continue;
+        final desc = facetString(facet, "description") ?? (occ.label.trim() != "" ? occ.label : occ.descriptor.label);
+        final qty = facetFloat(facet, "quantity") ?? 1.0;
+        final unit = facetString(facet, "unit") ?? "ea";
+        final cat = facetString(facet, "category") ?? facetString(facet, "policy") ?? "component";
+        final mfg = facetString(facet, "manufacturer");
+        addLine(pn, desc, qty, unit, cat, mfg, occ.id);
+      }
+    }
+
+    for (item in bomItems) {
+      final tag = item.id != null ? item.id : item.description;
+      addLine(item.partNumber, item.description, item.quantity, item.unit, item.category, item.manufacturer, tag);
+    }
+
+    final lines:Array<BomLine> = [];
+    for (pn in orderedKeys) {
+      final e = byPartNumber.get(pn);
+      if (e != null) {
+        lines.push(new BomLine(e.partNumber, e.description, e.quantity, e.unit, e.category, e.manufacturer, e.sources));
+      }
+    }
+    return lines;
+  }
+
+  static function facetString(facet:BlueprintFacet, key:String):Null<String> {
+    return switch facet.fields.get(key) {
+      case Text(s) if (s.trim() != ""): s.trim();
+      default: null;
+    };
+  }
+
+  static function facetFloat(facet:BlueprintFacet, key:String):Null<Float> {
+    return switch facet.fields.get(key) {
+      case Number(n, _) if (Math.isFinite(n)): n;
+      default: null;
+    };
   }
 
   /** Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports. */
@@ -634,8 +762,10 @@ class ComponentAssembly {
       resolvedById.set(id, occ);
     }
 
-    // Pass 3: evaluate `mate` and promoted `port` blocks.
+    // Pass 3: evaluate `mate`, `connection`, `bomItem`, and promoted `port` blocks.
     final mates:Array<AssemblyMate> = [];
+    final connections:Array<AssemblyConnection> = [];
+    final bomItems:Array<AssemblyBomItem> = [];
     final ports:Array<AssemblyPromotedPort> = [];
 
     for (block in root.children) {
@@ -650,6 +780,51 @@ class ComponentAssembly {
           validatePortRef(to, "mate", block.id ?? mateLabel, block.start, resolvedById, unresolvedById, diagnostics);
           mates.push(new AssemblyMate(block.id, mateLabel, from, to, kind, block.start));
 
+        case "connection":
+          final connLabel = block.labels[0];
+          final kind = resolveOptionalString(model, block, prefix, "kind") ?? "";
+          final from = resolveOptionalString(model, block, prefix, "from") ?? "";
+          final to = resolveOptionalString(model, block, prefix, "to") ?? "";
+          final spec = resolveOptionalString(model, block, prefix, "spec");
+          final length = resolveOptionalFloat(model, block, prefix, "length");
+          final ownerId = block.id ?? connLabel;
+          if (kind.trim() == "") {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+              'Connection "$connLabel" must specify a non-empty service kind', Error, block.start));
+          }
+          if (length != null && (!Math.isFinite(length) || length <= 0.0)) {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+              'Connection "$connLabel" length must be positive', Error, block.start));
+          }
+          validateConnectionEndpoint(from, kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+          validateConnectionEndpoint(to, kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+          connections.push(new AssemblyConnection(block.id, connLabel, kind, from, to, spec, length, block.start));
+
+        case "bomItem":
+          final desc = block.labels[0];
+          final partNumber = resolveOptionalString(model, block, prefix, "partNumber") ?? "";
+          final quantity = resolveFloatWithDefault(model, prefix + ".quantity", 1.0);
+          final unit = resolveOptionalString(model, block, prefix, "unit") ?? "ea";
+          final category = resolveOptionalString(model, block, prefix, "category") ?? "consumable";
+          final manufacturer = resolveOptionalString(model, block, prefix, "manufacturer");
+          final rawForOcc = resolveOptionalString(model, block, prefix, "forOccurrence");
+          final forOccurrence = (rawForOcc != null && rawForOcc.trim() != "") ? rawForOcc.trim() : null;
+          final ownerId = block.id ?? desc;
+          if (partNumber.trim() == "") {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
+              'bomItem "$desc" must specify a non-empty partNumber', Error, block.start));
+          }
+          if (!Math.isFinite(quantity) || quantity <= 0.0) {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
+              'bomItem "$desc" quantity must be positive', Error, block.start));
+          }
+          if (forOccurrence != null && !resolvedById.exists(forOccurrence) && !unresolvedById.exists(forOccurrence)) {
+            diagnostics.push(new ComponentDiagnostic("assembly.bomItemMissingOccurrence", ownerId,
+              'bomItem "$desc" references unknown occurrence #$forOccurrence', Error, block.start));
+          }
+          bomItems.push(new AssemblyBomItem(block.id, desc, partNumber, quantity, unit, category, manufacturer,
+            forOccurrence, block.start));
+
         case "port":
           final name = block.labels[0];
           final target = resolveOptionalString(model, block, prefix, "target") ?? "";
@@ -661,7 +836,7 @@ class ComponentAssembly {
     }
 
     return Ok(new EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, resolved,
-      unresolved, mates, ports, diagnostics));
+      unresolved, mates, connections, bomItems, ports, diagnostics));
   }
 
   /**
@@ -805,6 +980,100 @@ class ComponentAssembly {
   public static function setHostInput(source:String, occurrenceId:String, hostName:String,
       value:Null<Value>):Result<String, String> {
     return editChildAssignment(source, occurrenceId, "host", hostName, value, false);
+  }
+
+  /**
+   * Losslessly insert a `connection` block routing a service (hose, cable, air line, signal)
+   * between two occurrence ports in `<occurrenceId>.<portName>` form.
+   */
+  public static function addConnection(source:String, label:String, kind:String, from:String, to:String,
+      ?spec:String, ?lengthMm:Float, ?id:String):Result<{
+        id:String,
+        source:String
+      }, String> {
+    if (label.trim() == "") return Err("Connection label must not be empty");
+    if (kind.trim() == "") return Err("Connection kind must not be empty");
+    if (splitPortRef(from) == null) return Err('Invalid connection "from" port reference "$from"');
+    if (splitPortRef(to) == null) return Err('Invalid connection "to" port reference "$to"');
+    if (lengthMm != null && (!Math.isFinite(lengthMm) || lengthMm <= 0.0))
+      return Err("Connection length must be a positive finite number");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final connId = if (id != null) {
+      if (!isValidBlockId(id)) return Err('Invalid connection ID "$id"');
+      if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+      id;
+    } else {
+      freshId(doc, "conn");
+    };
+
+    final buf = new StringBuilder();
+    buf.append('connection ${Json.print(Text(label))} #$connId {\n');
+    buf.append('  kind = ${Json.print(Text(kind))}\n');
+    buf.append('  from = ${Json.print(Text(from))}\n');
+    buf.append('  to = ${Json.print(Text(to))}\n');
+    if (spec != null && spec.trim() != "") buf.append('  spec = ${Json.print(Text(spec))}\n');
+    if (lengthMm != null) buf.append('  length = ${formatNumber(lengthMm)}mm\n');
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok({id: connId, source: nextDoc.source});
+  }
+
+  /**
+   * Losslessly insert a parts-list-only `bomItem` block (consumables, bulk items, spares with no 3D geometry).
+   */
+  public static function addBomItem(source:String, description:String, partNumber:String, quantity:Float = 1.0,
+      unit:String = "ea", category:String = "consumable", ?manufacturer:String, ?forOccurrence:String,
+      ?id:String):Result<{
+        id:String,
+        source:String
+      }, String> {
+    if (description.trim() == "") return Err("BOM item description must not be empty");
+    if (partNumber.trim() == "") return Err("BOM item partNumber must not be empty");
+    if (!Math.isFinite(quantity) || quantity <= 0.0) return Err("BOM item quantity must be a positive finite number");
+    if (unit.trim() == "") return Err("BOM item unit must not be empty");
+    if (category.trim() == "") return Err("BOM item category must not be empty");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final bomId = if (id != null) {
+      if (!isValidBlockId(id)) return Err('Invalid BOM item ID "$id"');
+      if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+      id;
+    } else {
+      freshId(doc, "bom");
+    };
+
+    final buf = new StringBuilder();
+    buf.append('bomItem ${Json.print(Text(description))} #$bomId {\n');
+    buf.append('  partNumber = ${Json.print(Text(partNumber))}\n');
+    buf.append('  quantity = ${formatNumber(quantity)}\n');
+    buf.append('  unit = ${Json.print(Text(unit))}\n');
+    buf.append('  category = ${Json.print(Text(category))}\n');
+    if (manufacturer != null && manufacturer.trim() != "")
+      buf.append('  manufacturer = ${Json.print(Text(manufacturer))}\n');
+    if (forOccurrence != null && forOccurrence.trim() != "")
+      buf.append('  forOccurrence = ${Json.print(Text(forOccurrence))}\n');
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok({id: bomId, source: nextDoc.source});
   }
 
   static function editChildAssignment(source:String, targetId:String, childKind:String, name:String,
@@ -1086,6 +1355,14 @@ class ComponentAssembly {
         if (block.id != null) "mate.id_" + sanitizeIdent(block.id)
         else if (block.labels.length > 0) "mate." + sanitizeIdent(block.labels[0])
         else "mate.at_" + block.start;
+      case "connection":
+        if (block.id != null) "connection.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "connection." + sanitizeIdent(block.labels[0])
+        else "connection.at_" + block.start;
+      case "bomItem":
+        if (block.id != null) "bomItem.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "bomItem." + sanitizeIdent(block.labels[0])
+        else "bomItem.at_" + block.start;
       default:
         block.kind + ".at_" + block.start;
     };
@@ -1152,6 +1429,69 @@ class ComponentAssembly {
       diagnostics.push(new ComponentDiagnostic("assembly.mateMissingPort", ownerId,
         'Occurrence #${parsed.occId} ("${occ.componentId}") has no port "${parsed.portName}"', Error, offset));
     }
+  }
+
+  static function validateConnectionEndpoint(ref:String, connKind:String, ownerId:String, offset:Int,
+      resolvedById:Map<String, ResolvedOccurrence>, unresolvedById:Map<String, UnresolvedOccurrence>,
+      diagnostics:Array<ComponentDiagnostic>):Void {
+    final parsed = splitPortRef(ref);
+    if (parsed == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+        'Invalid connection port reference "$ref" (expected "<occurrenceId>.<portName>")', Error, offset));
+      return;
+    }
+    if (unresolvedById.exists(parsed.occId)) return; // Preserve connections to missing-package occurrences cleanly.
+    final occ = resolvedById.get(parsed.occId);
+    if (occ == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.connectionMissingOccurrence", ownerId,
+        'Connection port reference "$ref" names unknown occurrence #${parsed.occId}', Error, offset));
+      return;
+    }
+    if (occ.blueprint == null) return;
+    final port = occ.blueprint.port(parsed.portName);
+    if (port == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.connectionMissingPort", ownerId,
+        'Occurrence #${parsed.occId} ("${occ.componentId}") has no port "${parsed.portName}"', Error, offset));
+      return;
+    }
+    if (connKind.trim() == "") return;
+    final declaredDomain = portServiceDomain(port);
+    if (declaredDomain != null) {
+      if (!domainMatches(connKind, declaredDomain)) {
+        diagnostics.push(new ComponentDiagnostic("assembly.connectionKindMismatch", ownerId,
+          'Connection kind "$connKind" is incompatible with port "$ref" service domain "$declaredDomain"', Error,
+          offset));
+      }
+    } else if (port.kind.trim() != "" && !domainMatches(connKind, port.kind)) {
+      diagnostics.push(new ComponentDiagnostic("assembly.connectionKindMismatch", ownerId,
+        'Connection kind "$connKind" is incompatible with port "$ref" kind "${port.kind}"', Error, offset));
+    }
+  }
+
+  static function portServiceDomain(port:BlueprintPort):Null<String> {
+    for (key in ["service", "domain", "serviceDomain", "connectionKind"]) {
+      switch port.metadata.get(key) {
+        case Text(s) if (s.trim() != ""):
+          return s.trim();
+        default:
+      }
+    }
+    return null;
+  }
+
+  static function domainMatches(connKind:String, candidate:String):Bool {
+    final a = connKind.trim().toLowerCase();
+    final b = candidate.trim().toLowerCase();
+    if (a == "" || b == "") return true;
+    if (a == b) return true;
+    if (b.endsWith("." + a) || a.endsWith("." + b)) return true;
+    if (a.startsWith(b + ".") || b.startsWith(a + ".")) return true;
+    final aDot = a.indexOf(".");
+    if (aDot > 0) {
+      final aRoot = a.substr(0, aDot);
+      if (b == aRoot || b.endsWith("." + aRoot)) return true;
+    }
+    return false;
   }
 
   static function resolvePromotedPort(name:String, target:String, offset:Int,
@@ -1225,6 +1565,21 @@ class ComponentAssembly {
     return switch model.resolve(key) {
       case Ok(Number(n, _)): n;
       default: 0.0;
+    };
+  }
+
+  static function resolveFloatWithDefault(model:Evaluator, key:String, fallback:Float):Float {
+    return switch model.resolve(key) {
+      case Ok(Number(n, _)): n;
+      default: fallback;
+    };
+  }
+
+  static function resolveOptionalFloat(model:Evaluator, block:Block, prefix:String, key:String):Null<Float> {
+    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
+    return switch model.resolve(prefix + "." + key) {
+      case Ok(Number(n, _)): n;
+      default: null;
     };
   }
 

@@ -5,7 +5,7 @@
 schema "assembly" {
   block "assembly" {
     labels = 1
-    children = ["use", "param", "variant", "component", "mate", "port"]
+    children = ["use", "param", "variant", "component", "mate", "connection", "bomItem", "port"]
     field "length_unit" {
       type = "String"
       default = "mm"
@@ -92,6 +92,52 @@ schema "assembly" {
       description = "Target occurrence port in '<occurrenceId>.<portName>' form."
     }
     field "kind" { type = "String" default = "fixed" }
+  }
+
+  block "connection" {
+    labels = 1
+    field "kind" {
+      type = "String"
+      description = "Service domain kind (e.g. 'fluid.gas', 'electrical.power', 'pneumatic.air', 'signal.io', 'welding.wire')."
+    }
+    field "from" {
+      type = "String"
+      description = "Source occurrence port in '<occurrenceId>.<portName>' form."
+    }
+    field "to" {
+      type = "String"
+      description = "Target occurrence port in '<occurrenceId>.<portName>' form."
+    }
+    field "spec" {
+      type = "String"
+      required = false
+      description = "Optional cable, hose, or line specification (e.g. '6mm PU hose')."
+    }
+    field "length" {
+      type = "quantity:length"
+      required = false
+      description = "Optional nominal routed line length."
+    }
+  }
+
+  block "bomItem" {
+    labels = 1
+    field "partNumber" {
+      type = "String"
+      description = "Supplier or internal part number for parts-list aggregation."
+    }
+    field "quantity" { type = "Float" default = 1.0 }
+    field "unit" { type = "String" default = "ea" }
+    field "category" { type = "String" default = "consumable" }
+    field "manufacturer" {
+      type = "String"
+      required = false
+    }
+    field "forOccurrence" {
+      type = "String"
+      required = false
+      description = "Optional occurrence ID this non-geometric item belongs to."
+    }
   }
 
   block "port" {
