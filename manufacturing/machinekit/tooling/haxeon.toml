@@ -11,3 +11,6 @@ machinekit = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-standard = { workspace = true }

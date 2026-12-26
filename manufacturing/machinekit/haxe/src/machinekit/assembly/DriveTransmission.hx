@@ -2,10 +2,11 @@ package machinekit.assembly;
 
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;
+import machinekit.transmission.BeltElasticity.BeltCouplingEntry;
+import machinekit.transmission.BeltElasticity.BeltCouplingRole;
 import machinekit.transmission.BeltPoseContext;
 import machinekit.transmission.TransmissionDesignError;
 import machinekit.transmission.TransmissionRelation;
-import machinekit.transmission.TransmissionResolver;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
@@ -55,9 +56,34 @@ class DriveTransmission {
         }
         var belt = flat.member(path.belt) as? machinekit.transmission.TimingBelt
           ?? throw new TransmissionDesignError('Expected TimingBelt for "${path.belt}"');
+        var beltEntries:Array<BeltCouplingEntry> = [];
+        for (record in flat.transmissions) switch record.source {
+          case BeltReduction(id, driver, driven) if (id == path.belt):
+            beltEntries.push({
+              coupling: record.coupling,
+              role: Reduction(driver, driven),
+              stiffness: record.stiffness,
+              backlash: record.backlash
+            });
+          case BeltIdler(id, pulley) if (id == path.belt):
+            beltEntries.push({
+              coupling: record.coupling,
+              role: Idler(pulley),
+              stiffness: record.stiffness,
+              backlash: record.backlash
+            });
+          case TimingBelt(id, _) if (id == path.belt):
+            beltEntries.push({
+              coupling: record.coupling,
+              role: Carriage,
+              stiffness: record.stiffness,
+              backlash: record.backlash
+            });
+          case _:
+        }
         var network = machinekit.transmission.BeltElasticity.build(belt,
           path,
-          flat.transmissions,
+          beltEntries,
           mechanical,
           flat.member,
           beltActuators,
@@ -180,7 +206,7 @@ class DriveTransmission {
             if (coupling != null) leader = coupling.source;
           }
           if (leader == null) throw new TransmissionDesignError("Ball screw law needs its carriage joint");
-          relation.stiffnessLaw = machinekit.transmission.ScrewStretch.law(flat, screwId, nutId, leader, context);
+          relation.stiffnessLaw = ScrewStretch.law(flat, screwId, nutId, leader, context);
         }
       case TimingBelt(beltId, pulley):
         if (leader == null) {

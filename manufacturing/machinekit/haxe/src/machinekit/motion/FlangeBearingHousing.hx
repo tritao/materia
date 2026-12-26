@@ -105,7 +105,7 @@ class FlangeBearingHousing extends MachineComponent {
         ComponentRecipeSupport.choice("fit", ["Slip", "Transition", "Interference"], "Slip")
       ],
       v -> new FlangeBearingHousing(DeepGrooveBearing.metric(v.token("bearing"), v.boolean("shielded")),
-      ComponentRecipeSupport.fit(v.token("fit"))))
+      machinekit.standard.BearingFit.housingFromToken(v.token("fit"))))
       .numbered(v -> 'FLANGE-HOUSING-${v.token("bearing")}-${v.token("fit").toUpperCase()}')
       .procured(_ -> Make("casting and machining")));
   }

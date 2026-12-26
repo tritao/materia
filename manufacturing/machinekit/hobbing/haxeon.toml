@@ -11,3 +11,7 @@ gearkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-standard = { workspace = true }
+machinekit-transmission = { workspace = true }

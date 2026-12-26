@@ -501,7 +501,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   override function buildTool(name:String, values:ComponentValues):Part {
     if (name == "mountingCutout") return mountingCutout(values.number("depth"),
       values.number("pilotClearance"),
-      ComponentRecipeSupport.clearanceFit(values.token("fit")));
+      machinekit.standard.ClearanceFit.ClearanceFitTools.fromToken(values.token("fit")));
     return super.buildTool(name, values);
   }
 

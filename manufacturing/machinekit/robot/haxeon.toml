@@ -13,3 +13,4 @@ sensorkit-laser = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-screwdriving = { workspace = true }
+machinekit-component = { workspace = true }

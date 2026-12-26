@@ -56,15 +56,7 @@ class MachinedPlate extends MachineComponent {
     }
   }
   public static function number(value:Float):String return machinekit.component.ComponentNumberKey.encode(value);
-  public static function frameKey(frame:AssemblyFrame):String return [
-    number(frame.x),
-    number(frame.y),
-    number(frame.z),
-    number(frame.qx),
-    number(frame.qy),
-    number(frame.qz),
-    number(frame.qw)
-  ].join(",");
+  public static function frameKey(frame:AssemblyFrame):String return machinekit.component.FrameMath.frameKey(frame);
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;
     var values = [drawingNumber, materialSpec(), number(width), number(depth), number(height)];

@@ -248,7 +248,7 @@ class RackMountTravelChecks {
       }
       println('Mount continuous sweep prepared ' + parts.length + ' parts, bed ' + bed);
       _ = std.io.Stdio.stdout().flush();
-      var maximumAngle = machinekit.transmission.RadialPinionAssembly.upperAngle();
+      var maximumAngle = machinekit.assembly.RadialPinionAssembly.upperAngle();
       var sweptBoxes = [for (p in parts) swept(p, lo, hi, 0)];
       for (i in 0...parts.length) for (j in i + 1...parts.length) {
         var a = parts[i], b = parts[j];

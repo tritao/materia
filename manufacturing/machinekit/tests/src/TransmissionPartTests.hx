@@ -25,7 +25,7 @@ import machinekit.motion.PillowBlock;
 import machinekit.standard.BearingFit.BearingHousingFit;
 import machinekit.standard.BearingFit.BearingShaftFit;
 import machinekit.standard.DeepGrooveBearing;
-import machinekit.transmission.GearPair;
+import machinekit.assembly.GearPair;
 import machinekit.transmission.Rack;
 import machinekit.transmission.SpurGear;
 import materia.assembly.AssemblyFrames;

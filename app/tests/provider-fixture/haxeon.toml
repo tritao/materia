@@ -9,3 +9,4 @@ name = "provider-fixture"
 machinekit = { workspace = true }
 cadkit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-component = { workspace = true }

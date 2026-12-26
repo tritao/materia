@@ -1,0 +1,15 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.transmission"
+
+[package]
+name = "machinekit-transmission"
+
+[dependencies]
+cadkit = { workspace = true }
+gearkit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-standard = { workspace = true }
+materialkit = { workspace = true }
+projectkit = { workspace = true }

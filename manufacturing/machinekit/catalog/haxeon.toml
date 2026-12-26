@@ -1,0 +1,10 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit"
+
+[package]
+name = "machinekit-catalog"
+
+[dependencies]
+cadkit = { workspace = true }
+projectkit = { workspace = true }

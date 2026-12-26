@@ -10,3 +10,7 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
 machinekit-pneumatic = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-fluid = { workspace = true }
+machinekit-power = { workspace = true }

@@ -13,3 +13,5 @@ machinekit-hmi = { workspace = true }
 machinekit-operator = { workspace = true }
 projectkit = { workspace = true }
 machinekit-document = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }

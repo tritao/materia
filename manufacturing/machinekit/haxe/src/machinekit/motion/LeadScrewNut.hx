@@ -315,14 +315,14 @@ class LeadScrewNut extends MachineComponent {
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.lead-screw-nut",
-      ComponentRecipeSupport.threadParameters().concat([
+      LeadScrewThread.recipeParameters().concat([
         ComponentRecipeSupport.count("boltCount", 4),
         ComponentRecipeSupport.flag("flanged", true),
         ComponentRecipeSupport.choice("kind",
           ["PlainBronze", "AntiBacklash", "BallNut", "PreloadedBallNut"],
           "AntiBacklash")
       ]),
-      v -> new LeadScrewNut(ComponentRecipeSupport.thread(v),
+      v -> new LeadScrewNut(LeadScrewThread.fromValues(v),
       v.integer("boltCount"),
       v.boolean("flanged"),
       parseKind(v.token("kind"))),
@@ -336,7 +336,7 @@ class LeadScrewNut extends MachineComponent {
           case _: throw "Unknown lead screw nut kind";
         };
         var material = v.token("material");
-        return 'NUT-${ComponentRecipeSupport.threadPartNumber(v)}-$kind-${v.integer("boltCount")}'
+        return 'NUT-${LeadScrewThread.partNumberFromValues(v)}-$kind-${v.integer("boltCount")}'
           + (v.boolean("flanged") ? "F" : "N")
           + (material == "bronze" ? "" : material == "steel" ? "-STEEL"
           : "-" + materia.project.MaterialLibrary.fromSpec(material).toUpperCase());
@@ -357,7 +357,7 @@ class LeadScrewNut extends MachineComponent {
     && !explicitDimensions ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return ComponentRecipeSupport.threadValues(this.thread).setInteger("boltCount",
+    return LeadScrewThread.toValues(this.thread).setInteger("boltCount",
       this.boltCount).setBoolean("flanged",
       flanged).setToken("kind",
       '$kind').setToken("material",

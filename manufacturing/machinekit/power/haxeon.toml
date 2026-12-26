@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.power"
+
+[package]
+name = "machinekit-power"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+projectkit = { workspace = true }

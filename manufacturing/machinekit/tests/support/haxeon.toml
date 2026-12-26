@@ -10,3 +10,6 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
 machinekit-gantry = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-power = { workspace = true }
+machinekit-transmission = { workspace = true }

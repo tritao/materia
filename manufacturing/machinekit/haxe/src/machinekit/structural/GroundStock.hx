@@ -9,22 +9,7 @@ import machinekit.component.Dimension;
  * face that needs better is ground after cutting and says so on its `ManufacturingRoute` machined faces. The values are
  * catalogue-typical (`assumed`) until a supplier's row replaces them.
  */
-typedef GroundStockRow = {
-  var id:String;
-  /** "plate" or "flat bar". */
-  var kind:String;
-  /** A material library spec. */
-  var material:String;
-  var thickness:Float;
-  var thicknessTolerance:Float;
-  var flatness:Float;
-  var parallelism:Float;
-  var roughnessRa:Float;
-  /** Where the tolerances come from: a standard or a supplier datasheet. */
-  var source:String;
-  /** True while the values are typical figures not yet taken from a supplier's row for the grade bought. */
-  var assumed:Bool;
-}
+typedef GroundStockRow = machinekit.component.ManufacturingRoute.GroundStockRow;
 
 /**
  * Ground plate and ground flat bar stock rows, the standard thicknesses and grinding tolerances a part is cut from:

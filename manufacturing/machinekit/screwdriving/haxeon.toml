@@ -12,3 +12,5 @@ machinekit-control = { workspace = true }
 machinekit-pneumatic = { workspace = true }
 machinekit-robotics = { workspace = true }
 projectkit = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-standard = { workspace = true }

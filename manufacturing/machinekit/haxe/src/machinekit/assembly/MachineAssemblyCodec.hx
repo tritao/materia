@@ -45,6 +45,7 @@ private typedef LevelMechanical = {
  * reaches into a subassembly goes through a connector that subassembly exposes, named `~path/connector`.
  */
 class MachineAssemblyCodec {
+  static function __init__():Void MachineKitBuiltins.ensureRegistered();
   public static function describe(assembly:MachineAssembly, ?live:ComponentRegistry):MachineAssemblyDescription {
     assembly.validateStructure();
     var table:Array<AssemblySubdefinition> = [];

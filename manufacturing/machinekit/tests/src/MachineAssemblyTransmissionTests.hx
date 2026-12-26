@@ -15,7 +15,7 @@ import machinekit.motion.LeadScrewThread;
 import machinekit.motion.MotorDriver;
 import machinekit.motion.NemaStepper;
 import machinekit.robotics.RobotFlange;
-import machinekit.transmission.GearPair;
+import machinekit.assembly.GearPair;
 import machinekit.transmission.SpurGear;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBeltProfile;
@@ -62,7 +62,7 @@ class MachineAssemblyTransmissionTests {
         };
       if (JsonWire.encode(record) != JsonWire.encode(restored))
         throw "A typed transmission lost its source or sense on the wire";
-      var mapped = machinekit.transmission.TransmissionResolver.mapSource(source, id -> "unit/" + id);
+      var mapped = machinekit.assembly.TransmissionResolver.mapSource(source, id -> "unit/" + id);
       if (Equality.equals(source, mapped)) throw "An included transmission lost its member prefix";
     }
     var sprocket = machinekit.transmission.Sprocket.forChain("ANSI25", 20, 5, 8);
@@ -72,7 +72,7 @@ class MachineAssemblyTransmissionTests {
       sense: Opposite,
       leaderZero: 0
     };
-    var chainRelation = machinekit.transmission.TransmissionResolver.resolve(chainRecord, id -> sprocket);
+    var chainRelation = machinekit.assembly.TransmissionResolver.resolve(chainRecord, id -> sprocket);
     if (Math.abs(chainRelation.ratio + 2 / sprocket.pitchDiameter) > 1e-12
       || chainRelation.efficiency != 0.97) throw "Splitting chains from belts must preserve the relation in T2";
 
@@ -661,7 +661,7 @@ class MachineAssemblyTransmissionTests {
 
     var gearA = new SpurGear(1, 20, 6, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0.1);
     var gearB = new SpurGear(1, 40, 6, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0.2);
-    near(machinekit.transmission.GearPair.relation(gearA, gearB, 1).backlash,
+    near(machinekit.assembly.GearPair.relation(gearA, gearB, 1).backlash,
       0.03,
       "gear tangential backlash becomes driver radians");
     var rack = new machinekit.transmission.Rack(1, 20, 6, SpurGear.STANDARD_PRESSURE_ANGLE, null, 0.05);

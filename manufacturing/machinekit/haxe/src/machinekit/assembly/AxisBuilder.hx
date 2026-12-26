@@ -89,12 +89,8 @@ class AxisBuilder extends MachineAssembly {
   }
 
   /** Frame whose local +Y points along `up` and local +Z along `along`: perpendicular unit vectors (a parallel pair is refused). */
-  public static function orient(x:Float, y:Float, z:Float, up:ReadonlyArray<Float>, along:Array<Float>):AssemblyFrame {
-    var xx = up[1] * along[2] - up[2] * along[1];
-    var xy = up[2] * along[0] - up[0] * along[2];
-    var xz = up[0] * along[1] - up[1] * along[0];
-    return AssemblyFrames.fromRotationMatrix(x, y, z, [xx, up[0], along[0], xy, up[1], along[1], xz, up[2], along[2]]);
-  }
+  public static function orient(x:Float, y:Float, z:Float, up:ReadonlyArray<Float>, along:Array<Float>):AssemblyFrame
+    return machinekit.component.FrameMath.orient(x, y, z, up, along);
 
   /** A fixed root member at its world pose. */
   public function place(id:String, component:MachineComponent, pose:AssemblyFrame):Void {

@@ -8,7 +8,6 @@ import machinekit.assembly.MachineAssemblyDescription.EncoderRecord;
 import machinekit.assembly.MachineAssemblyDescription.MotorRecord;
 import machinekit.assembly.MachineAssemblyDescription.SwitchSourceRecord;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;
-import machinekit.transmission.TransmissionResolver;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblySensor;

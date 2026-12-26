@@ -13,3 +13,5 @@ name = "machinekit.authoring"
 "projectkit" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 machinekit-document = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-standard = { workspace = true }

@@ -12,3 +12,8 @@ machinekit-pneumatic = { workspace = true }
 machinekit-vision = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-fluid = { workspace = true }
+machinekit-power = { workspace = true }
+machinekit-standard = { workspace = true }

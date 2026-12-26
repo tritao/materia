@@ -5,12 +5,12 @@ import machinekit.component.ComponentRegistry;
 /** The assembly package's component recipes. */
 class AssemblyComponents {
   public static function register(registry:ComponentRegistry):Void {
-    registry.register(MotorPlate.recipeType());
-    registry.register(ScrewAxisPart.recipeType());
-    registry.register(Sfu20AxisPart.recipeType());
-    registry.register(ScrewAxisCoupling.axisRecipeType());
-    registry.register(machinekit.motion.MotorMount.recipeType());
-    registry.register(machinekit.motion.MotorAdapterPlate.recipeType());
-    registry.register(machinekit.assembly.LinearAxis.Carriage.recipeType());
+    registry.include(MotorPlate.recipeType());
+    registry.include(ScrewAxisPart.recipeType());
+    registry.include(Sfu20AxisPart.recipeType());
+    registry.include(ScrewAxisCoupling.axisRecipeType());
+    registry.include(machinekit.motion.MotorMount.recipeType());
+    registry.include(machinekit.motion.MotorAdapterPlate.recipeType());
+    registry.include(machinekit.assembly.LinearAxis.Carriage.recipeType());
   }
 }

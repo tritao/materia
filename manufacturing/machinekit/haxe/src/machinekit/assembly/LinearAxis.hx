@@ -112,7 +112,7 @@ class Carriage extends MachineComponent {
         ComponentRecipeSupport.flag("hasRailMount", false),
         ComponentRecipeSupport.scalar("railMountY", 0),
         ComponentRecipeSupport.count("nutBoltCount", 4)
-      ].concat(ComponentRecipeSupport.threadParameters()),
+      ].concat(machinekit.motion.LeadScrewThread.recipeParameters()),
       fromRecipe,
       true).numbered(v -> fromRecipe(v).designation).procured(_ -> Make("CNC machining")));
   }
@@ -123,8 +123,8 @@ class Carriage extends MachineComponent {
       v.number("length"),
       v.number("guideSpacing"),
       v.number("guideSeatDiameter"),
-      new machinekit.motion.LeadScrewNut(ComponentRecipeSupport.thread(v), v.integer("nutBoltCount")),
-      ComponentRecipeSupport.fit(v.token("guideSeatFit")),
+      new machinekit.motion.LeadScrewNut(machinekit.motion.LeadScrewThread.fromValues(v), v.integer("nutBoltCount")),
+      machinekit.standard.BearingFit.housingFromToken(v.token("guideSeatFit")),
       v.boolean("hasRailMount") ? v.number("railMountY") : null);
   }
 
@@ -132,7 +132,7 @@ class Carriage extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(Carriage) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
-    var values = ComponentRecipeSupport.threadValues(nut.thread);
+    var values = machinekit.motion.LeadScrewThread.toValues(nut.thread);
     values.setNumber("boreDiameter", boreDiameter).setNumber("width", width).setNumber("length",
       length).setNumber("guideSpacing",
       guideSpacing).setNumber("guideSeatDiameter",

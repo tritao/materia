@@ -11,3 +11,7 @@ machinekit = { workspace = true }
 machinekit-robotics = { workspace = true }
 materialkit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-component = { workspace = true }
+machinekit-power = { workspace = true }
+machinekit-standard = { workspace = true }
+machinekit-transmission = { workspace = true }

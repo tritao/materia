@@ -11,8 +11,14 @@ collisionkit-native = { workspace = true }
 componentkit = { workspace = true }
 gearkit = { workspace = true }
 machinekit-actuator = { workspace = true }
+machinekit-catalog = { workspace = true }
+machinekit-component = { workspace = true }
 machinekit-core = { workspace = true }
+machinekit-fluid = { workspace = true }
 machinekit-panels = { workspace = true }
+machinekit-power = { workspace = true }
+machinekit-standard = { workspace = true }
+machinekit-transmission = { workspace = true }
 manufacturingkit = { workspace = true }
 materialkit = { workspace = true }
 projectkit = { workspace = true }

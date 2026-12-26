@@ -58,8 +58,10 @@ machinekit = { path = "manufacturing/machinekit" }
 machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
 machinekit-bench-mill-example = { path = "manufacturing/machinekit/examples/bench-mill" }
 machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
+machinekit-catalog = { path = "manufacturing/machinekit/catalog" }
 machinekit-cnc-router-example = { path = "manufacturing/machinekit/examples/cnc-router" }
 machinekit-cobot-arm-example = { path = "manufacturing/machinekit/examples/cobot-arm" }
+machinekit-component = { path = "manufacturing/machinekit/component" }
 machinekit-control = { path = "manufacturing/machinekit/control" }
 machinekit-core = { path = "manufacturing/machinekit/core" }
 machinekit-corexy-plotter-example = { path = "manufacturing/machinekit/examples/corexy" }
@@ -73,6 +75,7 @@ machinekit-enclosure-kit-example = { path = "manufacturing/machinekit/examples/e
 machinekit-eoat-example = { path = "manufacturing/machinekit/examples/eoat" }
 machinekit-extrusion = { path = "manufacturing/machinekit/extrusion" }
 machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples/extrusion-frame" }
+machinekit-fluid = { path = "manufacturing/machinekit/fluid" }
 machinekit-foam = { path = "manufacturing/machinekit/foam" }
 machinekit-foam-cutter-example = { path = "manufacturing/machinekit/examples/foam-cutter" }
 machinekit-gantry = { path = "manufacturing/machinekit/gantry" }
@@ -95,6 +98,7 @@ machinekit-pendant = { path = "manufacturing/machinekit/pendant" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
 machinekit-picking-station-example = { path = "manufacturing/machinekit/examples/picking-station" }
 machinekit-pneumatic = { path = "manufacturing/machinekit/pneumatic" }
+machinekit-power = { path = "manufacturing/machinekit/power" }
 machinekit-press-brake-example = { path = "manufacturing/machinekit/examples/press-brake" }
 machinekit-pressbrake = { path = "manufacturing/machinekit/pressbrake" }
 machinekit-printing = { path = "manufacturing/machinekit/printing" }
@@ -107,9 +111,11 @@ machinekit-robotics = { path = "manufacturing/machinekit/robotics" }
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
 machinekit-screwdriving = { path = "manufacturing/machinekit/screwdriving" }
 machinekit-sheet-router-example = { path = "manufacturing/machinekit/examples/sheet-router" }
+machinekit-standard = { path = "manufacturing/machinekit/standard" }
 machinekit-testing = { path = "manufacturing/machinekit/tests/support" }
 machinekit-tooling = { path = "manufacturing/machinekit/tooling" }
 machinekit-track-arm-example = { path = "manufacturing/machinekit/examples/track-arm" }
+machinekit-transmission = { path = "manufacturing/machinekit/transmission" }
 machinekit-vision = { path = "manufacturing/machinekit/vision" }
 machinekit-welding = { path = "manufacturing/machinekit/welding" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
@@ -171,7 +177,10 @@ layers = [
   ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator", "machinekit-core"],
   ["manufacturing/*", "machinekit-operator", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly"],
-  ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
+  ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog"],
+  ["machinekit-component"],
+  ["machinekit-standard", "machinekit-fluid", "machinekit-power"],
+  ["machinekit-transmission"],
   ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
   ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],

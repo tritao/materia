@@ -196,9 +196,9 @@ class LeadScrew extends MachineComponent {
 
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> new ComponentType("machinekit.motion.lead-screw",
-      ComponentRecipeSupport.threadParameters().concat([ComponentRecipeSupport.length("length", 100)]),
-      v -> new LeadScrew(ComponentRecipeSupport.thread(v), v.number("length")))
-      .numbered(v -> 'SCREW-${ComponentRecipeSupport.threadPartNumber(v)}-L${Dimension.format(v.number("length"))}')
+      LeadScrewThread.recipeParameters().concat([ComponentRecipeSupport.length("length", 100)]),
+      v -> new LeadScrew(LeadScrewThread.fromValues(v), v.number("length")))
+      .numbered(v -> 'SCREW-${LeadScrewThread.partNumberFromValues(v)}-L${Dimension.format(v.number("length"))}')
       .procured(_ -> Buy(null, null, null))
       .requiringInputs(["family", "screwDiameter", "pitch", "starts", "hand", "length"]));
   }
@@ -207,7 +207,7 @@ class LeadScrew extends MachineComponent {
     && !hasCustomDesignation ? recipeType() : null;
 
   override public function values():ComponentValues {
-    return ComponentRecipeSupport.threadValues(this.thread).setNumber("length", this.totalLength).setToken("material",
+    return LeadScrewThread.toValues(this.thread).setNumber("length", this.totalLength).setToken("material",
       materialSpec());
   }
 

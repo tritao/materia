@@ -39,11 +39,11 @@
     "count": 2,
     "reason": "Poses cached evaluated edge-support annulus ring Parts into hole frames (PosedParts.moved) during batched and single fastener edge-support checks."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/component/Solids.hx": {
+  "manufacturing/machinekit/component/haxe/machinekit/component/Solids.hx": {
     "count": 1,
     "reason": "Core Solids.envelope infrastructure builds a conservative bounding prism via Part.prism for collision envelopes."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/component/SupplierCadComponent.hx": {
+  "manufacturing/machinekit/component/haxe/machinekit/component/SupplierCadComponent.hx": {
     "count": 1,
     "reason": "Wraps an imported supplier STEP Shape in Solids.envelope when callers request ComponentDetail.Envelope."
   },

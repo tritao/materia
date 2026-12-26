@@ -1,6 +1,9 @@
 package machinekit.motion;
 
 import cadkit.threads.ThreadSpec;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 
 /** Semantic lead-screw thread. Dimensions are nominal millimetres; this does not validate
@@ -119,4 +122,54 @@ class LeadScrewThread {
     var clearance = pitch <= 5 ? 0.25 : pitch <= 12 ? 0.5 : 1.0;
     return screwDiameter - pitch - 2 * clearance;
   }
+
+  public static function recipeParameters():Array<ComponentParameter> return [
+    ComponentRecipeSupport.choice("family", ["MetricTrapezoidal", "Acme", "Ball"], "MetricTrapezoidal"),
+    ComponentRecipeSupport.length("screwDiameter", 8),
+    ComponentRecipeSupport.length("pitch", 2),
+    ComponentRecipeSupport.count("starts", 1),
+    ComponentRecipeSupport.choice("hand", ["RightHand", "LeftHand"], "RightHand"),
+    ComponentRecipeSupport.length("raceRootDiameter", 0)
+  ];
+
+  public static function familyFromToken(value:String):LeadScrewThreadFamily return switch value {
+    case "MetricTrapezoidal":
+      MetricTrapezoidal;
+    case "Acme":
+      Acme;
+    case "Ball":
+      Ball;
+    default:
+      throw 'Unknown thread family "$value"';
+  };
+
+  public static function handFromToken(value:String):LeadScrewHand return switch value {
+    case "RightHand":
+      RightHand;
+    case "LeftHand":
+      LeftHand;
+    default:
+      throw 'Unknown thread hand "$value"';
+  };
+
+  public static function fromValues(v:ComponentValues):LeadScrewThread return new LeadScrewThread(familyFromToken(v.token("family")),
+    v.number("screwDiameter"),
+    v.number("pitch"),
+    v.integer("starts"),
+    handFromToken(v.token("hand")),
+    v.token("family") == "Ball" ? v.number("raceRootDiameter") : null);
+
+  /** Compact thread identity including the explicit ball-race root when present. */
+  public static function partNumberFromValues(v:ComponentValues):String {
+    var result = fromValues(v).designation;
+    return v.token("family") == "Ball" ? result + "-R" + Dimension.format(v.number("raceRootDiameter")) : result;
+  }
+
+  public static function toValues(t:LeadScrewThread):ComponentValues return new ComponentValues().setToken("family",
+    '${t.family}').setNumber("screwDiameter",
+    t.screwDiameter).setNumber("pitch",
+    t.pitch).setInteger("starts",
+    t.starts).setToken("hand",
+    '${t.hand}').setNumber("raceRootDiameter",
+    t.raceRootDiameter == null ? 0 : t.raceRootDiameter);
 }
