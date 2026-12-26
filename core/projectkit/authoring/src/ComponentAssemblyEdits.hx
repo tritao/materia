@@ -1,0 +1,893 @@
+package projectkit.authoring;
+
+import componentkit.ComponentRegistry;
+import componentkit.TypeFamily;
+import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import std.document.Block;
+import std.document.Document;
+import std.document.StructureEdit;
+import std.expression.Expression;
+import std.expression.Value;
+import std.json.Json;
+import std.text.Format;
+import std.text.StringBuilder;
+
+/**
+ * Source-preserving HXON document mutations, value encoding, and block-path helpers
+ * for `ComponentAssembly`.
+ */
+internal class ComponentAssemblyEdits {
+  internal static function applyParams(source:String, params:Map<String, Value>):Result<String, String> {
+    return applyParamsWithDimensions(source, params, null);
+  }
+
+  internal static function applyParamsWithDimensions(source:String, params:Map<String, Value>,
+      dimensionsByParam:Null<Map<String, String>>):Result<String, String> {
+    final keys = sortedKeys(params);
+    if (keys.length == 0) return Ok(source);
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+
+    for (name in keys) {
+      final raw = params.get(name);
+      if (raw == null) continue;
+      final dim = dimensionsByParam?.get(name);
+      final coerced = switch raw {
+        case Number(n, "") if (dim != null && dim != ""): Value.Number(n, dim);
+        default: raw;
+      };
+      var target:Null<Block> = null;
+      for (child in doc.roots[0].children) {
+        if (child.kind == "param" && child.labels.length == 1 && child.labels[0] == name) {
+          target = child;
+          break;
+        }
+      }
+      if (target == null) continue;
+      final encoded = try encodeValue(coerced);
+      doc = switch doc.setField(target, "value", encoded) {
+        case Ok(next): next;
+        case Err(problem): return Err(problem.describe(doc.source));
+      };
+    }
+    return Ok(doc.source);
+  }
+
+  internal static function insertComponent(source:String, registry:ComponentRegistry, componentId:String, label:String,
+      ?options:InsertComponentOptions):Result<{
+        id:String,
+        alias:String,
+        source:String
+      }, String> {
+    if (label.trim() == "") return Err("Component label must not be empty");
+    final opts = options ?? new InsertComponentOptions();
+    final descriptor = try registry.resolve(componentId, opts.version);
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final pinVersion = (opts.version != null && opts.version.trim() != "") ? opts.version : descriptor.version;
+    final pinSha = (opts.sha256 != null && opts.sha256.trim() != "") ? opts.sha256 : null;
+
+    // Inspect existing `use` declarations.
+    final existingUses = new Map<String, {componentId:String, version:Null<String>}>();
+    var reusedAlias:Null<String> = null;
+    for (child in root.children) {
+      if (child.kind != "use" || child.labels.length != 1) continue;
+      final a = child.labels[0];
+      final c = literalStringField(child, "component") ?? literalStringField(child, "package") ?? "";
+      final v = literalStringField(child, "version");
+      existingUses.set(a, {componentId: c, version: v});
+      if (reusedAlias == null && c == descriptor.id && (v == null || v == "" || v == pinVersion)) {
+        reusedAlias = a;
+      }
+    }
+
+    var alias:String;
+    var needUse = false;
+    if (opts.alias != null && opts.alias.trim() != "") {
+      alias = opts.alias.trim();
+      final existing = existingUses.get(alias);
+      if (existing != null) {
+        if (existing.componentId != descriptor.id
+          || (existing.version != null && existing.version != "" && existing.version != pinVersion))
+          return Err('Alias "$alias" is already bound to "${existing.componentId}"');
+      } else {
+        needUse = true;
+      }
+    } else if (reusedAlias != null) {
+      alias = reusedAlias;
+    } else {
+      alias = freshAlias(descriptor.id, existingUses);
+      needUse = true;
+    }
+
+    // Choose or validate occurrence #ID.
+    final occId = if (opts.id != null) {
+      if (!isValidBlockId(opts.id)) return Err('Invalid component ID "${opts.id}"');
+      if (doc.byId(opts.id) != null) return Err('Duplicate block ID #${opts.id}');
+      opts.id;
+    } else {
+      freshId(doc, "c");
+    };
+
+    // Validate optional variant link if provided.
+    if (opts.variantId != null && opts.variantId.trim() != "") {
+      final vBlock = doc.byId(opts.variantId);
+      if (vBlock == null || vBlock.kind != "variant")
+        return Err('Unknown variant #${opts.variantId}');
+      final vAlias = literalStringField(vBlock, "of");
+      if (vAlias != alias)
+        return Err('Variant #${opts.variantId} is for "$vAlias", not "$alias"');
+    }
+
+    final edits:Array<StructureEdit> = [];
+    if (needUse) {
+      final useBuf = new StringBuilder();
+      useBuf.append('use ${Json.print(Text(alias))} {\n');
+      useBuf.append('  component = ${Json.print(Text(descriptor.id))}\n');
+      useBuf.append('  version = ${Json.print(Text(pinVersion))}\n');
+      if (pinSha != null) useBuf.append('  sha256 = ${Json.print(Text(pinSha))}\n');
+      useBuf.append('}');
+      edits.push(Insert(root, useBuf.toString()));
+    }
+
+    final compBuf = new StringBuilder();
+    compBuf.append('component ${Json.print(Text(label))} #$occId {\n');
+    compBuf.append('  of = ${Json.print(Text(alias))}\n');
+    if (opts.variantId != null && opts.variantId.trim() != "")
+      compBuf.append('  variant = ${Json.print(Text(opts.variantId))}\n');
+    if (opts.x != 0.0) compBuf.append('  x = ${formatNumber(opts.x)}mm\n');
+    if (opts.y != 0.0) compBuf.append('  y = ${formatNumber(opts.y)}mm\n');
+    if (opts.z != 0.0) compBuf.append('  z = ${formatNumber(opts.z)}mm\n');
+    if (opts.yaw != 0.0) compBuf.append('  yaw = ${formatNumber(opts.yaw)}deg\n');
+    if (opts.pitch != 0.0) compBuf.append('  pitch = ${formatNumber(opts.pitch)}deg\n');
+    if (opts.roll != 0.0) compBuf.append('  roll = ${formatNumber(opts.roll)}deg\n');
+
+    if (opts.inputs != null) {
+      final keys = sortedKeys(opts.inputs);
+      for (key in keys) {
+        final v = opts.inputs.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  set ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    if (opts.host != null) {
+      final keys = sortedKeys(opts.host);
+      for (key in keys) {
+        final v = opts.host.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  host ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    compBuf.append('}');
+    edits.push(Insert(root, compBuf.toString()));
+
+    final nextDoc = switch doc.restructure(edits, blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok({id: occId, alias: alias, source: nextDoc.source});
+  }
+
+  internal static function addComponent(source:String, id:String, alias:String, ?variantName:String,
+      ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0,
+      pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String> {
+    if (!isValidBlockId(id)) return Err('Invalid component ID "$id"');
+    final cleanAlias = alias.trim();
+    if (cleanAlias == "") return Err("Component alias must not be empty");
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)
+      || !Math.isFinite(yaw) || !Math.isFinite(pitch) || !Math.isFinite(roll))
+      return Err("Component pose coordinates must be finite numbers");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+    if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+
+    var hasUse = false;
+    for (child in root.children) {
+      if (child.kind == "use" && child.labels.length == 1 && child.labels[0] == cleanAlias) {
+        hasUse = true;
+        break;
+      }
+    }
+    if (!hasUse) return Err('Unknown use alias "$cleanAlias"');
+
+    var resolvedVariantId:Null<String> = null;
+    if (variantName != null && variantName.trim() != "") {
+      final needle = variantName.trim();
+      var vBlock = doc.byId(needle);
+      if (vBlock == null || vBlock.kind != "variant") {
+        vBlock = null;
+        for (child in root.children) {
+          if (child.kind == "variant" && child.labels.length == 1 && child.labels[0] == needle) {
+            vBlock = child;
+            break;
+          }
+        }
+      }
+      if (vBlock == null || vBlock.kind != "variant" || vBlock.id == null)
+        return Err('Unknown variant "$needle"');
+      final vAlias = literalStringField(vBlock, "of");
+      if (vAlias != cleanAlias)
+        return Err('Variant #${vBlock.id} is for "$vAlias", not "$cleanAlias"');
+      resolvedVariantId = vBlock.id;
+    }
+
+    final displayLabel = (label != null && label.trim() != "") ? label.trim() : id;
+    final compBuf = new StringBuilder();
+    compBuf.append('component ${Json.print(Text(displayLabel))} #$id {\n');
+    compBuf.append('  of = ${Json.print(Text(cleanAlias))}\n');
+    if (resolvedVariantId != null)
+      compBuf.append('  variant = ${Json.print(Text(resolvedVariantId))}\n');
+    if (x != 0.0) compBuf.append('  x = ${formatNumber(x)}mm\n');
+    if (y != 0.0) compBuf.append('  y = ${formatNumber(y)}mm\n');
+    if (z != 0.0) compBuf.append('  z = ${formatNumber(z)}mm\n');
+    if (yaw != 0.0) compBuf.append('  yaw = ${formatNumber(yaw)}deg\n');
+    if (pitch != 0.0) compBuf.append('  pitch = ${formatNumber(pitch)}deg\n');
+    if (roll != 0.0) compBuf.append('  roll = ${formatNumber(roll)}deg\n');
+    if (inputs != null) {
+      for (key in sortedKeys(inputs)) {
+        final v = inputs.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  set ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    if (host != null) {
+      for (key in sortedKeys(host)) {
+        final v = host.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  host ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    compBuf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, compBuf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function removeComponent(source:String, id:String,
+      pruneReferences:Bool = true):Result<String, String> {
+    if (id.trim() == "") return Err("Component ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+    final target = doc.byId(id);
+    if (target == null || target.kind != "component")
+      return Err('Unknown component #$id');
+
+    final edits:Array<StructureEdit> = [Delete(target)];
+    if (pruneReferences) {
+      for (child in root.children) {
+        final shouldPrune = switch child.kind {
+          case "mate", "connection":
+            referencesOccurrence(child, "from", id) || referencesOccurrence(child, "to", id);
+          case "bomItem":
+            literalStringField(child, "forOccurrence") == id;
+          case "port":
+            referencesOccurrence(child, "target", id);
+          default:
+            false;
+        };
+        if (shouldPrune) edits.push(Delete(child));
+      }
+    }
+
+    final nextDoc = switch doc.restructure(edits, blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float,
+      ?pitch:Float, ?roll:Float):Result<String, String> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z))
+      return Err("Component position must be finite numbers");
+    if ((yaw != null && !Math.isFinite(yaw)) || (pitch != null && !Math.isFinite(pitch))
+      || (roll != null && !Math.isFinite(roll)))
+      return Err("Component rotation must be finite numbers");
+
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+
+    function updateField(fieldName:String, textValue:String):Result<Void, String> {
+      final blk = doc.byId(occurrenceId);
+      if (blk == null || blk.kind != "component") return Err('Unknown component #$occurrenceId');
+      final existing = blk.field(fieldName);
+      if (existing != null && !isLiteral(existing.expression))
+        return Err('Cannot overwrite formula for "$fieldName" on #$occurrenceId; edit the expression in HXON');
+      doc = switch doc.setField(blk, fieldName, textValue) {
+        case Ok(next): next;
+        case Err(problem): return Err(problem.describe(doc.source));
+      };
+      return Ok();
+    }
+
+    _ = try updateField("x", '${formatNumber(x)}mm');
+    _ = try updateField("y", '${formatNumber(y)}mm');
+    _ = try updateField("z", '${formatNumber(z)}mm');
+    if (yaw != null) _ = try updateField("yaw", '${formatNumber(yaw)}deg');
+    if (pitch != null) _ = try updateField("pitch", '${formatNumber(pitch)}deg');
+    if (roll != null) _ = try updateField("roll", '${formatNumber(roll)}deg');
+
+    _ = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), blockPaths());
+    return Ok(doc.source);
+  }
+
+  internal static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
+      toPort:String, kind:String = "fixed", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float,
+      ?value:Float, ?home:Float):Result<{
+        id:String,
+        source:String
+      }, String> {
+    final fromRef = try formatPortRef(fromInstance, fromPort, "from");
+    final toRef = try formatPortRef(toInstance, toPort, "to");
+    final cleanKind = kind.trim();
+    if (cleanKind == "") return Err("Mate kind must not be empty");
+    if ((min != null && !Math.isFinite(min)) || (max != null && !Math.isFinite(max))
+      || (value != null && !Math.isFinite(value)) || (home != null && !Math.isFinite(home)))
+      return Err("Mate kinematic bounds and coordinates must be finite numbers");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final mateId = if (id != null) {
+      if (!isValidBlockId(id)) return Err('Invalid mate ID "$id"');
+      if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+      id;
+    } else {
+      freshId(doc, "m");
+    };
+
+    final buf = new StringBuilder();
+    if (label != null && label.trim() != "") {
+      buf.append('mate ${Json.print(Text(label.trim()))} #$mateId {\n');
+    } else {
+      buf.append('mate #$mateId {\n');
+    }
+    buf.append('  from = ${Json.print(Text(fromRef))}\n');
+    buf.append('  to = ${Json.print(Text(toRef))}\n');
+    buf.append('  kind = ${Json.print(Text(cleanKind))}\n');
+    if (axis != null && axis.trim() != "") buf.append('  axis = ${Json.print(Text(axis.trim()))}\n');
+    if (min != null) buf.append('  min = ${formatNumber(min)}\n');
+    if (max != null) buf.append('  max = ${formatNumber(max)}\n');
+    if (value != null) buf.append('  value = ${formatNumber(value)}\n');
+    if (home != null) buf.append('  home = ${formatNumber(home)}\n');
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok({id: mateId, source: nextDoc.source});
+  }
+
+  internal static function removeMate(source:String, index:Int):Result<String, String> {
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final mates = [for (child in doc.roots[0].children) if (child.kind == "mate") child];
+    if (index < 0 || index >= mates.length)
+      return Err('Mate index $index out of range (0..${mates.length})');
+    final nextDoc = switch doc.restructure([Delete(mates[index])], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function removeMateById(source:String, id:String):Result<String, String> {
+    if (id.trim() == "") return Err("Mate ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = doc.byId(id);
+    if (target == null || target.kind != "mate") return Err('Unknown mate #$id');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function removeMateByEndpoints(source:String, fromInstance:String, fromPort:String,
+      toInstance:String, toPort:String):Result<String, String> {
+    final fromRef = try formatPortRef(fromInstance, fromPort, "from");
+    final toRef = try formatPortRef(toInstance, toPort, "to");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    var target:Null<Block> = null;
+    for (child in doc.roots[0].children) {
+      if (child.kind != "mate") continue;
+      if (literalStringField(child, "from") == fromRef && literalStringField(child, "to") == toRef) {
+        target = child;
+        break;
+      }
+    }
+    if (target == null) return Err('No mate found from "$fromRef" to "$toRef"');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function addConnectionBetween(source:String, id:String, fromInstance:String, fromPort:String,
+      toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<{
+        id:String,
+        source:String
+      }, String> {
+    final fromRef = try formatPortRef(fromInstance, fromPort, "from");
+    final toRef = try formatPortRef(toInstance, toPort, "to");
+    final parsedLength:Null<Float> = if (length != null && length.trim() != "") {
+      try parseLengthMm(length);
+    } else null;
+    final displayLabel = (label != null && label.trim() != "") ? label.trim() : id;
+    return addConnection(source, displayLabel, kind, fromRef, toRef, spec, parsedLength, id);
+  }
+
+  internal static function removeConnection(source:String, id:String):Result<String, String> {
+    if (id.trim() == "") return Err("Connection ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = findTopLevelByIdOrLabel(doc, "connection", id);
+    if (target == null) return Err('Unknown connection #$id');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function removeBomItem(source:String, id:String):Result<String, String> {
+    if (id.trim() == "") return Err("BOM item ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = findTopLevelByIdOrLabel(doc, "bomItem", id);
+    if (target == null) return Err('Unknown bomItem #$id');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function parseLengthMm(text:String):Result<Float, String> {
+    final trimmed = text.trim();
+    if (trimmed == "") return Err("Length must not be empty");
+    final bytes = trimmed.utf8Bytes();
+    var suffixStart = bytes.length;
+    while (suffixStart > 0) {
+      final c = bytes.get(suffixStart - 1);
+      final isLetter = (c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code);
+      if (!isLetter) break;
+      suffixStart--;
+    }
+    final split = bytes.textIndex(suffixStart);
+    final numPart = trimmed.slice(trimmed.startIndex(), split).trim();
+    final unitPart = trimmed.slice(split).trim();
+    final numeric = switch Float.parse(numPart) {
+      case Ok(n) if (Math.isFinite(n)): n;
+      default: return Err('Invalid length "$text"');
+    };
+    final factor = switch unitPart {
+      case "", "mm": 1.0;
+      case "cm": 10.0;
+      case "m": 1000.0;
+      case "in": 25.4;
+      case "ft": 304.8;
+      default: return Err('Unsupported length unit "$unitPart" in "$text"');
+    };
+    final mm = numeric * factor;
+    if (!Math.isFinite(mm) || mm <= 0.0) return Err('Length "$text" must be positive');
+    return Ok(mm);
+  }
+
+  internal static function setInput(source:String, targetId:String, paramName:String,
+      value:Null<Value>):Result<String, String> {
+    return editChildAssignment(source, targetId, "set", paramName, value, true);
+  }
+
+  internal static function setHostInput(source:String, occurrenceId:String, hostName:String,
+      value:Null<Value>):Result<String, String> {
+    return editChildAssignment(source, occurrenceId, "host", hostName, value, false);
+  }
+
+  internal static function addConnection(source:String, label:String, kind:String, from:String, to:String,
+      ?spec:String, ?lengthMm:Float, ?id:String):Result<{
+        id:String,
+        source:String
+      }, String> {
+    if (label.trim() == "") return Err("Connection label must not be empty");
+    if (kind.trim() == "") return Err("Connection kind must not be empty");
+    if (ComponentAssemblyEval.splitPortRef(from) == null)
+      return Err('Invalid connection "from" port reference "$from"');
+    if (ComponentAssemblyEval.splitPortRef(to) == null) return Err('Invalid connection "to" port reference "$to"');
+    if (lengthMm != null && (!Math.isFinite(lengthMm) || lengthMm <= 0.0))
+      return Err("Connection length must be a positive finite number");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final connId = if (id != null) {
+      if (!isValidBlockId(id)) return Err('Invalid connection ID "$id"');
+      if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+      id;
+    } else {
+      freshId(doc, "conn");
+    };
+
+    final buf = new StringBuilder();
+    buf.append('connection ${Json.print(Text(label))} #$connId {\n');
+    buf.append('  kind = ${Json.print(Text(kind))}\n');
+    buf.append('  from = ${Json.print(Text(from))}\n');
+    buf.append('  to = ${Json.print(Text(to))}\n');
+    if (spec != null && spec.trim() != "") buf.append('  spec = ${Json.print(Text(spec))}\n');
+    if (lengthMm != null) buf.append('  length = ${formatNumber(lengthMm)}mm\n');
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok({id: connId, source: nextDoc.source});
+  }
+
+  internal static function addBomItem(source:String, description:String, partNumber:String, quantity:Float = 1.0,
+      unit:String = "ea", category:String = "consumable", ?manufacturer:String, ?forOccurrence:String,
+      ?id:String):Result<{
+        id:String,
+        source:String
+      }, String> {
+    if (description.trim() == "") return Err("BOM item description must not be empty");
+    if (partNumber.trim() == "") return Err("BOM item partNumber must not be empty");
+    if (!Math.isFinite(quantity) || quantity <= 0.0) return Err("BOM item quantity must be a positive finite number");
+    if (unit.trim() == "") return Err("BOM item unit must not be empty");
+    if (category.trim() == "") return Err("BOM item category must not be empty");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final bomId = if (id != null) {
+      if (!isValidBlockId(id)) return Err('Invalid BOM item ID "$id"');
+      if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+      id;
+    } else {
+      freshId(doc, "bom");
+    };
+
+    final buf = new StringBuilder();
+    buf.append('bomItem ${Json.print(Text(description))} #$bomId {\n');
+    buf.append('  partNumber = ${Json.print(Text(partNumber))}\n');
+    buf.append('  quantity = ${formatNumber(quantity)}\n');
+    buf.append('  unit = ${Json.print(Text(unit))}\n');
+    buf.append('  category = ${Json.print(Text(category))}\n');
+    if (manufacturer != null && manufacturer.trim() != "")
+      buf.append('  manufacturer = ${Json.print(Text(manufacturer))}\n');
+    if (forOccurrence != null && forOccurrence.trim() != "")
+      buf.append('  forOccurrence = ${Json.print(Text(forOccurrence))}\n');
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok({id: bomId, source: nextDoc.source});
+  }
+
+  static function editChildAssignment(source:String, targetId:String, childKind:String, name:String,
+      value:Null<Value>, allowVariant:Bool):Result<String, String> {
+    if (name.trim() == "") return Err('Parameter name must not be empty');
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = doc.byId(targetId);
+    if (target == null || (target.kind != "component" && (!allowVariant || target.kind != "variant")))
+      return Err('Unknown ${allowVariant ? "component or variant" : "component"} #$targetId');
+
+    final existing = target.children.find(c -> c.kind == childKind && c.labels.length == 1 && c.labels[0] == name);
+    if (existing != null) {
+      final valField = existing.field("value");
+      if (valField != null && !isLiteral(valField.expression))
+        return Err('Cannot overwrite formula for "$name" on #$targetId; edit the expression in HXON');
+    }
+
+    final nextDoc = if (value == null) {
+      if (existing == null) doc else switch doc.restructure([Delete(existing)], blockPaths()) {
+        case Ok(d): d;
+        case Err(problem): return Err(problem.describe(source));
+      }
+    } else {
+      final encoded = try encodeValue(value);
+      if (existing != null) {
+        switch doc.setField(existing, "value", encoded) {
+          case Ok(d): d;
+          case Err(problem): return Err(problem.describe(source));
+        }
+      } else {
+        final snippet = '$childKind ${Json.print(Text(name))} { value = $encoded }';
+        switch doc.restructure([Insert(target, snippet)], blockPaths()) {
+          case Ok(d): d;
+          case Err(problem): return Err(problem.describe(source));
+        }
+      }
+    };
+    _ = try ComponentAssembly.schema().validate(nextDoc, ComponentAssembly.context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  internal static function makeUnique(source:String, occurrenceId:String, newVariantId:String,
+      label:String):Result<String, String> {
+    if (label.trim() == "") return Err("Variant label must not be empty");
+    if (!isValidBlockId(newVariantId)) return Err('Invalid new variant ID "$newVariantId"');
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    if (doc.byId(newVariantId) != null) return Err('Duplicate block ID #$newVariantId');
+
+    final occ = doc.byId(occurrenceId);
+    if (occ == null || occ.kind != "component") return Err('Missing component #$occurrenceId');
+    final variantField = occ.field("variant");
+    final currentVariantId = switch variantField?.expression {
+      case Text(id) if (id != ""): id;
+      case Reference(id): id;
+      default: return Err('Component #$occurrenceId is not linked to a variant');
+    };
+    final parent = doc.byId(currentVariantId);
+    if (parent == null || parent.kind != "variant") return Err('Missing variant #$currentVariantId');
+
+    final ofField = parent.field("of");
+    if (ofField == null) return Err('Variant #$currentVariantId is missing its "of" alias');
+
+    final buf = new StringBuilder();
+    buf.append('variant ${Json.print(Text(label))} #$newVariantId {\n');
+    buf.append('  of = ${ofField.text()}\n');
+    for (child in parent.children) {
+      if (child.kind != "set" || child.labels.length != 1) continue;
+      final valField = child.field("value");
+      if (valField == null) continue;
+      buf.append('  set ${Json.print(Text(child.labels[0]))} { value = ${valField.text()} }\n');
+    }
+    buf.append('}');
+
+    final expanded = switch doc.restructure([Insert(doc.roots[0], buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    final updatedOcc = expanded.byId(occurrenceId);
+    if (updatedOcc == null) return Err('Missing component #$occurrenceId after variant fork');
+    final refText = variantField != null && variantField.expression.match(Reference(_))
+      ? '#$newVariantId' : Json.print(Text(newVariantId));
+    final linked = switch expanded.setField(updatedOcc, "variant", refText) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(expanded.source));
+    };
+    _ = try ComponentAssembly.schema().validate(linked, ComponentAssembly.context(), blockPaths());
+    return Ok(linked.source);
+  }
+
+  internal static function encodeValue(value:Value):Result<String, String> {
+    return switch value {
+      case Text(s): Ok(Json.print(Text(s)));
+      case Nil: Ok("null");
+      case Boolean(b): Ok(b ? "true" : "false");
+      case Number(n, dimension):
+        if (!Math.isFinite(n)) return Err("Expected a finite number");
+        final suffix = dimension == "" ? "" : ComponentAssembly.canonicalUnit(dimension);
+        if (dimension != "" && suffix == null) return Err('Unknown unit dimension "$dimension"');
+        Ok(formatNumber(n) + (suffix ?? ""));
+      case List(items):
+        final encoded:Array<String> = [];
+        for (item in items) encoded.push(try encodeValue(item));
+        Ok("[" + encoded.join(", ") + "]");
+      case Record(fields):
+        final keys = sortedKeys(fields);
+        final parts:Array<String> = [];
+        for (k in keys) {
+          final v = fields.get(k);
+          if (v != null) parts.push('$k = ${try encodeValue(v)}');
+        }
+        Ok("{ " + parts.join(", ") + " }");
+    };
+  }
+
+  /**
+   * Hierarchical block path callback compatible with both `Schema.validate` and `Document.restructure`.
+   * Both traversals visit the root `assembly` block before its descendants, so seeing `assembly` populates
+   * parent-qualified paths (`component.id_c1.set.shaft`, `variant.id_v1.set.power`, `param.span`) for every
+   * block in that snapshot without collisions.
+   */
+  internal static function blockPaths():Block->String {
+    final cache = new Map<Block, String>();
+    return block -> {
+      if (block.kind == "assembly") {
+        cache.set(block, "assembly");
+        final usedTop = new Map<String, Bool>();
+        for (child in block.children) {
+          var prefix = topLevelPath(child);
+          if (usedTop.exists(prefix)) prefix = prefix + "_dup_" + child.start;
+          usedTop.set(prefix, true);
+          cache.set(child, prefix);
+          final usedGrand = new Map<String, Bool>();
+          for (grand in child.children) {
+            final seg = grand.labels.length > 0 ? sanitizeIdent(grand.labels[0]) : ("at_" + grand.start);
+            var gPath = prefix + "." + grand.kind + "." + seg;
+            if (usedGrand.exists(gPath)) gPath = gPath + "_dup_" + grand.start;
+            usedGrand.set(gPath, true);
+            cache.set(grand, gPath);
+          }
+        }
+        return "assembly";
+      }
+      return cache.get(block) ?? topLevelPath(block);
+    };
+  }
+
+  static function topLevelPath(block:Block):String {
+    return switch block.kind {
+      case "assembly": "assembly";
+      case "use", "param", "port":
+        final name = block.labels.length > 0 ? sanitizeIdent(block.labels[0]) : ("at_" + block.start);
+        block.kind + "." + name;
+      case "variant", "component":
+        if (block.id != null) block.kind + ".id_" + sanitizeIdent(block.id)
+        else block.kind + "." + (block.labels.length > 0 ? sanitizeIdent(block.labels[0]) : ("at_" + block.start));
+      case "mate":
+        if (block.id != null) "mate.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "mate." + sanitizeIdent(block.labels[0])
+        else "mate.at_" + block.start;
+      case "connection":
+        if (block.id != null) "connection.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "connection." + sanitizeIdent(block.labels[0])
+        else "connection.at_" + block.start;
+      case "bomItem":
+        if (block.id != null) "bomItem.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "bomItem." + sanitizeIdent(block.labels[0])
+        else "bomItem.at_" + block.start;
+      default:
+        block.kind + ".at_" + block.start;
+    };
+  }
+
+  static function formatPortRef(instanceId:String, portName:String, role:String):Result<String, String> {
+    final inst = instanceId.trim();
+    final port = portName.trim();
+    if (inst == "" || inst.contains("."))
+      return Err('Invalid $role instance "$instanceId"');
+    if (port == "" || port.contains("."))
+      return Err('Invalid $role port "$portName"');
+    return Ok('$inst.$port');
+  }
+
+  static function referencesOccurrence(block:Block, fieldName:String, occurrenceId:String):Bool {
+    final raw = literalStringField(block, fieldName);
+    if (raw == null) return false;
+    final parsed = ComponentAssemblyEval.splitPortRef(raw);
+    return parsed != null && parsed.occId == occurrenceId;
+  }
+
+  static function findTopLevelByIdOrLabel(doc:Document, kind:String, id:String):Null<Block> {
+    final byId = doc.byId(id);
+    if (byId != null && byId.kind == kind) return byId;
+    if (doc.roots.length != 1) return null;
+    for (child in doc.roots[0].children) {
+      if (child.kind == kind && child.id == null && child.labels.length == 1 && child.labels[0] == id) return child;
+    }
+    return null;
+  }
+
+  static function literalStringField(block:Block, key:String):Null<String> {
+    return switch block.field(key)?.expression {
+      case Text(s): s;
+      case Reference(id): id;
+      default: null;
+    };
+  }
+
+  internal static function isLiteral(expr:Expression):Bool {
+    if (TypeFamily.literal(expr)) return true;
+    return switch expr {
+      case Items(items): items.all(isLiteral);
+      case Record(fields):
+        var ok = true;
+        for (v in fields) if (!isLiteral(v)) {
+          ok = false;
+          break;
+        }
+        ok;
+      default: false;
+    };
+  }
+
+  static function isValidBlockId(id:String):Bool {
+    final bytes = id.utf8Bytes();
+    if (bytes.length == 0 || bytes.length > 64) return false;
+    final first = bytes.get(0);
+    final firstOk = (first >= "0".code && first <= "9".code) || (first >= "a".code && first <= "z".code)
+      || (first >= "A".code && first <= "Z".code);
+    if (!firstOk) return false;
+    for (i in 1...bytes.length) {
+      final c = bytes.get(i);
+      final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
+        || (c >= "A".code && c <= "Z".code) || c == "_".code || c == "-".code;
+      if (!ok) return false;
+    }
+    return true;
+  }
+
+  static function sanitizeIdent(text:String):String {
+    final out = new StringBuilder();
+    for (c in text.codePoints()) {
+      final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
+        || (c >= "A".code && c <= "Z".code) || c == "_".code;
+      out.appendChar(ok ? c : "_".code);
+    }
+    final result = out.toString();
+    if (result == "") return "_";
+    final first = result.codePointAt(result.startIndex());
+    return (first >= "0".code && first <= "9".code) ? ("_" + result) : result;
+  }
+
+  static function freshAlias(componentId:String,
+      existing:Map<String, {componentId:String, version:Null<String>}>):String {
+    final slashParts = componentId.split("/");
+    final lastSlash = slashParts[slashParts.length - 1];
+    final dotParts = lastSlash.split(".");
+    final base = sanitizeIdent(dotParts[dotParts.length - 1]);
+    if (!existing.exists(base)) return base;
+    var index = 2;
+    while (existing.exists(base + "_" + index)) index++;
+    return base + "_" + index;
+  }
+
+  static function freshId(doc:Document, prefix:String):String {
+    var index = 1;
+    while (doc.byId(prefix + Format.hex(index, 1).toLowerCase()) != null) index++;
+    return prefix + Format.hex(index, 1).toLowerCase();
+  }
+
+  internal static function formatNumber(n:Float):String {
+    final clean = n == 0.0 ? 0.0 : n;
+    return '${clean}';
+  }
+
+  internal static function sortedKeys<T>(map:Map<String, T>):Array<String> {
+    final keys = [for (k in map.keys()) k];
+    keys.sort((a, b) -> std.Comparison.compare(a, b));
+    return keys;
+  }
+}
