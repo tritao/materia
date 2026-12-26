@@ -1,14 +1,10 @@
 package cadkit.parametric;
 
 import cadkit.ElementNames;
+import cadkit.Geometry;
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.CylinderAlongFeature;
-import cadkit.parametric.features.PlaceFeature;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFacet;
@@ -85,6 +81,19 @@ class CompiledBlueprint implements std.Disposable {
  * (`DatumFrame` and `TopologyAnchor`) into concrete 3D frames.
  */
 class BlueprintCompiler {
+  static inline final OP_BOX = 1;
+  static inline final OP_CYLINDER = 2;
+  static inline final OP_HOLE = 3;
+  static inline final OP_FUSE = 4;
+  static inline final OP_CUT = 5;
+  static inline final OP_COMMON = 6;
+  static inline final OP_TRANSLATE = 7;
+  static inline final OP_TRANSFORM = 8;
+  static inline final OP_SPHERE = 9;
+  static inline final OP_FILLET_ALL = 10;
+  static inline final OP_CHAMFER_ALL = 11;
+  static inline final NO_INPUT = -1;
+
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
       ?assetResolver:String->Result<String, String>):Result<CompiledBlueprint, String> {
@@ -118,6 +127,8 @@ class BlueprintCompiler {
     var compiledDoc:Null<Document> = null;
     var mmPerUnit = 1.0;
     final featuresById = new Map<String, Feature>();
+    final exportedFeatureShapes = new Map<String, Shape>();
+    final finalFeatureIds = new Map<String, Bool>();
     final compiledChildren = new Map<String, CompiledBlueprint>();
     final resolvedPorts = new Map<String, ResolvedPort>();
     final transformedShapes:Array<Shape> = [];
@@ -133,6 +144,7 @@ class BlueprintCompiler {
 
     defer {
       for (shape in transformedShapes) shape.close();
+      for (shape in exportedFeatureShapes) shape.close();
     }
 
     try {
@@ -142,23 +154,35 @@ class BlueprintCompiler {
             case Ok(s): s;
             case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
           };
-          final docHxon = switch DocumentHxon.parse(effectiveSource) {
-            case Ok(d): d;
+          final lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
+            case Ok(l): l;
             case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
           };
-          compiledDoc = docHxon.document;
-          mmPerUnit = LengthUnit.metresPerUnit(docHxon.part.length_unit) * 1000.0;
-          for (step in docHxon.timeline()) {
-            final feat = docHxon.featureByBlockId(step.id);
-            if (feat != null) featuresById.set(step.id, feat);
+          if (lowered != null) {
+            final batchOut = compileFeatureGraphBatch(blueprint.componentId, lowered.features, blueprint.ports,
+              lowered.tagPrefix, lowered.outputFeatureId)?;
+            compiledPart = batchOut.part;
+            for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
+            for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
+          } else {
+            final docHxon = switch DocumentHxon.parse(effectiveSource) {
+              case Ok(d): d;
+              case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+            };
+            compiledDoc = docHxon.document;
+            mmPerUnit = LengthUnit.metresPerUnit(docHxon.part.length_unit) * 1000.0;
+            for (step in docHxon.timeline()) {
+              final feat = docHxon.featureByBlockId(step.id);
+              if (feat != null) featuresById.set(step.id, feat);
+            }
+            compiledPart = new Part(docHxon.result().cloneShape());
           }
-          compiledPart = new Part(docHxon.result().cloneShape());
 
         case FeatureGraph(features):
-          final graphOut = compileFeatureGraph(blueprint.componentId, features)?;
-          compiledDoc = graphOut.document;
-          compiledPart = graphOut.part;
-          for (id => feat in graphOut.featuresById) featuresById.set(id, feat);
+          final batchOut = compileFeatureGraphBatch(blueprint.componentId, features, blueprint.ports, "bp-", null)?;
+          compiledPart = batchOut.part;
+          for (id => shape in batchOut.exportedById) exportedFeatureShapes.set(id, shape);
+          for (id in batchOut.finalFeatureIds.keys()) finalFeatureIds.set(id, true);
 
         case PinnedAsset(path, sha256, format):
           compiledPart = compilePinnedAsset(path, sha256, format, assetResolver)?;
@@ -239,12 +263,13 @@ class BlueprintCompiler {
       }
 
       for (bpPort in blueprint.ports) {
-        final resolved = switch resolvePort(bpPort, part.shape, featuresById, transformedByChild, mmPerUnit) {
-          case Ok(rp): rp;
-          case Err(e):
-            closeOwned();
-            return Err('Blueprint "${blueprint.componentId}" port "${bpPort.name}": $e');
-        };
+        final resolved = switch resolvePort(bpPort, part.shape, featuresById, exportedFeatureShapes, finalFeatureIds,
+          transformedByChild, mmPerUnit) {
+            case Ok(rp): rp;
+            case Err(e):
+              closeOwned();
+              return Err('Blueprint "${blueprint.componentId}" port "${bpPort.name}": $e');
+          };
         resolvedPorts.set(bpPort.name, resolved);
       }
 
@@ -311,178 +336,332 @@ class BlueprintCompiler {
     return Ok(new Part(shape));
   }
 
-  static function compileFeatureGraph(componentId:String,
-      features:ReadonlyArray<BlueprintFeature>):Result<{
-        document:Document,
+  static function makeFeatureOp(opcode:Int, target:Int = NO_INPUT, tool:Int = NO_INPUT):CadKit.FeatureOp {
+    final op = new CadKit.FeatureOp();
+    op.set_opcode(opcode);
+    op.set_flags(0);
+    op.set_target(target);
+    op.set_tool(tool);
+    return op;
+  }
+
+  static function boxAlignStart(size:Float, align:String):Result<Float, String> {
+    return switch align {
+      case "min": Ok(0.0);
+      case "centre": Ok(-size * 0.5);
+      case "max": Ok(-size);
+      default: Err('unknown block alignment: $align');
+    };
+  }
+
+  static function packBoxOp(fields:Map<String, Value>, owner:String):Result<CadKit.FeatureOp, String> {
+    final sx = try requireLength(fields, ["x", "width"], owner);
+    final sy = try requireLength(fields, ["y", "depth"], owner);
+    final sz = try requireLength(fields, ["z", "height", "length"], owner);
+    if (!(sx > 0.0 && sy > 0.0 && sz > 0.0)) {
+      return Err('$owner needs positive sizes: $sx x $sy x $sz');
+    }
+    final align = readStringList(fields, ["align"]) ?? ["centre", "centre", "min"];
+    if (align.length != 3) return Err('$owner needs one alignment per axis');
+    final startX = try boxAlignStart(sx, align[0]);
+    final startY = try boxAlignStart(sy, align[1]);
+    final startZ = try boxAlignStart(sz, align[2]);
+    final ox = readLength(fields, ["ox", "origin_x", "cx"], 0.0);
+    final oy = readLength(fields, ["oy", "origin_y", "cy"], 0.0);
+    final oz = readLength(fields, ["oz", "origin_z", "cz", "zMin"], 0.0);
+    final op = makeFeatureOp(OP_BOX);
+    op.set_a(Geometry.vec3(startX + ox, startY + oy, startZ + oz));
+    op.set_b(Geometry.vec3(sx, sy, sz));
+    return Ok(op);
+  }
+
+  static function compileFeatureGraphBatch(componentId:String,
+      features:ReadonlyArray<BlueprintFeature>,
+      ports:ReadonlyArray<BlueprintPort>,
+      tagPrefix:String,
+      explicitOutputId:Null<String>):Result<{
         part:Part,
-        featuresById:Map<String, Feature>
+        exportedById:Map<String, Shape>,
+        finalFeatureIds:Map<String, Bool>
       }, String> {
     if (features.length == 0) return Err('FeatureGraph for "$componentId" has no features');
-    final doc = new Document(null, true, "mm");
-    final byId = new Map<String, Feature>();
-    final unconsumed:Array<Feature> = [];
-    var lastSolid:Null<Feature> = null;
 
-    function markConsumed(feat:Feature):Void {
-      unconsumed.remove(feat);
+    final ops:Array<CadKit.FeatureOp> = [];
+    final tags:Array<String> = [];
+    final idToOpIndex = new Map<String, Int>();
+    final consumed = new Map<Int, Bool>();
+    var lastSolidIdx = -1;
+
+    for (f in features) {
+      final kind = f.kind.trim().toLowerCase();
+      final fields = f.fields;
+      var opIndex = -1;
+
+      switch kind {
+        case "box", "block":
+          final op = try packBoxOp(fields, 'feature "${f.id}"');
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "cylinder":
+          final rOpt = readOptionalLength(fields, ["radius"]);
+          final dOpt = readOptionalLength(fields, ["diameter"]);
+          final radius = if (rOpt != null) rOpt else if (dOpt != null) dOpt * 0.5 else {
+            return Err('FeatureGraph cylinder "${f.id}" requires radius or diameter');
+          };
+          final fromVal = readLength(fields, ["from", "zMin"], 0.0);
+          final toOpt = readOptionalLength(fields, ["to"]);
+          final hOpt = readOptionalLength(fields, ["height", "length"]);
+          final toVal = if (toOpt != null) toOpt else if (hOpt != null) fromVal + hOpt else {
+            return Err('FeatureGraph cylinder "${f.id}" requires height, length, or to');
+          };
+          final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
+          final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
+          final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
+          final axis = try readVector(fields, ["axis"], Vector.Z(), 'cylinder "${f.id}" axis');
+          final op = makeFeatureOp(OP_CYLINDER);
+          op.set_a(Geometry.vec3(ox, oy, oz));
+          op.set_b(Geometry.vec3(axis.x, axis.y, axis.z));
+          op.set_p0(fromVal);
+          op.set_p1(toVal);
+          op.set_p2(radius);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "sphere":
+          final rOpt = readOptionalLength(fields, ["radius"]);
+          final dOpt = readOptionalLength(fields, ["diameter"]);
+          final radius = if (rOpt != null) rOpt else if (dOpt != null) dOpt * 0.5 else {
+            return Err('FeatureGraph sphere "${f.id}" requires radius or diameter');
+          };
+          final ox = readLength(fields, ["x", "ox", "origin_x", "cx"], 0.0);
+          final oy = readLength(fields, ["y", "oy", "origin_y", "cy"], 0.0);
+          final oz = readLength(fields, ["z", "oz", "origin_z", "cz"], 0.0);
+          final op = makeFeatureOp(OP_SPHERE);
+          op.set_a(Geometry.vec3(ox, oy, oz));
+          op.set_p0(radius);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "cut", "fuse", "add", "union", "common", "intersect", "boolean":
+          final opName = kind == "boolean" ? (readString(fields, ["operation"]) ?? "fuse") : kind;
+          final opcode = switch opName.toLowerCase() {
+            case "fuse", "add", "union": OP_FUSE;
+            case "cut", "subtract": OP_CUT;
+            case "common", "intersect": OP_COMMON;
+            case other:
+              return Err('FeatureGraph boolean "${f.id}" has unknown operation "$other"');
+          };
+          final firstId = readString(fields, ["first", "target"]);
+          final secondId = readString(fields, ["second", "tool"]);
+          final firstIdx = firstId != null ? (idToOpIndex.get(firstId) ?? -1) : lastSolidIdx;
+          if (firstIdx < 0) {
+            return Err('FeatureGraph $kind "${f.id}" missing base feature');
+          }
+          var secondIdx = -1;
+          if (secondId != null) {
+            secondIdx = idToOpIndex.get(secondId) ?? -1;
+          } else if (readOptionalLength(fields, ["x", "width"]) != null) {
+            final toolBox = try packBoxOp(fields, 'feature "${f.id}"');
+            secondIdx = ops.length;
+            ops.push(toolBox);
+            tags.push("");
+          }
+          if (secondIdx < 0) {
+            return Err('FeatureGraph $kind "${f.id}" missing tool/second feature "$secondId"');
+          }
+          consumed.set(firstIdx, true);
+          consumed.set(secondIdx, true);
+          opIndex = ops.length;
+          ops.push(makeFeatureOp(opcode, firstIdx, secondIdx));
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "hole":
+          final targetId = readString(fields, ["target", "first"]);
+          final targetIdx = targetId != null ? (idToOpIndex.get(targetId) ?? -1) : lastSolidIdx;
+          if (targetIdx < 0) {
+            return Err('FeatureGraph hole "${f.id}" requires a target solid');
+          }
+          final rOpt = readOptionalLength(fields, ["radius"]);
+          final dOpt = readOptionalLength(fields, ["diameter"]);
+          final radius = if (rOpt != null) rOpt else if (dOpt != null) dOpt * 0.5 else {
+            return Err('FeatureGraph hole "${f.id}" requires diameter or radius');
+          };
+          final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
+          final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
+          final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
+          final axis = try readVector(fields, ["axis"], Vector.Z(), 'hole "${f.id}" axis');
+          final depthOpt = readOptionalLength(fields, ["depth", "length", "height"]);
+          final fromVal = readLength(fields, ["from"], depthOpt == null ? -1000.0 : 0.0);
+          final toVal = readLength(fields, ["to"], depthOpt ?? 1000.0);
+          final op = makeFeatureOp(OP_HOLE, targetIdx);
+          op.set_a(Geometry.vec3(ox, oy, oz));
+          op.set_b(Geometry.vec3(axis.x, axis.y, axis.z));
+          op.set_p0(fromVal);
+          op.set_p1(toVal);
+          op.set_p2(radius);
+          consumed.set(targetIdx, true);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "place", "translate":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph place "${f.id}" missing source feature');
+          }
+          final ox = readLength(fields, ["x", "ox", "dx"], 0.0);
+          final oy = readLength(fields, ["y", "oy", "dy"], 0.0);
+          final oz = readLength(fields, ["z", "oz", "dz"], 0.0);
+          final hasXAxis = fields.exists("x_axis");
+          final hasZAxis = fields.exists("z_axis");
+          if (hasXAxis || hasZAxis) {
+            final xDir = try readVector(fields, ["x_axis"], Vector.X(), 'place "${f.id}" x_axis');
+            final zDir = try readVector(fields, ["z_axis"], Vector.Z(), 'place "${f.id}" z_axis');
+            final op = makeFeatureOp(OP_TRANSFORM, srcIdx);
+            op.set_a(Geometry.vec3(ox, oy, oz));
+            op.set_b(Geometry.vec3(xDir.x, xDir.y, xDir.z));
+            op.set_c(Geometry.vec3(zDir.x, zDir.y, zDir.z));
+            consumed.set(srcIdx, true);
+            opIndex = ops.length;
+            ops.push(op);
+            tags.push(f.id != "" ? tagPrefix + f.id : "");
+          } else {
+            final op = makeFeatureOp(OP_TRANSLATE, srcIdx);
+            op.set_a(Geometry.vec3(ox, oy, oz));
+            consumed.set(srcIdx, true);
+            opIndex = ops.length;
+            ops.push(op);
+            tags.push(f.id != "" ? tagPrefix + f.id : "");
+          }
+
+        case "fillet":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph fillet "${f.id}" missing source feature');
+          }
+          final radius = try requireLength(fields, ["radius"], 'feature "${f.id}"');
+          final op = makeFeatureOp(OP_FILLET_ALL, srcIdx);
+          op.set_p0(radius);
+          consumed.set(srcIdx, true);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "chamfer":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph chamfer "${f.id}" missing source feature');
+          }
+          final distance = try requireLength(fields, ["distance"], 'feature "${f.id}"');
+          final op = makeFeatureOp(OP_CHAMFER_ALL, srcIdx);
+          op.set_p0(distance);
+          consumed.set(srcIdx, true);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        default:
+          return Err('FeatureGraph "$componentId" has unsupported feature kind "${f.kind}"');
+      }
+
+      if (f.id != "") {
+        idToOpIndex.set(f.id, opIndex);
+      }
+      lastSolidIdx = opIndex;
     }
 
+    if (lastSolidIdx < 0) {
+      return Err('FeatureGraph for "$componentId" produced no solid feature');
+    }
+
+    var outputOpIndex = -1;
+    if (explicitOutputId != null) {
+      final resolvedOut = idToOpIndex.get(explicitOutputId);
+      if (resolvedOut == null) {
+        return Err('FeatureGraph "$componentId" unknown output feature "$explicitOutputId"');
+      }
+      outputOpIndex = resolvedOut;
+    }
+
+    var soleFinalOpIndex = outputOpIndex;
+    if (soleFinalOpIndex < 0) {
+      var unconsumedCount = 0;
+      var candidate = -1;
+      for (i in 0...ops.length) {
+        if (!consumed.exists(i)) {
+          unconsumedCount++;
+          candidate = i;
+        }
+      }
+      soleFinalOpIndex = unconsumedCount == 1 ? candidate : -1;
+    }
+
+    // Collect only the unique non-final feature indices needed for TopologyAnchor ports.
+    final exportIds:Array<String> = [];
+    final exportIndices:Array<Int> = [];
+    final seenExports = new Map<String, Bool>();
+    final finalFeatureIds = new Map<String, Bool>();
+    for (bpPort in ports) {
+      if (bpPort.anchor is TopologyAnchor(target)) {
+        if (target.feature != "") {
+          final idx = idToOpIndex.get(target.feature);
+          if (idx != null) {
+            if (idx == soleFinalOpIndex) {
+              finalFeatureIds.set(target.feature, true);
+            } else if (!seenExports.exists(target.feature)) {
+              seenExports.set(target.feature, true);
+              exportIds.push(target.feature);
+              exportIndices.push(idx);
+            }
+          }
+        }
+      }
+    }
+
+    final featureTags = tags.join("\n");
     try {
-      for (f in features) {
-        final kind = f.kind.trim().toLowerCase();
-        final fields = f.fields;
-        final built:Feature = switch kind {
-          case "box", "block":
-            final sx = try requireLength(fields, ["x", "width"], 'feature "${f.id}"');
-            final sy = try requireLength(fields, ["y", "depth"], 'feature "${f.id}"');
-            final sz = try requireLength(fields, ["z", "height", "length"], 'feature "${f.id}"');
-            final align = readStringList(fields, ["align"]) ?? ["centre", "centre", "min"];
-            final base = doc.add(new BlockFeature(sx, sy, sz, align));
-            final ox = readLength(fields, ["ox", "origin_x", "cx"], 0.0);
-            final oy = readLength(fields, ["oy", "origin_y", "cy"], 0.0);
-            final oz = readLength(fields, ["oz", "origin_z", "cz", "zMin"], 0.0);
-            if (ox != 0.0 || oy != 0.0 || oz != 0.0) {
-              doc.add(PlaceFeature.offset(base, ox, oy, oz));
-            } else {
-              base;
-            }
-
-          case "cylinder":
-            final rOpt = readOptionalLength(fields, ["radius"]);
-            final dOpt = readOptionalLength(fields, ["diameter"]);
-            final radius = if (rOpt != null) rOpt else if (dOpt != null) dOpt * 0.5 else {
-              doc.close();
-              return Err('FeatureGraph cylinder "${f.id}" requires radius or diameter');
-            };
-            final fromVal = readLength(fields, ["from", "zMin"], 0.0);
-            final toOpt = readOptionalLength(fields, ["to"]);
-            final hOpt = readOptionalLength(fields, ["height", "length"]);
-            final toVal = if (toOpt != null) toOpt else if (hOpt != null) fromVal + hOpt else {
-              doc.close();
-              return Err('FeatureGraph cylinder "${f.id}" requires height, length, or to');
-            };
-            final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
-            final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
-            final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
-            final axis = try readVector(fields, ["axis"], Vector.Z(), 'cylinder "${f.id}" axis');
-            doc.add(new CylinderAlongFeature(new Vector(ox, oy, oz), axis, radius, fromVal, toVal));
-
-          case "cut", "fuse", "add", "union", "common", "intersect", "boolean":
-            final opName = kind == "boolean" ? (readString(fields, ["operation"]) ?? "fuse") : kind;
-            final op = switch opName.toLowerCase() {
-              case "fuse", "add", "union": BooleanOperation.Fuse;
-              case "cut", "subtract": BooleanOperation.Cut;
-              case "common", "intersect": BooleanOperation.Common;
-              case other:
-                doc.close();
-                return Err('FeatureGraph boolean "${f.id}" has unknown operation "$other"');
-            };
-            final firstId = readString(fields, ["first", "target"]);
-            final secondId = readString(fields, ["second", "tool"]);
-            final first = firstId != null ? byId.get(firstId) : lastSolid;
-            if (first == null) {
-              doc.close();
-              return Err('FeatureGraph $kind "${f.id}" missing base feature');
-            }
-            final second:Null<Feature> = if (secondId != null) {
-              byId.get(secondId);
-            } else if (readOptionalLength(fields, ["x", "width"]) != null) {
-              final sx = try requireLength(fields, ["x", "width"], 'feature "${f.id}"');
-              final sy = try requireLength(fields, ["y", "depth"], 'feature "${f.id}"');
-              final sz = try requireLength(fields, ["z", "height", "length"], 'feature "${f.id}"');
-              final align = readStringList(fields, ["align"]) ?? ["centre", "centre", "min"];
-              final toolBase = doc.add(new BlockFeature(sx, sy, sz, align));
-              final ox = readLength(fields, ["ox", "origin_x", "cx"], 0.0);
-              final oy = readLength(fields, ["oy", "origin_y", "cy"], 0.0);
-              final oz = readLength(fields, ["oz", "origin_z", "cz", "zMin"], 0.0);
-              (ox != 0.0 || oy != 0.0 || oz != 0.0) ? doc.add(PlaceFeature.offset(toolBase, ox, oy, oz)) : toolBase;
-            } else {
-              null;
-            };
-            if (second == null) {
-              doc.close();
-              return Err('FeatureGraph $kind "${f.id}" missing tool/second feature "$secondId"');
-            }
-            markConsumed(first);
-            markConsumed(second);
-            doc.add(new BooleanFeature(first, second, op));
-
-          case "hole":
-            final targetId = readString(fields, ["target", "first"]);
-            final target = targetId != null ? byId.get(targetId) : lastSolid;
-            if (target == null) {
-              doc.close();
-              return Err('FeatureGraph hole "${f.id}" requires a target solid');
-            }
-            final rOpt = readOptionalLength(fields, ["radius"]);
-            final dOpt = readOptionalLength(fields, ["diameter"]);
-            final radius = if (rOpt != null) rOpt else if (dOpt != null) dOpt * 0.5 else {
-              doc.close();
-              return Err('FeatureGraph hole "${f.id}" requires diameter or radius');
-            };
-            final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
-            final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
-            final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
-            final axis = try readVector(fields, ["axis"], Vector.Z(), 'hole "${f.id}" axis');
-            final depthOpt = readOptionalLength(fields, ["depth", "length", "height"]);
-            final fromVal = readLength(fields, ["from"], depthOpt == null ? -1000.0 : 0.0);
-            final toVal = readLength(fields, ["to"], depthOpt ?? 1000.0);
-            final tool = doc.add(new CylinderAlongFeature(new Vector(ox, oy, oz), axis, radius, fromVal, toVal));
-            markConsumed(target);
-            doc.add(new BooleanFeature(target, tool, BooleanOperation.Cut));
-
-          case "place", "translate":
-            final srcId = readString(fields, ["source", "target"]);
-            final src = srcId != null ? byId.get(srcId) : lastSolid;
-            if (src == null) {
-              doc.close();
-              return Err('FeatureGraph place "${f.id}" missing source feature');
-            }
-            final ox = readLength(fields, ["x", "ox", "dx"], 0.0);
-            final oy = readLength(fields, ["y", "oy", "dy"], 0.0);
-            final oz = readLength(fields, ["z", "oz", "dz"], 0.0);
-            markConsumed(src);
-            doc.add(PlaceFeature.offset(src, ox, oy, oz));
-
-          default:
-            doc.close();
-            return Err('FeatureGraph "${componentId}" has unsupported feature kind "${f.kind}"');
-        };
-
-        if (f.id != "") {
-          doc.nameFeature(built, "bp-" + f.id);
-          byId.set(f.id, built);
-        }
-        unconsumed.push(built);
-        lastSolid = built;
+      if (exportIndices.length == 0) {
+        final handle = CadKit.featureGraphExecuteChecked(ops, featureTags, outputOpIndex, 0);
+        return Ok({
+          part: new Part(Shape.fromOwnedHandle(handle)),
+          exportedById: new Map(),
+          finalFeatureIds: finalFeatureIds
+        });
       }
 
-      if (lastSolid == null) {
-        doc.close();
-        return Err('FeatureGraph for "$componentId" produced no solid feature');
-      }
-      doc.setOutput(lastSolid);
-      doc.recompute();
-      final resultShape = if (unconsumed.length <= 1) {
-        doc.result().cloneShape();
-      } else {
-        final shapes:Array<Shape> = [];
-        for (u in unconsumed) {
-          final s = u.currentShape();
-          if (s != null) shapes.push(s.cloneShape());
+      final batch = CadKit.featureGraphExecuteBatchChecked(ops, featureTags, outputOpIndex, 0, exportIndices);
+      defer batch.close();
+      final resultShape = Shape.fromOwnedHandle(CadKit.featureBatchResultShapeChecked(batch.borrow()));
+      final exportedById = new Map<String, Shape>();
+      try {
+        for (i in 0...exportIds.length) {
+          final expHandle = CadKit.featureBatchExportShapeAtChecked(batch.borrow(), i);
+          exportedById.set(exportIds[i], Shape.fromOwnedHandle(expHandle));
         }
-        final combined = Shape.compound(shapes);
-        for (s in shapes) s.close();
-        combined;
-      };
-      return Ok({document: doc, part: new Part(resultShape), featuresById: byId});
+        return Ok({
+          part: new Part(resultShape),
+          exportedById: exportedById,
+          finalFeatureIds: finalFeatureIds
+        });
+      } catch (error:Exception) {
+        resultShape.close();
+        for (s in exportedById) s.close();
+        return Err('FeatureGraph "$componentId" compile failed: ${error.message}');
+      }
     } catch (error:Exception) {
-      if (!doc.isClosed()) doc.close();
       return Err('FeatureGraph "$componentId" compile failed: ${error.message}');
     }
   }
 
   static function resolvePort(bpPort:BlueprintPort, partShape:Shape, featuresById:Map<String, Feature>,
+      exportedFeatureShapes:Map<String, Shape>, finalFeatureIds:Map<String, Bool>,
       childShapesById:Map<String, Shape>, mmPerUnit:Float):Result<ResolvedPort, String> {
     return switch bpPort.anchor {
       case DatumFrame(pose):
@@ -492,15 +671,24 @@ class BlueprintCompiler {
 
       case TopologyAnchor(target):
         final sourceShape = if (target.feature != "") {
-          final feat = featuresById.get(target.feature);
-          if (feat != null) {
-            final s = feat.currentShape();
-            if (s == null) return Err('feature "${target.feature}" produced no shape');
-            s;
+          if (finalFeatureIds.exists(target.feature)) {
+            partShape;
           } else {
-            final childShape = childShapesById.get(target.feature);
-            if (childShape == null) return Err('unknown feature or child "${target.feature}"');
-            childShape;
+            final exported = exportedFeatureShapes.get(target.feature);
+            if (exported != null) {
+              exported;
+            } else {
+              final feat = featuresById.get(target.feature);
+              if (feat != null) {
+                final s = feat.currentShape();
+                if (s == null) return Err('feature "${target.feature}" produced no shape');
+                s;
+              } else {
+                final childShape = childShapesById.get(target.feature);
+                if (childShape == null) return Err('unknown feature or child "${target.feature}"');
+                childShape;
+              }
+            }
           }
         } else {
           partShape;

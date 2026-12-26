@@ -123,13 +123,28 @@ OperationEntry* lookup_operation_locked(cad_operation handle) {
     return &entry;
 }
 
-cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::ElementMapPtr names, bool valid) {
+cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::ElementMapPtr names, bool valid,
+    const cad_bounds* precomputed_bounds) {
     if (out_shape == nullptr) {
         return fail(CAD_ERROR_INVALID_ARGUMENT, "out_shape must not be null");
     }
     // The unnamed marker (naming::unnamed_marker) makes an unnamed entry: no names stored.
     const bool unnamed = naming::is_unnamed_marker(names);
     if (unnamed) names = nullptr;
+
+    auto init_spatial = [&](ShapeEntry& entry) {
+        entry.spatial = std::make_shared<ShapeSpatialCache>();
+        if (precomputed_bounds != nullptr) {
+            entry.spatial->optimal_bounds_ready = true;
+            entry.spatial->optimal_bounds_void = false;
+            entry.spatial->opt_min[0] = precomputed_bounds->min.x;
+            entry.spatial->opt_min[1] = precomputed_bounds->min.y;
+            entry.spatial->opt_min[2] = precomputed_bounds->min.z;
+            entry.spatial->opt_max[0] = precomputed_bounds->max.x;
+            entry.spatial->opt_max[1] = precomputed_bounds->max.y;
+            entry.spatial->opt_max[2] = precomputed_bounds->max.z;
+        }
+    };
 
     std::lock_guard lock(g_shapes_mutex);
     try {
@@ -140,7 +155,7 @@ cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::Elemen
             auto& entry = g_shapes[slot - 1];
             entry.shape.emplace(std::move(shape));
             entry.names = std::move(names);
-            entry.spatial = std::make_shared<ShapeSpatialCache>();
+            init_spatial(entry);
             entry.valid = valid;
             entry.unnamed = unnamed;
             *out_shape = encode_handle(HandleKind::Shape, slot, entry.generation);
@@ -155,7 +170,7 @@ cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::Elemen
         auto& entry = g_shapes.back();
         entry.shape.emplace(std::move(shape));
         entry.names = std::move(names);
-        entry.spatial = std::make_shared<ShapeSpatialCache>();
+        init_spatial(entry);
         entry.valid = valid;
         entry.unnamed = unnamed;
         slot = static_cast<std::uint16_t>(g_shapes.size());

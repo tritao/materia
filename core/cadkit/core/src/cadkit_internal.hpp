@@ -190,7 +190,8 @@ MeshEntry* lookup_mesh_locked(cad_mesh handle);
 OperationEntry* lookup_operation_locked(cad_operation handle);
 
 cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape,
-    naming::ElementMapPtr names = nullptr, bool valid = false);
+    naming::ElementMapPtr names = nullptr, bool valid = false,
+    const cad_bounds* precomputed_bounds = nullptr);
 cad_result copy_shape(cad_shape handle, TopoDS_Shape& out_shape);
 cad_result copy_shape_spatial(cad_shape handle, TopoDS_Shape& out_shape, std::shared_ptr<ShapeSpatialCache>& out_cache);
 cad_result copy_named_shape(cad_shape handle, naming::NamedShape& out_shape, bool need_names = true);

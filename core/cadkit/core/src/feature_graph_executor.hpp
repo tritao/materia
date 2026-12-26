@@ -1,0 +1,65 @@
+#pragma once
+
+#include "cadkit.h"
+#include "naming.hpp"
+
+#include <TopoDS_Shape.hxx>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace cadkit {
+
+// Backend-agnostic FeatureGraph batch execution request.
+// Consumed identically by the OCCT B-Rep executor today and future alternate
+// executors (such as a Manifold mesh/boolean backend) without changing callers.
+struct FeatureGraphRequest {
+    const cad_feature_op* ops = nullptr;
+    std::uint32_t op_count = 0;
+    std::vector<std::string> feature_tags;
+    std::int32_t output_op_index = -1;
+    std::uint32_t flags = 0;
+    std::vector<std::uint32_t> export_indices;
+};
+
+// Evaluated B-Rep output, RAII-owned inside C++ until explicitly inserted into
+// the handle table. Intermediate op shapes never leave the executor.
+struct FeatureGraphOutput {
+    TopoDS_Shape shape;
+    cadkit_naming::ElementMapPtr names;
+    cad_bounds bounds = {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}};
+    bool has_bounds = false;
+    std::vector<cadkit_naming::NamedShape> exported;
+};
+
+struct FeatureGraphStatus {
+    cad_result code = CAD_OK;
+    std::string message;
+
+    bool ok() const { return code == CAD_OK; }
+    static FeatureGraphStatus success() { return {CAD_OK, {}}; }
+    static FeatureGraphStatus error(cad_result c, std::string msg) { return {c, std::move(msg)}; }
+};
+
+// Abstract backend executor interface for flat POD FeatureGraph batches.
+class FeatureGraphExecutor {
+public:
+    virtual ~FeatureGraphExecutor() = default;
+    virtual const char* backend_name() const = 0;
+    virtual FeatureGraphStatus execute(const FeatureGraphRequest& request, FeatureGraphOutput& out) const = 0;
+};
+
+// Pure-data command-buffer validator shared by every FeatureGraph backend.
+FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request);
+
+// Production OCCT B-Rep FeatureGraph batch executor.
+// Keeps every intermediate TopoDS_Shape on the C++ stack/vector (RAII) so zero
+// intermediate native handles are allocated or leaked across FFI.
+class OcctFeatureGraphExecutor final : public FeatureGraphExecutor {
+public:
+    const char* backend_name() const override { return "occt"; }
+    FeatureGraphStatus execute(const FeatureGraphRequest& request, FeatureGraphOutput& out) const override;
+};
+
+} // namespace cadkit
