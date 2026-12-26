@@ -70,6 +70,20 @@ struct MemberPose implements Equatable {
 
   public static function xy():MemberPose return new MemberPose(Vec3.ZERO, Vec3.X, Vec3.Z);
 
+  /** Right-handed world pose for a member swept from `start` to `end` with flange normal
+      aligned to `normalHint` (projected perpendicular to the member axis). */
+  public static function fromSegment(start:Vec3, end:Vec3, normalHint:Vec3):MemberPose {
+    final dir = end.subtract(start).normalized();
+    var rawNormal = normalHint.subtract(dir.scale(normalHint.dot(dir)));
+    if (rawNormal.length() < 1e-9) {
+      final fallback = Math.abs(dir.z) < 0.9 ? Vec3.Z : Vec3.X;
+      rawNormal = fallback.subtract(dir.scale(fallback.dot(dir)));
+    }
+    final n = rawNormal.normalized();
+    final across = dir.cross(n).normalized();
+    return new MemberPose(start, across, n);
+  }
+
   public function toWorld(local:Vec3):Vec3
     return origin.add(xDirection.scale(local.x)).add(yDirection.scale(local.y)).add(normal.scale(local.z));
 

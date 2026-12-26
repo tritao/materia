@@ -55,6 +55,7 @@ class ConnectionAudit {
   final seen:Map<String, Int> = [];
   final routes:Map<String, Link> = [];
   final placements:Map<String, (Float, Float, Float) -> RoofVertex> = [];
+  final explicitAxes:Map<String, Array<RoofVertex>> = [];
   final expectedPoints:Map<String, RoofVertex> = [];
   final supports:Map<String, Array<RoofVertex>> = [];
 
@@ -83,10 +84,12 @@ class ConnectionAudit {
         issue("review", "TIE_COVERAGE", unit.id, "", seat.wall.id,
         seat.tieStations.length + " uplift ties for " + seat.stations.length + " seats. Review skipped bays.");
     }
+    for (roofFrame in frame.generalRoofs) indexGeneralRoof(roofFrame);
     for (run in frame.walls) for (pin in run.rivets) count(pin.id);
     for (floor in frame.floors) for (pin in floor.rivets) count(pin.id);
     for (a in frame.anchors) count(a.id);
     for (u in frame.cassettes) for (r in u.rivets) count(r.id);
+    for (roofFrame in frame.generalRoofs) for (conn in roofFrame.connections) count(conn.id);
     final returns:Array<{host:String, pins:Array<ConnectionPattern.Rivet>}> = [];
     final checkedShims:Map<String, Bool> = [];
     final joints:Map<String, ConnectionPattern.Rivet> = [];
@@ -245,6 +248,11 @@ class ConnectionAudit {
             issue("error", "HEADER_CONNECTION", unit.id, h.id, id, "Opening header fixing and both bores are absent.");
         }
       }
+    }
+    for (roofFrame in frame.generalRoofs) for (conn in roofFrame.connections) {
+      final host = roofFrame.id;
+      check(host, conn.id, [host + "/" + conn.firstMember, host + "/" + conn.secondMember], conn.point.toVertex(),
+        conn.axis.toVertex(), conn.diameter, conn.grip, "");
     }
     for (a in frame.bearings) count(a.id);
     final supported = checkConcrete(frame);
@@ -411,6 +419,8 @@ class ConnectionAudit {
 
   /** Use the same host transform as the bore audit, including turned floors and roof slopes. */
   public function memberAxis(key:String):Array<RoofVertex> {
+    final explicit = explicitAxes.get(key);
+    if (explicit != null) return explicit;
     final node = nodes.get(key);
     if (node == null) return supports.get(key) ?? [];
     final world = placements.get(node.host);
@@ -451,6 +461,31 @@ class ConnectionAudit {
     if (level == "error") errors++;
     if (level == "review") reviews++;
     findings.push(new AuditFinding(level, code, host, part, id, text));
+  }
+
+  function indexGeneralRoof(roofFrame:GeneralRoofFraming):Void {
+    final host = roofFrame.id;
+    for (member in roofFrame.members) {
+      final entry = member.toMemberSchedule();
+      final node = new AuditNode(host, entry);
+      nodes.set(node.key, node);
+      order.push(node);
+      explicitAxes.set(node.key, [member.start.toVertex(), member.end.toVertex()]);
+      for (op in member.operations) {
+        if (op.kind != ConnectionHole) continue;
+        final b = op.bore;
+        if (b == null) {
+          issue("error", "UNIDENTIFIED_HOLE", host, member.id, "", "Connection hole has no fastener ID.");
+          continue;
+        }
+        final pt = member.pose.toWorld(new MemberPose.Vec3(b.x, op.station + b.y, b.z));
+        final tip = member.pose.toWorld(new MemberPose.Vec3(b.x + b.dx, op.station + b.y + b.dy, b.z + b.dz));
+        final axis:RoofVertex = {x: tip.x - pt.x, y: tip.y - pt.y, z: tip.z - pt.z};
+        final group = cuts.get(b.id) ?? [];
+        group.push({node: node, op: op, point: pt.toVertex(), axis: axis});
+        cuts.set(b.id, group);
+      }
+    }
   }
 
   function index(host:String, schedule:Array<MemberSchedule>, world:(Float, Float, Float) -> RoofVertex):Void {
