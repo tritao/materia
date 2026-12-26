@@ -211,10 +211,6 @@ integer-text = [
   "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
-# Private helpers called via @:privateAccess from non-workspace benchmark/example scripts (ArtifactDecodingBenchmark, MillMachiningChecks).
-unreachable = [
-  "core/projectkit/src/materia/project/SceneArtifact.hx",
-]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"

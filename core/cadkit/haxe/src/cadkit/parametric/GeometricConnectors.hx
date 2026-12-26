@@ -149,7 +149,7 @@ class GeometricCandidates {
   public static function ofShape(shape:Shape):GeometricCandidates return new GeometricCandidates(shape, null);
 
   public static function ofDescriptors(descriptors:String):GeometricCandidates return new GeometricCandidates(null,
-    @:privateAccess GeometricConnectors.parseDescriptors(descriptors));
+    GeometricConnectors.parseDescriptors(descriptors));
 
   @:allow(cadkit.parametric.GeometricConnectors) function among(kind:CadKit.ShapeKind):Array<GeometricCandidate> {
     var descriptorFaces = faces;
@@ -159,13 +159,13 @@ class GeometricCandidates {
     if (kind == CadKit.ShapeKind.Face) {
       var known = shapeFaces;
       if (known != null) return known;
-      var measured = @:privateAccess GeometricConnectors.measure(source, kind);
+      var measured = GeometricConnectors.measure(source, kind);
       shapeFaces = measured;
       return measured;
     }
     var known = edges;
     if (known != null) return known;
-    var measured = @:privateAccess GeometricConnectors.measure(source, kind);
+    var measured = GeometricConnectors.measure(source, kind);
     edges = measured;
     return measured;
   }
@@ -560,6 +560,7 @@ class GeometricConnectors {
   }
 
   /** Every face or edge of `shape` that offers a frame, with its feature and fingerprint. */
+  @:allow(cadkit.parametric.GeometricCandidates)
   static function measure(shape:Shape, kind:CadKit.ShapeKind):Array<GeometricCandidate> {
     var result:Array<GeometricCandidate> = [];
     for (index in 0...shape.subshapeCount(kind)) {
@@ -575,6 +576,7 @@ class GeometricConnectors {
     return result;
   }
 
+  @:allow(cadkit.parametric.GeometricCandidates)
   static function parseDescriptors(text:String):Array<GeometricCandidate> {
     var records = JsonText.parse(text, "face descriptors").asList();
     if (records == null) throw "Face descriptors must be a JSON array";

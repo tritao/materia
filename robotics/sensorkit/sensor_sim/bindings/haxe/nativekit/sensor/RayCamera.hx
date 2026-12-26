@@ -79,7 +79,7 @@ class RayCamera implements std.Disposable {
     var depth = Bytes.alloc(pixels * 4);
     var result = NativeKitSensorSim.nksensor_ray_camera_capture(owner.borrow(),
       snapshot.nativeHandle(),
-      view == null ? null : @:privateAccess view.nativeValue(),
+      view == null ? null : view.nativeValue(),
       pose,
       Int64.ofInt(sequence),
       rgb,

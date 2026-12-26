@@ -5,15 +5,15 @@ import spatialkit.Transform3;
 
 /** A single smooth span of a weave, measured in the base primitive's seam progress. */
 class PoseWeave implements PosePrimitive {
-  final base:PosePrimitive;
-  final from:Float;
-  final to:Float;
-  final offset:Float;
-  final profile:WeaveProfile;
+  public final base:PosePrimitive;
+  public final from:Float;
+  public final to:Float;
+  public final offset:Float;
+  public final profile:WeaveProfile;
   final frame:WeaveFrame;
-  final total:Float;
-  final taper:Float;
-  final phase:Float;
+  public final total:Float;
+  public final taper:Float;
+  public final phase:Float;
 
   public function new(base:PosePrimitive,
       from:Float,

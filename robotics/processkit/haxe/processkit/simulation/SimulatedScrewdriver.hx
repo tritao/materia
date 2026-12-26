@@ -98,10 +98,10 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   public final sensorId:String;
   public private(set) var model:Null<TighteningModel> = null;
   public var supply:Null<SimulationScrewdriverSupply> = null;
-  final robotIndex:Int;
+  public final robotIndex:Int;
   final linkIndex:Int;
-  final feedJoint:Int;
-  final spindleJoint:Int;
+  public final feedJoint:Int;
+  public final spindleJoint:Int;
   /** Everything the spindle turns, about its axis (kg m^2). */
   final spindleInertia:Float;
   /** Everything the feed slide carries (kg). */

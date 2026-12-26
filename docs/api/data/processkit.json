@@ -15806,6 +15806,24 @@
        "signature": ":Null<SimulationScrewdriverSupply>"
       },
       {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "feedJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "spindleJoint",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, feedJoint:Int, spindleJoint:Int, tipPosition:Array<Float>, axis:Array<Float>, channels:ScrewdriverChannelNames, sensorId:String, strokeLimitMm:Float, maxSpeed:Float, maxTorque:Float, springRate:Float, spindleAxisAlignment:Float, spindleInertia:Float, feedMass:Float)"

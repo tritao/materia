@@ -535,7 +535,7 @@ class MachineAssemblyCodec {
       if (hulls != null) {
         var collision = machinekit.component.CollisionHullFacet.of(component);
         if (collision == null)
-          @:privateAccess component.addFacet(new machinekit.component.CollisionHullFacet(hulls));
+          component.attachFacet(new machinekit.component.CollisionHullFacet(hulls));
         else if (!sameHulls(collision.hulls,
           hulls)) throw 'Collision hulls disagree with recipe for "${occurrence.id}"';
       }

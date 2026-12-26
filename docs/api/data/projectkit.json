@@ -6361,6 +6361,20 @@
        "kind": "method",
        "signature": "(data:SceneArtifactData):Void",
        "static": true
+      },
+      {
+       "name": "validatePart",
+       "kind": "method",
+       "signature": "(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void",
+       "static": true,
+       "doc": "Validates a decoded artifact part's mesh data and identifiers."
+      },
+      {
+       "name": "validateHeader",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Validates a scene artifact's header, assembly, and mission metadata."
       }
      ]
     },

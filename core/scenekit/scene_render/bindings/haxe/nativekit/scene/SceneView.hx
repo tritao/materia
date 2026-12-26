@@ -494,8 +494,8 @@ class SceneView {
   /** Whether the view carries a studio environment (setStudioEnvironment). */
   public function studioEnvironmentEnabled():Bool return value.get_studio_environment_enabled() != 0;
 
-  @:allow(nativekit.scene.SceneRenderer,
-    nativekit.scene.SpatialIndex) function nativeValue():nkscene_render_view return value;
+  /** Low-level native render view struct for cross-kit FFI bindings. */
+  public function nativeValue():nkscene_render_view return value;
 
   function setMaterialOverride(overrides:Array<nkscene_render_material_override>, node:NodeId, material:Material):Void {
     var stable = node.stableValue(), materialValue = material.id();

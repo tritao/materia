@@ -485,7 +485,7 @@ import std.json.JsonValue;
 
   /** `feature`'s tag, for a face name handed out before the document is evaluated: the step cannot be renamed after this. */
   public static function faceTag(feature:Feature):String {
-    @:privateAccess feature.tagIssued = true;
+    feature.markTagIssued();
     return tagOf(feature);
   }
 
