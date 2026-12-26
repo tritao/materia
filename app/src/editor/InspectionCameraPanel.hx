@@ -7,6 +7,7 @@ import app.Main.ReferenceEditorApp;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.NodeId;
@@ -172,7 +173,13 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function toolRowStyle():LayoutStyle {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4, rowGap = 4, wrapMode = LayoutWrapMode.Wrap};
+    var style = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 4,
+      rowGap = 4,
+      childAlignY = LayoutAlignmentY.Center,
+      wrapMode = LayoutWrapMode.Wrap
+    };
     return style;
   }
 

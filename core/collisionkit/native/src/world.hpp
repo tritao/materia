@@ -58,6 +58,8 @@ public:
     /** Internal diagnostics for memory regression tests and benchmarks, not part of the C ABI. */
     struct QueryStorage { size_t pairs = 0, collisions = 0, distances = 0; };
     QueryStorage query_storage() const;
+    /** Object pairs the last `any_violation` reached through the broadphase tree (diagnostics, as above). */
+    size_t broadphase_tests() const { return broadphase_tests_; }
     uint32_t add_body(int32_t group);
     uint32_t body_count() const { return uint32_t(bodies_.size()); }
     bool has_body(int32_t body) const { return body >= -1 && body < int32_t(bodies_.size()); }
@@ -205,6 +207,7 @@ private:
         return (uint64_t(std::min(a,b)) << 32) | std::max(a,b);
     }
     size_t recent_blocker_ = size_t(-1);
+    size_t broadphase_tests_ = 0;
     /** Infinite shapes stay outside the finite tree and are always considered. */
     std::vector<size_t> unbounded_pairs_;
 };

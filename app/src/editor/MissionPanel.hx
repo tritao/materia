@@ -62,8 +62,8 @@ import spatialkit.Radians;
       lastOffset = scroll.offsetY;
     }
     if (retryNotice != null) {
-      var player = controller.currentPlayer();
-      if (player == null || player.failure == null) retryNotice = null;
+      var status = controller.status();
+      if (status == null || status.progress.failure == null) retryNotice = null;
     }
     var active = controller.activeStep();
     if (following && Math.abs(scroll.offsetY - lastOffset) > 0.5) {

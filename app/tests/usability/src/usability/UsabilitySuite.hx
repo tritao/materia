@@ -73,6 +73,7 @@ class UsabilitySuite {
     {name: "editorSettingsAndShortcuts", run: suite -> suite.editorSettingsAndShortcuts()},
     {name: "sensorsAndInspectionCamera", run: suite -> suite.sensorsAndInspectionCamera()},
     {name: "roboticsTendingVisionJourney", run: suite -> RoboticsTendingVisionJourney.run(suite)},
+    {name: "roboticsMissionJourney", run: suite -> RoboticsTendingVisionJourney.runMission(suite)},
     {name: "codeTabsAndMaterials", run: suite -> suite.codeTabsAndMaterials()},
     {name: "extrusionsAndCuttingPlan", run: suite -> suite.extrusionsAndCuttingPlan()}
   ];

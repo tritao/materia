@@ -314,8 +314,8 @@ import robotkit.core.RobotStatus;
   static function simulationStateChip(app:ReferenceEditorApp, context:BuildContext):View {
     var tokens = app.appearance.theme.tokens;
     var active = app.simulation.isActive();
-    var mission = processkit.session.MissionSessionProvider.player(app.simulation);
-    var missionFailed = mission != null && mission.failure != null;
+    var mission = app.missionController.status();
+    var missionFailed = mission != null && mission.progress.failure != null;
     var text = simulationStateLabel(app);
     var dotColor = missionFailed
       ? tokens.danger : app.simulation.isRunning() ? tokens.success : active ? tokens.warning : tokens.textSecondary;
@@ -338,9 +338,9 @@ import robotkit.core.RobotStatus;
 
   public static function simulationStateLabel(app:ReferenceEditorApp):String {
     if (app.kinematicPreview != null) return "Kinematic · geometry only";
-    var mission = processkit.session.MissionSessionProvider.player(app.simulation);
-    var text = mission != null && (mission.failure != null || app.simulation.isRunning())
-      ? mission.statusLabel() : app.simulation.isRunning() ? "Running" : app.simulation.isActive()
+    var mission = app.missionController.status();
+    var text = mission != null && (mission.progress.failure != null || app.simulation.isRunning())
+      ? mission.label : app.simulation.isRunning() ? "Running" : app.simulation.isActive()
       ? "Paused" : "Design";
     if (app.simulation.isActive()) text += " · " + app.simulation.fidelityLabel();
     return app.simulation.isActive()
@@ -438,10 +438,10 @@ import robotkit.core.RobotStatus;
       != null ? "Simulation error: " + app.simulation.error : selected == null
       ? (app.activeDomain()?.statusSummary(app.session) ?? "Ready")
       : SelectionReference.statusText(selected.label + " selected", app.scene.pickedFace);
-    var mission = processkit.session.MissionSessionProvider.player(app.simulation);
+    var mission = app.missionController.status();
     if (mission != null
       && app.simulation.isActive()
-      && (app.simulation.isRunning() || mission.failure != null)) left = mission.statusLabel(true);
+      && (app.simulation.isRunning() || mission.progress.failure != null)) left = mission.detail;
     var staleCount = app.session.staleEdits().length;
     if (staleCount > 0) left = staleCount + " stale project edit" + (staleCount == 1 ? "" : "s");
     return left;

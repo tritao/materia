@@ -24,6 +24,10 @@ class EditorAppearance {
       toolbar.blue + (accent.blue - toolbar.blue) * 0.22,
       1.0);
 
+    // The palette's own red is too faint for text. These have a contrast of at least 4.5 to 1 (WCAG AA) with every
+    // surface token and with the canvas.
+    theme.tokens.danger = dark ? rgb(0.96, 0.48, 0.49) : rgb(0.70, 0.10, 0.13);
+
     // Button labels take their size from the editor's sheet (EditorStyles).
     theme.tokens.bodyFontSize = Length.px(14.0);
     theme.tokens.labelFontSize = Length.px(13.0);

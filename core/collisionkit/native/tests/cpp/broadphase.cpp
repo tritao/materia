@@ -316,6 +316,25 @@ int main() {
     compareMargins();
     for(auto *world : {&marginLoop,&marginTree}) world->remove(2);
     compareMargins();
+    // A planner halves an edge, so its motion bounds shrink from query to query on one world. The tree must follow
+    // them down: a narrow query after a wide one reaches the same few pairs as on a world that never saw the wide one.
+    {
+        ck::World reused(0),fresh(0);
+        for(auto *world : {&reused,&fresh}) {
+            auto body=world->add_body(0);
+            world->add(int32_t(body),identity,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+            for(int k=0;k<500;++k) {
+                double at[7]={0.5+k,0,0,0,0,0,1};
+                world->add(-1,at,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+            }
+        }
+        const double table[1]={0.005},wide[1]={1000.0},narrow[1]={0.01};
+        const ck::Margins margins{1,table};bool found=false;
+        expect(reused.any_violation(margins,wide,found) && found,"a wide motion bound reaches the row");
+        expect(reused.any_violation(margins,narrow,found) && !found,"a narrow motion bound is clear after a wide one");
+        expect(fresh.any_violation(margins,narrow,found) && !found,"a narrow motion bound is clear on a fresh world");
+        expect(reused.broadphase_tests()<=fresh.broadphase_tests()+8,"the broadphase shrinks with the motion bound");
+    }
     // Unsupported checked pairs must still refuse, even after a supported
     // query found a blocker that could otherwise short-circuit the query.
     coal::MatrixXs unsupportedHeights=coal::MatrixXs::Zero(3,3);

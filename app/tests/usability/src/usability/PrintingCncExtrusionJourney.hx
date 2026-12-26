@@ -37,8 +37,6 @@ class PrintingCncExtrusionJourney {
   static inline var WIDTH = "Outside width in mm";
   /** The least contrast of text with what is behind it, as WCAG AA asks for text of the editor's sizes. */
   static inline var READABLE = 4.5;
-  /** What the themes' danger colour is held to: on their surfaces it has less contrast than other text. */
-  static inline var DANGER_READABLE = 3.0;
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -386,8 +384,7 @@ class PrintingCncExtrusionJourney {
       var behind = backdrop(node);
       if (behind == null) return;
       var ratio = contrast(node.textColor, behind);
-      var least = node.textColor == editor.app.appearance.theme.tokens.danger ? DANGER_READABLE : READABLE;
-      suite.observe(ratio >= least,
+      suite.observe(ratio >= READABLE,
         '"${node.text}" has a contrast of only ${Math.round(ratio * 10) / 10} to 1 ($at)');
     });
   }
