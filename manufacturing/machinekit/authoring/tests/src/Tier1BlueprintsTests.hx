@@ -515,7 +515,16 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
     LinearStageBlueprint.ID,
     VacuumHeadBlueprint.ID,
     BeltDriveBlueprint.ID,
-    SpindleBlueprint.ID
+    SpindleBlueprint.ID,
+    "machinekit:robot-arm",
+    "machinekit:mobile-chassis",
+    "machinekit:enclosure",
+    "machinekit:worktable",
+    "machinekit:gripper",
+    "machinekit:screwdriver-head",
+    "machinekit:hotwire-bow",
+    "machinekit:mill-head",
+    "machinekit:press-ram"
   ];
   Expect.equal(registry.list().length, expectedIds.length);
   for (id in expectedIds) {
