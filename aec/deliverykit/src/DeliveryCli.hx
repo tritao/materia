@@ -2,8 +2,14 @@ package deliverykit;
 
 import archkit.Plan;
 import deliverykit.HousingCost.HousingPrices;
+import deliverykit.WallLiningBudget.LayerLabourRates;
+import deliverykit.WallLiningBudget.WallLiningConfig;
 import framingkit.ShopPanels.ShopPanel;
+import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.DocumentVariant;
+import std.bytes.Bytes;
+import std.document.Document;
+import std.fs.Files;
 import std.fs.Path;
 import std.process.Environment;
 import std.time.DateTime;
@@ -110,6 +116,94 @@ class DeliveryCli {
     return Ok();
   }
 
+  static function isAssemblyDocument(source:String):Bool {
+    return switch Document.parse(source) {
+      case Ok(doc): doc.roots.length == 1 && doc.roots[0].kind == "assembly";
+      case Err(_): false;
+    };
+  }
+
+  static function lockKit(args:Array<String>):Result<Void, String> {
+    if (args.length != 2 && args.length != 3)
+      return Err("Usage: --lock-kit building-or-assembly.hxon [output.lock.hxon]");
+    final source = try readText(args[1]);
+    final reg = KitLockfile.defaultRegistry();
+    final lockText = if (isAssemblyDocument(source)) {
+      final evaluated = try ComponentAssembly.open(source, reg);
+      try KitLockfile.captureAssembly(evaluated);
+    } else {
+      final plan = try loadHouse(args[1]);
+      try KitLockfile.capturePlan(plan, reg);
+    };
+    if (args.length == 3) {
+      _ = try Files.writeAtomic(args[2], Bytes.ofString(lockText))
+        .mapErr(error -> 'Cannot write ${args[2]}: ${error.describe()}');
+      println('Wrote lockfile to ${args[2]}');
+    } else {
+      print(lockText);
+    }
+    return Ok();
+  }
+
+  static function checkLock(args:Array<String>):Result<Void, String> {
+    if (args.length != 3)
+      return Err("Usage: --check-lock building-or-assembly.hxon lockfile.lock.hxon");
+    final source = try readText(args[1]);
+    final lockSource = try readText(args[2]);
+    final reg = KitLockfile.defaultRegistry();
+    final report = if (isAssemblyDocument(source)) {
+      final evaluated = try ComponentAssembly.open(source, reg);
+      try KitLockfile.verifyAssembly(evaluated, lockSource);
+    } else {
+      final plan = try loadHouse(args[1]);
+      try KitLockfile.verifyPlan(plan, lockSource, reg);
+    };
+    print(report.report());
+    if (!report.clean) Environment.exit(1);
+    return Ok();
+  }
+
+  static function wallBudget(args:Array<String>):Result<Void, String> {
+    final positional:Array<String> = [];
+    final opts = new Map<String, String>();
+    var asCsv = false;
+    for (arg in args.slice(1)) {
+      if (arg == "--csv") {
+        asCsv = true;
+      } else if (arg == "--summary") {
+        asCsv = false;
+      } else if (arg.contains("=")) {
+        final pair = arg.split("=");
+        if (pair.length != 2 || !["install", "tape", "paint", "waste", "vat", "date"].contains(pair[0])
+          || opts.exists(pair[0])) return Err('Unknown or duplicate wall-budget option "$arg"');
+        opts.set(pair[0], pair[1]);
+      } else {
+        positional.push(arg);
+      }
+    }
+    if (positional.length != 1 && positional.length != 2)
+      return Err("Usage: --wall-budget [supplies.hxon] building.hxon [--csv|--summary] [install=N tape=N paint=N waste=N vat=N date=YYYY-MM-DD]");
+
+    final defaults = new LayerLabourRates();
+    final install = try parseFloat(opts.get("install") ?? '${defaults.installPerM2}', "install");
+    final tape = try parseFloat(opts.get("tape") ?? '${defaults.tapeAndJointPerM2}', "tape");
+    final paint = try parseFloat(opts.get("paint") ?? '${defaults.paintPerM2}', "paint");
+    final waste = try parseFloat(opts.get("waste") ?? "10", "waste");
+    final vat = try parseFloat(opts.get("vat") ?? "23", "vat");
+    final dateText = opts.get("date");
+    final date = dateText != null
+      ? try DateTime.parseIso(dateText).mapErr(error -> 'Invalid date "$dateText": $error') : DateTime.now();
+
+    final catalog:Null<SupplyCatalog> = positional.length == 2
+      ? try SupplyCatalog.load(try readText(positional[0]), path -> readText(path), positional[0]) : null;
+    final buildingPath = positional.length == 2 ? positional[1] : positional[0];
+    final plan = try loadHouse(buildingPath);
+    final cfg = new WallLiningConfig(new LayerLabourRates(install, tape, paint), null, null, null, null, waste, vat);
+    final budget = try WallLiningBudget.compute(plan, cfg, catalog, date);
+    print(asCsv ? budget.csv() : budget.summary());
+    return Ok();
+  }
+
   public static function dispatch(rawArgs:Array<String>, defaultSource:String = ""):Result<Void, String> {
     final args = rawArgs.copy();
     if (args.length > 0 && args[0] == "--installation") {
@@ -160,6 +254,15 @@ class DeliveryCli {
       if (args.length != 3) return Err("Usage: --package building.hxon output-directory");
       println(try HousingPackage.write(args[1], args[2]));
       return Ok();
+    }
+    if (args.length > 0 && args[0] == "--lock-kit") {
+      return lockKit(args);
+    }
+    if (args.length > 0 && args[0] == "--check-lock") {
+      return checkLock(args);
+    }
+    if (args.length > 0 && args[0] == "--wall-budget") {
+      return wallBudget(args);
     }
     if (args.length > 0 && args[0] == "--accounting") {
       if (args.length != 2 && args.length != 3) return Err("Usage: --accounting building.hxon [self|hired]");

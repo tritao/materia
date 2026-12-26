@@ -9,6 +9,7 @@ name = "deliverykit"
 "archkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "codes-pt" = { workspace = true }
+"componentkit" = { workspace = true }
 "framingkit" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-expression" = { workspace = true }
