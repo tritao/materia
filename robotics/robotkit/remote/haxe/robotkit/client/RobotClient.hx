@@ -210,7 +210,7 @@ class RobotClient implements std.Disposable {
     var current = welcome;
     if (current == null
       || current.permissions.indexOf("deployment") < 0) throw "RobotKit identity cannot change deployment";
-    if (name == null || name.length == 0) throw "Deployment name is required";
+    if (name == null || name == "") throw "Deployment name is required";
     raiseFailure();
     send(new RobotFrame(RobotMessageType.DeploymentChange,
       MessagePack.encode(new robotkit.protocol.DeploymentChange(name)),

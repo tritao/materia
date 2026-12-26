@@ -36,7 +36,7 @@ class RobotRuntimeValidator {
     if (calibrationRevision < 0) diagnostics.push(new RobotCompileDiagnostic("RK_CALIBRATION_REVISION",
       "calibrationRevision",
       "runtime calibration revision must be non-negative"));
-    if (robot.name == null || robot.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_MODEL_NAME",
+    if (robot.name == null || robot.name == "") diagnostics.push(new RobotCompileDiagnostic("RK_MODEL_NAME",
       "robot.name",
       "robot name is empty"));
     if (robot.links.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_TOPOLOGY_EMPTY",
@@ -103,14 +103,14 @@ class RobotRuntimeValidator {
         diagnostics.push(new RobotCompileDiagnostic("RK_LINK_NULL", path, "link is null"));
         continue;
       }
-      if (link.id == null || link.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_ID",
+      if (link.id == null || link.id == "") diagnostics.push(new RobotCompileDiagnostic("RK_LINK_ID",
         '$path.id',
         "link ID is empty"));
       else if (linkIds.exists(link.id)) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_ID_DUPLICATE",
         '$path.id',
         'duplicate link ID "${link.id}"'));
       else linkIds.set(link.id, true);
-      if (link.name == null || link.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_NAME",
+      if (link.name == null || link.name == "") diagnostics.push(new RobotCompileDiagnostic("RK_LINK_NAME",
         '$path.name',
         "link name is empty"));
       else if (linkNames.exists(link.name)) diagnostics.push(new RobotCompileDiagnostic("RK_LINK_DUPLICATE",
@@ -165,14 +165,14 @@ class RobotRuntimeValidator {
         diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_NULL", path, "joint is null"));
         continue;
       }
-      if (joint.id == null || joint.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_ID",
+      if (joint.id == null || joint.id == "") diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_ID",
         '$path.id',
         "joint ID is empty"));
       else if (jointIds.exists(joint.id)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_ID_DUPLICATE",
         '$path.id',
         'duplicate joint ID "${joint.id}"'));
       else jointIds.set(joint.id, true);
-      if (joint.name == null || joint.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_NAME",
+      if (joint.name == null || joint.name == "") diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_NAME",
         '$path.name',
         "joint name is empty"));
       else if (jointNames.exists(joint.name)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_DUPLICATE",
@@ -325,7 +325,7 @@ class RobotRuntimeValidator {
         diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_NULL", path, "actuator is null"));
         continue;
       }
-      if (actuator.id == null || actuator.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_ID",
+      if (actuator.id == null || actuator.id == "") diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_ID",
         '$path.id',
         "actuator ID is empty"));
       else if (actuatorIds.exists(actuator.id)) diagnostics.push(new RobotCompileDiagnostic("RK_ACTUATOR_ID_DUPLICATE",
@@ -401,8 +401,8 @@ class RobotRuntimeValidator {
         if (actuator.transmission is SimpleTransmission(jointId, _, _)) {
           for (joint in robot.joints) if (joint.id == jointId) processJoint = joint;
         }
-        if (process.speedChannel == null || process.speedChannel.length == 0
-          || process.directionChannel == null || process.directionChannel.length == 0
+        if (process.speedChannel == null || process.speedChannel == ""
+          || process.directionChannel == null || process.directionChannel == ""
           || process.speedChannel == process.directionChannel || !(process.radiansPerSpeedUnit > 0.0)
           || !Math.isFinite(process.radiansPerSpeedUnit) || !positiveFinite(actuator.maxRate)
           || !positiveFinite(actuator.maxEffort)) diagnostics.push(new RobotCompileDiagnostic("RK_PROCESS_VELOCITY",
@@ -431,14 +431,14 @@ class RobotRuntimeValidator {
         diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_NULL", path, "frame is null"));
         continue;
       }
-      if (frame.id == null || frame.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_ID",
+      if (frame.id == null || frame.id == "") diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_ID",
         '$path.id',
         "frame ID is empty"));
       else if (frameIds.exists(frame.id)) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_ID_DUPLICATE",
         '$path.id',
         "duplicate frame ID"));
       else frameIds.set(frame.id, true);
-      if (frame.name == null || frame.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_NAME",
+      if (frame.name == null || frame.name == "") diagnostics.push(new RobotCompileDiagnostic("RK_FRAME_NAME",
         '$path.name',
         "frame name is empty"));
       if (frame.link == null
@@ -478,21 +478,21 @@ class RobotRuntimeValidator {
         diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_NULL", path, "sensor is null"));
         continue;
       }
-      if (sensor.id == null || sensor.id.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_ID",
+      if (sensor.id == null || sensor.id == "") diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_ID",
         '$path.id',
         "sensor ID is empty"));
       else if (sensorIds.exists(sensor.id)) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_ID_DUPLICATE",
         '$path.id',
         'duplicate sensor ID "${sensor.id}"'));
       else sensorIds.set(sensor.id, true);
-      if (sensor.name == null || sensor.name.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_NAME",
+      if (sensor.name == null || sensor.name == "") diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_NAME",
         '$path.name',
         "sensor name is empty"));
       else if (sensorNames.exists(sensor.name)) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_DUPLICATE",
         '$path.name',
         'duplicate sensor name "${sensor.name}"'));
       else sensorNames.set(sensor.name, true);
-      if (sensor.kind == null || sensor.kind.length == 0) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_KIND",
+      if (sensor.kind == null || sensor.kind == "") diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_KIND",
         '$path.kind',
         "sensor kind is empty"));
       if (!RobotRuntimeSensorBlueprint.isNativeKind(sensor.kind)
@@ -541,7 +541,7 @@ class RobotRuntimeValidator {
           '$path.maxRange',
           "presence input range must be positive"));
       var supply = sensor.supply;
-      if ((sensor.kind == "pressure_input") != (supply != null) || (supply != null && supply.length == 0)
+      if ((sensor.kind == "pressure_input") != (supply != null) || (supply != null && supply == "")
         || (sensor.kind == "pressure_input" && (!Math.isFinite(sensor.windowLower + sensor.hysteresis)
         || sensor.windowLower <= 0.0 || sensor.hysteresis < 0.0 || sensor.hysteresis >= sensor.windowLower)))
         diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_SUPPLY",
@@ -659,7 +659,7 @@ class RobotRuntimeValidator {
       diagnostics:Array<RobotCompileDiagnostic>):Void {
     var roleOwners = new Map<String, String>();
     function resolveRole(id:Null<String>, path:String, allowed:Array<JointType>):Null<Int> {
-      if (id == null || id.length == 0) {
+      if (id == null || id == "") {
         diagnostics.push(new RobotCompileDiagnostic("RK_ROLE_JOINT", path, "mechanism role requires a joint ID"));
         return null;
       }
@@ -797,5 +797,5 @@ class RobotRuntimeValidator {
     return value[0] > epsilon && minor2 > epsilon * epsilon && det > epsilon * epsilon * epsilon;
   }
 
-  static function validGeometryReference(value:Null<String>):Bool return value == null || value.length > 0;
+  static function validGeometryReference(value:Null<String>):Bool return value == null || value != "";
 }

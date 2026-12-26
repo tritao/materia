@@ -19,8 +19,8 @@ class RobotFrameTree2 {
       blueprint:RobotRuntimeBlueprint,
       snapshot:RobotSnapshot,
       bodyLinkId:String):FrameTree2 {
-    if (model == null || blueprint == null || snapshot == null || bodyLinkId == null || bodyLinkId.length
-      == 0) throw "Robot frame construction requires a model, blueprint, snapshot, and body link ID";
+    if (model == null || blueprint == null || snapshot == null || bodyLinkId == null || bodyLinkId
+      == "") throw "Robot frame construction requires a model, blueprint, snapshot, and body link ID";
     var identity = blueprint.identity;
     if (identity == null || blueprint.linkCount != model.links.length
       || blueprint.jointCount != model.joints.length || blueprint.frameCount != model.frames.length
@@ -31,7 +31,7 @@ class RobotFrameTree2 {
     var roots:Array<Link> = [];
     var children:Array<String> = [];
     for (link in model.links) {
-      if (link == null || link.id == null || link.id.length == 0
+      if (link == null || link.id == null || link.id == ""
         || linkIds.indexOf(link.id) >= 0) throw "Robot frame model has a null link or duplicate link ID";
       linkIds.push(link.id);
       var linkIndex = identity.linkIndex(link.id);
@@ -42,7 +42,7 @@ class RobotFrameTree2 {
 
     for (joint in model.joints) {
       if (joint == null || joint.id == null
-        || joint.id.length == 0 || joint.parent == null || joint.child == null || linkIds.indexOf(joint.parent.id) < 0
+        || joint.id == "" || joint.parent == null || joint.child == null || linkIds.indexOf(joint.parent.id) < 0
         || linkIds.indexOf(joint.child.id) < 0 || model.links.indexOf(joint.parent) < 0
         || model.links.indexOf(joint.child) < 0) throw "Robot frame model has a joint with a missing link";
       if (children.indexOf(joint.child.id)
@@ -99,7 +99,7 @@ class RobotFrameTree2 {
 
     for (frame in model.frames) {
       if (frame == null
-        || frame.id == null || frame.id.length == 0 || frame.link == null || model.links.indexOf(frame.link) < 0)
+        || frame.id == null || frame.id == "" || frame.link == null || model.links.indexOf(frame.link) < 0)
         throw "Robot frame model has a frame attached to a missing link";
       var bodyFromFrame = bodyFromLink.get(frame.link.id);
       if (bodyFromFrame == null) throw "Robot frame model has a frame attached to a missing link";

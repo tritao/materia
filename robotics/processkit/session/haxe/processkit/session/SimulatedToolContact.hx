@@ -28,7 +28,7 @@ class SimulatedToolContact implements SimulationStepObserver {
       tcp:Transform3) {
     if (simulation == null
       || runtime == null || !simulation.ownsRobot(runtime) || robotIndex < 0 || linkIndex < 0 || sensorId == null
-      || sensorId.length == 0 || tcp == null) throw "Simulated contact needs its mounted robot link, sensor and TCP";
+      || sensorId == "" || tcp == null) throw "Simulated contact needs its mounted robot link, sensor and TCP";
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;

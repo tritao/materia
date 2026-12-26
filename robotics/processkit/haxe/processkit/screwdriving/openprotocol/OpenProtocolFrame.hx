@@ -21,9 +21,8 @@ class OpenProtocolFrame {
   public static function digits(value:Int, width:Int):String {
     if (value < 0 || width < 1 || width > 9) throw "Invalid Open Protocol numeric field";
     var text = '$value';
-    if (text.length > width) throw "Open Protocol numeric field exceeds its width";
-    while (text.length < width) text = "0" + text;
-    return text;
+    if (text.byteLength() > width) throw "Open Protocol numeric field exceeds its width";
+    return text.padStart(width, "0");
   }
   public static function number(bytes:Bytes, offset:Int, width:Int):Float {
     if (offset < 0 || width < 1 || offset + width > bytes.length) throw "Truncated Open Protocol numeric field";

@@ -45,7 +45,7 @@ class PathTimingLimits {
       if (!Math.isFinite(jerks[joint])
         || jerks[joint] <= 0.0) throw "Path timing joint jerk limits must be finite and positive";
       if (sources[joint] == null
-        || sources[joint].trim().length == 0) throw "Path timing jerk ceilings need nonempty provenance";
+        || sources[joint].trim() == "") throw "Path timing jerk ceilings need nonempty provenance";
     }
     this.maxJerk = jerks;
     this.jerkProvenance = sources;

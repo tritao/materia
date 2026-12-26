@@ -12,7 +12,7 @@ class Facility {
   final chargersById = new Map<String, Charger>();
 
   public function new(id:String, name:String) {
-    if (id == null || id.length == 0 || name == null || name.length == 0) throw "Facility requires an ID and name";
+    if (id == null || id == "" || name == null || name == "") throw "Facility requires an ID and name";
     this.id = id;
     this.name = name;
   }

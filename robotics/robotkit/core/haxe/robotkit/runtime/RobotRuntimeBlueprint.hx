@@ -222,7 +222,7 @@ class RobotRuntimeBlueprint {
 
   /** Finds a compiled sensor by its stable model ID, independent of array order. */
   public function sensorById(id:String):Null<RobotRuntimeSensorBlueprint> {
-    if (id == null || id.length == 0) return null;
+    if (id == null || id == "") return null;
     if (identity != null) {
       var index = identity.sensorIndex(id);
       if (index >= 0 && index < sensors.length && sensors[index].id == id) return sensors[index];
@@ -275,7 +275,8 @@ class RobotRuntimeBlueprint {
       var channel = channels[index];
       for (earlier in 0...index) if (channels[earlier].id == channel.id) throw "Duplicate runtime process channel";
       var nativeChannel = new rk_channel_declaration();
-      for (i in 0...channel.id.length) nativeChannel.set_id(i, channel.id.charCodeAt(i));
+      var idBytes = channel.id.utf8Bytes();
+      for (i in 0...idBytes.length) nativeChannel.set_id(i, idBytes.get(i));
       var safe = ProcessEventCodec.encode(channel.safeValue);
       nativeChannel.set_kind(safe.get_kind());
       nativeChannel.set_safe_value(safe);

@@ -50,7 +50,7 @@ class CollisionSceneBuilder {
       margin:Float,
       ?observed:kinematicskit.KinematicState,
       ?hulls:Array<robotkit.collision.RobotCollision.RobotLinkShape>) {
-    if (owner == null || owner.length == 0 || !Math.isFinite(margin)
+    if (owner == null || owner == "" || !Math.isFinite(margin)
       || margin < 0) throw "Cell collision scene needs an owner and finite nonnegative margin";
     this.arm = arm;
     this.reference = reference.copy();

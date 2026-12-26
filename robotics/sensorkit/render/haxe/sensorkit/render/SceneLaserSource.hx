@@ -21,7 +21,7 @@ class SceneLaserSource<T> {
 
   public function new(sensor:SceneLaserProfiler, frame:String, clock:String, rateHz:Float, latencySeconds:Float,
       capacity:Int = 32) {
-    if (frame.length == 0 || !Math.isFinite(rateHz) || rateHz <= 0 || !Math.isFinite(latencySeconds)
+    if (frame == "" || !Math.isFinite(rateHz) || rateHz <= 0 || !Math.isFinite(latencySeconds)
       || latencySeconds < 0) throw "Invalid rendered laser source configuration";
     this.sensor = sensor;
     this.frame = frame;

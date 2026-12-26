@@ -180,7 +180,7 @@ class RobotProfileCodec {
         if (rawWheels == null) throw "Invalid RobotProfile wheels";
         var wheels:Array<String> = [];
         for (item in rawWheels) {
-          if (item == null || item.trim().length == 0 || wheels.contains(item))
+          if (item == null || item.trim() == "" || wheels.contains(item))
             throw "Invalid RobotProfile wheels";
           wheels.push(item);
         }
@@ -329,7 +329,7 @@ class RobotProfileCodec {
 
   static function textJson(object:JsonObject, name:String):String {
     var result = requiredJson(object, name).asText();
-    if (result == null || result.trim().length == 0) throw "Invalid RobotProfile field";
+    if (result == null || result.trim() == "") throw "Invalid RobotProfile field";
     return result;
   }
 
@@ -346,7 +346,7 @@ class RobotProfileCodec {
     name) == JsonValue.Null ? null : positiveJson(object, name);
 
   static function requireText(value:Null<String>):String {
-    if (value == null || value.trim().length == 0) throw "Invalid RobotProfile field";
+    if (value == null || value.trim() == "") throw "Invalid RobotProfile field";
     return value;
   }
 

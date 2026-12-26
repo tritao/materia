@@ -42,7 +42,7 @@ class ToolChangeTransaction {
       var runtimeLock = candidate.changerLock;
       var runtimeId = candidate.changerToolId;
       if (runtimeLock == null || runtimeId == null
-        || runtimeId.length == 0) throw "Tool change runtimes need a physical changer lock and tool identity";
+        || runtimeId == "") throw "Tool change runtimes need a physical changer lock and tool identity";
       if (shared == null) shared = runtimeLock;
       else if (shared != runtimeLock) throw "Tool change runtimes must share one physical changer lock";
       if (tools.exists(runtimeId)) throw 'Tool change repeats physical identity "$runtimeId"';
@@ -60,8 +60,8 @@ class ToolChangeTransaction {
     if (phase != Idle
       && phase != Complete) throw 'Tool change from "$outgoingToolId" to "$incomingToolId" is already in progress';
     if (targetToolId == null
-      || targetToolId.length == 0) throw "Tool change needs a non-empty incoming physical tool identity";
-    if (sourceClockId == null || sourceClockId.length == 0) throw "Tool change needs a source clock identity";
+      || targetToolId == "") throw "Tool change needs a non-empty incoming physical tool identity";
+    if (sourceClockId == null || sourceClockId == "") throw "Tool change needs a source clock identity";
     // A completed exchange may be followed by a new clock domain.
     previousObservationNs = null;
     previousEventNs = null;
@@ -182,11 +182,11 @@ class ToolChangeTransaction {
     var observed = lock.observation();
     if (observed == null) throw "Changer returned no lock/tool observation";
     if (observed.sourceClockId == null
-      || observed.sourceClockId.length == 0) throw "Changer feedback has no source clock identity";
+      || observed.sourceClockId == "") throw "Changer feedback has no source clock identity";
     if (observed.sourceClockId
       != expectedClock)
       throw 'Changer feedback clock "${observed.sourceClockId}" does not match tool-change clock "$expectedClock"';
-    if (observed.toolId != null && observed.toolId.length == 0) throw "Changer feedback has an empty tool identity";
+    if (observed.toolId != null && observed.toolId == "") throw "Changer feedback has an empty tool identity";
     if (Int64.compare(observed.sourceTimestampNs,
       Int64.ofInt(0)) < 0) throw "Changer feedback time must be non-negative";
     if (Int64.compare(observed.sourceTimestampNs,

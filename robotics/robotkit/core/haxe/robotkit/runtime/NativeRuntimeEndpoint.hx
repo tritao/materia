@@ -22,7 +22,7 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable
   }
   /** Read a copied input observation; no fabricated edge is returned without device state. */
   public function deviceInput(switchId:String):Null<DeviceInputReading> {
-    if (switchId == null || switchId.length == 0) throw "Device input requires a switch ID";
+    if (switchId == null || switchId == "") throw "Device input requires a switch ID";
     var result = RobotKitRuntime.rk_robot_runtime_device_input(nativeHandle(), switchId);
     if (result.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
     RobotRuntime.check(result.status, "deviceInput");

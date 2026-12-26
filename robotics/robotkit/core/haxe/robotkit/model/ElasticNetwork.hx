@@ -29,8 +29,8 @@ class ElasticNetwork {
     var network = new ElasticNetwork(spec.id, spec.couplings.copy(), spec.spans);
     if (spec.assumptions != null) {
       for (item in spec.assumptions) {
-        if (item.quantity == null || item.quantity.trim().length == 0 || item.label == null
-          || item.label.trim().length == 0) throw "Engineering assumptions need a quantity and a label";
+        if (item.quantity == null || item.quantity.trim() == "" || item.label == null
+          || item.label.trim() == "") throw "Engineering assumptions need a quantity and a label";
         EngineeringAssumptions.add(network.assumptions, item.quantity, item.label);
       }
     }
@@ -48,7 +48,7 @@ class ElasticNetwork {
 
   public function validate(joints:Array<Joint>, motion:Array<JointCoupling>):Void {
     if (id == null
-      || id.trim().length == 0 || spans.length == 0) throw "Elastic network needs an identity and spans";
+      || id.trim() == "" || spans.length == 0) throw "Elastic network needs an identity and spans";
     var owners:Array<String> = [];
     for (owner in couplings) {
       var found = false;

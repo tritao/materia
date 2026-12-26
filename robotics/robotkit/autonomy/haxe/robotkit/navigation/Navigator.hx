@@ -203,7 +203,7 @@ class Navigator {
     stopFollower();
     activePath = null;
     blockedElapsedSeconds = 0.0;
-    status = Blocked(reason == null || reason.length == 0 ? "Navigator could not plan a route" : reason);
+    status = Blocked(reason == null || reason == "" ? "Navigator could not plan a route" : reason);
   }
 
   function stopFollower():Void {

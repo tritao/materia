@@ -146,7 +146,7 @@ class RobotRuntimeCompiler {
       for (actuator in robot.actuators) switch actuator.transmission {
         case SimpleTransmission(jointId, ratio, offset) if (jointId == joint.id):
           if (actuator.fullStepsPerRevolution > 0.0 && actuator.processVelocity == null
-            && actuator.encoder.length == 0) {
+            && actuator.encoder == "") {
             var microsteps = actuator.microsteps;
             if (microsteps == null || microsteps <= 0) throw 'Stepper "${actuator.id}" needs its driver microsteps';
             var scale = actuator.fullStepsPerRevolution * microsteps / (2.0 * Math.PI);

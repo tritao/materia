@@ -36,7 +36,7 @@ class ClockMappings {
    * Equal-bound paths differing by more than one nanosecond are ambiguous. */
   public function map(timestampNs:Int64, fromClockId:String, toClockId:String):Null<MappedTimestamp> {
     if (fromClockId == null
-      || fromClockId.length == 0 || toClockId == null || toClockId.length == 0) throw "Clock IDs are required";
+      || fromClockId == "" || toClockId == null || toClockId == "") throw "Clock IDs are required";
     if (fromClockId == toClockId) return new MappedTimestamp(timestampNs, Int64.ofInt(0));
     var pending:Array<ClockRoute> = [new ClockRoute(fromClockId, timestampNs, Int64.ofInt(0), [fromClockId])];
     var best:Null<MappedTimestamp> = null;

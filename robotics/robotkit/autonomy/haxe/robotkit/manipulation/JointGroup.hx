@@ -18,7 +18,7 @@ class JointGroup {
       || jointIds.length != limits.length) throw "Joint group requires matching, non-empty joint ID and limit lists";
     var seen = new Map<String, Bool>();
     for (id in jointIds) {
-      if (id == null || id.length == 0) throw "Joint group entries require a non-empty joint ID";
+      if (id == null || id == "") throw "Joint group entries require a non-empty joint ID";
       if (seen.exists(id)) throw 'Joint group contains joint "$id" more than once';
       seen.set(id, true);
     }

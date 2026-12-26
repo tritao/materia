@@ -213,9 +213,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (setup.physicalThread == true && Math.abs(Math.abs(spindleAxisAlignment) - 1.0)
       > 1e-6) throw "Physical screw engagement requires the spindle axis to be collinear with the tool thread axis";
     if (setup.fixture != null || setup.retightening == true) {
-      if (connection == null || connection.fastening == null || connection.fastening.length == 0 || connection.member
-        == null || connection.member.length == 0 || connection.face == null || connection.face.length
-        == 0) throw "Retained screw needs its exact fastening, threaded member and named face";
+      if (connection == null || connection.fastening == null || connection.fastening == "" || connection.member
+        == null || connection.member == "" || connection.face == null || connection.face
+        == "") throw "Retained screw needs its exact fastening, threaded member and named face";
     }
     var contact:Null<processkit.screwdriving.ScrewPlan.ScrewFinalContact> = null;
     if (setup.retightening == true) {

@@ -41,7 +41,7 @@ class HomingAxis {
       ?maximumCaptureOverrun:Float,
       ?captureSpeedLimit:Float,
       positionResolution:Float = 0.0) {
-    if (id == null || id.length == 0 || joint < 0
+    if (id == null || id == "" || joint < 0
       || switches == null || switches.length == 0) throw "Homing axis requires an ID, joint and physical home switches";
     for (value in [velocity, acceleration, overtravel, timestep]) if (!Math.isFinite(value)
       || value <= 0) throw "Homing drive limits and timing must be finite and positive";

@@ -259,7 +259,7 @@ class SerialDeployment {
 
   static function requiredString(value:JsonObject, field:String):String {
     var result = value.string(field);
-    if (result == null || result.trim().length == 0) throw 'robotd: deployment requires $field';
+    if (result == null || result.trim() == "") throw 'robotd: deployment requires $field';
     return result;
   }
 
@@ -280,9 +280,10 @@ class SerialDeployment {
 
   /** Whether `path` starts with a Windows drive, such as `C:`. */
   static function hasDriveLetter(path:String):Bool {
-    if (path.length < 2 || path.charAt(1) != ":") return false;
-    var letter = path.charAt(0).toLowerCase();
-    return letter >= "a" && letter <= "z";
+    var bytes = path.utf8Bytes();
+    if (bytes.length < 2 || bytes.get(1) != ":".code) return false;
+    var letter = bytes.get(0);
+    return (letter >= "a".code && letter <= "z".code) || (letter >= "A".code && letter <= "Z".code);
   }
 
   static function sha256Hex(bytes:std.bytes.Bytes):String {

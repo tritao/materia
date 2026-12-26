@@ -67,7 +67,7 @@ class JointLimits {
 
   public function setJerk(value:Float, source:String):Void {
     if (!Math.isFinite(value) || value < 0.0) throw "Joint jerk limit must be finite and non-negative";
-    if (source == null || source.trim().length == 0) throw "Joint jerk limit needs provenance";
+    if (source == null || source.trim() == "") throw "Joint jerk limit needs provenance";
     maxJerk = value;
     jerkSource = source;
   }
@@ -104,8 +104,8 @@ class JointLimits {
     if (spec.jerk != null) result.setJerk(spec.jerk.maximum, spec.jerk.source);
     if (spec.assumptions != null) {
       for (item in spec.assumptions) {
-        if (item.quantity == null || item.quantity.trim().length == 0 || item.label == null
-          || item.label.trim().length == 0) throw "Engineering assumptions need a quantity and a label";
+        if (item.quantity == null || item.quantity.trim() == "" || item.label == null
+          || item.label.trim() == "") throw "Engineering assumptions need a quantity and a label";
         EngineeringAssumptions.add(result.assumptions, item.quantity, item.label);
       }
     }

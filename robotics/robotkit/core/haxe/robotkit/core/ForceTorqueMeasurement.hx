@@ -53,13 +53,13 @@ class ForceTorqueMeasurement {
       robotClockId:String,
       maximumAgeNs:Int64,
       ?mappings:ClockMappings):ForceTorqueMeasurement {
-    if (frame == null || expectedSensorId == null || expectedSensorId.length == 0 || expectedFrameId == null
-      || expectedFrameId.length == 0 || frame.sensorId != expectedSensorId || frame.frameId != expectedFrameId
+    if (frame == null || expectedSensorId == null || expectedSensorId == "" || expectedFrameId == null
+      || expectedFrameId == "" || frame.sensorId != expectedSensorId || frame.frameId != expectedFrameId
       || frame.kind != KIND || frame.image != null || frame.values.length != 6 || Int64.compare(frame.sequence,
       Int64.ofInt(0)) <= 0 || Int64.compare(frame.sourceTimestampNs,
       Int64.ofInt(0)) < 0 || frame.sourceClockId == null
-      || frame.sourceClockId.length == 0 || frame.sourceClockId == "unspecified" || Int64.compare(nowNs,
-      Int64.ofInt(0)) < 0 || robotClockId == null || robotClockId.length == 0 || robotClockId == "unspecified"
+      || frame.sourceClockId == "" || frame.sourceClockId == "unspecified" || Int64.compare(nowNs,
+      Int64.ofInt(0)) < 0 || robotClockId == null || robotClockId == "" || robotClockId == "unspecified"
       || Int64.compare(maximumAgeNs,
       Int64.ofInt(0)) <= 0) throw "Force/torque sample has the wrong sensor, frame, units contract, clock or age bound";
 

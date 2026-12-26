@@ -17,7 +17,7 @@ class SimulatedGripperContacts {
   public final contactLinks:Array<Int>;
 
   public function new(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, graspSensor:String) {
-    if (runtime == null || blueprint == null || graspSensor == null || graspSensor.length == 0)
+    if (runtime == null || blueprint == null || graspSensor == null || graspSensor == "")
       throw "Simulated gripper contacts need a runtime and a jaw switch";
     var sensor = blueprint.sensorById(graspSensor);
     if (sensor == null || sensor.kind != "joint_switch" || sensor.joint < 0)

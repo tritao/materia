@@ -38,7 +38,7 @@ class SimulatedToolSensorAdapter {
   }
 
   function bind(runtime:ToolRuntime, sensorId:String, kind:String):Void {
-    if (sensorId == null || sensorId.length == 0) throw "Tool sensor ID is required";
+    if (sensorId == null || sensorId == "") throw "Tool sensor ID is required";
     if (bindings.exists(sensorId)) throw 'Duplicate tool sensor "$sensorId"';
     bindings.set(sensorId, new ToolFeedbackBinding(runtime, kind));
   }

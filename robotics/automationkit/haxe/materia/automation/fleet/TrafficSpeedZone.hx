@@ -9,12 +9,12 @@ class TrafficSpeedZone {
   final laneValues:Array<String>;
 
   public function new(id:String, laneIds:Array<String>, maximumSpeedMetersPerSecond:Float) {
-    if (id == null || id.length == 0 || laneIds == null
+    if (id == null || id == "" || laneIds == null
       || laneIds.length == 0 || !Math.isFinite(maximumSpeedMetersPerSecond) || maximumSpeedMetersPerSecond
       <= 0.0) throw "Traffic speed zone requires an ID, lanes, and a positive finite speed";
     laneValues = [];
     for (laneId in laneIds) {
-      if (laneId == null || laneId.length == 0
+      if (laneId == null || laneId == ""
         || laneValues.indexOf(laneId) >= 0) throw "Traffic speed zone lane IDs must be non-empty and unique";
       laneValues.push(laneId);
     }

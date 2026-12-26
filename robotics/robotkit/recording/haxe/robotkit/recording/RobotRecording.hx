@@ -100,7 +100,7 @@ class RobotRecording implements RobotRecordingSink {
   }
 
   public function recordChannel(robotId:RobotId, name:String, payload:Any):Void {
-    if (name == null || name.length == 0 || payload == null) throw "Recording channel requires a name and payload";
+    if (name == null || name == "" || payload == null) throw "Recording channel requires a name and payload";
     var event = RobotRecordingEvent.Channel(robotId, name, payload);
     events.push(event);
     append(event, robotId);

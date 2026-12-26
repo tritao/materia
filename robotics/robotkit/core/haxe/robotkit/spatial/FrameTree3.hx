@@ -40,8 +40,8 @@ class FrameTree3 {
 
   /** Returns `target_T_source`: the source frame pose expressed in target coordinates. */
   public function lookup(targetFrame:String, sourceFrame:String):Transform3 {
-    if (targetFrame == null || targetFrame.length == 0
-      || sourceFrame == null || sourceFrame.length == 0) throw "Frame lookup requires non-empty frame IDs";
+    if (targetFrame == null || targetFrame == ""
+      || sourceFrame == null || sourceFrame == "") throw "Frame lookup requires non-empty frame IDs";
     if (targetFrame == sourceFrame) return Transform3.identity();
     var source = rootTransform(sourceFrame);
     var target = rootTransform(targetFrame);

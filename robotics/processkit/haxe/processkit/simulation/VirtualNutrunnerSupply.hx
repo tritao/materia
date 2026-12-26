@@ -38,7 +38,7 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
       feedJoint:Int,
       spindleJoint:Int,
       sensorSlot:Int = 0) {
-    if (simulation == null || runtime == null || robotIndex < 0 || sensorId == null || sensorId.length == 0 || blueprint
+    if (simulation == null || runtime == null || robotIndex < 0 || sensorId == null || sensorId == "" || blueprint
       == null || channels == null || feedJoint < 0 || spindleJoint < 0 || feedJoint == spindleJoint || sensorSlot < 0
       || sensorSlot >= 8) throw "Virtual nutrunner needs its controller, physical joints and named sensor slot";
     this.simulation = simulation;

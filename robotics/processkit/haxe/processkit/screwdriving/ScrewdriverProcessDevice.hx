@@ -22,7 +22,7 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
       || channels == null || slot <= 0) throw "Screwdriver device needs outputs, feedback, channels and a program slot";
     var names = [channels.start, channels.direction, channels.program, channels.vacuum];
     for (i in 0...names.length) {
-      if (names[i] == null || names[i].trim().length == 0) throw "Screwdriver device needs channel names";
+      if (names[i] == null || names[i].trim() == "") throw "Screwdriver device needs channel names";
       for (j in 0...i) if (names[i] == names[j]) throw "Screwdriver device needs distinct channels";
     }
     this.outputs = outputs;

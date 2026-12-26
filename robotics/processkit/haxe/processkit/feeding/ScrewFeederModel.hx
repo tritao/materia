@@ -37,7 +37,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
       deposit:String->Void) {
     if (capacity < 1 || capacity > 256 || !Math.isFinite(trackDelay)
       || trackDelay <= 0 || !Math.isFinite(deliveryDelay) || deliveryDelay <= 0 || !Math.isFinite(deliveryTimeout)
-      || deliveryTimeout <= deliveryDelay || clockId == null || clockId.length == 0 || occupied == null || deposit
+      || deliveryTimeout <= deliveryDelay || clockId == null || clockId == "" || occupied == null || deposit
       == null)
       throw "Screw feeder model needs explicit buffering, transport timing, source clock and physical nest callbacks";
     if (inventory == null) throw "Screw feeder initial inventory is missing";
@@ -72,7 +72,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
     if (inventory == null || inventory.length == 0) throw "Screw feeder refill needs identified inventory";
     var found:Map<String, Bool> = [];
     for (id in inventory) {
-      if (id == null || id.length == 0 || identities.exists(id)
+      if (id == null || id == "" || identities.exists(id)
         || found.exists(id)) throw "Screw feeder inventory needs distinct, never previously delivered identities";
       found.set(id, true);
     }

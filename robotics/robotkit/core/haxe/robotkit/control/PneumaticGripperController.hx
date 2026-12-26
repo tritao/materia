@@ -18,7 +18,7 @@ class PneumaticGripperController {
 
   public function new(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, commandChannel:String,
       graspSensor:String) {
-    if (runtime == null || blueprint == null || commandChannel == null || commandChannel.length == 0)
+    if (runtime == null || blueprint == null || commandChannel == null || commandChannel == "")
       throw "A pneumatic gripper controller needs a runtime and a logical command";
     var sensor = blueprint.sensorById(graspSensor);
     if (sensor == null || sensor.kind != "joint_switch" || sensor.joint < 0)

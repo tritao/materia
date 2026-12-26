@@ -63,8 +63,8 @@ class ContactProbeRequest {
       || !(backoff > contactOffset) || !Math.isFinite(contactOffset) || contactOffset < 0 || contactOffset
       > 0.002) throw "Contact probe needs a prepared pose, finite bounded search and calibrated refinement";
     if ((contactToolPrefix == null) != (contactTarget == null)
-      || contactToolPrefix != null && contactTarget != null && (contactToolPrefix.length == 0 || contactTarget.length
-      == 0)) throw "Contact probe contact window needs both an exact tool prefix and CAD member";
+      || contactToolPrefix != null && contactTarget != null && (contactToolPrefix == "" || contactTarget
+      == "")) throw "Contact probe contact window needs both an exact tool prefix and CAD member";
     this.approach = approach;
     this.direction = direction.normalized();
     this.distance = distance;
@@ -162,16 +162,16 @@ class ContactProbeRunner {
       coordinateFrame:String = "root",
       ?safeOutputs:Array<MotionOp>) {
     if (motion == null
-      || planner == null || motion.compiler != planner.compiler || sensor == null || sensor.length == 0 || makeServo
+      || planner == null || motion.compiler != planner.compiler || sensor == null || sensor == "" || makeServo
       == null)
       throw "Contact probe needs one motion owner, its checked planner, an identified sensor and a fresh servo factory";
     if (sensorKind != processkit.tool.WeldSensor.KIND
       && sensorKind != "tool_contact") throw "Contact probe needs welding feedback or a digital tool-contact sensor";
-    if (coordinateFrame == null || coordinateFrame.length == 0) throw "Contact probe needs a measured coordinate frame";
+    if (coordinateFrame == null || coordinateFrame == "") throw "Contact probe needs a measured coordinate frame";
     var selectedSafe = safeOutputs == null ? [] : safeOutputs.copy();
     if (channels != null) {
       for (name in [channels.arc, channels.wireSpeed, channels.voltage]) if (name == null
-        || name.trim().length == 0) throw "Contact probe needs three valid torch channels";
+        || name.trim() == "") throw "Contact probe needs three valid torch channels";
       if (channels.arc == channels.wireSpeed || channels.arc == channels.voltage
         || channels.wireSpeed == channels.voltage) throw "Contact probe torch channels must be distinct";
       if (selectedSafe.length == 0) selectedSafe = [

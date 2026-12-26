@@ -9,7 +9,7 @@ class FrameTransform3 {
   public final parent_T_child:Transform3;
 
   public function new(parentFrame:String, childFrame:String, parent_T_child:Transform3) {
-    if (parentFrame == null || parentFrame.length == 0 || childFrame == null || childFrame.length == 0 || parentFrame
+    if (parentFrame == null || parentFrame == "" || childFrame == null || childFrame == "" || parentFrame
       == childFrame) throw "Frame transform requires distinct frame IDs and a transform";
     this.parentFrame = parentFrame;
     this.childFrame = childFrame;

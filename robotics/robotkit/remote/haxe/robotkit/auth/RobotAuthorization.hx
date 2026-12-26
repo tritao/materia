@@ -13,7 +13,7 @@ class RobotAuthorization {
   final hashes:Map<String, String> = [];
   final deployments:Map<String, String> = [];
   public function new(path:String) {
-    if (path == null || path.length == 0) throw "robotd requires --auth=FILE";
+    if (path == null || path == "") throw "robotd requires --auth=FILE";
     var source = switch std.fs.Files.readText(path) {
       case Ok(content): content;
       case Err(error): throw new Exception('robotd: could not read authorization file $path: ${error.describe()}');
@@ -56,13 +56,16 @@ class RobotAuthorization {
     }
   }
   public function authenticate(identity:String, token:String):AuthPrincipal {
-    if (identity == null || token == null || token.length < 16 || token.length > 4096) throw "Authentication failed";
+    if (identity == null || token == null || token.codePointCount() < 16
+      || token.byteLength() > 4096) throw "Authentication failed";
     var expected = hashes.get(identity);
     var actual = tokenDigest(token);
     var different = 0;
     // Compare all digest bytes even for an unknown identity.
     var reference = expected == null ? "".padStart(64, "0") : expected;
-    for (index in 0...64) different |= reference.charCodeAt(index) ^ actual.charCodeAt(index);
+    var referenceBytes = reference.utf8Bytes();
+    var actualBytes = actual.utf8Bytes();
+    for (index in 0...64) different |= referenceBytes.get(index) ^ actualBytes.get(index);
     var principal = principals.get(identity);
     if (expected == null || different != 0 || principal == null) throw "Authentication failed";
     return principal;
@@ -81,7 +84,7 @@ class RobotAuthorization {
   }
   static function text(value:JsonObject, key:String):String {
     var result = value.string(key);
-    if (result == null || result.trim().length == 0) throw "Authorization text field is required";
+    if (result == null || result.trim() == "") throw "Authorization text field is required";
     return result;
   }
   static function keys(value:JsonObject, allowed:Array<String>):Void {

@@ -143,8 +143,8 @@ internal class MissionRegistration {
         MotionOp.SetOutput(capability.vacuumChannel, EventValue.Digital(false))
       ];
     }
-    if (sensorId.length == 0
-      || sensorKind.length == 0) throw "Contact registration did not select a typed probe sensor";
+    if (sensorId == ""
+      || sensorKind == "") throw "Contact registration did not select a typed probe sensor";
     var arm = MissionPlayer.toolArmOf(robot, tool),
       carrier = robot.part("project:" + tool.contact.occurrence),
       tip = robot.toolFrames.get(tool.contact.occurrence);

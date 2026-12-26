@@ -16,7 +16,7 @@ class FrameTree2 {
    */
   public static function fromRobotModel(model:RobotModel, bodyLinkId:String):FrameTree2 {
     if (model == null || bodyLinkId == null
-      || bodyLinkId.length == 0) throw "Model frame compilation requires a robot model and body link ID";
+      || bodyLinkId == "") throw "Model frame compilation requires a robot model and body link ID";
     var bodyLinkCount = 0;
     for (link in model.links) if (link != null && link.id == bodyLinkId) bodyLinkCount++;
     if (bodyLinkCount != 1) throw 'Robot model has no unique body link "$bodyLinkId"';
@@ -72,8 +72,8 @@ class FrameTree2 {
 
   /** Returns `target_T_source`: the source frame pose expressed in target coordinates. */
   public function lookup(targetFrame:String, sourceFrame:String):Pose2 {
-    if (targetFrame == null || targetFrame.length == 0
-      || sourceFrame == null || sourceFrame.length == 0) throw "Frame lookup requires non-empty frame IDs";
+    if (targetFrame == null || targetFrame == ""
+      || sourceFrame == null || sourceFrame == "") throw "Frame lookup requires non-empty frame IDs";
     if (targetFrame == sourceFrame) return new Pose2();
     var source = rootPose(sourceFrame);
     var target = rootPose(targetFrame);

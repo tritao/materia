@@ -68,7 +68,7 @@ class ChannelToolAdapter {
   }
 
   public function bind(channel:String, handler:FiredProcessEvent->Void):Void {
-    if (channel == null || channel.length == 0 || handler == null) throw "Invalid process channel binding";
+    if (channel == null || channel == "" || handler == null) throw "Invalid process channel binding";
     if (handlers.exists(channel)) throw "Duplicate process channel binding";
     handlers.set(channel, handler);
   }

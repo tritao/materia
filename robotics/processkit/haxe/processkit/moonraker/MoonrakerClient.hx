@@ -111,7 +111,7 @@ class MoonrakerClient implements std.Disposable {
     if (!Math.isFinite(timeout) || timeout <= 0.0) return Err(InvalidConfig("Invalid Moonraker timeout"));
     if (events == null || events.isDisposed())
       return Err(InvalidConfig("Moonraker requires the owner's NativeKit event pump"));
-    if (host == null || host.length == 0 || port <= 0 || port > 65535)
+    if (host == null || host == "" || port <= 0 || port > 65535)
       return Err(InvalidConfig("Invalid Moonraker endpoint"));
     return switch HttpClient.create(events, !secure) {
       case Ok(created): Ok(fromHttpClient(host, port, created, timeout, secure));
@@ -128,7 +128,7 @@ class MoonrakerClient implements std.Disposable {
   public function new(host:String, port:Int, events:Null<EventPump>, timeout:Float = 2.0, secure:Bool = false,
       ?existingClient:HttpClient) {
     if (!Math.isFinite(timeout) || timeout <= 0.0) throw "Invalid Moonraker timeout";
-    if (host == null || host.length == 0 || port <= 0 || port > 65535) throw "Invalid Moonraker endpoint";
+    if (host == null || host == "" || port <= 0 || port > 65535) throw "Invalid Moonraker endpoint";
     this.host = host;
     this.port = port;
     this.timeout = timeout;
@@ -264,8 +264,8 @@ class MoonrakerClient implements std.Disposable {
       print:Bool,
       complete:MoonrakerUpload->Void,
       ?failed:MoonrakerError->Void):MoonrakerRequest {
-    if (filename.length == 0 || filename.indexOf('"') >= 0 || filename.indexOf("\r") >= 0
-      || filename.indexOf("\n") >= 0) throw 'The file name "$filename" cannot be sent to the printer';
+    if (filename == "" || filename.contains('"') || filename.contains("\r")
+      || filename.contains("\n")) throw 'The file name "$filename" cannot be sent to the printer';
     var boundary = "----materia" + std.text.Format.hex(std.random.Random.fromEntropy().int(0x7fffffff),
       8).toUpperCase();
     var body = new BytesBuffer();
@@ -315,10 +315,10 @@ class MoonrakerClient implements std.Disposable {
       complete:Bytes->Void,
       ?failed:MoonrakerError->Void):Void {
     if (root != "config" && root != "gcodes") throw "Download requires an explicit config or gcodes root";
-    if (path == null || path.length == 0) throw "Download needs a relative file path";
+    if (path == null || path == "") throw "Download needs a relative file path";
     var segments = path.split("/");
-    for (segment in segments) if (segment.length == 0 || segment == "."
-      || segment == ".." || segment.indexOf("\\") >= 0) throw "Download path must stay within its named file root";
+    for (segment in segments) if (segment == "" || segment == "."
+      || segment == ".." || segment.contains("\\")) throw "Download path must stay within its named file root";
     sendBody("GET", "/server/files/" + root + "/" + [for (segment in segments) percentEncode(segment)].join("/"),
       null, null, reply -> complete(reply.body), "*/*", failed, MoonrakerLane.Transfer);
   }
@@ -457,7 +457,7 @@ class MoonrakerClient implements std.Disposable {
     };
     next.deadline = now + next.timeout;
     running.push(next);
-    var authority = (host.indexOf(":") >= 0 ? "[" + host + "]" : host) + ":" + port;
+    var authority = (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
     var request = new HttpRequest(method, (secure ? "https://" : "http://") + authority + next.target);
     for (name => value in next.headers) request.header(name, value);
     request.body = next.body;

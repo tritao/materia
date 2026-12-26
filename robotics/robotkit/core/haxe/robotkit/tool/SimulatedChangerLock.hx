@@ -11,8 +11,8 @@ class SimulatedChangerLock implements ChangerLock {
 
   public function new(initialToolId:String, ?sourceClockId:String = "robotkit.monotonic") {
     if (initialToolId == null
-      || initialToolId.length == 0) throw "Simulated changer needs its initially mounted tool ID";
-    if (sourceClockId == null || sourceClockId.length == 0) throw "Simulated changer needs a source clock ID";
+      || initialToolId == "") throw "Simulated changer needs its initially mounted tool ID";
+    if (sourceClockId == null || sourceClockId == "") throw "Simulated changer needs a source clock ID";
     mountedToolId = initialToolId;
     this.sourceClockId = sourceClockId;
   }
@@ -41,7 +41,7 @@ class SimulatedChangerLock implements ChangerLock {
   public function attachTool(toolId:String, timestampNs:Int64):Void {
     if (locked) throw "Cannot attach a tool while the simulated changer is locked";
     if (mountedToolId != null) throw 'Simulated changer still carries tool "$mountedToolId"';
-    if (toolId == null || toolId.length == 0) throw "Simulated changer needs a mounted tool ID";
+    if (toolId == null || toolId == "") throw "Simulated changer needs a mounted tool ID";
     mountedToolId = toolId;
     sourceTimestampNs = timestampNs;
   }

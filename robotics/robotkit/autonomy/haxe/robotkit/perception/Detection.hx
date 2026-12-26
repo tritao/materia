@@ -27,10 +27,10 @@ class Detection {
       receivedTimestampNs:Int64,
       sourceClockId:String,
       receivedClockId:String) {
-    if (id == null || id.length == 0 || kind == null || kind.length == 0
-      || pose == null || frameId == null || frameId.length == 0 || !Math.isFinite(confidence) || confidence < 0.0
-      || confidence > 1.0 || sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null
-      || receivedClockId.length == 0) throw "Detection requires identity, frame, pose, confidence, and clock metadata";
+    if (id == null || id == "" || kind == null || kind == ""
+      || pose == null || frameId == null || frameId == "" || !Math.isFinite(confidence) || confidence < 0.0
+      || confidence > 1.0 || sourceClockId == null || sourceClockId == "" || receivedClockId == null
+      || receivedClockId == "") throw "Detection requires identity, frame, pose, confidence, and clock metadata";
     this.id = id;
     this.kind = kind;
     this.confidence = confidence;

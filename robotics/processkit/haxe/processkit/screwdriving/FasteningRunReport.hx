@@ -35,7 +35,7 @@ class FasteningRunReport {
   public private(set) var fault:Null<String> = null;
   public private(set) var skipped:Null<String> = null;
   public function new(fastening:String, pass:FasteningPass = SinglePass) {
-    if (fastening == null || fastening.length == 0) throw "Fastening report needs its CAD identity";
+    if (fastening == null || fastening == "") throw "Fastening report needs its CAD identity";
     this.fastening = fastening;
     this.pass = pass;
   }
@@ -49,13 +49,13 @@ class FasteningRunReport {
   /** A skipped final has a reason and no invented torque, angle or body disposition. */
   public function skip(reason:String):Void {
     if (pass != FinalPass || finished || fault != null || attempts.length != 0
-      || reason == null || reason.length == 0) throw "Only an unattempted final pass can be explicitly skipped";
+      || reason == null || reason == "") throw "Only an unattempted final pass can be explicitly skipped";
     skipped = reason;
     finished = true;
     failed = true;
   }
   public function record(attempt:Int, screw:String, result:TighteningResult):Void {
-    if (finished || screw == null || screw.length == 0 || result == null || result.fastening != fastening
+    if (finished || screw == null || screw == "" || result == null || result.fastening != fastening
       || attempt != attempts.length || attempt > 1 || result.outcome == ScrewdriverContract.NONE
       || !Math.isFinite(result.torqueNm) || result.torqueNm < 0 || !Math.isFinite(result.angle)
       || result.angle < 0 || result.outcome < ScrewdriverContract.OK || result.outcome > ScrewdriverContract.SCREW_LOST)

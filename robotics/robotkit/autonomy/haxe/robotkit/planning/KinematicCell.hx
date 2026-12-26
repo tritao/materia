@@ -51,7 +51,7 @@ class KinematicCell implements std.Disposable {
       ?primitives:Array<{pose:Transform3, geometry:CollisionGeometry}>):Void {
     live();
     validate(pose);
-    if (id == null || id.length == 0 || bodies.exists(id)) throw "Cell body identity must be nonempty and unique";
+    if (id == null || id == "" || bodies.exists(id)) throw "Cell body identity must be nonempty and unique";
     // Validate authored input before allocating any world bodies or objects.
     if (hulls != null) for (hull in hulls) {
       if (hull == null || hull.length < 12 || hull.length % 3 != 0) throw "Cell needs complete convex hull vertices";

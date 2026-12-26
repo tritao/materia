@@ -23,9 +23,9 @@ class ImageDetectionLifter implements Perception {
       ?depthSensorId:String,
       ?parentFrameId:String,
       ?parentFromCamera:Transform3) {
-    if (camera == null || cameraSensorId == null || cameraSensorId.length == 0
+    if (camera == null || cameraSensorId == null || cameraSensorId == ""
       || observations == null) throw "Image lifter requires a camera, sensor ID, and observation source";
-    if ((depthSensorId == null || depthSensorId.length == 0) == (parentFrameId == null || parentFrameId.length == 0
+    if ((depthSensorId == null || depthSensorId == "") == (parentFrameId == null || parentFrameId == ""
       || parentFromCamera == null)) throw "Image lifter requires exactly one depth or ground-plane mode";
     this.camera = camera;
     this.cameraSensorId = cameraSensorId;

@@ -39,7 +39,7 @@ class WelderProcessDevice implements ProcessDevice {
     if (outputs == null || feedback == null || channels == null
       || setpoints == null) throw "Welder process device needs outputs, feedback, channels and setpoints";
     for (name in [channels.arc, channels.wireSpeed, channels.voltage]) if (name == null
-      || name.trim().length == 0) throw "Welder process device needs three channel names";
+      || name.trim() == "") throw "Welder process device needs three channel names";
     if (channels.arc == channels.wireSpeed || channels.arc == channels.voltage
       || channels.wireSpeed == channels.voltage) throw "Welder channels must be distinct";
     if (!Math.isFinite(setpoints.voltage) || setpoints.voltage <= 0.0) throw "Welder setpoints need a positive voltage";

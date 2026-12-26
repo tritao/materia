@@ -336,10 +336,10 @@ class RobotProtocol {
     timestampNs);
 
   static function validateCameraMetadata(value:CameraFrame):Void {
-    if (value == null || value.sensorId == null || value.sensorId.length == 0 || value.kind == null || value.kind.length
-      == 0 || value.frameId == null || value.frameId.length == 0 || value.linkId == null || value.sourceClockId == null
-      || value.sourceClockId.length == 0 || value.receivedClockId == null || value.receivedClockId.length
-      == 0) throw new WireFailure(Malformed("CameraFrame is missing sensor, frame, mount, or clock identity"));
+    if (value == null || value.sensorId == null || value.sensorId == "" || value.kind == null || value.kind
+      == "" || value.frameId == null || value.frameId == "" || value.linkId == null || value.sourceClockId == null
+      || value.sourceClockId == "" || value.receivedClockId == null || value.receivedClockId
+      == "") throw new WireFailure(Malformed("CameraFrame is missing sensor, frame, mount, or clock identity"));
     if (value.mountPosition == null
       || value.mountPosition.length != 3 || value.mountRotation == null || value.mountRotation.length
       != 4)

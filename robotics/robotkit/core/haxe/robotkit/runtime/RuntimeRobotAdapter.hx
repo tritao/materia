@@ -52,7 +52,7 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
       ?startRuntime:Bool = false,
       ?faultMessage:String = "robot runtime fault",
       ?executionPolicy:ExecutionCapabilities) {
-    if (id == null || id.length == 0) throw "RuntimeRobotAdapter requires a non-empty logical ID";
+    if (id == null || id == "") throw "RuntimeRobotAdapter requires a non-empty logical ID";
     if (runtime == null) throw "RuntimeRobotAdapter requires a runtime";
     logicalId = id;
     observationOwner = RobotThreadToken.current();

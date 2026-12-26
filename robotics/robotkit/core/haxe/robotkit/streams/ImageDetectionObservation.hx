@@ -40,12 +40,12 @@ class ImageDetectionObservation {
       completedClockId:String,
       detections:Array<ImageDetection>,
       droppedFrames:Int) {
-    if (producerId == null || producerId.length == 0
-      || pipelineId == null || pipelineId.length == 0 || sensorId == null || sensorId.length == 0 || modelId == null
-      || modelId.length == 0 || modelDigest == null
+    if (producerId == null || producerId == ""
+      || pipelineId == null || pipelineId == "" || sensorId == null || sensorId == "" || modelId == null
+      || modelId == "" || modelDigest == null
       || !HexDigits.isLower(modelDigest, 64) || sourceFrameId == null
-      || sourceFrameId.length == 0 || sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null
-      || receivedClockId.length == 0 || completedClockId == null || completedClockId.length == 0 || detections == null
+      || sourceFrameId == "" || sourceClockId == null || sourceClockId == "" || receivedClockId == null
+      || receivedClockId == "" || completedClockId == null || completedClockId == "" || detections == null
       || droppedFrames < 0) throw "ImageDetectionObservation requires provenance, clocks, and detections";
     for (value in detections) if (value == null) throw "Null image detection";
     this.producerId = producerId;

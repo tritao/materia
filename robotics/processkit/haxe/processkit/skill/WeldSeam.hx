@@ -28,7 +28,7 @@ class WeldSeam implements Skill {
 
   public function new(runner:WeldRunner, localization:Localization, seam:Void->WeldPlan, sensor:String) {
     if (runner == null || localization == null || seam == null || sensor == null
-      || sensor.length == 0) throw "WeldSeam needs a runner, localization, a seam and the torch's weld sensor";
+      || sensor == "") throw "WeldSeam needs a runner, localization, a seam and the torch's weld sensor";
     this.runner = runner;
     this.localization = localization;
     this.seam = seam;

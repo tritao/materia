@@ -64,7 +64,7 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
   }
 
   public function new(motion:ManipulatorMotion, manipulator:KinematicGroup, channel:String, feed:Float) {
-    if (motion == null || manipulator == null || channel == null || channel.length == 0
+    if (motion == null || manipulator == null || channel == null || channel == ""
       || !Math.isFinite(feed) || feed <= 0.0) throw "SurfacePlanRunner needs motion, manipulator, channel and feed";
     this.motion = motion;
     this.manipulator = manipulator;

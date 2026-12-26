@@ -71,7 +71,7 @@ class ScrewFasteningEvidence {
       receipt:Null<ScrewFasteningReceipt>):FasteningPhase {
     if (phase == Complete || phase == Failed) return phase;
     if (acquired == null || !ScrewdriverSensor.valid(acquired.values)
-      || acquired.clockId == null || acquired.clockId.length == 0 || acquired.clockId == "unspecified"
+      || acquired.clockId == null || acquired.clockId == "" || acquired.clockId == "unspecified"
       || !Math.isFinite(acquired.acquiredAt) || acquired.acquiredAt < 0
       || Int64.compare(acquired.sequence, Int64.ofInt(0)) <= 0)
       return monitor.refuse("Fastening screwdriver acquisition invalid or repeated");

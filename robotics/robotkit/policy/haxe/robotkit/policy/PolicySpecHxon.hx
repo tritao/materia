@@ -142,7 +142,7 @@ class PolicySpecHxon {
     final kd:Array<Float> = [];
     for (joint in data.joint) {
       final jointId = joint.id ?? labelOf(joint.header);
-      if (jointId.trim().length == 0) return Err('policy spec "$name": joint ID must not be empty');
+      if (jointId.trim() == "") return Err('policy spec "$name": joint ID must not be empty');
       joints.push(jointId);
       defaultPose.push(joint.default_pose.value);
       kp.push(joint.kp.amount);

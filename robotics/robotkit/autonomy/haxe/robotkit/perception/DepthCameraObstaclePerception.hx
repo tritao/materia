@@ -30,8 +30,8 @@ class DepthCameraObstaclePerception implements Perception {
       mountRotation:Array<Float>,
       minRangeMeters:Float,
       maxRangeMeters:Float) {
-    if (sensorId == null || sensorId.length == 0 || sensorFrameId == null || sensorFrameId.length == 0
-      || bodyLinkId == null || bodyLinkId.length == 0 || intrinsics == null || pointCloudPerception
+    if (sensorId == null || sensorId == "" || sensorFrameId == null || sensorFrameId == ""
+      || bodyLinkId == null || bodyLinkId == "" || intrinsics == null || pointCloudPerception
       == null) throw "Depth camera perception requires authored camera identity, calibration, and point-cloud settings";
     if (mountPosition == null || mountPosition.length != 3 || mountRotation == null
       || mountRotation.length != 4) throw "Depth camera mount requires a translation and xyzw quaternion";
@@ -70,7 +70,7 @@ class DepthCameraObstaclePerception implements Perception {
       ?minClusterPoints:Int = 3,
       ?maxPointCount:Int = 100000):DepthCameraObstaclePerception {
     if (model == null || sensorId == null
-      || sensorId.length == 0) throw "Model-driven depth perception requires a robot model and camera sensor ID";
+      || sensorId == "") throw "Model-driven depth perception requires a robot model and camera sensor ID";
     var sensor:Null<robotkit.model.Sensor> = null;
     for (candidate in model.sensors) if (candidate != null && candidate.id == sensorId) {
       if (sensor != null) throw 'Camera sensor ID "$sensorId" is ambiguous';
@@ -78,7 +78,7 @@ class DepthCameraObstaclePerception implements Perception {
     }
     if (sensor == null) throw 'Camera sensor "$sensorId" is missing from the robot model';
     if (sensor.kind != "camera") throw 'Sensor "$sensorId" must use the camera kind for depth images';
-    if (bodyFrameId == null || bodyFrameId.length == 0
+    if (bodyFrameId == null || bodyFrameId == ""
       || outputFrameId != bodyLinkId) throw "Depth obstacle output must use the authored body link frame";
     if (sensor.frame != null
       && sensor.frame.link.id != bodyLinkId) throw "Depth camera must be mounted on the body link";

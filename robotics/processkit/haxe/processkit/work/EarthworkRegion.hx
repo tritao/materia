@@ -20,7 +20,7 @@ class EarthworkRegion {
       design:HeightMap,
       ?exclusions:Array<Polygon2>,
       ?gradeTolerance:Float = 0.02) {
-    if (id == null || id.length == 0) throw "Earthwork region requires a non-empty id";
+    if (id == null || id == "") throw "Earthwork region requires a non-empty id";
     if (existing == null || design == null) throw "Earthwork region requires existing and design height maps";
     HeightMap.ensureSameGrid(existing, design);
     if (!Math.isFinite(gradeTolerance)

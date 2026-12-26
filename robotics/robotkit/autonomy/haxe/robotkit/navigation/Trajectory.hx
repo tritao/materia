@@ -13,7 +13,7 @@ class Trajectory {
 
   public function new(samples:Array<TrajectorySample>, ?frameId:String = "map") {
     if (samples == null || samples.length == 0) throw "A trajectory requires at least one sample";
-    if (frameId == null || frameId.length == 0) throw "A trajectory requires a frame ID";
+    if (frameId == null || frameId == "") throw "A trajectory requires a frame ID";
     this.frameId = frameId;
     values = [];
     var previousTime = -1.0;

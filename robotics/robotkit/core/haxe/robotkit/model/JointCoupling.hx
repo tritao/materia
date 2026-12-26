@@ -73,8 +73,8 @@ class JointCoupling {
 
   public function new(id:String, leader:JointId, follower:JointId, ratio:Float, offset:Float) {
     if (id == null
-      || id.trim().length == 0 || leader == null || leader.trim().length == 0 || follower == null
-      || follower.trim().length == 0 || leader == follower || !Math.isFinite(ratio) || ratio == 0.0
+      || id.trim() == "" || leader == null || leader.trim() == "" || follower == null
+      || follower.trim() == "" || leader == follower || !Math.isFinite(ratio) || ratio == 0.0
       || !Math.isFinite(offset)) throw "Joint coupling needs distinct joints, nonzero finite ratio and finite offset";
     this.id = id;
     this.leader = leader;

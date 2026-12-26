@@ -32,11 +32,11 @@ class HomingSwitchObservation {
       edgePosition:Null<Float> = null,
       closingEdges:Null<Int> = null,
       capturesEdges:Bool = false) {
-    if (id == null || id.length == 0 || (edgePosition != null
+    if (id == null || id == "" || (edgePosition != null
       && !Math.isFinite(edgePosition))) throw "Home signal requires an ID and finite edge coordinate";
     if (sequence == null || timestampNs == null || Int64.compare(sequence, Int64.ofInt(0)) <= 0
       || Int64.compare(timestampNs,
-      Int64.ofInt(0)) < 0 || clockId == null || clockId.length == 0
+      Int64.ofInt(0)) < 0 || clockId == null || clockId == ""
       || (closingEdges != null && closingEdges < 0) || (edgePosition != null && (closingEdges == null
       || closingEdges == 0))) throw "Home signal requires source freshness and captured-edge identity";
     if (capturesEdges ? closingEdges == null : edgePosition != null
@@ -77,7 +77,7 @@ class HomingObservation {
       || (setpointPosition != null && !Math.isFinite(setpointPosition)))
       throw "Homing observation requires finite position/velocity and switch readings";
     if (timestampNs == null || Int64.compare(timestampNs,
-      Int64.ofInt(0)) < 0 || clockId == null || clockId.length == 0) throw "Homing position requires a source clock";
+      Int64.ofInt(0)) < 0 || clockId == null || clockId == "") throw "Homing position requires a source clock";
     var ids = new Map<String, Bool>();
     for (signal in switches) {
       if (signal == null || ids.exists(signal.id)) throw "Homing switch observations must be distinct";

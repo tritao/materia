@@ -24,7 +24,7 @@ class ToolRuntimeSelection {
 
   /** Reserve a safe selected tool for one process; its outputs remain leased until all are safe again. */
   public function beginProcess(owner:String):Void {
-    if (owner == null || owner.length == 0) throw "Tool process needs a non-empty owner";
+    if (owner == null || owner == "") throw "Tool process needs a non-empty owner";
     var selected:Null<ToolRuntime> = current;
     if (selected == null) throw 'Tool process "$owner" has no selected mounted tool';
     if (processOwner != null) throw 'Tool process "$owner" cannot take the tool from live process "$processOwner"';
@@ -57,7 +57,7 @@ class ToolRuntimeSelection {
    * does not claim that the physical tool detached from the changer.
    */
   public function select(next:Null<ToolRuntime>, timestampNs:Int64, ?sourceClockId:String = "robotkit.monotonic"):Void {
-    if (sourceClockId == null || sourceClockId.length == 0) throw "Tool selection needs a source clock";
+    if (sourceClockId == null || sourceClockId == "") throw "Tool selection needs a source clock";
     if (next != null) {
       var nextLock = next.changerLock;
       var currentLock = current == null ? null : current.changerLock;
@@ -67,7 +67,7 @@ class ToolRuntimeSelection {
         var observed = nextLock.observation();
         if (observed == null) throw "Changer returned no lock/tool observation";
         if (observed.sourceClockId == null
-          || observed.sourceClockId.length == 0) throw "Changer feedback has no source clock identity";
+          || observed.sourceClockId == "") throw "Changer feedback has no source clock identity";
         if (observed.sourceClockId
           != sourceClockId)
           throw 'Changer feedback clock "${observed.sourceClockId}" does not match selection clock "$sourceClockId"';

@@ -734,7 +734,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           if (problem != null && !motion.running) {
             // The program failed on its own: an arc that never established (it failed waiting for it) is the welder's
             // to retry, anything else is not.
-            if (motion.progress().op == igniteIndex || problem.indexOf(ARC_ESTABLISHED) >= 0) {
+            if (motion.progress().op == igniteIndex || problem.contains(ARC_ESTABLISHED)) {
               process.interruptNow(travelled(), "the arc did not establish");
               beginStop();
             } else fail(problem);

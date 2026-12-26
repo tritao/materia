@@ -16,7 +16,7 @@ class LaserProfileCapture {
 
   public function new(profile:LaserProfile, calibration:LaserCalibration, captureToWork:Transform3, workFrame:String,
       poseTime:Float, poseClock:String) {
-    if (profile == null || calibration == null || captureToWork == null || workFrame == null || workFrame.length == 0
+    if (profile == null || calibration == null || captureToWork == null || workFrame == null || workFrame == ""
       || !Math.isFinite(poseTime) || Math.abs(poseTime - profile.captureTime) > 1e-9 || poseClock != profile.clock)
       throw "Laser capture requires its synchronized capture-time pose";
     this.profile = profile;
@@ -41,8 +41,8 @@ class LaserSeamTracker {
 
   public function new(sensorFrame:String, workFrame:String, clock:String, maxAgeSeconds:Float,
       ?estimator:LaserSeamEstimator) {
-    if (sensorFrame == null || sensorFrame.length == 0 || workFrame == null || workFrame.length == 0
-      || clock == null || clock.length == 0 || !Math.isFinite(maxAgeSeconds) || maxAgeSeconds <= 0)
+    if (sensorFrame == null || sensorFrame == "" || workFrame == null || workFrame == ""
+      || clock == null || clock == "" || !Math.isFinite(maxAgeSeconds) || maxAgeSeconds <= 0)
       throw "Laser tracking needs explicit frames, source clock and freshness limit";
     this.sensorFrame = sensorFrame;
     this.workFrame = workFrame;

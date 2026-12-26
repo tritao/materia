@@ -79,9 +79,9 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       ?dynamicHeight:Int = 0,
       ?calibration:CameraModel,
       ?rectifyInput:Bool = false) {
-    if (producerId == null || producerId.length == 0 || pipelineId == null
-      || pipelineId.length == 0 || sensorId == null || sensorId.length == 0 || modelId == null || modelId.length == 0
-      || modelPath == null || modelPath.length == 0 || !Math.isFinite(scoreThreshold) || scoreThreshold < 0
+    if (producerId == null || producerId == "" || pipelineId == null
+      || pipelineId == "" || sensorId == null || sensorId == "" || modelId == null || modelId == ""
+      || modelPath == null || modelPath == "" || !Math.isFinite(scoreThreshold) || scoreThreshold < 0
       || scoreThreshold > 1 || !Math.isFinite(iouThreshold) || iouThreshold < 0 || iouThreshold > 1
       || !Math.isFinite(maxRateHz) || maxRateHz < 0) throw "Object detector needs IDs, a model, and valid thresholds";
     if (rectifyInput && calibration == null) throw "Rectified detector input requires calibration";

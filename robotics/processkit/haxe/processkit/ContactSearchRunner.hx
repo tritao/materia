@@ -34,7 +34,7 @@ class ContactSearchRunner {
       calibratedError:Float = 0.0,
       maximumOvershoot:Float = 0.0) {
     if (servo == null
-      || sensor == null || sensor.length == 0) throw "Contact search runner needs a servo owner and the torch sensor";
+      || sensor == null || sensor == "") throw "Contact search runner needs a servo owner and the torch sensor";
     if (servo.robot.snapshot().trajectoryActive) throw "Contact search cannot take over an active motion program";
     this.servo = servo;
     this.sensor = sensor;

@@ -10,7 +10,7 @@ class WorkpieceLoad {
   public final flangeTWorkpiece:Transform3;
 
   public function new(id:String, massProperties:MassProperties, flangeTWorkpiece:Transform3) {
-    if (id == null || id.length == 0 || massProperties == null || massProperties.massKg <= 0
+    if (id == null || id == "" || massProperties == null || massProperties.massKg <= 0
       || flangeTWorkpiece == null) throw "Workpiece load requires an id, positive mass and flange pose";
     this.id = id;
     this.massProperties = massProperties;

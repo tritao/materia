@@ -34,7 +34,7 @@ class PointCloudObstaclePerception implements Perception {
       || minConfidence < 0.0 || minConfidence > 1.0 || !Math.isFinite(clusterDistanceMeters)
       || clusterDistanceMeters <= 0.0 || !Math.isFinite(minHeightMeters) || !Math.isFinite(maxHeightMeters)
       || minHeightMeters >= maxHeightMeters || minClusterPoints < 1 || maxPointCount < minClusterPoints
-      || sensorKind == null || sensorKind.length == 0) throw "Point-cloud perception configuration is invalid";
+      || sensorKind == null || sensorKind == "") throw "Point-cloud perception configuration is invalid";
     this.maxRangeMeters = maxRangeMeters;
     this.obstacleRadiusMeters = obstacleRadiusMeters;
     this.minRangeMeters = minRangeMeters;

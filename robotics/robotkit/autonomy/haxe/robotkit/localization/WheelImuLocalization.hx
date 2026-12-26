@@ -39,11 +39,11 @@ class WheelImuLocalization implements Localization {
       ?sensorFrameId:String,
       ?mountRotation:Array<Float>) {
     if (base == null
-      || imuSensorId == null || imuSensorId.length == 0 || referenceFrame == null || referenceFrame.length == 0
-      || bodyFrame == null || bodyFrame.length == 0 || referenceFrame == bodyFrame || !Math.isFinite(fusionWeight)
+      || imuSensorId == null || imuSensorId == "" || referenceFrame == null || referenceFrame == ""
+      || bodyFrame == null || bodyFrame == "" || referenceFrame == bodyFrame || !Math.isFinite(fusionWeight)
       || fusionWeight < 0.0 || fusionWeight > 1.0 || !Math.isFinite(imuYawVariance) || imuYawVariance < 0.0
       || !Math.isFinite(maximumAgeNs) || maximumAgeNs <= 0.0 || maximumAgeNs > 1.0e15 || (sensorFrameId != null
-      && sensorFrameId.length == 0)) throw "Wheel and IMU localization configuration is invalid";
+      && sensorFrameId == "")) throw "Wheel and IMU localization configuration is invalid";
     var configuredOdometry = base.driveModel.createOdometry();
     if (configuredOdometry == null) throw "Wheel and IMU localization requires differential wheel odometry";
     var rotation = mountRotation == null ? [0.0, 0.0, 0.0, 1.0] : mountRotation;
@@ -77,7 +77,7 @@ class WheelImuLocalization implements Localization {
       ?imuYawVariance:Float = 0.01,
       ?maximumAgeNs:Float = 200000000.0):WheelImuLocalization {
     if (model == null || imuSensorId == null
-      || imuSensorId.length == 0) throw "Model-driven IMU localization requires a robot model and sensor ID";
+      || imuSensorId == "") throw "Model-driven IMU localization requires a robot model and sensor ID";
     var sensor:Null<robotkit.model.Sensor> = null;
     for (candidate in model.sensors) if (candidate != null && candidate.id == imuSensorId) {
       if (sensor != null) throw 'IMU sensor ID "$imuSensorId" is ambiguous';

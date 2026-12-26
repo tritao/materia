@@ -126,7 +126,7 @@ class TrafficManager {
   /** Prevents new reservations; the current owner may still release the lane. */
   public function blockLane(laneId:String, reason:String):Void {
     if (facility.lane(laneId) == null) throw 'Unknown facility lane "$laneId"';
-    if (reason == null || reason.length == 0) throw "Blocked lane requires a reason";
+    if (reason == null || reason == "") throw "Blocked lane requires a reason";
     blockedByLane.set(laneId, reason);
   }
 
@@ -266,21 +266,21 @@ class TrafficManager {
   }
 
   function ownerFor(resource:String):Null<String> {
-    if (resource.startsWith("lane:")) return ownerByLane.get(resource.substr(5));
-    return ownerByIntersection.get(resource.substr(13));
+    if (resource.startsWith("lane:")) return ownerByLane.get(resource.removePrefix("lane:"));
+    return ownerByIntersection.get(resource.removePrefix("intersection:"));
   }
 
   function setOwner(resource:String, robotId:String):Void {
-    if (resource.startsWith("lane:")) ownerByLane.set(resource.substr(5), robotId);
-    else ownerByIntersection.set(resource.substr(13), robotId);
+    if (resource.startsWith("lane:")) ownerByLane.set(resource.removePrefix("lane:"), robotId);
+    else ownerByIntersection.set(resource.removePrefix("intersection:"), robotId);
   }
 
   function clearOwner(resource:String, robotId:String):Void {
     if (resource.startsWith("lane:")) {
-      var id = resource.substr(5);
+      var id = resource.removePrefix("lane:");
       if (ownerByLane.get(id) == robotId) ownerByLane.remove(id);
     } else {
-      var id = resource.substr(13);
+      var id = resource.removePrefix("intersection:");
       if (ownerByIntersection.get(id) == robotId) ownerByIntersection.remove(id);
     }
   }

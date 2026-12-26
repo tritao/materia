@@ -62,7 +62,7 @@ class DigCyclePlanner {
       dumpPitch:Float,
       feedRate:Float,
       ?swingSteps:Int = 8):DigCyclePlan {
-    if (frameId == null || frameId.length == 0) throw "Dig cycle planning requires a non-empty frame id";
+    if (frameId == null || frameId == "") throw "Dig cycle planning requires a non-empty frame id";
     if (entry == null || exit == null || dump == null) throw "Dig cycle planning requires entry, exit, and dump points";
     if (!Math.isFinite(groundZ)) throw "Dig cycle ground elevation must be finite";
     if (!Math.isFinite(depth) || depth <= 0.0) throw "Dig cycle depth must be positive and finite";

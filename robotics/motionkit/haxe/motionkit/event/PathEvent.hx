@@ -14,7 +14,7 @@ class PathEvent {
       ?leadSeconds:Float = 0.0,
       ?holdPolicy:HoldPolicy) {
     if (!Math.isFinite(distance) || distance < 0.0) throw "Path-event distance must be finite and non-negative";
-    if (channel == null || channel.trim().length == 0) throw "Path event needs a non-empty channel ID";
+    if (channel == null || channel.trim() == "") throw "Path event needs a non-empty channel ID";
     if (!Math.isFinite(leadSeconds) || leadSeconds < 0.0) throw "Path-event lead time must be finite and non-negative";
     EventValueTools.validate(value, "Path-event value");
     this.distance = distance;

@@ -53,13 +53,13 @@ class GnssPoseLocalization implements Localization {
       ?yawVarianceRadiansSquared:Float = 0.04,
       ?maximumAgeNs:Float = 500000000.0,
       ?sensorFrameId:String) {
-    if (sensorId == null || sensorId.length == 0
-      || referenceFrame == null || referenceFrame.length == 0 || bodyFrame == null || bodyFrame.length == 0
+    if (sensorId == null || sensorId == ""
+      || referenceFrame == null || referenceFrame == "" || bodyFrame == null || bodyFrame == ""
       || referenceFrame == bodyFrame || !validLatitude(originLatitudeDegrees) || !validLongitude(originLongitudeDegrees)
       || antennaPoseInBody == null || !Math.isFinite(positionVarianceMetersSquared)
       || positionVarianceMetersSquared < 0.0 || !Math.isFinite(yawVarianceRadiansSquared)
       || yawVarianceRadiansSquared < 0.0 || !Math.isFinite(maximumAgeNs) || maximumAgeNs < 0.0 || maximumAgeNs > 1.0e15
-      || (sensorFrameId != null && sensorFrameId.length == 0)) throw "GNSS pose localization configuration is invalid";
+      || (sensorFrameId != null && sensorFrameId == "")) throw "GNSS pose localization configuration is invalid";
     this.sensorId = sensorId;
     this.referenceFrame = referenceFrame;
     this.bodyFrame = bodyFrame;
@@ -92,7 +92,7 @@ class GnssPoseLocalization implements Localization {
       ?yawVarianceRadiansSquared:Float = 0.04,
       ?maximumAgeNs:Float = 500000000.0):GnssPoseLocalization {
     if (model == null || sensorId == null
-      || sensorId.length == 0) throw "Model-driven GNSS configuration requires a robot model and sensor ID";
+      || sensorId == "") throw "Model-driven GNSS configuration requires a robot model and sensor ID";
     var sensor:Null<robotkit.model.Sensor> = null;
     for (candidate in model.sensors) if (candidate != null && candidate.id == sensorId) {
       if (sensor != null) throw 'GNSS sensor ID "$sensorId" is ambiguous';
@@ -175,8 +175,8 @@ class GnssPoseLocalization implements Localization {
     for (frame in snapshot.sensors.toArray()) {
       if (frame == null || frame.sensorId != sensorId
         || frame.kind != "gnss_pose" || (sensorFrameId != null && frame.frameId != sensorFrameId)
-        || frame.values.length < 3 || frame.sourceClockId == null || frame.sourceClockId.length == 0
-        || frame.receivedClockId == null || frame.receivedClockId.length == 0) continue;
+        || frame.values.length < 3 || frame.sourceClockId == null || frame.sourceClockId == ""
+        || frame.receivedClockId == null || frame.receivedClockId == "") continue;
       // A fix newer than the robot state (negative age) is as usable as an
       // older one; both are bounded by the same window.
       var age = sampleAgeNs(frame, snapshot);

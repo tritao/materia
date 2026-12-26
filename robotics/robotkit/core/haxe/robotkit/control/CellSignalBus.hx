@@ -10,7 +10,7 @@ class CellSignalWire {
   public final toPort:String;
 
   public function new(name:String, fromController:String, toController:String, toPort:String) {
-    if (name == null || name.length == 0 || fromController == null || toController == null || toPort == null)
+    if (name == null || name == "" || fromController == null || toController == null || toPort == null)
       throw "A cell signal wire needs a name, both controllers and a receiving port";
     if (fromController == toController) throw 'Cell signal "$name" wires controller "$fromController" to itself';
     this.name = name;

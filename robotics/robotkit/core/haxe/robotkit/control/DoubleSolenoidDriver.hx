@@ -21,7 +21,7 @@ class DoubleSolenoidDriver {
   var pulseEnds:Null<Int64> = null;
 
   public function new(coilA:String, coilB:String, pulseNs:Int = 0) {
-    if (coilA == null || coilB == null || coilA.length == 0 || coilA == coilB || pulseNs < 0)
+    if (coilA == null || coilB == null || coilA == "" || coilA == coilB || pulseNs < 0)
       throw "A double-solenoid driver needs two distinct coils and a non-negative pulse";
     this.coilA = coilA;
     this.coilB = coilB;

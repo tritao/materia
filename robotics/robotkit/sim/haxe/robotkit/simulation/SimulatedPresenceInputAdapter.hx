@@ -33,7 +33,7 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
     sensors = [for (sensor in blueprint.externalSensorLayout()) if (sensor.kind == "presence_input") sensor];
     var ids = new Map<String, Bool>();
     for (sensor in sensors) {
-      if (sensor.id == null || sensor.id.length == 0 || ids.exists(sensor.id)
+      if (sensor.id == null || sensor.id == "" || ids.exists(sensor.id)
         || sensor.link < 0 || sensor.link >= blueprint.linkCount || !Math.isFinite(sensor.maxRange)
         || sensor.maxRange <= 0.0) throw 'Presence input "${sensor.id}" has an invalid mount or sensing volume';
       ids.set(sensor.id, true);

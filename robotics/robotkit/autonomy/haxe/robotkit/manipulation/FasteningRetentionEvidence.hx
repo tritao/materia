@@ -41,7 +41,7 @@ class FasteningRetentionEvidence {
 
   public function new(accepted:FasteningEvidence, toolId:String, minimumClearanceM:Float) {
     if (accepted == null || accepted.phase != Complete) throw "Withdrawal retention needs accepted drive-stop evidence";
-    if (toolId == null || toolId.trim().length == 0 || toolId == "unspecified" || !Math.isFinite(minimumClearanceM)
+    if (toolId == null || toolId.trim() == "" || toolId == "unspecified" || !Math.isFinite(minimumClearanceM)
       || minimumClearanceM <= 0)
       throw "Withdrawal retention needs an identified tool and qualified positive clearance";
     this.toolId = toolId;

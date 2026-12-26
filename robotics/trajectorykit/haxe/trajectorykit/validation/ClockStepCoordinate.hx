@@ -17,7 +17,7 @@ class ClockStepCoordinate {
       coefficientAccelerationResolution:Float,
       source:String) {
     for (value in [id, unit, source]) if (value == null
-      || value.trim().length == 0) throw "Clock-step coordinate needs identity, units and provenance";
+      || value.trim() == "") throw "Clock-step coordinate needs identity, units and provenance";
     if (!Math.isFinite(accelerationStep)
       || accelerationStep <= 0 || !Math.isFinite(coefficientAccelerationResolution) || coefficientAccelerationResolution
       < 0) throw "Clock-step coordinate needs a positive allocation and nonnegative coefficient resolution";

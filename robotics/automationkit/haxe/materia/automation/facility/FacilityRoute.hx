@@ -22,8 +22,8 @@ class FacilityRoute {
       speedLimits:Array<PathSpeedLimit>,
       maximumSpeedMetersPerSecond:Float) {
     if (facilityId == null
-      || facilityId.length == 0 || fromStationId == null || fromStationId.length == 0 || toStationId == null
-      || toStationId.length == 0 || fromStationId == toStationId || legs == null || legs.length == 0 || path == null
+      || facilityId == "" || fromStationId == null || fromStationId == "" || toStationId == null
+      || toStationId == "" || fromStationId == toStationId || legs == null || legs.length == 0 || path == null
       || speedLimits == null || !Math.isFinite(maximumSpeedMetersPerSecond) || maximumSpeedMetersPerSecond
       <= 0.0) throw "Facility route requires distinct stations, lane legs, a path, and speed limits";
     this.facilityId = facilityId;

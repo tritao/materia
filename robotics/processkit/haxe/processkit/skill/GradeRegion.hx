@@ -82,7 +82,7 @@ class GradeRegion implements Skill {
       spec:GradeRegionSpec,
       seed:Array<Float>,
       planRunner:ToolpathPlanRunner) {
-    if (manipulator == null || robot == null || region == null || frameId == null || frameId.length == 0 || spec == null
+    if (manipulator == null || robot == null || region == null || frameId == null || frameId == "" || spec == null
       || seed == null) throw "GradeRegion requires a manipulator, robot, region, frame id, spec, and seed";
     this.manipulator = manipulator;
     this.robot = robot;

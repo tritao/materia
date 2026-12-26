@@ -46,7 +46,7 @@ class RemoteRobot implements Robot implements std.Disposable {
   var changeListener:Null<RobotId->Void> = null;
 
   public function new(id:RobotId, ?credentials:robotkit.auth.ClientCredentials) {
-    if (id == null || id.length == 0) throw "RemoteRobot requires a non-empty logical ID";
+    if (id == null || id == "") throw "RemoteRobot requires a non-empty logical ID";
     logicalId = id;
     client = new RobotClient("materia-world-" + id, "controller", credentials);
     bulkClient = new RobotClient("materia-streams-" + id, "stream", credentials);

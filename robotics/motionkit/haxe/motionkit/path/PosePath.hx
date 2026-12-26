@@ -23,7 +23,7 @@ class PosePath implements MotionPath {
   final ends:Array<Float> = [];
 
   public function new(frameId:String, primitives:Array<PosePrimitive>, ?events:Array<PathEvent>) {
-    if (frameId == null || frameId.trim().length == 0) throw "Pose path needs a frame";
+    if (frameId == null || frameId.trim() == "") throw "Pose path needs a frame";
     if (primitives == null || primitives.length == 0) throw "Pose path needs primitives";
     this.frameId = frameId;
     this.primitives = primitives.copy();

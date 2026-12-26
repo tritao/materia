@@ -110,8 +110,8 @@ class SkillRunner {
     } catch (error:Exception) {
       secondaryCancelError = error.message;
     }
-    var primary = message == null || message.length == 0 ? "Skill failed" : message;
-    var detail = secondaryCancelError == null || secondaryCancelError.length == 0
+    var primary = message == null || message == "" ? "Skill failed" : message;
+    var detail = secondaryCancelError == null || secondaryCancelError == ""
       ? primary
       : '$primary (cancel cleanup failed: $secondaryCancelError)';
     currentStatus = Failed(detail);

@@ -28,7 +28,7 @@ class HeightMap {
       columns:Int,
       rows:Int,
       ?elevation:Array<Float>) {
-    if (frameId == null || frameId.length == 0) throw "Height map requires a non-empty frame id";
+    if (frameId == null || frameId == "") throw "Height map requires a non-empty frame id";
     if (!Math.isFinite(originX) || !Math.isFinite(originY)) throw "Height map origin must be finite";
     if (!Math.isFinite(cellSize) || cellSize <= 0.0) throw "Height map cell size must be positive and finite";
     if (columns < 2 || rows < 2) throw "Height map requires at least a 2x2 grid of vertices";

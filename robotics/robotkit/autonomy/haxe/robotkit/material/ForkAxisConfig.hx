@@ -7,7 +7,7 @@ class ForkAxisConfig {
   public final maximum:Float;
 
   public function new(jointName:String, minimum:Float, maximum:Float) {
-    if (jointName == null || jointName.length == 0 || !Math.isFinite(minimum) || !Math.isFinite(maximum)
+    if (jointName == null || jointName == "" || !Math.isFinite(minimum) || !Math.isFinite(maximum)
       || minimum > maximum) throw "Fork axis requires a joint name and finite ordered limits";
     this.jointName = jointName;
     this.minimum = minimum;

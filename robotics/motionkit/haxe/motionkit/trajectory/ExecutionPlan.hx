@@ -348,9 +348,11 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   }
 
   static function writeAscii(value:String, capacity:Int, write:Int->Int->Void):Void {
-    if (value == null || value.length == 0 || value.length >= capacity) throw "Event text does not fit native ABI";
-    for (i in 0...value.length) {
-      var code = value.charCodeAt(i);
+    if (value == null) throw "Event text does not fit native ABI";
+    var bytes = value.utf8Bytes();
+    if (bytes.length == 0 || bytes.length >= capacity) throw "Event text does not fit native ABI";
+    for (i in 0...bytes.length) {
+      var code = bytes.get(i);
       if (code <= ' '.code || code > '~'.code) throw "Native events need printable ASCII text";
       write(i, code);
     }

@@ -94,9 +94,9 @@ class MissionHandling {
     var physical = [for (tool in definitions) if (tool.kind == "gripper") tool].length;
     if (suctions > 0 && physical > 0) throw "A handling mission cannot mix suction and physical gripper tools";
     for (tool in definitions) {
-      if (tool.channel == null || tool.channel.length == 0 || tools.exists(tool.channel))
+      if (tool.channel == null || tool.channel == "" || tools.exists(tool.channel))
         throw 'Handling tool channel "${tool.channel}" is missing or duplicated';
-      if (tool.sensor == null || tool.sensor.length == 0)
+      if (tool.sensor == null || tool.sensor == "")
         throw 'Handling tool "${tool.channel}" has no grasp sensor';
       var selectedTool = tool;
       var isGripper = selectedTool.kind == "gripper";

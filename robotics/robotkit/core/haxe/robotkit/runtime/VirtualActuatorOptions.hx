@@ -42,12 +42,14 @@ class VirtualActuatorOptions {
       feedbackOffset:Float = 0.0,
       holdStiffness:Float = 0.0,
       holdInertia:Float = 0.0) {
-    if (id == null || id.length == 0 || id.length > 63 || jointIndex < 0 || jointIndex >= 64
+    if (id == null) throw "Invalid virtual actuator configuration";
+    var idBytes = id.utf8Bytes();
+    if (idBytes.length == 0 || idBytes.length > 63 || jointIndex < 0 || jointIndex >= 64
       || !Math.isFinite(ratio) || ratio == 0.0 || !Math.isFinite(offset) || !Math.isFinite(stepsPerUnit)
       || stepsPerUnit <= 0.0 || minStepTicks < 1 || directionSetupTicks < 0 || directionSetupTicks > 65535
       || !Math.isFinite(skewBound) || skewBound < 0.0) throw "Invalid virtual actuator configuration";
-    for (i in 0...id.length) if (id.charCodeAt(i) < 33
-      || id.charCodeAt(i) > 126) throw "Virtual actuator ID must be printable ASCII";
+    for (i in 0...idBytes.length) if (idBytes.get(i) < 33
+      || idBytes.get(i) > 126) throw "Virtual actuator ID must be printable ASCII";
     this.id = id;
     this.jointIndex = jointIndex;
     this.ratio = ratio;

@@ -49,7 +49,7 @@ class MotorSpaceConstraints {
       for (value in [this.accelerations[i], this.jerks[i]]) if (value != null
         && (!Math.isFinite(value) || value <= 0.0)) throw "Motor derivative limits must be finite and positive";
       if (this.jerks[i] != null && (this.jerkProvenance[i] == null
-        || this.jerkProvenance[i].trim().length == 0)) throw "Motor jerk limits need provenance";
+        || this.jerkProvenance[i].trim() == "")) throw "Motor jerk limits need provenance";
     }
   }
 

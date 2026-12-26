@@ -10,7 +10,7 @@ class PerceptionPipelineRegistry {
   static final factories:Map<String, PerceptionPipelineConfig -> String -> PerceptionPipeline> = [];
   public static function supports(name:String):Bool return name == "object_detector" || factoryOf(name) != null;
   public static function register(name:String, factory:PerceptionPipelineConfig->String->PerceptionPipeline):Void {
-    if (name == null || name.length == 0 || factory == null) throw "Pipeline registration requires a name and factory";
+    if (name == null || name == "" || factory == null) throw "Pipeline registration requires a name and factory";
     lock.acquire();
     defer lock.release();
     factories.set(name, factory);

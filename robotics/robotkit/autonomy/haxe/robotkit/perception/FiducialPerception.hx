@@ -29,13 +29,13 @@ class FiducialPerception implements Perception {
       ?sensorFrameId:String,
       ?cameraMountPose3:Transform3,
       ?bodyLinkId:String) {
-    if (sensorId == null || sensorId.length == 0 || targets == null
+    if (sensorId == null || sensorId == "" || targets == null
       || targets.length == 0 || !Math.isFinite(minConfidence) || minConfidence < 0.0 || minConfidence > 1.0
-      || (sensorFrameId != null && sensorFrameId.length == 0)) throw "Fiducial perception configuration is invalid";
-    if (outputFrameId != null && (outputFrameId.length == 0
+      || (sensorFrameId != null && sensorFrameId == "")) throw "Fiducial perception configuration is invalid";
+    if (outputFrameId != null && (outputFrameId == ""
       || frameTree == null)) throw "Fiducial output frame requires a non-empty frame ID and a frame tree";
     if ((cameraMountPose3 == null) != (bodyLinkId == null) || (bodyLinkId != null
-      && bodyLinkId.length == 0)) throw "3D fiducial transformation requires both a camera mount and body link ID";
+      && bodyLinkId == "")) throw "3D fiducial transformation requires both a camera mount and body link ID";
     this.sensorId = sensorId;
     this.sensorFrameId = sensorFrameId;
     this.minConfidence = minConfidence;
@@ -61,7 +61,7 @@ class FiducialPerception implements Perception {
       targets:Array<FiducialTargetConfig>,
       ?minConfidence:Float = 0.5):FiducialPerception {
     if (model == null || sensorId == null
-      || sensorId.length == 0) throw "Model-driven fiducial configuration requires a robot model and sensor ID";
+      || sensorId == "") throw "Model-driven fiducial configuration requires a robot model and sensor ID";
     var bodyCount = 0;
     for (link in model.links) if (link != null && link.id == bodyLinkId) bodyCount++;
     if (bodyCount != 1) throw 'Fiducial body link "$bodyLinkId" is missing or ambiguous';

@@ -52,7 +52,7 @@ class ContactSearch {
       || !(speed > 0) || !Math.isFinite(maxAgeSeconds) || !(maxAgeSeconds > 0) || !Math.isFinite(lateralTolerance)
       || !(lateralTolerance > 0) || !Math.isFinite(contactOffset) || contactOffset < 0
       || contactOffset > lateralTolerance || (sensorKind != WeldSensor.KIND && sensorKind != "tool_contact")
-      || coordinateFrame == null || coordinateFrame.length == 0 || !Math.isFinite(calibratedError)
+      || coordinateFrame == null || coordinateFrame == "" || !Math.isFinite(calibratedError)
       || calibratedError < 0 || !Math.isFinite(maximumOvershoot) || maximumOvershoot < 0 || maximumOvershoot > speed
       * maxAgeSeconds) throw "Contact search needs finite geometry, positive bounds and a calibrated contact offset";
     this.origin = origin;
@@ -80,7 +80,7 @@ class ContactSearch {
   /** Point is measured joint FK on now's clock; the maximum sensor skew bounds contact-position error. */
   public function observe(now:Int64, clock:String, point:Vec3, frame:Null<SensorFrame>, ?mappings:ClockMappings):Void {
     if (!running()) return;
-    if (clock == null || clock.length == 0 || clock == "unspecified" || (jointClock != null && jointClock != clock)) {
+    if (clock == null || clock == "" || clock == "unspecified" || (jointClock != null && jointClock != clock)) {
       fail("contact search joint clock is unknown or changed epoch");
       return;
     }
@@ -93,7 +93,7 @@ class ContactSearch {
     if (began == null) began = now;
     if (frame == null || frame.kind != sensorKind
       || frame.sourceTimestampNs < Int64.ofInt(0) || frame.sourceClockId == "unspecified" || frame.sourceClockId == null
-      || frame.sourceClockId.length == 0 || (sensorClock != null && sensorClock != frame.sourceClockId)) {
+      || frame.sourceClockId == "" || (sensorClock != null && sensorClock != frame.sourceClockId)) {
       fail("contact search needs fresh feedback on its declared sensor and joint clocks");
       return;
     }

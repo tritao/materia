@@ -214,9 +214,9 @@ class ProbeMotionPlanner {
   }
 
   static function classify(message:String):ProbeMotionError {
-    if (message.indexOf("collision") >= 0 || message.indexOf("blocked") >= 0 || message.indexOf("clearance") >= 0)
+    if (message.contains("collision") || message.contains("blocked") || message.contains("clearance"))
       return Collision(message);
-    if (message.indexOf("IK") >= 0) return NoIkSolution(message);
+    if (message.contains("IK")) return NoIkSolution(message);
     return PlanningFailed(message);
   }
 

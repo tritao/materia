@@ -44,8 +44,8 @@ class ScrewCollisionPolicy {
       if (!activeFound) throw 'Fastening collision has no declared CAD connection for active screw "$activeScrew"';
       var target = scene.memberObjects([activeScrew]);
       if (target.length == 0) throw 'Fastening collision has no CAD geometry for active screw "$activeScrew"';
-      if (activeBitMember == null || activeBitMember.length
-        == 0) throw 'Fastening collision has no named CAD bit for active screw "$activeScrew"';
+      if (activeBitMember == null || activeBitMember
+        == "") throw 'Fastening collision has no named CAD bit for active screw "$activeScrew"';
       var bit = scene.memberObjects([activeBitMember]);
       if (bit.length == 0) throw 'Fastening collision has no CAD geometry for screwdriver bit "$activeBitMember"';
       for (object in bit) if (!scene.description

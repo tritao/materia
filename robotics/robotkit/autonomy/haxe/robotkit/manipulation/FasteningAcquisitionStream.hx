@@ -47,7 +47,7 @@ class FasteningAcquisitionStream {
     var observation = sample.observation;
     if (!Math.isFinite(observation.timeSeconds) || observation.timeSeconds < 0)
       throw "Fastening acquisition time invalid";
-    if (observation.sourceClock == null || observation.sourceClock.length == 0
+    if (observation.sourceClock == null || observation.sourceClock == ""
       || observation.sourceClock == "unspecified" || sample.receivedClock != observation.sourceClock)
       throw "Fastening receipt clock differs from the acquisition clock";
     if (!Math.isFinite(sample.receivedAt) || sample.receivedAt < observation.timeSeconds

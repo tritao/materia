@@ -90,8 +90,8 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       mappings:Null<ClockMappings>,
       ?feed:{joint:Int, axisAtTcp:Vec3}) {
     function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
-    if (servo == null || limits == null || admittance == null || entry == null || sensorId == null || sensorId.length
-      == 0 || sensorFrame == null || sensorFrame.length == 0 || tcpFromSensor == null || Int64.compare(maximumAgeNs,
+    if (servo == null || limits == null || admittance == null || entry == null || sensorId == null || sensorId
+      == "" || sensorFrame == null || sensorFrame == "" || tcpFromSensor == null || Int64.compare(maximumAgeNs,
       Int64.ofInt(0)) <= 0 || !positive(maximumForceN) || maximumForceN <= limits.contactForceN
       || !positive(maximumTorqueNm)
       || !positive(maximumTravelMeters) || !positive(maximumTravelRadians) || !positive(maximumRunSeconds)
@@ -124,7 +124,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   public function start():Void {
     if (active || complete || failure != null) throw "Force-guided screw entry cannot be reused";
     var snapshot = servo.robot.snapshot();
-    if (snapshot.sourceClockId == null || snapshot.sourceClockId.length == 0 || snapshot.sourceClockId
+    if (snapshot.sourceClockId == null || snapshot.sourceClockId == "" || snapshot.sourceClockId
       == "unspecified") throw "Force-guided screw entry needs the robot's identified monotonic source clock";
     sourceClock = snapshot.sourceClockId;
     startNs = snapshot.sourceTimestampNs;

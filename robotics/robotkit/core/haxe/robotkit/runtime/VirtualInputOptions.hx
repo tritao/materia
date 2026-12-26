@@ -9,7 +9,7 @@ class VirtualInputOptions {
   public final activeAbove:Bool;
   public final activeHigh:Bool;
   public function new(switchId:String, actuator:Int, thresholdSteps:Int64, activeAbove:Bool, activeHigh:Bool) {
-    if (switchId == null || switchId.length == 0 || switchId.length > 63
+    if (switchId == null || switchId == "" || switchId.byteLength() > 63
       || actuator < 0 || actuator >= 64) throw "Virtual switch requires an ID and actuator channel";
     this.switchId = switchId;
     this.actuator = actuator;

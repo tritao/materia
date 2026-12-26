@@ -670,7 +670,7 @@ class RobotModelCodec {
   static function normalizeAssumptions(rows:Array<QuantityAssumption>):Array<QuantityAssumption> {
     var result:Array<QuantityAssumption> = [];
     for (row in rows) {
-      if (row.quantity == null || row.quantity.trim().length == 0 || row.label == null || row.label.trim().length == 0)
+      if (row.quantity == null || row.quantity.trim() == "" || row.label == null || row.label.trim() == "")
         throw "Engineering assumptions need a quantity and a label";
       EngineeringAssumptions.add(result, row.quantity, row.label);
     }
@@ -735,7 +735,7 @@ class RobotModelCodec {
   }
 
   static function requireText(value:String, name:String):String {
-    if (value == null || value.trim().length == 0) throw 'RobotModel field $name must not be empty';
+    if (value == null || value.trim() == "") throw 'RobotModel field $name must not be empty';
     return value;
   }
 }

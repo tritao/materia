@@ -50,7 +50,7 @@ class DumpAt implements Skill {
       ?ikMaxIterations:Int = 300,
       ?ikDamping:Float = 0.03,
       ?planRunner:ToolpathPlanRunner) {
-    if (manipulator == null || robot == null || frameId == null || frameId.length == 0
+    if (manipulator == null || robot == null || frameId == null || frameId == ""
       || pose == null || seed == null) throw "DumpAt requires a manipulator, robot, frame id, pose, and seed";
     this.manipulator = manipulator;
     this.robot = robot;

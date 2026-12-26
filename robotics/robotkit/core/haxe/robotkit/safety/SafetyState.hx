@@ -31,8 +31,8 @@ class SafetyState {
       ?footprint:Footprint) {
     if (phase == null
       || stoppingEnvelope == null || !Math.isFinite(speedLimitMetersPerSecond) || speedLimitMetersPerSecond < 0.0
-      || sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null || receivedClockId.length
-      == 0) throw "Safety state requires phase, speed limit, stopping envelope, and clock IDs";
+      || sourceClockId == null || sourceClockId == "" || receivedClockId == null || receivedClockId
+      == "") throw "Safety state requires phase, speed limit, stopping envelope, and clock IDs";
     this.phase = phase;
     this.speedLimitMetersPerSecond = speedLimitMetersPerSecond;
     this.stoppingEnvelope = stoppingEnvelope;

@@ -30,7 +30,7 @@ class PoseFusionLocalization implements Localization {
       ?bodyFrame:String = "base",
       ?options:PoseFusionOptions) {
     if (odometry == null || frames == null
-      || referenceFrame == null || referenceFrame.length == 0 || bodyFrame == null || bodyFrame.length == 0
+      || referenceFrame == null || referenceFrame == "" || bodyFrame == null || bodyFrame == ""
       || referenceFrame == bodyFrame) throw "Pose fusion requires odometry, a frame tree, and distinct frame IDs";
     this.odometry = odometry;
     this.frames = frames;

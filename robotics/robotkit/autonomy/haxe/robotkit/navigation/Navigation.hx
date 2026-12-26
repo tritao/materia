@@ -352,7 +352,7 @@ class Navigation {
   function fail(message:String):NavigationStatus {
     try base.stop(StopMode.Normal) catch (_:Exception) {}
     commandedLinearSpeed = 0.0;
-    status = Failed(message == null || message.length == 0 ? "Navigation failed" : message);
+    status = Failed(message == null || message == "" ? "Navigation failed" : message);
     return status;
   }
 

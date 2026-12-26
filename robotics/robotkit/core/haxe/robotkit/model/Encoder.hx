@@ -27,8 +27,8 @@ class Encoder {
   public final index:Bool;
 
   public function new(id:String, joint:JointId, kind:EncoderKind, countsPerUnit:Float, index:Bool = false) {
-    if (id == null || id.trim().length == 0
-      || joint == null || joint.trim().length == 0) throw "An encoder needs an id and a joint";
+    if (id == null || id.trim() == ""
+      || joint == null || joint.trim() == "") throw "An encoder needs an id and a joint";
     if (kind != EncoderKind.Incremental && kind != EncoderKind.Absolute) throw "An encoder is incremental or absolute";
     if (!(countsPerUnit > 0.0) || !Math.isFinite(countsPerUnit)) throw "An encoder needs a positive finite resolution";
     this.id = id;

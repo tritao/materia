@@ -172,7 +172,6 @@ class SimulationRobotDescBuilder {
       blueprint:RobotRuntimeBlueprint,
       virtualDevice:VirtualDeviceOptions):Void {
     if (blueprint.jointCount > 64 || virtualDevice.actuators.length > 64
-      || virtualDevice.controller.length != 32
       || !HexDigits.matches(virtualDevice.controller, 32)
       || (virtualDevice.stepsPerUnit.length != 0 && virtualDevice.stepsPerUnit.length
       != blueprint.jointCount)) throw "Simulation virtual device configuration is invalid";
@@ -201,8 +200,10 @@ class SimulationRobotDescBuilder {
     robotDesc.set_virtual_device_seed(virtualDevice.seed);
     for (i in 0...blueprint.jointCount) robotDesc.set_virtual_device_steps_per_unit(i,
       virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]);
+    var controllerBytes = virtualDevice.controller.utf8Bytes();
     for (i in 0...16) {
-      var byteValue = (switch Int.parse(virtualDevice.controller.substr(i * 2, 2).trim(), 16) {
+      var pair = virtualDevice.controller.slice(controllerBytes.textIndex(i * 2), controllerBytes.textIndex(i * 2 + 2));
+      var byteValue = (switch Int.parse(pair.trim(), 16) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -218,17 +219,18 @@ class SimulationRobotDescBuilder {
     var inputIds = new Map<String, Bool>();
     for (i in 0...virtualDevice.inputs.length) {
       var input = virtualDevice.inputs[i];
+      var switchIdBytes = input.switchId.utf8Bytes();
       if (input.actuator < 0 || input.actuator >= virtualDevice.actuators.length
-        || input.switchId.length == 0 || input.switchId.length > 63
+        || switchIdBytes.length == 0 || switchIdBytes.length > 63
         || inputIds.exists(input.switchId)) throw "Virtual input requires a unique switch ID and a wired actuator";
       inputIds.set(input.switchId, true);
       robotDesc.set_virtual_device_input_actuator(i, input.actuator);
       robotDesc.set_virtual_device_input_active_high(i, input.activeHigh ? 1 : 0);
       robotDesc.set_virtual_device_input_active_above(i, input.activeAbove ? 1 : 0);
       robotDesc.set_virtual_device_input_threshold_steps(i, input.thresholdSteps);
-      for (byte in 0...input.switchId.length) robotDesc.set_virtual_device_input_switch_ids(i * 64 + byte,
-        input.switchId.charCodeAt(byte));
-      if (input.switchId.length < 64) robotDesc.set_virtual_device_input_switch_ids(i * 64 + input.switchId.length, 0);
+      for (byte in 0...switchIdBytes.length) robotDesc.set_virtual_device_input_switch_ids(i * 64 + byte,
+        switchIdBytes.get(byte));
+      if (switchIdBytes.length < 64) robotDesc.set_virtual_device_input_switch_ids(i * 64 + switchIdBytes.length, 0);
     }
     robotDesc.set_virtual_device_actuator_count(virtualDevice.actuators.length);
     robotDesc.set_virtual_device_feedback_count(virtualDevice.actuators.length);
@@ -248,9 +250,10 @@ class SimulationRobotDescBuilder {
       robotDesc.set_virtual_device_actuator_skew_bound(i, actuator.skewBound);
       robotDesc.set_virtual_device_actuator_hold_stiffness(i, actuator.holdStiffness);
       robotDesc.set_virtual_device_actuator_hold_damping(i, actuator.holdDamping());
-      for (byte in 0...actuator.id.length) robotDesc.set_virtual_device_actuator_ids(i * 64 + byte,
-        actuator.id.charCodeAt(byte));
-      if (actuator.id.length < 64) robotDesc.set_virtual_device_actuator_ids(i * 64 + actuator.id.length, 0);
+      var actuatorIdBytes = actuator.id.utf8Bytes();
+      for (byte in 0...actuatorIdBytes.length) robotDesc.set_virtual_device_actuator_ids(i * 64 + byte,
+        actuatorIdBytes.get(byte));
+      if (actuatorIdBytes.length < 64) robotDesc.set_virtual_device_actuator_ids(i * 64 + actuatorIdBytes.length, 0);
     }
   }
 

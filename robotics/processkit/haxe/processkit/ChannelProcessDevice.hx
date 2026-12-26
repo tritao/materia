@@ -15,7 +15,7 @@ class ChannelProcessDevice implements ProcessDevice {
 
   public function new(adapter:ChannelToolAdapter, channel:String, clock:Void->Int64) {
     if (adapter == null || channel == null
-      || channel.length == 0 || clock == null) throw "Channel process device needs adapter, channel and clock";
+      || channel == "" || clock == null) throw "Channel process device needs adapter, channel and clock";
     this.adapter = adapter;
     this.channel = channel;
     this.clock = clock;

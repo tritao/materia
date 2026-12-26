@@ -40,7 +40,7 @@ class SerialRobot implements Robot implements std.Disposable {
       ?stepTickHz:Int = 40000,
       ?linkLossTimeoutNs:Int64,
       ?clockSyncBoundNs:Int64) {
-    if (id == null || id.length == 0) throw "SerialRobot requires a non-empty logical ID";
+    if (id == null || id == "") throw "SerialRobot requires a non-empty logical ID";
     if (model == null) throw "SerialRobot requires a robot model";
     if (layout == null) throw "SerialRobot requires a device layout";
     var binding = DeviceBinding.bind(model, layout, stepTickHz);

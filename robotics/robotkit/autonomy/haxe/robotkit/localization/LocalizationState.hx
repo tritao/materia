@@ -28,10 +28,10 @@ class LocalizationState {
       receivedClockId:String) {
     if (pose == null
       || covariance == null || quality == null) throw "Localization state requires a pose, covariance, and quality";
-    if (referenceFrame == null || referenceFrame.length == 0 || bodyFrame == null || bodyFrame.length == 0
+    if (referenceFrame == null || referenceFrame == "" || bodyFrame == null || bodyFrame == ""
       || referenceFrame == bodyFrame) throw "Localization state requires distinct non-empty frame IDs";
-    if (sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null
-      || receivedClockId.length == 0) throw "Localization state requires source and receive clock IDs";
+    if (sourceClockId == null || sourceClockId == "" || receivedClockId == null
+      || receivedClockId == "") throw "Localization state requires source and receive clock IDs";
     this.sequence = sequence;
     this.pose = pose;
     this.referenceFrame = referenceFrame;

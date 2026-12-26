@@ -24,7 +24,7 @@ class Tool {
       ?collision:Array<CollisionShape>,
       ?mass:Float = 0.0,
       ?massProperties:MassProperties) {
-    if (id == null || id.length == 0) throw "Tool requires a non-empty id";
+    if (id == null || id == "") throw "Tool requires a non-empty id";
     if (flangeTTcp == null) throw "Tool requires a flange_T_tcp transform";
     if (!Math.isFinite(mass) || mass < 0.0) throw "Tool mass must be finite and non-negative";
     if (massProperties != null

@@ -15,7 +15,7 @@ class WireThermalSpec {
       capacity:Float,
       loss:Float,
       referenceCelsius:Float = 20) {
-    if (name.length == 0) throw "A wire needs a name";
+    if (name == "") throw "A wire needs a name";
     for (value in [resistance, capacity, loss])
       if (!(value > 0) || !Math.isFinite(value)) throw "Wire resistance, capacity and loss must be positive";
     if (!Math.isFinite(coefficient) || coefficient < 0 || !Math.isFinite(referenceCelsius))

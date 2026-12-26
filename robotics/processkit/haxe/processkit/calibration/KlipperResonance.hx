@@ -13,14 +13,14 @@ private typedef Csv = {
 
 class KlipperResonance {
   static function csv(text:String):Csv {
-    if (text.length > 16 * 1024 * 1024) throw "Klipper calibration artifact exceeds 16 MiB";
+    if (text.byteLength() > 16 * 1024 * 1024) throw "Klipper calibration artifact exceeds 16 MiB";
     var header:Array<String> = [], rows:Array<Array<Float>> = [];
     var number = Patterns.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$");
     for (line in text.split("\n")) {
       var clean = line.trim();
-      if (clean.length == 0) continue;
+      if (clean == "") continue;
       if (header.length == 0) {
-        if (clean.startsWith("#")) clean = clean.substr(1).trim();
+        if (clean.startsWith("#")) clean = clean.removePrefix("#").trim();
         var names = [for (part in clean.split(",")) part.trim()];
         if (names[0] != "time" && names[0] != "freq") continue;
         header = names;

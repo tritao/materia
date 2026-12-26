@@ -12,7 +12,7 @@ class Path {
 
   public function new(waypoints:Array<Pose2>, ?frameId:String = "map") {
     if (waypoints == null || waypoints.length < 2) throw "A path requires at least two poses";
-    if (frameId == null || frameId.length == 0) throw "A path requires a frame ID";
+    if (frameId == null || frameId == "") throw "A path requires a frame ID";
     this.frameId = frameId;
     this.waypoints = [];
     distances = [0.0];

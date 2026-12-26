@@ -23,7 +23,7 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice implements s
       channels:ScrewdriverChannelNames,
       slot:Int,
       period:Float = 0.005) {
-    if (runtime == null || controller == null || clock == null || sensor == null || sensor.length == 0 || channels
+    if (runtime == null || controller == null || clock == null || sensor == null || sensor == "" || channels
       == null || slot <= 0) throw "Screwdriver binding needs its runtime, controller, sensor, channels and slot";
     if (!runtime.hasExternalSensor(sensor,
       "tool_screwdriver")) throw 'Screwdriver sensor "$sensor" is not declared as an external tool sensor';

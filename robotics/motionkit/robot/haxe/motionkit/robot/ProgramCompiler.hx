@@ -260,7 +260,7 @@ class ProgramCompiler {
       ?controllerPeriodSeconds:Float = 0.01) {
     if (solver == null || limits == null || solver.jointCount()
       != limits.jointCount) throw "Program compiler needs matching kinematics and validation limits";
-    if (frameId == null || frameId.trim().length == 0) throw "Program compiler needs a frame ID";
+    if (frameId == null || frameId.trim() == "") throw "Program compiler needs a frame ID";
     if (!Math.isFinite(controllerPeriodSeconds)
       || controllerPeriodSeconds <= 0.0) throw "Program compiler controller period must be finite and positive";
     this.controllerPeriodSeconds = controllerPeriodSeconds;
@@ -283,7 +283,7 @@ class ProgramCompiler {
     if (jerkProvenance == null
       || jerkProvenance.length != count) throw "Program compiler needs one stated jerk source per joint";
     for (source in jerkProvenance) if (source == null
-      || source.trim().length == 0) throw "Program compiler jerk sources must be nonempty";
+      || source.trim() == "") throw "Program compiler jerk sources must be nonempty";
     this.maxJerk = maxJerk.copy();
     this.jerkProvenance = jerkProvenance.copy();
     this.startTolerances = new StartTolerances(startTolerances.position,

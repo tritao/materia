@@ -6,7 +6,7 @@ class Task {
   public final kind:TaskKind;
 
   public function new(id:String, kind:TaskKind) {
-    if (id == null || id.length == 0) throw "Task requires a non-empty ID";
+    if (id == null || id == "") throw "Task requires a non-empty ID";
     this.id = id;
     this.kind = kind;
   }

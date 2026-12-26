@@ -22,8 +22,8 @@ class OccupancyGrid2 {
       ?frameId:String = "map",
       ?initialValue:OccupancyCell = OccupancyCell.Unknown) {
     if (!Math.isFinite(resolutionMeters) || resolutionMeters <= 0.0 || origin == null
-      || width <= 0 || height <= 0 || width > (0x3fffffff / height).toInt() || frameId == null || frameId.length
-      == 0) throw "OccupancyGrid2 requires a finite resolution, origin, positive dimensions, and frame";
+      || width <= 0 || height <= 0 || width > (0x3fffffff / height).toInt() || frameId == null || frameId
+      == "") throw "OccupancyGrid2 requires a finite resolution, origin, positive dimensions, and frame";
     if (initialValue != OccupancyCell.Unknown && initialValue != OccupancyCell.Free
       && initialValue != OccupancyCell.Occupied) throw "OccupancyGrid2 initial value is invalid";
     this.resolutionMeters = resolutionMeters;

@@ -29,7 +29,7 @@ class FasteningAcceptance {
 
   public function new(policy:FasteningPolicy, fastenerId:String) {
     if (policy == null) throw "Fastening needs an authored policy";
-    if (fastenerId == null || fastenerId.length == 0) throw "Fastening needs an identified fastener";
+    if (fastenerId == null || fastenerId == "") throw "Fastening needs an identified fastener";
     this.policy = policy;
     this.fastenerId = fastenerId;
   }
@@ -42,7 +42,7 @@ class FasteningAcceptance {
    * This never acknowledges a stop or emits an actuator command.
    */
   public function refuse(reason:String):FasteningPhase {
-    if (reason == null || reason.length == 0) throw "Fastening refusal needs a reason";
+    if (reason == null || reason == "") throw "Fastening refusal needs a reason";
     return fail(reason);
   }
 
@@ -98,7 +98,7 @@ class FasteningAcceptance {
    */
   public function observe(s:FasteningObservation, nowSeconds:Float, completionReady:Bool = true):FasteningPhase {
     if (stopped()) return phase;
-    if (s == null || s.sourceClock == null || s.sourceClock.length == 0) return fail("Fastening feedback unavailable");
+    if (s == null || s.sourceClock == null || s.sourceClock == "") return fail("Fastening feedback unavailable");
     for (v in [
       nowSeconds,
       s.timeSeconds,

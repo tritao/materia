@@ -10,7 +10,7 @@ class SensorStreams {
   public function subscribe(streamId:String,
       listener:SensorStreamSample->Void, ?replayLatest:Bool = true):SensorStreamSubscription {
     if (streamId == null
-      || streamId.length == 0 || listener == null) throw "Stream subscription requires an ID (or *) and listener";
+      || streamId == "" || listener == null) throw "Stream subscription requires an ID (or *) and listener";
     var value = new StreamListener(streamId, listener);
     listeners.push(value);
     if (replayLatest) for (sample in latest) if (streamId == "*" || streamId == sample.streamId) listener(sample);

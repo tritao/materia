@@ -19,8 +19,8 @@ class Lane {
       widthMeters:Float,
       maximumSpeedMetersPerSecond:Float,
       ?bidirectional:Bool = true) {
-    if (id == null || id.length == 0 || fromStationId == null || fromStationId.length == 0 || toStationId == null
-      || toStationId.length == 0 || fromStationId == toStationId || centerline == null || !Math.isFinite(widthMeters)
+    if (id == null || id == "" || fromStationId == null || fromStationId == "" || toStationId == null
+      || toStationId == "" || fromStationId == toStationId || centerline == null || !Math.isFinite(widthMeters)
       || widthMeters <= 0.0 || !Math.isFinite(maximumSpeedMetersPerSecond) || maximumSpeedMetersPerSecond
       <= 0.0) throw "Lane requires endpoints, a centerline, and positive width and speed";
     this.id = id;

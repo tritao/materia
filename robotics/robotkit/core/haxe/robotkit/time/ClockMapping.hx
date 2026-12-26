@@ -31,8 +31,8 @@ class ClockMapping {
       source:String,
       ?skewUncertaintyPpb:Float = 0.0,
       ?validUntilNs:Int64) {
-    if (fromClockId == null || fromClockId.length == 0 || toClockId == null || toClockId.length == 0
-      || fromClockId == toClockId || source == null || source.length == 0 || !Math.isFinite(skewPpb)
+    if (fromClockId == null || fromClockId == "" || toClockId == null || toClockId == ""
+      || fromClockId == toClockId || source == null || source == "" || !Math.isFinite(skewPpb)
       || skewPpb <= -1000000000.0 || !Math.isFinite(skewUncertaintyPpb) || skewUncertaintyPpb < 0
       || Int64.compare(errorBoundNs,
       Int64.ofInt(0)) < 0 || (validUntilNs != null && Int64.compare(validUntilNs,

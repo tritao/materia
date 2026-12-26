@@ -305,7 +305,8 @@ class RobotRuntime implements std.Disposable {
   static function nativeEvent(authored:ProcessTimedEvent):rk_timed_event {
     var event = new rk_timed_event();
     event.set_time_ns(authored.timeNs);
-    for (i in 0...authored.channel.length) event.set_channel(i, authored.channel.charCodeAt(i));
+    var channelBytes = authored.channel.utf8Bytes();
+    for (i in 0...channelBytes.length) event.set_channel(i, channelBytes.get(i));
     event.set_value(ProcessEventCodec.encode(authored.value));
     event.set_hold_policy(switch authored.holdPolicy {
       case Keep:
@@ -811,10 +812,10 @@ class RobotRuntime implements std.Disposable {
       sourceClockId:String,
       ?image:CameraImage):SensorFrame {
     ensureLive();
-    if (sensorId == null || sensorId.length == 0 || values == null || sequence == null || Int64.compare(sequence,
+    if (sensorId == null || sensorId == "" || values == null || sequence == null || Int64.compare(sequence,
       Int64.ofInt(0)) <= 0 || sourceTimestampNs == null || Int64.compare(sourceTimestampNs,
-      Int64.ofInt(0)) < 0 || sourceClockId == null || sourceClockId.length
-      == 0) throw "Sensor publication requires a sensor ID, values, positive sequence, and source clock";
+      Int64.ofInt(0)) < 0 || sourceClockId == null || sourceClockId
+      == "") throw "Sensor publication requires a sensor ID, values, positive sequence, and source clock";
     for (value in values)
       if (!Math.isFinite(value)) throw 'Sensor "$sensorId" publication has a non-finite value';
     var config:Null<RobotRuntimeSensorBlueprint> = null;

@@ -32,7 +32,7 @@ class ToolRuntime {
       ?changerToolId:String) {
     if (tool == null) throw "Tool runtime requires a mounted tool";
     if (changerLock != null && (changerToolId == null
-      || changerToolId.length == 0)) throw "Changer-backed tool runtime requires its physical tool ID";
+      || changerToolId == "")) throw "Changer-backed tool runtime requires its physical tool ID";
     this.tool = tool;
     this.gripper = gripper;
     this.vacuum = vacuum;

@@ -108,7 +108,7 @@ class DigTrench implements Skill {
       ?footprint:Polygon2,
       ?footprintTolerance:Float = -1.0) {
     if (manipulator == null || robot == null || heightMap == null
-      || frameId == null || frameId.length == 0 || lineFrom == null || lineTo == null || spec == null
+      || frameId == null || frameId == "" || lineFrom == null || lineTo == null || spec == null
       || seed == null) throw "DigTrench requires a manipulator, robot, height map, frame id, line, spec, and seed";
     if (!Math.isFinite(width) || width <= 0.0) throw "DigTrench width must be positive and finite";
     if (!Math.isFinite(depth) || depth <= 0.0) throw "DigTrench depth must be positive and finite";

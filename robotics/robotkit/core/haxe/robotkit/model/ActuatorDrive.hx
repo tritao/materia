@@ -227,8 +227,8 @@ class CylinderDrive extends ActuatorDrive {
       extendSign:Float) {
     super(0.0, TorqueSpeedCurve.flat(0.0, ratedSpeed));
     if (!(bore > rod && rod > 0 && stroke > 0 && ratedSpeed > 0 && pressurePa >= 0) || !Math.isFinite(bore
-      + rod + stroke + ratedSpeed + pressurePa) || supply == null || supply.length == 0 || channelA == null
-      || channelA.length == 0 || (channelB != null && channelB.length == 0)
+      + rod + stroke + ratedSpeed + pressurePa) || supply == null || supply == "" || channelA == null
+      || channelA == "" || (channelB != null && channelB == "")
       || (extendSign != 1.0 && extendSign != -1.0)) throw "Invalid cylinder drive";
     this.bore = bore;
     this.rod = rod;

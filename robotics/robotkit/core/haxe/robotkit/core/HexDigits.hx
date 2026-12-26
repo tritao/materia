@@ -7,8 +7,12 @@ class HexDigits {
 
   /** Whether `text` is exactly `length` hexadecimal digits, with no capital letters. */
   public static function isLower(text:String, length:Int):Bool {
-    if (text.length != length) return false;
-    for (i in 0...length) if (!"0123456789abcdef".contains(text.charAt(i))) return false;
+    var bytes = text.utf8Bytes();
+    if (bytes.length != length) return false;
+    for (i in 0...length) {
+      var code = bytes.get(i);
+      if (!((code >= "0".code && code <= "9".code) || (code >= "a".code && code <= "f".code))) return false;
+    }
     return true;
   }
 }

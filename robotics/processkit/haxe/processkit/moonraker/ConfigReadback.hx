@@ -16,9 +16,8 @@ class ConfigReadback {
 
   static function number(text:String):Null<Float> {
     var trimmed = text.trim();
-    if (trimmed.length == 0) return null;
-    for (index in 0...trimmed.length) {
-      var code = trimmed.charCodeAt(index);
+    if (trimmed == "") return null;
+    for (code in trimmed.codePoints()) {
       if (!((code >= 48
         && code <= 57) || code == 43 || code == 45 || code == 46 || code == 101 || code == 69)) return null;
     }

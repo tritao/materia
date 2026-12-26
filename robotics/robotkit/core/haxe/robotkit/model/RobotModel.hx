@@ -360,7 +360,7 @@ class RobotModel {
    */
   public function validate():Array<String> {
     var errors:Array<String> = [];
-    if (name.length == 0) errors.push("robot name is empty");
+    if (name == "") errors.push("robot name is empty");
     if (links.length == 0) errors.push("robot has no links");
     if (links.length > 1024) errors.push("robot exceeds the native link limit");
     if (joints.length > 512) errors.push("robot exceeds the native joint limit");

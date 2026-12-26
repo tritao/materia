@@ -93,6 +93,6 @@ class GoTo implements Skill {
 
   function failAndStop(message:String):Void {
     try navigator.cancel() catch (_:Exception) {}
-    lifecycle.fail(message == null || message.length == 0 ? "GoTo failed" : message);
+    lifecycle.fail(message == null || message == "" ? "GoTo failed" : message);
   }
 }

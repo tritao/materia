@@ -179,7 +179,7 @@ class DeviceLayoutHxon {
         final channelIndex = axis.channel ?? expectedIndex;
         if (channelIndex != expectedIndex)
           return Err('device layout axis "$axisName" channel $channelIndex is out of order: expected $expectedIndex');
-        if (axis.actuator.trim().length == 0)
+        if (axis.actuator.trim() == "")
           return Err('device layout axis "$axisName" requires a non-empty actuator ID');
         if (axis.direction != 1 && axis.direction != -1)
           return Err('device layout channel $channelIndex direction must be 1 or -1');
@@ -196,7 +196,7 @@ class DeviceLayoutHxon {
 
       for (enc in board.encoder) {
         final encName = labelOf(enc.header);
-        if (enc.actuator.trim().length == 0)
+        if (enc.actuator.trim() == "")
           return Err('device layout encoder "$encName" requires a non-empty actuator ID');
         final cpr = enc.counts_per_rev;
         if (cpr != null && cpr <= 0)
@@ -222,7 +222,7 @@ class DeviceLayoutHxon {
         if (inputIndex != expectedIndex)
           return Err('device layout input "$inputName" index $inputIndex is out of order: expected $expectedIndex');
         final switchId = inp.switch_id ?? inputName;
-        if (switchId.trim().length == 0 || inp.actuator.trim().length == 0)
+        if (switchId.trim() == "" || inp.actuator.trim() == "")
           return Err('device layout input "$inputName" requires non-empty switch_id and actuator ID');
         if (seenSwitches.exists(switchId)) return Err('robotd: duplicate switch input "$switchId"');
         if (inp.pin != "" && seenPins.exists(inp.pin)) return Err('robotd: duplicate input pin "${inp.pin}"');

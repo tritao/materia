@@ -60,8 +60,8 @@ class RecordingChannels {
   }
 
   public function register<T>(channel:RecordingChannel<T>):Void {
-    if (channel == null || channel.name() == null || channel.name().length == 0 || channel.wireClass() == null
-      || channel.wireClass().length == 0 || channel.schemaData() == null || channel.schemaData().length == 0
+    if (channel == null || channel.name() == null || channel.name() == "" || channel.wireClass() == null
+      || channel.wireClass() == "" || channel.schemaData() == null || channel.schemaData() == ""
       || byName.exists(channel.name())) throw "Invalid or duplicate recording channel";
     var entry = new RegisteredChannel(channel.name(), channel.wireClass(),
       channel.schemaData(), value -> channel.encode(channel.toWire(value)), bytes -> {

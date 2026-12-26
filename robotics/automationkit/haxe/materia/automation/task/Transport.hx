@@ -10,8 +10,8 @@ class Transport extends Task {
 
   public function new(id:String, pickupStationId:String, destinationStationId:String, payload:Payload) {
     super(id, TaskKind.Transport);
-    if (pickupStationId == null || pickupStationId.length == 0
-      || destinationStationId == null || destinationStationId.length == 0 || pickupStationId == destinationStationId
+    if (pickupStationId == null || pickupStationId == ""
+      || destinationStationId == null || destinationStationId == "" || pickupStationId == destinationStationId
       || payload == null) throw "Transport requires distinct stations and a payload";
     this.pickupStationId = pickupStationId;
     this.destinationStationId = destinationStationId;

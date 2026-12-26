@@ -26,7 +26,7 @@ class PointCloud {
       ?receivedTimestampNs:Int64,
       ?sourceClockId:String = "unspecified",
       ?receivedClockId:String = "robotkit.monotonic") {
-    if (frameId == null || frameId.length == 0) throw "PointCloud requires a non-empty frame id";
+    if (frameId == null || frameId == "") throw "PointCloud requires a non-empty frame id";
     if (points == null) throw "PointCloud requires a points array";
     this.frameId = frameId;
     this.points = points.copy();

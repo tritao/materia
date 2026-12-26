@@ -4,6 +4,7 @@ import collisionkit.CollisionGeometry;
 import robotkit.model.CollisionShape;
 import robotkit.model.Transmission;
 import std.text.StringBuilder;
+import std.text.TextCursor;
 
 /** Minimal XML element tree for expanded URDF documents. */
 private class UrdfElement {
@@ -34,9 +35,12 @@ private class UrdfElement {
 
 private class UrdfXmlParser {
   final source:String;
-  var pos = 0;
+  var cursor:TextCursor;
 
-  public function new(source:String) this.source = source;
+  public function new(source:String) {
+    this.source = source;
+    cursor = new TextCursor(source);
+  }
 
   public function parseDocument():UrdfElement {
     var root = new UrdfElement("#document", new Map());
@@ -44,77 +48,71 @@ private class UrdfXmlParser {
     return root;
   }
 
+  function readUntil(delimiter:String, error:String):String {
+    var start = cursor.index();
+    var end = source.find(delimiter, start);
+    if (end == null) throw error;
+    var content = source.slice(start, end);
+    var next = new TextCursor(source, end);
+    next.skipText(delimiter);
+    cursor = next;
+    return content;
+  }
+
   function parseChildren(parent:UrdfElement, closingTag:Null<String>):Void {
-    var length = source.length;
-    while (pos < length) {
-      var lt = source.indexOf("<", pos);
-      if (lt < 0) {
-        if (pos < length) parent.texts.push(unescape(source.substr(pos)));
-        pos = length;
+    while (!cursor.atEnd()) {
+      var current = cursor.index();
+      var lt = source.find("<", current);
+      if (lt == null) {
+        if (current.isBefore(source.endIndex())) parent.texts.push(unescape(source.slice(current)));
+        cursor = new TextCursor(source, source.endIndex());
         break;
       }
-      if (lt > pos) parent.texts.push(unescape(source.substr(pos, lt - pos)));
-      pos = lt;
-      if (startsWith("<!--")) {
-        var end = source.indexOf("-->", pos + 4);
-        if (end < 0) throw "Unterminated XML comment";
-        pos = end + 3;
-      } else if (startsWith("<![CDATA[")) {
-        var end = source.indexOf("]]>", pos + 9);
-        if (end < 0) throw "Unterminated XML CDATA";
-        parent.texts.push(source.substr(pos + 9, end - (pos + 9)));
-        pos = end + 3;
-      } else if (startsWith("<?")) {
-        var end = source.indexOf("?>", pos + 2);
-        if (end < 0) throw "Unterminated XML processing instruction";
-        pos = end + 2;
-      } else if (startsWith("<!")) {
-        var end = source.indexOf(">", pos + 2);
-        if (end < 0) throw "Unterminated XML declaration";
-        pos = end + 1;
-      } else if (startsWith("</")) {
-        pos += 2;
+      if (current.isBefore(lt)) parent.texts.push(unescape(source.slice(current, lt)));
+      cursor = new TextCursor(source, lt);
+      if (cursor.skipText("<!--")) {
+        readUntil("-->", "Unterminated XML comment");
+      } else if (cursor.skipText("<![CDATA[")) {
+        parent.texts.push(readUntil("]]>", "Unterminated XML CDATA"));
+      } else if (cursor.skipText("<?")) {
+        readUntil("?>", "Unterminated XML processing instruction");
+      } else if (cursor.skipText("<!")) {
+        readUntil(">", "Unterminated XML declaration");
+      } else if (cursor.skipText("</")) {
         var name = readName();
         skipSpace();
-        if (pos >= length || source.charCodeAt(pos) != ">".code) throw 'Expected ">" closing </$name>';
-        pos++;
+        if (!cursor.skip(">".code)) throw 'Expected ">" closing </$name>';
         if (closingTag != null
           && name != closingTag) throw 'Mismatched XML closing tag </$name>, expected </$closingTag>';
         return;
       } else {
-        pos++;
+        cursor.advance();
         var name = readName();
-        if (name.length == 0) throw "Expected XML element name";
+        if (name == "") throw "Expected XML element name";
         var attributes = new Map<String, String>();
         var selfClosing = false;
         while (true) {
           skipSpace();
-          if (pos >= length) throw 'Unterminated XML start tag <$name>';
-          var c = source.charCodeAt(pos);
-          if (c == ">".code) {
-            pos++;
-            break;
-          }
-          if (c == "/".code && pos + 1 < length && source.charCodeAt(pos + 1) == ">".code) {
-            pos += 2;
+          if (cursor.atEnd()) throw 'Unterminated XML start tag <$name>';
+          if (cursor.skip(">".code)) break;
+          if (cursor.skipText("/>")) {
             selfClosing = true;
             break;
           }
           var attrName = readName();
-          if (attrName.length == 0) throw 'Expected XML attribute name in <$name>';
+          if (attrName == "") throw 'Expected XML attribute name in <$name>';
           skipSpace();
-          if (pos >= length || source.charCodeAt(pos) != "=".code) throw 'Expected "=" after attribute "$attrName"';
-          pos++;
+          if (!cursor.skip("=".code)) throw 'Expected "=" after attribute "$attrName"';
           skipSpace();
-          if (pos >= length) throw 'Expected attribute value for "$attrName"';
-          var quote = source.charCodeAt(pos);
+          if (cursor.atEnd()) throw 'Expected attribute value for "$attrName"';
+          var quote = cursor.peek();
           if (quote != '"'.code && quote != "'".code) throw 'Expected quoted attribute value for "$attrName"';
-          pos++;
-          var start = pos;
-          while (pos < length && source.charCodeAt(pos) != quote) pos++;
-          if (pos >= length) throw 'Unterminated attribute value for "$attrName"';
-          attributes.set(attrName, unescape(source.substr(start, pos - start)));
-          pos++;
+          cursor.advance();
+          var start = cursor.index();
+          cursor.skipWhile(c -> c != quote);
+          if (cursor.atEnd()) throw 'Unterminated attribute value for "$attrName"';
+          attributes.set(attrName, unescape(cursor.sliceFrom(start)));
+          cursor.advance();
         }
         var element = new UrdfElement(name, attributes);
         parent.children.push(element);
@@ -124,36 +122,28 @@ private class UrdfXmlParser {
     if (closingTag != null) throw 'Unclosed XML element <$closingTag>';
   }
 
-  inline function startsWith(prefix:String):Bool
-    return pos + prefix.length <= source.length && source.substr(pos, prefix.length) == prefix;
-
   function skipSpace():Void {
-    while (pos < source.length) {
-      var c = source.charCodeAt(pos);
-      if (c == " ".code || c == "\t".code || c == "\n".code || c == "\r".code) pos++ else break;
-    }
+    cursor.skipWhile(c -> c == " ".code || c == "\t".code || c == "\n".code || c == "\r".code);
   }
 
   function readName():String {
-    var start = pos;
-    while (pos < source.length) {
-      var c = source.charCodeAt(pos);
-      if (c == " ".code || c == "\t".code || c == "\n".code || c == "\r".code || c == ">".code || c == "/".code
-        || c == "=".code) break;
-      pos++;
-    }
-    return source.substr(start, pos - start);
+    var start = cursor.index();
+    cursor.skipWhile(c -> c != " ".code && c != "\t".code && c != "\n".code && c != "\r".code && c != ">".code
+      && c != "/".code && c != "=".code);
+    return cursor.sliceFrom(start);
   }
 
   static function unescape(text:String):String {
-    if (text.indexOf("&") < 0) return text;
+    if (!text.contains("&")) return text;
     var out = new StringBuilder();
-    var i = 0;
-    while (i < text.length) {
-      if (text.charCodeAt(i) == "&".code) {
-        var semi = text.indexOf(";", i + 1);
-        if (semi > i) {
-          var entity = text.substr(i + 1, semi - i - 1);
+    var cursor = new TextCursor(text);
+    while (!cursor.atEnd()) {
+      if (cursor.peek() == "&".code) {
+        var amp = cursor.index();
+        var afterAmp = text.indexAfter(amp);
+        var semi = text.find(";", afterAmp);
+        if (semi != null) {
+          var entity = text.slice(afterAmp, semi);
           var decoded:Null<String> = switch entity {
             case "lt": "<";
             case "gt": ">";
@@ -162,13 +152,14 @@ private class UrdfXmlParser {
             case "apos": "'";
             case _:
               if (entity.startsWith("#x") || entity.startsWith("#X")) {
-                var code = (switch Int.parse(entity.substr(2).trim(), 16) {
+                var rest = entity.startsWith("#x") ? entity.removePrefix("#x") : entity.removePrefix("#X");
+                var code = (switch Int.parse(rest.trim(), 16) {
                   case Ok(v): v;
                   case Err(_): null;
                 });
                 code != null ? String.fromCharCode(code) : null;
               } else if (entity.startsWith("#")) {
-                var code = (switch Int.parse(entity.substr(1).trim()) {
+                var code = (switch Int.parse(entity.removePrefix("#").trim()) {
                   case Ok(v): v;
                   case Err(_): null;
                 });
@@ -177,13 +168,12 @@ private class UrdfXmlParser {
           };
           if (decoded != null) {
             out.append(decoded);
-            i = semi + 1;
+            cursor = new TextCursor(text, text.indexAfter(semi));
             continue;
           }
         }
       }
-      out.appendChar(text.charCodeAt(i));
-      i++;
+      out.appendChar(cursor.advance());
     }
     return out.toString();
   }

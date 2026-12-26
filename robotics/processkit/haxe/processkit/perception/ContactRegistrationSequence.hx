@@ -91,7 +91,7 @@ class ContactRegistrationSequence {
     if (!started || stage == null
       || result != null || measurement == null) throw "Contact registration has no pending typed observation";
     if (measurement.unit != "m"
-      || measurement.coordinateFrame.length == 0 || (measurement.sensorKind != processkit.tool.WeldSensor.KIND
+      || measurement.coordinateFrame == "" || (measurement.sensorKind != processkit.tool.WeldSensor.KIND
       && measurement.sensorKind != "tool_contact") || measurement.uncertaintyMeters > envelope.measurementError)
       throw 'Contact registration measurement "${measurement.sensorId}" has unsupported units, frame or uncertainty';
     if (observedMeasurements.length > 0) {

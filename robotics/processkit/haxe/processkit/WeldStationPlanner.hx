@@ -31,8 +31,8 @@ class WeldStationPlanFailure {
   public final seams:Array<String>;
   public final reason:String;
   public function new(stationId:String, seams:Array<String>, reason:String) {
-    if (stationId == null || stationId.length == 0 || seams == null || seams.length == 0 || reason == null
-      || reason.length == 0) throw "A station-plan failure needs a station, assigned seams and a reason";
+    if (stationId == null || stationId == "" || seams == null || seams.length == 0 || reason == null
+      || reason == "") throw "A station-plan failure needs a station, assigned seams and a reason";
     this.stationId = stationId;
     this.seams = seams.copy();
     this.reason = reason;

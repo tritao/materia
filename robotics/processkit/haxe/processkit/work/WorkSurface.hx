@@ -34,8 +34,8 @@ class WorkSurface {
       ?materialTag:String = "",
       ?provenance:Provenance,
       ?surfaceFrameId:String) {
-    if (id == null || id.length == 0) throw "WorkSurface requires a non-empty id";
-    if (frameId == null || frameId.length == 0) throw "WorkSurface requires a non-empty frame id";
+    if (id == null || id == "") throw "WorkSurface requires a non-empty id";
+    if (frameId == null || frameId == "") throw "WorkSurface requires a non-empty frame id";
     if (frame_T_surface == null) throw "WorkSurface requires a frame_T_surface transform";
     if (boundary == null) throw "WorkSurface requires a boundary polygon";
     if (!Math.isFinite(tolerance) || tolerance < 0.0) throw "WorkSurface tolerance must be finite and non-negative";

@@ -18,8 +18,8 @@ class NumericBranchIk implements AnalyticIk {
   final fixedSeeds:Array<Array<Float>>;
 
   public function new(group:KinematicGroup, reason:String, ?tolerance:IkTolerance) {
-    if (group == null || reason == null || reason.trim().length
-      == 0) throw "Numeric fallback requires a group and an unsupported-family diagnostic";
+    if (group == null || reason == null || reason.trim()
+      == "") throw "Numeric fallback requires a group and an unsupported-family diagnostic";
     this.group = group;
     diagnostic = "Unsupported analytic family: " + reason + "; using multi-seed numeric IK";
     this.tolerance = tolerance == null ? new IkTolerance() : tolerance;

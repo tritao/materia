@@ -13,7 +13,7 @@ class Fleet {
   final missionByRobot = new Map<String, String>();
 
   public function new(id:String, world:RobotWorld) {
-    if (id == null || id.length == 0 || world == null) throw "Fleet requires an ID and RobotWorld";
+    if (id == null || id == "" || world == null) throw "Fleet requires an ID and RobotWorld";
     this.id = id;
     this.world = world;
   }

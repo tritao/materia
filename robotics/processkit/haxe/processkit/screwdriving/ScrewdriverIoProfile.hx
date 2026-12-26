@@ -33,7 +33,7 @@ class ScrewdriverIoProfile {
       clockId:String,
       maximumAge:Float) {
     if (programBits == null || programBits.length < 1 || programBits.length > 16 || programs == null
-      || programs.length == 0 || clockId == null || clockId.trim().length == 0 || !Math.isFinite(maximumAge)
+      || programs.length == 0 || clockId == null || clockId.trim() == "" || !Math.isFinite(maximumAge)
       || maximumAge <= 0) throw "Screwdriver I/O needs commissioned program bits, slots, clock and feedback age";
     var outputs = programBits.copy();
     outputs.push(start);

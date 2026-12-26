@@ -27,7 +27,7 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
       sensor:String,
       ?prepare:robotkit.skill.Skill) {
     if (runner == null || localization == null || plan == null || sensor == null
-      || sensor.length == 0) throw "DriveScrew needs a runner, localization, fastening plan and screwdriver sensor";
+      || sensor == "") throw "DriveScrew needs a runner, localization, fastening plan and screwdriver sensor";
     this.runner = runner;
     this.localization = localization;
     this.plan = plan;

@@ -126,8 +126,8 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
     owner.close();
     closed = true;
     if (result != RobotKitRuntimeConstants.RK_OK || Int64.compare(finalStatus.dropped,
-      Int64.ofInt(0)) != 0 || finalStatus.error.length
-      != 0) throw 'Recording did not finish cleanly: dropped=${Int64.toStr(finalStatus.dropped)} ${finalStatus.error}';
+      Int64.ofInt(0)) != 0 || finalStatus.error
+      != "") throw 'Recording did not finish cleanly: dropped=${Int64.toStr(finalStatus.dropped)} ${finalStatus.error}';
   }
 
   public function dispose():Void {

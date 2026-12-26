@@ -68,7 +68,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
     try {
       var selected = attempt(index);
       if (selected == null || selected.skill == null || selected.runner == null
-        || selected.screw == null || selected.screw.length == 0) throw "Fastening attempt has no skill or runner";
+        || selected.screw == null || selected.screw == "") throw "Fastening attempt has no skill or runner";
       for (previous in report.attempts) if (previous.screw
         == selected.screw) throw "Replacement reuses an attempted screw";
       screw = selected.screw;

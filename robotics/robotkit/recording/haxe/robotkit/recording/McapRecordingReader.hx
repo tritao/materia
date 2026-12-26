@@ -50,10 +50,10 @@ class McapRecordingReader implements std.Disposable {
       if (schema.status
         != RobotKitRuntimeConstants.RK_OK) throw 'Read recording schema failed with RobotKit status ${schema.status}';
       var encoded = schema.schema.toString();
-      var separator = encoded.indexOf("\n");
-      var data = separator < 0 ? "" : encoded.substr(separator + 1);
+      var separator = encoded.find("\n");
+      var data = separator == null ? "" : encoded.slice(encoded.indexAfter(separator));
       var compatible = data == channel.schemaData;
-      if (separator < 0 || encoded.substr(0, separator) != channel.wireClass || !compatible) {
+      if (separator == null || encoded.slice(encoded.startIndex(), separator) != channel.wireClass || !compatible) {
         if (strict) throw 'Recording schema mismatch for channel $name';
         skippedUnknown++;
         continue;
@@ -97,8 +97,8 @@ class McapRecordingReader implements std.Disposable {
     var bytes = std.bytes.Bytes.alloc(length);
     for (index in 0...length) bytes.set(index, message.get_topic(index));
     var topic = bytes.toString();
-    if (topic.indexOf("robotkit/") != 0 || topic.length <= 9) return topic;
-    return topic.substr(9);
+    if (!topic.startsWith("robotkit/") || topic == "robotkit/") return topic;
+    return topic.removePrefix("robotkit/");
   }
 
   public function close():Void {
@@ -136,8 +136,9 @@ class McapRecordingReader implements std.Disposable {
       case Err(error): throw new Exception('Could not read recording status $statusPath: ${error.describe()}');
     };
     for (line in status.split("\n")) {
-      var separator = line.indexOf("=");
-      if (separator > 0) fields.set(line.substr(0, separator), line.substr(separator + 1));
+      var separator = line.find("=");
+      if (separator != null && line.startIndex().isBefore(separator))
+        fields.set(line.slice(line.startIndex(), separator), line.slice(line.indexAfter(separator)));
     }
     return new McapRecordingStatus(parseInt(fields, "state"),
       parseWide(fields, "accepted"),

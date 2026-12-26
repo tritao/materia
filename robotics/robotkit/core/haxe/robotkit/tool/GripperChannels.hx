@@ -11,7 +11,7 @@ class GripperChannels implements ToolChannels {
   public final channel:String;
 
   public function new(channel:String) {
-    if (channel == null || channel.length == 0) throw "Gripper channel needs a name";
+    if (channel == null || channel == "") throw "Gripper channel needs a name";
     this.channel = channel;
   }
 

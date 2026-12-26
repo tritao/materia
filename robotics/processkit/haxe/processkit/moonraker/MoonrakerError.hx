@@ -25,7 +25,7 @@ class MoonrakerErrors {
         error == null ? null : error.string("message");
       case Err(_): null;
     };
-    return message == null || message.length == 0 ? body : message;
+    return message == null || message == "" ? body : message;
   }
 
   public static function format(error:MoonrakerError):String return switch error {

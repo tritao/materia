@@ -43,7 +43,7 @@ class ReplayRobot implements Robot implements std.Disposable {
       ?description:RobotDescription,
       ?capabilities:RobotCapabilities,
       ?generatedCommands:RobotRecording) {
-    if (id == null || id.length == 0) throw "ReplayRobot requires a non-empty recorded robot ID";
+    if (id == null || id == "") throw "ReplayRobot requires a non-empty recorded robot ID";
     if (recording == null) throw "ReplayRobot requires a recording";
     logicalId = id;
     this.generatedCommands = generatedCommands == null ? new RobotRecording() : generatedCommands;

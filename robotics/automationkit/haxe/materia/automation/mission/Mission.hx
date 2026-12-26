@@ -12,7 +12,7 @@ class Mission {
   var taskIndex:Int = 0;
 
   public function new(id:String, name:String, tasks:Array<Task>) {
-    if (id == null || id.length == 0 || name == null || name.length == 0
+    if (id == null || id == "" || name == null || name == ""
       || tasks == null || tasks.length == 0) throw "Mission requires an ID, name, and at least one task";
     this.id = id;
     this.name = name;
@@ -51,7 +51,7 @@ class Mission {
       case Pending: true;
       default: false;
     })) throw "Only a running mission can fail";
-    if (message == null || message.length == 0) throw "Mission failure requires a message";
+    if (message == null || message == "") throw "Mission failure requires a message";
     status = Failed(message);
   }
 

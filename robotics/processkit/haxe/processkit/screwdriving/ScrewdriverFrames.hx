@@ -11,7 +11,7 @@ class ScrewdriverFrames {
   var silent = 0.0;
   var lastSequence:Null<Int64> = null;
   public function new(sensor:String) {
-    if (sensor == null || sensor.length == 0) throw "Screwdriver feedback needs a named sensor";
+    if (sensor == null || sensor == "") throw "Screwdriver feedback needs a named sensor";
     this.sensor = sensor;
   }
   public function reset():Void {

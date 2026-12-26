@@ -30,21 +30,21 @@ class ClockedChangerLock implements ChangerLock {
       maximumAgeNs:Int64,
       readImage:Void->ChangerFeedbackImage,
       command:Bool->Int64->Void) {
-    if (lockedInput == null || lockedInput.length == 0 || identityInputs == null || identityInputs.length < 1
+    if (lockedInput == null || lockedInput == "" || identityInputs == null || identityInputs.length < 1
       || identityInputs.length > 16 || identities == null || maximumAgeNs == null
       || Int64.compare(maximumAgeNs, Int64.ofInt(0)) <= 0 || readImage == null
       || command == null) throw "Changer I/O needs commissioned inputs, identities, clock and freshness bound";
     var names = new Map<String, Bool>();
     names.set(lockedInput, true);
     for (input in identityInputs) {
-      if (input == null || input.length == 0
+      if (input == null || input == ""
         || names.exists(input)) throw "Changer feedback input names must be distinct";
       names.set(input, true);
     }
     var toolIds = new Map<String, Bool>();
     for (code in identities.keys()) {
       var id = identities.get(code);
-      if (code <= 0 || code >= (1 << identityInputs.length) || id == null || id.length == 0
+      if (code <= 0 || code >= (1 << identityInputs.length) || id == null || id == ""
         || toolIds.exists(id)) throw "Changer identities need unique nonzero codes and tool names";
       this.identities.set(code, id);
       toolIds.set(id, true);
@@ -63,7 +63,7 @@ class ClockedChangerLock implements ChangerLock {
 
   public function observation():ChangerLockObservation {
     var image = readImage();
-    if (image == null || image.frames == null || image.sourceClockId == null || image.sourceClockId.length == 0
+    if (image == null || image.frames == null || image.sourceClockId == null || image.sourceClockId == ""
       || image.sourceClockId == "unspecified" || image.sourceTimestampNs == null
       || Int64.compare(image.sourceTimestampNs, Int64.ofInt(0)) < 0)
       throw "Changer feedback is missing its controller clock/input image";

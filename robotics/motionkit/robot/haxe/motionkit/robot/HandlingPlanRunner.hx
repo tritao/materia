@@ -132,7 +132,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       openBeforePick:Bool = false,
       ?openReady:Void->Bool,
       ?pickupLiftAxis:Vec3) {
-    if (motion == null || channel == null || channel.length == 0 || home == null
+    if (motion == null || channel == null || channel == "" || home == null
       || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0) || !(pressDepth >= 0)
       || !Math.isFinite(approachHeight + travelSpeed + contactSpeed + dwell + pressDepth))
       throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";

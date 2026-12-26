@@ -35,7 +35,7 @@ class ScrewPlan {
       approach:Float = 0.04,
       ?finalContact:ScrewFinalContact,
       toolFed:Bool = false) {
-    if (fastening == null || fastening.length == 0
+    if (fastening == null || fastening == ""
       || slot <= 0 || program == null || (!toolFed && pickup == null) || (toolFed && pickup != null)
       || entry == null) throw "Screw plan needs a named fastening, qualified slot, pickup and entry frames";
     for (value in [leadMm, approach]) if (!Math.isFinite(value)

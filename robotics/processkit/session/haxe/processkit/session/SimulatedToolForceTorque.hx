@@ -34,7 +34,7 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
       linkFromSensor:Transform3) {
     if (simulation == null || !simulation.supportsContactWrenches()
       || runtime == null || !simulation.ownsRobot(runtime) || robotIndex < 0 || sensorLinkIndex < 0
-      || contactLinks == null || contactLinks.length == 0 || sensorId == null || sensorId.length == 0 || linkFromSensor
+      || contactLinks == null || contactLinks.length == 0 || sensorId == null || sensorId == "" || linkFromSensor
       == null) throw "Simulated force/torque requires MuJoCo, its mounted robot link and sensor frame";
     this.simulation = simulation;
     this.runtime = runtime;

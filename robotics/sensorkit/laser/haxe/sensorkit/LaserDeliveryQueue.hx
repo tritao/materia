@@ -24,7 +24,7 @@ class LaserDeliveryQueue<T> {
   }
 
   public function new(clock:String, capacity:Int = 32) {
-    if (clock.length == 0 || capacity < 1) throw "Laser delivery needs a clock and queue capacity";
+    if (clock == "" || capacity < 1) throw "Laser delivery needs a clock and queue capacity";
     this.clock = clock;
     this.capacity = capacity;
   }

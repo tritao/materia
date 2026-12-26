@@ -143,13 +143,13 @@ class Actuator {
   }
 
   public function new(id:String, maxEffort:Null<Float>, maxRate:Null<Float>, transmission:Transmission) {
-    if (id == null || id.trim().length == 0) throw "Actuator ID must be non-empty";
+    if (id == null || id.trim() == "") throw "Actuator ID must be non-empty";
     if ((maxEffort != null && (!Math.isFinite(maxEffort) || maxEffort < 0.0)) || (maxRate != null
       && (!Math.isFinite(maxRate) || maxRate < 0.0))) throw "Actuator limits must be finite and non-negative";
     if (transmission == null) throw "Actuator transmission is required";
     switch transmission {
       case SimpleTransmission(jointId, ratio, offset):
-        if (jointId == null || jointId.trim().length == 0 || !Math.isFinite(ratio) || ratio == 0.0
+        if (jointId == null || jointId.trim() == "" || !Math.isFinite(ratio) || ratio == 0.0
           || !Math.isFinite(offset))
           throw "Simple transmission needs a joint ID, nonzero finite ratio and finite offset";
     }

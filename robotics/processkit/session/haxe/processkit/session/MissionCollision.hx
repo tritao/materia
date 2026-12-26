@@ -104,7 +104,7 @@ internal class MissionCollision {
       // forces only the plate's future carrier. Preserve each descendant's own measured geometry.
       for (_ in 0...(objects.length + 1)) {
         if (current == null) return null;
-        var name = current.id.startsWith("project:") ? current.id.substr(8) : current.id;
+        var name = current.id.removePrefix("project:");
         var forcedMap = forcedCarriers;
         var forced = forcedMap == null ? null : forcedMap.get(name);
         if (forced != null) return forced;
@@ -159,18 +159,19 @@ internal class MissionCollision {
       }
     }
     for (entry in objects) if (entry.id.startsWith("project:")) {
-      if (captured.includes(entry.id.substr(8))) continue;
+      var name = entry.id.removePrefix("project:");
+      if (captured.includes(name)) continue;
       var part = assemblyParts.get(entry.id);
       if (part == null || part.pieces.length == 0) continue;
       var pose = part.pose();
-      captured.object(entry.id.substr(8),
+      captured.object(name,
         part.pieces,
         Transform3.fromArrays(pose.position, pose.rotation),
         carrier(entry),
         entry.object.motion == nativekit.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
     }
     for (entry in objects) {
-      var name = entry.id.startsWith("project:") ? entry.id.substr(8) : entry.id;
+      var name = entry.id.removePrefix("project:");
       if (captured.includes(name) || ignored.indexOf(name) >= 0) continue;
       var vertices = entry.object.shape.convexVertices().copy();
       if (vertices.length == 0) {
@@ -321,7 +322,7 @@ internal class MissionCollision {
     var result:Array<{screw:String, member:String}> = [];
     var keys = new Map<String, Bool>();
     function add(screw:String, member:String):Void {
-      var key = '${screw.length}:$screw${member.length}:$member';
+      var key = '${screw.byteLength()}:$screw${member.byteLength()}:$member';
       if (keys.exists(key)) return;
       keys.set(key, true);
       result.push({screw: screw, member: member});

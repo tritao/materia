@@ -246,7 +246,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
         case Igniting:
           track(distance, 0.0);
           try sequence.update(eventSource()) catch (error:Exception) {
-            if ('$error'.indexOf(WeldEngagementPolicy.ARC_ESTABLISHED) >= 0) {
+            if ('$error'.contains(WeldEngagementPolicy.ARC_ESTABLISHED)) {
               process.interruptNow(distance, "the arc did not establish");
               interrupt();
               return;

@@ -25,11 +25,11 @@ class BatteryState {
       sourceClockId:String,
       receivedClockId:String,
       ?remainingEnergyWattHours:Float) {
-    if (batteryId == null || batteryId.length == 0
+    if (batteryId == null || batteryId == ""
       || !Math.isFinite(chargeFraction) || chargeFraction < 0.0 || chargeFraction > 1.0 || !Math.isFinite(voltageVolts)
       || voltageVolts < 0.0 || !Math.isFinite(currentAmps) || !Math.isFinite(temperatureCelsius)
-      || sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null
-      || receivedClockId.length == 0 || (remainingEnergyWattHours != null && (!Math.isFinite(remainingEnergyWattHours)
+      || sourceClockId == null || sourceClockId == "" || receivedClockId == null
+      || receivedClockId == "" || (remainingEnergyWattHours != null && (!Math.isFinite(remainingEnergyWattHours)
       || remainingEnergyWattHours < 0.0))) throw "Battery state values are invalid";
     this.batteryId = batteryId;
     this.chargeFraction = chargeFraction;

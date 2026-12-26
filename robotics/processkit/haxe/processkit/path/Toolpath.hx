@@ -12,7 +12,7 @@ class Toolpath {
   public final points:Array<ToolpathPoint>;
 
   public function new(frameId:String, points:Array<ToolpathPoint>) {
-    if (frameId == null || frameId.length == 0) throw "Toolpath requires a non-empty frame id";
+    if (frameId == null || frameId == "") throw "Toolpath requires a non-empty frame id";
     if (points == null) throw "Toolpath requires a points array";
     this.frameId = frameId;
     this.points = points.copy();

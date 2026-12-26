@@ -537,7 +537,7 @@ class ScrewdrivingRunner {
 
   /** Search has stopped at rest; retract the still-held screw to its qualified safe approach before failing. */
   function beginEntrySearchRecovery(selected:ScrewPlan, reason:String, screwHeld:Bool):Void {
-    if (reason == null || reason.length == 0) throw "Force-search recovery needs its measured failure diagnostic";
+    if (reason == null || reason == "") throw "Force-search recovery needs its measured failure diagnostic";
     entrySearchFailure = reason;
     entrySearchHeld = screwHeld;
     motion.synchronize();

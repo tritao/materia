@@ -45,7 +45,7 @@ class RobotHost {
     var authorization:Null<robotkit.auth.RobotAuthorization> = null;
     if (args.indexOf("--server") >= 0) {
       var authPath = optionValue("--auth=");
-      if (authPath == null || authPath.length == 0) throw "robotd requires --auth=FILE";
+      if (authPath == null || authPath == "") throw "robotd requires --auth=FILE";
       authorization = new robotkit.auth.RobotAuthorization(authPath);
     }
     var requestedDeployment:Null<String> = null;
@@ -295,8 +295,8 @@ class RobotHost {
 
   function parsePort():Int {
     for (arg in args) {
-      if (arg.indexOf("--port=") == 0) {
-        var value = (switch Int.parse(arg.substr(7).trim()) {
+      if (arg.startsWith("--port=")) {
+        var value = (switch Int.parse(arg.removePrefix("--port=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -320,8 +320,12 @@ class RobotHost {
   }
 
   static function isDecimal(text:String):Bool {
-    for (i in 0...text.length) if (!"0123456789".contains(text.charAt(i))) return false;
-    return text != "";
+    var bytes = text.utf8Bytes();
+    for (i in 0...bytes.length) {
+      var code = bytes.get(i);
+      if (code < "0".code || code > "9".code) return false;
+    }
+    return bytes.length > 0;
   }
 
   function parseListenAddress():String {
@@ -330,8 +334,8 @@ class RobotHost {
     var parts = value.split(".");
     if (parts.length != 4) throw "robotd: --listen requires an IPv4 address";
     for (part in parts) {
-      if (part.length == 0
-        || part.length > 3 || !isDecimal(part))
+      if (part == ""
+        || part.byteLength() > 3 || !isDecimal(part))
         throw "robotd: --listen requires an IPv4 address";
       var octet = (switch Int.parse(part.trim()) {
         case Ok(v): v;
@@ -344,8 +348,8 @@ class RobotHost {
 
   function parseRobotId():Int {
     for (arg in args) {
-      if (arg.indexOf("--robot-id=") == 0) {
-        var value = (switch Int.parse(arg.substr(11).trim()) {
+      if (arg.startsWith("--robot-id=")) {
+        var value = (switch Int.parse(arg.removePrefix("--robot-id=").trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
@@ -357,14 +361,14 @@ class RobotHost {
   }
 
   function optionValue(prefix:String):Null<String> {
-    for (arg in args) if (arg.indexOf(prefix) == 0) return arg.substr(prefix.length).trim();
+    for (arg in args) if (arg.startsWith(prefix)) return arg.removePrefix(prefix).trim();
     return null;
   }
 
   function parseBehavior():Null<RobotBehavior> {
     for (arg in args) {
-      if (arg.indexOf("--behavior=") != 0) continue;
-      return switch (arg.substr(11)) {
+      if (!arg.startsWith("--behavior=")) continue;
+      return switch (arg.removePrefix("--behavior=")) {
         case "oscillate":
           new OscillateBehavior();
         case value:

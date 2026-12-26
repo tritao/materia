@@ -30,7 +30,7 @@ class GearCheckState {
       }
       return;
     }
-    var follower = (switch Int.parse(channel.substr(12).trim()) {
+    var follower = (switch Int.parse(channel.removePrefix("motion.gear/").trim()) {
       case Ok(v): v;
       case Err(_): null;
     });

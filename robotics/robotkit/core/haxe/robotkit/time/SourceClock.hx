@@ -16,7 +16,7 @@ class SourceClock {
 
   public function new(domain:String) {
     if (domain == null
-      || domain.length == 0 || domain == "unspecified") throw "Source clock needs an authoritative domain";
+      || domain == "" || domain == "unspecified") throw "Source clock needs an authoritative domain";
     // Clock IDs cross robotd/recording boundaries. Haxeon's default random generator uses an unseeded
     // process PRNG, so it cannot supply an owner token. Include owner time, PID and
     // a local ordinal; nanoseconds distinguish creations even at coarse wall-clock resolution.
