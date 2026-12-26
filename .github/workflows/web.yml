@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/examples"
           echo '{"version":1,"examples":[]}' > "$RUNNER_TEMP/examples/catalog.json"
-          MATERIA_WEB_EXAMPLES_DIR="$RUNNER_TEMP/examples" app/web/build.sh
+          MATERIA_WEB_BUILD_MODE=release MATERIA_WEB_EXAMPLES_DIR="$RUNNER_TEMP/examples" app/web/build.sh
           ccache --show-stats
       - name: Start it in Chrome
         run: app/web/test.sh --screenshot "$RUNNER_TEMP/start.png"

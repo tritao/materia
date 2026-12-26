@@ -3,6 +3,8 @@
 #
 #   1. Compiles the editor to a Haxeon guest module (entry app.MainWeb), wasm-gc by default or
 #      wasm32 with MATERIA_WEB_TARGET=wasm32, against the same portable FFI interfaces as desktop.
+#      Uses --build-mode=release by default (set MATERIA_WEB_BUILD_MODE=development to keep Wasm
+#      name and live-patch custom sections).
 #   2. Links the Emscripten host, Haxeon's SDK web host with the native kits, and exports every C
 #      function the guest imports from those libraries.
 #   3. Assembles the page, both modules and the fonts.
@@ -20,6 +22,11 @@ build_type=${CMAKE_BUILD_TYPE:-Release}
 # wasm32 keeps them in a fixed partitioned linear memory with Haxeon's own collector and NativeKit's host allocator
 # (contract v1), needing no Wasm GC support at several times the frame cost.
 guest_target=${MATERIA_WEB_TARGET:-wasm-gc}
+guest_build_mode=${MATERIA_WEB_BUILD_MODE:-release}
+if [[ "$guest_build_mode" != "release" && "$guest_build_mode" != "development" ]]; then
+	echo "build.sh: unsupported MATERIA_WEB_BUILD_MODE=$guest_build_mode (expected release or development)" >&2
+	exit 2
+fi
 site_dir="$build_dir/site"
 guest="$build_dir/materia_guest.wasm"
 
@@ -72,7 +79,7 @@ else
   "$app_dir/web/build-examples.sh" "$site_dir/examples"
 fi
 
-echo "== Haxeon $guest_target guest ($memory_mode)"
+echo "== Haxeon $guest_target guest ($memory_mode, $guest_build_mode)"
 contract="$build_dir/memory_contract.json"
 if [[ "$memory_mode" == "host-managed" ]]; then
 cat > "$contract" <<JSON
@@ -116,7 +123,7 @@ done < "$build_dir/guest-arguments.txt"
 guest_arguments+=("--ffi-interface=$app_dir/web/MateriaWebFiles.hxi")
 (cd "$haxeon_dir" && LD_LIBRARY_PATH="$haxeon_dir/out:$hashlink_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 	HAXEON_WASM_LEGACY_EXCEPTIONS=1 \
-	"$hashlink_dir/hl" "$compiler" --target="$guest_target" --output="$guest" --entry=app.MainWeb \
+	"$hashlink_dir/hl" "$compiler" --target="$guest_target" --build-mode="$guest_build_mode" --output="$guest" --entry=app.MainWeb \
 	--export=haxeon.platform.app.BrowserHost.tick \
 	--wasm-import-memory --wasm-memory-contract="$contract" \
 	"${guest_arguments[@]}") > "$build_dir/guest-compile.log" 2>&1 || true
@@ -127,7 +134,7 @@ if [[ ! -f "$guest" || "$guest" -ot "$contract" ]]; then
 	exit 1
 fi
 
-echo "== Preparation worker guest"
+echo "== Preparation worker guest ($guest_build_mode)"
 # Resolve only the portable entry and its dependencies; never root the editor's exposed entry points.
 worker_arguments=()
 for argument in "${guest_arguments[@]}"; do
@@ -140,7 +147,7 @@ fi
 worker_guest="$build_dir/materia_preparation.wasm"
 (cd "$haxeon_dir" && LD_LIBRARY_PATH="$haxeon_dir/out:$hashlink_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   HAXEON_WASM_LEGACY_EXCEPTIONS=1 \
-  "$hashlink_dir/hl" "$compiler" --target="$guest_target" --output="$worker_guest" \
+  "$hashlink_dir/hl" "$compiler" --target="$guest_target" --build-mode="$guest_build_mode" --output="$worker_guest" \
   --entry=app.PreparationWorkerMain "${worker_memory_args[@]}" \
   "${worker_arguments[@]}" --ffi-interface="$app_dir/web/MateriaPreparation.hxi" \
   "$app_dir/src/PreparationWorkerMain.hx") > "$build_dir/worker-compile.log" 2>&1

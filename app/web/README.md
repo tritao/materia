@@ -100,6 +100,12 @@ keeps Haxe values in a fixed partitioned linear memory (contract v1, with
 `NativeKit::wasm_host_allocator` below the guest heap) with Haxeon's own
 collector and runs where Wasm GC does not.
 
+Both guest modules (`materia_guest.wasm` and `materia_preparation.wasm`) default
+to `--build-mode=release`, omitting development `name`, `haxeon.patch` and
+`haxeon.patch.slots` custom sections (~40% smaller raw Wasm, ~32% smaller
+gzipped/brotli). Set `MATERIA_WEB_BUILD_MODE=development` when debugging in
+browser DevTools to retain Wasm function names and live-patch metadata.
+
 Both use the same C interfaces. Measured on 2026-10-01 in
 headless Chrome with software WebGL, a frame while hovering the 3D view took
 3.1 ms on wasm-gc and 25 ms on wasm32; download size (about 5.5 MB gzipped)
