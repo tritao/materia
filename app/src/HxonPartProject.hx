@@ -2,8 +2,11 @@ package app;
 
 import app.HxonCodePanel.HxonCodeState;
 import app.HxonSourceLinks.HxonSourceLocation;
+import app.editor.FastPreviewController;
+import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
+import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.DocumentHxon.HxonFaceIndex;
 import cadkit.parametric.DocumentHxon.HxonTimelineStep;
 import cadkit.parametric.FeatureGraphLowerer;
@@ -13,11 +16,42 @@ import cadkit.parametric.HxonFaceSupport;
 import cadkit.parametric.HxonReferenceRepair;
 import cadkit.parametric.HxonReferenceRepair.HxonPickTarget;
 import cadkit.parametric.HxonSketchPatch;
+import cadkit.parametric.ParameterKind;
+import cadkit.parametric.PreparedManifoldGraph;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.FaceWorkplane;
+import cadkit.sketch.edit.DimensionInput;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
+import std.async.Scheduler;
 import std.expression.Value;
+
+/** Cached reusable Manifold op template for zero-reparse live drag ticks. */
+private class CachedFastTemplate {
+  public final draftId:String;
+  public final draftKind:String;
+  public final prepared:PreparedManifoldGraph;
+  public final toolOpIndex:Int;
+  public final isPrefixCache:Bool;
+  public final symmetric:Bool;
+  public final planeOrigin:Vector;
+  public final planeNormal:Vector;
+  public final nudge:Float;
+
+  public function new(draftId:String, draftKind:String, prepared:PreparedManifoldGraph, toolOpIndex:Int,
+      isPrefixCache:Bool, symmetric:Bool, planeOrigin:Vector, planeNormal:Vector, nudge:Float) {
+    this.draftId = draftId;
+    this.draftKind = draftKind;
+    this.prepared = prepared;
+    this.toolOpIndex = toolOpIndex;
+    this.isPrefixCache = isPrefixCache;
+    this.symmetric = symmetric;
+    this.planeOrigin = planeOrigin;
+    this.planeNormal = planeNormal;
+    this.nudge = nudge;
+  }
+}
 
 /** A refused edit, kept until it is repaired, replaced or discarded. */
 private class PartFailure {
@@ -352,12 +386,23 @@ class HxonPartProject implements std.Observable {
 
   public private(set) var historyStep:Null<HxonTimelineStep>;
   public private(set) var featureDraft:Null<PartFeatureDraft>;
+  /** Optional UI scheduler for off-thread Manifold fast previews & serialized background OCCT commits. */
+  @:unobservable public var previewScheduler:Null<Scheduler> = null;
   /** True while the active viewport mesh is rendered from the 60 fps Manifold fast-preview backend. */
   public private(set) var fastPreviewActive:Bool = false;
+  /** True while exact OCCT reconciliation is running on the serialized background worker. */
+  public private(set) var exactReconciling:Bool = false;
   /** Number of Manifold fast-preview ticks served for this part session (for telemetry & tests). */
   @:unobservable public private(set) var fastPreviewCount:Int = 0;
+  /** Number of drag ticks served via zero-reparse `PreparedManifoldGraph` mutation (zero HXON parse). */
+  @:unobservable public private(set) var fastTemplateHits:Int = 0;
+  /** Number of drafts accelerated via `OP_MESH_INPUT` frozen-parent prefix caching downstream of B-Rep ops. */
+  @:unobservable public private(set) var prefixCacheHits:Int = 0;
   /** Number of fast-preview drag ticks that fell back to exact OCCT evaluation. */
   @:unobservable public private(set) var exactFallbackCount:Int = 0;
+  @:unobservable final fastWorker = new LatestWinsAsyncWorker<Result<FastPreviewMesh, String>>();
+  @:unobservable final occtWorker = new LatestWinsAsyncWorker<Result<HxonDocumentSession, String>>();
+  @:unobservable var cachedTemplate:Null<CachedFastTemplate> = null;
   @:unobservable var cachedSolvedProfiles:Null<Map<String, SolvedSketchProfile>> = null;
   @:unobservable var cachedSolvedProfilesRevision:Int = -1;
   public var lengthDraft:Null<PartLengthDraft> {
@@ -441,7 +486,15 @@ class HxonPartProject implements std.Observable {
     draft.validSource = null;
   }
 
+  function clearFastPreviewCache():Void {
+    fastWorker.cancel();
+    occtWorker.cancel();
+    cachedTemplate = null;
+    exactReconciling = false;
+  }
+
   function releaseDraft():Void {
+    clearFastPreviewCache();
     pickingEdges = false;
     final previous = featureDraft?.replacement;
     if (previous != null) previous.repair.close();
@@ -585,6 +638,17 @@ class HxonPartProject implements std.Observable {
     return fast ? previewFeatureFast() : previewFeature();
   }
 
+  /** Set final length input and refine exact OCCT preview asynchronously when a UI scheduler is attached. */
+  public function previewLengthAsync(text:String, reversed:Bool, ?onDone:Bool->Void):Void {
+    final length = lengthDraft;
+    if (length == null) {
+      if (onDone != null) onDone(false);
+      return;
+    }
+    length.setInput(text, reversed);
+    previewFeatureAsync(onDone);
+  }
+
   function solvedProfilesForFastPreview():Map<String, SolvedSketchProfile> {
     if (cachedSolvedProfiles != null && cachedSolvedProfilesRevision == revision)
       return cachedSolvedProfiles;
@@ -610,60 +674,83 @@ class HxonPartProject implements std.Observable {
     return profiles;
   }
 
-  /**
-   * 60 fps Manifold live-drag preview for `.part.hxon` feature drafts (`extrude`/`pad`/`pocket`,
-   * `revolve`, `hole`, `linearPattern`, `circularPattern`, `boolean`). Builds a watertight preview
-   * mesh in one native FFI call with zero OCCT shape allocations, falling back seamlessly to exact
-   * OCCT `previewFeature()` for B-Rep-only operations (`fillet`, `chamfer`, `shell`, `draft`, etc.).
-   */
-  public function previewFeatureFast():Bool {
-    final draft = featureDraft;
-    final doc = current.partDocument;
-    if (draft == null || doc == null || pickingEdges || draft.replacement != null) return previewFeature();
-    if (doc.part.length_unit != "mm") {
-      exactFallbackCount++;
-      return previewFeature();
+  function tryPreparePrefixCache(doc:cadkit.parametric.DocumentHxon, draft:PartFeatureDraft):Null<CachedFastTemplate> {
+    final length = draft.length;
+    if (length == null || (length.kind != "pad" && length.kind != "pocket")) return null;
+    final parsed = DimensionInput.parse(length.text, ParameterKind.Length, doc.part.length_unit);
+    if (!parsed.ok || !Math.isFinite(parsed.canonical) || parsed.canonical <= 0.0) return null;
+    var sketchId:Null<String> = null;
+    final block = doc.blockById(length.id);
+    if (block != null) {
+      final srcField = block.field("source");
+      if (srcField != null) {
+        sketchId = switch srcField.expression {
+          case Text(s): s;
+          case Reference(ref): ref;
+          default: null;
+        };
+      }
     }
-    clearFailure();
-    final source = switch draft.candidate(doc) {
-      case Ok(value): value;
-      case Err(reason):
-        failEdit(draft.input.id, reason);
-        return false;
-    };
-    final lowered = switch FeatureGraphLowerer.tryLowerSource(source, solvedProfilesForFastPreview(), draft.input.id) {
-      case Ok(l): l;
-      case Err(_): null;
-    };
-    if (lowered == null) {
-      fastPreviewActive = false;
-      exactFallbackCount++;
-      return previewFeature();
-    }
-    switch BlueprintCompiler.compileLoweredFastPreviewMesh(objectId, lowered, 48, false) {
+    if (sketchId == null) sketchId = activeSketch?.id ?? selectedSketch?.id;
+    if (sketchId == null) return null;
+    final sketchFeat = doc.featureByBlockId(sketchId) as? ConstrainedSketchFeature;
+    if (sketchFeat == null || sketchFeat.support == null) return null;
+    final parentShape = sketchFeat.support.currentShape();
+    if (parentShape == null) return null;
+    final solvedProf = FeatureGraphLowerer.profileFromSolvedSketch(sketchFeat, null,
+      FastPreviewController.MOVING_CIRCULAR_SEGMENTS);
+    if (solvedProf == null) return null;
+    var parentMesh:Null<cadkit.Mesh> = null;
+    try parentMesh = parentShape.tessellate(0.12, 0.45) catch (_:Exception) return null;
+    if (parentMesh == null) return null;
+    final isPocket = length.kind == "pocket";
+    final prepared = switch PreparedManifoldGraph.forPrefixExtrude(objectId, parentMesh, solvedProf.profile,
+      parsed.canonical, isPocket, length.reversed, false) {
+        case Ok(p): p;
+        case Err(_): return null;
+      };
+    prefixCacheHits++;
+    return new CachedFastTemplate(length.id, length.kind, prepared, 1, true, false, solvedProf.profile.plane.origin,
+      solvedProf.profile.plane.normal, isPocket ? 0.02 : 0.01);
+  }
+
+  function tryCacheLoweredTemplate(doc:cadkit.parametric.DocumentHxon, draft:PartFeatureDraft,
+      prepared:PreparedManifoldGraph):Null<CachedFastTemplate> {
+    final length = draft.length;
+    if (length == null || (length.kind != "extrude" && length.kind != "pad" && length.kind != "pocket")) return null;
+    final isPadOrPocket = length.kind == "pad" || length.kind == "pocket";
+    final toolIdx = isPadOrPocket ? prepared.opIndex(length.id + "__tool") : prepared.opIndex(length.id);
+    if (toolIdx < 0 || prepared.ops[toolIdx].get_opcode() != PreparedManifoldGraph.OP_EXTRUDE) return null;
+    final ext = doc.featureByBlockId(length.id) as? ExtrudeFeature;
+    final symmetric = ext != null && ext.symmetric;
+    final nudge = length.kind == "pocket" ? 0.02 : (length.kind == "pad" ? 0.01 : 0.0);
+    final op = prepared.ops[toolIdx];
+    final normVec = op.get_c();
+    final normal = new Vector(normVec.get_x(), normVec.get_y(), normVec.get_z()).normalized();
+    final parsed = DimensionInput.parse(length.text, ParameterKind.Length, doc.part.length_unit);
+    final amt = parsed.ok && Math.isFinite(parsed.canonical) ? parsed.canonical : Math.abs(op.get_p0());
+    final sign = (length.kind == "pocket" ? -1.0 : 1.0) * (length.reversed ? -1.0 : 1.0);
+    final opOrig = op.get_a();
+    final opOriginVec = new Vector(opOrig.get_x(), opOrig.get_y(), opOrig.get_z());
+    final baseOrigin = symmetric
+      ? opOriginVec.add(normal.scale(amt * 0.5))
+      : opOriginVec.add(normal.scale(sign * nudge));
+    return new CachedFastTemplate(length.id, length.kind, prepared, toolIdx, false, symmetric, baseOrigin, normal,
+      nudge);
+  }
+
+  function applyFastPreviewResult(result:Result<FastPreviewMesh, String>, draft:PartFeatureDraft,
+      candidateSource:Null<String>):Bool {
+    if (featureDraft != draft) return false;
+    switch result {
       case Ok(fp):
-        final low = fp.bounds.get_min(), high = fp.bounds.get_max();
-        final center = [
-          (low.get_x() + high.get_x()) * 0.5,
-          (low.get_y() + high.get_y()) * 0.5,
-          (low.get_z() + high.get_z()) * 0.5
-        ];
-        final scale = spatialkit.LengthUnit.METRES_PER_MM;
-        final geom = CadSceneGeometry.fromFastPreviewMesh(fp.mesh, fp.bounds, fp.watertight, center, scale);
         final root = current.sceneTree()[0];
         final key = objectId + ":fast:" + revision + ":" + (++previewSerial);
-        final width = Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_x() - low.get_x()) * scale);
-        final height = Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_y() - low.get_y()) * scale);
-        final depth = Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_z() - low.get_z()) * scale);
-        final item = new SceneObjectData {
-          id = objectId, label = root.label, type = "cad-preview", meshSnapshot = key,
-          x = center[0] * scale, y = center[1] * scale, z = center[2] * scale,
-          width, height, depth,
-          red = 0.54, green = 0.62, blue = 0.71, visible = true, mass = 0.0, dynamicBody = false,
-          collisionEnabled = false
-        };
-        scene.replacePartGeometry(item, [key => geom]);
-        draft.validSource = source;
+        final built = FastPreviewController.buildScenePreview(objectId, root.label, key, fp, scene.object(objectId),
+          spatialkit.LengthUnit.METRES_PER_MM);
+        scene.replacePartGeometry(built.item, [key => built.geometry]);
+        if (candidateSource != null) draft.validSource = candidateSource;
+        else draft.queue(0.0);
         fastPreviewActive = true;
         fastPreviewCount++;
         return true;
@@ -674,7 +761,156 @@ class HxonPartProject implements std.Observable {
     }
   }
 
+  /**
+   * 60 fps Manifold live-drag preview for `.part.hxon` feature drafts (`extrude`/`pad`/`pocket`,
+   * `revolve`, `hole`, `linearPattern`, `circularPattern`, `boolean`).
+   *
+   * Uses three layers of acceleration:
+   *  1. Zero-reparse `PreparedManifoldGraph` template mutation on drag ticks #2..#N.
+   *  2. `OP_MESH_INPUT` frozen-parent prefix caching for pads/pockets downstream of B-Rep ops.
+   *  3. Latest-wins off-thread `LatestWinsAsyncWorker` execution when `previewScheduler != null`.
+   */
+  public function previewFeatureFast():Bool {
+    final draft = featureDraft;
+    final doc = current.partDocument;
+    if (draft == null || doc == null || pickingEdges || draft.replacement != null) return previewFeature();
+    if (doc.part.length_unit != "mm") {
+      exactFallbackCount++;
+      return previewFeature();
+    }
+    clearFailure();
+    occtWorker.cancel();
+    exactReconciling = false;
+
+    // 1. Zero-reparse fast path: mutate scalar op slot in-place without rewriting/re-parsing HXON!
+    final length = draft.length;
+    final tmpl = cachedTemplate;
+    if (length != null && tmpl != null && tmpl.draftId == length.id) {
+      final parsed = DimensionInput.parse(length.text, ParameterKind.Length, doc.part.length_unit);
+      if (parsed.ok && Math.isFinite(parsed.canonical) && parsed.canonical > 0.0) {
+        final amt = parsed.canonical;
+        final sign = (tmpl.draftKind == "pocket" ? -1.0 : 1.0) * (length.reversed ? -1.0 : 1.0);
+        final origin = tmpl.symmetric
+          ? tmpl.planeOrigin.add(tmpl.planeNormal.scale(-amt * 0.5))
+          : tmpl.planeOrigin.add(tmpl.planeNormal.scale(-sign * tmpl.nudge));
+        final height = tmpl.symmetric ? amt : (amt + tmpl.nudge) * sign;
+        if (tmpl.prepared.setExtrudeDepth(tmpl.toolOpIndex, height, origin)) {
+          fastTemplateHits++;
+          final snapshot = tmpl.prepared.clone();
+          var syncOk = true;
+          fastWorker.submit(previewScheduler,
+            () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+            res -> syncOk = applyFastPreviewResult(res, draft, null),
+            null, "manifold-preview");
+          return syncOk;
+        }
+      }
+    }
+
+    // 2. Cold path: lower graph once into PreparedManifoldGraph (or prefix-cache downstream of B-Rep ops).
+    final source = switch draft.candidate(doc) {
+      case Ok(value): value;
+      case Err(reason):
+        failEdit(draft.input.id, reason);
+        return false;
+    };
+    var prepared:Null<PreparedManifoldGraph> = null;
+    final lowered = switch FeatureGraphLowerer.tryLowerSource(source, solvedProfilesForFastPreview(), draft.input.id) {
+      case Ok(l): l;
+      case Err(_): null;
+    };
+    if (lowered != null) {
+      switch BlueprintCompiler.prepareLoweredFastPreview(objectId, lowered,
+        FastPreviewController.MOVING_CIRCULAR_SEGMENTS, false) {
+          case Ok(p):
+            prepared = p;
+            cachedTemplate = tryCacheLoweredTemplate(doc, draft, p);
+          case Err(_):
+        }
+    } else {
+      final prefix = tryPreparePrefixCache(doc, draft);
+      if (prefix != null) {
+        cachedTemplate = prefix;
+        prepared = prefix.prepared;
+      }
+    }
+
+    if (prepared == null) {
+      fastPreviewActive = false;
+      exactFallbackCount++;
+      return previewFeature();
+    }
+    final snapshot = prepared.clone();
+    var syncOk = true;
+    fastWorker.submit(previewScheduler,
+      () -> snapshot.execute(FastPreviewController.MOVING_CIRCULAR_SEGMENTS),
+      res -> syncOk = applyFastPreviewResult(res, draft, source),
+      null, "manifold-preview");
+    return syncOk;
+  }
+
+  /**
+   * Reconcile the open feature draft to exact OCCT B-Rep geometry without blocking the UI thread
+   * when `previewScheduler != null`. Keeps displaying the Manifold mesh until OCCT finishes on the
+   * serialized background worker, then swaps cleanly on the UI scheduler.
+   */
+  public function previewFeatureAsync(?onDone:Bool->Void):Void {
+    final draft = featureDraft;
+    final doc = current.partDocument;
+    if (draft == null || doc == null || pickingEdges) {
+      if (onDone != null) onDone(false);
+      return;
+    }
+    if (previewScheduler == null) {
+      final ok = previewFeature();
+      if (onDone != null) onDone(ok);
+      return;
+    }
+    fastWorker.cancel();
+    clearFailure();
+    final source = switch draft.candidate(doc) {
+      case Ok(value): value;
+      case Err(reason):
+        brokenPicks = draft.replacement?.before ?? [];
+        failEdit(draft.input.id, reason);
+        if (onDone != null) onDone(false);
+        return;
+    };
+    exactReconciling = true;
+    occtWorker.submit(previewScheduler,
+      () -> try Ok(loadPart(source)) catch (failure:Exception) Err(failure.message),
+      outcome -> {
+        exactReconciling = false;
+        switch outcome {
+          case Ok(trial):
+            defer trial.dispose();
+            if (featureDraft != draft) {
+              if (onDone != null) onDone(false);
+              return;
+            }
+            try {
+              final solid = draft.solid;
+              if (solid != null) solid.validate(trial.partDocument ?? throw new Exception("Missing preview"));
+              showFeature(trial, draft.input.id);
+              draft.validSource = source;
+              fastPreviewActive = false;
+              if (onDone != null) onDone(true);
+            } catch (failure:Exception) {
+              failEdit(draft.input.id, failure.message);
+              if (onDone != null) onDone(false);
+            }
+          case Err(reason):
+            if (featureDraft == draft) failEdit(draft.input.id, reason);
+            if (onDone != null) onDone(false);
+        }
+      },
+      null, "occt-reconcile");
+  }
+
   public function previewFeature():Bool {
+    fastWorker.cancel();
+    occtWorker.cancel();
+    exactReconciling = false;
     fastPreviewActive = false;
     final draft = featureDraft;
     final doc = current.partDocument;
@@ -754,6 +990,7 @@ class HxonPartProject implements std.Observable {
   }
 
   function restoreOutput():Void {
+    clearFastPreviewCache();
     fastPreviewActive = false;
     if (historyStep == null && featureDraft == null) return;
     final preview = project(current, revision, null, false);

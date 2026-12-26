@@ -4,6 +4,8 @@ import app.BlueprintViewportHandles;
 import app.HxonPartProject;
 import app.PartHandles;
 import app.PerspectiveCamera;
+import app.editor.FastPreviewController;
+import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.editor.SceneAddMenu;
 import app.editor.SelectionReference.PickedFace;
 import app.editor.ViewportClipPlane;
@@ -23,6 +25,9 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
+import std.async.Scheduler;
+import std.thread.Mutex;
+import std.time.Clock;
 
 /**
  * End-to-end verification for the four interactive CAD parity tracks:
@@ -455,6 +460,102 @@ class PartCadParityTests {
     check(part.sheetBends().length == 1, "Unified SceneCadFeatures flange creates 1 bend");
   }
 
+  static function asyncAndPrefixPreviewTrack():Void {
+    // 1. Zero-reparse template mutation & material color preservation across repeated fast drag ticks.
+    final padPart = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
+      new EditorDocument("test-template"));
+    defer padPart.close();
+    final initialObj = padPart.scene.object(padPart.objectId) ?? throw "Missing initial part object";
+    final origR = initialObj.red, origG = initialObj.green, origB = initialObj.blue;
+
+    final padIdx = padPart.timeline.map(s -> s.id).indexOf("b1");
+    check(padIdx >= 0 && padPart.beginFeature(padIdx), "Opens pad draft for zero-reparse template test");
+    check(padPart.previewLength("12 mm", false, true), "First fast tick prepares template");
+    check(padPart.previewLength("16 mm", false, true), "Second fast tick hits zero-reparse template");
+    check(padPart.previewLength("22 mm", false, true), "Third fast tick hits zero-reparse template");
+    check(padPart.fastTemplateHits >= 2, 'Expected >= 2 zero-reparse template hits, got ${padPart.fastTemplateHits}');
+    check(padPart.exactFallbackCount == 0, "Zero OCCT fallbacks during templated fast drag");
+    final previewObj = padPart.scene.object(padPart.objectId) ?? throw "Missing fast preview object";
+    near(previewObj.red, origR, "Fast preview preserves part red tint", 1e-4);
+    near(previewObj.green, origG, "Fast preview preserves part green tint", 1e-4);
+    near(previewObj.blue, origB, "Fast preview preserves part blue tint", 1e-4);
+    switch padPart.applyFeature() {
+      case Ok(true):
+      case other: throw 'Expected committed templated pad, got $other';
+    }
+    final padDoc = padPart.current.partDocument ?? throw "Missing pad doc";
+    near(padDoc.result().bounds().get_max().get_z(), 22.0, "Committed pad height matches last template tick (22mm)",
+      0.1);
+
+    // 2. OP_MESH_INPUT prefix caching: live-drag a pocket DOWNSTREAM of an OCCT-only B-Rep fillet!
+    final filletedPocketSource = 'part "Filleted Pocket" #fp1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  block "Base" #b1 { x = 60mm y = 40mm z = 12mm }\n'
+      + '  fillet "Top Fillet" #f1 { source = #b1 radius = 2mm edge_position = "max" edge_axis = [0, 0, 1] expected_count = 4 }\n'
+      + '  constrained "Top Sketch" #s2 {\n'
+      + '    support = #f1\n'
+      + '    face_axis = [0, 0, 1]\n'
+      + '    face_position = "max"\n'
+      + '    point #p1 { x = -6mm y = -6mm }\n'
+      + '    point #p2 { x = 6mm y = -6mm }\n'
+      + '    point #p3 { x = 6mm y = 6mm }\n'
+      + '    point #p4 { x = -6mm y = 6mm }\n'
+      + '    line #l1 { start = "p1" end = "p2" }\n'
+      + '    line #l2 { start = "p2" end = "p3" }\n'
+      + '    line #l3 { start = "p3" end = "p4" }\n'
+      + '    line #l4 { start = "p4" end = "p1" }\n'
+      + '  }\n'
+      + '  extrude "Pocket" #e2 { source = #s2 operation = "pocket" amount = 4mm }\n'
+      + '}\n';
+    final prefixPart = HxonPartProject.open(filletedPocketSource, new EditorDocument("test-prefix-fillet"));
+    defer prefixPart.close();
+    final pocketIdx = prefixPart.timeline.map(s -> s.id).indexOf("e2");
+    check(pocketIdx >= 0 && prefixPart.beginFeature(pocketIdx), "Opens pocket draft downstream of fillet");
+    check(prefixPart.previewLength("5 mm", false, true), "First tick activates OP_MESH_INPUT prefix cache");
+    check(prefixPart.previewLength("7 mm", false, true), "Second tick mutates prefix cache in-place");
+    check(prefixPart.fastPreviewActive, "Pocket downstream of OCCT fillet runs on Manifold fast preview");
+    check(prefixPart.prefixCacheHits >= 1, 'Expected prefixCacheHits >= 1, got ${prefixPart.prefixCacheHits}');
+    check(prefixPart.fastTemplateHits >= 1, 'Expected fastTemplateHits >= 1 on prefix cache, got ${prefixPart.fastTemplateHits}');
+    check(prefixPart.exactFallbackCount == 0, "Zero OCCT fallbacks dragging pocket downstream of fillet");
+    switch prefixPart.applyFeature() {
+      case Ok(true):
+      case other: throw 'Expected committed prefix-cached pocket, got $other';
+    }
+
+    // 3. LatestWinsAsyncWorker off-thread coalescing + async Manifold & serialized OCCT reconciliation.
+    final scheduler = new TestAsyncScheduler();
+    final worker = new LatestWinsAsyncWorker<Int>();
+    final delivered:Array<Int> = [];
+    for (i in 1...6) {
+      final val = i;
+      worker.submit(scheduler, () -> {
+        Clock.sleep(0.015);
+        return val;
+      }, v -> delivered.push(v), null, "test-coalesce");
+    }
+    check(scheduler.waitUntil(() -> !worker.inFlight && delivered.length > 0 && delivered[delivered.length - 1] == 5,
+      3.0), "Async worker delivered latest value 5");
+    check(worker.coalescedCount >= 1, 'Latest-wins worker coalesced intermediate ticks (coalesced=${worker.coalescedCount})');
+    check(delivered[delivered.length - 1] == 5, "Final delivered value is latest (5)");
+
+    // Wire real off-thread scheduler onto HxonPartProject for async fast preview -> async exact OCCT settle.
+    final asyncPart = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'),
+      new EditorDocument("test-async-part"));
+    defer asyncPart.close();
+    asyncPart.previewScheduler = scheduler;
+    final asyncIdx = asyncPart.timeline.map(s -> s.id).indexOf("b1");
+    check(asyncIdx >= 0 && asyncPart.beginFeature(asyncIdx), "Opens draft for async preview test");
+    _ = asyncPart.previewLength("15 mm", false, true);
+    check(scheduler.waitUntil(() -> asyncPart.fastPreviewActive && asyncPart.fastPreviewCount >= 1, 3.0),
+      "Off-thread Manifold fast preview completed on UI scheduler");
+    var occtDone = false;
+    asyncPart.previewLengthAsync("18 mm", false, ok -> occtDone = ok);
+    check(asyncPart.exactReconciling || occtDone, "Background OCCT reconciliation started");
+    check(scheduler.waitUntil(() -> occtDone && !asyncPart.fastPreviewActive && !asyncPart.exactReconciling, 5.0),
+      "Serialized off-thread OCCT reconciliation swapped exact geometry cleanly");
+    asyncPart.cancelFeature();
+  }
+
   public static function run():Void {
     viewCubeTrack();
     partHandlesTrack();
@@ -463,7 +564,45 @@ class PartCadParityTests {
     sketcherUnlocksTrack();
     manifoldLiveDragTrack();
     viewportFoundationsTrack();
+    asyncAndPrefixPreviewTrack();
     println("Part CAD parity tests passed");
+  }
+}
+
+private class TestAsyncScheduler implements Scheduler {
+  final mutex = new Mutex();
+  final queue:Array<Void->Void> = [];
+
+  public function new() {}
+
+  public function schedule(escaping task:Void->Void):Void {
+    mutex.acquire();
+    queue.push(task);
+    mutex.release();
+  }
+
+  public function drain():Int {
+    var ran = 0;
+    while (true) {
+      mutex.acquire();
+      final next = queue.length > 0 ? queue.shift() : null;
+      mutex.release();
+      if (next == null) break;
+      next();
+      ran++;
+    }
+    return ran;
+  }
+
+  public function waitUntil(predicate:Void->Bool, timeoutSeconds:Float):Bool {
+    final deadline = haxeon.platform.app.PlatformClock.now() + timeoutSeconds;
+    while (haxeon.platform.app.PlatformClock.now() < deadline) {
+      drain();
+      if (predicate()) return true;
+      Clock.sleep(0.005);
+    }
+    drain();
+    return predicate();
   }
 }
 

@@ -837,6 +837,7 @@ class EditorSessionManager {
     final activeViewport = viewport;
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
     final part = app.scene.part;
+    if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;
     if (activeViewport.parameters == null && part != null)
       activeViewport.parameters = new PartHandles(part, app.scene);
     var controller = activeViewport.presentation;

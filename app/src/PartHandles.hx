@@ -195,8 +195,19 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     final active = drag;
     drag = null;
     if (active == null) return;
-    if (commit) _ = active.spec.apply(active.value, active.flipped, false);
-    else _ = active.spec.apply(active.originalValue, active.originalFlipped, false);
+    if (commit) {
+      if (part.previewScheduler != null && part.fastPreviewActive) {
+        if (part.lengthDraft != null) part.previewLengthAsync(formatNum(active.value) + " mm", active.flipped);
+        else {
+          _ = active.spec.apply(active.value, active.flipped, true);
+          part.previewFeatureAsync();
+        }
+      } else {
+        _ = active.spec.apply(active.value, active.flipped, false);
+      }
+    } else {
+      _ = active.spec.apply(active.originalValue, active.originalFlipped, false);
+    }
     revision++;
   }
 

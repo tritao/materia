@@ -6,6 +6,7 @@ import app.BlueprintQuantityInput;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
 import app.ViewportParameters.ViewportDraft;
 import app.drawing.DrawingSurface;
+import app.editor.FastPreviewController;
 import app.editor.ViewportHandleGizmo;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
@@ -422,7 +423,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
     if (Math.abs(clamped - drag.currentValue) <= 1e-6) return;
     drag.currentValue = clamped;
-    _ = blueprint.previewParameter(drag.targetId, drag.paramName, Value.Number(clamped, drag.dimension));
+    _ = blueprint.previewParameter(drag.targetId, drag.paramName, Value.Number(clamped, drag.dimension),
+      FastPreviewController.MOVING_CIRCULAR_SEGMENTS);
     dimensionDragRevision++;
   }
 
