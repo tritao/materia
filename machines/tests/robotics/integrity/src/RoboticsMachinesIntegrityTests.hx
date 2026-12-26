@@ -20,6 +20,8 @@ private typedef RoboticsMachineSpec = {
   final expectedDocuments:Int;
   final expectedOccurrences:Int;
   final expectedMates:Int;
+  final expectedFixedMates:Int;
+  final expectedKinematicJoints:Int;
 }
 
 /**
@@ -41,7 +43,9 @@ class RoboticsMachinesIntegrityTests {
       partFile: "parts/robot-pedestal.part.hxon",
       expectedDocuments: 2,
       expectedOccurrences: 3,
-      expectedMates: 2
+      expectedMates: 2,
+      expectedFixedMates: 0,
+      expectedKinematicJoints: 2
     },
     {
       name: "cobot-arm",
@@ -51,7 +55,9 @@ class RoboticsMachinesIntegrityTests {
       partFile: null,
       expectedDocuments: 1,
       expectedOccurrences: 3,
-      expectedMates: 2
+      expectedMates: 2,
+      expectedFixedMates: 0,
+      expectedKinematicJoints: 2
     },
     {
       name: "overhead-arm",
@@ -61,7 +67,9 @@ class RoboticsMachinesIntegrityTests {
       partFile: "parts/overhead-mount-plate.part.hxon",
       expectedDocuments: 2,
       expectedOccurrences: 4,
-      expectedMates: 3
+      expectedMates: 3,
+      expectedFixedMates: 1,
+      expectedKinematicJoints: 2
     },
     {
       name: "track-arm",
@@ -71,7 +79,9 @@ class RoboticsMachinesIntegrityTests {
       partFile: "parts/track-riser-plate.part.hxon",
       expectedDocuments: 2,
       expectedOccurrences: 5,
-      expectedMates: 4
+      expectedMates: 4,
+      expectedFixedMates: 1,
+      expectedKinematicJoints: 3
     }
   ];
 
@@ -156,11 +166,24 @@ class RoboticsMachinesIntegrityTests {
     }
     Expect.equal(report.occurrencesChecked, machine.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
-    Expect.equal(report.mateContacts.length, machine.expectedMates);
+    Expect.equal(report.mateContacts.length, machine.expectedFixedMates);
     for (contact in report.mateContacts) {
       Expect.that(contact.touching);
       Expect.that(contact.distance <= 0.05);
     }
-    println('  [OK] ${machine.name}: ${report.occurrencesChecked} occurrences, ${report.mateContacts.length} touching fixed mates, 0 overlaps');
+
+    if (machine.expectedKinematicJoints > 0) {
+      final sweep = BlueprintIntegrityBridge.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
+      if (!sweep.isOk()) {
+        final msgs = [for (e in sweep.errors()) '${e.code} (${e.subject}): ${e.message}'];
+        throw new Exception('${machine.name}: BlueprintIntegrityBridge.checkSweep failed:\n  ' + msgs.join("\n  "));
+      }
+      Expect.equal(sweep.jointsSwept, machine.expectedKinematicJoints);
+      Expect.equal(sweep.samplesChecked, machine.expectedKinematicJoints * 5);
+      Expect.equal(sweep.collisionSamples.length, 0);
+      println('  [OK] ${machine.name}: ${report.occurrencesChecked} occurrences, ${report.mateContacts.length} touching fixed mates, 0 overlaps, sweep ${sweep.samplesChecked}/${sweep.samplesChecked} clear');
+    } else {
+      println('  [OK] ${machine.name}: ${report.occurrencesChecked} occurrences, ${report.mateContacts.length} touching fixed mates, 0 overlaps');
+    }
   }
 }

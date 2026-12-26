@@ -42,15 +42,25 @@ assembly "6-Axis Industrial Robot Arm" #ra_asm {
     set "gripForceN" { value = 200N }
   }
 
-  mate "Robot Arm on Pedestal Flange" #m_arm_pedestal {
+  mate "Robot Arm on Pedestal Flange" #j_arm_base {
     from = "pedestal.top_flange"
     to = "arm.base_mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
   }
-  mate "Electric Gripper on Tool Flange" #m_gripper_flange {
+  mate "Electric Gripper on Tool Flange" #j_wrist_roll {
     from = "arm.flange"
     to = "gripper.mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
     align = "face_to_face"
   }
 

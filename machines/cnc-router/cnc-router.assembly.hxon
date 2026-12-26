@@ -101,16 +101,26 @@ assembly "Desktop CNC Router" {
     offset = [0mm, 380mm, 0mm]
   }
 
-  mate "Z Slide On X Carriage" #m_z {
+  mate "Z Slide On X Carriage" #j_x_axis {
     from = "x_gantry.carriage"
     to = "z_axis.base_mount"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "x"
+    min = -300mm
+    max = 300mm
+    value = 0mm
+    home = 0mm
   }
 
-  mate "Mount Plate On Z Carriage" #m_plate {
+  mate "Mount Plate On Z Carriage" #j_z_axis {
     from = "z_axis.carriage"
     to = "mount_plate.base"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "x"
+    min = -100mm
+    max = 100mm
+    value = 0mm
+    home = 0mm
     roll = -90deg
   }
 

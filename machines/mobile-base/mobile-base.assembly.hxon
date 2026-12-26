@@ -45,10 +45,15 @@ assembly "Differential-Drive Mobile Robot" #a0 {
     to = "sensor_deck.bottom_mount"
     kind = "fixed"
   }
-  mate "Equipment Deck to Payload Mast" #m_deck_mast {
+  mate "Equipment Deck to Payload Mast" #j_turret_yaw {
     from = "sensor_deck.top_mount"
     to = "payload_frame.base_center"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
     offset = [-40mm, 0mm, 0mm]
   }
 

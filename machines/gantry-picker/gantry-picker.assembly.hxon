@@ -77,24 +77,39 @@ assembly "Gantry Picker" {
     roll = 90deg
   }
 
-  mate "X Bridge On Y Carriage" #m_x {
+  mate "X Bridge On Y Carriage" #j_y_axis {
     from = "y_stage.carriage"
     to = "x_stage.base_mount"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "x"
+    min = -250mm
+    max = 250mm
+    value = 0mm
+    home = 0mm
     roll = -90deg
     offset = [0mm, -480mm, 0mm]
   }
 
-  mate "Z Axis On X Carriage" #m_z {
+  mate "Z Axis On X Carriage" #j_x_axis {
     from = "x_stage.carriage"
     to = "z_stage.base_mount"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "x"
+    min = -350mm
+    max = 350mm
+    value = 0mm
+    home = 0mm
   }
 
-  mate "Vacuum Head On Z Carriage" #m_vac {
+  mate "Vacuum Head On Z Carriage" #j_z_axis {
     from = "z_stage.carriage"
     to = "vacuum_head.mount"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "x"
+    min = -125mm
+    max = 125mm
+    value = 0mm
+    home = 0mm
   }
 
   mate "Ejector On Right Frame Rail" #m_ejector {

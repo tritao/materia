@@ -48,10 +48,15 @@ assembly "Gantry Welder" {
     z = 0mm
   }
 
-  mate "Worktable On Gantry Base" #m_table {
+  mate "Worktable On Gantry Base" #j_table_y {
     from = "welder.base_mount"
     to = "work_table.base_center"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "y"
+    min = -150mm
+    max = 150mm
+    value = 0mm
+    home = 0mm
     offset = 40mm
   }
 

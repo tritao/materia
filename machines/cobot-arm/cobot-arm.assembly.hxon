@@ -42,15 +42,25 @@ assembly "Reach850 Collaborative Robot Arm" #ca_asm {
     set "gripForceN" { value = 140N }
   }
 
-  mate "Cobot Base on Slotted Bench" #m_cobot_bench {
+  mate "Cobot Base on Slotted Bench" #j_cobot_base {
     from = "bench.top_surface"
     to = "cobot.base_mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
   }
-  mate "Electric Gripper on Cobot Flange" #m_gripper_flange {
+  mate "Electric Gripper on Cobot Flange" #j_wrist_roll {
     from = "cobot.flange"
     to = "gripper.mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
     align = "face_to_face"
   }
 

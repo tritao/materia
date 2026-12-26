@@ -58,15 +58,25 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
     kind = "fixed"
     offset = -40mm
   }
-  mate "Inverted Arm Suspended from Mount Plate" #m_arm_plate {
+  mate "Inverted Arm Suspended from Mount Plate" #j_arm_base {
     from = "mount_plate.arm_mount"
     to = "arm.base_mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
   }
-  mate "Gripper on Inverted Arm Flange" #m_gripper_flange {
+  mate "Gripper on Inverted Arm Flange" #j_wrist_roll {
     from = "arm.flange"
     to = "gripper.mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
     align = "face_to_face"
   }
 

@@ -19,6 +19,8 @@ private typedef MachineSpec = {
   final partFile:String;
   final expectedOccurrences:Int;
   final expectedMates:Int;
+  final expectedFixedMates:Int;
+  final expectedKinematicJoints:Int;
 }
 
 /**
@@ -39,7 +41,9 @@ class IndustrialMachinesIntegrityTests {
       partId: "machines.bench-mill.mineral-cast-base",
       partFile: "parts/mineral-cast-base.part.hxon",
       expectedOccurrences: 6,
-      expectedMates: 4
+      expectedMates: 4,
+      expectedFixedMates: 2,
+      expectedKinematicJoints: 2
     },
     {
       name: "press-brake",
@@ -48,7 +52,9 @@ class IndustrialMachinesIntegrityTests {
       partId: "machines.press-brake.backgauge-finger",
       partFile: "parts/backgauge-finger.part.hxon",
       expectedOccurrences: 5,
-      expectedMates: 3
+      expectedMates: 3,
+      expectedFixedMates: 1,
+      expectedKinematicJoints: 2
     },
     {
       name: "cabinet-assembly",
@@ -57,7 +63,9 @@ class IndustrialMachinesIntegrityTests {
       partId: "machines.cabinet-assembly.din-backpanel",
       partFile: "parts/din-backpanel.part.hxon",
       expectedOccurrences: 6,
-      expectedMates: 4
+      expectedMates: 4,
+      expectedFixedMates: 4,
+      expectedKinematicJoints: 0
     }
   ];
 
@@ -138,11 +146,24 @@ class IndustrialMachinesIntegrityTests {
     }
     Expect.equal(report.occurrencesChecked, machine.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
-    Expect.equal(report.mateContacts.length, machine.expectedMates);
+    Expect.equal(report.mateContacts.length, machine.expectedFixedMates);
     for (contact in report.mateContacts) {
       Expect.that(contact.touching);
       Expect.that(contact.distance <= 0.05);
     }
-    println('  [OK] ${machine.name}: ${report.occurrencesChecked} occurrences, ${report.mateContacts.length} touching fixed mates, 0 overlaps');
+
+    if (machine.expectedKinematicJoints > 0) {
+      final sweep = BlueprintIntegrityBridge.checkSweep(evaluated, registry, 5, {floorZ: 0.0}).unwrap();
+      if (!sweep.isOk()) {
+        final msgs = [for (e in sweep.errors()) '${e.code} (${e.subject}): ${e.message}'];
+        throw new Exception('${machine.name}: BlueprintIntegrityBridge.checkSweep failed:\n  ' + msgs.join("\n  "));
+      }
+      Expect.equal(sweep.jointsSwept, machine.expectedKinematicJoints);
+      Expect.equal(sweep.samplesChecked, machine.expectedKinematicJoints * 5);
+      Expect.equal(sweep.collisionSamples.length, 0);
+      println('  [OK] ${machine.name}: ${report.occurrencesChecked} occurrences, ${report.mateContacts.length} touching fixed mates, 0 overlaps, sweep ${sweep.samplesChecked}/${sweep.samplesChecked} clear');
+    } else {
+      println('  [OK] ${machine.name}: ${report.occurrencesChecked} occurrences, ${report.mateContacts.length} touching fixed mates, 0 overlaps');
+    }
   }
 }

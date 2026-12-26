@@ -56,17 +56,27 @@ assembly "XYZ Stage" {
     kind = "fixed"
   }
 
-  mate "Y Stage On X Carriage" #m_y {
+  mate "Y Stage On X Carriage" #j_x_axis {
     from = "x_stage.carriage"
     to = "y_stage.base_mount"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "x"
+    min = -100mm
+    max = 100mm
+    value = 0mm
+    home = 0mm
     roll = 90deg
   }
 
-  mate "Z Stage On Y Carriage" #m_z {
+  mate "Z Stage On Y Carriage" #j_y_axis {
     from = "y_stage.carriage"
     to = "z_stage.left_end"
-    kind = "fixed"
+    kind = "prismatic"
+    axis = "x"
+    min = -75mm
+    max = 75mm
+    value = 0mm
+    home = 0mm
     align = "face_to_face"
     roll = 180deg
   }

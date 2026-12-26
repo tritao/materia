@@ -57,9 +57,9 @@ class WorkcellMachinesIntegrityTests {
       assemblyFile: "robot-screwdriver.assembly.hxon",
       expectedDocuments: 2,
       expectedOccurrences: 4,
-      expectedFixedMates: 3,
+      expectedFixedMates: 1,
       expectedTotalMates: 3,
-      expectedKinematicJoints: 0,
+      expectedKinematicJoints: 2,
       subAssemblyOccurrence: null
     },
     {
@@ -102,7 +102,7 @@ class WorkcellMachinesIntegrityTests {
     Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
     Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
     Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
-    println("Robotic workcell machines OCCT integrity & sweep gate PASSED (4/4 workcells, 2/2 sub-assemblies, 2/2 kinematic sweeps, 0 overlaps, 0 OCCT handle leaks)");
+    println("Robotic workcell machines OCCT integrity & sweep gate PASSED (4/4 workcells, 2/2 sub-assemblies, 3/3 kinematic sweeps, 0 overlaps, 0 OCCT handle leaks)");
   }
 
   static function findRepoRoot():Path {

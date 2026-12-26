@@ -22,6 +22,8 @@ private typedef MachineIntegritySpec = {
   final parts:Array<{id:String, relPath:String}>;
   final expectedOccurrences:Int;
   final expectedMates:Int;
+  final expectedFixedMates:Int;
+  final expectedKinematicJoints:Int;
   final expectedConnections:Int;
 }
 
@@ -33,6 +35,8 @@ class CartesianIntegrityTests {
       parts: [],
       expectedOccurrences: 4,
       expectedMates: 3,
+      expectedFixedMates: 1,
+      expectedKinematicJoints: 2,
       expectedConnections: 2
     },
     {
@@ -41,6 +45,8 @@ class CartesianIntegrityTests {
       parts: [{id: "parts/vacuum-ejector", relPath: "parts/vacuum-ejector.part.hxon"}],
       expectedOccurrences: 6,
       expectedMates: 5,
+      expectedFixedMates: 2,
+      expectedKinematicJoints: 3,
       expectedConnections: 3
     },
     {
@@ -52,6 +58,8 @@ class CartesianIntegrityTests {
       ],
       expectedOccurrences: 4,
       expectedMates: 1,
+      expectedFixedMates: 0,
+      expectedKinematicJoints: 1,
       expectedConnections: 2
     },
     {
@@ -60,6 +68,8 @@ class CartesianIntegrityTests {
       parts: [],
       expectedOccurrences: 3,
       expectedMates: 2,
+      expectedFixedMates: 1,
+      expectedKinematicJoints: 1,
       expectedConnections: 2
     },
     {
@@ -68,6 +78,8 @@ class CartesianIntegrityTests {
       parts: [{id: "parts/nema-mount-plate", relPath: "parts/nema-mount-plate.part.hxon"}],
       expectedOccurrences: 7,
       expectedMates: 7,
+      expectedFixedMates: 5,
+      expectedKinematicJoints: 2,
       expectedConnections: 3
     }
   ];
@@ -170,9 +182,20 @@ class CartesianIntegrityTests {
     }
     Expect.equal(report.occurrencesChecked, spec.expectedOccurrences);
     Expect.equal(report.overlaps.length, 0);
-    Expect.equal(report.mateContacts.length, spec.expectedMates);
+    Expect.equal(report.mateContacts.length, spec.expectedFixedMates);
     for (contact in report.mateContacts) {
       Expect.that(contact.touching);
+    }
+
+    if (spec.expectedKinematicJoints > 0) {
+      final sweep = BlueprintIntegrityBridge.checkSweep(evaluated, registry, 5).unwrap();
+      if (!sweep.isOk()) {
+        final errors = [for (e in sweep.errors()) '${e.code}: ${e.message}'].join("\n  ");
+        throw new Exception('${spec.name}: BlueprintIntegrityBridge.checkSweep failed:\n  $errors');
+      }
+      Expect.equal(sweep.jointsSwept, spec.expectedKinematicJoints);
+      Expect.equal(sweep.samplesChecked, spec.expectedKinematicJoints * 5);
+      Expect.equal(sweep.collisionSamples.length, 0);
     }
   }
 

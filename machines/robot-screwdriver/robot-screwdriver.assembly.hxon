@@ -52,16 +52,26 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
     set "bowl_height" { value = 180mm }
   }
 
-  mate "Cobot Base on Slotted Bench" #m_cobot_bench {
+  mate "Cobot Base on Slotted Bench" #j_cobot_base {
     from = "bench.top_surface"
     to = "cobot.base_mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
     offset = [-260mm, 0mm, 0mm]
   }
-  mate "Screwdriver Head on Cobot Flange" #m_driver_flange {
+  mate "Screwdriver Head on Cobot Flange" #j_driver_roll {
     from = "cobot.flange"
     to = "screwdriver.mount"
-    kind = "fixed"
+    kind = "revolute"
+    axis = "z"
+    min = -180deg
+    max = 180deg
+    value = 0deg
+    home = 0deg
     align = "face_to_face"
   }
   mate "Screw Feeder Bowl on Slotted Bench" #m_feeder_bench {
