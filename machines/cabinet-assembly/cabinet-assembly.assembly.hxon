@@ -1,0 +1,179 @@
+// CNC control & tool-changer cabinet authored in the fixed ADR-006 HXON assembly grammar.
+assembly "CNC Control and Tool-Changer Cabinet" #cab_asm {
+  length_unit = "mm"
+
+  use "enclosure" { component = "machinekit:enclosure" version = "1" }
+  use "rack" { component = "machinekit:worktable" version = "1" }
+  use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
+  use "backpanel" { component = "machines.cabinet-assembly.din-backpanel" version = "1.0.0" }
+
+  param "drive_power" { value = 400W export = true }
+
+  variant "Standard 60mm Servo Drive" #v_servo_drive {
+    of = "servo"
+    set "series" { value = "60mm" }
+    set "power" { value = param.drive_power.value }
+    set "shaft" { value = 14mm }
+    set "sealing" { value = "IP65" }
+    set "brake" { value = false }
+  }
+
+  component "Control Cabinet Enclosure" #cabinet {
+    of = "enclosure"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "widthMm" { value = 1000mm }
+    set "depthMm" { value = 800mm }
+    set "heightMm" { value = 1800mm }
+    set "series" { value = "4040" }
+    set "hasInterlockDoor" { value = true }
+    set "hasFumePort" { value = false }
+  }
+
+  component "3-Shelf Power & Tool Rack" #rack {
+    of = "rack"
+    x = 0mm
+    y = -60mm
+    z = 0mm
+    set "kind" { value = "rack" }
+    set "widthMm" { value = 840mm }
+    set "depthMm" { value = 540mm }
+    set "heightMm" { value = 920mm }
+    set "shelfCount" { value = 3 }
+  }
+
+  component "DIN Mounting Backpanel" #backpanel {
+    of = "backpanel"
+    x = 0mm
+    y = 195mm
+    z = 920mm
+    set "panel_width" { value = 780mm }
+    set "panel_height" { value = 680mm }
+    set "panel_thickness" { value = 10mm }
+  }
+
+  component "X-Axis Servo Drive" #drive_x {
+    of = "servo"
+    variant = "v_servo_drive"
+    x = -200mm
+    y = 195mm
+    z = 1280mm
+    roll = -90deg
+  }
+
+  component "Y-Axis Servo Drive" #drive_y {
+    of = "servo"
+    variant = "v_servo_drive"
+    x = 0mm
+    y = 195mm
+    z = 1280mm
+    roll = -90deg
+  }
+
+  component "Z-Axis Brake Servo Drive" #drive_z {
+    of = "servo"
+    variant = "v_servo_drive"
+    x = 200mm
+    y = 195mm
+    z = 1280mm
+    roll = -90deg
+    set "brake" { value = true }
+  }
+
+  mate "Backpanel on Rack Top" #m_panel_rack {
+    from = "rack.top_surface"
+    to = "backpanel.bottom_mount"
+    kind = "fixed"
+  }
+  mate "Drive X on Backpanel Bay 1" #m_drive_x {
+    from = "backpanel.drive_bay_1"
+    to = "drive_x.flange"
+    kind = "fixed"
+  }
+  mate "Drive Y on Backpanel Bay 2" #m_drive_y {
+    from = "backpanel.drive_bay_2"
+    to = "drive_y.flange"
+    kind = "fixed"
+  }
+  mate "Drive Z on Backpanel Bay 3" #m_drive_z {
+    from = "backpanel.drive_bay_3"
+    to = "drive_z.flange"
+    kind = "fixed"
+  }
+
+  connection "400V AC Mains Feeder" #conn_ac_mains {
+    kind = "electrical.power"
+    from = "cabinet.power_in"
+    to = "backpanel.mains_terminal"
+    spec = "3G4.0mm2 400V AC shielded mains feeder"
+    length = 1450mm
+  }
+  connection "24V DC Control Power Bus" #conn_dc24_bus {
+    kind = "electrical.dc24v"
+    from = "backpanel.dc24_psu_out"
+    to = "backpanel.dc24_bus_in"
+    spec = "2x1.5mm2 24V DC control bus harness"
+    length = 450mm
+  }
+  connection "Dual-Channel E-Stop Safety Loop" #conn_estop_loop {
+    kind = "electrical.safety-io"
+    from = "cabinet.interlock_io"
+    to = "backpanel.estop_relay"
+    spec = "4x0.5mm2 Cat3 PLd dual-channel E-stop safety loop"
+    length = 1800mm
+  }
+
+  bomItem "35mm Slotted Top-Hat Steel DIN Rail (700mm)" #bom_din_rail {
+    partNumber = "MK-DIN-TS35-700"
+    quantity = 3
+    unit = "ea"
+    category = "mounting"
+    manufacturer = "Weidmuller"
+    forOccurrence = "backpanel"
+  }
+  bomItem "3-Pole 32A Type-C Main Circuit Breaker" #bom_breaker {
+    partNumber = "MK-MCB-3P-32A"
+    quantity = 1
+    unit = "ea"
+    category = "electrical"
+    manufacturer = "Schneider Electric"
+    forOccurrence = "backpanel"
+  }
+  bomItem "24V DC 10A Industrial DIN-Rail Power Supply" #bom_psu_24v {
+    partNumber = "MK-PSU-24V-10A"
+    quantity = 1
+    unit = "ea"
+    category = "electrical"
+    manufacturer = "Mean Well"
+    forOccurrence = "backpanel"
+  }
+  bomItem "Redundant Safety Contactor 24V DC Coil" #bom_contactor {
+    partNumber = "MK-CONT-SAFE-24V"
+    quantity = 2
+    unit = "ea"
+    category = "safety"
+    manufacturer = "Schneider Electric"
+    forOccurrence = "backpanel"
+  }
+  bomItem "Dual-Channel E-Stop Safety Relay Module (PLd)" #bom_safety_relay {
+    partNumber = "MK-SAFE-REL-PLD"
+    quantity = 1
+    unit = "ea"
+    category = "safety"
+    manufacturer = "Pilz"
+    forOccurrence = "backpanel"
+  }
+  bomItem "4mm2 Feed-Through DIN Terminal Block" #bom_terminal_block {
+    partNumber = "MK-TERM-4MM2"
+    quantity = 24
+    unit = "ea"
+    category = "electrical"
+    manufacturer = "Phoenix Contact"
+    forOccurrence = "backpanel"
+  }
+
+  port "mains_in" { target = "cabinet.power_in" }
+  port "interlock_io" { target = "cabinet.interlock_io" }
+  port "rack_top" { target = "rack.top_surface" }
+}

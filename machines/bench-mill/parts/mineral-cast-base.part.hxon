@@ -1,0 +1,118 @@
+// Self-describing ADR-006 mineral-cast bench mill bed and monolithic column base.
+part "Mineral-Cast Mill Base" #mb01 {
+  length_unit = "mm"
+  output = #b_base
+  material = "epoxy-granite"
+  description = "Monolithic epoxy-granite bed and rear column casting for the BT30 bench mill"
+
+  param "bed_width" #p1 {
+    export = true
+    value = 640mm
+    min = 500
+    max = 900
+    description = "Overall bed width along X"
+  }
+  param "bed_depth" #p2 {
+    export = true
+    value = 760mm
+    min = 600
+    max = 950
+    description = "Overall bed depth along Y"
+  }
+  param "bed_height" #p3 {
+    export = true
+    value = 240mm
+    min = 180
+    max = 360
+    description = "Bed casting height from floor to Y-stage mounting plane"
+  }
+  param "column_height" #p4 {
+    export = true
+    value = 820mm
+    min = 600
+    max = 1100
+    description = "Rear column height above the bed top surface"
+  }
+
+  block "Bed" #b_bed {
+    x = param.bed_width.value
+    y = param.bed_depth.value
+    z = param.bed_height.value
+  }
+
+  sketch "Column Profile" #s_col {
+    profile = "rectangle"
+    width = 260mm
+    height = 240mm
+    plane = "XY"
+    x = 0mm
+    y = param.bed_depth.value / 2 - 120mm
+    z = param.bed_height.value - 10mm
+  }
+
+  extrude "Column" #b_col {
+    source = #s_col
+    amount = param.column_height.value + 10mm
+    direction = [0, 0, 1]
+  }
+
+  boolean "Monolithic Base" #b_base { operation = "fuse" first = #b_bed second = #b_col }
+
+  port "floor_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+  port "y_stage_mount" #pt2 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = -140mm
+    z = param.bed_height.value
+  }
+  port "z_column_face" #pt3 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = param.bed_depth.value / 2 - 240mm
+    z = param.bed_height.value + 480mm
+    axis = [0, -1, 0]
+  }
+  port "power_bus" #pt4 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = param.bed_width.value / 2
+    y = param.bed_depth.value / 2 - 120mm
+    z = 300mm
+    axis = [1, 0, 0]
+  }
+  port "air_manifold" #pt5 {
+    kind = "fluid.pneumatic"
+    anchor = "datum"
+    x = -param.bed_width.value / 2
+    y = param.bed_depth.value / 2 - 120mm
+    z = 420mm
+    axis = [-1, 0, 0]
+  }
+  port "coolant_manifold" #pt6 {
+    kind = "fluid.coolant"
+    anchor = "datum"
+    x = param.bed_width.value / 2
+    y = -200mm
+    z = 120mm
+    axis = [1, 0, 0]
+  }
+  port "coolant_return" #pt7 {
+    kind = "fluid.coolant"
+    anchor = "datum"
+    x = 0mm
+    y = -param.bed_depth.value / 2
+    z = 120mm
+    axis = [0, -1, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "epoxy-granite" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-BM-BASE-EG640" }
+}

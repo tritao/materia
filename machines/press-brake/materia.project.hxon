@@ -1,0 +1,7 @@
+project "Hydraulic Servo Press Brake" {
+  version = 1
+  root = #a1
+
+  document "Press Brake Assembly" #a1 { kind = "assembly" source = "press-brake.assembly.hxon" }
+  document "Backgauge Finger Stop" #p1 { kind = "part" source = "parts/backgauge-finger.part.hxon" }
+}

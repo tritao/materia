@@ -1,0 +1,7 @@
+project "BT30 Mineral-Cast Bench Mill" {
+  version = 1
+  root = #a1
+
+  document "Bench Mill Assembly" #a1 { kind = "assembly" source = "bench-mill.assembly.hxon" }
+  document "Mineral-Cast Base" #p1 { kind = "part" source = "parts/mineral-cast-base.part.hxon" }
+}

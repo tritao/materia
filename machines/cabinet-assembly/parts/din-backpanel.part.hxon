@@ -1,0 +1,140 @@
+// Self-describing ADR-006 galvanized steel DIN-rail & servo-drive mounting backpanel.
+part "DIN Mounting Backpanel" #db01 {
+  length_unit = "mm"
+  output = #b_cut3
+  material = "steel-galvanized"
+  description = "Galvanized steel electrical cabinet backpanel with three servo shaft clearance bores"
+
+  param "panel_width" #p1 {
+    export = true
+    value = 780mm
+    min = 500
+    max = 900
+    description = "Mounting backpanel width along X"
+  }
+  param "panel_height" #p2 {
+    export = true
+    value = 680mm
+    min = 450
+    max = 900
+    description = "Mounting backpanel height along Z"
+  }
+  param "panel_thickness" #p3 {
+    export = true
+    value = 10mm
+    min = 4
+    max = 20
+    description = "Mounting backpanel thickness along Y"
+  }
+
+  block "Panel Plate" #b_plate {
+    x = param.panel_width.value
+    y = param.panel_thickness.value
+    z = param.panel_height.value
+    align = ["centre", "min", "min"]
+  }
+
+  cylinder "Drive Bay 1 Bore" #c_bore1 {
+    radius = 14mm
+    origin_x = -200mm
+    origin_y = -2mm
+    origin_z = 360mm
+    axis = [0, 1, 0]
+    from = 0mm
+    to = param.panel_thickness.value + 4mm
+  }
+
+  boolean "Cut Bore 1" #b_cut1 { operation = "cut" first = #b_plate second = #c_bore1 }
+
+  cylinder "Drive Bay 2 Bore" #c_bore2 {
+    radius = 14mm
+    origin_x = 0mm
+    origin_y = -2mm
+    origin_z = 360mm
+    axis = [0, 1, 0]
+    from = 0mm
+    to = param.panel_thickness.value + 4mm
+  }
+
+  boolean "Cut Bore 2" #b_cut2 { operation = "cut" first = #b_cut1 second = #c_bore2 }
+
+  cylinder "Drive Bay 3 Bore" #c_bore3 {
+    radius = 14mm
+    origin_x = 200mm
+    origin_y = -2mm
+    origin_z = 360mm
+    axis = [0, 1, 0]
+    from = 0mm
+    to = param.panel_thickness.value + 4mm
+  }
+
+  boolean "Cut Bore 3" #b_cut3 { operation = "cut" first = #b_cut2 second = #c_bore3 }
+
+  port "bottom_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = param.panel_thickness.value / 2
+    z = 0mm
+    axis = [0, 0, -1]
+  }
+  port "drive_bay_1" #pt2 {
+    kind = "machinekit.flange"
+    anchor = "datum"
+    x = -200mm
+    y = 0mm
+    z = 360mm
+    axis = [0, -1, 0]
+  }
+  port "drive_bay_2" #pt3 {
+    kind = "machinekit.flange"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 360mm
+    axis = [0, -1, 0]
+  }
+  port "drive_bay_3" #pt4 {
+    kind = "machinekit.flange"
+    anchor = "datum"
+    x = 200mm
+    y = 0mm
+    z = 360mm
+    axis = [0, -1, 0]
+  }
+  port "mains_terminal" #pt5 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = -300mm
+    y = 0mm
+    z = 120mm
+    axis = [0, -1, 0]
+  }
+  port "dc24_psu_out" #pt6 {
+    kind = "electrical.dc24v"
+    anchor = "datum"
+    x = -100mm
+    y = 0mm
+    z = 120mm
+    axis = [0, -1, 0]
+  }
+  port "dc24_bus_in" #pt7 {
+    kind = "electrical.dc24v"
+    anchor = "datum"
+    x = 120mm
+    y = 0mm
+    z = 120mm
+    axis = [0, -1, 0]
+  }
+  port "estop_relay" #pt8 {
+    kind = "electrical.safety-io"
+    anchor = "datum"
+    x = 300mm
+    y = 0mm
+    z = 120mm
+    axis = [0, -1, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "steel-galvanized" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-CAB-BP-780X680" }
+}

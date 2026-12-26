@@ -1,0 +1,51 @@
+lockfile {
+  version = 1
+
+  package "enclosure" { component = "machinekit:enclosure" version = "1" sourceKind = "code" }
+
+  package "stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
+
+  package "mill_head" { component = "machinekit:mill-head" version = "1" sourceKind = "code" }
+
+  package "base" {
+    component = "machines.bench-mill.mineral-cast-base"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "base" {
+    component = "machines.bench-mill.mineral-cast-base"
+    version = "1.0.0"
+    blueprintSha256 = "64afb0eb9f7ba18e027379f2312e1364c2a78ff8d85102faadcef660d4c95d1a"
+  }
+
+  occurrence "enclosure" {
+    component = "machinekit:enclosure"
+    version = "1"
+    blueprintSha256 = "445a8a764e83c310e986a980fb5b903328535d082685014c6393d2e4aa4b5462"
+  }
+
+  occurrence "mill_head" {
+    component = "machinekit:mill-head"
+    version = "1"
+    blueprintSha256 = "a2eaec92af856c18b50cd81ad0d6ff0f9752f50f00bb40ecce43f30cf8041e66"
+  }
+
+  occurrence "x_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "83be8f1b8285e6cbfd5f8f59cc2933bd9b7ae48e8219081223cc93236efa383f"
+  }
+
+  occurrence "y_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "245234f59137403e9cbc6ee143839f0263ef4e152a04ae9a7c5fe016719e8dad"
+  }
+
+  occurrence "z_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "071425d5fcb45666228c36bf617f67778cd521ecd9c2164ab8f3cc2564757299"
+  }
+}

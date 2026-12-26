@@ -1,0 +1,163 @@
+// Sheet-metal hydraulic/servo press brake authored in the fixed ADR-006 HXON assembly grammar.
+assembly "Hydraulic Servo Press Brake" #pb_asm {
+  length_unit = "mm"
+
+  use "press_ram" { component = "machinekit:press-ram" version = "1" }
+  use "stage" { component = "machinekit:linear-stage" version = "1" }
+  use "enclosure" { component = "machinekit:enclosure" version = "1" }
+  use "finger" { component = "machines.press-brake.backgauge-finger" version = "1.0.0" }
+
+  param "bend_width" { value = 1250mm export = true }
+  param "ram_position" { value = 0mm export = true }
+
+  component "Hydraulic Press Brake Ram" #press_ram {
+    of = "press_ram"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "bendWidthMm" { value = param.bend_width.value }
+    set "tonnageT" { value = 35 }
+    set "strokeMm" { value = 140mm }
+    set "ramPosMm" { value = param.ram_position.value }
+    set "vDieOpeningMm" { value = 16mm }
+  }
+
+  component "CNC & Safety Control Console" #ctrl_cabinet {
+    of = "enclosure"
+    x = -1050mm
+    y = 125mm
+    z = 0mm
+    set "widthMm" { value = 600mm }
+    set "depthMm" { value = 600mm }
+    set "heightMm" { value = 1200mm }
+    set "series" { value = "4040" }
+    set "hasInterlockDoor" { value = true }
+    set "hasFumePort" { value = false }
+  }
+
+  component "Backgauge X-Axis Stage" #bg_x_stage {
+    of = "stage"
+    x = 0mm
+    y = 341mm
+    z = 452.65mm
+    yaw = 90deg
+    set "travel" { value = 300mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "60mm" }
+    set "payloadKg" { value = 18kg }
+    set "position" { value = 100mm }
+  }
+
+  component "Backgauge R-Axis Stage" #bg_r_stage {
+    of = "stage"
+    x = 0mm
+    y = 320mm
+    z = 669.65mm
+    yaw = 90deg
+    pitch = -90deg
+    set "travel" { value = 140mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 8kg }
+    set "position" { value = 70mm }
+  }
+
+  component "Backgauge Finger Stop" #bg_finger {
+    of = "finger"
+    x = 0mm
+    y = 262mm
+    z = 669.65mm
+    set "finger_width" { value = 54mm }
+    set "reach_length" { value = 160mm }
+    set "step_height" { value = 18mm }
+  }
+
+  mate "Backgauge X on Press Bed" #m_bg_x {
+    from = "press_ram.backgauge_mount"
+    to = "bg_x_stage.left_end"
+    kind = "fixed"
+  }
+  mate "Backgauge R on X Carriage" #m_bg_r {
+    from = "bg_x_stage.carriage"
+    to = "bg_r_stage.left_end"
+    kind = "fixed"
+  }
+  mate "Finger Stop on R Carriage" #m_bg_finger {
+    from = "bg_r_stage.carriage"
+    to = "bg_finger.carriage_mount"
+    kind = "fixed"
+  }
+
+  connection "Proportional Hydraulic Cylinder Manifold" #conn_hydraulic {
+    kind = "fluid.hydraulic"
+    from = "press_ram.hydraulic_in"
+    to = "press_ram.hydraulic_in"
+    spec = "DN16 350-bar braided hydraulic pressure line"
+    length = 2400mm
+  }
+  connection "Press Hydraulic Pump Mains" #conn_press_power {
+    kind = "electrical.power"
+    from = "ctrl_cabinet.power_in"
+    to = "press_ram.power_in"
+    spec = "4x4.0mm2 400V 3-phase hydraulic motor feeder"
+    length = 1600mm
+  }
+  connection "Backgauge X Servo Drive Cable" #conn_bg_x_servo {
+    kind = "electrical.power"
+    from = "ctrl_cabinet.power_in"
+    to = "bg_x_stage.motor_power"
+    spec = "4x1.0mm2 shielded servo power/encoder cable"
+    length = 2600mm
+  }
+  connection "Backgauge R Servo Drive Cable" #conn_bg_r_servo {
+    kind = "electrical.power"
+    from = "ctrl_cabinet.power_in"
+    to = "bg_r_stage.motor_power"
+    spec = "4x0.75mm2 shielded servo power/encoder cable"
+    length = 2900mm
+  }
+  connection "Optical Light-Curtain Safety Loop" #conn_light_curtain {
+    kind = "electrical.safety-io"
+    from = "ctrl_cabinet.interlock_io"
+    to = "bg_finger.safety_sensor"
+    spec = "8-wire Cat4 PLe laser light-curtain & backstop interlock"
+    length = 3200mm
+  }
+
+  bomItem "Segmented Gooseneck Upper Punch Set (1250mm, 88 deg, R0.8)" #bom_punch_set {
+    partNumber = "MK-PRB-PUNCH-SEG-1250"
+    quantity = 1
+    unit = "set"
+    category = "tooling"
+    manufacturer = "Wila"
+    forOccurrence = "press_ram"
+  }
+  bomItem "Segmented Multi-V Lower Die Set (1250mm, V16/V24, 42CrMo4)" #bom_vdie_set {
+    partNumber = "MK-PRB-VDIE-SEG-1250"
+    quantity = 1
+    unit = "set"
+    category = "tooling"
+    manufacturer = "Wila"
+    forOccurrence = "press_ram"
+  }
+  bomItem "Dual-Beam Laser Bending Safety Light Curtain (1400mm)" #bom_light_curtain {
+    partNumber = "MK-SAFE-LC-1400"
+    quantity = 1
+    unit = "pair"
+    category = "safety"
+    manufacturer = "LazSafe"
+    forOccurrence = "ctrl_cabinet"
+  }
+  bomItem "ISO VG46 Anti-Wear Hydraulic Fluid" #bom_hyd_oil {
+    partNumber = "OIL-HYD-VG46-20L"
+    quantity = 2
+    unit = "pail"
+    category = "consumable"
+    manufacturer = "Shell"
+    forOccurrence = "press_ram"
+  }
+
+  port "die_datum" { target = "press_ram.die_datum" }
+  port "backgauge_stop" { target = "bg_finger.stop_tip" }
+  port "hydraulic_in" { target = "press_ram.hydraulic_in" }
+}

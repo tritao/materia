@@ -1,0 +1,12 @@
+version = 1
+entry = "IndustrialMachinesTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "industrial-machines-tests"
+
+[dependencies]
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }

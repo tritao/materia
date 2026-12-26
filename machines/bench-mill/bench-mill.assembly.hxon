@@ -1,0 +1,197 @@
+// BT30 mineral-cast bench mill authored in the fixed ADR-006 HXON assembly grammar.
+assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
+  length_unit = "mm"
+
+  use "base" { component = "machines.bench-mill.mineral-cast-base" version = "1.0.0" }
+  use "stage" { component = "machinekit:linear-stage" version = "1" }
+  use "mill_head" { component = "machinekit:mill-head" version = "1" }
+  use "enclosure" { component = "machinekit:enclosure" version = "1" }
+
+  param "spindle_power" { value = 2200W export = true }
+  param "bed_height" { value = 240mm export = true }
+
+  component "Safety Enclosure" #enclosure {
+    of = "enclosure"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "widthMm" { value = 1400mm }
+    set "depthMm" { value = 1200mm }
+    set "heightMm" { value = 1900mm }
+    set "series" { value = "4040" }
+    set "hasInterlockDoor" { value = true }
+    set "hasFumePort" { value = true }
+  }
+
+  component "Mineral-Cast Base" #base {
+    of = "base"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "bed_width" { value = 640mm }
+    set "bed_depth" { value = 760mm }
+    set "bed_height" { value = param.bed_height.value }
+    set "column_height" { value = 820mm }
+  }
+
+  component "Y-Axis Stage" #y_stage {
+    of = "stage"
+    x = 0mm
+    y = -140mm
+    z = 240mm
+    yaw = -90deg
+    set "travel" { value = 220mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "60mm" }
+    set "payloadKg" { value = 30kg }
+    set "position" { value = 110mm }
+  }
+
+  component "X-Axis Stage" #x_stage {
+    of = "stage"
+    x = 0mm
+    y = -140mm
+    z = 302mm
+    set "travel" { value = 360mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "60mm" }
+    set "payloadKg" { value = 25kg }
+    set "position" { value = 180mm }
+  }
+
+  component "Z-Axis Stage" #z_stage {
+    of = "stage"
+    x = 0mm
+    y = 140mm
+    z = 720mm
+    yaw = 90deg
+    pitch = -90deg
+    set "travel" { value = 260mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "80mm" }
+    set "payloadKg" { value = 45kg }
+    set "position" { value = 130mm }
+  }
+
+  component "BT30 Milling Head" #mill_head {
+    of = "mill_head"
+    x = 0mm
+    y = 58mm
+    z = 615mm
+    yaw = 180deg
+    set "taper" { value = "BT30" }
+    set "powerW" { value = param.spindle_power.value }
+    set "maxRpm" { value = 12000 }
+    set "quillTravelMm" { value = 120mm }
+    set "hasDrawbar" { value = true }
+  }
+
+  mate "Y Stage on Bed" #m_y_base {
+    from = "base.y_stage_mount"
+    to = "y_stage.base_mount"
+    kind = "fixed"
+  }
+  mate "X Stage on Y Carriage" #m_x_on_y {
+    from = "y_stage.carriage"
+    to = "x_stage.base_mount"
+    kind = "fixed"
+  }
+  mate "Z Stage on Column" #m_z_column {
+    from = "base.z_column_face"
+    to = "z_stage.base_mount"
+    kind = "fixed"
+  }
+  mate "Mill Head on Z Carriage" #m_head_z {
+    from = "z_stage.carriage"
+    to = "mill_head.mount"
+    kind = "fixed"
+  }
+
+  connection "Spindle VFD Power" #conn_spindle_power {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "mill_head.power_in"
+    spec = "4x2.5mm2 shielded VFD cable"
+    length = 2800mm
+  }
+  connection "X-Axis Servo Power" #conn_x_power {
+    kind = "electrical.power"
+    from = "base.power_bus"
+    to = "x_stage.motor_power"
+    spec = "4x1.0mm2 servo power/encoder cable"
+    length = 1600mm
+  }
+  connection "Y-Axis Servo Power" #conn_y_power {
+    kind = "electrical.power"
+    from = "base.power_bus"
+    to = "y_stage.motor_power"
+    spec = "4x1.0mm2 servo power/encoder cable"
+    length = 1400mm
+  }
+  connection "Z-Axis Brake-Servo Power" #conn_z_power {
+    kind = "electrical.power"
+    from = "base.power_bus"
+    to = "z_stage.motor_power"
+    spec = "4x1.5mm2 shielded brake-servo cable"
+    length = 1900mm
+  }
+  connection "Spindle Air-Blast & Drawbar Supply" #conn_air_blast {
+    kind = "fluid.pneumatic"
+    from = "base.air_manifold"
+    to = "mill_head.air_blast"
+    spec = "8mm PU compressed air line (6.5 bar)"
+    length = 1800mm
+  }
+  connection "Flood Coolant Circuit" #conn_coolant {
+    kind = "fluid.coolant"
+    from = "base.coolant_manifold"
+    to = "base.coolant_return"
+    spec = "10mm braided flood coolant hose"
+    length = 2200mm
+  }
+
+  bomItem "BT30 ER32 Collet Chuck Toolholder (70mm gage)" #bom_bt30_holders {
+    partNumber = "BT30-ER32-70"
+    quantity = 6
+    unit = "ea"
+    category = "tooling"
+    manufacturer = "Techniks"
+    forOccurrence = "mill_head"
+  }
+  bomItem "BT30 45-deg Retention Knob / Pull Stud" #bom_bt30_studs {
+    partNumber = "BT30-PS-45DEG"
+    quantity = 6
+    unit = "ea"
+    category = "tooling"
+    manufacturer = "Techniks"
+    forOccurrence = "mill_head"
+  }
+  bomItem "Automatic Centralized Way-Oil Lubrication Pump (2L)" #bom_way_oil_pump {
+    partNumber = "MK-LUBE-WAY-2L"
+    quantity = 1
+    unit = "ea"
+    category = "lubrication"
+    manufacturer = "Bijur Delimon"
+    forOccurrence = "base"
+  }
+  bomItem "ISO VG68 Slideway Lubricating Oil" #bom_way_oil {
+    partNumber = "OIL-VG68-5L"
+    quantity = 1
+    unit = "jug"
+    category = "consumable"
+    manufacturer = "Mobil"
+    forOccurrence = "base"
+  }
+  bomItem "Synthetic Flood Coolant Concentrate" #bom_coolant {
+    partNumber = "COOL-SYN-5L"
+    quantity = 1
+    unit = "jug"
+    category = "consumable"
+    manufacturer = "Blaser Swisslube"
+    forOccurrence = "base"
+  }
+
+  port "spindle_nose" { target = "mill_head.spindle_nose" }
+  port "worktable" { target = "x_stage.carriage" }
+  port "mains_in" { target = "enclosure.power_in" }
+}

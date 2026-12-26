@@ -1,0 +1,87 @@
+// Self-describing ADR-006 stepped sheet-metal backgauge finger stop for the hydraulic press brake.
+part "Backgauge Finger Stop" #bf01 {
+  length_unit = "mm"
+  output = #b_body
+  material = "steel-4140"
+  description = "Hardened stepped backgauge finger stop mounting onto the press brake R-axis carriage"
+
+  param "finger_width" #p1 {
+    export = true
+    value = 54mm
+    min = 30
+    max = 120
+    description = "Mounting lug width along X"
+  }
+  param "reach_length" #p2 {
+    export = true
+    value = 160mm
+    min = 80
+    max = 260
+    description = "Forward reach along -Y toward the V-die centerline"
+  }
+  param "step_height" #p3 {
+    export = true
+    value = 18mm
+    min = 10
+    max = 40
+    description = "Vertical gauging step thickness"
+  }
+
+  sketch "Mount Lug Profile" #s_mount {
+    profile = "rectangle"
+    width = param.finger_width.value
+    height = 30mm
+    plane = "XY"
+    x = 0mm
+    y = -15mm
+    z = -30mm
+  }
+
+  extrude "Mount Lug" #b_mount { source = #s_mount amount = 60mm direction = [0, 0, 1] }
+
+  sketch "Stop Arm Profile" #s_arm {
+    profile = "rectangle"
+    width = 28mm
+    height = param.reach_length.value
+    plane = "XY"
+    x = 0mm
+    y = -param.reach_length.value / 2
+    z = -param.step_height.value
+  }
+
+  extrude "Stop Arm" #b_arm {
+    source = #s_arm
+    amount = param.step_height.value
+    direction = [0, 0, 1]
+  }
+
+  boolean "Finger Body" #b_body { operation = "fuse" first = #b_mount second = #b_arm }
+
+  port "carriage_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    axis = [0, 1, 0]
+  }
+  port "stop_tip" #pt2 {
+    kind = "machinekit.stop-datum"
+    anchor = "datum"
+    x = 0mm
+    y = -param.reach_length.value
+    z = 0mm
+    axis = [0, -1, 0]
+  }
+  port "safety_sensor" #pt3 {
+    kind = "electrical.safety-io"
+    anchor = "datum"
+    x = param.finger_width.value / 2
+    y = -15mm
+    z = 0mm
+    axis = [1, 0, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "steel-4140" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-PRB-FINGER-160" }
+}

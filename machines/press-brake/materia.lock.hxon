@@ -1,0 +1,45 @@
+lockfile {
+  version = 1
+
+  package "enclosure" { component = "machinekit:enclosure" version = "1" sourceKind = "code" }
+
+  package "stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
+
+  package "press_ram" { component = "machinekit:press-ram" version = "1" sourceKind = "code" }
+
+  package "finger" {
+    component = "machines.press-brake.backgauge-finger"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "bg_finger" {
+    component = "machines.press-brake.backgauge-finger"
+    version = "1.0.0"
+    blueprintSha256 = "79456b3a8603ce59446f1e71b2b3fef1100f13ae3ddb0a01bf3e6d422d63d723"
+  }
+
+  occurrence "bg_r_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "33bb691eab77ec3de9f336b416b027e179c8a5c74446949413db14dcb8796e42"
+  }
+
+  occurrence "bg_x_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "6e1b8fc6d92714e71a4470bf7b95c9df258d13283d05563d142aac545dfd3122"
+  }
+
+  occurrence "ctrl_cabinet" {
+    component = "machinekit:enclosure"
+    version = "1"
+    blueprintSha256 = "abe39cd02154e4615421737ef80ad17121b78092ad52700e5814d7a206d4b211"
+  }
+
+  occurrence "press_ram" {
+    component = "machinekit:press-ram"
+    version = "1"
+    blueprintSha256 = "97f57d016563f3820c8c8d9e05176d7537cc309f1954a5f1a2a3691b67a19f24"
+  }
+}

@@ -1,0 +1,7 @@
+project "CNC Control and Tool-Changer Cabinet" {
+  version = 1
+  root = #a1
+
+  document "Cabinet Assembly" #a1 { kind = "assembly" source = "cabinet-assembly.assembly.hxon" }
+  document "DIN Mounting Backpanel" #p1 { kind = "part" source = "parts/din-backpanel.part.hxon" }
+}
