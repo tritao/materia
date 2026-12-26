@@ -1516,7 +1516,8 @@ part "Datum Reference Lowering" #drl1 {
     final before = CadKit.resourceCountsGetChecked();
     {
       // 1. Build a B-Rep-filleted base block in OCCT (unsupported natively by Manifold).
-      final filletedSource = '
+      final filletedSource =
+        '
 part "Filleted Base" #fb1 {
   length_unit = "mm"
   block "Base" #b1 { x = 60mm y = 40mm z = 12mm }
@@ -1568,7 +1569,8 @@ part "Filleted Base" #fb1 {
       near(fp2.volume, baseVol - 800.0, "In-place 8mm pocket volume matches filleted base - 800mm^3", 15.0);
 
       // 4. Verify PreparedManifoldGraph from a lowered .part.hxon graph (revolve angle in-place mutation).
-      final padSource = '
+      final padSource =
+        '
 part "Live Pad" #lp1 {
   length_unit = "mm"
   sketch "S1" #s1 { profile = "rectangle" width = 20mm height = 10mm }

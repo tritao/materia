@@ -3318,8 +3318,9 @@ assembly "Locked Drive Cell" {
     reg.register(XyzStageBlueprint.descriptor()).unwrap();
 
     // 1. SubAssembly OCCT child dedup + external CompiledBlueprintCache reuse on XyzStageBlueprint (3 identical servos):
-    final cache = new CompiledBlueprintCache(8);
-    try {
+    {
+      final cache = new CompiledBlueprintCache(8);
+      defer cache.close();
       final servoBp = ServoBlueprint.descriptor().build(["power" => Value.Number(400.0, "power")]).unwrap();
       final cachedServo = cache.getOrCompile(servoBp).unwrap();
       check(cache.misses == 1 && cache.hits == 0, "seeded servo in cache");
@@ -3332,11 +3333,7 @@ assembly "Locked Drive Cell" {
         + '(hits=${cache.hits}, misses=${cache.misses})');
       near(stageCompiled.part.volume(), cachedServo.volume() * 3.0,
         "SubAssembly OCCT volume equals 3 cloned servos", 5.0);
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
     }
-    cache.close();
 
     // 2. Switching between two blueprint assemblies in one ProjectDocumentSession reuses sharedBlueprintCache!
     scoped var tmp = TempDir.create("materia-doc-switch-cache-").unwrap();
@@ -3368,8 +3365,9 @@ assembly "Locked Drive Cell" {
     Files.writeText(path1, asm1).unwrap();
     Files.writeText(path2, asm2).unwrap();
 
-    final docSession = new ProjectDocumentSession(false);
-    try {
+    {
+      final docSession = new ProjectDocumentSession(false);
+      defer docSession.dispose();
       docSession.open(path1);
       final bp1 = docSession.blueprintAssembly ?? throw new Exception("Missing bp1");
       check(bp1.compileCount == 2 && docSession.sharedBlueprintCache.size() == 2,
@@ -3384,10 +3382,6 @@ assembly "Locked Drive Cell" {
       check(bp2.compileCount == 0 && docSession.sharedBlueprintCache.hits >= 2,
         'cell2 hit sharedBlueprintCache with 0 OCCT compiles '
         + '(compiles=${bp2.compileCount}, hits=${docSession.sharedBlueprintCache.hits})');
-      docSession.dispose();
-    } catch (e:Exception) {
-      docSession.dispose();
-      throw e;
     }
 
     final finalCounts = CadKit.resourceCountsGetChecked();

@@ -515,7 +515,8 @@ class PartCadParityTests {
     check(prefixPart.previewLength("7 mm", false, true), "Second tick mutates prefix cache in-place");
     check(prefixPart.fastPreviewActive, "Pocket downstream of OCCT fillet runs on Manifold fast preview");
     check(prefixPart.prefixCacheHits >= 1, 'Expected prefixCacheHits >= 1, got ${prefixPart.prefixCacheHits}');
-    check(prefixPart.fastTemplateHits >= 1, 'Expected fastTemplateHits >= 1 on prefix cache, got ${prefixPart.fastTemplateHits}');
+    check(prefixPart.fastTemplateHits >= 1,
+      'Expected fastTemplateHits >= 1 on prefix cache, got ${prefixPart.fastTemplateHits}');
     check(prefixPart.exactFallbackCount == 0, "Zero OCCT fallbacks dragging pocket downstream of fillet");
     switch prefixPart.applyFeature() {
       case Ok(true):
@@ -535,7 +536,8 @@ class PartCadParityTests {
     }
     check(scheduler.waitUntil(() -> !worker.inFlight && delivered.length > 0 && delivered[delivered.length - 1] == 5,
       3.0), "Async worker delivered latest value 5");
-    check(worker.coalescedCount >= 1, 'Latest-wins worker coalesced intermediate ticks (coalesced=${worker.coalescedCount})');
+    check(worker.coalescedCount >= 1,
+      'Latest-wins worker coalesced intermediate ticks (coalesced=${worker.coalescedCount})');
     check(delivered[delivered.length - 1] == 5, "Final delivered value is latest (5)");
 
     // Wire real off-thread scheduler onto HxonPartProject for async fast preview -> async exact OCCT settle.

@@ -7547,6 +7547,13 @@
        "doc": "Compile an already-lowered `LoweredFeatureGraph` (such as from a live-drag `.part.hxon`\ncandidate) directly into a watertight Manifold `FastPreviewMesh` in one native FFI call."
       },
       {
+       "name": "prepareLoweredFastPreview",
+       "kind": "method",
+       "signature": "(componentId:String, lowered:LoweredFeatureGraph, circularSegments:Int = 0, strictBrepOps:Bool = false):Result<PreparedManifoldGraph, String>",
+       "static": true,
+       "doc": "Build a reusable `PreparedManifoldGraph` command buffer from a lowered `.part.hxon` graph so\ninteractive drags can mutate scalar op slots in-place without re-parsing or re-lowering HXON."
+      },
+      {
        "name": "compileWithRegistry",
        "kind": "method",
        "signature": "(blueprint:Blueprint, registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16, ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String>",
@@ -14232,6 +14239,231 @@
        "name": "target",
        "kind": "var",
        "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "PreparedManifoldGraph",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/PreparedManifoldGraph.hx",
+     "doc": "Reusable, zero-reparse Manifold FeatureGraph command buffer.\n\nBuilt once at drag-start (either from a lowered `.part.hxon` graph or from an `OP_MESH_INPUT`\nfrozen parent solid + single delta feature), mutated in-place on each drag tick without\nrewriting/re-parsing HXON or re-tessellating profiles, and safely `clone()`able for off-thread\nbackground evaluation.",
+     "fields": [
+      {
+       "name": "OP_BOX",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_CYLINDER",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_HOLE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_FUSE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_CUT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_EXTRUDE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_REVOLVE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_LINEAR_PATTERN",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_CIRCULAR_PATTERN",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OP_MESH_INPUT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "NO_INPUT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hash",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ops",
+       "kind": "var",
+       "signature": ":Array<FeatureOp>",
+       "final": true
+      },
+      {
+       "name": "idToOpIndex",
+       "kind": "var",
+       "signature": ":Map<String, Int>",
+       "final": true
+      },
+      {
+       "name": "profileXy",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "profileLoopCounts",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "inputMeshXyz",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "inputMeshIndices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "outputOpIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "flags",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(componentId:String, version:String, hash:String, ops:Array<FeatureOp>, idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoopCounts:Array<Int>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int, flags:Int)"
+      },
+      {
+       "name": "opIndex",
+       "kind": "method",
+       "signature": "(featureId:String):Int",
+       "doc": "Resolve the flat op index for a feature ID (or `-1` if absent)."
+      },
+      {
+       "name": "clone",
+       "kind": "method",
+       "signature": "():PreparedManifoldGraph",
+       "doc": "Snapshot a thread-safe copy of this prepared graph (deep-copies the mutable `FeatureOp`\nstructs while sharing the immutable profile and parent-mesh side-tables)."
+      },
+      {
+       "name": "execute",
+       "kind": "method",
+       "signature": "(circularSegments:Int = 0):Result<FastPreviewMesh, String>",
+       "doc": "Execute the prepared graph directly in one native Manifold call (zero HXON parsing/lowering)."
+      },
+      {
+       "name": "setExtrudeDepth",
+       "kind": "method",
+       "signature": "(idx:Int, height:Float, ?origin:Vector):Bool",
+       "doc": "Mutate an `OP_EXTRUDE` op's height and origin in-place (zero allocations / zero re-parsing)."
+      },
+      {
+       "name": "setRevolveAngle",
+       "kind": "method",
+       "signature": "(idx:Int, angleDeg:Float):Bool",
+       "doc": "Mutate an `OP_REVOLVE` op's sweep angle in degrees in-place."
+      },
+      {
+       "name": "setHoleParams",
+       "kind": "method",
+       "signature": "(idx:Int, radiusMm:Float, ?depthMm:Float):Bool",
+       "doc": "Mutate an `OP_HOLE` op's radius and optional blind depth in-place."
+      },
+      {
+       "name": "setLinearPatternStep",
+       "kind": "method",
+       "signature": "(idx:Int, step:Vector):Bool",
+       "doc": "Mutate an `OP_LINEAR_PATTERN` op's step vector in-place."
+      },
+      {
+       "name": "setCircularPatternRadius",
+       "kind": "method",
+       "signature": "(idx:Int, radiusMm:Float):Bool",
+       "doc": "Mutate an `OP_CIRCULAR_PATTERN` op's orbital radius in-place."
+      },
+      {
+       "name": "extractMeshBuffers",
+       "kind": "method",
+       "signature": "(mesh:Mesh):Result<{indices:Array<Int>, xyz:Array<Float>}, String>",
+       "static": true,
+       "doc": "Extract flat POD vertex XYZ and triangle index arrays from a CadKit `Mesh` once at drag start."
+      },
+      {
+       "name": "forPrefixExtrude",
+       "kind": "method",
+       "signature": "(componentId:String, parentMesh:Mesh, profile:LoweredProfile2D, amountMm:Float, isCut:Bool, reversed:Bool = false, symmetric:Bool = false):Result<PreparedManifoldGraph, String>",
+       "static": true,
+       "doc": "Build a 3-op O(1) prefix-cached Manifold graph `[OP_MESH_INPUT(0), OP_EXTRUDE(1), OP_FUSE/CUT(2)]`\nfor live-dragging a pad or pocket on top of ANY frozen upstream parent solid (including solids\nwith fillets, chamfers, shells, lofts, or sweeps)."
+      },
+      {
+       "name": "forPrefixHole",
+       "kind": "method",
+       "signature": "(componentId:String, parentMesh:Mesh, origin:Vector, drillAxis:Vector, radiusMm:Float, depthMm:Float):Result<PreparedManifoldGraph, String>",
+       "static": true,
+       "doc": "Build a 2-op O(1) prefix-cached Manifold graph `[OP_MESH_INPUT(0), OP_HOLE(target=0)]` for\nlive-dragging a hole diameter/depth on top of ANY frozen upstream parent solid."
       }
      ]
     },

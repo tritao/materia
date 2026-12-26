@@ -821,13 +821,11 @@ class HxonPartProject implements std.Observable {
       case Err(_): null;
     };
     if (lowered != null) {
-      switch BlueprintCompiler.prepareLoweredFastPreview(objectId, lowered,
-        FastPreviewController.MOVING_CIRCULAR_SEGMENTS, false) {
-          case Ok(p):
-            prepared = p;
-            cachedTemplate = tryCacheLoweredTemplate(doc, draft, p);
-          case Err(_):
-        }
+      if (BlueprintCompiler.prepareLoweredFastPreview(objectId, lowered,
+        FastPreviewController.MOVING_CIRCULAR_SEGMENTS, false) is Ok(p)) {
+        prepared = p;
+        cachedTemplate = tryCacheLoweredTemplate(doc, draft, p);
+      }
     } else {
       final prefix = tryPreparePrefixCache(doc, draft);
       if (prefix != null) {
@@ -905,7 +903,7 @@ class HxonPartProject implements std.Observable {
             if (onDone != null) onDone(false);
         }
       },
-      null, "occt-reconcile");
+        null, "occt-reconcile");
   }
 
   public function previewFeature():Bool {
