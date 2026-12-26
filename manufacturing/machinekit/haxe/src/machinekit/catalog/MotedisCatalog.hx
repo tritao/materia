@@ -64,20 +64,16 @@ class MotedisCatalog {
 
   static function splitWords(query:String):Array<String> {
     var trimmed = query.trim().toLowerCase();
-    if (trimmed.length == 0) return [];
+    if (trimmed == "") return [];
     var result:Array<String> = [];
-    var start = -1;
-    for (i in 0...trimmed.length) {
-      var code = trimmed.charCodeAt(i);
-      var space = code == 32 || code == 9 || code == 10 || code == 13;
-      if (space) {
-        if (start >= 0) {
-          result.push(trimmed.substring(start, i));
-          start = -1;
-        }
-      } else if (start < 0) start = i;
+    var cursor = new std.text.TextCursor(trimmed);
+    while (!cursor.atEnd()) {
+      cursor.skipWhile(code -> code == 32 || code == 9 || code == 10 || code == 13);
+      if (cursor.atEnd()) break;
+      var start = cursor.index();
+      cursor.skipWhile(code -> code != 32 && code != 9 && code != 10 && code != 13);
+      result.push(cursor.sliceFrom(start));
     }
-    if (start >= 0) result.push(trimmed.substring(start));
     return result;
   }
 
@@ -85,7 +81,7 @@ class MotedisCatalog {
     if (category != "" && row.categories.indexOf(category) < 0) return false;
     var text = (row.name + " " + row.sku + " " + row.articleNumber + " " + row.mpn + " " + row.categories.join(" ")
       + " " + [for (property in row.properties) property.name + " " + property.value].join(" ")).toLowerCase();
-    for (word in words) if (text.indexOf(word) < 0) return false;
+    for (word in words) if (!text.contains(word)) return false;
     return true;
   }
 

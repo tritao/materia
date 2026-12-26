@@ -377,12 +377,12 @@ class ToolingPackageManifest {
   /** Normalize only the generated STEP timestamp, never its geometry. */
   static function reproducibleStep(path:String):Void {
     var s = FileAccess.readText(path), prefix = "FILE_NAME('Open CASCADE Shape Model','";
-    var start = s.indexOf(prefix);
-    if (start < 0) throw "Generated STEP has an unsupported header";
-    start += prefix.length;
-    var end = s.indexOf("'", start);
-    if (end < start) throw "Generated STEP has an invalid header";
-    var normalized = s.substr(0, start) + "1970-01-01T00:00:00" + s.substr(end);
+    var prefixIdx = s.find(prefix);
+    if (prefixIdx == null) throw "Generated STEP has an unsupported header";
+    var afterPrefix = s.slice(prefixIdx).removePrefix(prefix);
+    var end = afterPrefix.find("'");
+    if (end == null) throw "Generated STEP has an invalid header";
+    var normalized = s.slice(s.startIndex(), prefixIdx) + prefix + "1970-01-01T00:00:00" + afterPrefix.slice(end);
     if (normalized != s) FileAccess.writeText(path, normalized);
   }
 
@@ -471,7 +471,7 @@ class ToolingPackageManifest {
       var file = entry.asObject();
       var name = file == null ? null : file.string("path");
       if (file == null || name == null) throw "Invalid tooling manifest path/order";
-      if (name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json"
+      if (name == "" || name.contains("\\") || name == "manifest.json"
         || std.Comparison.compare(previous,
         name) >= 0) throw "Invalid tooling manifest path/order";
       for (part in name.split("/")) if (part == ""

@@ -76,7 +76,7 @@ typedef PanelCamSetup = {
 /** Finished panel contours -> one CamJob operation per record. Compensation stays in CamJob. */
 class CamToolingPanels {
   static function declared(reference:Null<String>):Bool return reference != null
-    && reference.trim().length > 0;
+    && reference.trim() != "";
 
   public static function contour(op:PanelOperation,
       tolerance:Float,

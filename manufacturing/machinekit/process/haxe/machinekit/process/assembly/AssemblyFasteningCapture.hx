@@ -74,7 +74,7 @@ class AssemblyFasteningCapture {
    */
   public function refuse(reason:String, ?sample:FasteningRetentionAcquisition):FasteningPhase {
     if (failure != null) return Failed;
-    if (reason == null || reason.trim().length == 0) throw "Capture refusal needs a reason";
+    if (reason == null || reason.trim() == "") throw "Capture refusal needs a reason";
     if (sample != null && sample.acquisition != null && sample.acquisition.observation != null) {
       var acquired = drive;
       if (acquired != null && acquired.phase == Complete && sample.withdrawal != null)

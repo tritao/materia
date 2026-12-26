@@ -20,7 +20,7 @@ class Setup {
   public final wireSet:Null<WireSet>;
 
   public function new(id:String, workOrigin:Vec3, ?stock:SetupStock, ?wireFrame:WireFrame, ?wireSet:WireSet) {
-    if (id == null || id.length == 0) throw "setup needs an ID";
+    if (id == null || id == "") throw "setup needs an ID";
     if (workOrigin == null || !Math.isFinite(workOrigin.x)
       || !Math.isFinite(workOrigin.y) || !Math.isFinite(workOrigin.z)) throw "setup needs a finite work origin";
     this.id = id;

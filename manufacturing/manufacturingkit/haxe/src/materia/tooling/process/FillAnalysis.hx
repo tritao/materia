@@ -320,7 +320,8 @@ class FillAnalysis {
         var ids:Array<String> = [];
         for (face in faces) for (id in face.sourceIds) if (ids.indexOf(id) < 0) ids.push(id);
         std.Comparison.sort(ids);
-        var hash = ToolingCodec.digest(sorted(component)).substr(0, 16);
+        var digest = ToolingCodec.digest(sorted(component));
+        var hash = digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(16));
         pockets.push({
           id: ToolingIds.derive("air-", hash, ""),
           sealedAtMm: h,

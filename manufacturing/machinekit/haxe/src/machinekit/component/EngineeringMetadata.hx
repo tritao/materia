@@ -14,7 +14,7 @@ class EngineeringMetadata implements ComponentFacet {
     errorsBasis = basis(values.token("errorsBasis"));
     source = values.token("source");
     if ((ratingsBasis == Catalog
-      || errorsBasis == Catalog) && source.trim().length == 0) throw "Catalog basis requires a source";
+      || errorsBasis == Catalog) && source.trim() == "") throw "Catalog basis requires a source";
   }
   /** Ratings and errors both assumed, with what the assumption rests on (or what is still unqualified). */
   public static function assumed(source:String):EngineeringMetadata

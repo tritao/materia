@@ -35,7 +35,7 @@ class ErrorBudget {
     var ids:Array<String> = [];
     for (source in sources) {
       if (source.id == null
-        || source.id.length == 0 || ids.indexOf(source.id) >= 0) throw "duplicate/empty budget source";
+        || source.id == "" || ids.indexOf(source.id) >= 0) throw "duplicate/empty budget source";
       ids.push(source.id);
     }
     baseline = run([]);

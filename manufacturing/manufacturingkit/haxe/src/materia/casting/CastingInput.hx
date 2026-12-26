@@ -69,8 +69,8 @@ class CastingInputs {
   static function reason(obj:JsonObject):String {
     CastingRecordCodec.jsonFields(obj, ["kind", "reason"]);
     var value = CastingRecordCodec.jsonString(obj, "reason");
-    if (value.trim().length == 0) throw "Missing unresolved casting input reason";
-    for (index in 0...value.length) if (value.charCodeAt(index) == 0) throw "Invalid unresolved casting input reason";
+    if (value.trim() == "") throw "Missing unresolved casting input reason";
+    for (code in value.codePoints()) if (code == 0) throw "Invalid unresolved casting input reason";
     return value;
   }
 
@@ -93,8 +93,8 @@ class CastingInputs {
       case "known":
         CastingRecordCodec.jsonFields(obj, ["kind", "value"]);
         var value = CastingRecordCodec.jsonString(obj, "value");
-        if (value.trim().length == 0) throw "Empty known casting input";
-        for (index in 0...value.length) if (value.charCodeAt(index) == 0) throw "Invalid known casting input text";
+        if (value.trim() == "") throw "Empty known casting input";
+        for (code in value.codePoints()) if (code == 0) throw "Invalid known casting input text";
         CastingTextInput.Known(value);
       case "unresolved":
         CastingTextInput.Unresolved(reason(obj));

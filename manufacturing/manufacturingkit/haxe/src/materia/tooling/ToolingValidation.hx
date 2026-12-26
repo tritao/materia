@@ -29,7 +29,7 @@ class ToolingReadiness {
   };
 
   public static function validate(check:ToolingValidation):Void {
-    if (check.rule == null || check.rule.length == 0
+    if (check.rule == null || check.rule == ""
       || check.affectedIds == null || check.affectedIds.length == 0) throw "Invalid tooling validation";
     for (id in check.affectedIds) ToolingIds.validate(id);
     if (check.status != Pass && check.status != Fail

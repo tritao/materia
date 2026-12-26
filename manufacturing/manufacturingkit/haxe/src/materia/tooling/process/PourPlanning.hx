@@ -311,7 +311,7 @@ class PourPlanning {
   }
   static function text(obj:std.json.JsonObject, field:String):String {
     var value = CastingRecordCodec.jsonString(obj, field);
-    if (value.trim().length == 0
+    if (value.trim() == ""
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid pour specification reference";
     return value;
   }

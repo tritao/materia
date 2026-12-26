@@ -92,7 +92,7 @@ class TableTop extends MachineComponent {
     var exact = mounts.length == 0;
     for (size in sizes) if (Float.parse(machinekit.component.Dimension.format(size).trim()).unwrapOr(Float.NaN) != size)
       exact = false;
-    if (exact && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
+    if (exact && readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     return machinekit.component.PartNumbers.geometry("TABLE-TOP", "drilled",
       machinekit.component.PartNumbers.exactKey(sizes) + machinekit.component.PartNumbers.exactKey(mounts));
   }

@@ -102,7 +102,7 @@ class WayCoverSection extends MachineComponent {
     var lossless = true;
     for (value in inputs) if (Float.parse(Dimension.format(value).trim()).unwrapOr(Float.NaN) != value) lossless =
       false;
-    if (readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH - 4 && lossless) return readable;
+    if (readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH - 4 && lossless) return readable;
     return machinekit.component.PartNumbers.geometry("WAYCOVER", "COVER", machinekit.component.PartNumbers.exactKey({
       row: row.id, dimensions: inputs, open: shape != null && shape.open, reversed: shape != null && shape.reversed
     }));
@@ -155,7 +155,9 @@ class WayCoverSection extends MachineComponent {
       for (j in 1...ny) for (sx in [-1, 1]) out.push({x: sx * hx, y: -hy + 2 * hy * j / ny});
       return out;
     }
-    var edge = 1.5 * Float.parse(plan.row.screw.substr(1).trim()).unwrapOr(Float.NaN) + 0.5,
+    var screw = plan.row.screw;
+    var edge = 1.5 * Float.parse(screw == "" ? "" : screw.slice(screw.indexAfter(screw.startIndex())).trim())
+      .unwrapOr(Float.NaN) + 0.5,
       hostLow = plan.shape.hostMin + edge,
       hostHigh = plan.shape.hostMax - edge;
     var roof = plan.plateHigh() - plan.row.lip / 2;

@@ -120,7 +120,7 @@ class SweptRemoval {
       || !Math.isFinite(contactVolumeToleranceMm3) || contactVolumeToleranceMm3 < 0) throw "Invalid removal analysis";
     var ids:Array<String> = [], low = new Vector(1e30, 1e30, 1e30), high = new Vector(-1e30, -1e30, -1e30);
     for (m in members) {
-      if (ids.indexOf(m.id) >= 0 || m.id == null || m.id.length == 0) throw "Duplicate/invalid removal member";
+      if (ids.indexOf(m.id) >= 0 || m.id == null || m.id == "") throw "Duplicate/invalid removal member";
       ids.push(m.id);
       if (Math.abs(m.direction.length() - 1) > 1e-8) throw "Removal direction must be unit length";
       var b = m.part.shape.bounds(), a = Vector.fromNative(b.get_min()), c = Vector.fromNative(b.get_max());

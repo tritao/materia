@@ -51,7 +51,7 @@ class ArmJoint extends MachineComponent implements MotorDrive {
       && (pocket == null
       || (Float.parse(Dimension.format(pocket.diameter).trim()).unwrapOr(Float.NaN) == pocket.diameter
       && Float.parse(Dimension.format(pocket.length).trim()).unwrapOr(Float.NaN) == pocket.length));
-    var number = readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH && lossless ? readable
+    var number = readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH && lossless ? readable
       : machinekit.component.PartNumbers.geometry("ARM-JOINT", pocket == null ? "HOUSING" : "GEARED", exact);
     super(number,
       'Arm joint module, $text mm' + (servo == null ? "" : ' with ${servo.designation}'),

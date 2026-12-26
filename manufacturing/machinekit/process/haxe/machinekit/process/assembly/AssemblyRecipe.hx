@@ -330,7 +330,7 @@ class AssemblyRecipe {
 
   public function validate():Void {
     if (data == null || data.version != VERSION || data.lengthUnit != "mm" || data.product == null
-      || data.product.length == 0)
+      || data.product == "")
       throw "Assembly recipe needs version 4, a product and millimetre units";
     unique(data.parts, "part");
     unique(data.tools, "tool");
@@ -339,8 +339,8 @@ class AssemblyRecipe {
     unique([for (op in data.operations) op.id], "operation");
     var ids = [for (op in data.operations) op.id];
     for (op in data.operations) {
-      if (op.label == null || op.label.length == 0 || op.skill == null || op.skill.length == 0
-        || op.recovery == null || op.recovery.length == 0
+      if (op.label == null || op.label == "" || op.skill == null || op.skill == ""
+        || op.recovery == null || op.recovery == ""
         || ["robot", "operator", "test-station"].indexOf(op.executor) < 0)
         throw 'Operation "${op.id}" needs a label, skill, executor and recovery';
       unique(op.requires, "prerequisite");
@@ -353,7 +353,7 @@ class AssemblyRecipe {
       if (op.skill == "pick-align-place" && (op.pick == null || op.place == null || !positive(op.approachMm)))
         throw 'Placement "${op.id}" needs pick/place frames and an approach distance';
       for (frame in [op.pick, op.place]) if (frame != null && (data.parts.indexOf(frame.part) < 0
-        || frame.connector == null || frame.connector.length == 0)) throw 'Invalid frame in ${op.id}';
+        || frame.connector == null || frame.connector == "")) throw 'Invalid frame in ${op.id}';
       if (op.checks == null || op.checks.length == 0) throw 'Operation "${op.id}" needs acceptance checks';
       unique([for (check in op.checks) check.id], "check");
       for (check in op.checks) {
@@ -381,7 +381,7 @@ class AssemblyRecipe {
         }
         var retention = check.fasteningRetention;
         if (retention != null && (check.fasteningScope != AssemblyFasteningScope.Installed
-          || retention.toolId == null || retention.toolId.trim().length == 0 || retention.toolId == "unspecified"
+          || retention.toolId == null || retention.toolId.trim() == "" || retention.toolId == "unspecified"
           || !positive(retention.minimumClearanceM)))
           throw "Installed fastening withdrawal needs an identified tool and positive measured clearance";
         var fp = check.fasteningPolicy, ts = check.fasteningTorqueSource;
@@ -405,7 +405,7 @@ class AssemblyRecipe {
     if (values == null) throw 'Missing $kind list';
     var seen = new Map<String, Bool>();
     for (value in values) {
-      if (value == null || value.length == 0 || seen.exists(value)) throw 'Invalid or duplicate $kind "$value"';
+      if (value == null || value == "" || seen.exists(value)) throw 'Invalid or duplicate $kind "$value"';
       seen.set(value, true);
     }
   }

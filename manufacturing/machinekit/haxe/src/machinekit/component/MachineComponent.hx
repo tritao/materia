@@ -272,8 +272,8 @@ class MachineComponent {
     instanceIdLock.acquire();
     instanceId = nextInstanceId++;
     instanceIdLock.release();
-    if (designation == null || designation.length == 0) throw "Machine component needs a designation";
-    if (designation.length > PartNumberLint.MAX_LENGTH)
+    if (designation == null || designation == "") throw "Machine component needs a designation";
+    if (designation.byteLength() > PartNumberLint.MAX_LENGTH)
       throw 'Designation exceeds ${PartNumberLint.MAX_LENGTH} characters: $designation';
     this.designation = designation;
     materialId = MaterialLibrary.fromSpec(material);
@@ -397,8 +397,10 @@ class MachineComponent {
    * The id of this part's recording at `detail`, from what it records rather than from the process: the same recording has
    * the same id, and a scene that carries it the same bytes, in any program.
    */
-  public function recordingDocumentId(detail:ComponentDetail):cadkit.parametric.DocumentId
-    return new cadkit.parametric.DocumentId("document-" + recordingKey(detail).substr(0, 24));
+  public function recordingDocumentId(detail:ComponentDetail):cadkit.parametric.DocumentId {
+    var key = recordingKey(detail);
+    return new cadkit.parametric.DocumentId("document-" + key.slice(key.startIndex(), key.utf8Bytes().textIndex(24)));
+  }
 
   /** The part's solid: from its recording when it records, evaluated once per recording key. */
   public function geometry(detail:ComponentDetail = Preview):Part {
@@ -724,17 +726,17 @@ class MachineComponent {
   }
 
   function addPort(entry:ComponentPort):Void {
-    if (entry == null || entry.name == null || entry.name.length == 0
+    if (entry == null || entry.name == null || entry.name == ""
       || entry.kind == null || entry.role == null || entry.iface == null) throw 'Invalid port on "$designation"';
     switch entry.iface {
       case PushIn(tubeOd):
         if (!Math.isFinite(tubeOd) || tubeOd <= 0) throw 'Invalid port interface "$designation/${entry.name}"';
       case Thread(name):
-        if (name == null || name.length == 0) throw 'Invalid port interface "$designation/${entry.name}"';
+        if (name == null || name == "") throw 'Invalid port interface "$designation/${entry.name}"';
       case Plug(name, pins):
-        if (name == null || name.length == 0 || pins <= 0) throw 'Invalid port interface "$designation/${entry.name}"';
+        if (name == null || name == "" || pins <= 0) throw 'Invalid port interface "$designation/${entry.name}"';
       case Coupling(key, channel):
-        if (key == null || key.length == 0 || channel <= 0) throw 'Invalid port interface "$designation/${entry.name}"';
+        if (key == null || key == "" || channel <= 0) throw 'Invalid port interface "$designation/${entry.name}"';
       case Unspecified:
     }
     for (existing in portList) if (existing.name == entry.name) throw 'Duplicate port "$designation/${entry.name}"';

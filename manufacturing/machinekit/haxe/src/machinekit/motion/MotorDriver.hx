@@ -274,7 +274,7 @@ class MotorDriver extends MachineComponent {
       ["current", "microsteps", "wiredSupply", "voltage"]).numbered(v -> {
         var model = v.token("designation");
         return model.startsWith("GENERIC-")
-          ? "DRIVER-ASSUMED-" + model.substr("GENERIC-".length) : model;
+          ? "DRIVER-ASSUMED-" + model.removePrefix("GENERIC-") : model;
       }).procured(_ -> Buy(null, null, null)).requiring(v -> {
       var row = catalog().get(v.token("designation"));
       var req = machinekit.component.Procurement.ProcurementCodec.requirement;

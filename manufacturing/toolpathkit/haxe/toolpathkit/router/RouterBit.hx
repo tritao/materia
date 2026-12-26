@@ -27,7 +27,7 @@ class RouterBit {
       holderDiameter:Float,
       holderLength:Float) {
     if (flutes < 1 || ["up", "down", "compression", "straight"].indexOf(helix) < 0
-      || collet.length == 0 || holder.length == 0) throw "Invalid router flutes/helix/holder";
+      || collet == "" || holder == "") throw "Invalid router flutes/helix/holder";
     for (v in [diameter, cuttingLength, stickOut,
       gaugeLength, holderDiameter, holderLength]) if (!Math.isFinite(v) || v <= 0) throw "Invalid router dimension";
     if (cuttingLength > stickOut || stickOut + holderLength > gaugeLength

@@ -59,7 +59,7 @@ class ComponentRegistry {
 	 */
   public function classify(id:String, category:String, kind:ComponentKind):Void {
     byId(id);
-    if (category == null || category.length == 0) throw 'Empty category for "$id"';
+    if (category == null || category == "") throw 'Empty category for "$id"';
     lock.acquire();
     defer lock.release();
     categories.set(id, category);

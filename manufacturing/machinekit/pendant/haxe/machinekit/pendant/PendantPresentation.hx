@@ -28,7 +28,7 @@ class PendantPresentation {
       1.0,
       Generated("pendant")));
     for (id in ids) {
-      var offset = lift(id.substr(prefix.length));
+      var offset = lift(id.removePrefix(prefix));
       if (offset == null) continue;
       result.explode.push({
         select: {occurrence: id, subtree: false},

@@ -101,7 +101,7 @@ class AssemblySimulationBridge {
   public static function subtree(definition:AssemblyDefinition,
       rootOccurrence:String, ?savedState:AssemblyStateRecord):AssemblySimulationSubtree {
     if (definition == null || rootOccurrence == null
-      || rootOccurrence.length == 0) throw "Assembly subtree needs a definition and named root occurrence";
+      || rootOccurrence == "") throw "Assembly subtree needs a definition and named root occurrence";
     var flat = AssemblyDefinitionFlattener.flatten(definition);
     AssemblyDefinitionCodec.validate(flat);
     var rootFound = false;

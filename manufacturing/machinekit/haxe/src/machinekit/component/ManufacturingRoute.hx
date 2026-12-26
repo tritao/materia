@@ -95,7 +95,7 @@ class ManufacturingRoute implements ComponentFacet {
     if (setups < 0) throw "A route has a non-negative number of setups";
     if (toleranceClasses().indexOf(toleranceClass) < 0) throw 'Unknown tolerance class "$toleranceClass"';
     for (face in machined) {
-      if (face.name == null || face.name.length == 0) throw "A machined face needs a name";
+      if (face.name == null || face.name == "") throw "A machined face needs a name";
       if (!(face.tolerance > 0)
         || !Math.isFinite(face.tolerance)) throw 'Machined face "${face.name}" needs a positive tolerance';
     }

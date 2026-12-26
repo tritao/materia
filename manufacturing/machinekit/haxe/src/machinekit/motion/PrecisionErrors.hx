@@ -13,7 +13,7 @@ class PrecisionError {
   public final unit:String;
   public final basis:ValueBasis;
   public function new(quantity:String, bound:Float, unit:String, basis:ValueBasis) {
-    if (quantity.length == 0 || !Math.isFinite(bound) || bound < 0) throw "invalid precision error";
+    if (quantity == "" || !Math.isFinite(bound) || bound < 0) throw "invalid precision error";
     this.quantity = quantity;
     this.bound = bound;
     this.unit = unit;

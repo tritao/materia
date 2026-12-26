@@ -75,11 +75,12 @@ class ToolingVolume extends MachineComponent {
     var v = P.resolve(parameters(), input),
       record = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("volume")));
     var material = v.token("stockMaterial");
+    var digest = ToolingCodec.digest({
+      volume: MoldVolumeRecords.record(record),
+      materialSpec: material
+    });
     super(machinekit.component.PartNumbers.bounded("MOLD-" + record.id + "-"
-      + ToolingCodec.digest({
-        volume: MoldVolumeRecords.record(record),
-        materialSpec: material
-      }).substr(0, 12)),
+      + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(12))),
       "Tooling " + record.id,
       record.material == SealantStock ? "unspecified" : material,
       false,

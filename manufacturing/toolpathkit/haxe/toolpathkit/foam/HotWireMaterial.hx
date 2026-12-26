@@ -14,7 +14,7 @@ class HotWireMaterial {
   public final assumed:Bool;
 
   public function new(name:String, k0:Float, k1:Float, minKerf:Float, maxKerf:Float, assumed:Bool = true) {
-    if (name.length == 0) throw "A hot-wire material needs a name";
+    if (name == "") throw "A hot-wire material needs a name";
     for (value in [k0, k1, minKerf, maxKerf]) {
       if (!Math.isFinite(value) || value < 0) throw "Invalid kerf coefficients or bounds";
     }

@@ -593,8 +593,8 @@ class MoldOptions {
     for (v in arr(o, k)) {
       var s = v.asText();
       if (s == null) throw "Expected evidence reference";
-      if (s.trim().length == 0
-        || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid evidence reference";
+      if (s.trim() == ""
+        || s.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid evidence reference";
       out.push(s);
     }
     return out;
@@ -603,8 +603,8 @@ class MoldOptions {
   static function text(o:std.json.JsonObject, k:String):String {
     var s = o.string(k);
     if (s == null) throw "Expected mold process text";
-    if (s.trim().length == 0
-      || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid mold process text";
+    if (s.trim() == ""
+      || s.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid mold process text";
     return s;
   }
 

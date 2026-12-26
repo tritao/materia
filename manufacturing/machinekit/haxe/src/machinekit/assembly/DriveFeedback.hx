@@ -42,7 +42,7 @@ class DriveFeedback {
       edge.child) || followsSwitchJoint(flat,
       contact.part,
       edge.child)) throw 'Switch "${contact.id}" needs a fixed switch and a trigger carried by its prismatic joint';
-    if (contact.id == null || contact.id.length == 0 || (contact.role != "home" && contact.role != "limit")
+    if (contact.id == null || contact.id == "" || (contact.role != "home" && contact.role != "limit")
       || (contact.side != -1 && contact.side != 1)) throw "Switch needs a valid ID, role and side";
     if (contact.driveJoint != null) {
       var driveFound = false;
@@ -108,7 +108,7 @@ class DriveFeedback {
 
   /** Bind a measured switch to an actual field terminal, never to a guessed member name. */
   public static function checkSwitchSource(flat:FlatAssembly, record:SwitchSourceRecord):Void {
-    if (record == null || record.sensor == null || record.sensor.length == 0 || record.instanceId == null
+    if (record == null || record.sensor == null || record.sensor == "" || record.instanceId == null
       || record.portName == null) throw "Joint-switch source needs a sensor and a physical output terminal";
     var sensors = [for (sensor in flat.sensors) if (sensor.id == record.sensor) sensor];
     if (sensors.length != 1 || sensors[0].kind != "joint_switch")

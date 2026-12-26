@@ -24,7 +24,7 @@ class SheetPrismProfile {
   /** Vertical material slabs preserve all loops without bridging a hole or taking a filled hull. */
   public static function of(id:String,
       outline:WallOutline, thickness:Float, maximumCurveError:Float = 0.01):SheetPrismProfile {
-    if (id == null || id.length == 0 || !Math.isFinite(thickness)
+    if (id == null || id == "" || !Math.isFinite(thickness)
       || thickness <= 0 || !Math.isFinite(maximumCurveError)
       || maximumCurveError <= 0) throw new SheetDiagnosis("press.profile-input",
       "Wall prisms need an identity, positive thickness and curve error");

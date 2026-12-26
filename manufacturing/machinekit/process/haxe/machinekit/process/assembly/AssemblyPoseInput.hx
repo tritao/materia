@@ -75,7 +75,7 @@ class AssemblyPoseInput {
   public function new(frames:FrameTree3, policy:AssemblyPosePolicy) {
     if (frames == null || policy == null) throw "Pose input needs frame calibration and policy";
     for (name in [policy.sensorId, policy.sourceFrame, policy.targetFrame, policy.clockId, policy.calibrationId])
-      if (name == null || name.trim().length == 0 || name == "unspecified")
+      if (name == null || name.trim() == "" || name == "unspecified")
         throw "Pose input needs explicit identity/frame/clock/calibration";
     if (Int64.compare(policy.maximumAgeNs, Int64.ofInt(0)) <= 0 || !Math.isFinite(policy.minimumConfidence)
       || policy.minimumConfidence < 0 || policy.minimumConfidence > 1)
@@ -111,7 +111,7 @@ class AssemblyPoseInput {
       throw "Pose input needs a nonempty observation batch and current clock";
     var seen:Map<String, Bool> = [], accepted:Array<AssemblyPoseEstimate> = [];
     for (observation in observations) {
-      if (observation == null || observation.member == null || observation.member.length == 0
+      if (observation == null || observation.member == null || observation.member == ""
         || seen.exists(observation.member))
         throw "Pose batch needs distinct identified members";
       seen.set(observation.member, true);

@@ -138,7 +138,7 @@ class DatumFixtureLocation {
             height: 1
           });
         } catch (error:Exception) {
-          if ('$error'.indexOf("axis-aligned") < 0) throw error;
+          if (!'$error'.contains("axis-aligned")) throw error;
           footprint = ContactFootprint.Unsupported("Oblique steel contact needs an exact finite-face contact model");
         }
       case Cylinder(diameter, _):

@@ -83,8 +83,9 @@ class SeatedPlate extends MachineComponent {
     // FNV-1a, 32 bits: stable across runs and targets.
     var hash = 0x811c9dc5;
     var source = text.toString();
-    for (index in 0...source.length) {
-      hash = hash ^ (source.charCodeAt(index) & 0xff);
+    var bytes = source.utf8Bytes();
+    for (index in 0...bytes.length) {
+      hash = hash ^ (bytes.get(index) & 0xff);
       hash = hash * 0x01000193;
     }
     return "-S" + std.text.Format.hex(hash, 8).toUpperCase();

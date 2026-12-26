@@ -80,9 +80,8 @@ class OperatorProfile {
   }
 
   public static function requireId(value:String, what:String):Void {
-    if (value == null || value.length == 0) throw 'Invalid $what';
-    for (i in 0...value.length) {
-      var c = value.charCodeAt(i);
+    if (value == null || value == "") throw 'Invalid $what';
+    for (c in value.codePoints()) {
       var ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46 || c == 95;
       if (!ok) throw 'Invalid $what: lowercase letters, digits, - . _ only';
     }
@@ -90,9 +89,8 @@ class OperatorProfile {
 
   /** Printable ASCII only, since the pendant OLED has one small font. */
   public static function requireLabel(value:String, max:Int, what:String):Void {
-    if (value == null || value.length == 0 || value.length > max) throw 'Invalid $what';
-    for (i in 0...value.length) {
-      var c = value.charCodeAt(i);
+    if (value == null || value == "" || value.byteLength() > max) throw 'Invalid $what';
+    for (c in value.codePoints()) {
       if (c < 32 || c > 126) throw 'Invalid $what: printable ASCII only';
     }
   }

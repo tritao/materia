@@ -182,8 +182,9 @@ class AggregateGate {
           method: "Exact merged opposing-face material span",
           witness: null
         };
+        var draftDigest = ToolingCodec.digest(draft);
         var gap:AggregateGap = {
-          id: "aggregate-gap-" + ToolingCodec.digest(draft).substr(0, 24),
+          id: "aggregate-gap-" + draftDigest.slice(draftDigest.startIndex(), draftDigest.utf8Bytes().textIndex(24)),
           kind: draft.kind,
           first: draft.first,
           second: draft.second,

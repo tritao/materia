@@ -52,7 +52,7 @@ class AssemblySets {
     var identity =
       ((bom.typeId == null ? "" : bom.typeId) + "." + (bom.familyId == null ? "" : bom.familyId)).toLowerCase();
     function has(tokens:Array<String>):Bool {
-      for (token in tokens) if (identity.indexOf(token) >= 0) return true;
+      for (token in tokens) if (identity.contains(token)) return true;
       return false;
     }
     var standardFastener = identity.startsWith("machinekit.standard.") && has([

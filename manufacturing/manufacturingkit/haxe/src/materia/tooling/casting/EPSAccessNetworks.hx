@@ -221,8 +221,9 @@ class EPSAccessNetworks {
       std.Comparison.sort(featureIds);
       var limits = [for (box in group) BoxAlgebra.limits(box)];
       limits.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+      var limitsDigest = ToolingCodec.digest(limits);
       result.push({
-        id: "access-core-" + ToolingCodec.digest(limits).substr(0, 20),
+        id: "access-core-" + limitsDigest.slice(limitsDigest.startIndex(), limitsDigest.utf8Bytes().textIndex(20)),
         featureIds: featureIds,
         cavity: region,
         kind: portal.kind,

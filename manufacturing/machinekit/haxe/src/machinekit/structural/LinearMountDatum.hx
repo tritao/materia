@@ -127,8 +127,8 @@ class LinearMountDatum {
     }
     for (id in [hostMember(), sideBar, receiver]) {
       var c = require(id), material = materia.project.MaterialLibrary.require(c.materialId);
-      if (material.physical.density < 7000 || c.materialSpec().toLowerCase().indexOf("steel")
-        < 0) throw "Linear-mount clamp/load path must engage steel: " + id;
+      if (material.physical.density < 7000 || !c.materialSpec().toLowerCase().contains("steel"))
+        throw "Linear-mount clamp/load path must engage steel: " + id;
     }
     for (id in otherMembers) {
       if (id == null || id.trim() == "" || id == hostMember()) throw "Invalid mount-owned member: " + id;

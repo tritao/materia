@@ -251,10 +251,10 @@ class SteppedShaft extends MachineComponent {
     function thread(value:Null<ShaftThreadEnd>):String return value == null ? "none"
       : [number(value.diameter), number(value.pitch), number(value.length)].join(":");
     var features:Array<String> = [];
-    for (face in faces) features.push("face:" + face.name.length + ":" + face.name + ":" + number(face.z));
+    for (face in faces) features.push("face:" + face.name.byteLength() + ":" + face.name + ":" + number(face.z));
     for (entry in keyways) {
       var spec = entry.key.spec;
-      features.push("key:" + entry.name.length + ":" + entry.name + ":" + [
+      features.push("key:" + entry.name.byteLength() + ":" + entry.name + ":" + [
         number(entry.z0),
         number(entry.key.length),
         number(spec.minShaft),
@@ -265,8 +265,9 @@ class SteppedShaft extends MachineComponent {
         number(spec.hubDepth)
       ].join(":"));
     }
-    for (entry in grooves) features.push("groove:" + (entry.name == null ? "" : entry.name.length + ":" + entry.name)
-      + ":" + [number(entry.z0), number(entry.width), number(entry.diameter)].join(":"));
+    for (entry in grooves)
+      features.push("groove:" + (entry.name == null ? "" : entry.name.byteLength() + ":" + entry.name)
+        + ":" + [number(entry.z0), number(entry.width), number(entry.diameter)].join(":"));
     if (detail.shoulders != null) for (entry in detail.shoulders) features.push("shoulder:" + [
       number(entry.z),
       number(entry.fillet),
@@ -277,7 +278,7 @@ class SteppedShaft extends MachineComponent {
       || optionalFloat(detail.outputChamfer) != 0 || detail.inputThread != null || detail.outputThread != null;
     var readable = "SHAFT-" + [for (section in sections)
       Dimension.format(section.diameter) + "x" + Dimension.format(section.length)].join("-");
-    if (!featured && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
+    if (!featured && readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     std.Comparison.sort(features);
     var sectionKeys = [for (section in sections) number(section.diameter) + ":" + number(section.length)];
     var key = materia.project.CanonicalJson.write({

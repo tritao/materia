@@ -137,7 +137,8 @@ class InsertManufacturingPlan {
       }
       var stage = routes[0].route
         == InsertHoleRoute.BeforeCasting ? InsertOperationStage.BeforeCasting : InsertOperationStage.AfterCasting;
-      var suffix = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex().substr(0, 12);
+      var holeHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex();
+      var suffix = holeHash.slice(holeHash.startIndex(), holeHash.utf8Bytes().textIndex(12));
       add("drill-" + suffix, stage == InsertOperationStage.BeforeCasting ? Drill : TransferDrill, stage, [hole.id]);
       if (hole.thread != null) add("tap-" + suffix, Tap, stage, [hole.id]);
     }
@@ -158,21 +159,25 @@ class InsertManufacturingPlan {
         default:
           throw "Unknown source finishing route";
       };
-      if (kind != null)
-        add("finish-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(requirement.id)).toHex().substr(0, 12),
+      if (kind != null) {
+        var reqHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(requirement.id)).toHex();
+        add("finish-" + reqHash.slice(reqHash.startIndex(), reqHash.utf8Bytes().textIndex(12)),
           kind,
           InsertOperationStage.AfterCasting,
           [requirement.id]);
+      }
     }
     add("deburr", Deburr, InsertOperationStage.BeforeCasting, [insert.id]);
     add("clean", Clean, InsertOperationStage.BeforeCasting, [insert.id]);
     add("bond", PrepareBondSurface, InsertOperationStage.BeforeCasting, [insert.id]);
     if (insert.anchorage is Bolted(_, anchors)) {
-      for (anchor in anchors)
-        add("anchor-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(anchor.id)).toHex().substr(0, 12),
+      for (anchor in anchors) {
+        var anchorHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(anchor.id)).toHex();
+        add("anchor-" + anchorHash.slice(anchorHash.startIndex(), anchorHash.utf8Bytes().textIndex(12)),
           FitAnchors,
           InsertOperationStage.BeforeCasting,
           [anchor.id, anchor.holeId]);
+      }
     }
     add("inspect", Inspect, InsertOperationStage.BeforeCasting, [insert.id]);
     var finishing = operations.filter(operation -> operation.kind == MachineInterface

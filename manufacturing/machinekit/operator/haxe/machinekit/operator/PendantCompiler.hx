@@ -91,6 +91,7 @@ class PendantCompiler {
   };
 
   static function fill(target:Array<Int>, text:String):Void {
-    for (i in 0...text.length) target[i] = text.charCodeAt(i);
+    var bytes = text.utf8Bytes();
+    for (i in 0...bytes.length) target[i] = bytes.get(i);
   }
 }

@@ -17,7 +17,7 @@ class SuctionCapacityBridge {
       safetyFactor:Float,
       ?state:AssemblyState):SuctionGrip {
     if (effector == null || cupInstanceId == null
-      || cupInstanceId.length == 0) throw "Suction bridge requires an end effector and cup instance";
+      || cupInstanceId == "") throw "Suction bridge requires an end effector and cup instance";
     effector.validate();
     var found = false;
     var suction = false;

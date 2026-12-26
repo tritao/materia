@@ -30,7 +30,7 @@ class MillXYStageIntegrity {
     || id.startsWith("blockX") || id == "nutX" || id == "nutBracketX";
 
   public static function yFixed(id:String):Bool return !tableMember(id) && id != "saddle" && !id.startsWith("nutY")
-    && !id.startsWith("nutBracketY") && !id.startsWith("blockY") && id.indexOf("X") < 0;
+    && !id.startsWith("nutBracketY") && !id.startsWith("blockY") && !id.contains("X");
 
   static function sweep(axis:MillXYStage, id:String, dx:Float, dy:Float, owned:Array<Part>, cache:PosedParts):Part {
     var l = axis.layout;
@@ -76,7 +76,7 @@ class MillXYStageIntegrity {
     var out = new Diagnostics(), l = axis.layout, components = axis.components();
     var fixedY = [for (m in components) if (yFixed(m.id)
       && m.id != "screwY" && m.id != "motorShaftY" && m.id != "couplingY") m];
-    var fixedX = [for (m in components) if (!tableMember(m.id) && (m.id.indexOf("X") >= 0
+    var fixedX = [for (m in components) if (!tableMember(m.id) && (m.id.contains("X")
       || m.id == "saddle") && m.id != "screwX" && m.id != "motorShaftX" && m.id != "couplingX") m];
     // X moving parts against their stationary saddle and drive.
     for (m in components) if (tableMember(m.id)) {

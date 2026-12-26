@@ -92,7 +92,7 @@ class LaminatedPanel {
   }
 
   function fail(message:String):Void throw 'Panel "$id": $message';
-  static function blank(value:String):Bool return value == null || value.trim().length == 0;
+  static function blank(value:String):Bool return value == null || value.trim() == "";
 
   function property(value:Null<PanelProperty>, name:String, positive:Bool):Void {
     if (value == null) return;

@@ -63,8 +63,8 @@ class GripFacet implements ComponentFacet {
   public function check(component:MachineComponent):Void {
     component.port(openPort);
     component.port(closePort);
-    if (graspSensor == null || graspSensor.length == 0 || contactConnector == null
-      || contactConnector.length == 0 || !(minimumPartWidthMm > 0) || !(minimumPartWidthMm <= nominalPartWidthMm)
+    if (graspSensor == null || graspSensor == "" || contactConnector == null
+      || contactConnector == "" || !(minimumPartWidthMm > 0) || !(minimumPartWidthMm <= nominalPartWidthMm)
       || !(nominalPartWidthMm <= maximumPartWidthMm) || !(fingerLengthMm > 0) || !(fingerPadFrictionCoefficient > 0)
       || !(fingerPadTorsionalFrictionMm > 0)
       || !Math.isFinite(minimumPartWidthMm + nominalPartWidthMm + maximumPartWidthMm

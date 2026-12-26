@@ -455,7 +455,7 @@ typedef MachineAssemblyMassProperties = {
 
   public static function join(prefix:String, id:String):String {
     var child = InstancePath.of(id);
-    return prefix == null || prefix.length == 0 ? child : InstancePath.of(prefix + "/" + id);
+    return prefix == null || prefix == "" ? child : InstancePath.of(prefix + "/" + id);
   }
   public static function definitionKey(id:String, component:MachineComponent):String {
     var recipe = component.componentType();

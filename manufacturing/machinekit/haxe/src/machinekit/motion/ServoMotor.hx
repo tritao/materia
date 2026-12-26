@@ -194,7 +194,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   /** The same assumed motor has one identity across its housing representations. */
   public static function partNumberFor(v:machinekit.component.ComponentValues):String {
     var model = v.token("designation");
-    return model.startsWith("GENERIC-") ? "SERVO-ASSUMED-" + model.substr("GENERIC-".length) : model;
+    return model.startsWith("GENERIC-") ? "SERVO-ASSUMED-" + model.removePrefix("GENERIC-") : model;
   }
 
   /** Named generic or Leadshine servo. Vendor rows retain their catalog provenance. */

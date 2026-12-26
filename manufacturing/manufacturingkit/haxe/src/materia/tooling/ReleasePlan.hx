@@ -249,9 +249,9 @@ class ReleasePlans {
       plan.faces.filter(face -> face.needsSealing).length > 0,
       eps.length > 0,
       expectedCoated.length > 0)) {
+      var reasonHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(input.reason)).toHex();
       result.push(ToolingLoads.check("fabrication.release.input."
-        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(input.reason)).toHex().substr(0,
-        16),
+        + reasonHash.slice(reasonHash.startIndex(), reasonHash.utf8Bytes().textIndex(16)),
         ids,
         Pending,
         input.reason + "; blocks " + input.blocks.join(", ") + ".",

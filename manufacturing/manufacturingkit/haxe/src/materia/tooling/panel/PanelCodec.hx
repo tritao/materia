@@ -381,8 +381,8 @@ class PanelCodec {
   static function s(r:JsonObject, k:String):String {
     var value = r.string(k);
     if (value == null) throw 'Expected panel text $k';
-    if (value.trim().length == 0
-      || value.length > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid panel text";
+    if (value.trim() == ""
+      || value.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid panel text";
     return value;
   }
 

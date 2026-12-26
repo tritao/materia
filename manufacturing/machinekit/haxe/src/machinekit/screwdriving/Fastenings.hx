@@ -280,8 +280,8 @@ class Fastenings {
 
   static function defaultMinimum(component:MachineComponent, diagnostics:Diagnostics, id:String):Null<Float> {
     var material = component.materialSpec();
-    if (material.indexOf("aluminium") >= 0) return 1.5;
-    if (material.indexOf("steel") >= 0) return 1;
+    if (material.contains("aluminium")) return 1.5;
+    if (material.contains("steel")) return 1;
     diagnostics.error("fastening.engagement-material",
       id,
       '$id needs an explicit engagement minimum for threaded material $material');

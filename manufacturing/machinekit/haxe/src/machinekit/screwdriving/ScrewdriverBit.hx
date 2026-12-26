@@ -95,14 +95,14 @@ class ScrewdriverBit extends MachineComponent {
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     var data = driveData();
-    if (data.size.length == 0) throw "Screwdriver bit needs a drive size";
+    if (data.size == "") throw "Screwdriver bit needs a drive size";
     switch drive {
       case HexSocket(size), HexHead(size), Slot(size):
         if (!Math.isFinite(size) || size <= 0) throw "Screwdriver bit needs a positive drive size";
       case Cross(size):
         if (size < 0) throw "Screwdriver bit needs a non-negative cross size";
       case Hexalobular(size):
-        if (size.length == 0) throw "Screwdriver bit needs a hexalobular size";
+        if (size == "") throw "Screwdriver bit needs a hexalobular size";
     }
     switch drive {
       case HexSocket(size):

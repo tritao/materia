@@ -470,9 +470,9 @@ class BoardEnvelope {
   /** A member path as a record key: lower case, every other character a dash. */
   static function name(id:String):String {
     var out = new StringBuilder();
-    for (i in 0...id.length) {
-      var c = id.charAt(i).toLowerCase();
-      out.append((c >= "a" && c <= "z") || (c >= "0" && c <= "9") || c == "_" ? c : "-");
+    for (code in id.toLowerCase().codePoints()) {
+      var ok = (code >= "a".code && code <= "z".code) || (code >= "0".code && code <= "9".code) || code == "_".code;
+      out.appendChar(ok ? code : "-".code);
     }
     return out.toString();
   }

@@ -91,7 +91,7 @@ class ExtrusionProfile implements StructuralProfile {
   public function chamber(open:Bool):Array<Vector> {
     var a = series.opening / 2, b = series.undercut / 2;
     var shoulder = series.lip + (series.depth - series.lip) * 0.25;
-    var upper = series.id.charAt(0) == "B" ? series.lip + 0.15 * (b - a) : series.lip;
+    var upper = series.id.startsWith("B") ? series.lip + 0.15 * (b - a) : series.lip;
     var points = open
       ? [new Vector(-a, -0.1), new Vector(a, -0.1), new Vector(a, series.lip)]
       : [new Vector(-a, series.lip), new Vector(a, series.lip)];

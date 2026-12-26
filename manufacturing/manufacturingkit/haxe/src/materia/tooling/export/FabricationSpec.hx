@@ -92,7 +92,7 @@ typedef FabricationSpec = {
 /** Validate and copy the in-memory shop inputs; no independent storage format. */
 class FabricationSpecs {
   static function hasNul(s:String):Bool {
-    for (i in 0...s.length) if (s.charCodeAt(i) == 0) return true;
+    for (code in s.codePoints()) if (code == 0) return true;
     return false;
   }
 
@@ -121,8 +121,8 @@ class FabricationSpecs {
     for (x in list(v)) {
       var s = x.asText();
       if (s == null) throw "Invalid fabrication text";
-      if (s.trim().length == 0
-        || s.length > 1000 || hasNul(s) || seen.exists(s)) throw "Invalid/duplicate fabrication text";
+      if (s.trim() == ""
+        || s.byteLength() > 1000 || hasNul(s) || seen.exists(s)) throw "Invalid/duplicate fabrication text";
       seen.set(s, true);
       if (ids) ToolingIds.validate(s);
     }
@@ -133,7 +133,7 @@ class FabricationSpecs {
     if (values.length > 1000) throw "Fabrication array exceeds limit";
     var seen = new Map<String, Bool>();
     for (s in values) {
-      if (s == null || s.trim().length == 0 || s.length > 1000 || hasNul(s) || seen.exists(s))
+      if (s == null || s.trim() == "" || s.byteLength() > 1000 || hasNul(s) || seen.exists(s))
         throw "Invalid/duplicate fabrication text";
       seen.set(s, true);
       if (ids) ToolingIds.validate(s);

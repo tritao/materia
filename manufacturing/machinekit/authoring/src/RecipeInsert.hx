@@ -38,7 +38,7 @@ class RecipeInsert {
     return declare(preferred, recipe, false);
 
   internal function projectFamily(type:ComponentType):String
-    return declare("part_" + type.id.substr(ProjectReader.PROJECT_PART.length), type, true);
+    return declare("part_" + type.id.removePrefix(ProjectReader.PROJECT_PART), type, true);
 
   function declare(preferred:String, recipe:ComponentType, project:Bool):String {
     final bound = contract.aliasOf(recipe.id);

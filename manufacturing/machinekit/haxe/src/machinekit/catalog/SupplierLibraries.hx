@@ -10,7 +10,7 @@ class SupplierLibraries {
 
   /** For tests and tools that prepare the library elsewhere. */
   public static function setVallderDirectory(path:String):Void {
-    if (path == null || path.length == 0) throw "Vallder library directory is empty";
+    if (path == null || path == "") throw "Vallder library directory is empty";
     vallderOverride = path;
   }
 
@@ -51,7 +51,7 @@ class SupplierLibraries {
 
   static function configured(variable:String, relative:String):String {
     var value = (#if wasm (null:Null<String>) #else std.process.Environment.variable(variable) #end);
-    if (value != null && value.length > 0) return value;
+    if (value != null && value != "") return value;
     return RepositoryRoot.path(relative);
   }
 }

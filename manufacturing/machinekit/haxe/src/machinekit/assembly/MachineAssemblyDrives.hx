@@ -349,8 +349,8 @@ class MachineAssemblyDrives {
       feedbackMaxAgeMs:Int):Void {
     var spec = assembly.requireMember(part).motorBrakeSpec();
     if (spec == null) throw 'Brake "$part" has no typed physical specification';
-    if (releaseChannel == null || releaseChannel.length == 0
-      || releasedSensor == null || releasedSensor.length == 0 || releaseTimeoutMs <= spec.releaseDelaySeconds() * 1000
+    if (releaseChannel == null || releaseChannel == ""
+      || releasedSensor == null || releasedSensor == "" || releaseTimeoutMs <= spec.releaseDelaySeconds() * 1000
       || feedbackMaxAgeMs <= 0) throw "Brake needs distinct output/contact names and valid timing policy";
     for (record in assembly.drives.motors) {
       var existing = record.brake;

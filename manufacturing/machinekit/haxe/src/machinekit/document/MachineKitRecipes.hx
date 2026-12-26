@@ -240,7 +240,7 @@ class MachineKitRecipes {
     register();
     var tracePath =
       (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_RECONCILE_TRACE") #end);
-    if (tracePath != null && tracePath.length > 0) {
+    if (tracePath != null && tracePath != "") {
       var previous = std.fs.Files.metadata(tracePath).isOk() ? FileAccess.readText(tracePath) : "";
       FileAccess.writeText(tracePath, previous + "reconcile\n");
     }
@@ -389,7 +389,7 @@ class MachineKitRecipes {
         continue;
       var property = instance.property("machinekit.occurrence");
       var id:String = property == null ? instance.name : property.value.asString();
-      if (id == null || id.length == 0 || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
+      if (id == null || id == "" || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
       result.set(id, instance);
     }
     return result;

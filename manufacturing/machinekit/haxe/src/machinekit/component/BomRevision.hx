@@ -6,6 +6,6 @@ class BomRevision {
     if (key == null || key == ""
       || generatorVersion < 1) throw "Revision requires an exact key and positive generator version";
     return std.crypto.Sha256
-      .digest(std.bytes.Bytes.ofString('machinekit.bom-revision|$generatorVersion|${key.length}:$key')).toHex();
+      .digest(std.bytes.Bytes.ofString('machinekit.bom-revision|$generatorVersion|${key.byteLength()}:$key')).toHex();
   }
 }

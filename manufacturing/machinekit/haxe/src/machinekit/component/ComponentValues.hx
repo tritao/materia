@@ -9,7 +9,7 @@ class ComponentValues {
   public function new() {}
 
   public function set(name:String, value:ComponentValue):ComponentValues {
-    if (name == null || name.length == 0 || value == null) throw "Component value needs a name and value";
+    if (name == null || name == "" || value == null) throw "Component value needs a name and value";
     entries.set(name, value);
     return this;
   }

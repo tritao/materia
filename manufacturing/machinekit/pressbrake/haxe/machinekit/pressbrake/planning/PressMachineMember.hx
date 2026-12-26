@@ -14,7 +14,7 @@ class PressMachineMember {
   final poseAt:(Float, Float, Float, Float) -> Location;
 
   public function new(id:String, pieces:ReadonlyArray<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location) {
-    if (id == null || id.length == 0 || poseAt == null || pieces == null || pieces.length == 0)
+    if (id == null || id == "" || poseAt == null || pieces == null || pieces.length == 0)
       throw new SheetDiagnosis("press.machine-volume",
         "Machine material needs an identity, kinematics and nonempty pieces");
     for (piece in pieces) if (piece == null) throw new SheetDiagnosis("press.machine-volume",

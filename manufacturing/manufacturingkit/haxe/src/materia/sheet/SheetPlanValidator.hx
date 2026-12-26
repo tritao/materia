@@ -418,7 +418,7 @@ class SheetPlanValidator {
       b:Rect):Bool return a.x < b.x + b.width - COORDINATE_TOLERANCE_MM && b.x < a.x + a.width - COORDINATE_TOLERANCE_MM
     && a.y < b.y + b.height - COORDINATE_TOLERANCE_MM && b.y < a.y + a.height - COORDINATE_TOLERANCE_MM;
 
-  static function validText(value:String):Bool return value != null && value.trim().length > 0;
+  static function validText(value:String):Bool return value != null && value.trim() != "";
   static function positiveFinite(value:Float):Bool return Math.isFinite(value) && value > 0;
   static function positiveOrZeroFinite(value:Float):Bool return Math.isFinite(value) && value >= 0;
 }

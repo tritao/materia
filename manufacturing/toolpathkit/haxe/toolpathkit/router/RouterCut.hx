@@ -14,7 +14,7 @@ class RouterCut {
       widthMm:Float,
       maxFeedMPerMinute:Float,
       maxRpm:Float):RouterCutResult {
-    if (operation.length == 0) throw "Cut needs an operation name";
+    if (operation == "") throw "Cut needs an operation name";
     for (v in [rpm, chipMm, minChipMm, maxChipMm, energyJPerMm3, depthMm,
       widthMm, maxFeedMPerMinute, maxRpm]) if (!Math.isFinite(v) || v <= 0) throw operation + ": invalid cutting input";
     var flute = bit.tool.fluteLength;

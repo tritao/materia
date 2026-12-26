@@ -172,7 +172,7 @@ class MachineAssemblyDocuments {
       new ElementReference(document.id, source.id),
       new ElementReference(document.id, target.id));
     if (tool != null) put(relationship, "tool", tool);
-    if (level.length > 0) put(relationship, "level", level);
+    if (level != "") put(relationship, "level", level);
     put(relationship, "id", connection.id);
     put(relationship, "fromPort", connection.fromPort);
     put(relationship, "toPort", connection.toPort);
@@ -260,7 +260,7 @@ class MachineAssemblyDocuments {
     }
   }
 
-  static function join(level:String, id:String):String return level.length == 0 ? id : level + "/" + id;
+  static function join(level:String, id:String):String return level == "" ? id : level + "/" + id;
 
   static function removeToolInstances(document:Document, root:Element):Void {
     var owned = [for (element in document.allElements()) if (belongsToMachineKit(element, root)) element];
@@ -402,13 +402,13 @@ class MachineAssemblyDocuments {
         target = levelByPath.get(level);
       }
       if (target == null) throw 'Port connection names unknown level "$level"';
-      var prefix = level.length == 0 ? "" : level + "/";
+      var prefix = level == "" ? "" : level + "/";
       if (!from.startsWith(prefix) || !to.startsWith(prefix)) throw 'Port connection leaves its level "$level"';
       target.portConnections.push({
         id: read(relationship, "id"),
-        fromInstance: from.substr(prefix.length),
+        fromInstance: from.removePrefix(prefix),
         fromPort: read(relationship, "fromPort"),
-        toInstance: to.substr(prefix.length),
+        toInstance: to.removePrefix(prefix),
         toPort: read(relationship, "toPort")
       });
     }

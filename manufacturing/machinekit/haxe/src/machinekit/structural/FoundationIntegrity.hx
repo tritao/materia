@@ -12,7 +12,7 @@ class FoundationIntegrity {
     var groups = foundation.functionalGroups();
     for (member in foundation.components()) {
       var path = groups.get(member.id);
-      if (path == null || path.length == 0 || path.split("/").indexOf("Ungrouped") >= 0)
+      if (path == null || path == "" || path.split("/").indexOf("Ungrouped") >= 0)
         out.error("foundation.ungrouped", member.id, 'Foundation member "${member.id}" has no purpose group');
     }
     return out;

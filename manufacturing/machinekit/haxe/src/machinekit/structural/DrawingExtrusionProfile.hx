@@ -41,11 +41,11 @@ class DrawingExtrusionProfile implements StructuralProfile {
   /** Declared identity and geometry for portable recipes; excludes supplier metadata. */
   public function sectionText():String {
     var text = materia.project.CanonicalJson.write(section);
-    if (text.length > 4000000) throw "Drawing section payload exceeds portable recipe limit";
+    if (text.byteLength() > 4000000) throw "Drawing section payload exceeds portable recipe limit";
     return text;
   }
   public static function fromText(text:String):DrawingExtrusionProfile {
-    if (text == null || text.length > 4000000) throw "Invalid drawing section payload size";
+    if (text == null || text.byteLength() > 4000000) throw "Invalid drawing section payload size";
     return new DrawingExtrusionProfile(JsonText.parse(text, "drawing section"));
   }
   public static function defaultSectionText():String return '{"section_id":"REF-S20","dimensions_mm":[20,20],"loops":[[[-10,-10,0],[10,-10,0],[10,10,0],[-10,10,0]]],"circles":[],"area_mm2":400}';
@@ -64,7 +64,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
     if (raw == Null) throw "Missing drawing section";
     var obj = raw.asObject();
     var id = obj == null ? null : obj.string("section_id");
-    if (id == null || id.length > 12
+    if (id == null || id.byteLength() > 12
       || machinekit.component.PartNumberLint.problems(id).length != 0)
       throw "Drawing section requires a lint-valid section_id of at most 12 characters";
     if (obj == null) throw "Missing drawing section";

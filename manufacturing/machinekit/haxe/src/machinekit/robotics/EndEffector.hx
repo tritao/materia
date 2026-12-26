@@ -101,7 +101,7 @@ class EndEffector extends MachineAssembly {
   }
 
   public function workingFrame(name:String, instanceId:String, connector:String, primary:Bool = false):Void {
-    if (name == null || name.length == 0) throw "Working frame needs a name";
+    if (name == null || name == "") throw "Working frame needs a name";
     for (frame in frames) if (frame.name == name) throw 'Duplicate working frame "$name"';
     if (primary && primaryFrame != null) throw "End effector already has a primary working frame";
     frames.push({name: name, instanceId: instanceId, connectorName: connector});

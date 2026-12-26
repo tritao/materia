@@ -31,7 +31,7 @@ class WireBinding {
     if (this.axisIds.length != 4) throw "Wire binding needs four axes";
     var used = new Map<String, Bool>();
     for (id in this.axisIds) {
-      if (id == null || id.length == 0 || used.exists(id)) throw "Wire binding needs four distinct named axes";
+      if (id == null || id == "" || used.exists(id)) throw "Wire binding needs four distinct named axes";
       used.set(id, true);
     }
   }

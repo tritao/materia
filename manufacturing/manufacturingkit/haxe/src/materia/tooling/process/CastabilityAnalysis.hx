@@ -123,8 +123,9 @@ class CastabilityAnalysis {
       sourceParameterId: null,
       proposedValue: target
     };
+    var digest = ToolingCodec.digest(record);
     return {
-      id: ToolingIds.derive("proposal-", ToolingCodec.digest(record).substr(0, 24)),
+      id: ToolingIds.derive("proposal-", digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24))),
       rule: record.rule,
       sourceIds: record.sourceIds,
       action: record.action,
@@ -360,8 +361,9 @@ class CastabilityAnalysis {
           sourceParameterId: parameter,
           proposedValue: value
         };
+        var digest = ToolingCodec.digest(proposal);
         proposals.push({
-          id: "proposal-" + ToolingCodec.digest(proposal).substr(0, 24),
+          id: "proposal-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24)),
           rule: proposal.rule,
           sourceIds: proposal.sourceIds,
           action: proposal.action,
@@ -429,8 +431,10 @@ class CastabilityAnalysis {
       var owners = geometryOwners.get(key), messages = geometryMessages.get(key);
       if (owners == null || messages == null) continue;
       std.Comparison.sort(messages);
-      var suffix = owners.length == 1
-        ? owners[0] : "group." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20);
+      var suffix = if (owners.length == 1) owners[0] else {
+        var keyHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
+        "group." + keyHash.slice(keyHash.startIndex(), keyHash.utf8Bytes().textIndex(20));
+      };
       checks.push(FillAnalysis.check("process.level1.geometry." + suffix,
         owners, Unsupported, messages.join(" "), []));
     }
@@ -683,8 +687,9 @@ class CastabilityAnalysis {
         sourceParameterId: null,
         proposedValue: null
       };
+      var digest = ToolingCodec.digest(proposal);
       result.push({
-        id: "proposal-" + ToolingCodec.digest(proposal).substr(0, 24),
+        id: "proposal-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24)),
         rule: proposal.rule,
         sourceIds: proposal.sourceIds,
         action: proposal.action,

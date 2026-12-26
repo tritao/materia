@@ -262,7 +262,7 @@ class InsertManufacturingCodec {
     return rows;
   }
   static function validText(value:String):Void {
-    if (value == null || value.trim().length == 0
+    if (value == null || value.trim() == ""
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert manufacturing text";
   }
   static function text(obj:std.json.JsonObject, field:String):String {

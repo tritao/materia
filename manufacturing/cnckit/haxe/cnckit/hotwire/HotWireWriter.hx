@@ -220,7 +220,7 @@ class HotWireWriter {
 
   static function decimal(value:Float):String {
     var text = CncWriter.number(value);
-    if (text.indexOf("e") >= 0 || text.indexOf("E") >= 0) throw "Hot-wire value exceeds fixed decimal precision";
+    if (text.contains("e") || text.contains("E")) throw "Hot-wire value exceeds fixed decimal precision";
     return text;
   }
 }

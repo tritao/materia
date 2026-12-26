@@ -183,7 +183,7 @@ class SheetInventory implements Observable {
   /** Confirmed execution consumes the allocated source and creates all outputs in one atomic save. */
   public function execute(planId:String, pieceId:String, executionId:String, confirmed:Bool):SheetCutExecution {
     if (!confirmed) throw "Cut completion needs explicit confirmation";
-    if (executionId == null || executionId.trim().length == 0) throw "Cut execution needs a unique ID";
+    if (executionId == null || executionId.trim() == "") throw "Cut execution needs a unique ID";
     var targetPlan = plan(planId), source = piece(pieceId);
     if (targetPlan.schemaVersion
       == 2) throw "Free-form nesting is a layout; confirmed inventory execution needs its qualified CNC cut sequence";

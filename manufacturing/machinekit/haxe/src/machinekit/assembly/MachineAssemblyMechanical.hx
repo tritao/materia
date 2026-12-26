@@ -16,8 +16,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 /** Mechanical hierarchy, joint/coupling, connector, group, requirement, and service-port builders for `MachineAssembly`. */
 class MachineAssemblyMechanical {
   public static function checkedGroup(path:String):String {
-    if (path == null || path.length == 0) throw "Group path must not be empty";
-    for (segment in path.split("/")) if (segment.length == 0 || segment.trim() != segment
+    if (path == null || path == "") throw "Group path must not be empty";
+    for (segment in path.split("/")) if (segment == "" || segment.trim() != segment
       || segment == "." || segment == "..") throw 'Invalid group path "$path"';
     return path;
   }
@@ -31,7 +31,7 @@ class MachineAssemblyMechanical {
   public static function addDesignRequirement(assembly:MachineAssembly,
       requirement:machinekit.design.DesignRequirement):Void {
     var id = machinekit.design.DesignRequirements.id(requirement);
-    if (id == null || id.length == 0) throw "Design requirement needs an id";
+    if (id == null || id == "") throw "Design requirement needs an id";
     InstancePath.segment(id);
     for (r in assembly.designRequirementList) if (machinekit.design.DesignRequirements.id(r)
       == id) throw 'Duplicate design requirement "$id"';
@@ -92,7 +92,7 @@ class MachineAssemblyMechanical {
       id:String,
       component:MachineComponent,
       ?pose:AssemblyFrame):Void {
-    if (id == null || id.length == 0 || component == null) throw "Assembly component needs an id and component";
+    if (id == null || id == "" || component == null) throw "Assembly component needs an id and component";
     assembly.mechanical.addMember(id, component, pose == null ? AssemblyFrames.identity() : pose);
     assembly.memberGroups.set(id, assembly.activeGroup);
     assembly.changed();
@@ -102,7 +102,7 @@ class MachineAssemblyMechanical {
       id:String,
       child:MachineAssembly,
       ?pose:AssemblyFrame):Void {
-    if (id == null || id.length == 0
+    if (id == null || id == ""
       || child == null || child == assembly) throw "Included assembly needs a distinct id and assembly";
     InstancePath.segment(id);
     for (member in assembly.mechanical.members) if (member.id.startsWith(id + "/"))
@@ -177,8 +177,8 @@ class MachineAssemblyMechanical {
       jointId:String,
       maximum:Float,
       source:String):Void {
-    if (!Math.isFinite(maximum) || maximum < 0 || source == null || source.trim().length
-      == 0) throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
+    if (!Math.isFinite(maximum) || maximum < 0 || source == null || source.trim()
+      == "") throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
     for (i in 0...assembly.mechanical.joints.length) {
       var joint = assembly.mechanical.joints[i];
       if (joint.id == jointId) {
@@ -314,8 +314,8 @@ class MachineAssemblyMechanical {
     if (assembly.drives.transmission(id)
       != null) throw 'Transmission coupling "$id" is read-only; edit its parts or allowances';
     assembly.requireOperationId(id);
-    if (source == null || source.length == 0
-      || target == null || target.length == 0) throw 'Assembly coupling "$id" needs source and target';
+    if (source == null || source == ""
+      || target == null || target == "") throw 'Assembly coupling "$id" needs source and target';
     var coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
       id: id,
       source: source,
@@ -344,7 +344,7 @@ class MachineAssemblyMechanical {
       instanceId:String,
       name:String,
       frame:AssemblyFrame):Void {
-    if (name == null || name.length == 0) throw "Assembly connector needs a name";
+    if (name == null || name == "") throw "Assembly connector needs a name";
     assembly.requireMember(instanceId);
     if (assembly.connectorFrame(instanceId, name) != null) throw 'Duplicate assembly connector "$instanceId/$name"';
     assembly.mechanical.memberConnectors.push({
@@ -359,7 +359,7 @@ class MachineAssemblyMechanical {
       name:String,
       instanceId:String,
       connectorName:String):Void {
-    if (name == null || name.length == 0) throw "External assembly connector needs a name";
+    if (name == null || name == "") throw "External assembly connector needs a name";
     assembly.requireConnector(instanceId, connectorName);
     if (connectorNames(assembly).indexOf(name) >= 0) throw 'Duplicate external assembly connector "$name"';
     assembly.mechanical.connectorExposures.push({
@@ -383,11 +383,11 @@ class MachineAssemblyMechanical {
       instanceId: MachineAssembly.join(prefix, entry.instanceId),
       connectorName: entry.connectorName
     };
-    var slash = name.indexOf("/");
-    if (slash > 0) {
-      var entry = assembly.mechanical.subassembly(name.substr(0, slash));
-      if (entry != null) return connector(entry.assembly, name.substr(slash + 1), MachineAssembly.join(prefix,
-        entry.id));
+    var slash = name.find("/");
+    if (slash != null && !slash.equals(name.startIndex())) {
+      var entry = assembly.mechanical.subassembly(name.slice(name.startIndex(), slash));
+      if (entry != null) return connector(entry.assembly, name.slice(name.indexAfter(slash)),
+        MachineAssembly.join(prefix, entry.id));
     }
     throw 'Missing assembly connector "$name"';
   }
@@ -428,7 +428,7 @@ class MachineAssemblyMechanical {
       name:String,
       instanceId:String,
       portName:String):Void {
-    if (name == null || name.length == 0) throw "External assembly port needs a name";
+    if (name == null || name == "") throw "External assembly port needs a name";
     assembly.requirePort(ServiceNetwork.portRef(instanceId, portName));
     if (assembly.hasPort(name)) throw 'Duplicate external assembly port "$name"';
     assembly.services.exposures.push({name: name, instanceId: instanceId, portName: portName});

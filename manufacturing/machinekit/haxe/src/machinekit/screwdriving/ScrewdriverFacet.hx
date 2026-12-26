@@ -41,9 +41,9 @@ class ScrewdriverFacet implements ComponentFacet {
   public function check(component:MachineComponent):Void {
     for (value in [maxTorque, maxSpeed, strokeMm, springRate]) if (!Math.isFinite(value) || value
       <= 0) throw 'Screwdriver "${component.designation}" needs finite positive capacity, stroke and spring rate';
-    if (bit == null || feedJoint == null || feedJoint.length == 0
-      || spindleJoint == null || spindleJoint.length == 0 || strokeEncoder == null || strokeEncoder.length
-      == 0) throw 'Screwdriver "${component.designation}" needs its bit, joints and stroke encoder';
+    if (bit == null || feedJoint == null || feedJoint == ""
+      || spindleJoint == null || spindleJoint == "" || strokeEncoder == null || strokeEncoder == "")
+      throw 'Screwdriver "${component.designation}" needs its bit, joints and stroke encoder';
     component.connector(tcpConnector);
     var port = component.port(controlPort);
     if (port.kind != Signal

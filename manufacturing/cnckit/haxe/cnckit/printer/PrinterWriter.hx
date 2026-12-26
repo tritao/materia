@@ -186,9 +186,12 @@ class PrinterWriter {
   static function heatLine(heater:String, celsius:Float, wait:Bool, flavour:PrinterFlavour):String {
     var target = CncWriter.number(celsius);
     function hotend(tool:String):String return (wait
-      ? "M109" : "M104") + (tool.length == 0 ? "" : ' T$tool') + ' S$target';
+      ? "M109" : "M104") + (tool == "" ? "" : ' T$tool') + ' S$target';
     if (heater == "hotend") return hotend("");
-    if (heater.startsWith("hotend") && Int.parse(heater.substr(6).trim()).isOk()) return hotend(heater.substr(6));
+    if (heater.startsWith("hotend")) {
+      var suffix = heater.removePrefix("hotend");
+      if (Int.parse(suffix.trim()).isOk()) return hotend(suffix);
+    }
     if (heater == "bed") return (wait ? "M190" : "M140") + ' S$target';
     if (heater == "chamber") return (wait ? "M191" : "M141") + ' S$target';
     if (flavour == Marlin) throw 'Marlin has no heater "$heater"';
@@ -199,8 +202,10 @@ class PrinterWriter {
   static function fanLine(fan:String, duty:Float, flavour:PrinterFlavour):String {
     var value = Math.round(duty * 255.0);
     if (fan == "part") return duty <= 0.0 ? "M107" : 'M106 S$value';
-    if (fan.startsWith("fan") && Int.parse(fan.substr(3).trim()).isOk()
-      && flavour == Marlin) return duty <= 0.0 ? 'M107 P${fan.substr(3)}' : 'M106 P${fan.substr(3)} S$value';
+    if (fan.startsWith("fan") && flavour == Marlin) {
+      var suffix = fan.removePrefix("fan");
+      if (Int.parse(suffix.trim()).isOk()) return duty <= 0.0 ? 'M107 P$suffix' : 'M106 P$suffix S$value';
+    }
     if (flavour == Marlin) throw 'Marlin has no fan "$fan"';
     return 'SET_FAN_SPEED FAN=$fan SPEED=${CncWriter.number(duty)}';
   }
@@ -226,13 +231,12 @@ class PrinterWriter {
   };
 
   static function objectName(name:String):String {
-    for (index in 0...name.length) {
-      var code = name.charCodeAt(index);
+    for (code in name.codePoints()) {
       var ok = (code >= 48 && code <= 57)
         || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 95 || code == 45 || code == 46;
       if (!ok) throw 'object name "$name" must use letters, digits, "_", "-" and "."';
     }
-    if (name.length == 0) throw "object name must not be empty";
+    if (name == "") throw "object name must not be empty";
     return name;
   }
 }

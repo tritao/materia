@@ -17,8 +17,8 @@ class ToolServiceSpec {
       pins:Int = 8) {
     for (v in [voltage, totalCurrent,
       branchCurrent]) if (!Math.isFinite(v) || v <= 0) throw "Tool service needs positive finite electrical ratings";
-    if (branchCurrent > totalCurrent || protocol == null || protocol.length == 0
-      || connectorKey == null || connectorKey.length == 0 || pins < 4) throw "Invalid tool-service contract";
+    if (branchCurrent > totalCurrent || protocol == null || protocol == ""
+      || connectorKey == null || connectorKey == "" || pins < 4) throw "Invalid tool-service contract";
     this.voltage = voltage;
     this.totalCurrent = totalCurrent;
     this.branchCurrent = branchCurrent;
@@ -37,7 +37,7 @@ class ToolServiceSpec {
     var total = 0.0, addresses = new Map<Int, Bool>();
     for (load in loads) {
       if (load == null || load.id == null
-        || load.id.length == 0 || !Math.isFinite(load.voltage) || Math.abs(load.voltage - voltage) > 0.001
+        || load.id == "" || !Math.isFinite(load.voltage) || Math.abs(load.voltage - voltage) > 0.001
         || load.protocol != protocol) throw "Tool-service load voltage/protocol mismatch";
       if (!Math.isFinite(load.peakCurrent) || load.peakCurrent <= 0
         || load.peakCurrent > branchCurrent) throw "Tool-service branch peak current exceeds its design rating";

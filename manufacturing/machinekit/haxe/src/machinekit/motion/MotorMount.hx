@@ -442,7 +442,7 @@ class MotorMount extends MachineComponent {
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
     var faces:Array<machinekit.component.BoltedFace> = [];
     var depth = spec.threadDepth ?? 2 * machinekit.standard.SocketHeadCapScrew.catalog().get(spec.thread).diameter;
-    var material = materialSpec().toLowerCase().indexOf("alumin") >= 0
+    var material = materialSpec().toLowerCase().contains("alumin")
       ? machinekit.component.BoltedFace.ThreadMaterial.Aluminium : machinekit.component.BoltedFace.ThreadMaterial.Steel;
     faces.push(machinekit.component.BoltedFace.tapped("motor",
       machinekit.component.BoltedFace.frameOf({x: 0, y: spec.shaftHeight, z: 0}, {x: 0, y: 0, z: 1},
@@ -570,7 +570,8 @@ class MotorMount extends MachineComponent {
       tools.push(b.cylinderAlong(axis, up, seatRadius(), s.rearStart - 1, s.rearEnd + 1));
       labels.push("seat pocket");
     }
-    var thread = Float.parse(s.thread.substr(1).trim()).unwrapOr(Float.NaN),
+    var thread = Float.parse(s.thread == "" ? "" : s.thread.slice(s.thread.indexAfter(s.thread.startIndex())).trim())
+      .unwrapOr(Float.NaN),
       root = s.threadRootRadius != null ? s.threadRootRadius : thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65;
     for (k => bolt in s.motorBolts) {
       tools.push(b.cylinderAlong(new Vector(bolt.x, h + bolt.y, 0), up, root, -1, s.flange + 1));

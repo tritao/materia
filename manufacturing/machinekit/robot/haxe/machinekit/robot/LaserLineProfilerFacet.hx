@@ -14,7 +14,7 @@ class LaserLineProfilerFacet implements ComponentFacet {
 
   public function new(cameraConnector:String, calibration:LaserCalibration, rateHz:Float,
       deliveryLatencySeconds:Float) {
-    if (cameraConnector == null || cameraConnector.length == 0 || calibration == null || !Math.isFinite(rateHz)
+    if (cameraConnector == null || cameraConnector == "" || calibration == null || !Math.isFinite(rateHz)
       || rateHz <= 0 || !Math.isFinite(deliveryLatencySeconds) || deliveryLatencySeconds < 0)
       throw "Laser profiler needs a connector, calibration, rate and delivery latency";
     this.cameraConnector = cameraConnector;

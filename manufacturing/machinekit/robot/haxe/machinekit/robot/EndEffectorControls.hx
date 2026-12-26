@@ -163,13 +163,13 @@ class EndEffectorControls {
           var owners = [for (occurrence in occurrences) if (occurrence.id == member.id) occurrence];
           if (owners.length != 1) throw "Gripper contact lost its CAD occurrence";
           var scope = owners[0].includePath == null ? "" : owners[0].includePath;
-          var pads = [for (pad in grip.padMembers) scope.length == 0 ? pad : scope + "/" + pad];
+          var pads = [for (pad in grip.padMembers) scope == "" ? pad : scope + "/" + pad];
           var envelope = [for (occurrence in occurrences) if ((occurrence.includePath
             == null ? "" : occurrence.includePath) == scope) occurrence.id];
           for (pad in pads) if (envelope.indexOf(pad) < 0) throw 'Gripper has no CAD contact member "$pad"';
           var sensorParts:Array<String> = [];
-          if (prefix != null && prefix.length > 0) sensorParts.push(prefix);
-          if (scope.length > 0) sensorParts.push(scope);
+          if (prefix != null && prefix != "") sensorParts.push(prefix);
+          if (scope != "") sensorParts.push(scope);
           sensorParts.push(grip.graspSensor);
           grippers.push({
             member: member.id,
@@ -215,7 +215,8 @@ class EndEffectorControls {
           var bitMembers = [for (candidate in configuration.components()) if (candidate.component
             == driver.bit) candidate.id];
           if (bitMembers.length != 1) throw 'Screwdriver "${member.id}" lost its unique CAD bit occurrence';
-          var scope = name.substr(0, name.lastIndexOf("/") + 1);
+          var slash = name.findLast("/");
+          var scope = slash == null ? "" : name.slice(name.startIndex(), name.indexAfter(slash));
           controls.push(Driver('$name.drive',
             '$name.direction',
             '$name.program',

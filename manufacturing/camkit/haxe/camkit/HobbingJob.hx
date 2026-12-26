@@ -53,7 +53,7 @@ class HobbingJob {
     if (!Math.isFinite(s.crown)
       || s.crown < 0 || !Math.isFinite(s.faceBottom)) throw "Invalid hobbing crown or face datum";
     for (id in [s.xAxis, s.yAxis, s.zAxis, s.tiltJoint, s.hobJoint, s.tableJoint, s.readySignal,
-      s.stoppedSignal]) if (id == null || id.length == 0) throw "Hobbing needs named axes and measured signals";
+      s.stoppedSignal]) if (id == null || id == "") throw "Hobbing needs named axes and measured signals";
     var ids = [s.xAxis, s.yAxis, s.zAxis, s.tiltJoint, s.hobJoint, s.tableJoint];
     for (i in 0...ids.length) for (j in 0...i) if (ids[i] == ids[j]) throw "Hobbing axes must be distinct";
     this.spec = spec;

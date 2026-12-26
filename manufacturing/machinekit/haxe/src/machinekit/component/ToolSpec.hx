@@ -9,7 +9,7 @@ class ToolSpec {
   final inputs:Array<ComponentParameter>;
 
   public function new(name:String, inputs:Array<ComponentParameter>) {
-    if (name == null || name.length == 0 || inputs == null) throw "Incomplete tool specification";
+    if (name == null || name == "" || inputs == null) throw "Incomplete tool specification";
     this.name = name;
     this.inputs = inputs.copy();
     var seen:Map<String, Bool> = [];

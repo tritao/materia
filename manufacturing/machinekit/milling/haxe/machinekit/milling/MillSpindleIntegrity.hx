@@ -55,7 +55,7 @@ class MillSpindleIntegrity {
       }
       for (member in assembly.components()) {
         var id = member.id;
-        if (id.startsWith("spindle/") && removedMember(id.substr(8), removed)) continue;
+        if (id.startsWith("spindle/") && removedMember(id.removePrefix("spindle/"), removed)) continue;
         var pose = poses.get(id);
         if (pose == null) throw 'Missing solved pose for "$id"';
         var part = cache.posed(member.component, pose);
@@ -79,8 +79,8 @@ class MillSpindleIntegrity {
         xHalfTravel: xyLayout.xHalfTravel,
         yHalfTravel: xyLayout.yHalfTravel,
         member: id -> id.startsWith("xyStage/"),
-        table: id -> MillXYStageIntegrity.tableMember(id.substr(8)),
-        fixed: id -> MillXYStageIntegrity.yFixed(id.substr(8)),
+        table: id -> MillXYStageIntegrity.tableMember(id.removePrefix("xyStage/")),
+        fixed: id -> MillXYStageIntegrity.yFixed(id.removePrefix("xyStage/")),
         tooling: [],
         work: id -> false
       };
@@ -98,12 +98,12 @@ class MillSpindleIntegrity {
       var id = member.id;
       var pose = poses.get(id);
       if (pose == null) throw 'Missing solved pose for "$id"';
-      if (id.startsWith("spindle/")) payload.push(keep(id.substr(8),
+      if (id.startsWith("spindle/")) payload.push(keep(id.removePrefix("spindle/"),
         cache.posed(member.component, pose)));
       else if (id.startsWith("frame/")) fixed.push(keep(id, cache.posed(member.component, pose)));
       else if (id.startsWith("zAxis/")) {
         var row = keep(id, cache.posed(member.component, pose));
-        if (MillZAxis.isTranslating(id.substr(6))) head.push(row);
+        if (MillZAxis.isTranslating(id.removePrefix("zAxis/"))) head.push(row);
         else fixed.push(row);
       } else if (xyEnvelope.member(id)) {
         var b = cache.box(member.component, pose);
@@ -150,7 +150,8 @@ class MillSpindleIntegrity {
 
   static function removedMember(id:String, removed:Array<String>):Bool {
     for (entry in removed) if (entry.endsWith("*")
-      ? id.startsWith(entry.substr(0, entry.length - 1)) : id == entry) return true;
+      ? id.startsWith(entry.slice(entry.startIndex(), entry.indexBefore(entry.endIndex())))
+      : id == entry) return true;
     return false;
   }
 

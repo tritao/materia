@@ -187,8 +187,8 @@ class DriveMotors {
   public static function checkMotor(flat:FlatAssembly, record:MotorRecord):Void {
     if (record.processVelocity != null) {
       var process = record.processVelocity;
-      if (process.speedChannel == null || process.speedChannel.length == 0 || process.directionChannel == null
-        || process.directionChannel.length == 0 || process.speedChannel == process.directionChannel
+      if (process.speedChannel == null || process.speedChannel == "" || process.directionChannel == null
+        || process.directionChannel == "" || process.speedChannel == process.directionChannel
         || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process.radiansPerSpeedUnit))
         throw 'Motor "${record.actuator}" has an invalid process velocity binding';
       var continuous = false;

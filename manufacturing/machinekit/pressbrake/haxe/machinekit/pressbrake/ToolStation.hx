@@ -20,7 +20,7 @@ class ToolStation {
 
   public function new(id:String, punches:ToolRow, dies:ToolRow, offset:Float) {
     if (id == null
-      || id.length == 0 || punches == null || dies == null) throw "Tool station needs an identity and both rows";
+      || id == "" || punches == null || dies == null) throw "Tool station needs an identity and both rows";
     if (!ToolProfiles.isPunch(punches.profile)
       || ToolProfiles.isPunch(dies.profile)) throw 'Tool station "$id" needs a punch row above a die row';
     if (!Math.isFinite(offset) || offset < 0) throw 'Tool station "$id" needs a nonnegative bed offset';
