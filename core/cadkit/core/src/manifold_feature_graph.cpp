@@ -410,6 +410,23 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 break;
             }
 
+            case CAD_FEATURE_OP_MESH_INPUT: {
+                manifold::MeshGL64 mesh_gl;
+                mesh_gl.numProp = 3;
+                mesh_gl.vertProperties.assign(
+                    request.input_mesh_xyz,
+                    request.input_mesh_xyz + request.input_mesh_xyz_count);
+                mesh_gl.triVerts.reserve(request.input_mesh_index_count);
+                for (std::uint32_t k = 0; k < request.input_mesh_index_count; ++k) {
+                    mesh_gl.triVerts.push_back(static_cast<std::uint64_t>(request.input_mesh_indices[k]));
+                }
+                mesh_gl.Merge();
+                produced.solid = manifold::Manifold(mesh_gl);
+                const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                break;
+            }
+
             default:
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
@@ -544,13 +561,17 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
 #if !defined(CADKIT_MANIFOLD_NO_C_API)
 #include "cadkit_internal.hpp"
 
-extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_inputs(
     const cad_feature_op* ops,
     uint32_t op_count,
     const double* profile_xy,
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts,
     uint32_t profile_loop_count,
+    const double* input_mesh_xyz,
+    uint32_t input_mesh_xyz_count,
+    const uint32_t* input_mesh_indices,
+    uint32_t input_mesh_index_count,
     int32_t output_op_index,
     uint32_t flags,
     uint32_t circular_segments,
@@ -575,6 +596,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_pr
         request.profile_xy_count = profile_xy_count;
         request.profile_loop_counts = profile_loop_counts;
         request.profile_loop_count = profile_loop_count;
+        request.input_mesh_xyz = input_mesh_xyz;
+        request.input_mesh_xyz_count = input_mesh_xyz_count;
+        request.input_mesh_indices = input_mesh_indices;
+        request.input_mesh_index_count = input_mesh_index_count;
         request.output_op_index = output_op_index;
         request.flags = flags;
 
@@ -603,6 +628,36 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_pr
     } catch (...) {
         return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
+}
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    const double* profile_xy,
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts,
+    uint32_t profile_loop_count,
+    int32_t output_op_index,
+    uint32_t flags,
+    uint32_t circular_segments,
+    cad_mesh* out_mesh,
+    cad_feature_mesh_summary* out_summary) {
+    return cad_feature_graph_execute_manifold_mesh_with_inputs(
+        ops,
+        op_count,
+        profile_xy,
+        profile_xy_count,
+        profile_loop_counts,
+        profile_loop_count,
+        nullptr,
+        0,
+        nullptr,
+        0,
+        output_op_index,
+        flags,
+        circular_segments,
+        out_mesh,
+        out_summary);
 }
 
 extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(

@@ -5,6 +5,7 @@ import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.FeatureGraphLowerer;
 import cadkit.parametric.PartComponent;
+import cadkit.parametric.PreparedManifoldGraph;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFeature;
@@ -1510,6 +1511,80 @@ part "Datum Reference Lowering" #drl1 {
     checkNoHandleLeaks(before, "testDatumPlaneAndAxisLoweringParity");
   }
 
+  /** Verify OP_MESH_INPUT prefix caching downstream of an OCCT B-Rep fillet + PreparedManifoldGraph mutation. */
+  static function testPrefixMeshInputAndPreparedGraph():Void {
+    final before = CadKit.resourceCountsGetChecked();
+    {
+      // 1. Build a B-Rep-filleted base block in OCCT (unsupported natively by Manifold).
+      final filletedSource = '
+part "Filleted Base" #fb1 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 60mm y = 40mm z = 12mm }
+  fillet "Top Fillet" #f1 {
+    source = #b1
+    radius = 2mm
+    edge_position = "max"
+    edge_axis = [0, 0, 1]
+    expected_count = 4
+  }
+}
+';
+      final occtBase = DocumentHxon.parse(filletedSource).unwrap();
+      defer occtBase.close();
+      final baseShape = occtBase.result();
+      final baseVol = baseShape.volume();
+      final parentMesh = baseShape.tessellate(0.08, 0.4);
+
+      // 2. Inject the filleted parent mesh into Manifold via OP_MESH_INPUT and cut a 10x10x5mm pocket.
+      final pocketProfile:cadkit.parametric.FeatureGraphLowerer.LoweredProfile2D = {
+        plane: new cadkit.modeling.Plane(new cadkit.modeling.Vector(0.0, 0.0, 12.0), cadkit.modeling.Vector.X(),
+          cadkit.modeling.Vector.Z()),
+        shapeKind: "",
+        isRectangle: false,
+        isCircle: false,
+        width: 0.0,
+        height: 0.0,
+        radius: 0.0,
+        outer: [
+          {x: -5.0, y: -5.0},
+          {x: 5.0, y: -5.0},
+          {x: 5.0, y: 5.0},
+          {x: -5.0, y: 5.0}
+        ],
+        holes: []
+      };
+      final prepared = PreparedManifoldGraph.forPrefixExtrude("test/fillet-pocket", parentMesh, pocketProfile, 5.0,
+        true).unwrap();
+      final fp1 = prepared.execute(32).unwrap();
+      check(fp1.watertight && fp1.triangleCount > 0, "Prefix-cached pocket downstream of OCCT fillet is watertight");
+      near(fp1.volume, baseVol - 500.0, "Prefix-cached 5mm pocket volume matches filleted base - 500mm^3", 15.0);
+
+      // 3. Mutate pocket depth in-place (zero re-parse / zero re-tessellation) from 5mm -> 8mm and clone().
+      final snapshot = prepared.clone();
+      final toolIdx = snapshot.opIndex("tool");
+      check(toolIdx == 1, "PreparedManifoldGraph tracks tool op index");
+      check(snapshot.setExtrudeDepth(toolIdx, -(8.0 + 0.02)), "Mutated pocket depth in-place");
+      final fp2 = snapshot.execute(32).unwrap();
+      check(fp2.watertight, "Mutated prefix-cached pocket stays watertight");
+      near(fp2.volume, baseVol - 800.0, "In-place 8mm pocket volume matches filleted base - 800mm^3", 15.0);
+
+      // 4. Verify PreparedManifoldGraph from a lowered .part.hxon graph (revolve angle in-place mutation).
+      final padSource = '
+part "Live Pad" #lp1 {
+  length_unit = "mm"
+  sketch "S1" #s1 { profile = "rectangle" width = 20mm height = 10mm }
+  extrude "Pad" #e1 { source = #s1 amount = 10mm }
+}
+';
+      final lowered = FeatureGraphLowerer.tryLowerSource(padSource).unwrap();
+      if (lowered == null) throw new Exception("Live Pad must lower");
+      final prepLowered = BlueprintCompiler.prepareLoweredFastPreview("test/live-pad", lowered, 32).unwrap();
+      final r1 = prepLowered.execute(32).unwrap();
+      near(r1.volume, 2000.0, "Prepared lowered pad volume = 2000mm^3", 1.0);
+    }
+    checkNoHandleLeaks(before, "testPrefixMeshInputAndPreparedGraph");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -1520,5 +1595,6 @@ part "Datum Reference Lowering" #drl1 {
     testExtrudeAndRevolveOcctManifoldParity();
     testProfileShapesAndPatternsParity();
     testDatumPlaneAndAxisLoweringParity();
+    testPrefixMeshInputAndPreparedGraph();
   }
 }

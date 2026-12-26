@@ -270,6 +270,19 @@ class BlueprintCompiler {
       lowered.outputFeatureId, circularSegments, strictBrepOps);
   }
 
+  /**
+   * Build a reusable `PreparedManifoldGraph` command buffer from a lowered `.part.hxon` graph so
+   * interactive drags can mutate scalar op slots in-place without re-parsing or re-lowering HXON.
+   */
+  public static function prepareLoweredFastPreview(componentId:String, lowered:LoweredFeatureGraph,
+      circularSegments:Int = 0, strictBrepOps:Bool = false):Result<PreparedManifoldGraph, String> {
+    final built = try buildFeatureGraphOps(componentId, lowered.features, lowered.tagPrefix, lowered.outputFeatureId,
+      circularSegments);
+    final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
+    return Ok(new PreparedManifoldGraph(componentId, "preview", componentId, built.ops, built.idToOpIndex,
+      built.profileXy, built.profileLoopCounts, [], [], built.outputOpIndex, flags));
+  }
+
   static function executeManifoldFastPreview(componentId:String, version:String, hash:String,
       features:ReadonlyArray<BlueprintFeature>, tagPrefix:String, explicitOutputId:Null<String>,
       circularSegments:Int, strictBrepOps:Bool):Result<FastPreviewMesh, String> {

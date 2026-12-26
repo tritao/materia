@@ -1136,7 +1136,11 @@ typedef enum cad_feature_opcode {
      * Optional orbital radius p3 >= 0 offsets each instance along the rotated radial axis c
      * (zero c selects canonical perpendicular). By default each instance rotates around the
      * axis; set CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT in op.flags to translate without rotating. */
-    CAD_FEATURE_OP_CIRCULAR_PATTERN = 15
+    CAD_FEATURE_OP_CIRCULAR_PATTERN = 15,
+    /* Injects a pre-tessellated watertight triangle mesh (supplied via `input_mesh_xyz` and
+     * `input_mesh_indices` side-tables) as a Manifold solid for O(1) prefix-cached live-drag
+     * evaluation downstream of arbitrary B-Rep operations (fillets, chamfers, shells, lofts). */
+    CAD_FEATURE_OP_MESH_INPUT = 16
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
@@ -1278,6 +1282,26 @@ CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
     uint32_t profile_loop_count,
+    int32_t output_op_index,
+    uint32_t flags,
+    uint32_t circular_segments,
+    cad_mesh* out_mesh CADKIT_HXI_OUT CADKIT_HXI_OWNED,
+    cad_feature_mesh_summary* out_summary CADKIT_HXI_OUT);
+
+/* Same as cad_feature_graph_execute_manifold_mesh_with_profiles, plus an optional flat POD
+ * watertight parent triangle mesh (`input_mesh_xyz` = [x0,y0,z0,...], `input_mesh_indices` = [i0,i1,i2,...])
+ * consumed by CAD_FEATURE_OP_MESH_INPUT for O(1) prefix-cached live-drag previews. */
+CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_inputs(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const double* profile_xy CADKIT_HXI_IN_ARRAY(profile_xy_count),
+    uint32_t profile_xy_count,
+    const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
+    uint32_t profile_loop_count,
+    const double* input_mesh_xyz CADKIT_HXI_IN_ARRAY(input_mesh_xyz_count),
+    uint32_t input_mesh_xyz_count,
+    const uint32_t* input_mesh_indices CADKIT_HXI_IN_ARRAY(input_mesh_index_count),
+    uint32_t input_mesh_index_count,
     int32_t output_op_index,
     uint32_t flags,
     uint32_t circular_segments,

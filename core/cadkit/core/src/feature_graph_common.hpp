@@ -22,6 +22,10 @@ struct FeatureGraphRequest {
     std::uint32_t profile_xy_count = 0;
     const std::uint32_t* profile_loop_counts = nullptr;
     std::uint32_t profile_loop_count = 0;
+    const double* input_mesh_xyz = nullptr;
+    std::uint32_t input_mesh_xyz_count = 0;
+    const std::uint32_t* input_mesh_indices = nullptr;
+    std::uint32_t input_mesh_index_count = 0;
     std::vector<std::string> feature_tags;
     std::int32_t output_op_index = -1;
     std::uint32_t flags = 0;

@@ -107,6 +107,7 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_REVOLVE: return "revolve";
     case CAD_FEATURE_OP_LINEAR_PATTERN: return "linear_pattern";
     case CAD_FEATURE_OP_CIRCULAR_PATTERN: return "circular_pattern";
+    case CAD_FEATURE_OP_MESH_INPUT: return "mesh_input";
     default: return "unknown";
     }
 }
@@ -695,6 +696,32 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                             CAD_ERROR_INVALID_ARGUMENT,
                             op_prefix(i, op.opcode) + "circular pattern radial direction must not be parallel to axis");
                     }
+                }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_MESH_INPUT: {
+            if (request.input_mesh_xyz == nullptr || request.input_mesh_indices == nullptr ||
+                (request.input_mesh_xyz_count % 3u) != 0u || (request.input_mesh_index_count % 3u) != 0u ||
+                request.input_mesh_xyz_count < 12u || request.input_mesh_index_count < 12u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "mesh_input requires non-empty finite triangle mesh buffers");
+            }
+            const std::uint32_t vert_count = request.input_mesh_xyz_count / 3u;
+            for (std::uint32_t k = 0; k < request.input_mesh_xyz_count; ++k) {
+                if (!std::isfinite(request.input_mesh_xyz[k])) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "mesh_input contains non-finite vertex coordinates");
+                }
+            }
+            for (std::uint32_t k = 0; k < request.input_mesh_index_count; ++k) {
+                if (request.input_mesh_indices[k] >= vert_count) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "mesh_input triangle index out of range");
                 }
             }
             break;
