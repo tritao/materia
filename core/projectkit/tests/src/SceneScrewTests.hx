@@ -169,7 +169,7 @@ class SceneScrewTests {
     var error = "";
     try SceneScrewDefinition.validate(candidate,
       ["screw1", "work", "clamp", "nest"]) catch (value:Exception) error = '$value';
-    check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
+    check(error.contains(diagnostic), 'Expected "$diagnostic", got "$error"');
   }
   public static function namedFace(data:SceneArtifactData, thread:ThreadRenderData):Void {
     var occs:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence> = [for (id in [
@@ -200,7 +200,7 @@ class SceneScrewTests {
     function refused(c:SceneScrew, d:SceneArtifactData, diagnostic:String):Void {
       var error = "";
       try SceneScrewDefinition.validateScene(c, flat, d) catch (value:Exception) error = '$value';
-      check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
+      check(error.contains(diagnostic), 'Expected "$diagnostic", got "$error"');
     }
     refused(withJob(candidate, null, null, null, "other:cyl.side"), data, "has no internal thread");
     refused(withJob(candidate, null, null, null, null, null, null, null, null, null, null, 1), data, "lead or hand");
@@ -429,9 +429,9 @@ class SceneScrewTests {
     var staged = std.wire.JsonWire.encode(invocation);
     for (value in ["2147483648", "-2147483649", "1.5", '"2"']) {
       // Replace the final argument without depending on field order inside the job.
-      var end = staged.lastIndexOf(",2]]]");
-      if (end < 0) throw "Wire snug mutation did not find its final numeric argument";
-      var corrupted = staged.substr(0, end) + ',' + value + staged.substr(end + 2);
+      var split = staged.splitOnceLast(",2]]]");
+      if (split == null) throw "Wire snug mutation did not find its final numeric argument";
+      var corrupted = split.before + ',' + value + "]]]" + split.after;
       failed = false;
       try {
         SceneScrewInvocation.decode(corrupted);

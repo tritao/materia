@@ -135,9 +135,9 @@ class HobberDriveSupportChecks {
     try source.minimumSectionIy(-HobberSkeleton.reference().xNominal().footSpan / 2,
       HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Exception) unsupported = '$error';
     n++;
-    if (unsupported.indexOf("Unsupported non-box anchor material for inserts: ") != 0
-      || source.embeddedAnchors().filter(anchor -> unsupported.indexOf(anchor.owner)
-      < 0).length > 0) throw "Final box-only section screen must name its unsupported anchor owners: " + unsupported;
+    if (!unsupported.startsWith("Unsupported non-box anchor material for inserts: ")
+      || source.embeddedAnchors().filter(anchor -> !unsupported.contains(anchor.owner)).length > 0)
+      throw "Final box-only section screen must name its unsupported anchor owners: " + unsupported;
     var output = std.process.Environment.variable("HOBBER_DRIVE_SUPPORT_EVIDENCE");
     if (output != null) {
       section(output + "-box-intermediate-motor-flange.svg",

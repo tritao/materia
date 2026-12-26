@@ -38,7 +38,7 @@ class SketchConstraintKindsSmoke {
     // cd lies on ab's line: both of its ends have ab's slope.
     near(cross(solved, a, b, a, c), 0, "collinear start");
     near(cross(solved, a, b, a, d), 0, "collinear end", 1e-6);
-    expect(summaryOf(s.sketch()).indexOf("dof=") >= 0, "the sketch solves");
+    expect(summaryOf(s.sketch()).contains("dof="), "the sketch solves");
 
     // A diameter and an arc length about a fixed centre and start.
     var arcs = new SketchBuilder();

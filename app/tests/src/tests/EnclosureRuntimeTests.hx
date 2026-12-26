@@ -66,7 +66,7 @@ class EnclosureRuntimeTests {
     try {
       cadbridge.AssemblySimulationBridge.toRobotModel(badMountDefinition, physical);
     } catch (e:Exception) {
-      badMountRejected = '$e'.indexOf("Inconsistent rigid assembly closure") >= 0;
+      badMountRejected = '$e'.contains("Inconsistent rigid assembly closure");
     }
     check(badMountRejected, "Inconsistent mounts inside one rigid body are rejected before physics");
     var cameraProject = artifact.presentation;

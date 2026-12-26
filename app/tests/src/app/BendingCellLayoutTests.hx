@@ -67,7 +67,7 @@ class BendingCellLayoutTests {
     }
     checkSavedReferences(cell, part, restored);
     for (joint in model.definition("bending-cell-layout").joints) {
-      if (joint.id.indexOf("top-leg") < 0) continue;
+      if (!joint.id.contains("top-leg")) continue;
       var parent = state.worldConnector(joint.parent, joint.parentConnector);
       var child = state.worldConnector(joint.child, joint.childConnector);
       if (transform(parent).translation().sub(transform(child).translation()).norm() > 1e-9)
@@ -154,7 +154,7 @@ class BendingCellLayoutTests {
   static function rejected(label:String, action:Void->Void, reason:String):Void {
     var observed:Null<String> = null;
     try action() catch (failure:Exception) observed = '$failure';
-    if (observed == null || observed.indexOf(reason) < 0)
+    if (observed == null || !observed.contains(reason))
       throw 'Saved bending $label did not produce its named diagnosis: $observed';
   }
 

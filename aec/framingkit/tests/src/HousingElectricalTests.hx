@@ -82,8 +82,12 @@ function clashes(text:String):Array<String>
   // Across the window beside the socket.
   Expect.that(moved("along = 2100mm\n    offset = -49mm\n    height = 1200mm").contains("ed154 d9"));
   // A ceiling light pushed up through the loft.
-  final light = source.indexOf("drop = 0mm", source.indexOf('device = "light"'));
-  Expect.equal(clashes(source.substr(0, light) + "drop = -1100mm" + source.substr(light + 10)).join(", "),
+  final atLight = source.splitOnce('device = "light"');
+  final atDrop = atLight == null ? null : atLight.after.splitOnce("drop = 0mm");
+  Expect.that(atLight != null && atDrop != null);
+  final raisedLight = (atLight?.before ?? "") + 'device = "light"' + (atDrop?.before ?? "") + "drop = -1100mm"
+    + (atDrop?.after ?? "");
+  Expect.equal(clashes(raisedLight).join(", "),
     "ed110 f9:derived:cover-da4");
 }
 

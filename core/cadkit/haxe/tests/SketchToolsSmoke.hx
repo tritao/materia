@@ -114,7 +114,7 @@ class SketchToolsSmoke {
       "a line from a corner reuses it: " + q.editor.sketch().points().length + " points");
     q.key("Enter");
     q.click(5, 0).click(5, -6);
-    expect(kinds(q.editor).indexOf("midpoint=1") >= 0,
+    expect(kinds(q.editor).contains("midpoint=1"),
       "a line from a side's middle holds its start there: " + kinds(q.editor));
     expect(solved(q.editor).diagnostic.converged, "and it solves");
 
@@ -150,7 +150,7 @@ class SketchToolsSmoke {
     h.click(0, 0).click(10, 0).key("a").click(15, 5);
     var arcs = [for (entity in editor.sketch().entities()) if (entity.kind == "arc") entity];
     expect(arcs.length == 1 && !arcs[0].clockwise, "an arc is drawn, turning left: " + arcs.length);
-    expect(kinds(editor).indexOf("tangent=1") >= 0, "tangent to the line before it: " + kinds(editor));
+    expect(kinds(editor).contains("tangent=1"), "tangent to the line before it: " + kinds(editor));
     var centre = solved(editor).point(arcs[0].first);
     expect(Math.abs(centre[0] - 10) < 1e-6 && Math.abs(centre[1] - 5) < 1e-6,
       "centred at (10, 5): " + centre.join(","));
@@ -195,14 +195,14 @@ class SketchToolsSmoke {
     t.click(0, 0).click(10, 0).key("Enter");
     t.click(10, 0).key("a").click(15, 5);
     var arcs = [for (entity in t.editor.sketch().entities()) if (entity.kind == "arc") entity];
-    expect(arcs.length == 1 && kinds(t.editor).indexOf("tangent=1") >= 0,
+    expect(arcs.length == 1 && kinds(t.editor).contains("tangent=1"),
       "an arc from an existing end, tangent to its line: " + kinds(t.editor));
     var centre = solved(t.editor).point(arcs[0].first);
     expect(Math.abs(centre[0] - 10) < 1e-6 && Math.abs(centre[1] - 5) < 1e-6, "centred at (10, 5)");
     // And onward from that arc's end, tangent to it.
     t.click(10, 10);
     var more = [for (entity in t.editor.sketch().entities()) if (entity.kind == "arc") entity];
-    expect(more.length == 2 && kinds(t.editor).indexOf("tangent=2") >= 0,
+    expect(more.length == 2 && kinds(t.editor).contains("tangent=2"),
       "a second arc, tangent to the first: " + kinds(t.editor));
     expect(solved(t.editor).diagnostic.converged, "and it solves");
   }

@@ -176,7 +176,8 @@ class AsyncExportTests {
     written(events, "IFC", () -> SheetInspector.saveIfc(source, path, framed));
     final content = text(path);
     check(content.startsWith("ISO-10303-21;"), '$path is an IFC file');
-    final name = content.substr(content.indexOf("FILE_NAME("));
+    final nameAt = content.find("FILE_NAME(");
+    final name = nameAt == null ? "" : content.slice(nameAt);
     final time = name.split("'")[3];
     final live = new LiveModel(Plan.load(source).unwrap().building);
     defer live.close();
@@ -193,11 +194,12 @@ class AsyncExportTests {
    * from the model document's random ID. Elements keep theirs, so it stays in the comparison.
    */
   static function withoutLoadGuid(line:String):String {
-    final open = line.indexOf("('");
-    if (open < 0) return line;
-    final kind = line.substring(line.indexOf("=") + 1, open);
+    final open = line.splitOnce("('");
+    if (open == null) return line;
+    final kind = open.before.splitOnce("=")?.after ?? open.before;
     if (!kind.startsWith("IFCREL") && !["IFCPROPERTYSET", "IFCDOORTYPE", "IFCWINDOWTYPE"].contains(kind)) return line;
-    return line.substr(0, open) + line.substr(line.indexOf("'", open + 2));
+    final close = open.after.splitOnce("'");
+    return close == null ? line : open.before + "'" + close.after;
   }
 
   static function framing(events:EventPump, folder:Path):Void {

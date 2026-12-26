@@ -50,7 +50,7 @@ class BimOpeningsJourney {
   /** The Door tool, which the room's warning led to, clears it with one click on a wall. */
   function placeFirstDoor():Void {
     var type = UsabilitySuite.comboValue(editor, "Door type in mm");
-    UsabilitySuite.check(type.indexOf("900×2100") >= 0, 'the Door tool shows the size it places, got "$type"');
+    UsabilitySuite.check(type.contains("900×2100"), 'the Door tool shows the size it places, got "$type"');
     // The warning brought the room up close, with its walls out of sight.
     editor.click("Fit plan to view", AccessibilityRole.Button);
     clickWall("south", NEAR_CORNER);

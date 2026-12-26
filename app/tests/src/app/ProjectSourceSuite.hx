@@ -120,7 +120,7 @@ class ProjectSourceSuite {
     var status = std.fs.Files.readText("/proc/self/status").unwrapOr("");
     var blanks = materia.project.Patterns.compile("\\s+");
     for (line in status.split("\n")) {
-      var fields = [for (field in blanks.split(line)) if (field.length > 0) field];
+      var fields = [for (field in blanks.split(line)) if (field != "") field];
       if (fields.length < 2) continue;
       if (fields[0] == "VmRSS:") rss = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
       if (fields[0] == "VmHWM:") peak = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
@@ -128,5 +128,5 @@ class ProjectSourceSuite {
     return {rss: rss, peak: peak};
   }
 
-  static inline function nonEmpty(value:Null<String>):Bool return value != null && value.length > 0;
+  static inline function nonEmpty(value:Null<String>):Bool return value != null && value != "";
 }

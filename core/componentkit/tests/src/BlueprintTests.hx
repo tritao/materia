@@ -56,7 +56,7 @@ struct SampleServoParams {
   ], []);
 
   Expect.equal(bp1.hash(), bp2.hash());
-  Expect.equal(bp1.hash().length, 64);
+  Expect.equal(bp1.hash().codePointCount(), 64);
 
   // Changing feature geometry without bumping version MUST change hash
   final bp3 = new Blueprint("acme.servo", "1.0", FeatureGraph([
@@ -280,7 +280,7 @@ part "Mount Plate" #p0 {
   final bpDocFmt = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", docFormatted, new Map()), [], [], []);
 
   final baseHash = bpCompact.hash();
-  Expect.equal(baseHash.length, 64);
+  Expect.equal(baseHash.codePointCount(), 64);
   Expect.equal(bpReformatted.hash(), baseHash);
   Expect.equal(bpCrlf.hash(), baseHash);
   Expect.equal(bpDocFmt.hash(), baseHash);
@@ -312,6 +312,6 @@ part "Mount Plate" #p0 {
     []);
   final invalidB = new Blueprint("parts/raw", "1.0.0", HxonPart("parts/raw", "not { valid hxon!", new Map()), [], [],
     []);
-  Expect.equal(invalidA.hash().length, 64);
+  Expect.equal(invalidA.hash().codePointCount(), 64);
   Expect.that(invalidA.hash() != invalidB.hash());
 }

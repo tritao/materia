@@ -388,7 +388,7 @@ class HaxeonSmoke {
     if (initialReferenceShape == null || initialReferenceShape.surfaceKind() != CadKit.SurfaceKind.Plane) return 29;
 
     var serialized = DocumentCodec.encode(document);
-    if (serialized.length == 0) return 37;
+    if (serialized == "") return 37;
     var loaded = DocumentCodec.decode(serialized);
     var centimetreDocument = DocumentCodec.decode(DocumentCodec.encode(new Document(null, true, "cm")));
     if (centimetreDocument.lengthUnit != "cm" || Math.abs(centimetreDocument.metresPerUnit - 0.01) > 1e-12) return 101;

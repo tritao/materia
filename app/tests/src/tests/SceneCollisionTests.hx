@@ -167,7 +167,7 @@ import nativekit.scene.Transform;
     }
     app.scene.select("scene");
     var pairs = app.editingCollisions();
-    check(pairs.length == 1 && app.collisionSummary != null && app.collisionSummary.indexOf("1 collision") == 0,
+    check(pairs.length == 1 && app.collisionSummary != null && app.collisionSummary.startsWith("1 collision"),
       'the editor finds the overlap (${app.collisionSummary})');
     var summaries:Array<Null<String>> = [];
     var summaryReader = new std.reactive.Effect(() -> {

@@ -114,20 +114,20 @@ class SketchCheckSmoke {
     var a = s.point(10, 10), b = s.point(10.001, 10);
     s.line(a, b, "speck");
     var found = issuesOf(s.sketch());
-    expect(kinds(found).indexOf("tiny") >= 0, "a line a thousandth of the size is tiny: " + kinds(found));
+    expect(kinds(found).contains("tiny"), "a line a thousandth of the size is tiny: " + kinds(found));
     // Two lines on the same stretch.
     var o = new SketchBuilder();
     o.rectangle(0, 0, 10, 10);
     o.line(o.point(2, 0), o.point(7, 0), "double");
     var overlap = issuesOf(o.sketch());
-    expect(kinds(overlap).indexOf("overlap") >= 0, "a line along a side overlaps it: " + kinds(overlap));
+    expect(kinds(overlap).contains("overlap"), "a line along a side overlaps it: " + kinds(overlap));
     var named = [for (issue in overlap) if (issue.kind == "overlap") issue][0];
     expect(named.entityIds.indexOf("double") >= 0, "and names it");
     // Curves that enclose nothing.
     var none = new SketchBuilder();
     none.line(none.point(0, 0), none.point(10, 0), "one");
     none.line(none.point(10, 0), none.point(10, 10), "two");
-    expect(kinds(issuesOf(none.sketch())).indexOf("empty") >= 0, "a path that encloses nothing is said to");
+    expect(kinds(issuesOf(none.sketch())).contains("empty"), "a path that encloses nothing is said to");
   }
 
   static function expect(condition:Bool, message:String):Void {

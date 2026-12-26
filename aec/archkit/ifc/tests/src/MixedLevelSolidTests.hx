@@ -6,8 +6,11 @@ import std.test.Expect;
 /** Adds settings to the ground level's source. */
 function groundSetting(plan:Plan, settings:String):Plan {
   final source = plan.binding.document.source;
-  final at = source.indexOf("{", source.indexOf("#10")) + 1;
-  return Plan.load(source.substr(0, at) + "\n" + settings + "\n" + source.substr(at)).unwrap();
+  final afterTen = source.splitOnce("#10");
+  final afterBrace = afterTen == null ? null : afterTen.after.splitOnce("{");
+  Expect.that(afterTen != null && afterBrace != null);
+  return Plan.load((afterTen?.before ?? "") + "#10" + (afterBrace?.before ?? "") + "{\n" + settings + "\n"
+    + (afterBrace?.after ?? "")).unwrap();
 }
 
 /** A polygon room, a rectangle beside it and a wall across the polygon room are all solids of the same level. */

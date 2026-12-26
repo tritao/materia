@@ -237,17 +237,8 @@ part "Turned Bushing" #b001 {
       "HxonPath.slug normalizes leading digits and punctuation");
   }
 
-  static function countOccurrences(text:String, needle:String):Int {
-    var count = 0;
-    var index = 0;
-    while (true) {
-      final found = text.indexOf(needle, index);
-      if (found < 0) break;
-      count++;
-      index = found + needle.length;
-    }
-    return count;
-  }
+  static function countOccurrences(text:String, needle:String):Int
+    return needle == "" ? 0 : text.split(needle).length - 1;
 
   static function constrainedProfile():Void {
     final source = Embed.text("../../examples/lug.part.hxon");

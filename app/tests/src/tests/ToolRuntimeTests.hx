@@ -347,7 +347,7 @@ class ToolRuntimeTests {
     space.session.step();
     var rejected = false;
     try feedback.lock.observation() catch (error:Exception)
-      rejected = '$error'.indexOf("uncommissioned physical attachment") >= 0;
+      rejected = '$error'.contains("uncommissioned physical attachment");
     var missingInput = feedback.input("locked");
     check(rejected && missingInput != null && missingInput.value == null,
       "an unknown real attachment refuses identity with a named fault and unavailable input");

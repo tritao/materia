@@ -33,7 +33,7 @@ class InspectorResizeTests {
       var root = submit();
       var lines:Array<RenderNode> = [];
       root.walk(node -> {
-        if (node.text != "" && node.text.indexOf(" · fixed · ") >= 0) lines.push(node);
+        if (node.text != "" && node.text.contains(" · fixed · ")) lines.push(node);
       });
       check(lines.length >= 10, "fixture exercises a long joint list");
       var previousBottom = -1e20;

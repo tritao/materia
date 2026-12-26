@@ -459,7 +459,7 @@ class SceneMachineTests {
       "machining tool table round trip");
     var wiring = restored.controller;
     check(wiring != null && wiring.stepTickHz == 40000, "machining controller round trip");
-    check(materia.project.CanonicalJson.write(restored.controller).indexOf("microsteps") < 0,
+    check(!materia.project.CanonicalJson.write(restored.controller).contains("microsteps"),
       "machining jobs do not save driver microstepping");
     rejects(() -> SceneArtifact.encode(jobScene(withJob(job, null, false, null, null, null, null, null, false,
       {stepTickHz: 0}))), "machining controller with no step rate");
@@ -515,7 +515,7 @@ class SceneMachineTests {
     var packet = SceneArtifact.encode(jobScene(sidecarJob));
     check(packet.length < 100000, "large program is outside the metadata section");
     sheet = SceneArtifact.decode(packet).machining ?? throw new Exception("Missing sidecar machining");
-    check(materia.project.SceneArtifactProgram.resolve(sheet, p -> program).length == 20000000,
+    check(materia.project.SceneArtifactProgram.resolve(sheet, p -> program).byteLength() == 20000000,
       "20 MB program loads by checked sidecar");
     rejects(() -> materia.project.SceneArtifactProgram.resolve(sheet, p -> Bytes.ofString("changed")),
       "changed program digest");

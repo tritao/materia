@@ -204,24 +204,24 @@ class BimKitSmoke {
     var ifc = model.exportIfc();
     var ifcAgain = model.exportIfc();
     var typeRelationshipCount = 0;
-    for (line in ifc.split("\n")) if (line.indexOf("=IFCRELDEFINESBYTYPE(") >= 0) typeRelationshipCount++;
-    check(ifc == ifcAgain && ifc.indexOf("FILE_SCHEMA(('IFC4'))") >= 0
-      && ifc.indexOf("=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)") >= 0 && ifc.indexOf("=IFCPROJECT('0abcdefghijklmnopqrstu'")
-      >= 0 && ifc.indexOf("=IFCSITE(") >= 0 && ifc.indexOf("=IFCBUILDING(") >= 0
-      && ifc.indexOf("=IFCBUILDINGSTOREY(") >= 0 && ifc.indexOf("=IFCSPACE(") >= 0 && ifc.indexOf("=IFCWALL(") >= 0
-      && ifc.indexOf("=IFCSLAB(") >= 0 && ifc.indexOf("=IFCWINDOW(") >= 0 && ifc.indexOf("=IFCDOOR(") >= 0
-      && ifc.indexOf("=IFCWINDOWTYPE(") >= 0 && ifc.indexOf("=IFCDOORTYPE(") >= 0 && ifc.indexOf("=IFCRELAGGREGATES(")
-      >= 0 && ifc.indexOf("=IFCRELCONTAINEDINSPATIALSTRUCTURE(") >= 0 && ifc.indexOf("=IFCRELDEFINESBYTYPE(") >= 0
-      && typeRelationshipCount == 2 && ifc.indexOf("=IFCRELVOIDSELEMENT(") >= 0 && ifc.indexOf("=IFCRELFILLSELEMENT(")
-      >= 0 && ifc.indexOf("=IFCLOCALPLACEMENT(#") >= 0 && ifc.indexOf("Pset_ProjectCommon") >= 0
-      && ifc.indexOf("Pset_WindowCommon") >= 0 && ifc.indexOf("CadKitProperties") >= 0
-      && ifc.indexOf("IFCIDENTIFIER('LOCAL-17')") >= 0 && ifc.indexOf("IFCBOOLEAN(.T.)") >= 0
+    for (line in ifc.split("\n")) if (line.contains("=IFCRELDEFINESBYTYPE(")) typeRelationshipCount++;
+    check(ifc == ifcAgain && ifc.contains("FILE_SCHEMA(('IFC4'))")
+      && ifc.contains("=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)") && ifc.contains("=IFCPROJECT('0abcdefghijklmnopqrstu'")
+      && ifc.contains("=IFCSITE(") && ifc.contains("=IFCBUILDING(")
+      && ifc.contains("=IFCBUILDINGSTOREY(") && ifc.contains("=IFCSPACE(") && ifc.contains("=IFCWALL(")
+      && ifc.contains("=IFCSLAB(") && ifc.contains("=IFCWINDOW(") && ifc.contains("=IFCDOOR(")
+      && ifc.contains("=IFCWINDOWTYPE(") && ifc.contains("=IFCDOORTYPE(") && ifc.contains("=IFCRELAGGREGATES(")
+      && ifc.contains("=IFCRELCONTAINEDINSPATIALSTRUCTURE(") && ifc.contains("=IFCRELDEFINESBYTYPE(")
+      && typeRelationshipCount == 2 && ifc.contains("=IFCRELVOIDSELEMENT(") && ifc.contains("=IFCRELFILLSELEMENT(")
+      && ifc.contains("=IFCLOCALPLACEMENT(#") && ifc.contains("Pset_ProjectCommon")
+      && ifc.contains("Pset_WindowCommon") && ifc.contains("CadKitProperties")
+      && ifc.contains("IFCIDENTIFIER('LOCAL-17')") && ifc.contains("IFCBOOLEAN(.T.)")
       && Regex.compile("IFCPLANEANGLEMEASURE\\(1\\.570796").unwrap().isMatch(ifc)
       && model.cad.outputFeatureOrNull() == null,
       "IFC4 export maps spatial structure, types, hosted openings, unit-aware typed Psets, and stable GlobalIds without mutating the document");
     var datedIfc = model.exportIfc("2024-01-02T03:04:05");
     var datedIfcAgain = model.exportIfc("2024-01-02T03:04:05");
-    check(datedIfc == datedIfcAgain && datedIfc.indexOf(".ADDED.,$,$,$,1704164645)") >= 0,
+    check(datedIfc == datedIfcAgain && datedIfc.contains(".ADDED.,$,$,$,1704164645)"),
       "IFC header and OwnerHistory timestamps are deterministic and use the same UTC instant");
     var invalidTimestamp = false;
     try model.exportIfc("2024-02-30T03:04:05") catch (_:Exception) invalidTimestamp = true;
@@ -237,7 +237,7 @@ class BimKitSmoke {
       if (matched == null) continue;
       var globalId = matched.group(2);
       if (globalId == null || !globalIdPattern.isMatch(globalId)) throw "invalid IFC GlobalId: " + globalId
-        + " (length " + (globalId == null ? 0 : globalId.length) + ")";
+        + " (length " + (globalId == null ? 0 : globalId.codePointCount()) + ")";
       if (globalIds.exists(globalId)) throw "duplicate IFC GlobalId: " + globalId;
       globalIds.set(globalId, true);
       globalIdCount++;
@@ -358,7 +358,7 @@ class BimKitSmoke {
     var invalidResize = false;
     try definition.setDefault("width", 2200) catch (error:Exception) {
       var typed = cast(error, BimError);
-      invalidResize = typed.message.indexOf(first.id.value) >= 0 && typed.message.indexOf(second.id.value) >= 0;
+      invalidResize = typed.message.contains(first.id.value) && typed.message.contains(second.id.value);
     }
     check(invalidResize && firstWall.shape().volume() == committed
       && first.shape() == committedWindow && definition.input("width").defaultValue == 1200,
@@ -366,7 +366,7 @@ class BimKitSmoke {
     var failed = false;
     try model.moveOpening(second.id, 1500, 900) catch (error:Exception) {
       var typed = cast(error, BimError);
-      failed = typed.message.indexOf(first.id.value) >= 0;
+      failed = typed.message.contains(first.id.value);
     }
     check(failed && firstWall.shape().volume() == committed && model.relationship(second.id).along == 3000,
       "overlap diagnostics identify the opening and preserve committed state");

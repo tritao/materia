@@ -646,7 +646,7 @@ class MachineTendingInterfaceTests {
     var missDeadline = Present.of(simulation.activeSession()).simulationTime() + 120;
     while (mission.failure == null
       && Present.of(simulation.activeSession()).simulationTime() < missDeadline) simulation.step();
-    check(mission.failure != null && mission.failure.indexOf("did not confirm a grasp") >= 0,
+    check(mission.failure != null && mission.failure.contains("did not confirm a grasp"),
       'a blank removed during the pick is reported as a missed grasp: ${mission.failure}');
     var emptyClosed = false;
     for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId

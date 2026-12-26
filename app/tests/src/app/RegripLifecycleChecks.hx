@@ -39,7 +39,7 @@ class RegripLifecycleChecks {
     var rejected = failed.update(snapshot, 0.01);
     switch rejected {
       case Failed(reason):
-        if (reason.indexOf("release not confirmed") < 0) throw "Regrip lost its placement failure diagnosis";
+        if (!reason.contains("release not confirmed")) throw "Regrip lost its placement failure diagnosis";
       case _: throw "Regrip accepted a failed placement";
     }
     if (unused.started || failedEvents.join(",") != "place" || !bad.cancelled)

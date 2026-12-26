@@ -506,7 +506,7 @@ class ScrewdrivingProjectTests {
           injected = true;
         }
       }
-      if (jam) check(injected && mission.failure != null && mission.failure.indexOf("jam") >= 0
+      if (jam) check(injected && mission.failure != null && mission.failure.contains("jam")
         && feeder.model.deliveries == 1,
         "A physical pickup followed by a jam stops the next delivery with its diagnostic");
       else {
@@ -641,8 +641,8 @@ class ScrewdrivingProjectTests {
           "All four primary screws have measured receipt and the recovered cell releases the tool");
       } else if (failure == "stop") check(stopped, "Stop case reaches actual metering before explicit recovery");
       else check(mission.failure != null
-        && (failure == "missing" ? mission.failure.indexOf("receipt") >= 0 : failure == "blocked"
-        ? mission.failure.indexOf("blocked") >= 0 : mission.failure.indexOf("nosepiece") >= 0) && !feeder.model.airOn,
+        && (failure == "missing" ? mission.failure.contains("receipt") : failure == "blocked"
+        ? mission.failure.contains("blocked") : mission.failure.contains("nosepiece")) && !feeder.model.airOn,
         "Missing receipt, tube block and receiver jam stop with their own diagnosis");
       println('Blow-feed CAD: end backend $backend, $failure');
     }

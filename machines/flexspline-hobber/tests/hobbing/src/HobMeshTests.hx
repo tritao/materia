@@ -122,8 +122,8 @@ class HobMeshTests {
       _ = std.io.Stdio.stdout().flush();
       var fineSolid = HobSolid.build(new Hob(fineTool.values()));
       var longest = 0;
-      for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) if (name.length > longest) longest =
-        name.length;
+      for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) if (name.codePointCount() > longest) longest =
+        name.codePointCount();
       fineSolid.close();
       check(longest < 4000, 'fine hob face names grew to $longest characters');
     }

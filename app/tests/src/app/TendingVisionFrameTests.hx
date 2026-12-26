@@ -102,7 +102,7 @@ class TendingVisionFrameTests {
       publish(SimulatedCameras.COLOR, 4, snapshot.sourceTimestampNs);
       publish(SimulatedCameras.DEPTH, 4, snapshot.sourceTimestampNs);
       look.update(snapshot, 0.01);
-      ProjectSourceTestSupport.check(look.failure != null && look.failure.message.indexOf("markers") >= 0,
+      ProjectSourceTestSupport.check(look.failure != null && look.failure.message.contains("markers"),
         "A fresh matching pair reaches marker registration and reports the deliberately blank image");
     } catch (error:Exception) {
       perception.trigger = trigger;

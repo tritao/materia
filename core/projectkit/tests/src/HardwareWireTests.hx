@@ -59,7 +59,7 @@ class HardwareWireTests {
     var assumptionBin = MessagePack.decode<QuantityAssumption>(MessagePack.encode(assumption)).unwrap();
     check(assumptionDec.quantity == "stiffness" && assumptionBin.label == "belt stiffness",
       "QuantityAssumption round-trips JSON and MessagePack");
-    check(assumptionJson.indexOf('"1:quantity"') >= 0 && assumptionJson.indexOf('"2:label"') >= 0,
+    check(assumptionJson.contains('"1:quantity"') && assumptionJson.contains('"2:label"'),
       "QuantityAssumption preserves v13 field tags");
 
     // 2. MotorBrakeSpec & JointBrakeSpec
@@ -187,7 +187,7 @@ class HardwareWireTests {
     };
     var swJson = JsonWire.encode(sw);
     var swBin = MessagePack.decode<JointSwitchSpec>(MessagePack.encode(sw)).unwrap();
-    check(JsonWire.encode(swBin) == swJson && swJson.indexOf('"15:limitOnceReferenced"') >= 0,
+    check(JsonWire.encode(swBin) == swJson && swJson.contains('"15:limitOnceReferenced"'),
       "JointSwitchSpec round-trips with @:id(15) limitOnceReferenced");
 
     // 8. JointLimitSpecs

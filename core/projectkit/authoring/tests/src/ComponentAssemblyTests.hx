@@ -199,7 +199,7 @@ function fullRegistry():ComponentRegistry {
     final bp = opened.blueprint(id);
     Expect.that(bp != null);
     final h = opened.hash(id);
-    Expect.that(h != null && h.length == 64);
+    Expect.that(h != null && h.codePointCount() == 64);
   }
 
   // Uniform inspect() works identically across all 4 kinds, including dynamic FieldControls from describe().
@@ -444,7 +444,7 @@ assembly "Workcell" {
   Expect.that(c2.resolvedInputs.get("stroke")?.match(Number(40.0, "length")) == true);
   Expect.that(c2.resolvedInputs.get("force")?.match(Number(95.0, "force")) == true);
   Expect.that(c2.resolvedHost.get("supplyBar")?.match(Number(6.0, "")) == true);
-  Expect.that(c2.blueprint != null && c2.hash != null && c2.hash.length == 64);
+  Expect.that(c2.blueprint != null && c2.hash != null && c2.hash.codePointCount() == 64);
 
   // Duplicate `use` alias is reported as a diagnostic without failing open().
   final dupSource =
@@ -482,8 +482,8 @@ assembly "Workcell" {
 
   final hashA = evalA.hash("c1") ?? "";
   final hashB = evalB.hash("c1") ?? "";
-  Expect.equal(hashA.length, 64);
-  Expect.equal(hashB.length, 64);
+  Expect.equal(hashA.codePointCount(), 64);
+  Expect.equal(hashB.codePointCount(), 64);
   Expect.that(hashA != hashB);
 
   // Re-evaluating against regA is deterministic and unaffected by regB.
@@ -1037,8 +1037,8 @@ function welderHeadDescriptor():ComponentDescriptor {
   // Deterministic hashing: repeated open produces identical hash; different param gives distinct hash.
   final leftHash = leftOcc.hash ?? "";
   final rightHash = rightOcc.hash ?? "";
-  Expect.equal(leftHash.length, 64);
-  Expect.equal(rightHash.length, 64);
+  Expect.equal(leftHash.codePointCount(), 64);
+  Expect.equal(rightHash.codePointCount(), 64);
   Expect.that(leftHash != rightHash);
   final reopened = ComponentAssembly.open(parentSource, reg).unwrap();
   Expect.equal(reopened.hash("left") ?? "", leftHash);

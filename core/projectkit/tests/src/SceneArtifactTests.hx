@@ -92,8 +92,8 @@ class SceneArtifactTests {
     var rejectedVersion = SceneArtifact.VERSION - 1;
     legacy.setInt32(4, rejectedVersion);
     var oldRefusal = refusal(() -> SceneArtifact.decodeView(legacy));
-    check(oldRefusal.indexOf('schema v$rejectedVersion is unsupported') >= 0
-      && oldRefusal.indexOf('expected v${SceneArtifact.VERSION}') >= 0,
+    check(oldRefusal.contains('schema v$rejectedVersion is unsupported')
+      && oldRefusal.contains('expected v${SceneArtifact.VERSION}'),
       "clean scene format break rejects the previous schema and names the current version");
     var bodyData = withData(data, null, [withPart(data.parts[0], "body")], definition());
     var contactSensor:materia.project.SceneArtifact.SceneArtifactRobotSensor = {

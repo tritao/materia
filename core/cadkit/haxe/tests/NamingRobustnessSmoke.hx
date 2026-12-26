@@ -349,7 +349,7 @@ class NamingRobustnessSmoke {
       '${reference.state}' + (candidates.length > 0 ? ' between ${candidates.length} candidates' : ""),
       seconds);
     // A face split in two is ambiguous between its two pieces, which a repair UI offers.
-    if (row.indexOf("slot across") >= 0 && (reference.state != ReferenceState.Ambiguous || candidates.length
+    if (row.contains("slot across") && (reference.state != ReferenceState.Ambiguous || candidates.length
       != 2))
       throw 'NamingRobustnessSmoke: "$row" should be ambiguous between two pieces (${reference.state}, $candidates)';
   }
@@ -382,7 +382,7 @@ class NamingRobustnessSmoke {
 
   static function pad(text:String, width:Int):String {
     var result = text;
-    while (result.length < width) result += " ";
+    while (result.codePointCount() < width) result += " ";
     return result;
   }
 

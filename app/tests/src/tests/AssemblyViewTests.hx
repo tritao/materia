@@ -240,8 +240,11 @@ class AssemblyViewTests {
     check(mates.length == 3, "Expected three mates to reorder");
     final first = mates[0].range();
     final last = mates[2].range();
-    final reversed = text.substring(0, first.start) + text.substring(last.start, last.end)
-      + text.substring(first.end, last.start) + text.substring(first.start, first.end) + text.substring(last.end);
+    final bytes = text.utf8Bytes();
+    final fStart = bytes.textIndex(first.start), fEnd = bytes.textIndex(first.end);
+    final lStart = bytes.textIndex(last.start), lEnd = bytes.textIndex(last.end);
+    final reversed = text.slice(text.startIndex(), fStart) + text.slice(lStart, lEnd)
+      + text.slice(fEnd, lStart) + text.slice(fStart, fEnd) + text.slice(lEnd);
     final swapped = new RecipeProject("reordered", load(reversed, lug));
     defer swapped.close();
     final other = (swapped.current.assembly ?? throw new Exception("Missing assembly")).relations;

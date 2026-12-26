@@ -73,7 +73,7 @@ class FlexsplineHobberChecks {
     checkRefactorInventory(machine);
     machine.validate();
     for (role in materia.casting.InsertSpec.InsertRoles.tokens())
-      check(machinekit.structural.MineralFoundation.purposeGroup(role).length > 0, "foundation purpose group " + role);
+      check(machinekit.structural.MineralFoundation.purposeGroup(role) != "", "foundation purpose group " + role);
     var foundations:Array<machinekit.structural.MineralFoundation> = [machine.bed, machine.column];
     for (foundation in foundations) {
       check(!FoundationIntegrity.checkGroups(foundation).hasErrors(), "foundation members all declare a purpose");
@@ -207,7 +207,7 @@ class FlexsplineHobberChecks {
       46 - machine.mandrel.eccentricity,
       1e-12,
       "part eccentricity controls physical work offset");
-    check(errors.filter(e -> e.id == "wall")[0].basis.indexOf("explicit test fixture stiffness") >= 0,
+    check(errors.filter(e -> e.id == "wall")[0].basis.contains("explicit test fixture stiffness"),
       "wall support assumption stays in budget provenance");
     var forceStock = stockkit.ring.RingStock.annulus(new stockkit.ring.RingGrid(29, 30, 0, 1, 1, 1));
     var forces = new stockkit.hobbing.forces.HobbingForces(forceStock, 30, 20 * Math.PI / 180, 1);
@@ -310,7 +310,7 @@ class FlexsplineHobberChecks {
       var aDrive = actuators.filter(a -> a.joint == FlexsplineHobber.A)[0];
       check(aDrive.brake != null, "A has a spring-applied static clamp with release feedback");
       check(machine.billOfMaterials().lines().length > 30, "machine BOM contains mechanical and drive hardware");
-      check(machine.encode().length > 0, "complete mechanical description serializes");
+      check(machine.encode() != "", "complete mechanical description serializes");
     }
     for (s in [
       new GearSpec(1, 40, 10, new Involute(20 * Math.PI / 180)),

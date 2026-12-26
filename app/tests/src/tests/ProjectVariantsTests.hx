@@ -152,7 +152,7 @@ import std.json.JsonValue;
     }
     var invalid = editor.projectVariants.snapshot();
     check(!invalid.loading && invalid.error != null
-      && invalid.error.indexOf("Linked project occurrence is missing") >= 0 && editor.session.document == original,
+      && invalid.error.contains("Linked project occurrence is missing") && editor.session.document == original,
       "A missing linked target preserves the installed machine");
     var attempts = invalid.attempt;
     var failedUi =

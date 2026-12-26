@@ -68,14 +68,14 @@ import std.time.Clock;
     joining.failure = "quiesce";
     joining.open();
     var job = new SimulationStopJob(joining);
-    check(closeFailure(job).indexOf("quiesce failed") >= 0, "a failed join reaches the owner");
+    check(closeFailure(job).contains("quiesce failed"), "a failed join reaches the owner");
     check(!job.isDetached() && joining.log() == "begin,quiesce", "a failed join leaves the simulation in the scene");
 
     var detaching = new StoppingSimulation();
     detaching.failure = "detach";
     detaching.open();
     job = new SimulationStopJob(detaching);
-    check(closeFailure(job).indexOf("detach failed") >= 0, "a failed detach reaches the owner");
+    check(closeFailure(job).contains("detach failed"), "a failed detach reaches the owner");
     check(!job.isDetached(), "a detach that failed part way does not unlock the document");
     check(detaching.log().endsWith("detach,release 1,release 2"), "what was detached is still released");
 
@@ -83,7 +83,7 @@ import std.time.Clock;
     releasing.failure = "release 1";
     releasing.open();
     job = new SimulationStopJob(releasing);
-    check(closeFailure(job).indexOf("release 1 failed") >= 0, "a failed release reaches the owner");
+    check(closeFailure(job).contains("release 1 failed"), "a failed release reaches the owner");
     check(job.isDetached() && releasing.log().endsWith("release 1,release 2"),
       "one failed release does not skip the others");
   }
@@ -110,7 +110,7 @@ import std.time.Clock;
       "a load wakes its host at its end");
     var problem = "";
     try _ = job.take() catch (error:Exception) problem = '$error';
-    check(problem.length > 0, "a missing project fails to load");
+    check(problem != "", "a missing project fails to load");
     drain(events);
     job.control.phase("Reported phase");
     check(events.poll(), "a new phase wakes the host");

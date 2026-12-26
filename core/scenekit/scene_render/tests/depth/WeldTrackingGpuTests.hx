@@ -221,7 +221,7 @@ class WeldTrackingGpuTests {
       }
       advance(0, 0);
     }
-    check(timedOut && engagement.failure != null && engagement.failure.indexOf("unavailable.input") >= 0,
+    check(timedOut && engagement.failure != null && engagement.failure.contains("unavailable.input"),
       "Servo engagement must enforce the authored input timeout");
     engagement.start([motionkit.program.MotionOp.Dwell(0.1)]);
     var lostRecords = false;
@@ -334,7 +334,7 @@ class WeldTrackingGpuTests {
         Vec3.zero());
       harness.step(Int64.ofInt(++tick));
     }
-    check(owner.failure != null && owner.failure.indexOf("Stale") >= 0,
+    check(owner.failure != null && owner.failure.contains("Stale"),
       "Repeated polling must cause an executed stale-observation stop");
     check(switch runtime.channelValue("fixture.arc") {
       case Digital(value): !value;
@@ -352,7 +352,7 @@ class WeldTrackingGpuTests {
       minimumGap = Math.min(minimumGap, 0.020 - (pose().translation().z + 0.001));
       if (owner.failure != null) break;
     }
-    check(owner.failure != null && owner.failure.indexOf("Servo clearance") >= 0,
+    check(owner.failure != null && owner.failure.contains("Servo clearance"),
       "Continuous servo clearance must reject motion toward the wall");
     check(switch runtime.channelValue("fixture.arc") {
       case Digital(value): !value;

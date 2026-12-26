@@ -32,7 +32,7 @@ class EnclosureGuardStatusTests {
     check(paused.state == Paused && paused.canResume, "Unsampled prepared controller is explicitly paused");
     check(!paused.canOpen && !paused.canClose && !paused.canStartCut && !paused.canReset,
       "Paused controller offers no live guard actions");
-    check(paused.doorMessage.indexOf("not been sampled") >= 0 && paused.motionMessage.indexOf("not been sampled") >= 0,
+    check(paused.doorMessage.contains("not been sampled") && paused.motionMessage.contains("not been sampled"),
       "Unsampled status cannot claim moving doors or stopped axes");
     var initial = paused.withRunning(true);
     check(initial.state == Initializing && !initial.canResume && !initial.canStartCut,

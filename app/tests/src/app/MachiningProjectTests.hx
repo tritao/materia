@@ -302,7 +302,7 @@ class MachiningProjectTests {
     if (definition == null) throw "hobber has no assembly definition";
     // The external electrical rack: the panel, its supply and every drive's driver.
     var drivers = [for (o in definition.occurrences) if (o.id.startsWith("machine/")
-      && o.id.endsWith("-driver")) o.id.substr("machine/".length)];
+      && o.id.endsWith("-driver")) o.id.removePrefix("machine/")];
     for (axis in ["Xdrive-driver", "Ydrive-driver", "Zdrive-driver"]) check(drivers.indexOf(axis) >= 0,
       'hobber has the $axis driver (${drivers.join(", ")})');
     for (id in ["electricalPanel", "powerSupply"].concat(drivers)) {
@@ -683,7 +683,7 @@ class MachiningProjectTests {
       'assembly bridge keeps the 32 mm vise cylinder force in newtons, got $viseEffort');
     // The telescopic way covers' segments slide too; they follow the axes and are not counted.
     var prismatic = [for (joint in model.joints) if (joint.type == JointType.Prismatic
-      && '${joint.id}'.indexOf("/cover") < 0) '${joint.id}'];
+      && !'${joint.id}'.contains("/cover")) '${joint.id}'];
     check(prismatic.length == 5, "enclosed project retains three mill axes, door and jaw: " + prismatic.join(", "));
     check(generated.cncJob != null
       && generated.cncJob.mission != null && generated.cncJob.mission.id == "bearing-block" && !generated.cncJob.loop,
@@ -1415,7 +1415,7 @@ class MachiningProjectTests {
     check(run(600.0, () -> @:privateAccess Present.of(player).homingComplete),
       "the router completes physical homing before machining controls");
     check(run(20.0, () -> Present.of(player).currentLine > 0), "the player reports the line it runs");
-    check(lines[player.currentLine - 1].trim().length > 0, "the running line is a line of the program");
+    check(lines[player.currentLine - 1].trim() != "", "the running line is a line of the program");
     // The CNC panel, laid out on its own and operated by pointer.
     var fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
@@ -1466,7 +1466,7 @@ class MachiningProjectTests {
       'the panel restarts the program at the picked line, now line ${player.currentLine}, held=${player.held()}, failure=${player.failure}, sim=${CncSessionProvider.failure(simulation)}');
     // Restart where the drill starts work: the first motion after the drill is loaded.
     var drillChange = -1;
-    for (index in 0...lines.length) if (lines[index].indexOf("T2 M6") >= 0) drillChange = index + 1;
+    for (index in 0...lines.length) if (lines[index].contains("T2 M6")) drillChange = index + 1;
     check(drillChange > 0, "the program loads the drill");
     check(player.restartFromLine(drillChange), "the drilling has a line to restart at");
     check(run(60.0, () -> Present.of(player).loadedTool == 2 && Present.of(player).currentLine > drillChange),

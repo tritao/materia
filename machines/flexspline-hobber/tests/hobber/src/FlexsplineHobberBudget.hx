@@ -280,7 +280,7 @@ class FlexsplineHobberBudget {
         true,
         leadGrid);
       if (mode != "lead-ends") {
-        var label = mode.substr(5),
+        var label = mode.removePrefix("lead-"),
           ids = label == "baseline" ? [] : label == "combined" ? [for (source in sources) source.id] : [label];
         var lead = endJob.run(ids);
         std.fs.Files.writeText(output + "/lead-" + label + ".json",

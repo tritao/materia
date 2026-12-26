@@ -28,7 +28,7 @@ class BimPlanDriver {
 
   /** An editor showing the plan of a copy of the repository's `example`, in a folder of its own. */
   public static function openExample(suite:UsabilitySuite, example:String):UiDriver {
-    final folder = suite.newFolder(), path = folder + "/" + example.substr(example.lastIndexOf("/") + 1);
+    final folder = suite.newFolder(), path = folder + "/" + (example.splitOnceLast("/")?.after ?? example);
     std.fs.Files.writeText(path, UsabilitySuite.readRepository(example)).unwrap();
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the building to open", _ -> editor.visible(PLAN, AccessibilityRole.Image));

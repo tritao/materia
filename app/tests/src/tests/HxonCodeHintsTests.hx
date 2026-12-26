@@ -36,9 +36,10 @@ Building "House" #1 {
 
   /** The offset inside the first `text` after `from`, in codepoints. */
   static function at(source:String, text:String, from:String = ""):Int {
-    final start = source.indexOf(text, source.indexOf(from));
-    check(start >= 0, 'Missing "$text"');
-    return source.substring(0, start).codePointCount();
+    final fromIdx = from == "" ? source.startIndex() : source.find(from);
+    final start = fromIdx == null ? null : source.find(text, fromIdx);
+    check(start != null, 'Missing "$text"');
+    return start == null ? 0 : source.slice(source.startIndex(), start).codePointCount();
   }
 
   static function hover(text:String, from:String = "", ?variant:DocumentVariant, ?source:String):HxonHint {
@@ -104,14 +105,15 @@ Building "House" #1 {
 
   /** The labels offered at the `|` in `text`. */
   static function offered(text:String):Array<String> {
-    final caret = text.indexOf("|"), source = text.replace("|", "");
-    final found = hints(source, false).complete(text.substring(0, caret).codePointCount());
+    final split = text.splitOnce("|");
+    final source = text.replace("|", "");
+    final found = hints(source, false).complete(split == null ? 0 : split.before.codePointCount());
     return found == null ? [] : found.items.map(item -> item.label);
   }
 
   static function completion():Void {
     function inWall(text:String):Array<String>
-      return offered(HOUSE.substring(0, HOUSE.lastIndexOf("}")) + '  wall "New" #n1 { $text }\n}');
+      return offered((HOUSE.splitOnceLast("}")?.before ?? HOUSE) + '  wall "New" #n1 { $text }\n}');
     check(inWall("face = |").join(",") == "east,west,north,south", "Wrong values: " + inWall("face = |"));
     check(inWall('face = "s|').join(",") == "south", "What is typed does not narrow the values");
     check(inWall('face = "south"|').join(",") == "east,west,north", "A complete value cannot be changed");

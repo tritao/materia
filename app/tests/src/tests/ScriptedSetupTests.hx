@@ -121,7 +121,7 @@ class ScriptedSetupTests {
     var configSha = identity == null ? null : identity.string("configurationSha256");
     check(identity != null && identity.string("packageId") == "materia.examples"
       && identity.string("sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256
-      && configSha == ownership.configurationSha256 && configSha != null && configSha.trim().length == 64,
+      && configSha == ownership.configurationSha256 && configSha != null && configSha.trim().codePointCount() == 64,
       "script documents persist package, source, and configuration identities");
     var encodedObjects = encoded == null ? null : encoded.array("objects");
     var encodedSensors = encoded == null ? null : encoded.field("sensors");
@@ -176,7 +176,7 @@ class ScriptedSetupTests {
         }]
       });
     var staleSetup = stale.materialize();
-    check(stale.diagnostics.length == 1 && stale.diagnostics[0].indexOf("deleted-sensor") >= 0,
+    check(stale.diagnostics.length == 1 && stale.diagnostics[0].contains("deleted-sensor"),
       "deleted stable IDs are reported without applying an override elsewhere");
     check(stale.removeStaleOverrides() && stale.staleOverrides.length == 0,
       "stale overrides can be explicitly removed with undo history");

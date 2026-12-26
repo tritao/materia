@@ -19,7 +19,7 @@ class BendingCellTests {
       var parent = ({var _p = Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
+      if (parent == root || parent == "") throw "Could not locate Materia repository";
       root = parent;
     }
     Files.setWorkingDirectory(root).unwrap();
@@ -192,7 +192,7 @@ class BendingCellTests {
             for (wall in stock.sheet.wallBodies()) if (wall.handle.rawValue == contact.otherObject) intended = true;
           if (!intended) {
             collisions++;
-            if (firstCollision.length == 0) {
+            if (firstCollision == "") {
               var other = contact.otherRobot == carrier.robotIndex ? robot : press.assemblyRobot();
               var knownRobot = other.parts.length > 0 && other.parts[0].robotIndex == contact.otherRobot;
               var otherName = contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink && knownRobot

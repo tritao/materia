@@ -145,7 +145,7 @@ class RoboticsTendingVisionJourney {
     };
     editor.app.invalidateView();
     _ = editor.settle();
-    var said = editor.labels(AccessibilityRole.Text).filter(text -> text.indexOf(ready) >= 0);
+    var said = editor.labels(AccessibilityRole.Text).filter(text -> text.contains(ready));
     check(said.length == 1 && said[0] == "Machine block · " + ready,
       "the card says once that the cell is ready, not: " + said.join(" | "));
     session.cncJob = null;
@@ -315,7 +315,7 @@ class RoboticsTendingVisionJourney {
     editor.tree().walk(node -> {
       var semantics = node.semantics;
       var label = semantics == null ? null : semantics.label;
-      if (label != null && label.indexOf(fragment) >= 0) found = true;
+      if (label != null && label.contains(fragment)) found = true;
     });
     return found;
   }

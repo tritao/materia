@@ -81,7 +81,9 @@ class SketchRegionsSmoke {
     near(regions[0].area, 100 - 4 * Math.PI, "the ring");
     expect(regions[0].loops().length == 2 && regions[0].filled() && !regions[1].filled(),
       "the ring has a hole and is filled; the disc is the hole");
-    expect(regions[0].name.indexOf("|hole") > 0, "its name lists the hole's entities: " + regions[0].name);
+    final holeAt = regions[0].name.find("|hole");
+    expect(holeAt != null && !holeAt.equals(regions[0].name.startIndex()),
+      "its name lists the hole's entities: " + regions[0].name);
     disc(s, 5, 5, 1, "island");
     var three = regionsOf(s.sketch());
     expect(three.length == 3 && [for (region in three) if (region.filled()) region].length == 2,

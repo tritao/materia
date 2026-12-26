@@ -10,7 +10,7 @@ class SheetPressIntegrationTests {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
+      if (parent == root || parent == "") throw "Could not locate Materia repository";
       root = parent;
     }
     std.fs.Files.setWorkingDirectory(root).unwrap();

@@ -200,7 +200,7 @@ import std.collections.ReadonlyArray;
           var failure = mission.failure;
           if (failure != null) {
             if (voltageCutoff
-              && cutoffInjected && failure.indexOf("the arc could not be held in 3 restarts") >= 0) break;
+              && cutoffInjected && failure.contains("the arc could not be held in 3 restarts")) break;
             throw 'Mobile contact registration ($backend) failed: $failure';
           }
           var weldStep = mission.weldingStep();
@@ -287,7 +287,7 @@ import std.collections.ReadonlyArray;
           var state = power == null ? null : power.batteryState();
           var failure = mission.failure;
           if (!cutoffInjected || touchEpisodes != 12 || power == null
-            || state == null || failure == null || failure.indexOf("the arc could not be held in 3 restarts") < 0
+            || state == null || failure == null || !failure.contains("the arc could not be held in 3 restarts")
             || state.voltageVolts >= power.profile.cutoffVoltage
             || state.remainingEnergyWattHours == null || state.remainingEnergyWattHours <= 0
             || power.battery.supplyAvailable || welder.supplyReady || welder.reading().arc || welder.reading().powerW

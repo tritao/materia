@@ -13,7 +13,7 @@ class ParameterRoleSmoke {
     var message:Null<String> = null;
     try action() catch (error:Exception) message = '$error';
     if (message == null) throw "ParameterRoleSmoke: " + what + " did not throw";
-    check(message.indexOf(expected) >= 0, what + ' threw "$message", expected "$expected"');
+    check(message.contains(expected), what + ' threw "$message", expected "$expected"');
   }
 
   static function roles(document:Document):String
@@ -39,7 +39,7 @@ class ParameterRoleSmoke {
     check(p.role == ParameterRole.Editable && p.basis == "" && p.note == "", "editable by default");
     var half = document.parameter("plate.halfWidth");
     check(half.role == ParameterRole.Derived && half.basis == "Derived", "derivedBy sets role and basis");
-    check(half.note.indexOf("block bolt spacing") >= 0, "the rule is the note");
+    check(half.note.contains("block bolt spacing"), "the rule is the note");
     var thick = document.parameter("plate.thickness");
     check(thick.role == ParameterRole.Fixed && thick.basis == "Catalog" && thick.note == "ground flat stock 20 mm",
       "fixedBy");
@@ -51,8 +51,8 @@ class ParameterRoleSmoke {
 
     var before = roles(document);
     var text = DocumentCodec.encode(document);
-    check(text.indexOf('"role":"derived"') >= 0 && text.indexOf('"role":"fixed"') >= 0, "roles saved");
-    check(text.indexOf('"role":"editable"') < 0, "the default role is not written");
+    check(text.contains('"role":"derived"') && text.contains('"role":"fixed"'), "roles saved");
+    check(!text.contains('"role":"editable"'), "the default role is not written");
     document.close();
 
     var restored = DocumentCodec.decode(text);

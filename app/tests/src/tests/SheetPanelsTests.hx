@@ -63,7 +63,7 @@ import std.fs.Files;
   /** Fails unless the next frame shows a text that contains `part`. */
   static function shows(editor:ReferenceEditorApp, part:String):Bool {
     var labels = UiQuery.labels(editor.submit(frame));
-    if (labels.indexOf(part) < 0) throw 'No text with "$part" among: $labels';
+    if (!labels.contains(part)) throw 'No text with "$part" among: $labels';
     return true;
   }
 
@@ -79,7 +79,7 @@ import std.fs.Files;
     function saved():SheetInventory return SheetInventory.open(path);
 
     check(shows(editor, "Changes are saved immediately."), "the panel says when it saves");
-    check(UiQuery.labels(editor.submit(frame)).indexOf("Select an object to edit its properties.") < 0,
+    check(!UiQuery.labels(editor.submit(frame)).contains("Select an object to edit its properties."),
       "an Inspector that shows the plan does not say it is empty");
     var actions = UiQuery.near(UiQuery.require(editor.submit(frame), "Cut planning"), AccessibilityRole.Button,
       "Refresh references");

@@ -253,8 +253,8 @@ class PrinterProjectTests {
       var simulation = new ApplicationSimulation(world);
       simulation.setBackend(backend);
       check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
-      var members = [for (item in definition.occurrences) if (item.id.indexOf("side") == 0 || (item.id.indexOf("cross")
-        == 0 && item.id != "crossbar") || item.id.indexOf("post") == 0 || item.id == "basePlate") item];
+      var members = [for (item in definition.occurrences) if (item.id.startsWith("side") || (item.id.startsWith("cross")
+        && item.id != "crossbar") || item.id.startsWith("post") || item.id == "basePlate") item];
       check(members.length == 13, 'the frame has its thirteen members: ${members.length}');
       // The assembly places each member at its authored initial pose (the pose solve and the saved scene keep it).
       var authored = 0.0, authoredTurn = 0.0;
@@ -1125,11 +1125,11 @@ class PrinterProjectTests {
     pump(() -> link.configMismatches != null, "installing it again");
     var second = link.configMismatches;
     if (second == null) throw "the second install did not finish";
-    check(second.length == 1 && second[0].indexOf("rotation_distance") >= 0,
+    check(second.length == 1 && second[0].contains("rotation_distance"),
       'a value Klipper changed is reported ($second)');
     var said = link.errorMessage();
-    check(said != null && said.indexOf("differs") >= 0, "and the link says so");
-    check(link.summary().indexOf("hotend") >= 0, "beside the state of the machine");
+    check(said != null && said.contains("differs"), "and the link says so");
+    check(link.summary().contains("hotend"), "beside the state of the machine");
     link.disconnect();
     fake.stop();
     runtime.dispose();
@@ -1183,7 +1183,7 @@ class PrinterProjectTests {
     // Uploading alone does not print.
     link.send("part.gcode", "G28\n", false);
     pump(() -> last() == "Sent part.gcode", "an upload");
-    check(fake.state == "standby" && link.actionNote == "Sent part.gcode" && link.summary().indexOf("hotend") >= 0,
+    check(fake.state == "standby" && link.actionNote == "Sent part.gcode" && link.summary().contains("hotend"),
       "the file is there, nothing prints, and the state still shows");
     link.send("part.gcode", "G28\n", true);
     pump(() -> last() == "Printing part.gcode" && link.printing(), "an upload that prints");
@@ -1193,9 +1193,9 @@ class PrinterProjectTests {
     // A refused pause is told with its reason; the link stays up and the next order works.
     fake.refusals.set("/printer/print/pause", "Macro PAUSE failed");
     link.pause();
-    pump(() -> last().indexOf("Pause was refused") >= 0, "a refused pause");
+    pump(() -> last().contains("Pause was refused"), "a refused pause");
     var error = link.errorMessage();
-    check(error != null && error.indexOf("Macro PAUSE failed") >= 0 && link.connected() && link.error == null,
+    check(error != null && error.contains("Macro PAUSE failed") && link.connected() && link.error == null,
       'the reason is shown and the link stays up: $error');
     check(link.dismissable(), "the failure can be dismissed");
     link.clearError();
@@ -1223,17 +1223,17 @@ class PrinterProjectTests {
     // The connection drops: the link says so, stays active, and comes back by itself, also for the live state.
     fake.drop();
     pump(() -> !link.connected(), "a dropped connection");
-    check(link.active() && link.isError() && link.summary().indexOf("reconnecting") >= 0,
+    check(link.active() && link.isError() && link.summary().contains("reconnecting"),
       'the link is lost, not ended: ${link.summary()}');
     check(link.phase() == PrinterPhase.Reconnecting && !link.connecting(), "and is being opened again");
     link.pause();
-    pump(() -> last().indexOf("Reconnected") >= 0 || events.indexOf("Reconnected to 127.0.0.1:36293") >= 0,
+    pump(() -> last().contains("Reconnected") || events.indexOf("Reconnected to 127.0.0.1:36293") >= 0,
       "reconnecting");
     check(link.connected() && link.error == null, "it is up again");
     pump(() -> events.indexOf("Print paused") != events.lastIndexOf("Print paused"), "a pause sent while it was down");
     fake.bed = new MoonrakerHeater(temperature: 44.0, target: 0.0);
     fake.advance(0.0);
-    pump(() -> link.summary().indexOf("bed 44/0") >= 0, "the live state after reconnecting");
+    pump(() -> link.summary().contains("bed 44/0"), "the live state after reconnecting");
     link.disconnect();
     link.connect("127.0.0.1:36293");
     pump(() -> link.status != null, "connecting anew");
@@ -1242,12 +1242,12 @@ class PrinterProjectTests {
     var text = "[stepper_x]\nrotation_distance: 40\n";
     link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
     pump(() -> link.configMismatches != null, "an install");
-    check(last().indexOf("Klipper runs the config") >= 0 && link.summary().indexOf("Klipper runs") < 0,
+    check(last().contains("Klipper runs the config") && !link.summary().contains("Klipper runs"),
       "the result is told, and the summary keeps to the machine");
     fake.bed = new MoonrakerHeater(temperature: 51.0, target: 0.0);
     pump(() -> {
       fake.advance(0.0);
-      return link.summary().indexOf("bed 51/0") >= 0;
+      return link.summary().contains("bed 51/0");
     }, "the temperature after an install");
 
     // A failed print says why, and so does a Klipper that has shut down.
@@ -1256,12 +1256,12 @@ class PrinterProjectTests {
     fake.advance(0.0);
     pump(() -> link.isError(), "a failed print");
     var failure = link.errorMessage();
-    check(failure != null && failure.indexOf("Move out of range") >= 0
-      && link.summary().indexOf("Move out of range") >= 0, 'the printer\'s own reason: $failure');
+    check(failure != null && failure.contains("Move out of range")
+      && link.summary().contains("Move out of range"), 'the printer\'s own reason: $failure');
     fake.klippyState = "shutdown";
     fake.stateMessage = "MCU shutdown\nTimer too close";
     fake.advance(0.0);
-    pump(() -> link.summary().indexOf("MCU shutdown Timer too close") >= 0, "a shutdown");
+    pump(() -> link.summary().contains("MCU shutdown Timer too close"), "a shutdown");
     check(!link.printing(), "a printer that has shut down is not printing");
     check(link.phase() == PrinterPhase.Failed && link.pauseBlocked() != null, "and takes no orders about a print");
 
@@ -1293,8 +1293,8 @@ class PrinterProjectTests {
     for (line in source.split("\n")) {
       var words = line.split(";")[0].split(" ");
       if (words.length == 0 || ["G0", "G1", "G2", "G3"].indexOf(words[0]) < 0) continue;
-      for (word in words) if (word.length > 1
-        && word.charAt(0) == "E") total += Float.parse(word.substr(1).trim()).unwrapOr(Math.NaN);
+      for (word in words) if (word.startsWith("E")
+        && word != "E") total += Float.parse(word.removePrefix("E").trim()).unwrapOr(Math.NaN);
     }
     return total;
   }
@@ -1309,13 +1309,13 @@ class PrinterProjectTests {
     for (scale in [0.5, 2.0]) {
       var refusal = "";
       try player.setSpeedOverride(scale) catch (error:Exception) refusal = '$error';
-      check(refusal.indexOf("needs J7 timing") >= 0, "TOPP-RA printer explains unavailable feed override");
+      check(refusal.contains("needs J7 timing"), "TOPP-RA printer explains unavailable feed override");
       check(player.speedOverride == 1.0, "refused printer override preserves programmed feed");
     }
     player.setSpeedOverride(1.0);
     check(player.speedOverride == 1.0, "TOPP-RA printer accepts programmed feed");
     var reason = player.speedOverrideUnavailableReason();
-    check(reason != null && reason.indexOf("needs J7 timing") >= 0,
+    check(reason != null && reason.contains("needs J7 timing"),
       "printer exposes the unavailable override reason to its panel");
   }
 
@@ -1401,8 +1401,8 @@ class PrinterProjectTests {
     check(Math.abs(slow - fast) <= 0.02 * fast,
       'layer 4 takes ${slow * 1000.0} mm of filament, matching layer 2 at programmed feed ${fast * 1000.0} mm');
     // The panel shows the print: its layer and temperatures in the status, and the controls a CNC program has.
-    check(detail.indexOf('layer 2/${player.layerCount}') >= 0
-      && detail.indexOf("hotend 2") >= 0 && detail.indexOf("bed 6") >= 0,
+    check(detail.contains('layer 2/${player.layerCount}')
+      && detail.contains("hotend 2") && detail.contains("bed 6"),
       'the print status names the layer and the temperatures: $detail');
     var fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
@@ -1418,7 +1418,7 @@ class PrinterProjectTests {
       "printer panel retains hold and disables the unavailable feed slider");
     var speedReason = tests.UiQuery.first(shown,
       node -> node.semantics != null && node.semantics.label != null
-      && node.semantics.label.indexOf("needs J7 timing") >= 0);
+      && node.semantics.label.contains("needs J7 timing"));
     check(speedReason != null,
       "printer panel explains why feed override is unavailable");
     // What the nozzle laid, measured on the printed material: the tab's volume, its box, and nothing beyond its footprint

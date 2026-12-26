@@ -81,7 +81,7 @@ class ArcEndpointsSmoke {
     var diagnostic = diagnose(conflict);
     expect(diagnostic.status == "conflicting", "radius 5 against a start 3 away conflicts: " + diagnostic.status);
     for (id in diagnostic.constraintIds)
-      expect(id.indexOf("#") < 0, "an internal row was reported: " + id);
+      expect(!id.contains("#"), "an internal row was reported: " + id);
     expect(diagnostic.constraintIds.indexOf("radius") >= 0 && diagnostic.constraintIds.indexOf("start") >= 0,
       "the authored constraints are named: " + diagnostic.constraintIds.join(","));
 
@@ -92,7 +92,7 @@ class ArcEndpointsSmoke {
     var found = diagnose(redundant);
     expect(found.status == "redundant", "a radius the start already gives is redundant: " + found.status);
     for (id in found.constraintIds)
-      expect(id.indexOf("#") < 0, "an internal row was reported: " + id);
+      expect(!id.contains("#"), "an internal row was reported: " + id);
 
     // An arc whose end is fixed off its circle cannot be solved, and says which constraints disagree.
     var off = arcAboutOrigin(5);
@@ -103,7 +103,7 @@ class ArcEndpointsSmoke {
     expect(offDiagnostic.status == "conflicting",
       "an end 7 from the centre with a start 5 away conflicts: " + offDiagnostic.status);
     for (id in offDiagnostic.constraintIds)
-      expect(id.indexOf("#") < 0, "an internal row was reported: " + id);
+      expect(!id.contains("#"), "an internal row was reported: " + id);
   }
 
   /** An arc end joined to a line's end by one coincident constraint; the geometry then meets there. */
@@ -153,7 +153,7 @@ class ArcEndpointsSmoke {
     document.add(new ConstrainedSketchFeature(source));
     var saved = DocumentCodec.encode(document);
     document.close();
-    expect(saved.indexOf('"version":' + DocumentCodec.VERSION) >= 0 && saved.indexOf("startAngle") < 0,
+    expect(saved.contains('"version":' + DocumentCodec.VERSION) && !saved.contains("startAngle"),
       "a save is current-form");
 
     var loaded = DocumentCodec.decode(saved);

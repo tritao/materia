@@ -34,9 +34,9 @@ class SketchFlipSmoke {
       check(fixture, "jump", failures);
       check(fixture, "recompute", failures);
     }
-    var failedKeys = [for (failure in failures) failure.substr(0, failure.indexOf(":"))];
+    var failedKeys = [for (failure in failures) failure.splitOnce(":")?.before ?? failure];
     var unexpected =
-      [for (failure in failures) if (KNOWN.indexOf(failure.substr(0, failure.indexOf(":"))) < 0) failure];
+      [for (failure in failures) if (KNOWN.indexOf(failure.splitOnce(":")?.before ?? failure) < 0) failure];
     var fixed = [for (known in KNOWN) if (failedKeys.indexOf(known) < 0) known];
     if (unexpected.length > 0 || fixed.length > 0)
       throw "Sketch branch behaviour changed.\nNew flips:\n  " + unexpected.join("\n  ")

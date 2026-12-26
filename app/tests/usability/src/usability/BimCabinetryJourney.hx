@@ -122,8 +122,8 @@ class BimCabinetryJourney {
     final before = bim.building().accepted;
     UsabilitySuite.commit(editor, COUNT, "5");
     final reason = bim.building().message;
-    UsabilitySuite.check(reason.indexOf("does not fit its host wall") >= 0, 'the run is refused, got "$reason"');
-    UsabilitySuite.check(reason.indexOf(RUN) >= 0, 'the refusal names the run, got "$reason"');
+    UsabilitySuite.check(reason.contains("does not fit its host wall"), 'the run is refused, got "$reason"');
+    UsabilitySuite.check(reason.contains(RUN), 'the refusal names the run, got "$reason"');
     UsabilitySuite.check(bim.building().accepted == before, "a refused run changes nothing");
     checkRun(4, 250, true, "after the refusal");
     bim.eachSize("run longer than its wall",

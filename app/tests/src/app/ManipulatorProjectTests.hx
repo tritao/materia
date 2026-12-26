@@ -115,7 +115,7 @@ class ManipulatorProjectTests {
 
     var far = Present.of(session.beginAssemblyDrag("project:tool/cup", start));
     Present.of(far).update(start[0] + 5.0, start[1], start[2]);
-    check(!Present.of(far).following() && Present.of(far).message().indexOf("reach") >= 0,
+    check(!Present.of(far).following() && Present.of(far).message().contains("reach"),
       'a target 5 m away is reported (${Present.of(far).message()})');
     far.cancel();
     var untouched = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
@@ -140,7 +140,7 @@ class ManipulatorProjectTests {
     var message = "";
     try AssemblySimulationBridge.toRobotModel(definition,
       physical, null, ["turret"]) catch (error:Exception) message = '$error';
-    check(message.indexOf("cannot be joined") >= 0, "a joined part cannot be freed: " + message);
+    check(message.contains("cannot be joined"), "a joined part cannot be freed: " + message);
   }
 
   /**
@@ -280,7 +280,7 @@ class ManipulatorProjectTests {
           <= coupled.requireAcceleration() + 1e-9,
           "picker planner respects coupled acceleration on " + joint.id);
         else check([for (assumption in motion.compiler.planningAssumptions)
-          if (assumption.indexOf('joint "${joint.id}" acceleration') >= 0) assumption].length == 1,
+          if (assumption.contains('joint "${joint.id}" acceleration')) assumption].length == 1,
           "picker states the assumed acceleration for a servo without a derived cap");
       }
       function pose(id:String):app.ApplicationSimulation.SimulationPoseVisual {
@@ -332,7 +332,7 @@ class ManipulatorProjectTests {
         if (mission.failure != null) {
           var failed = mission.robot.runtime.snapshot();
           if (startup == "unreferenced") {
-            check(Present.of(mission.failure).indexOf("search reached its travel boundary without a switch") >= 0,
+            check(Present.of(mission.failure).contains("search reached its travel boundary without a switch"),
               "Unknown-origin startup outside the coordinate search window faults safely: " + mission.failure);
             simulation.clear();
             session.dispose();
@@ -721,7 +721,7 @@ class ManipulatorProjectTests {
       ticks++;
     }
     var failure = mission.failure;
-    check(failure != null && failure.indexOf("joint-plan-obstacle") >= 0,
+    check(failure != null && failure.contains("joint-plan-obstacle"),
       "an independently owned scene obstacle rejects the joint plan: " + failure);
     check(mission.completed == 0, "the blocked joint plan is never completed");
     simulation.dispose();
@@ -858,7 +858,7 @@ class ManipulatorProjectTests {
       ticks++;
     }
     var failure = mission.failure;
-    check(failure != null && failure.indexOf("held-clearance-probe") >= 0 && failure.indexOf("held-plan-obstacle") >= 0,
+    check(failure != null && failure.contains("held-clearance-probe") && failure.contains("held-plan-obstacle"),
       "the carried object's future collision rejects the joint plan: " + failure);
     check(mission.completed == 0, "the blocked carried-object plan is never completed");
     simulation.dispose();

@@ -571,7 +571,7 @@ class MatesAndPressBrakeProjectTests {
     }
     var tool = new MatePickTool(session, AssemblyMateKind.Planar);
     tool.pick("project:pin", side);
-    check(tool.message.indexOf("cannot use") >= 0, 'a cylinder is refused for a planar mate: ${tool.message}');
+    check(tool.message.contains("cannot use"), 'a cylinder is refused for a planar mate: ${tool.message}');
     tool.pick(null, -1);
     check(tool.message == "Pick a face of an assembly part", 'a click on nothing asks again: ${tool.message}');
     tool.pick("project:plate", top);
@@ -714,10 +714,10 @@ class MatesAndPressBrakeProjectTests {
     var gaugeFace = nominalContact.y * generated.metresPerUnit;
     var punchTip = Math.POSITIVE_INFINITY, dieTop = Math.NEGATIVE_INFINITY;
     for (occurrence in definition.occurrences) {
-      if (occurrence.id.indexOf("-punch-") >= 0
+      if (occurrence.id.contains("-punch-")
         && !occurrence.id.endsWith("-clamp")) punchTip = Math.min(punchTip,
         initial.worldConnector(occurrence.id, "contact").z);
-      if (occurrence.id.indexOf("-die-") >= 0) dieTop = Math.max(dieTop,
+      if (occurrence.id.contains("-die-")) dieTop = Math.max(dieTop,
         initial.worldConnector(occurrence.id, "contact").z);
     }
     var toolGap = (punchTip - dieTop) * generated.metresPerUnit;

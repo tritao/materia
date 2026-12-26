@@ -214,7 +214,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     editor.startJob = pending;
     pending.control.phase("Generating geometry");
     editor.tick();
-    check(editor.statusSelectionLabel().indexOf("Generating geometry") >= 0, "busy status does not say Ready");
+    check(editor.statusSelectionLabel().contains("Generating geometry"), "busy status does not say Ready");
     var loadingTitle = "";
     for (width in [1600, 800, 480]) {
       var loadingFrame = new LayoutFrame(width, 768);
@@ -230,9 +230,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     }
     pending.control.phase("Preparing geometry and physics");
     editor.tick();
-    check(editor.statusSelectionLabel().indexOf("Preparing geometry") >= 0, "new phase reaches shared status");
+    check(editor.statusSelectionLabel().contains("Preparing geometry"), "new phase reaches shared status");
     check(UiQuery.first(editor.submit(frame), node -> node.semantics != null && node.semantics.label != null
-      && node.semantics.label.indexOf("Preparing geometry and physics") >= 0) != null,
+      && node.semantics.label.contains("Preparing geometry and physics")) != null,
       "phase update reaches retained toolbar text");
     click(editor, frame, "Cancel");
     check(pending.control.isCancelled() && editor.startLoading != null,

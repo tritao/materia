@@ -85,13 +85,13 @@ class HobberLayoutProjectTests {
     } catch (error:Exception) {
       refused = '$error';
     }
-    check(refused != null && refused.indexOf("bedRailCentre") >= 0,
+    check(refused != null && refused.contains("bedRailCentre"),
       "an input out of range is refused by name: " + refused);
     check(layout(session).resolved("bedRailCentre") == 230 && snapshot(session, OCCURRENCE) == before,
       "a refused edit keeps the layout and the geometry");
 
     session.save(destination);
-    check(std.fs.Files.readText(destination).unwrap().indexOf("recipeDocument") >= 0,
+    check(std.fs.Files.readText(destination).unwrap().contains("recipeDocument"),
       "the saved project keeps the layout recipe");
     session.open(destination);
     var reopened = layout(session);

@@ -72,7 +72,7 @@ class HolesFeatureSmoke {
     near(shape.volume(), expectedVolume(), "plate with holes");
     var names = shape.elementNames(CadKit.ShapeKind.Face).join(" ");
     for (name in ["J1.h1.tap", "J2.h1.clearance", "J2.h1.counterbore", "cut1"])
-      check(names.indexOf(name) >= 0, 'faces named under $name: $names');
+      check(names.contains(name), 'faces named under $name: $names');
 
     // The same tools as MachineComponent.machined cuts (it calls HolesFeature.tools): identical solid.
     var raw = Part.box(100, 60, 20), body = raw.translated(new cadkit.modeling.Vector(50, -30, 0));
@@ -95,7 +95,7 @@ class HolesFeatureSmoke {
     near(threads[0].length, 10, "the thread runs its length from the mouth");
 
     var text = DocumentCodec.encode(document);
-    check(text.indexOf('"type":"holes"') >= 0 && text.indexOf('"J2.h1.counterbore"') >= 0,
+    check(text.contains('"type":"holes"') && text.contains('"J2.h1.counterbore"'),
       "holes saved with their names");
     document.close();
     var restored = DocumentCodec.decode(text);
@@ -135,7 +135,7 @@ class HolesFeatureSmoke {
     var refused = try {
       DocumentBuilder.build(b -> b.output(plate(b, 11))).close();
       false;
-    } catch (error:Exception) '$error'.indexOf("keeps 10 mm of M8 thread") >= 0;
+    } catch (error:Exception) '$error'.contains("keeps 10 mm of M8 thread");
     check(refused, "a broken bore that keeps less thread than the screw needs is refused");
   }
 

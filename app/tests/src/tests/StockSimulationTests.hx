@@ -59,21 +59,23 @@ class StockSimulationTests {
       check(scene.selectAtRay(pocketX, pocketY, 1, 0, 0, -1) == id, "a ray onto the pocket floor hits the stock");
       var picked = text(scene, "Picked surface");
       check(picked.startsWith("Operation 1 · line "), 'the pocket floor names its operation: $picked');
-      var line = (switch Int.parse(picked.substring("Operation 1 · line ".length, picked.indexOf(":")).trim()) {
+      var lineText = picked.removePrefix("Operation 1 · line ").splitOnce(":")?.before ?? "";
+      var line = (switch Int.parse(lineText.trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
       check(line != null && line > 1 && line <= simulation.gcode.length, "the picked line is in the program");
-      check(picked.indexOf("G") > 0, "the picked surface shows its G-code line");
+      final gAt = picked.find("G");
+      check(gAt != null && !gAt.equals(picked.startIndex()), "the picked surface shows its G-code line");
       check(scene.selectAtRay(0.0001, 0.0001, 1, 0, 0, -1) == id, "a ray onto the boss hits the stock");
-      check(text(scene, "Picked surface").indexOf("Click") == 0,
+      check(text(scene, "Picked surface").startsWith("Click"),
         'the boss top is untouched stock: ${text(scene, "Picked surface")}');
 
       // Scrub back to the start: the same point is uncut.
       apply(scene, "Moves cut", PropertyValue.Int(0));
       check(simulation.position() == 0, "the timeline moves to the start");
       scene.selectAtRay(pocketX, pocketY, 1, 0, 0, -1);
-      check(text(scene, "Picked surface").indexOf("Click") == 0, "before any move the pocket is uncut stock");
+      check(text(scene, "Picked surface").startsWith("Click"), "before any move the pocket is uncut stock");
       apply(scene, "Moves cut", PropertyValue.Int(simulation.moveCount()));
 
       apply(scene, "Colour by", PropertyValue.Enum("deviation"));

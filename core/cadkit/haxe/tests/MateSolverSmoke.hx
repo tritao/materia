@@ -225,7 +225,7 @@ class MateSolverSmoke {
     var loose = motorOnBracket([mate("shaft", AssemblyMateKind.Coaxial, "bore", "axis")]);
     var looseState = AssemblyMateSolver.place(loose, AssemblyMateSolver.solve(loose));
     var none = AssemblyMateJoints.infer(looseState, new AssemblyState(looseState).record(), "motor");
-    check(none.type == null && none.reason.indexOf("2 motions") >= 0, 'coaxial alone makes no joint: ${none.reason}');
+    check(none.type == null && none.reason.contains("2 motions"), 'coaxial alone makes no joint: ${none.reason}');
   }
 
   /** `definition` with `conversion`'s joint and connectors, without the mates it replaces. */

@@ -120,7 +120,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var listed = Present.of(editor.scene.sketchDraftSnapshot()).constraints();
     check(listed.length > 0 && UiQuery.first(tree, node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.Button
-      && Present.of(node.semantics.label).indexOf(listed[0].id) >= 0) != null,
+      && Present.of(node.semantics.label).contains(listed[0].id)) != null,
       "the constraint list shows the constraints");
     var dimension:Null<String> = null;
     for (constraint in listed)
@@ -132,7 +132,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     tree = editor.submit(frame);
     check(UiQuery.first(tree, node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.TextField
-      && Present.of(node.semantics.label).indexOf(Present.of(dimension)) >= 0) != null,
+      && Present.of(node.semantics.label).contains(Present.of(dimension))) != null,
       "selecting a dimension shows its value field");
     check(editor.scene.sketchCommand("dimension", dimension + "=7.5") && editor.scene.sketchMessage() == "",
       "set a dimension from text: " + editor.scene.sketchMessage());

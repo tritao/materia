@@ -35,14 +35,14 @@ class WorkerDemoTests {
     if (editor.session.path != null) throw "Demo should open as an untitled copy";
     var saved =
       std.fs.Files.readText(app.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia")).unwrap();
-    if (saved.indexOf('"human-worker"') < 0
-      || saved.indexOf('"humans"') >= 0) throw "Example does not use document workers exclusively";
+    if (!saved.contains('"human-worker"')
+      || saved.contains('"humans"')) throw "Example does not use document workers exclusively";
     var example = std.json.Json.parse(saved).unwrap().asObject();
     var motion = example == null ? null : example.array("robotMotions");
     if (motion == null || motion.length != 1) throw "Example has no document-owned robot motion";
     var authored = [for (record in editor.scene.records()) if (record.id == "worker-demo") record][0];
-    if (authored.worker == null || authored.worker.job.indexOf('"offset":[0.1,-0.05]')
-      < 0) throw "Acceptance example does not exercise a placement offset";
+    if (authored.worker == null || !authored.worker.job.contains('"offset":[0.1,-0.05]'))
+      throw "Acceptance example does not exercise a placement offset";
     var sawRack = false, sawTable = false, leftRack = false, separationCount = 0;
     var inRackAtEnd = false, checkedJump = false;
     var minSeparation = Math.POSITIVE_INFINITY, maxSeparation = 0.0;
@@ -152,10 +152,10 @@ class WorkerDemoTests {
         editor.scene, editor.session)) throw "Unknown worker zone prevented simulation rebuild";
       if (WorkforceSessionProvider.worker(editor.simulation, "worker-demo") == null)
         throw "Worker was lost with its missing zone";
-      if (editor.simulation.collisionWarnings.join(" ").indexOf("missing-zone")
-        < 0) throw "Missing zone has no warning";
-      if (WorkforceSessionProvider.warnings(editor.simulation, "worker-demo").join(" ").indexOf("missing-zone")
-        < 0) throw "Missing zone warning is not attached to its worker";
+      if (!editor.simulation.collisionWarnings.join(" ").contains("missing-zone"))
+        throw "Missing zone has no warning";
+      if (!WorkforceSessionProvider.warnings(editor.simulation, "worker-demo").join(" ").contains("missing-zone"))
+        throw "Missing zone warning is not attached to its worker";
       snapshot = scene.snapshot();
       var after = snapshot.nodeCount();
       snapshot.dispose();
@@ -227,7 +227,7 @@ class WorkerDemoTests {
             2) + Math.pow(Math.max(qy, 0.0), 2) + Math.pow(Math.max(qz, 0.0), 2));
           var depth = capsule.radius - (outside > 0.0 ? outside : Math.max(qx, Math.max(qy, qz)));
           // On the walk step (1) from the rack to the table, the torso, legs and head stay out of the slabs (arms and hands are reaching then).
-          var arm = capsule.name.indexOf("arm") >= 0 || capsule.name.indexOf("hand") >= 0;
+          var arm = capsule.name.contains("arm") || capsule.name.contains("hand");
           if (!arm && worker.currentStep() == 1 && body.walker.isWalking() && depth > walkDepth) {
             walkDepth = depth;
             walkName = capsule.name + " at tick " + tick + (b == 0 ? " in the rack" : " in the table");

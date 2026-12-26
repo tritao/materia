@@ -238,14 +238,14 @@ class CartesianConfiguratorTests {
 
       // 6. Verify parameter edit via ComponentAssembly.setInput updates target hash & preserves siblings
       final hashBefore = evaluated.hash(fx.editOccurrence) ?? "";
-      Expect.equal(hashBefore.length, 64);
+      Expect.equal(hashBefore.codePointCount(), 64);
       final editedSource = ComponentAssembly.setInput(fx.assemblySource, fx.editOccurrence, fx.editParam, fx.editValue)
         .unwrap();
       final editedEval = ComponentAssembly.open(editedSource, registry).unwrap();
       Expect.that(!editedEval.hasErrors());
       Expect.equal(editedEval.resolved.length, fx.expectedOccurrences);
       final hashAfter = editedEval.hash(fx.editOccurrence) ?? "";
-      Expect.equal(hashAfter.length, 64);
+      Expect.equal(hashAfter.codePointCount(), 64);
       Expect.that(hashAfter != hashBefore);
 
       // Edited assembly now cleanly flags BlueprintDrift against the original lockfile

@@ -5,7 +5,7 @@ import std.test.Expect;
 @:test function catalogIdentity():Void {
   final ids = new Map<String, Bool>();
   for (item in MaterialLibrary.all()) {
-    Expect.that(item.id.length > 0 && !ids.exists(item.id));
+    Expect.that(item.id != "" && !ids.exists(item.id));
     ids.set(item.id, true);
     Expect.that(Math.isFinite(item.physical.density) && item.physical.density > 0);
     MaterialLibrary.validateSheetProperties(item);

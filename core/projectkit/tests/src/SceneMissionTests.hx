@@ -680,7 +680,7 @@ class SceneMissionTests {
         controllerId: "robotController",
         steps: [{kind: "waitFor", waitFor: {name: "unowned/presence", value: true, timeout: 1.0}}]
       }])));
-    check(unownedInput.indexOf("reads no input signal or sensor") >= 0,
+    check(unownedInput.contains("reads no input signal or sensor"),
       "robot mission cannot wait on an input owned by no signal or sensor");
     rejects(() -> SceneArtifact.encode(withData(missionData, null, null, null, false, null, null, null, false, null,
       true)), "driving mission without a mobile base");

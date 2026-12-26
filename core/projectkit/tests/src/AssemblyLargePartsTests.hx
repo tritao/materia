@@ -60,7 +60,7 @@ class AssemblyLargePartsTests {
       var message = "";
       try AssemblyDefinitionCodec.validate(fanOut(20,
         leaves)) catch (error:Exception) message = error.message;
-      check(message.indexOf("Assembly expansion exceeds") >= 0, 'branching references stop early, got "$message"');
+      check(message.contains("Assembly expansion exceeds"), 'branching references stop early, got "$message"');
     }
     // 4,096 components behind one wrapper each: twice the part limit in visits, and still valid.
     var full = nested([for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) include("use" + i, "wrapper")],

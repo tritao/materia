@@ -299,17 +299,8 @@ assembly "Metre Stage" #b001 {
     check(AssemblyHxon.parse(badUnitSource).isErr(), "prismatic joint rejects angle upper bound");
   }
 
-  static function countOccurrences(text:String, needle:String):Int {
-    var count = 0;
-    var index = 0;
-    while (true) {
-      final found = text.indexOf(needle, index);
-      if (found < 0) break;
-      count++;
-      index = found + needle.length;
-    }
-    return count;
-  }
+  static function countOccurrences(text:String, needle:String):Int
+    return needle == "" ? 0 : text.split(needle).length - 1;
 
   public static function run():Void {
     sharedUnitContexts();

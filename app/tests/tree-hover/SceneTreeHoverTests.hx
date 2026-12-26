@@ -45,7 +45,7 @@ class SceneTreeHoverTests {
     var submit = () -> ui.submit(tree, frame);
     var editor:Null<app.Main.ReferenceEditorApp> = null;
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--artifact=")) {
-      var path = arg.substr(11);
+      var path = arg.removePrefix("--artifact=");
       var host = new app.Main.ReferenceEditorApp(fonts,
         "/tmp/materia-hover-workspace-" + std.random.Random.fromEntropy().int(1000000) + ".json",
         null, null, null, null, path);

@@ -54,8 +54,8 @@ class WorkerObjectTests {
           throw 'An editor property edit stayed pending; scene edits commit at once';
         case Applied, Unchanged:
       }
-      check(worker(app.scene, workerId).job.indexOf('"seconds":2') >= 0, "step edit updates worker job");
-      check(app.scene.document.undo() && worker(app.scene, workerId).job.indexOf('"seconds":1') >= 0,
+      check(worker(app.scene, workerId).job.contains('"seconds":2'), "step edit updates worker job");
+      check(app.scene.document.undo() && worker(app.scene, workerId).job.contains('"seconds":1'),
         "undo restores the prior step");
       app.scene.setWorkerData(workerId,
         {
@@ -75,7 +75,7 @@ class WorkerObjectTests {
       var paired = humankit.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
       check(paired.steps[0].hand == "left" && paired.steps[1].hand == "left",
         "hand edit updates pick and place together");
-      check(app.scene.document.undo() && worker(app.scene, workerId).job.indexOf('"hand":"right"') >= 0,
+      check(app.scene.document.undo() && worker(app.scene, workerId).job.contains('"hand":"right"'),
         "undo restores both paired hands");
       app.scene.setWorkerData(workerId,
         {
@@ -119,7 +119,7 @@ class WorkerObjectTests {
       var loaded = reopened.object(workerId);
       if (loaded == null || loaded.worker == null) throw "reopened worker is missing";
       var loadedWorker = loaded.worker;
-      check(loadedWorker.zones[0] == targetId && loadedWorker.job.indexOf('"action":"pick"') >= 0,
+      check(loadedWorker.zones[0] == targetId && loadedWorker.job.contains('"action":"pick"'),
         "worker survives document round trip");
       check(reopened.hasWorkerVisual(workerId), "reopened worker has an idle character preview");
       reopened.dispose();

@@ -425,7 +425,7 @@ class ConstrainedSketchSmoke {
     var widthRemovalError = "";
     try feature.removeConstraint("width") catch (error:Exception) {
       widthRemovalError = error.message;
-      failed = widthRemovalError.indexOf("named parameter width") >= 0;
+      failed = widthRemovalError.contains("named parameter width");
     }
     check(failed
       && feature.sketch().constraints().length == baseConstraintCount && feature.dimension("width") == widthIdentity,

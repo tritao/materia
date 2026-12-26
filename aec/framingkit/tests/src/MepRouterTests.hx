@@ -203,8 +203,7 @@ function clashSummary(routed:framingkit.authoring.MepRouter.RoutedMep):String
 
   // Round-trip generated HXON through Plan.load + ServiceLayout + ServiceReview.clashes!
   final hxon = routed.toHxon(plan);
-  final insertAt = twoRoomHouse.lastIndexOf("}");
-  final enriched = twoRoomHouse.substr(0, insertAt) + "\n" + hxon + "}\n";
+  final enriched = (twoRoomHouse.splitOnceLast("}")?.before ?? twoRoomHouse) + "\n" + hxon + "}\n";
   final reloaded = Plan.load(enriched).unwrap();
   Expect.equal(ServiceLayout.resolve(reloaded).unwrap().length, segments.length);
   Expect.equal(ServiceReview.clashes(reloaded).unwrap().length, 0);

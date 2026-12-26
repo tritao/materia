@@ -399,7 +399,7 @@ class TrackedWeldingGpuTests {
         var reason = trial.failure();
         var expected = mode == "missing" ? "Missing" : mode == "stale" ? "Stale" : mode == "clearance"
           ? "Servo clearance" : "the arc could not be held in 3 restarts";
-        check(reason != null && reason.indexOf(expected) >= 0, 'Tracked $mode must fail explicitly: $reason');
+        check(reason != null && reason.contains(expected), 'Tracked $mode must fail explicitly: $reason');
         if (mode == "clearance") check(minimumGap >= 0.003 - 1e-6,
           'Tracked clearance rejection must preserve braking room: ${minimumGap * 1000} mm');
         check(trial.restarts() == (mode == "no-arc" ? 4 : 0),

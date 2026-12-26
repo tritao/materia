@@ -890,7 +890,8 @@ class HxonPartFeatureSessionTests {
     check(part.moveStepTo("a2", 0, 0).unwrap() && part.focusedStep?.id == "a2"
       && part.timeline.map(step -> step.id).join(",") == "a2,a1,b1,b2,b3,f1", "drop earlier across two features");
     final moved = part.current.source;
-    check(moved.indexOf("// Keep") < moved.indexOf('constrained "Outline"') && part.revision == 1
+    final movedKeep = moved.splitOnce("// Keep");
+    check(movedKeep != null && movedKeep.after.contains('constrained "Outline"') && part.revision == 1
       && part.moveStepTo("a2", 2, 0).isErr(), "drag carries comments and rejects stale revision");
     check(session.document.undo() && !session.document.canUndo && part.current.source == source
       && session.document.redo() && part.current.source == moved, "one history operation for the entire drag");
@@ -919,8 +920,10 @@ class HxonPartFeatureSessionTests {
       "block suppression and moves across dependencies atomically");
     check(part.showStep(1) && part.toggleStep("f1", 0).isErr() && part.moveStep("a2", -1, 0).isErr()
       && part.showStep(5), "preview locks history edits");
-    check(part.moveStep("a2", -1, 0).unwrap() && part.timeline[1].id == "a2"
-      && part.current.source.indexOf("// Keep") < part.current.source.indexOf('extrude "Body"'),
+    final movedStep = part.moveStep("a2", -1, 0).unwrap();
+    final stepKeep = part.current.source.splitOnce("// Keep");
+    check(movedStep && part.timeline[1].id == "a2"
+      && stepKeep != null && stepKeep.after.contains('extrude "Body"'),
       "move independent sketch with comment");
     check(part.moveStep("a2", 1, 0).isErr(), "stale history edit");
     final moved = part.current.source;

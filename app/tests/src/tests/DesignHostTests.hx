@@ -88,14 +88,18 @@ class DesignHostTests {
       + 'wall "North" #north-wall { assembly = #ext-153 color = "#41484D" }\n'
       + 'layer #ext-153 { }\n' + 'space { bounds = [#north-wall, #East_2] }';
     final index = new app.HxonCodeIndex(source);
-    function token(text:String, from:Int = 0) return index.tokenAt(source.indexOf(text, from) + 1);
+    function token(text:String, ?after:String) {
+      final start = after == null || after == "" ? source.startIndex() : (source.find(after) ?? source.startIndex());
+      final found = source.find(text, start);
+      return found == null ? null : index.tokenAt(source.slice(source.startIndex(), found).byteLength() + 1);
+    }
     final own = token("#north-wall");
     check(own != null && own.kind == Id && own.target == null && own.text == "#north-wall",
       "A block's own ID is a reference");
     final assembly = token("#ext-153");
     check(assembly?.kind == Reference && assembly?.target == "ext-153", "A field's #id is no reference");
     check(index.definition("ext-153")?.header?.text == "layer", "The reference has no definition");
-    final listed = token("#north-wall", source.indexOf("bounds"));
+    final listed = token("#north-wall", "bounds");
     check(listed?.kind == Reference && listed?.target == "north-wall", "An #id in a list is no reference");
     check(index.definition("north-wall")?.label == "North", "A readable ID has no definition");
     final missing = token("#East_2");
@@ -134,7 +138,7 @@ class DesignHostTests {
 
     // Typing at the caret offers what the schema allows there, and a click writes it.
     final roof = 'roof "Porch" #porch-roof { gutter = }';
-    final open = editing.accepted.substring(0, editing.accepted.lastIndexOf("}"));
+    final open = editing.accepted.splitOnceLast("}")?.before ?? editing.accepted;
     final asking = "// é\n" + open + roof + "\n}";
     editing.input(asking);
     editing.code.caret = ("// é\n" + open + 'roof "Porch" #porch-roof { gutter =').codePointCount();

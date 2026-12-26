@@ -20,7 +20,7 @@ class SceneWireCuttingTests {
   static function refuses(action:Void->Void, message:String, ?fragment:String):Void {
     var error = "";
     try action() catch (caught:Exception) error = '$caught';
-    check(error.length > 0 && (fragment == null || error.indexOf(fragment) >= 0), message + ": " + error);
+    check(error != "" && (fragment == null || error.contains(fragment)), message + ": " + error);
   }
 
   static function fixture():SceneArtifactData {

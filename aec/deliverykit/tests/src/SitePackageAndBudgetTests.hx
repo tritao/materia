@@ -99,7 +99,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
 
   for (name in ["index.md", "site-check.txt", "site-budget.csv", "site-accounting.csv", "earthworks.csv"]) {
     final file = pack.file(name) ?? throw new Exception('Missing package file $name');
-    Expect.that(file.text.trim().length > 0, name);
+    Expect.that(file.text.trim() != "", name);
   }
   final checkText = pack.file("site-check.txt")?.text ?? "";
   Expect.that(checkText.contains("No problems found."));
@@ -115,7 +115,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(message.contains("0 problems"));
   for (name in ["index.md", "site-check.txt", "site-budget.csv", "site-accounting.csv", "earthworks.csv"]) {
     final content = Files.readText(outDir.join(name)).unwrap();
-    Expect.that(content.trim().length > 0, name);
+    Expect.that(content.trim() != "", name);
   }
 }
 

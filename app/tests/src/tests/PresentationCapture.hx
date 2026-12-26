@@ -27,27 +27,30 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       nativeSamples:Array<Float> = [];
     var procedure:Null<String> = null, editOffset:Null<String> = null;
     for (arg in args) {
-      if (arg.startsWith("--document=")) document = arg.substr(11);
+      if (arg.startsWith("--document=")) document = arg.removePrefix("--document=");
       else if (arg == "--shaded") shaded = true;
-      else if (arg.startsWith("--section-mode=")) sectionMode = arg.substr(15);
-      else if (arg.startsWith("--hide-occurrence=")) hide.push(arg.substr(18));
-      else if (arg.startsWith("--camera-yaw=")) yaw = Float.parse(arg.substr(13).trim()).unwrapOr(Math.NaN);
-      else if (arg.startsWith("--camera-pitch=")) pitch = Float.parse(arg.substr(15).trim()).unwrapOr(Math.NaN);
-      else if (arg.startsWith("--view=")) id = arg.substr(7);
-      else if (arg.startsWith("--explode=")) explode = Float.parse(arg.substr(10).trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--section-mode=")) sectionMode = arg.removePrefix("--section-mode=");
+      else if (arg.startsWith("--hide-occurrence=")) hide.push(arg.removePrefix("--hide-occurrence="));
+      else if (arg.startsWith("--camera-yaw=")) yaw =
+        Float.parse(arg.removePrefix("--camera-yaw=").trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--camera-pitch=")) pitch =
+        Float.parse(arg.removePrefix("--camera-pitch=").trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--view=")) id = arg.removePrefix("--view=");
+      else if (arg.startsWith("--explode=")) explode =
+        Float.parse(arg.removePrefix("--explode=").trim()).unwrapOr(Math.NaN);
       else if (arg.startsWith("--distance-scale=")) distanceScale =
-        Float.parse(arg.substr(17).trim()).unwrapOr(Math.NaN);
+        Float.parse(arg.removePrefix("--distance-scale=").trim()).unwrapOr(Math.NaN);
       else if (arg.startsWith("--section-drag=")) {
-        var count = (switch Int.parse(arg.substr(15).trim()) {
+        var count = (switch Int.parse(arg.removePrefix("--section-drag=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
         if (count == null || count < 1) throw "Invalid section drag frame count";
         dragFrames = count;
-      } else if (arg.startsWith("--edit-offset=")) editOffset = arg.substr(14);
-      else if (arg.startsWith("--procedure=")) procedure = arg.substr(12);
+      } else if (arg.startsWith("--edit-offset=")) editOffset = arg.removePrefix("--edit-offset=");
+      else if (arg.startsWith("--procedure=")) procedure = arg.removePrefix("--procedure=");
       else if (arg.startsWith("--step=")) {
-        var parsed = (switch Int.parse(arg.substr(7).trim()) {
+        var parsed = (switch Int.parse(arg.removePrefix("--step=").trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });

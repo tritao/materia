@@ -206,7 +206,7 @@ class KinematicReplayGeometryTests {
     if (!std.fs.Files.metadata("/proc/self/maps").isOk()) throw "No-dynamics library audit requires Linux procfs";
     var mappings = std.fs.Files.readText("/proc/self/maps").unwrap();
     for (library in ["libnativekit_sim_core", "libnativekit_sim_mujoco", "librobotkit_runtime", "libmujoco"])
-      check(mappings.indexOf(library) < 0, 'Kinematic process must not load $library');
+      check(!mappings.contains(library), 'Kinematic process must not load $library');
     println("KINEMATIC_NO_DYNAMICS loaded-library audit passed");
   }
 

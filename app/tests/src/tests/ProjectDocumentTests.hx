@@ -107,8 +107,8 @@ class ProjectDocumentTests {
     var root = std.json.Json.parse(encoded).unwrap().asObject();
     check(root != null && root.int("version") == SceneCodec.VERSION && SceneCodec.decode(encoded).length == 1,
       "scene fixture re-encodes in current format");
-    check(encoded.indexOf('"materialId"') >= 0 && encoded.indexOf('"visualOverrides"') >= 0
-      && encoded.indexOf('"red"') < 0 && encoded.indexOf('"appearance"') < 0,
+    check(encoded.contains('"materialId"') && encoded.contains('"visualOverrides"')
+      && !encoded.contains('"red"') && !encoded.contains('"appearance"'),
       "saved scene uses material references and sparse visual values");
     var custom:materia.project.MaterialDef = {
       id: "user-copper",

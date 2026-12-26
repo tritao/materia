@@ -52,13 +52,13 @@ class SceneTreeReferenceTests {
       std.fs.Files.workingDirectory().toString() + "/machinekit/example/materia.project.hxon", "machine");
     var duplicate = SceneTreeReference.capture(tree, "project:bolt-b");
     check(reference.name == "M6 bolt" && duplicate.name == reference.name, "fixture must contain repeated names");
-    check(reference.key != duplicate.key && reference.text().indexOf("Key: project:bolt-a") >= 0,
+    check(reference.key != duplicate.key && reference.text().contains("Key: project:bolt-a"),
       "reference lost occurrence identity");
-    check(reference.text().indexOf("Path: Scene / Fixture / Hardware / M6 bolt") >= 0,
+    check(reference.text().contains("Path: Scene / Fixture / Hardware / M6 bolt"),
       "reference lost authored hierarchy");
-    check(reference.text().indexOf("Project: machinekit/example/materia.project.hxon") >= 0,
+    check(reference.text().contains("Project: machinekit/example/materia.project.hxon"),
       "project path is not portable within this checkout");
-    check(reference.text().indexOf("Variant: machine") >= 0, "reference lost the selected project variant");
+    check(reference.text().contains("Variant: machine"), "reference lost the selected project variant");
     var group = SceneTreeReference.capture(tree, tree.assemblyKey("Hardware"));
     check(group.name == "Hardware" && group.key == "assembly:fixture:Hardware", "group reference is not exact");
     var source = SceneTreeReference.capture(tree, "source:bolt-seat");
@@ -69,7 +69,7 @@ class SceneTreeReferenceTests {
       "search changed the copied path");
     var root = SceneTreeReference.capture(tree, "scene");
     check(root.name == "Scene" && root.path.join(" / ") == "Scene", "scene root cannot be referenced");
-    check(duplicate.text().indexOf("Project:") < 0 && duplicate.text().indexOf("Variant:") < 0,
+    check(!duplicate.text().contains("Project:") && !duplicate.text().contains("Variant:"),
       "absent context became invented metadata");
     check(materia.project.CanonicalJson.write(scene.records()) == before && scene.document.history.undoCount == history
       && tree.selectionKey() == selection,
