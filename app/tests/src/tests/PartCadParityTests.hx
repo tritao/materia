@@ -1,11 +1,13 @@
 package tests;
 
+import app.BlueprintAssemblySession;
 import app.BlueprintViewportHandles;
 import app.EditorSessionManager;
 import app.EditorWorkspaceLayout;
 import app.HxonPartProject;
 import app.PartHandles;
 import app.PerspectiveCamera;
+import app.editor.BlueprintContextBar;
 import app.editor.FastPreviewController;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.editor.MechanicalDrawingSession;
@@ -34,6 +36,7 @@ import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
+import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import std.async.Scheduler;
@@ -659,20 +662,41 @@ class PartCadParityTests {
     drawing.cycleGdtDatum();
     check(drawing.gdtSymbol != symBefore && drawing.gdtDatumA == "B", "GD&T symbol/tolerance/datum presets cycle");
 
+    // 4c. Track 2 (Phase 3): Live hover snap reticle, editable title block, and multi-sheet PDF pack.
+    drawing.setTool(DrawingTool.Diameter);
+    final circleReticle = circleSnap == null ? null : drawing.resolveSnapReticle(circleSnap.paperX + 0.5, circleSnap.paperY);
+    check(circleReticle != null && circleReticle.kind == "circle" && circleReticle.label.contains("16"),
+      'Live hover snap reticle highlights Ø16 bore before clicking (${circleReticle?.label})');
+    drawing.setTool(DrawingTool.LinearDimension);
+    final vertReticle = topVerts.length == 0 ? null : drawing.resolveSnapReticle(topVerts[0].paperX, topVerts[0].paperY);
+    check(vertReticle != null && vertReticle.kind == "vertex", "Live hover snap reticle highlights vertex");
+    drawing.setTitleBlock("M205", "J. Matos", "QA", "B");
+    check(drawing.sheetNumber == "M205" && drawing.drawnBy == "J. Matos" && drawing.revisionCode == "B",
+      "Editable title block metadata updated cleanly");
+    check(drawing.undo() && drawing.sheetNumber == "M101", "Title block edit is undoable");
+    check(drawing.redo() && drawing.sheetNumber == "M205", "Title block edit is redoable");
+
     final phase2Sheet = drawing.compose(part.scene).unwrap();
     check(phase2Sheet.views.exists(v -> v.id == "Detail B") && phase2Sheet.problem() == "",
       'Sheet includes circular Detail B viewport with zero overlap (${phase2Sheet.problem()})');
 
     final tmp = TempDir.create().unwrap();
     defer tmp.dispose();
+    final packPdfPath = '${tmp.path}/flange-pack.pdf';
+    drawing.exportPackPdf(part.scene, null, packPdfPath).unwrap();
+    final packBytes = Files.read(packPdfPath).unwrap();
+    check(packBytes.length > 500 && packBytes.getString(0, 5) == "%PDF-",
+      'Multi-sheet drawing pack PDF exported cleanly (${packBytes.length} bytes)');
+
     final hxonDrawingPath = '${tmp.path}/flange.drawing.hxon';
     drawing.saveHxonFile(hxonDrawingPath).unwrap();
     final savedHxon = Files.readText(hxonDrawingPath).unwrap();
-    check(savedHxon.startsWith('drawing "M101"') && savedHxon.contains('offset "Section A-A"')
+    check(savedHxon.startsWith('drawing "M205"') && savedHxon.contains('offset "Section A-A"')
       && savedHxon.contains('balloon "1"') && savedHxon.contains("∅0.1")
+      && savedHxon.contains('drawn_by = "J. Matos"')
       && savedHxon.contains('assoc_dim "Top"') && savedHxon.contains('diameter_dim "Top"')
       && savedHxon.contains('detail "B"'),
-      "Saved .drawing.hxon captures declarative sheet settings, offsets, balloons, GD&T, assoc dims, Ø dims, and Detail B");
+      "Saved .drawing.hxon captures title block, offsets, balloons, GD&T, assoc dims, Ø dims, and Detail B");
     final reloaded = new MechanicalDrawingSession();
     reloaded.loadHxonFile(hxonDrawingPath).unwrap();
     check(reloaded.includeSection && reloaded.balloons.length == 1 && reloaded.gdtFrames.length == 1
@@ -716,6 +740,45 @@ class PartCadParityTests {
     check(drawing.balloons.length == 0 && drawing.gdtFrames.length == 0 && drawing.dimensions.length == 0
       && drawing.assocDimensions.length == 0 && drawing.diameterDims.length == 0 && drawing.detailViews.length == 0,
       "clearAnnotations clears all user annotations and detail views");
+
+    // 8. Multi-part `.assembly.hxon` explode factor, BlueprintContextBar, and multi-sheet drawing pack!
+    final asmDir = TempDir.create().unwrap();
+    defer asmDir.dispose();
+    Files.writeText('${asmDir.path}/base.part.hxon',
+      'part "Base Plate" #bp0 {\n  length_unit = "mm"\n  block "Base" #b1 { x = 60mm y = 40mm z = 10mm }\n}\n').unwrap();
+    Files.writeText('${asmDir.path}/cap.part.hxon',
+      'part "Top Cap" #cp0 {\n  length_unit = "mm"\n  block "Cap" #b1 { x = 40mm y = 30mm z = 8mm }\n}\n').unwrap();
+    final reg = BlueprintAssemblySession.discoverRegistry(null, asmDir.path.toString()).unwrap();
+    final bp = new BlueprintAssemblySession();
+    defer bp.dispose();
+    _ = bp.open('assembly "Two-Part Stack" {\n  length_unit = "mm"\n}\n', reg).unwrap();
+    final baseDesc = bp.availableComponents().find(d -> d.id.contains("base")) ?? throw "Missing discovered base.part.hxon";
+    final capDesc = bp.availableComponents().find(d -> d.id.contains("cap")) ?? throw "Missing discovered cap.part.hxon";
+    _ = bp.insertComponent(baseDesc.id, "Base",
+      new InsertComponentOptions("o1", "base", null, null, null, 0.0, 0.0, 0.0)).unwrap();
+    final capOccId = bp.insertComponent(capDesc.id, "Cap",
+      new InsertComponentOptions("o2", "cap", null, null, null, 0.0, 0.0, 20.0)).unwrap();
+    final evalAsm = bp.evaluated() ?? throw "Missing evaluated 2-part assembly";
+    check(evalAsm.resolved.length == 2, 'Opened 2-part blueprint assembly (${evalAsm.resolved.length})');
+
+    final ctxRest = BlueprintContextBar.describe(bp);
+    check(ctxRest != null && ctxRest.explodePercent == 0 && !ctxRest.snapActive,
+      "BlueprintContextBar reports rest state (0% explode, snap inactive)");
+    final occCap = evalAsm.occurrence(capOccId) ?? throw "Missing Cap occurrence";
+    final restZ = bp.displayPose(occCap).oz;
+    bp.setExplodeFactor(0.5);
+    final explodedZ = bp.displayPose(occCap).oz;
+    check(explodedZ > restZ + 5.0, 'Explode factor 0.5 shifts Cap outward along Z ($restZ -> $explodedZ)');
+    final ctxExp = BlueprintContextBar.describe(bp);
+    check(ctxExp != null && ctxExp.explodePercent == 50, "BlueprintContextBar reflects 50% explode");
+
+    // Multi-sheet assembly pack produces 1 assembly sheet + 2 individual component detail sheets = 3 sheets!
+    final asmDrawing = new MechanicalDrawingSession();
+    final emptyScene = new app.EditorScene();
+    defer emptyScene.dispose();
+    final packSheets = asmDrawing.composePack(emptyScene, bp).unwrap();
+    check(packSheets.length == 3, 'Multi-sheet assembly pack generated 3 sheets (1 asm + 2 parts), got ${packSheets.length}');
+    check(packSheets[0].views.exists(v -> v.id == "bom"), "Assembly sheet 1 includes PARTS LIST BOM");
   }
 
   static function directModelingAndSketchUxTrack():Void {

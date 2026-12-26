@@ -193,7 +193,7 @@ class MechanicalDrawingDocument {
           });
         case "detail":
           final label = child.labels.length > 0 ? child.labels[0] : "B";
-          final id = child.id ?? ("detail_" + (seq++));
+          final id = "Detail " + label;
           detailViews.push({
             id: id,
             label: label,

@@ -3,6 +3,7 @@ package app.editor;
 import app.BlueprintAssemblySession;
 import app.EditorScene;
 import app.drawing.DrawingCamera;
+import app.drawing.PaperSheetCanvas.PaperSnapReticle;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.editor.MechanicalDrawingDocument.MechanicalDrawingState;
 import app.editor.MechanicalDrawingGeometry.DrawingSnapTarget;
@@ -362,6 +363,115 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     diameterDims.truncate(0);
     detailViews.truncate(0);
     invalidateSheet();
+  }
+
+  /** Update title-block metadata (undoable and persisted in `.drawing.hxon`). */
+  public function setTitleBlock(?nextSheetNumber:String, ?nextDrawnBy:String, ?nextCheckedBy:String,
+      ?nextRevisionCode:String):Void {
+    final sn = nextSheetNumber ?? sheetNumber;
+    final db = nextDrawnBy ?? drawnBy;
+    final cb = nextCheckedBy ?? checkedBy;
+    final rc = nextRevisionCode ?? revisionCode;
+    if (sn == sheetNumber && db == drawnBy && cb == checkedBy && rc == revisionCode) return;
+    pushUndo();
+    if (sn.trim() != "") sheetNumber = sn.trim();
+    drawnBy = db;
+    checkedBy = cb;
+    if (rc.trim() != "") revisionCode = rc.trim();
+    invalidateSheet();
+  }
+
+  /** Resolve a live snap reticle for the active placement tool at paper coordinate `(paperX, paperY)`. */
+  public function resolveSnapReticle(paperX:Float, paperY:Float):Null<PaperSnapReticle> {
+    return switch activeTool {
+      case LinearDimension:
+        final hit = findSnapAt(paperX, paperY, 7.0);
+        if (hit == null) null else {
+          kind: hit.kind,
+          paperX: hit.paperX,
+          paperY: hit.paperY,
+          label: hit.kind == "circle" ? 'Center ∅${formatNum(hit.radiusModel * 2.0)}'
+            : (hit.kind == "midpoint" ? "Midpoint" : "Vertex")
+        };
+      case Diameter:
+        final hit = MechanicalDrawingGeometry.nearestCircleSnap(lastSnapTargets, lastTransforms, paperX, paperY, 10.0);
+        if (hit == null) null else {
+          kind: "circle",
+          paperX: hit.paperX,
+          paperY: hit.paperY,
+          label: '∅${formatNum(hit.radiusModel * 2.0)} mm'
+        };
+      case DetailView:
+        for (tr in lastTransforms) {
+          if (tr.viewport.contains(paperX, paperY)) {
+            return {kind: "detail", paperX: paperX, paperY: paperY, label: "Detail crop"};
+          }
+        }
+        null;
+      default:
+        null;
+    };
+  }
+
+  /**
+   * Compose a complete multi-sheet drawing pack:
+   * - Sheet 1: main drawing (assembly multi-view + optional exploded Iso + BOM, or single part).
+   * - Sheets 2..N (for `.assembly.hxon` assemblies): individual detail sheets for each unique component.
+   */
+  public function composePack(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Array<Sheet>, String> {
+    final mainSheet = try compose(scene, blueprint);
+    final pages:Array<Sheet> = [mainSheet];
+
+    if (blueprint != null && !blueprint.closed) {
+      final eval = blueprint.evaluated();
+      if (eval != null && eval.resolved.length > 0) {
+        final seenComponents = new Map<String, Bool>();
+        var pageIndex = 1;
+        for (occ in eval.resolved) {
+          if (seenComponents.exists(occ.componentId)) continue;
+          final compiled = blueprint.compiled(occ.id);
+          if (compiled == null) continue;
+          seenComponents.set(occ.componentId, true);
+          pageIndex++;
+          final partSheetNum = sheetNumber + '-P$pageIndex';
+          final extracted = CadExportHelpers.shapeToSceneArtifactPart(occ.componentId, occ.label, compiled.part.shape);
+          final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, true, true, true, true, false, 1,
+            showHiddenLines);
+          final partViews:Array<ProjectedDrawingView> = [];
+          for (spec in specs) {
+            try {
+              partViews.push(DrawingProjection.project(extracted.part, 0.001, spec));
+            } catch (_:Exception) {}
+          }
+          if (partViews.length == 0) continue;
+          final opts = new MechanicalSheetOptions(
+            sheetId: partSheetNum,
+            project: eval.name,
+            title: occ.label + " · Part Detail",
+            number: partSheetNum,
+            format: format,
+            portrait: portrait,
+            details: new SheetDetails(drawnBy, checkedBy, "Issued"),
+            revision: new DrawingRevision(revisionCode, "Current", 'Part sheet for ${occ.componentId}'),
+            bomTitle: "PART INFO",
+            bomRows: [new DrawingBomRow("1", occ.componentId, occ.label, "1", "")],
+            showDimensions: showDimensions
+          );
+          switch DrawingSvgExporter.toSheet(partViews, opts) {
+            case Ok(partSheet): pages.push(partSheet);
+            case Err(_):
+          }
+        }
+      }
+    }
+    return Ok(pages);
+  }
+
+  /** Export a full multi-sheet engineering drawing pack to a single multi-page PDF/A-2b file. */
+  public function exportPackPdf(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+      path:String):Result<Void, String> {
+    final pages = try composePack(scene, blueprint);
+    return SheetPdf.write(pages, path);
   }
 
   /** Cycle standard ISO 1101 GD&T geometric characteristic symbols. */
@@ -993,7 +1103,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     }
     if (blueprint != null && !blueprint.closed) {
       final eval = blueprint.evaluated();
-      if (eval != null && eval.resolved.length > 0) return "bp:" + blueprint.revision + ":" + eval.name;
+      if (eval != null && eval.resolved.length > 0)
+        return "bp:" + blueprint.revision + ":exp" + blueprint.explodeRevision + ":" + eval.name;
     }
     final selected = scene.object(scene.selectedId);
     if (selected != null && scene.isCadPart(selected.id)) {
@@ -1063,7 +1174,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
             mesh = compiled.part.shape.tessellate(0.12, 0.45);
             meshesByHash.set(compiled.blueprintHash, mesh);
           }
-          final p = occ.pose;
+          final p = blueprint.displayPose(occ);
           items.push({
             mesh: mesh,
             ox: p.ox, oy: p.oy, oz: p.oz,
@@ -1096,7 +1207,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
             if (row != null) bom.push(new DrawingBomRow('${i + 1}', row.partId, row.desc, '${row.qty}', ""));
           }
           return Ok({
-            key: "bp:" + blueprint.revision + ":" + title,
+            key: "bp:" + blueprint.revision + ":exp" + blueprint.explodeRevision + ":" + title,
             part: artifact,
             metresPerUnit: 0.001,
             boundsCenter: center,

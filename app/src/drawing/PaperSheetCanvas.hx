@@ -6,6 +6,7 @@ import drawingkit.Sheet.Viewport;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RenderNode;
@@ -20,6 +21,15 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import std.Observable;
 
+/** Visual snap target reticle drawn over a 2D sheet before clicking. */
+typedef PaperSnapReticle = {
+  /** `"vertex"`, `"midpoint"`, `"circle"`, or `"detail"`. */
+  final kind:String;
+  final paperX:Float;
+  final paperY:Float;
+  final label:String;
+}
+
 /** Transient interaction state for a pan/zoom/drag 2D paper sheet canvas. */
 class PaperSheetCanvasState implements Observable implements Disposable {
   public final surface = new DrawingSurface();
@@ -29,6 +39,7 @@ class PaperSheetCanvasState implements Observable implements Disposable {
   public var panning:Bool = false;
   public var startX:Float = 0.0;
   public var startY:Float = 0.0;
+  public var hoverReticle:Null<PaperSnapReticle> = null;
 
   public function new() {}
 
@@ -39,6 +50,7 @@ class PaperSheetCanvasState implements Observable implements Disposable {
     panning = false;
     dx = 0.0;
     dy = 0.0;
+    hoverReticle = null;
   }
 }
 
@@ -57,6 +69,7 @@ typedef PaperSheetCanvasConfig = {
   final onSelectViewport:Null<Viewport>->Void;
   final onMoveViewport:Viewport->Float->Float->Void;
   final ?onToolPointerDown:Float->Float->Void;
+  final ?resolveHoverSnap:(Float, Float) -> Null<PaperSnapReticle>;
   final ?onEscape:Bool->Void;
 }
 
@@ -117,6 +130,40 @@ class PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
         SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, x, y, s, v.markStyles);
         if (active || config.selectedViewportId == v.id)
           canvas.drawRectBorder(new Rect(x, y, v.width * s, v.height * s), 1.5, tokens.accent);
+      }
+      final reticle = state.hoverReticle;
+      if (reticle != null) {
+        final rx = f.x(reticle.paperX);
+        final ry = f.y(-reticle.paperY);
+        final accent = Color.rgba(0.06, 0.65, 0.85, 1.0);
+        final path = new PathBuilder();
+        switch reticle.kind {
+          case "circle":
+            // Circle + crosshair reticle for circular bore/arc snaps
+            final r = 7.0;
+            for (k in 0...16) {
+              final a = (k / 16.0) * Math.PI * 2.0;
+              final cx = rx + Math.cos(a) * r, cy = ry + Math.sin(a) * r;
+              if (k == 0) path.moveTo(cx, cy) else path.lineTo(cx, cy);
+            }
+            path.close();
+            path.moveTo(rx - 4.0, ry).lineTo(rx + 4.0, ry);
+            path.moveTo(rx, ry - 4.0).lineTo(rx, ry + 4.0);
+          case "midpoint":
+            // Diamond reticle for edge midpoint snaps
+            path.moveTo(rx, ry - 6.0).lineTo(rx + 6.0, ry).lineTo(rx, ry + 6.0).lineTo(rx - 6.0, ry).close();
+          default:
+            // Square reticle for vertex/detail snaps
+            path.moveTo(rx - 5.0, ry - 5.0).lineTo(rx + 5.0, ry - 5.0).lineTo(rx + 5.0, ry + 5.0)
+              .lineTo(rx - 5.0, ry + 5.0).close();
+        }
+        canvas.strokeTransient(path.build(), accent, 1.8);
+        if (reticle.label != "") {
+          final lw = Math.max(32.0, reticle.label.codePointCount() * 6.4 + 10.0);
+          canvas.fillRect(new Rect(rx + 10.0, ry - 18.0, lw, 16.0), Color.rgba(0.10, 0.14, 0.20, 0.90));
+          surface.label(canvas, fonts, reticle.label, rx + 10.0 + lw * 0.5, ry - 10.0, lw,
+            Color.rgba(0.95, 0.98, 1.0, 1.0), 10.5);
+        }
       }
       canvas.restore();
       final issue = config.footerMessage != "" ? config.footerMessage : page.problem();
@@ -189,6 +236,14 @@ class PaperSheetCanvas implements Stateful<PaperSheetCanvasState> {
           final snapped = page.align(v, rawX, rawY, 6.0 / s);
           state.dx = snapped.x - v.x;
           state.dy = snapped.y - v.y;
+        }
+      } else {
+        final snapFn = config.resolveHoverSnap;
+        if (snapFn != null && p.y - bounds.y < bounds.height - footerPx) {
+          final f = frame(bounds.width, bounds.height);
+          state.hoverReticle = snapFn(f.worldX(p.x - bounds.x), -f.worldY(p.y - bounds.y));
+        } else {
+          state.hoverReticle = null;
         }
       }
     });

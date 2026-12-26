@@ -250,6 +250,12 @@ class EditorToolbar {
     if (partContext != null) {
       layers.push(new StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
         LayoutAxis.grow(), LayoutAxis.grow(), false));
+    } else {
+      final bpContext = BlueprintContextBar.buildLayer(app);
+      if (bpContext != null) {
+        layers.push(new StackChild("blueprint-context-bar", bpContext, 0.0, 0.0, 3,
+          LayoutAxis.grow(), LayoutAxis.grow(), false));
+      }
     }
     var variantState = app.projectVariants.snapshot();
     var sceneControls:Array<Keyed> = [];

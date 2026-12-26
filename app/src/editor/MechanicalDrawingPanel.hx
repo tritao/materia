@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import app.SheetSettings.BackgroundExport;
 import app.drawing.PaperSheetCanvas;
 import app.editor.MechanicalDrawingSession.DrawingTool;
+import drawingkit.SheetPdf;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -16,6 +17,7 @@ import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import haxeon.ui.widgets.text.TextField;
 
 /**
  * Interactive 2D Mechanical Engineering Drawing dock panel (`"drawing"`).
@@ -102,8 +104,38 @@ class MechanicalDrawingPanel {
       pill("hxon-save", "Save .hxon", false, () -> saveDrawingHxon(app)),
       pill("hxon-load", "Load .hxon", false, () -> loadDrawingHxon(app)),
       pill("exp-pdf", "Export PDF", false, () -> exportDrawing(app, "pdf")),
+      pill("exp-pack", "Export Pack PDF", false, () -> exportDrawingPack(app)),
       pill("exp-svg", "Export SVG", false, () -> exportDrawing(app, "svg")),
       pill("exp-dxf", "Export DXF", false, () -> exportDrawing(app, "dxf"))], toolbarStyle);
+
+    final fieldStyle = new LayoutStyle {width = LayoutAxis.fixed(92.0)};
+    final titleRowItems:Array<Keyed> = [
+      new Keyed("tb-lbl", new Text("Title block:", null, tokens.textSecondary)),
+      new Keyed("tb-num", new TextField(drawing.sheetNumber, v -> {
+        drawing.setTitleBlock(v, null, null, null);
+        app.invalidateView();
+      }, fieldStyle, "Sheet number", placeholder: "Sheet #")),
+      new Keyed("tb-drawn", new TextField(drawing.drawnBy, v -> {
+        drawing.setTitleBlock(null, v, null, null);
+        app.invalidateView();
+      }, fieldStyle, "Drawn by", placeholder: "Drawn by")),
+      new Keyed("tb-chk", new TextField(drawing.checkedBy, v -> {
+        drawing.setTitleBlock(null, null, v, null);
+        app.invalidateView();
+      }, fieldStyle, "Checked by", placeholder: "Checked by")),
+      new Keyed("tb-rev", new TextField(drawing.revisionCode, v -> {
+        drawing.setTitleBlock(null, null, null, v);
+        app.invalidateView();
+      }, new LayoutStyle {width = LayoutAxis.fixed(52.0)}, "Revision", placeholder: "Rev"))
+    ];
+    final bp = app.session.blueprintAssembly;
+    if (bp != null && !bp.closed) {
+      final exploded = bp.explodeFactor > 0.01;
+      titleRowItems.push(pill("tb-exp", exploded ? "Unexplode" : "Explode Iso", exploded, () -> {
+        bp.setExplodeFactor(exploded ? 0.0 : 0.75);
+      }));
+    }
+    final titleRow = new Row(titleRowItems, toolbarStyle);
 
     final rootStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
     final scheduler = app.files?.host?.scheduler;
@@ -137,10 +169,11 @@ class MechanicalDrawingPanel {
             drawing.selectedViewportId = v?.id ?? "";
             app.invalidateView();
           },
-            onMoveViewport: (v, dx, dy) -> {
-          drawing.moveViewport(v.id, dx, dy);
-          app.invalidateView();
-        },
+          onMoveViewport: (v, dx, dy) -> {
+            drawing.moveViewport(v.id, dx, dy);
+            app.invalidateView();
+          },
+          resolveHoverSnap: (paperX, paperY) -> drawing.resolveSnapReticle(paperX, paperY),
           onToolPointerDown: (paperX, paperY) -> {
           switch drawing.activeTool {
             case Balloon:
@@ -181,8 +214,41 @@ class MechanicalDrawingPanel {
     return new Column([
       new Keyed("views", viewRow),
       new Keyed("format", formatRow),
+      new Keyed("title-block", titleRow),
       body
     ], rootStyle);
+  }
+
+  static function exportDrawingPack(app:ReferenceEditorApp):Void {
+    final chooser = app.files;
+    if (chooser == null || exports.running) return;
+    final drawing = app.drawingSession;
+    chooser.chooseExport("Export Multi-Sheet Drawing Pack (PDF)", drawing.sheetNumber + "-pack.pdf", (path, error) -> {
+      if (error != null) {
+        app.reportFailure(error);
+        return;
+      }
+      if (path == null) return;
+      final pages = switch drawing.composePack(app.scene, app.session.blueprintAssembly) {
+        case Ok(p): p;
+        case Err(reason):
+          app.reportFailure("Drawing pack export failed: " + reason);
+          return;
+      };
+      final startRevision = drawing.revision;
+      exports.runOn(chooser.host.scheduler, 'Exporting ${pages.length}-sheet PDF…',
+        () -> SheetPdf.write(pages, path),
+        result -> {
+          switch result {
+            case Ok():
+              app.clearFailure();
+              app.log(BackgroundExport.saved(path, drawing.revision != startRevision));
+            case Err(reason):
+              app.reportFailure("Drawing pack export failed: " + reason);
+          }
+          app.invalidateView();
+        });
+    });
   }
 
   static function saveDrawingHxon(app:ReferenceEditorApp):Void {

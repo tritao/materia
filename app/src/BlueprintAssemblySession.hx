@@ -105,6 +105,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public private(set) var parameterErrorRevision:Int = 0;
   public private(set) var authoringToolRevision:Int = 0;
   public private(set) var exportRevision:Int = 0;
+  public private(set) var explodeFactor:Float = 0.0;
+  public private(set) var explodeRevision:Int = 0;
   public private(set) var displayUnitSystem:DisplayUnitSystem = Metric;
   public private(set) var snapFromPort:Null<String> = null;
   public private(set) var snapToPort:Null<String> = null;
@@ -841,6 +843,74 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Exit interactive 3D port-to-port snap mating mode cleanly. */
   public function cancelPortSnapMode():Void portSnapTool.cancel();
+
+  /**
+   * Set the interactive assembly explode factor in `[0.0 .. 1.0]`.
+   * Shared between the 3D viewport (`BlueprintSimulationBridge`) and 2D Mechanical Drawings.
+   */
+  public function setExplodeFactor(next:Float):Void {
+    final clamped = !Math.isFinite(next) ? 0.0 : Math.max(0.0, Math.min(1.0, next));
+    if (Math.abs(explodeFactor - clamped) < 1e-4) return;
+    explodeFactor = clamped;
+    explodeRevision++;
+    authoringToolRevision++;
+    revision++;
+    final cb = onChanged;
+    if (cb != null) cb();
+  }
+
+  /**
+   * Display pose for `occ`: returns `occ.pose` at rest (`explodeFactor == 0`), or shifts outward
+   * radially from the assembly centroid proportional to `explodeFactor` while preserving orientation.
+   */
+  public function displayPose(occ:ResolvedOccurrence):BlueprintPose {
+    final factor = explodeFactor;
+    if (factor <= 1e-6) return occ.pose;
+    final eval = evaluated();
+    if (eval == null || eval.resolved.length <= 1) return occ.pose;
+    var cx = 0.0, cy = 0.0, cz = 0.0;
+    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    final n = eval.resolved.length;
+    for (item in eval.resolved) {
+      final p = item.pose;
+      cx += p.ox;
+      cy += p.oy;
+      cz += p.oz;
+      minX = Math.min(minX, p.ox);
+      minY = Math.min(minY, p.oy);
+      minZ = Math.min(minZ, p.oz);
+      maxX = Math.max(maxX, p.ox);
+      maxY = Math.max(maxY, p.oy);
+      maxZ = Math.max(maxZ, p.oz);
+    }
+    cx /= n;
+    cy /= n;
+    cz /= n;
+    final span = Math.max(40.0, Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY)
+      + (maxZ - minZ) * (maxZ - minZ)));
+    final p = occ.pose;
+    var dx = p.ox - cx, dy = p.oy - cy, dz = p.oz - cz;
+    final dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist < 1e-4) {
+      // Deterministic vertical spread for occurrences sharing the centroid.
+      final idx = eval.resolved.indexOf(occ);
+      dx = 0.0;
+      dy = 0.0;
+      dz = (idx - (n - 1) * 0.5) * (span * 0.35);
+    } else {
+      final push = (dist * 0.65 + span * 0.15) / dist;
+      dx *= push;
+      dy *= push;
+      dz *= push;
+    }
+    return new BlueprintPose(
+      p.ox + dx * factor, p.oy + dy * factor, p.oz + dz * factor,
+      p.xx, p.xy, p.xz,
+      p.yx, p.yy, p.yz,
+      p.zx, p.zy, p.zz
+    );
+  }
 
   /** Toggle live 3D clash & floating-mate highlights on or off. */
   public function setIntegrityHighlightsEnabled(nextEnabled:Bool):Void {

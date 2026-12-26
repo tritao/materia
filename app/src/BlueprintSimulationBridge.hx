@@ -271,7 +271,7 @@ class BlueprintSimulationBridge {
       };
       meshes.set(meshKey, cached.geometry);
 
-      final currentFrame = BlueprintCompiler.poseToFrame(occ.pose);
+      final currentFrame = BlueprintCompiler.poseToFrame(session.displayPose(occ));
       final worldCenter = AssemblyFrames.transformPoint(currentFrame, cached.localCenter[0], cached.localCenter[1],
         cached.localCenter[2]);
       final bodySpec = simModel?.body(occ.id);
