@@ -6,8 +6,11 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentAssembly.AssemblySchemaInput;
 import projectkit.authoring.ComponentLockfile;
 import std.expression.Value;
+import std.schema.Hxon;
+import std.schema.Schema;
 import std.test.Expect;
 
 function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyScale:Float = 1.0):ComponentDescriptor {
@@ -2379,4 +2382,85 @@ assembly "Kin" {
     case Number(v, "length"): Expect.that(Math.abs(v - 250.0) < 1e-6);
     default: throw new Exception("Expected 25cm == 250mm");
   }
+}
+
+@:test function assemblySchemaHasZeroDriftFromStructs():Void {
+  final derived = ComponentAssembly.schema();
+  final exported = Schema.exportHxon(derived);
+  final checkedIn = Embed.text("../../assembly.schema.hxon");
+  Expect.equal(exported, checkedIn);
+  final reparsed = Schema.parse(checkedIn).unwrap();
+  Expect.equal(reparsed.root, "assembly");
+  Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
+  for (kind in derived.kinds()) {
+    final a = derived.rule(kind), b = reparsed.rule(kind);
+    Expect.that(a != null && b != null, kind);
+    if (a == null || b == null) continue;
+    Expect.equal(a.labels, b.labels);
+    Expect.equal(a.children.join(","), b.children.join(","));
+    for (name => field in a.fields) {
+      final other = b.fields.get(name);
+      Expect.that(other != null, '$kind.$name');
+      if (other == null) continue;
+      Expect.equal(field.type, other.type);
+      Expect.equal(field.required, other.required);
+      Expect.equal(field.values?.join(",") ?? "", other.values?.join(",") ?? "");
+      Expect.equal(field.description ?? "", other.description ?? "");
+    }
+  }
+}
+
+@:test function assemblyStructBindDirectAndSchemaRejections():Void {
+  final reg = fullRegistry();
+  final sample =
+    'assembly "Direct Bind" {
+  use "drv" { package = "acme.servo" version = "1.0" }
+  param "lift" #p_lift { value = 10cm export = true }
+  component "Motor" #c1 {
+    of = "drv"
+    y = 0.5m
+    z = #p_lift.value
+    yaw = 90deg
+    pitch = 1.5707963267948966rad
+  }
+  connection "Shaft" #k1 {
+    kind = "machinekit.shaft"
+    from = "c1.shaft"
+    to = "c1.shaft"
+    length = 1.25m
+  }
+  bomItem "Bolt" #b1 { partNumber = "M5" }
+  port "out" { target = "c1.shaft" }
+}';
+
+  final bound = Hxon.bind<AssemblySchemaInput>(sample, ComponentAssembly.schema(), ComponentAssembly.context(),
+    b -> b.kind == "assembly" ? "assembly" : '${b.kind}.${b.start}').unwrap();
+  final val = bound.value;
+  Expect.equal(val.length_unit, "mm");
+  Expect.equal(val.use[0].pkg ?? "", "acme.servo");
+  Expect.that(val.param[0].export);
+  Expect.that(Math.abs(val.component[0].x.amount - 0.0) < 1e-6);
+  Expect.that(Math.abs(val.component[0].y.amount - 500.0) < 1e-6);
+  Expect.that(Math.abs(val.component[0].z.amount - 100.0) < 1e-6);
+  Expect.that(Math.abs(val.component[0].yaw.amount - 90.0) < 1e-6);
+  Expect.that(Math.abs(val.component[0].pitch.amount - 90.0) < 1e-5);
+  Expect.that(val.connection[0].length != null
+    && Math.abs((val.connection[0].length?.amount ?? 0.0) - 1250.0) < 1e-6);
+  Expect.equal(val.bomItem[0].unit, "ea");
+  Expect.equal(val.bomItem[0].category, "consumable");
+  Expect.equal(val.port[0].target, "c1.shaft");
+
+  // Schema-derived rejections for missing required fields, unknown fields/blocks, invalid choices, and bad types.
+  Expect.that(ComponentAssembly.open('assembly "Bad" { component "A" #c1 {} }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { component "A" #c1 { of = "s" set "w" {} } }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { mate "M" { from = "c1.a" } }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { bomItem "B" {} }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { port "P" {} }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { length_unit = "cubits" }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { unknownField = 1 }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { bogusBlock "X" {} }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { component "A" #c1 { of = "s" x = 10deg } }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { component "A" #c1 { of = "s" yaw = 10mm } }', reg).isErr());
+  Expect.that(ComponentAssembly.open('assembly "Bad" { bomItem "B" { partNumber = "P1" quantity = "two" } }', reg)
+    .isErr());
 }

@@ -13209,6 +13209,32 @@
    "name": "projectkit.authoring",
    "types": [
     {
+     "name": "AssemblyAssignInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `set` or `host` assignment block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":JsonValue",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, value:JsonValue)",
+       "doc": "Typed schema contract for one `set` or `host` assignment block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyBomItem",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -13277,6 +13303,142 @@
      ]
     },
     {
+     "name": "AssemblyBomItemInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `bomItem` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "partNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "forOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, partNumber:String, quantity:Float = 1.0, unit:String = \"ea\", category:String = \"consumable\", manufacturer:Null<String>, forOccurrence:Null<String>)",
+       "doc": "Typed schema contract for one `bomItem` block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyComponentInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `component` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "set",
+       "kind": "var",
+       "signature": ":Array<AssemblyAssignInput>",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":Array<AssemblyAssignInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, of:String, variant:Null<String>, x:Quantity, y:Quantity, z:Quantity, yaw:Quantity, pitch:Quantity, roll:Quantity, set:Array<AssemblyAssignInput>, host:Array<AssemblyAssignInput>)",
+       "doc": "Typed schema contract for one `component` block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyConnection",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -13335,6 +13497,56 @@
        "kind": "method",
        "signature": "(id:Null<String>, label:String, kind:String, from:String, to:String, spec:Null<String>, length:Null<Float>, offset:Int)",
        "doc": "One service connection (hose, cable, pneumatic line, signal bus) routed between two occurrence ports."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyConnectionInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `connection` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, kind:String, from:String, to:String, spec:Null<String>, length:Null<Quantity>)",
+       "doc": "Typed schema contract for one `connection` block inside `.assembly.hxon`."
       }
      ]
     },
@@ -13482,6 +13694,110 @@
      ]
     },
     {
+     "name": "AssemblyMateInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `mate` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "align",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "offsetX",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "offsetY",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "offsetZ",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, from:String, to:String, kind:String = \"fixed\", align:Null<String>, roll:Null<JsonValue>, offset:Null<JsonValue>, offsetX:Null<JsonValue>, offsetY:Null<JsonValue>, offsetZ:Null<JsonValue>, axis:Null<JsonValue>, min:Null<JsonValue>, max:Null<JsonValue>, value:Null<JsonValue>, home:Null<JsonValue>)",
+       "doc": "Typed schema contract for one `mate` block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyParam",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -13533,6 +13849,38 @@
        "name": "new",
        "kind": "method",
        "signature": "(name:String, value:Null<Value>, exported:Bool, formula:Bool, expression:Null<String>, offset:Int, ?id:String)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyParamInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `param` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<JsonValue>",
+       "final": true
+      },
+      {
+       "name": "export",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, value:Null<JsonValue>, export:Bool = false)",
+       "doc": "Typed schema contract for one `param` block inside `.assembly.hxon`."
       }
      ]
     },
@@ -13593,6 +13941,32 @@
      ]
     },
     {
+     "name": "AssemblyPortInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one promoted `port` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, target:String)",
+       "doc": "Typed schema contract for one promoted `port` block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyPromotedPort",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -13627,6 +14001,80 @@
        "kind": "method",
        "signature": "(name:String, target:String, resolved:Null<BlueprintPort>, offset:Int)",
        "doc": "One child port promoted onto the assembly boundary so the assembly can be placed as a component."
+      }
+     ]
+    },
+    {
+     "name": "AssemblySchemaInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Root typed schema contract for fixed-grammar ADR-006 `.assembly.hxon` files (`assembly.schema.hxon`).",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "length_unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":Array<AssemblyUseInput>",
+       "final": true
+      },
+      {
+       "name": "param",
+       "kind": "var",
+       "signature": ":Array<AssemblyParamInput>",
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Array<AssemblyVariantInput>",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":Array<AssemblyComponentInput>",
+       "final": true
+      },
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":Array<AssemblyMateInput>",
+       "final": true
+      },
+      {
+       "name": "connection",
+       "kind": "var",
+       "signature": ":Array<AssemblyConnectionInput>",
+       "final": true
+      },
+      {
+       "name": "bomItem",
+       "kind": "var",
+       "signature": ":Array<AssemblyBomItemInput>",
+       "final": true
+      },
+      {
+       "name": "port",
+       "kind": "var",
+       "signature": ":Array<AssemblyPortInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, length_unit:String = \"mm\", use:Array<AssemblyUseInput>, param:Array<AssemblyParamInput>, variant:Array<AssemblyVariantInput>, component:Array<AssemblyComponentInput>, mate:Array<AssemblyMateInput>, connection:Array<AssemblyConnectionInput>, bomItem:Array<AssemblyBomItemInput>, port:Array<AssemblyPortInput>)",
+       "doc": "Root typed schema contract for fixed-grammar ADR-006 `.assembly.hxon` files (`assembly.schema.hxon`)."
       }
      ]
     },
@@ -13680,6 +14128,50 @@
      ]
     },
     {
+     "name": "AssemblyUseInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `use` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "pkg",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sha256",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, component:Null<String>, pkg:Null<String>, version:Null<String>, sha256:Null<String>)",
+       "doc": "Typed schema contract for one `use` block inside `.assembly.hxon`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyVariant",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
@@ -13719,6 +14211,38 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, label:String, alias:String, authoredInputs:Map<String, AuthoredAssignment>, offset:Int)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyVariantInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
+     "doc": "Typed schema contract for one `variant` block inside `.assembly.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "set",
+       "kind": "var",
+       "signature": ":Array<AssemblyAssignInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, of:String, set:Array<AssemblyAssignInput>)",
+       "doc": "Typed schema contract for one `variant` block inside `.assembly.hxon`."
       }
      ]
     },

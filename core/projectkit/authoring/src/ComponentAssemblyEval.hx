@@ -8,8 +8,10 @@ import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly.AssemblyBomItem;
 import projectkit.authoring.ComponentAssembly.AssemblyConnection;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
+import projectkit.authoring.ComponentAssembly.AssemblyMateInput;
 import projectkit.authoring.ComponentAssembly.AssemblyParam;
 import projectkit.authoring.ComponentAssembly.AssemblyPromotedPort;
+import projectkit.authoring.ComponentAssembly.AssemblySchemaInput;
 import projectkit.authoring.ComponentAssembly.AssemblyUse;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
 import projectkit.authoring.ComponentAssembly.AuthoredAssignment;
@@ -22,104 +24,7 @@ import std.document.Document;
 import std.expression.Value;
 import std.json.JsonValue;
 import std.schema.Binding;
-import std.schema.BlockHeader;
 import std.schema.Hxon;
-import std.schema.Quantity;
-
-private struct AssemblyUseInput {
-  public final header:BlockHeader;
-  public final component:Null<String>;
-  @:rename("package")
-  public final pkg:Null<String>;
-  public final version:Null<String>;
-  public final sha256:Null<String>;
-}
-
-private struct AssemblyParamInput {
-  public final header:BlockHeader;
-  public final value:Null<JsonValue>;
-  public final export:Bool;
-}
-
-private struct AssemblyAssignInput {
-  public final header:BlockHeader;
-  public final value:Null<JsonValue>;
-}
-
-private struct AssemblyVariantInput {
-  public final header:BlockHeader;
-  public final of:String;
-  public final set:Array<AssemblyAssignInput>;
-}
-
-private struct AssemblyComponentInput {
-  public final header:BlockHeader;
-  public final of:String;
-  public final variant:Null<String>;
-  public final x:Quantity;
-  public final y:Quantity;
-  public final z:Quantity;
-  public final yaw:Quantity;
-  public final pitch:Quantity;
-  public final roll:Quantity;
-  public final set:Array<AssemblyAssignInput>;
-  public final host:Array<AssemblyAssignInput>;
-}
-
-private struct AssemblyMateInput {
-  public final header:BlockHeader;
-  public final from:String;
-  public final to:String;
-  public final kind:String;
-  public final align:Null<String>;
-  public final roll:Null<JsonValue>;
-  public final offset:Null<JsonValue>;
-  public final offsetX:Null<JsonValue>;
-  public final offsetY:Null<JsonValue>;
-  public final offsetZ:Null<JsonValue>;
-  public final axis:Null<JsonValue>;
-  public final min:Null<JsonValue>;
-  public final max:Null<JsonValue>;
-  public final value:Null<JsonValue>;
-  public final home:Null<JsonValue>;
-}
-
-private struct AssemblyConnectionInput {
-  public final header:BlockHeader;
-  public final kind:String;
-  public final from:String;
-  public final to:String;
-  public final spec:Null<String>;
-  public final length:Null<Quantity>;
-}
-
-private struct AssemblyBomItemInput {
-  public final header:BlockHeader;
-  public final partNumber:String;
-  public final quantity:Float;
-  public final unit:String;
-  public final category:String;
-  public final manufacturer:Null<String>;
-  public final forOccurrence:Null<String>;
-}
-
-private struct AssemblyPortInput {
-  public final header:BlockHeader;
-  public final target:String;
-}
-
-private struct AssemblySchemaInput {
-  public final header:BlockHeader;
-  public final length_unit:String;
-  public final use:Array<AssemblyUseInput>;
-  public final param:Array<AssemblyParamInput>;
-  public final variant:Array<AssemblyVariantInput>;
-  public final component:Array<AssemblyComponentInput>;
-  public final mate:Array<AssemblyMateInput>;
-  public final connection:Array<AssemblyConnectionInput>;
-  public final bomItem:Array<AssemblyBomItemInput>;
-  public final port:Array<AssemblyPortInput>;
-}
 
 /**
  * Pure-data assembly evaluation, sub-assembly compilation, forward kinematics,

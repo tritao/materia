@@ -1,48 +1,52 @@
-// Fixed ADR-006 assembly grammar for Haxeon Document (HXON).
-// Component kinds are never injected into this schema: adding, removing, or missing a
-// component package never mutates the assembly grammar, so any assembly parses, opens,
-// inspects, and saves losslessly even when packages are absent.
 schema "assembly" {
   block "assembly" {
     labels = 1
     children = ["use", "param", "variant", "component", "mate", "connection", "bomItem", "port"]
     field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
   }
-
   block "use" {
     labels = 1
     field "component" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "Canonical component ID resolved against the scoped ComponentRegistry."
     }
     field "package" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "Optional alias for the component ID when referencing a package-qualified component."
     }
-    field "version" { type = "String" required = false description = "Optional exact version pin." }
-    field "sha256" { type = "String" required = false description = "Optional content digest pin." }
+    field "version" {
+      type = "Null<String>"
+      required = false
+      description = "Optional exact version pin."
+    }
+    field "sha256" {
+      type = "Null<String>"
+      required = false
+      description = "Optional content digest pin."
+    }
   }
-
   block "param" {
     labels = 1
-    field "value" { type = "Any" required = false }
+    field "value" { type = "Null<Any>" required = false }
     field "export" { type = "Bool" default = false }
   }
-
   block "variant" {
     labels = 1
     children = ["set"]
     field "of" { type = "String" description = "The alias declared by a `use` block." }
   }
-
+  block "set" {
+    labels = 1
+    field "value" { type = "Any" }
+  }
   block "component" {
     labels = 1
     children = ["set", "host"]
     field "of" { type = "String" description = "The alias declared by a `use` block." }
     field "variant" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "Optional #ID of a `variant` block supplying inherited parameter assignments."
     }
@@ -53,17 +57,10 @@ schema "assembly" {
     field "pitch" { type = "quantity:angle" default = 0deg }
     field "roll" { type = "quantity:angle" default = 0deg }
   }
-
-  block "set" {
-    labels = 1
-    field "value" { type = "Any" }
-  }
-
   block "host" {
     labels = 1
     field "value" { type = "Any" }
   }
-
   block "mate" {
     field "from" {
       type = "String"
@@ -75,62 +72,61 @@ schema "assembly" {
     }
     field "kind" { type = "String" default = "fixed" }
     field "align" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "Optional mate frame alignment: 'coincident' (default, identity frame match) or 'face_to_face' (180deg flip around local X so outward +Z normals oppose)."
     }
     field "roll" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional rotation around the mated port Z axis (angle quantity e.g. 90deg / 1.5708rad, or bare number in deg; default 0deg)."
     }
     field "offset" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional translation offset in parent port local frame: scalar length (along +Z) or 3-vector [dx, dy, dz] in mm (default [0, 0, 0])."
     }
     field "offsetX" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional X translation offset in parent port local frame (length quantity or mm; default 0mm)."
     }
     field "offsetY" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional Y translation offset in parent port local frame (length quantity or mm; default 0mm)."
     }
     field "offsetZ" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional Z translation offset in parent port local frame (length quantity or mm; default 0mm)."
     }
     field "axis" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional kinematic joint axis ('x', 'y', 'z', '-x', '-y', '-z', or 3-vector; default 'z')."
     }
     field "min" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional lower joint limit (mm for prismatic, deg for revolute)."
     }
     field "max" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional upper joint limit (mm for prismatic, deg for revolute)."
     }
     field "value" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional current joint coordinate (mm for prismatic, deg for revolute/continuous; default 0)."
     }
     field "home" {
-      type = "Any"
+      type = "Null<Any>"
       required = false
       description = "Optional home joint coordinate (mm for prismatic, deg for revolute/continuous; default 0)."
     }
   }
-
   block "connection" {
     labels = 1
     field "kind" {
@@ -146,34 +142,32 @@ schema "assembly" {
       description = "Target occurrence port in '<occurrenceId>.<portName>' form."
     }
     field "spec" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "Optional cable, hose, or line specification (e.g. '6mm PU hose')."
     }
     field "length" {
-      type = "quantity:length"
+      type = "Null<quantity:length>"
       required = false
       description = "Optional nominal routed line length."
     }
   }
-
   block "bomItem" {
     labels = 1
     field "partNumber" {
       type = "String"
       description = "Supplier or internal part number for parts-list aggregation."
     }
-    field "quantity" { type = "Float" default = 1.0 }
+    field "quantity" { type = "Float" default = 1 }
     field "unit" { type = "String" default = "ea" }
     field "category" { type = "String" default = "consumable" }
-    field "manufacturer" { type = "String" required = false }
+    field "manufacturer" { type = "Null<String>" required = false }
     field "forOccurrence" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "Optional occurrence ID this non-geometric item belongs to."
     }
   }
-
   block "port" {
     labels = 1
     field "target" {

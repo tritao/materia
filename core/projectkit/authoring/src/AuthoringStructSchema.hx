@@ -51,9 +51,11 @@ internal class AuthoringStructSchema {
       }
     }
     final mappedName = renames?.get(node.name) ?? node.name;
+    final mappedType = (node.type == "enum:std.json.JsonValue<>" || node.type == "enum:JsonValue<>") ? "Any"
+      : node.type;
     return {
       name: mappedName,
-      type: node.type,
+      type: mappedType,
       flat: node.flat,
       portable: node.portable,
       size: node.size,
