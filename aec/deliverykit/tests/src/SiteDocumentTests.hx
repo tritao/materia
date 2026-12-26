@@ -1,5 +1,6 @@
 import deliverykit.SiteCheck;
 import deliverykit.SiteDocument;
+import std.schema.Schema;
 import std.test.Expect;
 
 final estateSource = Embed.text("../../examples/plot-two-houses-warehouse.hxon");
@@ -186,4 +187,30 @@ Site #variant-drain {
   Expect.that(check.problems.exists(p -> p.contains("Drainage (channelBuilding)")));
   Expect.that(check.problems.exists(p -> p.contains("Drainage (channelFoundation)")));
   Expect.that(check.report().contains("PROBLEM: Drainage"));
+}
+
+@:test function siteSchemaHasZeroDriftFromStructs():Void {
+  final derived = SiteDocument.schema().unwrap();
+  final exported = Schema.exportHxon(derived);
+  final checkedIn = Embed.text("../../schemas/site.schema.hxon");
+  Expect.equal(exported, checkedIn);
+  final reparsed = Schema.parse(checkedIn).unwrap();
+  Expect.equal(reparsed.root, "Site");
+  Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
+  for (kind in derived.kinds()) {
+    final a = derived.rule(kind), b = reparsed.rule(kind);
+    Expect.that(a != null && b != null, kind);
+    if (a == null || b == null) continue;
+    Expect.equal(a.labels, b.labels);
+    Expect.equal(a.children.join(","), b.children.join(","));
+    for (name => field in a.fields) {
+      final other = b.fields.get(name);
+      Expect.that(other != null, '$kind.$name');
+      if (other == null) continue;
+      Expect.equal(field.type, other.type);
+      Expect.equal(field.required, other.required);
+      Expect.equal(field.values?.join(",") ?? "", other.values?.join(",") ?? "");
+      Expect.equal(field.description ?? "", other.description ?? "");
+    }
+  }
 }

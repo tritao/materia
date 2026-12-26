@@ -4,14 +4,14 @@ schema "Site" {
     field "label" { type = "String" default = "" }
     field "title" { type = "String" default = "" }
     field "excavationClearance" {
-      type = "quantity:length"
+      type = "Null<quantity:length>"
       required = false
       description = "Default working clearance around building foundations when a building does not override it."
     }
     field "earthworkStage" {
       type = "String"
-      values = ["excavation", "finished"]
       default = "excavation"
+      values = ["excavation", "finished"]
     }
     field "minBuildingSeparation" {
       type = "quantity:length"
@@ -28,8 +28,8 @@ schema "Site" {
     field "breaklines" { type = "String" default = "" }
     field "surveyExclusions" { type = "String" default = "" }
     field "showRunoff" { type = "Bool" default = false }
-    field "channelWidth" { type = "quantity:length" required = false }
-    field "channelDepth" { type = "quantity:length" required = false }
+    field "channelWidth" { type = "Null<quantity:length>" required = false }
+    field "channelDepth" { type = "Null<quantity:length>" required = false }
     field "channelBatter" { type = "Float" default = 0 }
   }
   block "origin" {
@@ -66,8 +66,8 @@ schema "Site" {
     field "slopeY" { type = "Float" default = 0 }
     field "edge" {
       type = "String"
-      values = ["vertical", "batter", "retained"]
       default = "vertical"
+      values = ["vertical", "batter", "retained"]
     }
     field "batter" { type = "Float" default = 2 }
     field "wallThickness" { type = "quantity:length" default = 200mm }
@@ -79,9 +79,9 @@ schema "Site" {
   }
   block "channel" {
     field "points" { type = "List<reference:surveyPoint>" }
-    field "width" { type = "quantity:length" required = false }
-    field "depth" { type = "quantity:length" required = false }
-    field "batter" { type = "Float" required = false }
+    field "width" { type = "Null<quantity:length>" required = false }
+    field "depth" { type = "Null<quantity:length>" required = false }
+    field "batter" { type = "Null<Float>" required = false }
   }
   block "outlet" {
     field "point" { type = "reference:surveyPoint" }
@@ -100,7 +100,7 @@ schema "Site" {
       description = "Counterclockwise rotation in degrees."
     }
     field "label" { type = "String" default = "" }
-    field "excavationClearance" { type = "quantity:length" required = false }
+    field "excavationClearance" { type = "Null<quantity:length>" required = false }
   }
   block "access" {
     children = ["point"]
@@ -125,12 +125,12 @@ schema "Site" {
       description = "Optional placed building ID served by this access route."
     }
     field "apronX" {
-      type = "quantity:length"
+      type = "Null<quantity:length>"
       required = false
       description = "Optional explicit turning apron centre X coordinate (defaults to last route point)."
     }
     field "apronY" {
-      type = "quantity:length"
+      type = "Null<quantity:length>"
       required = false
       description = "Optional explicit turning apron centre Y coordinate (defaults to last route point)."
     }
