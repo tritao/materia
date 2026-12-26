@@ -9,3 +9,6 @@ name = "supplykit"
 "haxeon-document" = { workspace = true }
 "haxeon-expression" = { workspace = true }
 "haxeon-schema" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

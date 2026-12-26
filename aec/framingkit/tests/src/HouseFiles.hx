@@ -1,9 +1,15 @@
 import archkit.Plan;
 import framingkit.authoring.FramingPipeline;
 import projectkit.authoring.DocumentVariant;
+#if wasm
+import std.fs.Files;
+import std.fs.Path;
+#end
 
 /** Opens canonical Casa Pátio houses and variants with all imports and overlays resolved. */
 class HouseFiles {
+  static var wasmSeeded = false;
+
   static final embedded:Map<String, String> = [
     "../../archkit/examples/kits/casa-patio-lgs.hxon"
       => Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon"),
@@ -25,13 +31,32 @@ class HouseFiles {
     "housing-panels.hxon" => Embed.text("../../examples/housing-panels.hxon")
   ];
 
+  /** Seeds the Wasm in-memory filesystem so relative `../examples/...` fixture reads work identically to host. */
+  public static function ensureVirtualFs():Void {
+    #if wasm
+    if (wasmSeeded) return;
+    wasmSeeded = true;
+    for (dir in ["/aec/archkit/examples/kits", "/aec/framingkit/examples/kits", "/aec/framingkit/tests"])
+      Files.createDirectory(Path.of(dir)).unwrap();
+    for (rel => text in embedded) {
+      final target = rel.startsWith("../../archkit/")
+        ? "/aec/" + rel.removePrefix("../../")
+        : "/aec/framingkit/examples/" + rel;
+      Files.writeText(Path.of(target), text).unwrap();
+    }
+    Files.setWorkingDirectory(Path.of("/aec/framingkit/tests")).unwrap();
+    #end
+  }
+
   public static function read(path:String, ?overrides:Map<String, String>):Result<String, String> {
     final text = overrides?.get(path) ?? embedded.get(path);
     return text == null ? Err('Missing $path') : Ok(text);
   }
 
-  public static function source(name:String):String
+  public static function source(name:String):String {
+    ensureVirtualFs();
     return DocumentVariant.open('../examples/$name').unwrap();
+  }
 
   public static function load(name:String):Plan
     return FramingPipeline.load(source(name)).unwrap();

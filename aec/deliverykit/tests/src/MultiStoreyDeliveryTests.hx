@@ -20,6 +20,7 @@ final housingT2Path = "../../framingkit/examples/housing-t2.hxon";
 final warehouse500Path = "../examples/warehouse-500.hxon";
 
 @:test function houseCheckAndDefaultCheckAllIncludeTwoStoreyHip():Void {
+  WasmTestFs.ensure();
   Expect.that(DeliveryCli.defaultHouses.contains("housing-two-storey-hip.hxon"));
   Expect.that(DeliveryCli.defaultHouses.contains("housing-t1.hxon"));
   Expect.that(DeliveryCli.defaultHouses.contains("housing-t2.hxon"));
@@ -40,6 +41,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 }
 
 @:test function twoStoreyHipDeliverySheetsCoverPerStoreyPlansRoofAndSchedules():Void {
+  WasmTestFs.ensure();
   final plan = FramingPipeline.loadFile(twoStoreyHipPath).unwrap();
   final set = DrawingSet.createDeliverySet(plan).unwrap();
   final sheets = set.binding.value.sheet;
@@ -99,6 +101,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 }
 
 @:test function housingPackageBuildsCleanlyForMultiStoreySingleStoreyAndWarehouse():Void {
+  WasmTestFs.ensure();
   // 1. Multi-storey Casa Serra T3 (2 storeys, hip/dormer roof, BuildingBudget + ADR-006 lockfile/BOM).
   final serraPlan = DeliveryCli.loadHouse(twoStoreyHipPath).unwrap();
   final serraPkg = HousingPackage.build(serraPlan, "R-SERRA").unwrap();
@@ -175,6 +178,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 }
 
 @:test function unifiedBuildingBudgetAndSuppliesWorkAcrossSingleStoreyTwoStoreyAndWarehouse():Void {
+  WasmTestFs.ensure();
   final catalog = SupplyCatalog.load(Embed.text("../../../../core/supplykit/examples/supplies.hxon"),
     path -> switch path {
       case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));

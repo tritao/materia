@@ -120,6 +120,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(ewCsv.contains("platform_pad-h1,") && ewCsv.contains("platform_pad-wh,"));
 
   // End-to-end disk write via SitePackage.write on the example file.
+  WasmTestFs.ensure();
   final outDir = Path.of("build/site-package-test");
   final message = SitePackage.write("../examples/plot-two-houses-warehouse.hxon", outDir.toString()).unwrap();
   Expect.that(message.contains("3 buildings, 5 files"));

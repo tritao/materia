@@ -4,3 +4,6 @@ rootPackage = "terrainkit"
 
 [package]
 name = "terrainkit"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

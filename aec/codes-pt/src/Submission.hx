@@ -11,8 +11,10 @@ import drawingkit.Sheet.TitleBlock;
 import drawingkit.SheetPdf;
 import std.fs.Files;
 import std.fs.Path;
+#if !wasm
 import std.fs.TempDir;
 import std.process.Command;
+#end
 
 /** One piece the application needs, and how far the model takes it. */
 struct SubmissionPiece {
@@ -184,6 +186,9 @@ class Submission {
   }
 
   static function word(files:Array<{path:Path, text:String}>):Result<Void, String> {
+    #if wasm
+    return Err("Draft DOCX export needs uv on PATH and is not available on Wasm; use the desktop editor");
+    #else
     final dir = switch TempDir.create("materia-submission-") {
       case Ok(value): value;
       case Err(e): return Err('Cannot create a working directory: $e');
@@ -202,5 +207,6 @@ class Submission {
       case Err(e): Err('The drafts need uv on PATH: $e');
       case Ok(process): process.succeeded() ? Ok() : Err("Cannot write the drafts: " + process.stderrText().trim());
     }
+    #end
   }
 }

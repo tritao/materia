@@ -6,7 +6,25 @@ import codes.pt.Rule.RuleResult;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
-function loadT2Source():String return DocumentVariant.open("../../framingkit/examples/housing-t2.hxon").unwrap();
+function loadHouseSource(name:String):String {
+  #if wasm
+  final embedded:Map<String, String> = [
+    "housing-t2.hxon" => Embed.text("../../../framingkit/examples/housing-t2.hxon"),
+    "housing-t3.hxon" => Embed.text("../../../framingkit/examples/housing-t3.hxon"),
+    "kits/casa-patio-t2-plan.hxon" => Embed.text("../../../framingkit/examples/kits/casa-patio-t2-plan.hxon"),
+    "../../archkit/examples/kits/casa-patio-lgs.hxon"
+      => Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon")
+  ];
+  return DocumentVariant.open(name, path -> {
+    final text = embedded.get(path);
+    return text == null ? Err('Missing embedded $path') : Ok(text);
+  }).unwrap();
+  #else
+  return DocumentVariant.open('../../framingkit/examples/$name').unwrap();
+  #end
+}
+
+function loadT2Source():String return loadHouseSource("housing-t2.hxon");
 
 function house(text:String):Plan return Plan.load(text).unwrap();
 
@@ -80,7 +98,7 @@ function rows(text:String, rule:String):Array<RuleResult>
 
 @:test function threeBedroomsNeedASecondBathroom():Void {
   final t2 = loadT2Source();
-  final t3 = DocumentVariant.open("../../framingkit/examples/housing-t3.hxon").unwrap();
+  final t3 = loadHouseSource("housing-t3.hxon");
   final rule = "Instalações sanitárias separadas";
   Expect.equal(rows(t2, rule).length, 0);
   Expect.equal(rows(t3, rule)[0].status, Pass);

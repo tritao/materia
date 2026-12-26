@@ -23,8 +23,20 @@ function kitResolver(extra:Map<String, String>):ImportResolver {
   Expect.equal(plan.levels[0].spaces.length, 3);
   Expect.equal(plan.components.length, 3);
 
+  #if wasm
+  // Exercise Plan.loadFile against the Wasm in-memory filesystem with embedded fixtures.
+  final dir = std.fs.TempDir.create("archkit-clean-").unwrap();
+  defer dir.dispose();
+  std.fs.Files.createDirectory(dir.path.join("kits")).unwrap();
+  std.fs.Files.writeText(dir.path.join("kits/casa-patio-lgs.hxon"),
+    Embed.text("../../examples/kits/casa-patio-lgs.hxon")).unwrap();
+  final housePath = dir.path.join("clean-kit-house.hxon");
+  std.fs.Files.writeText(housePath, source).unwrap();
+  final disk = Plan.loadFile(housePath.toString()).unwrap();
+  #else
   // Load directly from disk via Plan.loadFile (relative to package test directory or workspace).
   final disk = Plan.loadFile("../examples/clean-kit-house.hxon").unwrap();
+  #end
   Expect.equal(disk.levels[0].spaces.length, 3);
   Expect.equal(disk.components.length, 3);
 

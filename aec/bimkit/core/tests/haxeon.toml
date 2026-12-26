@@ -8,3 +8,6 @@ name = "bimkit-core-tests"
 [dependencies]
 "bimkit.core" = { workspace = true }
 "terrainkit" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

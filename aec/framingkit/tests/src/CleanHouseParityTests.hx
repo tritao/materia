@@ -79,6 +79,7 @@ function assertIdiomaticCanonicalText(text:String, label:String, expectMep:Bool 
 
 function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelKg:Float, expectedBudgetEur:Float,
     roomIds:Array<String>, expectedBedroomWindows:Int, ?extraTextPath:String):Plan {
+  HouseFiles.ensureVirtualFs();
   final diskText = Files.readText(Path.of(path)).unwrap();
   final extraText = extraTextPath == null ? "" : Files.readText(Path.of(extraTextPath)).unwrap();
   final lineCount = diskText.trim().split("\n").length
@@ -188,6 +189,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 }
 
 @:test function canonicalHousesNativeIdRefsAndFieldExpressionsPreserveProvenance():Void {
+  HouseFiles.ensureVirtualFs();
   final cases = [
     {path: t1Path, baseLivingW: 7200, hasBed2: false, hasBed3: false, identifyMain: true},
     {path: t2Path, baseLivingW: 10800, hasBed2: true, hasBed3: false, identifyMain: false},
@@ -245,6 +247,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 }
 
 @:test function canonicalHouseT2ZRoofAndWorkshopVariants():Void {
+  HouseFiles.ensureVirtualFs();
   // Z-purlin roof variant composes cleanly via DocumentVariant over import-based housing-t2.hxon.
   final zText = Files.readText(Path.of(t2ZRoofPath)).unwrap();
   Expect.that(zText.trim().split("\n").length < 60);
@@ -314,6 +317,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 }
 
 @:test function canonicalHouseAdr006LockfileAndBomReconciliation():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile(t2Path).unwrap();
   final pins = KitLockfile.pinsFromPlan(plan).unwrap();
 
@@ -377,6 +381,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 }
 
 @:test function canonicalHouseZPurlinRoofClearsGirdersWithZeroClashes():Void {
+  HouseFiles.ensureVirtualFs();
   final zPlan = DeliveryCli.loadHouse(t2ZRoofPath).unwrap();
   final zFraming = new ResolvedFraming(zPlan.building);
 

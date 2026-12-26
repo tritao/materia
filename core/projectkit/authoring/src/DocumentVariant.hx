@@ -470,13 +470,14 @@ class DocumentVariant {
   }
 
   /** Read a document, composing variants and expanding `import` statements into a single self-contained document. */
-  public static function open(path:String):Result<String, String> {
-    final variant = try load(path);
+  public static function open(path:String, ?read:String->Result<String, String>):Result<String, String> {
+    final reader = read ?? readFile;
+    final variant = try load(path, reader);
     if (variant != null) return Ok(variant.source);
-    final source = try readFile(path);
+    final source = try reader(path);
     final raw = try Document.parse(source).mapErr(e -> '$path: ${e.describe(source)}');
     if (raw.imports.length == 0) return Ok(source);
-    final expanded = try Document.parseWithImports(source, readFile, path)
+    final expanded = try Document.parseWithImports(source, reader, path)
       .mapErr(e -> e.file != null && e.file.path != "" ? e.describe(source) : '$path: ${e.describe(source)}');
     if (expanded.roots.length != 1) return Err('$path: Expected one root block');
     final composition = try Composition.of([new VariantLayer(path, expanded, [])]);

@@ -9,3 +9,6 @@ name = "archkit-tests"
 "archkit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "materialkit" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

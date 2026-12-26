@@ -11,3 +11,6 @@ name = "codes-pt-tests"
 "codes-pt" = { workspace = true }
 "drawingkit" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

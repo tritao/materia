@@ -7,3 +7,6 @@ name = "supplykit-tests"
 
 [dependencies]
 "supplykit" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

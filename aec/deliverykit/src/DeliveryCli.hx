@@ -15,7 +15,9 @@ import std.bytes.Bytes;
 import std.document.Document;
 import std.fs.Files;
 import std.fs.Path;
+#if !wasm
 import std.process.Environment;
+#end
 import std.time.DateTime;
 import supplykit.ShipmentPlan;
 import supplykit.SupplyCatalog;
@@ -47,6 +49,15 @@ class DeliveryCli {
 
   static function readText(path:String):Result<String, String> {
     return std.fs.Files.readText(path).mapErr(error -> 'Cannot read $path: ${error.describe()}');
+  }
+
+  static function exitFailure(reason:String):Result<Void, String> {
+    #if wasm
+    return Err(reason);
+    #else
+    Environment.exit(1);
+    return Ok();
+    #end
   }
 
   static function parseFloat(value:String, label:String):Result<Float, String> {
@@ -180,7 +191,7 @@ class DeliveryCli {
       try KitLockfile.verifyPlan(plan, lockSource, reg);
     };
     print(report.report());
-    if (!report.clean) Environment.exit(1);
+    if (!report.clean) return exitFailure("Lockfile verification failed");
     return Ok();
   }
 
@@ -315,12 +326,12 @@ class DeliveryCli {
       final before = args.length == 3 ? try loadHouse(args[2]) : null;
       final check = try HouseCheck.read(try loadHouse(args[1]), before);
       println(check.report());
-      if (check.problems.length > 0) Environment.exit(1);
+      if (check.problems.length > 0) return exitFailure('House check found ${check.problems.length} problem(s)');
       return Ok();
     }
     if (args.length > 0 && args[0] == "--check-all") {
       final paths = args.length < 2 ? defaultHousePaths() : args.slice(1);
-      if (!checkAll(paths)) Environment.exit(1);
+      if (!checkAll(paths)) return exitFailure("One or more houses need attention");
       return Ok();
     }
     if (args.length > 0 && args[0] == "--check-site") {
@@ -328,7 +339,7 @@ class DeliveryCli {
       final doc = try SiteDocument.load(args[1]);
       final check = SiteCheck.forDocument(doc);
       println(check.report());
-      if (check.problems.length > 0) Environment.exit(1);
+      if (check.problems.length > 0) return exitFailure('Site check found ${check.problems.length} problem(s)');
       return Ok();
     }
     if (args.length > 0 && args[0] == "--site-budget") {

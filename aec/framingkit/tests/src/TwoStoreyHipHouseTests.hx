@@ -28,6 +28,7 @@ function codeFailureSummary(plan:Plan):String {
 }
 
 @:test function twoStoreyHipHouseResolvesFullAecPipeline():Void {
+  HouseFiles.ensureVirtualFs();
   final diskText = Files.readText(Path.of(twoStoreyHousePath)).unwrap();
   final lineCount = diskText.trim().split("\n").length;
   Expect.that(lineCount >= 250 && lineCount <= 560, 'Expected compact clean HXON, got $lineCount lines');
@@ -122,6 +123,7 @@ function codeFailureSummary(plan:Plan):String {
 }
 
 @:test function twoStoreyHipHouseIdFieldProvenanceUpdatesDependents():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile(twoStoreyHousePath).unwrap();
   final bed2Width = plan.binding.document.byId("u_bed2")?.field("width");
   if (bed2Width == null) throw new Exception("Missing #u_bed2.width");

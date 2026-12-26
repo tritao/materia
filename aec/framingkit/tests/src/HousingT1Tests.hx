@@ -5,6 +5,7 @@ import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 
 @:test function oneBedroomHouseIsComplete():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-t1.hxon").unwrap();
   Expect.equal(plan.label, "Casa Pátio T1");
   Expect.equal([for (s in plan.levels[0].spaces) s.id].join(" "), "a1 a2 a3 a4 a5");
@@ -15,6 +16,7 @@ import std.test.Expect;
 }
 
 @:test function theTwoHousesShareTheirParts():Void {
+  HouseFiles.ensureVirtualFs();
   // Resizing living room depth moves the rooms behind it via #a1.depth without clashes.
   final deeper = FramingPipeline.loadFile("../examples/housing-t1.hxon").unwrap().setLength("a1", "depth",
     4500).unwrap();

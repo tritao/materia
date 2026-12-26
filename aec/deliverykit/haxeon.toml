@@ -19,3 +19,6 @@ name = "deliverykit"
 "projectkit.authoring" = { workspace = true }
 "supplykit" = { workspace = true }
 "terrainkit" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

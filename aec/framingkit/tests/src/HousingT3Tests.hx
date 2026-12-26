@@ -11,7 +11,10 @@ import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 
-function openVariant(name:String):Plan return DeliveryCli.loadHouse('../examples/$name').unwrap();
+function openVariant(name:String):Plan {
+  HouseFiles.ensureVirtualFs();
+  return DeliveryCli.loadHouse('../examples/$name').unwrap();
+}
 
 function problems(plan:Plan):String {
   final found = [for (c in ServiceReview.clashes(plan).unwrap()) '${c.run} into ${c.other}'];
@@ -20,6 +23,7 @@ function problems(plan:Plan):String {
 }
 
 @:test function threeBedroomHouseIsComplete():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-t3.hxon").unwrap();
   Expect.equal(plan.label, "Casa Pátio T3");
   Expect.equal([for (s in plan.levels[0].spaces) if (s.use == "bedroom" || s.use == "bath") s.label].join(", "),
@@ -30,6 +34,7 @@ function problems(plan:Plan):String {
 }
 
 @:test function addedRoomsFollowTheSharedOnes():Void {
+  HouseFiles.ensureVirtualFs();
   final t3 = FramingPipeline.loadFile("../examples/housing-t3.hxon").unwrap();
   final deeper = t3.setLength("a2", "depth", 4500).unwrap();
   final plan = deeper.setLength("a2", "width", 3900).unwrap();

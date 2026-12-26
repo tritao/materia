@@ -6,3 +6,6 @@ name = "framingkit"
 [dependencies]
 "bimkit.core" = { workspace = true }
 "drawingkit" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

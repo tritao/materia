@@ -12,3 +12,6 @@ name = "framingkit.authoring"
 "framingkit" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-expression" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

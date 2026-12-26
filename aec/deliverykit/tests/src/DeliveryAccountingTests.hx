@@ -20,9 +20,15 @@ import supplykit.SupplyAccounting.SupplyStatus;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 
-function loadT2():Plan return FramingPipeline.loadFile("../../framingkit/examples/housing-t2.hxon").unwrap();
+function loadT2():Plan {
+  WasmTestFs.ensure();
+  return FramingPipeline.loadFile("../../framingkit/examples/housing-t2.hxon").unwrap();
+}
 
-function loadT2ZRoof():Plan return DeliveryCli.loadHouse("../../framingkit/examples/housing-t2-z-roof.hxon").unwrap();
+function loadT2ZRoof():Plan {
+  WasmTestFs.ensure();
+  return DeliveryCli.loadHouse("../../framingkit/examples/housing-t2-z-roof.hxon").unwrap();
+}
 
 function near(actual:Float, expected:Float):Void
   Expect.that((actual - expected).abs() < 1e-4, '$actual, not $expected');
@@ -125,6 +131,7 @@ function exampleSupplies():SupplyCatalog {
 }
 
 @:test function twoStoreyHipReconcilesCompleteHousingAccounting():Void {
+  WasmTestFs.ensure();
   final plan = FramingPipeline.loadFile("../../framingkit/examples/housing-two-storey-hip.hxon").unwrap();
   final measures = HousingMeasures.read(plan).unwrap();
   final cost = new HousingCost(measures, defaultPrices());
