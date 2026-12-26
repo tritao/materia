@@ -24,7 +24,7 @@ struct OpeningTag {
     function place(o:bimkit.core.Opening, cx:Float, cy:Float, nx:Float, ny:Float, depth:Float):Void {
       final text = plan.openingTag(o.id);
       if (text == "" || (!paper && !plan.marks.moved(o.id) && o.width * scale < 2.5 * size)) return;
-      final width = (0.7 * text.length + 0.85) * size;
+      final width = (0.7 * text.codePointCount() + 0.85) * size;
       final height = 1.55 * size;
       final half = (Math.abs(nx) * width + Math.abs(ny) * height) / 2;
       final gap = size * (paper ? 0.2 : 0.45);

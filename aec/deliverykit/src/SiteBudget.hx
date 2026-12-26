@@ -413,10 +413,9 @@ class SiteBudget {
   static function slug(text:String):String {
     final out = new StringBuilder();
     final lower = text.trim().toLowerCase();
-    for (i in 0...lower.length) {
-      final c = lower.charCodeAt(i) ?? 0;
+    for (c in lower.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code) || c == "-".code;
-      out.append(ok ? lower.charAt(i) : "-");
+      out.appendChar(ok ? c : "-".code);
     }
     final s = out.toString();
     return s == "" ? "item" : s;

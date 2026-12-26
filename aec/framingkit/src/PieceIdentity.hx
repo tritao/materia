@@ -14,9 +14,8 @@ class PieceIdentity {
     final frac = Math.round(abs - whole * 1000);
     final sign = normalized < 0 ? "-" : "";
     if (frac == 0) return '$sign${whole.toInt()}';
-    var text = '$frac';
-    while (text.length < 3) text = "0" + text;
-    while (text.endsWith("0")) text = text.substr(0, text.length - 1);
+    var text = '$frac'.padStart(3, "0");
+    while (text.endsWith("0")) text = text.slice(text.startIndex(), text.indexBefore(text.endIndex()));
     return '$sign${whole.toInt()}.$text';
   }
 

@@ -422,11 +422,10 @@ class BlueprintBomBridge {
     final trimmed = text.trim();
     if (trimmed == "") return "assembly";
     final out = new std.text.StringBuilder();
-    for (i in 0...trimmed.length) {
-      final c = trimmed.charCodeAt(i) ?? 0;
+    for (c in trimmed.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
         || (c >= "A".code && c <= "Z".code) || c == "_".code || c == "-".code || c == ".".code;
-      out.append(ok ? trimmed.charAt(i) : "_");
+      out.appendChar(ok ? c : "_".code);
     }
     return out.toString();
   }

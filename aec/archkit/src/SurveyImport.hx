@@ -2,6 +2,7 @@ package archkit;
 
 import std.json.Json;
 import std.text.StringBuilder;
+import std.text.TextCursor;
 
 class XmlElement {
   public final name:String;
@@ -11,23 +12,17 @@ class XmlElement {
 
   public function new(name:String) this.name = name;
   public function localName():String {
-    final colon = name.indexOf(":");
-    return colon < 0 ? name : name.substr(colon + 1);
+    final colon = name.find(":");
+    return colon == null ? name : name.slice(name.indexAfter(colon));
   }
   public function get(key:String):Null<String> return attrs.get(key);
   public function elements(local:String):Array<XmlElement>
     return [for (child in children) if (child.localName() == local) child];
 
   public static function parse(source:String):XmlElement {
-    var pos = 0;
-    final len = source.length;
-    function skipWs():Void {
-      while (pos < len) {
-        final c = source.charCodeAt(pos);
-        if (c == " ".code || c == "\t".code || c == "\r".code || c == "\n".code) pos++;
-        else break;
-      }
-    }
+    var cursor = new TextCursor(source);
+    function skipWs():Void
+      cursor.skipWhile(c -> c == " ".code || c == "\t".code || c == "\r".code || c == "\n".code);
     function unescape(s:String):String
       return s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&apos;", "'").replace("&amp;",
         "&");
@@ -35,96 +30,82 @@ class XmlElement {
       return (c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code)
         || (c >= "0".code && c <= "9".code) || c == "_".code || c == "-".code || c == ":".code || c == ".".code;
     function readName():String {
-      final start = pos;
-      while (pos < len && isNameChar(source.charCodeAt(pos))) pos++;
-      if (pos == start) throw new Exception("Expected XML name");
-      return source.substr(start, pos - start);
+      final start = cursor.index();
+      cursor.skipWhile(isNameChar);
+      final value = cursor.sliceFrom(start);
+      if (value == "") throw new Exception("Expected XML name");
+      return value;
     }
     function readAttrValue():String {
       skipWs();
-      if (pos >= len) throw new Exception("Expected XML attribute quote");
-      final quote = source.charCodeAt(pos++);
+      final quote = cursor.advance();
       if (quote != '"'.code && quote != "'".code) throw new Exception("Expected XML attribute quote");
-      final start = pos;
-      while (pos < len && source.charCodeAt(pos) != quote) pos++;
-      if (pos >= len) throw new Exception("Unterminated XML attribute value");
-      final val = unescape(source.substr(start, pos - start));
-      pos++;
+      final start = cursor.index();
+      cursor.skipWhile(c -> c != quote);
+      if (cursor.atEnd()) throw new Exception("Unterminated XML attribute value");
+      final val = unescape(cursor.sliceFrom(start));
+      cursor.advance();
       return val;
+    }
+    function readUntil(delimiter:String, err:String):String {
+      final start = cursor.index();
+      final found = source.find(delimiter, start);
+      if (found == null) throw new Exception(err);
+      final content = source.slice(start, found);
+      final next = new TextCursor(source, found);
+      next.skipText(delimiter);
+      cursor = next;
+      return content;
     }
     function skipMarkup():Void {
       while (true) {
         skipWs();
-        if (pos + 4 <= len && source.substr(pos, 4) == "<!--") {
-          final end = source.indexOf("-->", pos + 4);
-          if (end < 0) throw new Exception("Unterminated XML comment");
-          pos = end + 3;
-        } else if (pos + 2 <= len && source.substr(pos, 2) == "<?") {
-          final end = source.indexOf("?>", pos + 2);
-          if (end < 0) throw new Exception("Unterminated XML instruction");
-          pos = end + 2;
-        } else if (pos + 2 <= len && source.substr(pos, 2) == "<!") {
-          final end = source.indexOf(">", pos + 2);
-          if (end < 0) throw new Exception("Unterminated XML declaration");
-          pos = end + 1;
-        } else break;
+        if (cursor.skipText("<!--")) readUntil("-->", "Unterminated XML comment");
+        else if (cursor.skipText("<?")) readUntil("?>", "Unterminated XML instruction");
+        else if (cursor.skipText("<!")) readUntil(">", "Unterminated XML declaration");
+        else break;
       }
     }
     function parseElement():XmlElement {
-      if (pos >= len || source.charCodeAt(pos) != "<".code) throw new Exception("Expected '<'");
-      pos++;
+      if (!cursor.skip("<".code)) throw new Exception("Expected '<'");
       final tag = readName();
       final node = new XmlElement(tag);
       while (true) {
         skipWs();
-        if (pos >= len) throw new Exception("Unexpected end of XML element");
-        if (pos + 2 <= len && source.substr(pos, 2) == "/>") {
-          pos += 2;
-          return node;
-        }
-        if (source.charCodeAt(pos) == ">".code) {
-          pos++;
-          break;
-        }
+        if (cursor.atEnd()) throw new Exception("Unexpected end of XML element");
+        if (cursor.skipText("/>")) return node;
+        if (cursor.skip(">".code)) break;
         final attr = readName();
         skipWs();
-        if (pos >= len || source.charCodeAt(pos++) != "=".code) throw new Exception("Expected '='");
+        if (!cursor.skip("=".code)) throw new Exception("Expected '='");
         node.attrs.set(attr, readAttrValue());
       }
       final buf = new StringBuilder();
-      while (pos < len) {
-        if (source.charCodeAt(pos) == "<".code) {
-          if (pos + 2 <= len && source.substr(pos, 2) == "</") {
-            pos += 2;
+      while (!cursor.atEnd()) {
+        if (cursor.peek() == "<".code) {
+          if (cursor.skipText("</")) {
             final close = readName();
             skipWs();
-            if (close != tag || pos >= len || source.charCodeAt(pos++) != ">".code)
+            if (close != tag || !cursor.skip(">".code))
               throw new Exception("Mismatched XML closing tag");
             node.text = unescape(buf.toString());
             return node;
           }
-          if (pos + 4 <= len && source.substr(pos, 4) == "<!--") {
-            final end = source.indexOf("-->", pos + 4);
-            if (end < 0) throw new Exception("Unterminated XML comment");
-            pos = end + 3;
+          if (cursor.skipText("<!--")) {
+            readUntil("-->", "Unterminated XML comment");
             continue;
           }
-          if (pos + 9 <= len && source.substr(pos, 9) == "<![CDATA[") {
-            final end = source.indexOf("]]>", pos + 9);
-            if (end < 0) throw new Exception("Unterminated XML CDATA");
-            buf.append(source.substr(pos + 9, end - (pos + 9)));
-            pos = end + 3;
+          if (cursor.skipText("<![CDATA[")) {
+            buf.append(readUntil("]]>", "Unterminated XML CDATA"));
             continue;
           }
-          if (pos + 2 <= len && source.substr(pos, 2) == "<?") {
-            final end = source.indexOf("?>", pos + 2);
-            if (end < 0) throw new Exception("Unterminated XML instruction");
-            pos = end + 2;
+          if (cursor.skipText("<?")) {
+            readUntil("?>", "Unterminated XML instruction");
             continue;
           }
           node.children.push(parseElement());
         } else {
-          buf.appendChar(source.charCodeAt(pos++));
+          buf.appendChar(cursor.advance());
         }
       }
       throw new Exception("Unclosed XML element");

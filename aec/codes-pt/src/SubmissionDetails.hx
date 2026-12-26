@@ -1,5 +1,7 @@
 package codes.pt;
 
+import std.text.TextCursor;
+
 /**
   What the house model cannot know: the plot, the owner and the authors. It lives in a file of its own, because one
   design serves many plots and personal details do not belong in the model.
@@ -18,10 +20,12 @@ class SubmissionDetails {
     for (line in text.split("\n")) {
       final entry = line.trim();
       if (entry == "" || entry.startsWith("#")) continue;
-      final at = entry.indexOf("=");
-      if (at < 1) return Err('Expected key = value, not "$entry"');
-      final key = entry.substr(0, at).trim(), value = entry.substr(at + 1).trim();
-      final author = key.startsWith("autor.") && Specialty.find(key.substr(6)) != null;
+      final at = entry.find("=");
+      if (at == null || at.equals(entry.startIndex())) return Err('Expected key = value, not "$entry"');
+      final key = entry.slice(entry.startIndex(), at).trim();
+      final value = entry.slice(entry.indexAfter(at)).trim();
+      final cursor = new TextCursor(key);
+      final author = cursor.skipText("autor.") && Specialty.find(key.slice(cursor.index())) != null;
       if (!author && !keys.contains(key)) return Err('Unknown submission detail "$key"');
       if (result.values.exists(key)) return Err('Duplicate submission detail "$key"');
       if (value != "") result.values.set(key, value);

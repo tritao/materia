@@ -337,8 +337,12 @@ class ServiceLayout {
           edges.set(edge, true);
           final segment = new ServiceSegment(id, run.header.labels[0], run.system, diameter, i, prior, p);
           if (p.level != prior.level || segment.length() == 0) return Err('Invalid service span on #$id');
-          if (["waste", "rain", "condensate"].contains(run.system) && p.z >= prior.z)
-            return Err('${run.system.substr(0, 1).toUpperCase() + run.system.substr(1)} run #$id must descend towards its outlet');
+          if (["waste", "rain", "condensate"].contains(run.system) && p.z >= prior.z) {
+            final afterFirst = run.system.indexAfter(run.system.startIndex());
+            final label = run.system.slice(run.system.startIndex(), afterFirst).toUpperCase()
+              + run.system.slice(afterFirst);
+            return Err('$label run #$id must descend towards its outlet');
+          }
           result.push(segment);
         }
         prior = p;

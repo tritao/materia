@@ -23,7 +23,8 @@ class HousingPackage {
   public static function write(house:String, directory:String):Result<String, String> {
     final source = try DocumentVariant.open(house);
     final plan = try Plan.load(source);
-    final revision = "R-" + Sha256.digest(Bytes.ofString(source)).toHex().substr(0, 10);
+    final digest = Sha256.digest(Bytes.ofString(source)).toHex();
+    final revision = "R-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
     final files = try registers(plan, revision);
     final out = Path.of(directory);
     try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');

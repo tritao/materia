@@ -3,6 +3,7 @@ package archkit;
 import bimkit.core.Boundary;
 import bimkit.core.Space;
 import bimkit.core.Wall;
+import std.text.TextCursor;
 
 /** Derived IDs follow the contact topology, independent of coordinates and HXON override blocks. */
 internal class WallIdentity {
@@ -10,9 +11,20 @@ internal class WallIdentity {
     return 'auto-$owner-$side-' + (neighbor == "" ? span : neighbor + (span == "shared" ? "" : "-" + span));
 
   public static function selector(w:Wall):String {
-    final suffix = w.id.substr(generated(w.owner, w.face, "", "").length);
+    final prefix = generated(w.owner, w.face, "", "");
+    final cursor = new TextCursor(w.id);
+    final suffix = if (cursor.skipText(prefix)) w.id.slice(cursor.index()) else {
+      final bytes = w.id.utf8Bytes();
+      final off = prefix.byteLength();
+      off < bytes.length ? w.id.slice(bytes.textIndex(off)) : "";
+    };
     if (w.neighbor == "") return suffix;
-    return suffix == w.neighbor ? "shared" : suffix.substr(w.neighbor.length + 1);
+    if (suffix == w.neighbor) return "shared";
+    final nCursor = new TextCursor(suffix);
+    if (nCursor.skipText(w.neighbor + "-")) return suffix.slice(nCursor.index());
+    final bytes = suffix.utf8Bytes();
+    final off = w.neighbor.byteLength() + 1;
+    return off < bytes.length ? suffix.slice(bytes.textIndex(off)) : "";
   }
 
   public static function remap(span:String, ids:Map<String, String>):String

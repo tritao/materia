@@ -19,7 +19,9 @@ struct ElevationMarker {
     for (v in views) {
       final count = views.filter(other -> other.side == v.side).length;
       final index = 1 + result.filter(m -> m.view.side == v.side).length;
-      final code = NamedElevation.title(v.side).substr(0, 1) + (count > 1 ? '$index' : "");
+      final title = NamedElevation.title(v.side);
+      final code = (title == "" ? "" : title.slice(title.startIndex(), title.indexAfter(title.startIndex())))
+        + (count > 1 ? '$index' : "");
       final dx = switch v.side {
         case West: 1;
         case East: -1;

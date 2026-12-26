@@ -51,7 +51,7 @@ struct PlanNote {
   public function bendX(cx:Float, ax:Float, size:Float):Float
     return cx + (ax < cx ? -1 : 1) * (width(size) / 2 + size);
 
-  public function width(size:Float):Float return size * (1.0 + text.length * 0.66);
+  public function width(size:Float):Float return size * (1.0 + text.codePointCount() * 0.66);
 
   internal static function validate(plan:Plan):Result<Bool, String> {
     for (level in plan.binding.value.level) for (note in level.note) {

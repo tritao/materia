@@ -48,7 +48,7 @@ class Preview {
         final h = anchor.depth * scale;
         final cx = x(anchor.x) + w / 2;
         final cy = y(anchor.north()) + h / 2;
-        final font = (w / (s.label.length * 0.68 + 1)).min(15.0).min(h / 3);
+        final font = (w / (s.label.codePointCount() * 0.68 + 1)).min(15.0).min(h / 3);
         out.append('<g id="space-${s.id}"><title>${xml(s.label)} · #${s.id}</title>');
         for (p in s.parts)
           out.append('<rect x="${x(p.x)}" y="${y(p.north())}" width="${p.width * scale}" height="${p.depth * scale}" fill="${fill(s.use)}"/>');
@@ -157,8 +157,12 @@ class Preview {
         final cx = cut.alongX ? x(right) + 10 : x(cut.offset);
         final cy = cut.alongX ? y(cut.offset) : y(bottom) + 10;
         final line = cut.alongX ? 'M${x(left)} $cy H$cx' : 'M$cx ${y(top)} V$cy';
-        final tag = cut.name.length > 12 ? cut.name.substr(0, 11) + "…" : cut.name;
-        final w = 12 + tag.length * 7;
+        final tag = if (cut.name.codePointCount() > 12) {
+          final cursor = new std.text.TextCursor(cut.name);
+          for (_ in 0...11) cursor.advance();
+          cut.name.slice(cut.name.startIndex(), cursor.index()) + "…";
+        } else cut.name;
+        final w = 12 + tag.codePointCount() * 7;
         final tx = Math.min(x0 + 520 - w / 2, Math.max(x0 + w / 2, cx));
         out.append('<g id="section-${level.id}-${cut.id}"><title>${xml(cut.name)}</title>');
         out.append('<path d="$line" stroke="#286cb0" stroke-dasharray="7 5" fill="none"/>');

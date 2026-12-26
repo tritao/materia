@@ -29,8 +29,8 @@ class HousingPrices {
   static function number(value:String, id:String):Result<Float, String> {
     final parts = value.split(".");
     if (parts.length > 2 || parts.contains("")) return Err("Invalid price or factor at " + id);
-    for (s in parts) for (i in 0...s.length)
-      if (!"0123456789".contains(s.charAt(i))) return Err("Expected nonnegative decimal at " + id);
+    for (s in parts) for (c in s.codePoints())
+      if (c < "0".code || c > "9".code) return Err("Expected nonnegative decimal at " + id);
     final n = Float.parse(value).unwrapOr(Math.NaN);
     if (!n.isFinite() || n > 1e9) return Err("Value out of range at " + id);
     return Ok(n);

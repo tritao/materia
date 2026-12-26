@@ -30,14 +30,15 @@ internal class IdAllocator {
   }
 
   static function parseSerial(id:String):Int {
-    if (id.length < 2 || id.charCodeAt(0) != "a".code) return 0;
-    final first = id.charCodeAt(1);
-    if (first == null || first < "1".code || first > "9".code) return 0;
-    for (i in 2...id.length) {
-      final c = id.charCodeAt(i);
-      if (c == null || c < "0".code || c > "9".code) return 0;
+    final bytes = id.utf8Bytes();
+    if (bytes.length < 2 || bytes.get(0) != "a".code) return 0;
+    final first = bytes.get(1);
+    if (first < "1".code || first > "9".code) return 0;
+    for (i in 2...bytes.length) {
+      final c = bytes.get(i);
+      if (c < "0".code || c > "9".code) return 0;
     }
-    return switch Int.parse(id.substr(1)) {
+    return switch Int.parse(id.slice(id.indexAfter(id.startIndex()))) {
       case Ok(n) if (n > 0): n;
       default: 0;
     };

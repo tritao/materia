@@ -4,6 +4,7 @@ import archkit.BoardSchedule;
 import archkit.Plan;
 import archkit.ServiceLayout;
 import codes.pt.Rule.RuleResult;
+import std.text.TextCursor;
 
 /** One written piece. A line that starts with a tab is a table row, and the first row of a table is its heading. */
 struct DraftDocument {
@@ -82,8 +83,11 @@ class SubmissionTexts {
 
   /** Circuits carry their code before their name. */
   internal function subject(r:RuleResult):String {
-    final code = r.subject.substr(0, 3);
-    return owner(r) == "electrical" ? code + words.text(r.subject.substr(3)) : words.text(r.subject);
+    if (owner(r) != "electrical") return words.text(r.subject);
+    final cursor = new TextCursor(r.subject);
+    for (_ in 0...3) if (cursor.advance() < 0) break;
+    final split = cursor.index();
+    return r.subject.slice(r.subject.startIndex(), split) + words.text(r.subject.slice(split));
   }
 
   function architecture():Array<String> {

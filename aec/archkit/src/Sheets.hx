@@ -53,7 +53,7 @@ class Sheets {
         if (code.contains("\n") || code.contains("\r") || codes.exists(code.toLowerCase()))
           return Err('Use a unique revision code on sheet $number');
         codes.set(code.toLowerCase(), true);
-        if (entry.date.length != 10 || std.time.DateTime.parseIso(entry.date).isErr())
+        if (entry.date.codePointCount() != 10 || std.time.DateTime.parseIso(entry.date).isErr())
           return Err("Enter a valid revision date in YYYY-MM-DD format");
         if (entry.date < previous) return Err('Revision $code predates the preceding revision on $number');
         previous = entry.date;

@@ -12,11 +12,15 @@ struct KitLimits {
   public final revision:String = "DRAFT";
 
   public function validate():Void {
-    if (revision.length == 0 || revision.length > 16)
+    final bytes = revision.utf8Bytes();
+    if (bytes.length == 0 || bytes.length > 16)
       throw new Exception("Choose a revision code of 1 to 16 characters");
-    for (i in 0...revision.length)
-      if (!"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-".contains(revision.charAt(i)))
-        throw new Exception("Invalid revision code");
+    for (i in 0...bytes.length) {
+      final c = bytes.get(i);
+      final ok = (c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code)
+        || (c >= "0".code && c <= "9".code) || c == ".".code || c == "_".code || c == "-".code;
+      if (!ok) throw new Exception("Invalid revision code");
+    }
     if (!mass.isFinite() || !span.isFinite() || mass <= 0 || count <= 0 || span <= 0)
       throw new Exception("Kit mass, count and span must be positive");
   }

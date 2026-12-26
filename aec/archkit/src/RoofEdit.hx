@@ -127,7 +127,8 @@ class RoofEdit {
       default: return Err("Choose chimney, vent or pipe");
     };
     final key = Authoring.allocator(plan)();
-    final label = kind.substr(0, 1).toUpperCase() + kind.substr(1);
+    final afterFirst = kind.indexAfter(kind.startIndex());
+    final label = kind.slice(kind.startIndex(), afterFirst).toUpperCase() + kind.slice(afterFirst);
     final text = 'penetration "$label" #$key { kind = "$kind" x = ${x}mm y = ${y}mm $fields }';
     return Plan.resolve(try plan.binding.restructure([Insert(roof, text)]));
   }

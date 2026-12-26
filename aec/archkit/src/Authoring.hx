@@ -788,7 +788,7 @@ class Authoring {
       final sInput = spec.space.find(item -> item.header.id == s.id);
       if (s.parts.length > 1 || s.furniture.length > 0
         || (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0))) {
-        room = room.substr(0, room.length - 1);
+        room = room.slice(room.startIndex(), room.indexBefore(room.endIndex()));
         for (i in 1...s.parts.length) {
           final part = s.parts[i];
           final partId = fresh();
@@ -804,7 +804,9 @@ class Authoring {
         }
         if (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0)) {
           final spaceOpenings = try copyOpenings(sInput.door, sInput.window);
-          room += spaceOpenings.substr(1) + "\n";
+          room += (spaceOpenings.isEmpty()
+            ? "" : spaceOpenings.slice(spaceOpenings.indexAfter(spaceOpenings.startIndex())))
+            + "\n";
         }
         room += "}";
       }

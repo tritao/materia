@@ -18,10 +18,15 @@ class MaterialLibrary {
 
   public static function rgb(color:String):Result<Int, String> {
     final error = "Use a color such as #B75E42";
-    if (color.length != 7 || color.charAt(0) != "#") return Err(error);
+    final bytes = color.utf8Bytes();
+    if (bytes.length != 7 || bytes.get(0) != "#".code) return Err(error);
     var result = 0;
     for (i in 1...7) {
-      final digit = "0123456789abcdef".indexOf(color.charAt(i).toLowerCase());
+      final c = bytes.get(i);
+      final digit = if (c >= "0".code && c <= "9".code) c - "0".code
+        else if (c >= "a".code && c <= "f".code) c - "a".code + 10
+        else if (c >= "A".code && c <= "F".code) c - "A".code + 10
+        else -1;
       if (digit < 0) return Err(error);
       result = 16 * result + digit;
     }

@@ -35,22 +35,28 @@ class Words {
   }
 
   /** Longer words shrink to the room the original had. */
-  static function fit(size:Float, text:String, other:String):Float
-    return other.length <= text.length ? size : Math.max(1.6, size * text.length / other.length);
+  static function fit(size:Float, text:String, other:String):Float {
+    final textLen = text.codePointCount(), otherLen = other.codePointCount();
+    return otherLen <= textLen ? size : Math.max(1.6, size * textLen / otherLen);
+  }
 
   public function text(source:String):String {
     final whole = known.get(source);
     if (whole != null) return whole;
     // A name with a thickness, a type mark, a count or a group letter.
     for (mark in [" · ", " #", " ("]) {
-      final at = source.lastIndexOf(mark);
-      if (at <= 0) continue;
-      final name = known.get(source.substr(0, at));
-      if (name != null) return name + source.substr(at);
+      final at = source.findLast(mark);
+      if (at == null || at.equals(source.startIndex())) continue;
+      final name = known.get(source.slice(source.startIndex(), at));
+      if (name != null) return name + source.slice(at);
     }
-    if (source.length > 2 && source.charAt(source.length - 2) == " ") {
-      final name = known.get(source.substr(0, source.length - 2));
-      if (name != null) return name + source.substr(source.length - 2);
+    if (source.codePointCount() > 2) {
+      final beforeLast = source.indexBefore(source.endIndex());
+      final beforeTwo = source.indexBefore(beforeLast);
+      if (source.codePointAt(beforeTwo) == " ".code) {
+        final name = known.get(source.slice(source.startIndex(), beforeTwo));
+        if (name != null) return name + source.slice(beforeTwo);
+      }
     }
     // Product names and codes hold no word to translate.
     if (word(source) && !missing.contains(source)) missing.push(source);
@@ -60,17 +66,16 @@ class Words {
   /** An object's number in the model, such as b13. */
   static function identifier(text:String):Bool {
     var digit = false;
-    for (i in 0...text.length) {
-      final c = text.charAt(i);
-      if ("0123456789".contains(c)) digit = true;
-      else if (!"abcdef".contains(c)) return false;
+    for (c in text.codePoints()) {
+      if (c >= "0".code && c <= "9".code) digit = true;
+      else if (!(c >= "a".code && c <= "f".code)) return false;
     }
     return digit;
   }
 
   static function word(text:String):Bool {
     for (part in text.split(" ")) {
-      if (part.length < 3 || part == "mm" || part == part.toUpperCase() || identifier(part)) continue;
+      if (part.codePointCount() < 3 || part == "mm" || part == part.toUpperCase() || identifier(part)) continue;
       return true;
     }
     return false;

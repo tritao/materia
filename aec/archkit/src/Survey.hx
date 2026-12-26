@@ -44,15 +44,18 @@ class Survey {
   // Survey files use decimal metres. Reject partial numbers and unsupported precision.
   internal static function decimal(raw:String, line:Int):Result<Float, String> {
     final s = raw.trim();
-    var dots = 0, digits = 0;
-    for (i in 0...s.length) {
-      final c = s.charAt(i);
-      if (i == 0 && (c == "-" || c == "+")) continue;
-      if (c == "." && dots == 0) {
+    var dots = 0, digits = 0, first = true;
+    for (c in s.codePoints()) {
+      if (first && (c == "-".code || c == "+".code)) {
+        first = false;
+        continue;
+      }
+      first = false;
+      if (c == ".".code && dots == 0) {
         dots++;
         continue;
       }
-      if ("0123456789".indexOf(c) < 0) return Err('Invalid coordinate on line $line');
+      if (c < "0".code || c > "9".code) return Err('Invalid coordinate on line $line');
       digits++;
     }
     if (digits == 0) return Err('Missing coordinate on line $line');

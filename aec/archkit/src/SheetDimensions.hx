@@ -107,17 +107,17 @@ class SheetDimensions {
       final text = format.label(distance);
       final previous = paper(points[i - 1]);
       var mid = (at + previous) / 2;
-      var size = Math.min(format.textHeight, (distance / view.scale - 0.6) / (0.6 * text.length));
+      var size = Math.min(format.textHeight, (distance / view.scale - 0.6) / (0.6 * text.codePointCount()));
       // A unit suffix can make a centred label too wide to slide past a crossing.
       if (crossings != null) for (cross in crossings) {
         final space = Math.abs(at - previous) / 2 + Math.abs(mid - cross);
         if (space < Math.abs(at - previous))
-          size = Math.min(size, (space - 2.2) / (0.6 * text.length));
+          size = Math.min(size, (space - 2.2) / (0.6 * text.codePointCount()));
       }
       // A short span can share paper space with its neighbours. Keep its
       // witness marks fixed and stagger text only where the labels touch.
       final font = Math.max(1.8, size);
-      final half = text.length * font * 0.3 + 0.25;
+      final half = text.codePointCount() * font * 0.3 + 0.25;
       // Slide text only within its measured span, leaving the ticks on the true endpoints.
       if (crossings != null && crossings.length > 0) {
         final clearance = half + 0.8;

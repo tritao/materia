@@ -702,7 +702,7 @@ class FabricationSheets {
     }
     final mark = entry.member.lattice ? entry.member.mark().split("-")[1] : entry.member.mark();
     if (stud) {
-      final size = Math.min(2.4, item.height / view.scale / (mark.length * 0.62));
+      final size = Math.min(2.4, item.height / view.scale / (mark.codePointCount() * 0.62));
       view.marks.push(VerticalLabel(entry.member.lattice ? x : x + 2.4, y, mark, Math.max(1.7, size), Sheet.dark));
     } else {
       final flipped = entry.member.flipped;
@@ -710,7 +710,7 @@ class FabricationSheets {
       final label = member.trackSlope == 0
         ? mark : mark + " / " + number(Math.atan(member.trackSlope) * 180 / Math.PI) + "°";
       view.marks.push(Label(x, y + (flipped ? 3.9 : -3.9), label,
-        Math.max(1.7, Math.min(2.5, room / (label.length * 0.62))),
+        Math.max(1.7, Math.min(2.5, room / (label.codePointCount() * 0.62))),
         Sheet.dark));
     }
   }

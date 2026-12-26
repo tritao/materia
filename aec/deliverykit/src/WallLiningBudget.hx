@@ -658,7 +658,12 @@ class WallLiningBudget {
       if (offer.date != "") {
         final parsed = try DateTime.parseIso(offer.date).mapErr(_ -> 'Invalid offer date "${offer.date}"');
         final days = date.secondsSince(parsed) / 86400.0;
-        if (days < 0) return Err('Offer "${offer.name()}" is dated after ${date.toIso().substr(0, 10)}');
+        if (days < 0) {
+          final iso = date.toIso();
+          final sep = iso.find("T");
+          final day = sep == null ? iso : iso.slice(iso.startIndex(), sep);
+          return Err('Offer "${offer.name()}" is dated after $day');
+        }
         old = days > catalog.input.maxAgeDays;
       }
       final perEuro = catalog.perEuro(offer.currency);
@@ -697,10 +702,9 @@ class WallLiningBudget {
   static function slug(text:String):String {
     final out = new StringBuilder();
     final lower = text.trim().toLowerCase();
-    for (i in 0...lower.length) {
-      final c = lower.charCodeAt(i) ?? 0;
+    for (c in lower.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code) || c == "-".code;
-      out.append(ok ? lower.charAt(i) : "-");
+      out.appendChar(ok ? c : "-".code);
     }
     final s = out.toString();
     return s == "" ? "layer" : s;

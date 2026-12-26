@@ -9,11 +9,13 @@ class DraftDistance {
 
   static function magnitude(text:String):Int {
     final unit = text.endsWith("mm") ? "mm" : text.endsWith("m") ? "m" : "";
-    final value = text.substr(0, text.length - unit.length);
+    final end = if (unit == "mm") text.indexBefore(text.indexBefore(text.endIndex()))
+      else if (unit == "m") text.indexBefore(text.endIndex())
+      else text.endIndex();
+    final value = text.slice(text.startIndex(), end);
     final digits = unit == "m" ? 3 : 0;
     var decimal = false, places = 0, mm = 0;
-    for (i in 0...value.length) {
-      final code = value.charCodeAt(i);
+    for (code in value.codePoints()) {
       if (code == 46 && !decimal) {
         decimal = true;
         continue;
@@ -37,7 +39,7 @@ class DraftDistance {
 
   public static function signed(text:String):Null<Int> {
     final negative = text.startsWith("-");
-    final mm = magnitude(negative || text.startsWith("+") ? text.substr(1) : text);
+    final mm = magnitude(negative || text.startsWith("+") ? text.slice(text.indexAfter(text.startIndex())) : text);
     if (mm < 0) return null;
     return negative ? -mm : mm;
   }

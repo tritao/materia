@@ -16,9 +16,10 @@ class RoomNames {
   }
 
   static function automaticId(id:String):Bool {
-    if (id.length < 2 || !id.startsWith("a")) return false;
-    for (i in 1...id.length) {
-      final code = id.charCodeAt(i);
+    final bytes = id.utf8Bytes();
+    if (bytes.length < 2 || bytes.get(0) != "a".code) return false;
+    for (i in 1...bytes.length) {
+      final code = bytes.get(i);
       if (code < 48 || code > 57) return false;
     }
     return true;

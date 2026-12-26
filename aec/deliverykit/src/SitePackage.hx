@@ -102,7 +102,8 @@ class SitePackage {
   public static function write(sitePath:String, directory:String, option:String = "self"):Result<String, String> {
     final source = try Files.readText(sitePath).mapErr(e -> 'Cannot read $sitePath: ${e.describe()}');
     final doc = try SiteDocument.load(sitePath);
-    final revision = "S-" + Sha256.digest(Bytes.ofString(source)).toHex().substr(0, 10);
+    final digest = Sha256.digest(Bytes.ofString(source)).toHex();
+    final revision = "S-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
     final pack = try build(doc, option, revision);
     final out = Path.of(directory);
     if (!Files.metadata(out).isOk())
@@ -126,10 +127,12 @@ class SitePackage {
       final plan = doc.plans.get(placed.id);
       if (plan != null) {
         buf.append(":");
-        buf.append(Sha256.digest(Bytes.ofString(plan.binding.document.source)).toHex().substr(0, 8));
+        final planDigest = Sha256.digest(Bytes.ofString(plan.binding.document.source)).toHex();
+        buf.append(planDigest.slice(planDigest.startIndex(), planDigest.utf8Bytes().textIndex(8)));
       }
     }
-    return "S-" + Sha256.digest(Bytes.ofString(buf.toString())).toHex().substr(0, 10);
+    final siteDigest = Sha256.digest(Bytes.ofString(buf.toString())).toHex();
+    return "S-" + siteDigest.slice(siteDigest.startIndex(), siteDigest.utf8Bytes().textIndex(10));
   }
 
   static function renderCheckReport(siteCheck:SiteCheck, buildingChecks:Array<BuildingCheckSummary>):String {

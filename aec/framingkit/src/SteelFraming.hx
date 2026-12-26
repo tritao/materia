@@ -513,7 +513,11 @@ class SteelFraming implements WallContribution {
       final origin = line?.x ?? member.component.along;
       final prefix = '${quote(storey)},${quote(host)},${quote(member.component.id)},${member.profile}'
         + ',${member.role},${member.length},$origin,${member.elevation},${member.flipped}';
-      final reference = (shop ? shopFields(panel, member).substr(1) + "," : "") + quote(member.mark()) + ","
+      final shopCol = if (!shop) "" else {
+        final sf = shopFields(panel, member);
+        (sf.isEmpty() ? "" : sf.slice(sf.indexAfter(sf.startIndex()))) + ",";
+      };
+      final reference = shopCol + quote(member.mark()) + ","
         + quote(member.panel) + "," + quote(member.bayEnd)
         + ',${Math.atan(member.trackSlope) * 180 / Math.PI},${Math.atan(member.headSlope) * 180 / Math.PI}'
         + (!lattice ? "" : line != null

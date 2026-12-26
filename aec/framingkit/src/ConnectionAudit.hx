@@ -209,7 +209,12 @@ class ConnectionAudit {
         z: u.y.z * r.dy + u.normal.z * r.dz
       };
       final targets:Array<String> = [];
-      final local = r.id.substr(u.id.length + 10);
+      final cursor = new std.text.TextCursor(r.id);
+      final local = if (cursor.skipText(u.id + "/fastener/")) r.id.slice(cursor.index()) else {
+        final bytes = r.id.utf8Bytes();
+        final off = u.id.byteLength() + 10;
+        off < bytes.length ? r.id.slice(bytes.textIndex(off)) : "";
+      };
       if (r.first != "") {
         targets.push(u.id + "/" + r.first);
         targets.push(u.id + "/" + r.second);
@@ -220,7 +225,8 @@ class ConnectionAudit {
         targets.push(u.id + "/ridge-track");
         targets.push(u.id + "/lattice/end/top-track");
       } else {
-        final part = local.substr(0, local.lastIndexOf("/"));
+        final slash = local.findLast("/");
+        final part = slash == null ? local : local.slice(local.startIndex(), slash);
         targets.push(u.id + "/" + part);
         final clip = nodes.get(targets[0]);
         final wall = clip == null ? "" : clip.entry.member.bayEnd;

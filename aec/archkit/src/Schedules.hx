@@ -72,7 +72,7 @@ class Schedules {
         if (s.use != ""
           || (s.groupBy != "" && s.groupBy != "material")) return Err('Unsupported use or grouping on schedule #$id');
         if (s.material != "" && !["project:", "catalog:", "layer:",
-          "plain:"].exists(p -> s.material.startsWith(p) && s.material.length > p.length))
+          "plain:"].exists(p -> s.material.startsWith(p) && s.material != p))
           return Err('Expected a scoped material key on schedule #$id');
       }
       final keys = columns(s);

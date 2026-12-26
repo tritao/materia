@@ -43,7 +43,7 @@ class OpeningMarks {
     for (l in building.storeys) for (wall in l.openingHosts()) for (o in wall.openings) {
       final a = data.get(o.id);
       if (a == null) continue;
-      if (a.number < 0 || a.mark.length > 16 || a.mark.contains("\n") || a.mark.contains("\r")
+      if (a.number < 0 || a.mark.codePointCount() > 16 || a.mark.contains("\n") || a.mark.contains("\r")
         || !Math.isFinite(a.x) || !Math.isFinite(a.y) || Math.abs(a.x) > 10000000 || Math.abs(a.y) > 10000000) {
         problem = 'Invalid opening mark or position on #${o.id}';
         return;

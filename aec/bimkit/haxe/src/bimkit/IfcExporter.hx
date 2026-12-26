@@ -780,8 +780,9 @@ private class Ifc4Document {
     var name = meta == null ? null : meta.string("propertySet");
     if (name != null && name.trim() != "") return name;
     if (property.name.startsWith("ifc.Pset_")) {
-      var separator = property.name.indexOf(".", 4);
-      if (separator >= 0) return property.name.substring(4, separator);
+      var afterIfc = property.name.utf8Bytes().textIndex(4);
+      var separator = property.name.find(".", afterIfc);
+      if (separator != null) return property.name.slice(afterIfc, separator);
     }
     return "CadKitProperties";
   }
@@ -1167,22 +1168,20 @@ private class Ifc4Document {
 
   /** A compressed IFC GUID from `key`: the first 128 bits of its SHA-256, as 22 base-64 digits (the first holds two bits). */
   public static function ifcGuid(key:String):String {
-    var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex(), result = new StringBuilder();
+    var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key));
+    var alphabet = Alphabet.utf8Bytes();
+    var result = new StringBuilder();
     for (character in 0...22) {
       var value = 0;
       for (bit in 0...6) {
         var sourceBit = character * 6 + bit - 4;
         value = value << 1;
         if (sourceBit >= 0 && sourceBit < 128) {
-          var nibble = (switch Int.parse(digest.charAt(sourceBit >> 2).trim(), 16) {
-            case Ok(v): v;
-            case Err(_): null;
-          });
-          if (nibble == null) throw new BimError("Invalid SHA-256 hex digest");
-          value = value | ((nibble >> (3 - (sourceBit & 3))) & 1);
+          var byteVal = digest.get(sourceBit >> 3);
+          value = value | ((byteVal >> (7 - (sourceBit & 7))) & 1);
         }
       }
-      result.append(Alphabet.charAt(value));
+      result.appendChar(alphabet.get(value));
     }
     return result.toString();
   }
@@ -1210,7 +1209,7 @@ private class Ifc4Document {
   static function real(value:Float):String {
     if (!Math.isFinite(value)) throw new BimError("IFC numeric value must be finite");
     var result = '$value';
-    if (result.indexOf(".") < 0 && result.indexOf("e") < 0 && result.indexOf("E") < 0) result += ".";
+    if (!result.contains(".") && !result.contains("e") && !result.contains("E")) result += ".";
     return result.replace("e", "E").replace("e+", "E+");
   }
 
@@ -1233,8 +1232,8 @@ private class Ifc4Document {
   }
 
   static function afterLastDot(value:String):String {
-    var index = value.lastIndexOf(".");
-    return index < 0 ? value : value.substr(index + 1);
+    var index = value.findLast(".");
+    return index == null ? value : value.slice(value.indexAfter(index));
   }
 
 }
@@ -1275,27 +1274,25 @@ private class IfcStepWriter {
     var unicode = new StringBuilder();
     function flushUnicode():Void {
       var contents = unicode.toString();
-      if (contents.length > 0) {
+      if (contents != "") {
         output.append("\\X2\\");
         output.append(contents);
         output.append("\\X0\\");
         unicode = new StringBuilder();
       }
     }
-    for (index in 0...value.length) {
-      var code = value.charCodeAt(index);
+    for (code in value.utf16Units()) {
       if (code >= 32 && code <= 126) {
         flushUnicode();
-        var character = value.charAt(index);
-        if (character == "'") output.append("''");
-        else if (character == "\\") output.append("\\\\");
-        else output.append(character);
+        if (code == "'".code) output.append("''");
+        else if (code == "\\".code) output.append("\\\\");
+        else output.appendChar(code);
       } else if (code == 10 || code == 13 || code == 9) {
         flushUnicode();
         output.append(code == 9 ? "\\X09\\" : code == 10 ? "\\X0A\\" : "\\X0D\\");
       } else {
         var hex = std.text.Format.hex(code, 4).toUpperCase();
-        unicode.append(hex.toUpperCase());
+        unicode.append(hex);
       }
     }
     flushUnicode();

@@ -31,7 +31,8 @@ class Materialize {
   public static function tag(buildingId:String, element:Element, id:String):Void {
     // Retain the original IFC namespace so existing product GUIDs survive the package move.
     final seed = switch id {
-      case ":project", ":site": id.substr(1);
+      case ":project": "project";
+      case ":site": "site";
       case "project", "site": "element:" + id;
       default: id;
     };
@@ -337,7 +338,9 @@ class Materialize {
       along:Float, sill:Float, id:String, label:String, blueprint:Blueprint,
       types:Map<String, Definition>):Result<cadkit.parametric.InstanceElement, String> {
     final hash = blueprint.hash();
-    final name = '${blueprint.componentId}-${hash.substr(0, 16)}';
+    final hashBytes = hash.utf8Bytes();
+    final shortHash = hashBytes.length <= 16 ? hash : hash.slice(hash.startIndex(), hashBytes.textIndex(16));
+    final name = '${blueprint.componentId}-$shortHash';
     final cached = types.get(name);
     final type = if (cached != null) cached else {
       final created = try OpeningDefinition.fromBlueprint(model.cad, name, blueprint);
