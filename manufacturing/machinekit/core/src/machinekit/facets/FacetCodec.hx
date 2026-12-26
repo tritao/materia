@@ -24,9 +24,9 @@ import std.units.Voltage;
  * both Host and Wasm targets with zero native CAD dependency.
  */
 class FacetCodec {
-  public static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  public static function round3(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 
-  public static function round6(value:Float):Float return Math.round(value * 1000000.0) / 1000000.0;
+  public static function round6(value:Float):Float return Math.fround(value * 1000000.0) / 1000000.0;
 
   public static function requireKind(facet:BlueprintFacet, expectedKind:String):Result<Void, String> {
     if (facet.kind != expectedKind) return Err('Expected facet kind "$expectedKind", got "${facet.kind}"');
