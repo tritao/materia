@@ -1,8 +1,12 @@
 package componentkit;
 
 import componentkit.Blueprint.BlueprintFeature;
+import std.Int64;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Opcode and flag constants matching `cad_feature_op` in `core/cadkit/core/include/cadkit.h`. */
 class FeatureGraphOpCode {
@@ -465,6 +469,43 @@ class FeatureGraphProgram {
     final op = makeOp(FeatureGraphOpCode.BOX, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
       cx - sx * 0.5, cy - sy * 0.5, cz - sz * 0.5, sx, sy, sz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, "");
     return new FeatureGraphProgramData([op], [], [], -1, new Map(), new Map());
+  }
+
+  /** Serialize a `FeatureGraphProgramData` into canonical JSON wire fields for browser/Wasm/IPC consumers. */
+  public static function toJsonFields(program:FeatureGraphProgramData):Array<JsonField> {
+    final opsJson:Array<JsonValue> = [];
+    for (op in program.ops) {
+      opsJson.push(Object(JsonObject.of([
+        new JsonField("opcode", Integer(Int64.ofInt(op.opcode))),
+        new JsonField("flags", Integer(Int64.ofInt(op.flags))),
+        new JsonField("target", Integer(Int64.ofInt(op.target))),
+        new JsonField("tool", Integer(Int64.ofInt(op.tool))),
+        new JsonField("a", List([jsonNum(op.ax), jsonNum(op.ay), jsonNum(op.az)])),
+        new JsonField("b", List([jsonNum(op.bx), jsonNum(op.by), jsonNum(op.bz)])),
+        new JsonField("c", List([jsonNum(op.cx), jsonNum(op.cy), jsonNum(op.cz)])),
+        new JsonField("p0", jsonNum(op.p0)),
+        new JsonField("p1", jsonNum(op.p1)),
+        new JsonField("p2", jsonNum(op.p2)),
+        new JsonField("p3", jsonNum(op.p3)),
+        new JsonField("profileLoopOffset", Integer(Int64.ofInt(op.profileLoopOffset))),
+        new JsonField("profileLoopCount", Integer(Int64.ofInt(op.profileLoopCount)))
+      ])));
+    }
+    return [
+      new JsonField("outputOpIndex", Integer(Int64.ofInt(program.outputOpIndex))),
+      new JsonField("ops", List(opsJson)),
+      new JsonField("profileXy", List([for (v in program.profileXy) jsonNum(v)])),
+      new JsonField("profileLoopCounts", List([for (c in program.profileLoopCounts) Integer(Int64.ofInt(c))]))
+    ];
+  }
+
+  /** Serialize a `FeatureGraphProgramData` into a canonical JSON object value. */
+  public static function toJson(program:FeatureGraphProgramData):JsonValue
+    return Object(JsonObject.of(toJsonFields(program)));
+
+  static function jsonNum(v:Float):JsonValue {
+    final safe = Math.isFinite(v) ? v : 0.0;
+    return Number(safe == 0.0 ? 0.0 : safe);
   }
 
   /**

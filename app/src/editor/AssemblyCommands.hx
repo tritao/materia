@@ -144,10 +144,12 @@ class AssemblyCommands {
     };
 
     function runToPath(chosenPath:String):Void {
+      final reusableSimModel = (!bp.fastPreviewActive && !bp.hasDirtyJointPreview())
+        ? host.session.blueprintSimModel : null;
       switch kind {
         case Bundle:
           final dir = Path.of(chosenPath).parent()?.toString() ?? chosenPath;
-          switch bp.exportProductionBundle(dir) {
+          switch bp.exportProductionBundle(dir, null, reusableSimModel) {
             case Ok(bundle):
               host.clearFailure();
               host.log('Exported production bundle (${bundle.slug}): ${bundle.outputDir}');
@@ -160,7 +162,7 @@ class AssemblyCommands {
             case Stl: bp.exportStl(chosenPath);
             case BomJson: bp.exportBomJson(chosenPath);
             case BomCsv: bp.exportBomCsv(chosenPath);
-            case Mjcf: bp.exportMjcf(chosenPath);
+            case Mjcf: bp.exportMjcf(chosenPath, reusableSimModel);
             case Bundle: Err("Unexpected bundle dispatch");
           };
           switch result {

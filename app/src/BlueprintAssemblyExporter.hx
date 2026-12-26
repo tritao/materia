@@ -2,6 +2,7 @@ package app;
 
 import cadkit.Mesh;
 import cadkit.Shape;
+import cadkit.commands.CadExportHelpers;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.DocumentCodec;
@@ -9,12 +10,9 @@ import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import machinekit.assembly.BlueprintBom;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
-import simkit.assembly.AssemblyArticulationCompiler;
 import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimModel;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
-import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -67,7 +65,6 @@ typedef BlueprintBundleExportSummary = {
 class BlueprintAssemblyExporter {
   static inline final DEFAULT_STL_LINEAR_DEFLECTION_MM:Float = 0.1;
   static inline final DEFAULT_STL_ANGULAR_DEFLECTION_RAD:Float = 0.5;
-  static inline final DEFAULT_DENSITY_KG_M3:Float = 2700.0;
   static inline final MIN_PROXY_THICKNESS_MM:Float = 1.0;
   static inline final DEFAULT_SOURCE_COMMIT:String = "workspace";
   static inline final DEFAULT_GENERATED_AT:String = "1970-01-01T00:00:00Z";
@@ -182,7 +179,22 @@ class BlueprintAssemblyExporter {
     }
     _ = try ensureParentDirectory(outputPath);
 
-    final meshes:Array<{occ:ResolvedOccurrence, mesh:Mesh}> = [];
+    final tessByHash = new Map<String, Mesh>();
+    final meshItems:Array<{
+      mesh:Mesh,
+      ox:Float,
+      oy:Float,
+      oz:Float,
+      xx:Float,
+      xy:Float,
+      xz:Float,
+      yx:Float,
+      yy:Float,
+      yz:Float,
+      zx:Float,
+      zy:Float,
+      zz:Float
+    }> = [];
     var totalTriangles = 0;
     try {
       for (occ in assembly.resolved) {
@@ -190,13 +202,32 @@ class BlueprintAssemblyExporter {
         if (compiled == null) {
           return Err('Occurrence #${occ.id} ("${occ.componentId}") has no compiled OCCT shape');
         }
-        final mesh = compiled.part.shape.tessellate(deflection, DEFAULT_STL_ANGULAR_DEFLECTION_RAD);
-        if (mesh.vertexCount <= 0 || mesh.vertices.length != mesh.vertexCount * 24 || mesh.indexCount < 3
-          || mesh.indexCount % 3 != 0) {
-          return Err('Occurrence #${occ.id} produced an invalid tessellation');
+        var mesh = tessByHash.get(compiled.blueprintHash);
+        if (mesh == null) {
+          mesh = compiled.part.shape.tessellate(deflection, DEFAULT_STL_ANGULAR_DEFLECTION_RAD);
+          if (mesh.vertexCount <= 0 || mesh.vertices.length != mesh.vertexCount * 24 || mesh.indexCount < 3
+            || mesh.indexCount % 3 != 0) {
+            return Err('Occurrence #${occ.id} produced an invalid tessellation');
+          }
+          tessByHash.set(compiled.blueprintHash, mesh);
         }
+        final p = occ.pose;
+        meshItems.push({
+          mesh: mesh,
+          ox: p.ox,
+          oy: p.oy,
+          oz: p.oz,
+          xx: p.xx,
+          xy: p.xy,
+          xz: p.xz,
+          yx: p.yx,
+          yy: p.yy,
+          yz: p.yz,
+          zx: p.zx,
+          zy: p.zy,
+          zz: p.zz
+        });
         totalTriangles += (mesh.indexCount / 3).toInt();
-        meshes.push({occ: occ, mesh: mesh});
       }
     } catch (error:Exception) {
       return Err('STL tessellation failed: ${error.message}');
@@ -206,82 +237,13 @@ class BlueprintAssemblyExporter {
       return Err('Assembly "${assembly.name}" produced 0 STL triangles');
     }
 
-    final totalBytes = 84 + totalTriangles * 50;
-    final out = Bytes.alloc(totalBytes);
     // Header must never start with "solid" so downstream binary STL readers never mistake it for ASCII STL.
-    final headerText = 'Materia Binary STL: ${assembly.name}';
-    final headerBytes = Bytes.ofString(headerText);
-    final headerLen = headerBytes.length < 80 ? headerBytes.length : 80;
-    for (i in 0...headerLen) out.set(i, headerBytes.get(i));
-    out.setInt32(80, totalTriangles);
-
-    var cursor = 84;
-    for (entry in meshes) {
-      final pose = entry.occ.pose;
-      final mesh = entry.mesh;
-      final verts = mesh.vertices;
-      final indices = mesh.indices;
-      final triCount = (mesh.indexCount / 3).toInt();
-      for (t in 0...triCount) {
-        final idxOff = t * 12;
-        final i0 = indices.getInt32(idxOff);
-        final i1 = indices.getInt32(idxOff + 4);
-        final i2 = indices.getInt32(idxOff + 8);
-        if (i0 < 0 || i1 < 0 || i2 < 0 || i0 >= mesh.vertexCount || i1 >= mesh.vertexCount
-          || i2 >= mesh.vertexCount) {
-          return Err('STL mesh index out of range on occurrence #${entry.occ.id}');
-        }
-
-        final o0 = i0 * 24;
-        final l0x = verts.getDouble(o0), l0y = verts.getDouble(o0 + 8), l0z = verts.getDouble(o0 + 16);
-        final v0x = pose.ox + pose.xx * l0x + pose.yx * l0y + pose.zx * l0z;
-        final v0y = pose.oy + pose.xy * l0x + pose.yy * l0y + pose.zy * l0z;
-        final v0z = pose.oz + pose.xz * l0x + pose.yz * l0y + pose.zz * l0z;
-
-        final o1 = i1 * 24;
-        final l1x = verts.getDouble(o1), l1y = verts.getDouble(o1 + 8), l1z = verts.getDouble(o1 + 16);
-        final v1x = pose.ox + pose.xx * l1x + pose.yx * l1y + pose.zx * l1z;
-        final v1y = pose.oy + pose.xy * l1x + pose.yy * l1y + pose.zy * l1z;
-        final v1z = pose.oz + pose.xz * l1x + pose.yz * l1y + pose.zz * l1z;
-
-        final o2 = i2 * 24;
-        final l2x = verts.getDouble(o2), l2y = verts.getDouble(o2 + 8), l2z = verts.getDouble(o2 + 16);
-        final v2x = pose.ox + pose.xx * l2x + pose.yx * l2y + pose.zx * l2z;
-        final v2y = pose.oy + pose.xy * l2x + pose.yy * l2y + pose.zy * l2z;
-        final v2z = pose.oz + pose.xz * l2x + pose.yz * l2y + pose.zz * l2z;
-
-        final e1x = v1x - v0x, e1y = v1y - v0y, e1z = v1z - v0z;
-        final e2x = v2x - v0x, e2y = v2y - v0y, e2z = v2z - v0z;
-        var nx = e1y * e2z - e1z * e2y;
-        var ny = e1z * e2x - e1x * e2z;
-        var nz = e1x * e2y - e1y * e2x;
-        final nLen = Math.sqrt(nx * nx + ny * ny + nz * nz);
-        if (Math.isFinite(nLen) && nLen > 1e-12) {
-          nx /= nLen;
-          ny /= nLen;
-          nz /= nLen;
-        } else {
-          nx = 0.0;
-          ny = 0.0;
-          nz = 0.0;
-        }
-
-        out.setFloat(cursor, nx);
-        out.setFloat(cursor + 4, ny);
-        out.setFloat(cursor + 8, nz);
-        out.setFloat(cursor + 12, v0x);
-        out.setFloat(cursor + 16, v0y);
-        out.setFloat(cursor + 20, v0z);
-        out.setFloat(cursor + 24, v1x);
-        out.setFloat(cursor + 28, v1y);
-        out.setFloat(cursor + 32, v1z);
-        out.setFloat(cursor + 36, v2x);
-        out.setFloat(cursor + 40, v2y);
-        out.setFloat(cursor + 44, v2z);
-        // Attribute byte count (uint16 = 0) already zeroed by Bytes.alloc.
-        cursor += 50;
-      }
-    }
+    final out = try {
+      final merged = Mesh.mergeTransformed(meshItems);
+      CadExportHelpers.writeBinaryStl(merged.mesh, 'Materia Binary STL: ${assembly.name}');
+    } catch (error:Exception) {
+      return Err('STL encoding failed: ${error.message}');
+    };
 
     if (Files.write(outputPath, out) is Err(error)) {
       return Err('Could not write STL "$outputPath": ${error.describe()}');
@@ -403,37 +365,35 @@ class BlueprintAssemblyExporter {
     final assembly = session.assembly;
     if (assembly == null) return Err("No open blueprint assembly");
     final prepared = try collectOcctSimInputs(session, assembly);
-    return AssemblyArticulationCompiler.compile(assembly, session.registry, {
-      expandSubAssemblies: false,
-      defaultDensityKgM3: DEFAULT_DENSITY_KG_M3,
-      minMassKg: 1e-3,
-      maxMassKg: 1e6,
-      resolvedPortPoses: prepared.resolvedPortPoses
-    }, prepared.compiledBoundsByOccId);
+    return BlueprintSimulationBridge.compileArticulation(assembly, session.registry, prepared.compiledBoundsByOccId,
+      prepared.resolvedPortPoses);
   }
 
   /**
    * Export the open assembly as a MuJoCo MJCF `.xml` model using the Layer 3 `simkit-assembly`
    * articulation and `AssemblyMjcf` emitter pipeline with OCCT-measured collision bounds and
-   * resolved port frames.
+   * resolved port frames. Pass `precompiledSimModel` when an up-to-date exact OCCT `AssemblySimModel`
+   * is already held by `ProjectDocumentSession` to skip redundant articulation compilation.
    */
-  public static function exportMjcf(session:BlueprintAssemblySession,
-      outputPath:String):Result<BlueprintExportSummary, String> {
+  public static function exportMjcf(session:BlueprintAssemblySession, outputPath:String,
+      ?precompiledSimModel:AssemblySimModel):Result<BlueprintExportSummary, String> {
     final assembly = try prepareForExactExport(session, outputPath);
     _ = try ensureParentDirectory(outputPath);
 
-    final prepared = try collectOcctSimInputs(session, assembly);
-    final simModel = try AssemblyArticulationCompiler.compile(assembly, session.registry, {
-      expandSubAssemblies: false,
-      defaultDensityKgM3: DEFAULT_DENSITY_KG_M3,
-      minMassKg: 1e-3,
-      maxMassKg: 1e6,
-      resolvedPortPoses: prepared.resolvedPortPoses
-    }, prepared.compiledBoundsByOccId);
+    final resolved = if (precompiledSimModel != null) {
+      {simModel: precompiledSimModel, portsByBodyId: collectBodyPorts(session, assembly)};
+    } else {
+      final prepared = try collectOcctSimInputs(session, assembly);
+      final compiledSim = try BlueprintSimulationBridge.compileArticulation(assembly, session.registry,
+        prepared.compiledBoundsByOccId, prepared.resolvedPortPoses);
+      {simModel: compiledSim, portsByBodyId: prepared.portsByBodyId};
+    };
+    final simModel = resolved.simModel;
+    final portsByBodyId = resolved.portsByBodyId;
 
     final xml = try AssemblyMjcf.emit(simModel, {
       modelName: slugFor(session),
-      portsByBodyId: prepared.portsByBodyId
+      portsByBodyId: portsByBodyId
     });
     _ = try AssemblyMjcf.validate(simModel, xml);
     if (Files.writeText(outputPath, xml) is Err(error)) {
@@ -458,7 +418,7 @@ class BlueprintAssemblyExporter {
    * `<slug>.bom.csv`, and `<slug>.mjcf.xml`) into `outputDir` in one call.
    */
   public static function exportBundle(session:BlueprintAssemblySession, outputDir:String,
-      ?linearDeflection:Float):Result<BlueprintBundleExportSummary, String> {
+      ?linearDeflection:Float, ?precompiledSimModel:AssemblySimModel):Result<BlueprintBundleExportSummary, String> {
     if (session.closed || session.assembly == null) return Err("No open blueprint assembly");
     if (outputDir.trim() == "") return Err("Export directory must not be empty");
     if (session.fastPreviewActive) session.cancelParameterPreview();
@@ -471,7 +431,7 @@ class BlueprintAssemblyExporter {
     final stl = try exportStl(session, dir.join(slug + ".stl").toString(), linearDeflection);
     final bomJson = try exportBomJson(session, dir.join(slug + ".bom.json").toString());
     final bomCsv = try exportBomCsv(session, dir.join(slug + ".bom.csv").toString());
-    final mjcf = try exportMjcf(session, dir.join(slug + ".mjcf.xml").toString());
+    final mjcf = try exportMjcf(session, dir.join(slug + ".mjcf.xml").toString(), precompiledSimModel);
     return Ok({
       outputDir: outputDir,
       slug: slug,
@@ -493,11 +453,27 @@ class BlueprintAssemblyExporter {
     return assembly == null ? Err("No open blueprint assembly") : Ok(assembly);
   }
 
+  static function collectBodyPorts(session:BlueprintAssemblySession,
+      assembly:EvaluatedAssembly):Map<String, Map<String, BlueprintPose>> {
+    final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
+    for (occ in assembly.resolved) {
+      final compiled:Null<CompiledBlueprint> = session.compiled(occ.id);
+      if (compiled == null) continue;
+      final bodyPorts = new Map<String, BlueprintPose>();
+      for (portName => resolvedPort in compiled.ports) {
+        bodyPorts.set(portName, resolvedPort.pose);
+      }
+      portsByBodyId.set(occ.id, bodyPorts);
+    }
+    return portsByBodyId;
+  }
+
   static function collectOcctSimInputs(session:BlueprintAssemblySession, assembly:EvaluatedAssembly):Result<{
     compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
     resolvedPortPoses:Map<String, BlueprintPose>,
     portsByBodyId:Map<String, Map<String, BlueprintPose>>
   }, String> {
+    final proxyBoxByHash = new Map<String, AssemblyProxyBox>();
     final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
     final resolvedPortPoses = new Map<String, BlueprintPose>();
     final portsByBodyId = new Map<String, Map<String, BlueprintPose>>();
@@ -505,16 +481,21 @@ class BlueprintAssemblyExporter {
     for (occ in assembly.resolved) {
       final compiled:Null<CompiledBlueprint> = session.compiled(occ.id);
       if (compiled == null) continue;
-      final bounds = compiled.part.shape.bounds();
-      final low = bounds.get_min(), high = bounds.get_max();
-      final cx = (low.get_x() + high.get_x()) * 0.5;
-      final cy = (low.get_y() + high.get_y()) * 0.5;
-      final cz = (low.get_z() + high.get_z()) * 0.5;
-      final dx = Math.max(MIN_PROXY_THICKNESS_MM, high.get_x() - low.get_x());
-      final dy = Math.max(MIN_PROXY_THICKNESS_MM, high.get_y() - low.get_y());
-      final dz = Math.max(MIN_PROXY_THICKNESS_MM, high.get_z() - low.get_z());
-      compiledBoundsByOccId.set(occ.id, new AssemblyProxyBox(Length.mm(cx).toM(), Length.mm(cy).toM(),
-        Length.mm(cz).toM(), Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(), Length.mm(dz * 0.5).toM()));
+      var proxyBox = proxyBoxByHash.get(compiled.blueprintHash);
+      if (proxyBox == null) {
+        final bounds = compiled.part.shape.bounds();
+        final low = bounds.get_min(), high = bounds.get_max();
+        final cx = (low.get_x() + high.get_x()) * 0.5;
+        final cy = (low.get_y() + high.get_y()) * 0.5;
+        final cz = (low.get_z() + high.get_z()) * 0.5;
+        final dx = Math.max(MIN_PROXY_THICKNESS_MM, high.get_x() - low.get_x());
+        final dy = Math.max(MIN_PROXY_THICKNESS_MM, high.get_y() - low.get_y());
+        final dz = Math.max(MIN_PROXY_THICKNESS_MM, high.get_z() - low.get_z());
+        proxyBox = new AssemblyProxyBox(Length.mm(cx).toM(), Length.mm(cy).toM(), Length.mm(cz).toM(),
+          Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(), Length.mm(dz * 0.5).toM());
+        proxyBoxByHash.set(compiled.blueprintHash, proxyBox);
+      }
+      compiledBoundsByOccId.set(occ.id, proxyBox);
 
       final bodyPorts = new Map<String, BlueprintPose>();
       for (portName => resolvedPort in compiled.ports) {

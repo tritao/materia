@@ -3198,6 +3198,10 @@ assembly "Locked Drive Cell" {
 
       // Verify the exact compiled AssemblySimModel passes AssemblyMjcf.validate and loads/steps cleanly in simkit-mujoco!
       final simModel = BlueprintAssemblyExporter.compileSimModel(bp).unwrap();
+      final mjcfReusedPath = Path.of(outDir).join("picking-station-reused.mjcf.xml").toString();
+      final mjcfReusedSummary = bp.exportMjcf(mjcfReusedPath, docSession.blueprintSimModel ?? simModel).unwrap();
+      check(mjcfReusedSummary.byteSize == mjcfXml.byteLength() && Files.readText(mjcfReusedPath).unwrap() == mjcfXml,
+        "exportMjcf with precompiled blueprintSimModel matches freshly compiled MJCF byte-for-byte");
       final mjcfStats = AssemblyMjcf.validate(simModel, mjcfXml).unwrap();
       check(mjcfStats.bodyCount == 6 && mjcfStats.actuatorCount == 1,
         "AssemblyMjcf.validate confirms body & actuator counts on exported MJCF");

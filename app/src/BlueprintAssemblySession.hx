@@ -29,6 +29,7 @@ import projectkit.authoring.ComponentLockfile.LockDriftKind;
 import projectkit.authoring.ComponentLockfile.LockTransition;
 import projectkit.authoring.ComponentLockfile.LockVerification;
 import projectkit.authoring.ComponentProjectDiscovery;
+import simkit.assembly.AssemblySimModel;
 import std.Observable;
 import std.expression.Value;
 import std.fs.Files;
@@ -1779,17 +1780,18 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   /** Export a MuJoCo MJCF `.xml` simulation model compiled with OCCT-measured bounds and resolved ports. */
-  public function exportMjcf(outputPath:String):Result<BlueprintExportSummary, String> {
-    return runExport(() -> BlueprintAssemblyExporter.exportMjcf(this, outputPath),
+  public function exportMjcf(outputPath:String,
+      ?precompiledSimModel:AssemblySimModel):Result<BlueprintExportSummary, String> {
+    return runExport(() -> BlueprintAssemblyExporter.exportMjcf(this, outputPath, precompiledSimModel),
       s -> 'Exported MJCF (${s.bodyCount} bodies, ${s.jointCount} joints) -> ${s.outputPath}');
   }
 
   /** Export all 5 production files (`STEP`, `STL`, `BOM JSON`, `BOM CSV`, `MJCF XML`) into `outputDir`. */
-  public function exportProductionBundle(outputDir:String,
-      ?linearDeflection:Float):Result<BlueprintBundleExportSummary, String> {
+  public function exportProductionBundle(outputDir:String, ?linearDeflection:Float,
+      ?precompiledSimModel:AssemblySimModel):Result<BlueprintBundleExportSummary, String> {
     if (closed || assembly == null) return failBundleExport("No open blueprint assembly");
     if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
-    return switch BlueprintAssemblyExporter.exportBundle(this, outputDir, linearDeflection) {
+    return switch BlueprintAssemblyExporter.exportBundle(this, outputDir, linearDeflection, precompiledSimModel) {
       case Ok(bundle):
         lastError = null;
         lastExportStatus = 'Exported 5 production files (${bundle.slug}) -> ${bundle.outputDir}';

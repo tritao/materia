@@ -17,10 +17,14 @@ class CadExportHelpers {
 
     final verts = mesh.vertices;
     final indices = mesh.indices;
+    final vertexCount = mesh.vertexCount;
     for (t in 0...triCount) {
       final i0 = indices.getInt32((t * 3) * 4);
       final i1 = indices.getInt32((t * 3 + 1) * 4);
       final i2 = indices.getInt32((t * 3 + 2) * 4);
+      if (i0 < 0 || i1 < 0 || i2 < 0 || i0 >= vertexCount || i1 >= vertexCount || i2 >= vertexCount) {
+        throw new Exception('STL mesh vertex index out of range ($i0, $i1, $i2 vs $vertexCount)');
+      }
       final x0 = verts.getDouble(i0 * 24);
       final y0 = verts.getDouble(i0 * 24 + 8);
       final z0 = verts.getDouble(i0 * 24 + 16);
@@ -37,7 +41,7 @@ class CadExportHelpers {
       var ny = ez1 * ex2 - ex1 * ez2;
       var nz = ex1 * ey2 - ey1 * ex2;
       final len = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (len > 1e-12) {
+      if (Math.isFinite(len) && len > 1e-12) {
         nx /= len;
         ny /= len;
         nz /= len;

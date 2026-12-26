@@ -7,6 +7,7 @@ import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import componentkit.Blueprint.BlueprintPose;
+import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -131,6 +132,23 @@ class BlueprintSimulationBridge {
   static inline final DEFAULT_DENSITY = 2700.0;
   static inline final MIN_HULL_THICKNESS_MM = 1.0;
 
+  /**
+   * Compile rigid-body rest poses, masses, OCCT-measured proxy bounds, and kinematic tree joints
+   * through Layer 3 `simkit-assembly` (`AssemblyArticulationCompiler`) using Materia's canonical
+   * physical defaults (`DEFAULT_DENSITY`, `minMassKg`, `maxMassKg`).
+   */
+  public static function compileArticulation(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      compiledBoundsByOccId:Map<String, AssemblyProxyBox>,
+      resolvedPortPoses:Map<String, BlueprintPose>):Result<AssemblySimModel, String> {
+    return AssemblyArticulationCompiler.compile(assembly, registry, {
+      expandSubAssemblies: false,
+      defaultDensityKgM3: DEFAULT_DENSITY,
+      minMassKg: 1e-3,
+      maxMassKg: 1e6,
+      resolvedPortPoses: resolvedPortPoses
+    }, compiledBoundsByOccId);
+  }
+
   public static function prepare(session:BlueprintAssemblySession, generation:Int,
       ?geometryCache:BlueprintGeometryCache, skipSimulationCompile:Bool = false):PreparedBlueprintScene {
     final records:Array<SceneObjectData> = [];
@@ -237,13 +255,7 @@ class BlueprintSimulationBridge {
       null;
     } else {
       cache.recordArticulationCompile();
-      switch AssemblyArticulationCompiler.compile(assembly, session.registry, {
-        expandSubAssemblies: false,
-        defaultDensityKgM3: DEFAULT_DENSITY,
-        minMassKg: 1e-3,
-        maxMassKg: 1e6,
-        resolvedPortPoses: resolvedPortPoses
-      }, compiledBoundsByOccId) {
+      switch compileArticulation(assembly, session.registry, compiledBoundsByOccId, resolvedPortPoses) {
         case Ok(model): model;
         case Err(_): null;
       }

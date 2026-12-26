@@ -1144,6 +1144,20 @@
        "doc": "Build a single-box fallback program centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`."
       },
       {
+       "name": "toJsonFields",
+       "kind": "method",
+       "signature": "(program:FeatureGraphProgramData):Array<JsonField>",
+       "static": true,
+       "doc": "Serialize a `FeatureGraphProgramData` into canonical JSON wire fields for browser/Wasm/IPC consumers."
+      },
+      {
+       "name": "toJson",
+       "kind": "method",
+       "signature": "(program:FeatureGraphProgramData):JsonValue",
+       "static": true,
+       "doc": "Serialize a `FeatureGraphProgramData` into a canonical JSON object value."
+      },
+      {
        "name": "estimateBounds",
        "kind": "method",
        "signature": "(program:FeatureGraphProgramData):Null<FeatureGraphBounds>",
