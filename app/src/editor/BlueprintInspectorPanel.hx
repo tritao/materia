@@ -205,6 +205,7 @@ class BlueprintInspectorPanel {
     _ = session.revision;
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
+    _ = session.liveJointClashCheck;
     _ = session.parameterPreviewRevision;
     _ = session.fastPreviewActive;
     _ = session.parameterErrorRevision;
@@ -294,6 +295,7 @@ class BlueprintInspectorPanel {
     _ = session.revision;
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
+    _ = session.liveJointClashCheck;
     _ = session.parameterPreviewRevision;
     _ = session.fastPreviewActive;
     _ = session.parameterErrorRevision;

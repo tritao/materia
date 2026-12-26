@@ -96,6 +96,10 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public private(set) var revision:Int = 0;
   public private(set) var integrityRevision:Int = 0;
   public private(set) var jointPreviewRevision:Int = 0;
+  public private(set) var liveJointClashCheck:Bool = true;
+  public private(set) var liveJointClashCount:Int = 0;
+  public private(set) var liveJointMaxOverlapMm3:Float = 0.0;
+  public private(set) var liveJointCheckActive:Bool = false;
   public private(set) var parameterPreviewRevision:Int = 0;
   public private(set) var fastPreviewActive:Bool = false;
   public private(set) var parameterErrorRevision:Int = 0;
@@ -351,6 +355,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.previousLockfileSource = null;
     this.cachedLockVerification = null;
     this.integrityState = null;
+    clearLiveJointClashState();
     this.integrityOverlay.clear();
     this.portSnapTool.cancel();
     this.jointGizmo.reset();
@@ -843,14 +848,39 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     if (nextEnabled) {
       final report = lastIntegrityReport();
       if (report != null) integrityOverlay.updateFromReport(this, report);
+      else if (liveJointClashCheck && !fastPreviewActive && hasDirtyJointPreview()) {
+        final current = assembly;
+        if (current != null) runLiveJointClashCheck(current, false);
+      }
     }
     authoringToolRevision++;
     integrityRevision++;
     notifyIntegrityOverlayChanged();
   }
 
+  /** Enable or disable live zero-recompile clash checking while scrubbing kinematic joints. */
+  public function setLiveJointClashCheck(enabled:Bool):Void {
+    if (liveJointClashCheck == enabled) return;
+    liveJointClashCheck = enabled;
+    if (!enabled) {
+      if (liveJointCheckActive) {
+        clearLiveJointClashState();
+        final cachedReport = lastIntegrityReport();
+        if (cachedReport != null && !cachedReport.isOk()) integrityOverlay.updateFromReport(this, cachedReport);
+        else integrityOverlay.clear();
+        integrityRevision++;
+        notifyIntegrityOverlayChanged();
+      }
+    } else if (!closed && !fastPreviewActive && hasDirtyJointPreview()) {
+      final current = assembly;
+      if (current != null) runLiveJointClashCheck(current);
+    }
+    authoringToolRevision++;
+  }
+
   /** Clear all active 3D clash & floating-mate highlights without discarding the assembly state. */
   public function clearIntegrityHighlights():Void {
+    clearLiveJointClashState();
     integrityOverlay.clear();
     authoringToolRevision++;
     integrityRevision++;
@@ -1293,6 +1323,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     installCompiled(built, false);
     recordHistoryStep(label, before, after);
     refreshLockfileCache();
+    clearLiveJointClashState();
     integrityOverlay.clear();
     lastError = null;
     revision++;
@@ -1546,6 +1577,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       ? BlueprintIntegrity.checkCompiled(current, compiledById, opts)
       : BlueprintIntegrity.check(current, registry, opts);
     integrityState = {revision: revision, report: report};
+    clearLiveJointClashState();
     if (report.isOk()) integrityOverlay.clear();
     else integrityOverlay.updateFromReport(this, report);
     integrityRevision++;
@@ -1604,9 +1636,10 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Discard any cached integrity report without modifying the assembly. */
   public function clearIntegrityReport():Void {
-    final hadOverlay = integrityOverlay.active || integrityOverlay.hasIssues();
+    final hadOverlay = integrityOverlay.active || integrityOverlay.hasIssues() || liveJointCheckActive;
     if (integrityState == null && !hadOverlay) return;
     integrityState = null;
+    clearLiveJointClashState();
     integrityOverlay.clear();
     integrityRevision++;
     authoringToolRevision++;
@@ -1667,6 +1700,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     installCompiled(built, false);
     clearAllParameterErrors();
     refreshLockfileCache();
+    clearLiveJointClashState();
     integrityOverlay.clear();
     lastError = null;
     revision++;
@@ -1715,6 +1749,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     lastError = null;
     revision++;
     integrityState = null;
+    clearLiveJointClashState();
     integrityOverlay.clear();
     portSnapTool.cancel();
     jointGizmo.reset();
@@ -1918,6 +1953,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     cachedLockVerification = null;
     lockfileError = null;
     integrityState = null;
+    clearLiveJointClashState();
     integrityOverlay.clear();
     portSnapTool.cancel();
     jointGizmo.reset();
@@ -2066,6 +2102,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     installCompiled(built, false);
     recordHistoryStep("Blueprint assembly transition", before, after);
     refreshLockfileCache();
+    clearLiveJointClashState();
     integrityOverlay.clear();
     lastError = null;
     revision++;
@@ -2110,6 +2147,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     installCompiled(built, false);
     recordHistoryStep("Edit blueprint assembly", before, after);
     refreshLockfileCache();
+    clearLiveJointClashState();
     integrityOverlay.clear();
     lastError = null;
     revision++;
@@ -2141,6 +2179,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   function applyJointOverrides(base:EvaluatedAssembly, nextOverrides:Map<String, Float>):Result<Void, String> {
+    final unchanged = sameFloatMap(jointOverrides, nextOverrides);
     var hasAny = false;
     for (_ in nextOverrides.keys()) {
       hasAny = true;
@@ -2160,8 +2199,48 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     assembly = nextAssembly;
     lastError = null;
     jointPreviewRevision++;
+    if (liveJointClashCheck && (!unchanged || !liveJointCheckActive)) {
+      runLiveJointClashCheck(nextAssembly);
+    }
     notifyChanged();
     return Ok();
+  }
+
+  function runLiveJointClashCheck(targetAssembly:EvaluatedAssembly, notify:Bool = true):Void {
+    if (closed || fastPreviewActive || !allOccurrencesCompiled(targetAssembly)) return;
+    final report = BlueprintIntegrity.checkCompiled(targetAssembly, compiledById, resolveIntegrityOptions(null));
+    var maxOverlap = 0.0;
+    for (ov in report.overlaps) {
+      if (Math.isFinite(ov.volume) && ov.volume > maxOverlap) maxOverlap = ov.volume;
+    }
+    liveJointClashCount = report.overlaps.length;
+    liveJointMaxOverlapMm3 = maxOverlap;
+    liveJointCheckActive = true;
+    if (report.overlaps.length > 0) integrityOverlay.updateFromReport(this, report, false);
+    else integrityOverlay.clear();
+    if (notify) {
+      integrityRevision++;
+      authoringToolRevision++;
+      notifyIntegrityOverlayChanged();
+    }
+  }
+
+  function clearLiveJointClashState():Void {
+    liveJointClashCount = 0;
+    liveJointMaxOverlapMm3 = 0.0;
+    liveJointCheckActive = false;
+  }
+
+  static function sameFloatMap(a:Map<String, Float>, b:Map<String, Float>):Bool {
+    var countA = 0;
+    for (k => v in a) {
+      countA++;
+      final bv = b.get(k);
+      if (bv == null || Math.abs(v - bv) > 1e-9) return false;
+    }
+    var countB = 0;
+    for (_ in b.keys()) countB++;
+    return countA == countB;
   }
 
   function setParamError(targetId:String, paramName:String, message:String):Void {

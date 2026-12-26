@@ -84,7 +84,8 @@ class BlueprintIntegrityOverlay {
   public function hasIssues():Bool return clashingOccurrenceIds.length > 0 || floatingMateLinks.length > 0;
 
   /** Rebuild 3D highlight descriptors from `report` against `session`'s evaluated assembly and compiled solids. */
-  public function updateFromReport(session:BlueprintAssemblySession, report:BlueprintIntegrityReport):Void {
+  public function updateFromReport(session:BlueprintAssemblySession, report:BlueprintIntegrityReport,
+      includeFloatingMates:Bool = true):Void {
     final assembly = session.evaluated();
     if (session.closed || assembly == null) {
       clear();
@@ -118,22 +119,24 @@ class BlueprintIntegrityOverlay {
       });
     }
 
-    for (contact in report.mateContacts) {
-      if (contact.touching) continue;
-      final endpoints = resolveMateEndpointsWorldM(session, assembly, contact);
-      nextFloating.set(contact.fromOccurrence, true);
-      nextFloating.set(contact.toOccurrence, true);
-      nextFloatingLinks.push({
-        mateId: contact.mateId,
-        kind: contact.kind,
-        fromOccurrence: contact.fromOccurrence,
-        toOccurrence: contact.toOccurrence,
-        sceneIdFrom: BlueprintScene.objectId(contact.fromOccurrence),
-        sceneIdTo: BlueprintScene.objectId(contact.toOccurrence),
-        fromPoint: endpoints.fromPoint,
-        toPoint: endpoints.toPoint,
-        gapMm: contact.distance
-      });
+    if (includeFloatingMates) {
+      for (contact in report.mateContacts) {
+        if (contact.touching) continue;
+        final endpoints = resolveMateEndpointsWorldM(session, assembly, contact);
+        nextFloating.set(contact.fromOccurrence, true);
+        nextFloating.set(contact.toOccurrence, true);
+        nextFloatingLinks.push({
+          mateId: contact.mateId,
+          kind: contact.kind,
+          fromOccurrence: contact.fromOccurrence,
+          toOccurrence: contact.toOccurrence,
+          sceneIdFrom: BlueprintScene.objectId(contact.fromOccurrence),
+          sceneIdTo: BlueprintScene.objectId(contact.toOccurrence),
+          fromPoint: endpoints.fromPoint,
+          toPoint: endpoints.toPoint,
+          gapMm: contact.distance
+        });
+      }
     }
 
     final sortedClashing = sortedKeys(nextClashing);
@@ -171,6 +174,24 @@ class BlueprintIntegrityOverlay {
     occurrenceHighlights = nextHighlights;
     active = enabled && hasIssues();
     revision++;
+  }
+
+  /** Maximum overlap volume (mm³) across currently detected clash pairs, or `0.0` when clear. */
+  public function maxOverlapVolumeMm3():Float {
+    var maxVol = 0.0;
+    for (clash in clashPairs) {
+      if (Math.isFinite(clash.volumeMm3) && clash.volumeMm3 > maxVol) maxVol = clash.volumeMm3;
+    }
+    return maxVol;
+  }
+
+  /** Total overlap volume (mm³) summed across currently detected clash pairs, or `0.0` when clear. */
+  public function totalOverlapVolumeMm3():Float {
+    var total = 0.0;
+    for (clash in clashPairs) {
+      if (Math.isFinite(clash.volumeMm3) && clash.volumeMm3 > 0.0) total += clash.volumeMm3;
+    }
+    return total;
   }
 
   /** Clear all clash and floating-mate highlights cleanly. */

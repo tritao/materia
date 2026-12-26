@@ -4,6 +4,7 @@ import app.ApplicationSimulation;
 import app.BlueprintAssemblyExporter;
 import app.BlueprintAssemblySession;
 import app.BlueprintIntegrityOverlay.ClashSeverity;
+import app.BlueprintIntegrityOverlay.IntegrityIssueKind;
 import app.BlueprintPortSnapTool.PortMarkerRole;
 import app.BlueprintPortSnapTool.PortSnapAlignMode;
 import app.BlueprintQuantityInput;
@@ -3433,6 +3434,220 @@ assembly "Locked Drive Cell" {
       + 'ops ${preCounts.get_operationCount()}->${finalCounts.get_operationCount()}');
   }
 
+  static function liveJointDragClashDetectionAndClearanceFeedback():Void {
+    final baselineCounts = CadKit.resourceCountsGetChecked();
+    scoped var tmp = TempDir.create("materia-p2-live-joint-clash-").unwrap();
+    final dir = Files.canonical(tmp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+
+    // 3-part ADR-006 assembly:
+    // - #base: 300x60x20mm rail base at Z=[0, 20] with rail datum port at (0, 0, 20)
+    // - #carriage: 40x40x40mm slider on prismatic X joint (0..200mm, home=0mm)
+    // - #obstacle: 40x40x40mm fixed stop block at x=140mm, z=20mm -> X=[120, 160]
+    //   Clear at home=0mm (X=[-20,20]) and 20mm (X=[0,40]); colliding at 150mm (X=[130,170], overlap=30x40x40=48,000 mm³)!
+    final basePart = 'part "Rail Base" #rb1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  block "Base" #b1 { x = 300mm y = 60mm z = 20mm }\n'
+      + '  port "rail" #pt1 {\n'
+      + '    kind = "cadkit.frame"\n'
+      + '    anchor = "datum"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 20mm\n'
+      + '    axis = [0, 0, 1]\n'
+      + '  }\n'
+      + '}\n';
+    final carriagePart = 'part "Slider Carriage" #sc1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  block "Body" #b1 { x = 40mm y = 40mm z = 40mm }\n'
+      + '  port "mount" #pt1 {\n'
+      + '    kind = "cadkit.frame"\n'
+      + '    anchor = "datum"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    axis = [0, 0, 1]\n'
+      + '  }\n'
+      + '}\n';
+    final obstaclePart = 'part "Fixed Stop" #fs1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  block "Stop" #b1 { x = 40mm y = 40mm z = 40mm }\n'
+      + '}\n';
+    Files.writeText(Path.of(partsDir).join("rail-base.part.hxon").toString(), basePart).unwrap();
+    Files.writeText(Path.of(partsDir).join("carriage.part.hxon").toString(), carriagePart).unwrap();
+    Files.writeText(Path.of(partsDir).join("stop-block.part.hxon").toString(), obstaclePart).unwrap();
+
+    final asmPath = Path.of(dir).join("live_joint_clash.assembly.hxon").toString();
+    final asmSource = 'assembly "Live Joint Clash Test" #ljc_test {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "rail_base" { component = "parts/rail-base" version = "1.0.0" }\n'
+      + '  use "carriage" { component = "parts/carriage" version = "1.0.0" }\n'
+      + '  use "stop_block" { component = "parts/stop-block" version = "1.0.0" }\n'
+      + '  component "Rail Base" #base {\n'
+      + '    of = "rail_base"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '  }\n'
+      + '  component "Carriage" #carriage {\n'
+      + '    of = "carriage"\n'
+      + '  }\n'
+      + '  component "Obstacle" #obstacle {\n'
+      + '    of = "stop_block"\n'
+      + '    x = 140mm\n'
+      + '    y = 0mm\n'
+      + '    z = 20mm\n'
+      + '  }\n'
+      + '  mate "Linear Slide" #j_slide {\n'
+      + '    from = "base.rail"\n'
+      + '    to = "carriage.mount"\n'
+      + '    kind = "prismatic"\n'
+      + '    axis = "x"\n'
+      + '    min = 0mm\n'
+      + '    max = 200mm\n'
+      + '    value = 0mm\n'
+      + '    home = 0mm\n'
+      + '  }\n'
+      + '}\n';
+    Files.writeText(asmPath, asmSource).unwrap();
+
+    {
+      final docSession = new ProjectDocumentSession(false);
+      defer docSession.dispose();
+      docSession.open(asmPath);
+      final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+      final scene = docSession.scene;
+      final handles = new BlueprintViewportHandles(docSession, bp);
+      defer handles.dispose();
+
+      final carriageSceneId = BlueprintScene.objectId("carriage");
+      final obstacleSceneId = BlueprintScene.objectId("obstacle");
+
+      // 1. At home = 0mm: clear, default-on liveJointClashCheck, record baseline compileCount and handles.
+      check(bp.liveJointClashCheck, "liveJointClashCheck defaults to enabled");
+      check(!bp.integrityOverlay.hasIssues() && bp.integrityOverlay.clashPairs.length == 0
+        && bp.integrityOverlay.clashSeverity == ClashSeverity.None,
+        "assembly starts clear at home = 0mm");
+      check(handles.jointClashHudStatus() == null, "HUD pill hidden when idle and clear");
+      final preCompileCount = bp.compileCount;
+      final preHandles = CadKit.resourceCountsGetChecked();
+
+      // 2. Scrub joint to 150mm via setJointPreview -> live clash detected with 0 OCCT recompiles!
+      near(bp.setJointPreview("j_slide", 150.0).unwrap(), 150.0, "scrubbed j_slide to 150mm", 1e-6);
+      check(bp.compileCount == preCompileCount,
+        'setJointPreview clash check must trigger 0 OCCT compiles (${preCompileCount} -> ${bp.compileCount})');
+      check(bp.integrityOverlay.hasIssues() && bp.integrityOverlay.active,
+        "live clash check activated integrityOverlay at 150mm");
+      check(bp.integrityOverlay.clashPairs.length == 1,
+        'expected 1 clash pair at 150mm (got ${bp.integrityOverlay.clashPairs.length})');
+      check(bp.integrityOverlay.clashSeverity == ClashSeverity.Severe,
+        "48,000 mm³ overlap classified as Severe clash");
+      check(bp.integrityOverlay.stateForOccurrence("carriage")?.kind == IntegrityIssueKind.Clash
+        && bp.integrityOverlay.stateForOccurrence("obstacle")?.kind == IntegrityIssueKind.Clash,
+        "both carriage and obstacle marked as IntegrityIssueKind.Clash");
+      check(bp.liveJointClashCount == 1, "liveJointClashCount tracks 1 clashing pair");
+      near(bp.liveJointMaxOverlapMm3, 48000.0, "overlap volume is ~48,000 mm³", 50.0);
+
+      final tints = bp.integrityOverlay.diagnosticHighlightMap()
+        ?? throw new Exception("Expected diagnosticHighlightMap during live clash");
+      check(tints.get(carriageSceneId) == "clash" && tints.get(obstacleSceneId) == "clash",
+        "diagnosticHighlightMap tints both clashing occurrences as clash");
+      check(scene.diagnosticHighlightOf(carriageSceneId) == "clash"
+        && scene.diagnosticHighlightOf(obstacleSceneId) == "clash",
+        "EditorScene synced red clash highlight onto carriage and obstacle");
+
+      final clashHud = handles.jointClashHudStatus() ?? throw new Exception("Expected clash HUD pill at 150mm");
+      check(clashHud.clashing && clashHud.text.contains("Clash detected (1 pair") && clashHud.text.contains("mm³)"),
+        'HUD pill displays clash readout (got "${clashHud.text}")');
+
+      final clashLabels = renderOverviewLabels(bp);
+      check(hasText(clashLabels, "Live Clash Check") && hasText(clashLabels, "Clash detected (1 pair"),
+        "Inspector Joints section renders Live Clash Check toggle and live clash badge/summary");
+      check(CadKit.resourceCountsGetChecked().get_shapeCount() == preHandles.get_shapeCount(),
+        "live clash check leaked 0 temporary OCCT shapes");
+
+      // 3. Scrub back to 20mm (clear pose) -> clears red highlights automatically with 0 OCCT recompiles!
+      near(bp.setJointPreview("j_slide", 20.0).unwrap(), 20.0, "scrubbed j_slide back to 20mm", 1e-6);
+      check(!bp.integrityOverlay.hasIssues() && !bp.integrityOverlay.active,
+        "scrubbing to clear 20mm pose cleared integrityOverlay");
+      check(bp.integrityOverlay.clashPairs.length == 0 && bp.integrityOverlay.clashSeverity == ClashSeverity.None,
+        "clear pose has 0 clash pairs and None severity");
+      check(bp.liveJointClashCount == 0 && bp.liveJointMaxOverlapMm3 == 0.0,
+        "live joint clash counters cleared to 0");
+      check(bp.integrityOverlay.diagnosticHighlightMap() == null && scene.diagnosticHighlights == null,
+        "clear pose removed all red scene highlights");
+      check(handles.jointClashHudStatus() == null, "HUD pill hidden when idle at clear 20mm");
+      check(bp.compileCount == preCompileCount, "scrubbing back to 20mm triggered 0 OCCT compiles");
+
+      // 4. Test live clash + clearance feedback via 3D BlueprintJointGizmo drag!
+      final gizmo = bp.jointGizmo;
+      final gizmoHandles = gizmo.gizmoHandles();
+      check(gizmoHandles.length == 1 && gizmoHandles[0].jointKey == "j_slide", "gizmo exposes j_slide");
+      final pivot = gizmoHandles[0].pivot;
+      final dragOrigin = [pivot[0], pivot[1] - 1.0, pivot[2]];
+      _ = gizmo.beginDrag("j_slide", dragOrigin, [0.020, 1.0, 0.0]).unwrap();
+      final clearDragHud = handles.jointClashHudStatus()
+        ?? throw new Exception("Expected Clear HUD pill while dragging");
+      check(!clearDragHud.clashing && clearDragHud.text == "Clear",
+        'dragging in clear pose shows green "Clear" pill (got "${clearDragHud.text}")');
+
+      // Drag from 20mm -> 150mm (+0.130m delta along +X) -> live clash detected during drag!
+      near(gizmo.updateDrag(dragOrigin, [0.150, 1.0, 0.0]).unwrap(), 150.0, "gizmo dragged j_slide to 150mm", 1e-3);
+      check(bp.integrityOverlay.hasIssues() && bp.integrityOverlay.clashPairs.length == 1,
+        "gizmo drag detected live clash at 150mm");
+      check(scene.diagnosticHighlightOf(carriageSceneId) == "clash"
+        && scene.diagnosticHighlightOf(obstacleSceneId) == "clash",
+        "gizmo drag applied red clash tint to both occurrences");
+      final dragClashHud = handles.jointClashHudStatus() ?? throw new Exception("Expected clash HUD pill during drag");
+      check(dragClashHud.clashing && dragClashHud.text.contains("Clash detected (1 pair"),
+        'gizmo drag HUD switched to red clash pill (got "${dragClashHud.text}")');
+      check(bp.compileCount == preCompileCount, "gizmo drag triggered 0 OCCT compiles");
+
+      // Cancel drag restores 20mm and clears clash automatically!
+      near(gizmo.cancelDrag().unwrap(), 20.0, "cancelDrag restored 20mm", 1e-3);
+      check(!bp.integrityOverlay.hasIssues() && bp.integrityOverlay.clashPairs.length == 0,
+        "cancelDrag cleared clash highlights");
+
+      // Reset to home from clashing pose also clears clash!
+      _ = bp.setJointPreview("j_slide", 150.0).unwrap();
+      check(bp.integrityOverlay.hasIssues(), "clash active before resetJointToHome");
+      near(bp.resetJointToHome("j_slide").unwrap(), 0.0, "resetJointToHome returned to 0mm", 1e-6);
+      check(!bp.integrityOverlay.hasIssues() && bp.integrityOverlay.clashPairs.length == 0,
+        "resetJointToHome cleared clash highlights");
+
+      // 5. Toggling setLiveJointClashCheck(false) skips live check when scrubbing to 150mm!
+      final keyBeforeToggle = handles.key();
+      bp.setLiveJointClashCheck(false);
+      check(!bp.liveJointClashCheck && handles.key() != keyBeforeToggle,
+        "setLiveJointClashCheck(false) updated state and invalidated viewport key");
+      near(bp.setJointPreview("j_slide", 150.0).unwrap(), 150.0, "scrubbed to 150mm with live check disabled", 1e-6);
+      check(!bp.integrityOverlay.hasIssues() && bp.integrityOverlay.clashPairs.length == 0
+        && bp.liveJointClashCount == 0 && handles.jointClashHudStatus() == null,
+        "live clash check skipped when disabled");
+      check(bp.compileCount == preCompileCount, "disabled scrub triggered 0 OCCT compiles");
+
+      // Re-enabling setLiveJointClashCheck(true) at 150mm immediately evaluates the active joint preview!
+      bp.setLiveJointClashCheck(true);
+      check(bp.integrityOverlay.hasIssues() && bp.integrityOverlay.clashPairs.length == 1
+        && bp.compileCount == preCompileCount,
+        "re-enabling liveJointClashCheck immediately detected clash at 150mm with 0 OCCT compiles");
+      // Disabling again clears the live clash highlights cleanly!
+      bp.setLiveJointClashCheck(false);
+      check(!bp.integrityOverlay.hasIssues() && scene.diagnosticHighlights == null,
+        "disabling liveJointClashCheck cleared active live clash highlights");
+    }
+
+    // 6. Zero OCCT shape, mesh, and operation handle leaks after close!
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+      && postCounts.get_meshCount() == baselineCounts.get_meshCount()
+      && postCounts.get_operationCount() == baselineCounts.get_operationCount(),
+      'Live joint clash native leak after close: shapes ${baselineCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${baselineCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${baselineCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -3458,5 +3673,6 @@ assembly "Locked Drive Cell" {
     productionExportsStepStlBomAndMjcfRoundTrip();
     subAssemblyManifoldFastPreviewDrag();
     subAssemblyOcctChildDedupAndDocumentSwitchCache();
+    liveJointDragClashDetectionAndClearanceFeedback();
   }
 }

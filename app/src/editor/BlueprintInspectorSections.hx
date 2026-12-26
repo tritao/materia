@@ -18,6 +18,7 @@ import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.controls.Checkbox;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.controls.Slider;
@@ -132,12 +133,34 @@ class BlueprintInspectorSections {
 
     final unitSystem = session.displayUnitSystem;
     final hasDirty = session.hasDirtyJointPreview();
-    final rows:Array<Keyed> = [
-      new Keyed("joints-header", new Row([
-        new Keyed("heading", new Text("Joints", null, tokens.textPrimary)),
-        new Keyed("count", badge('${joints.length} DOF', tokens.accent, tokens))
-      ], rowStyle(6.0)))
+    final clashPairs = session.integrityOverlay.clashPairs;
+    final hasLiveClash = session.liveJointClashCheck && clashPairs.length > 0;
+    final headerItems:Array<Keyed> = [
+      new Keyed("heading", new Text("Joints", null, tokens.textPrimary)),
+      new Keyed("count", badge('${joints.length} DOF', tokens.accent, tokens))
     ];
+    if (hasLiveClash) {
+      final pairWord = clashPairs.length == 1 ? "pair" : "pairs";
+      final volText = BlueprintQuantityInput.formatNumber(session.integrityOverlay.maxOverlapVolumeMm3(), 1);
+      headerItems.push(new Keyed("live-clash-badge",
+        badge('Clash (${clashPairs.length} $pairWord, $volText mm³)', tokens.danger, tokens)));
+    } else if (session.liveJointClashCheck && hasDirty && session.liveJointCheckActive) {
+      headerItems.push(new Keyed("live-clear-badge", badge("Clear", tokens.success, tokens)));
+    }
+
+    final rows:Array<Keyed> = [new Keyed("joints-header", new Row(headerItems, rowStyle(6.0))),
+      new Keyed("joints-live-clash", new Checkbox("Live Clash Check", session.liveJointClashCheck, next -> {
+        if (enabled) session.setLiveJointClashCheck(next);
+      }, enabled:))];
+
+    if (hasLiveClash) {
+      final pairNames = [for (pair in clashPairs) '${pair.a} / ${pair.b}'];
+      final pairWord = clashPairs.length == 1 ? "pair" : "pairs";
+      final volText = BlueprintQuantityInput.formatNumber(session.integrityOverlay.maxOverlapVolumeMm3(), 1);
+      rows.push(new Keyed("joints-clash-summary",
+        new Text('Clash detected (${clashPairs.length} $pairWord, $volText mm³): ${pairNames.join(", ")}', null,
+        tokens.danger, caption)));
+    }
 
     for (i in 0...joints.length) {
       rows.push(new Keyed('joint-$i-${joints[i].key}',

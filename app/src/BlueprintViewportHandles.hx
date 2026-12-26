@@ -1,5 +1,6 @@
 package app;
 
+import app.BlueprintIntegrityOverlay.IntegrityIssueKind;
 import app.BlueprintJointGizmo.JointGizmoHandle;
 import app.BlueprintPortSnapTool.PortMarker3D;
 import app.BlueprintQuantityInput;
@@ -140,11 +141,11 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
   public function key():String {
     return session.scene.selectedId + ":" + blueprint.revision + ":" + blueprint.jointPreviewRevision + ":"
-      + blueprint.parameterPreviewRevision + ":" + (blueprint.fastPreviewActive ? "1" : "0") + ":"
-      + blueprint.integrityRevision + ":" + blueprint.authoringToolRevision + ":"
-      + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":" + blueprint.portSnapTool.revision + ":"
-      + blueprint.jointGizmo.revision + ":" + blueprint.integrityOverlay.revision + ":"
-      + (hoveredDimensionKey ?? "") + ":" + dimensionDragRevision;
+      + (blueprint.liveJointClashCheck ? "1" : "0") + ":" + blueprint.parameterPreviewRevision + ":"
+      + (blueprint.fastPreviewActive ? "1" : "0") + ":" + blueprint.integrityRevision + ":"
+      + blueprint.authoringToolRevision + ":" + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":"
+      + blueprint.portSnapTool.revision + ":" + blueprint.jointGizmo.revision + ":"
+      + blueprint.integrityOverlay.revision + ":" + (hoveredDimensionKey ?? "") + ":" + dimensionDragRevision;
   }
 
   /** Whether a 3D parametric dimension handle drag is currently active. */
@@ -155,6 +156,31 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   /** Live HUD badge text when Manifold fast preview is active, or null otherwise. */
   public function fastPreviewBadgeText():Null<String> {
     return blueprint.fastPreviewActive ? FAST_PREVIEW_BADGE : null;
+  }
+
+  /**
+   * Live HUD status pill descriptor while dragging a kinematic joint gizmo, or when a previewed
+   * kinematic joint triggers a live clash (`"Clash detected (N pairs, X.X mm³)"` vs `"Clear"`).
+   */
+  public function jointClashHudStatus():Null<{text:String, clashing:Bool}> {
+    if (session.blueprintAssembly != blueprint || blueprint.closed || !blueprint.liveJointClashCheck) return null;
+    final draggingJoint = blueprint.jointGizmo.isDragging();
+    final hasClashes = blueprint.integrityOverlay.clashPairs.length > 0;
+    final dirtyJoint = blueprint.hasDirtyJointPreview();
+    if (!draggingJoint && !(dirtyJoint && hasClashes)) return null;
+    if (hasClashes) {
+      final count = blueprint.integrityOverlay.clashPairs.length;
+      final pairWord = count == 1 ? "pair" : "pairs";
+      final volText = formatOneDecimal(blueprint.integrityOverlay.maxOverlapVolumeMm3());
+      return {
+        text: 'Clash detected ($count $pairWord, $volText mm³)',
+        clashing: true
+      };
+    }
+    return {
+      text: "Clear",
+      clashing: false
+    };
   }
 
   /** Live formatted value + delta readout during an active 3D dimension drag (e.g. `width: 320 mm (+40 mm)`). */
@@ -296,6 +322,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     else paintDimensionHandles(canvas, fonts, camera, width, height);
     if (blueprint.fastPreviewActive)
       ViewportHandleGizmo.paintFastPreviewHud(canvas, surface, fonts, width, height, activeDragReadout());
+    paintJointClashHud(canvas, fonts, width, height);
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -735,7 +762,15 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
 
   function paintOneJointHandle(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float, handle:JointGizmoHandle):Void {
-    final color = handle.isActive ? Color.rgba(1.0, 0.58, 0.08, 1.0) : Color.rgba(0.94, 0.48, 0.10, 0.9);
+    final isClashing = blueprint.integrityOverlay.stateForOccurrence(handle.toOccurrence)?.kind
+      == IntegrityIssueKind.Clash;
+    final color = if (isClashing) {
+      Color.rgba(0.96, 0.22, 0.20, 1.0);
+    } else if (handle.isActive) {
+      Color.rgba(1.0, 0.58, 0.08, 1.0);
+    } else {
+      Color.rgba(0.94, 0.48, 0.10, 0.9);
+    };
     if (handle.kind == "prismatic") {
       final seg = camera.projectSegment(handle.trackStart[0], handle.trackStart[1], handle.trackStart[2],
         handle.trackEnd[0], handle.trackEnd[1], handle.trackEnd[2], width, height);
@@ -817,5 +852,33 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       final gapText = '${Math.round(link.gapMm * 10.0) / 10.0} mm gap';
       surface.label(canvas, fonts, gapText, midX + 6.0, midY - 10.0, 120.0, gapColor, 11.0);
     }
+  }
+
+  function paintJointClashHud(canvas:Canvas, fonts:Null<FontCollection>, width:Float, height:Float):Void {
+    final status = jointClashHudStatus();
+    if (status == null) return;
+    final bg = status.clashing ? Color.rgba(0.24, 0.05, 0.06, 0.94) : Color.rgba(0.05, 0.19, 0.11, 0.92);
+    final accent = status.clashing ? Color.rgba(0.96, 0.24, 0.22, 1.0) : Color.rgba(0.18, 0.84, 0.44, 1.0);
+    final textColor = status.clashing ? Color.rgba(1.0, 0.92, 0.92, 1.0) : Color.rgba(0.92, 1.0, 0.95, 1.0);
+
+    final pillW = Math.min(Math.max(88.0, width - 32.0), Math.max(92.0, 34.0 + status.text.codePointCount() * 7.2));
+    final pillH = 28.0;
+    final x = Math.max(16.0, Math.min(width - pillW - 16.0, (width - pillW) * 0.5));
+    final y = Math.min(16.0, Math.max(8.0, height - pillH - 8.0));
+    final rect = new Rect(x, y, pillW, pillH);
+
+    canvas.fillRoundedRect(rect, 6.0, bg);
+    canvas.drawRectBorder(rect, 1.5, accent);
+    canvas.fillRoundedRect(new Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
+    surface.label(canvas, fonts, status.text, x + pillW * 0.5 + 7.0, y + 14.0, pillW - 26.0, textColor, 11.5);
+  }
+
+  static function formatOneDecimal(value:Float):String {
+    if (!Math.isFinite(value) || value <= 0.0) return "0.0";
+    final scaled = Math.ffloor(value * 10.0 + 0.5);
+    final whole = Math.ffloor(scaled / 10.0);
+    final frac = Math.round(scaled - whole * 10.0);
+    final wholeText = BlueprintQuantityInput.formatNumber(whole, 0);
+    return '$wholeText.$frac';
   }
 }
