@@ -1,10 +1,6 @@
 version = 1
 entry = "machinekit.authoring.RecipeBlueprintAdapterTests"
-sources = [
-  "src/RecipeBlueprintAdapterTests.hx",
-  "../../src/RecipeBlueprintAdapter.hx",
-]
-sourceRoots = ["src", "../../src", "../../../haxe/src"]
+sourceRoots = ["src"]
 rootPackage = "machinekit.authoring"
 outputDir = "build"
 
@@ -16,9 +12,11 @@ name = "machinekit-recipe-adapter-tests"
 "collisionkit" = { workspace = true }
 "componentkit" = { workspace = true }
 "gearkit" = { workspace = true }
+"machinekit" = { workspace = true }
 "machinekit-actuator" = { workspace = true }
 "machinekit-core" = { workspace = true }
 "machinekit-panels" = { workspace = true }
+"machinekit.authoring" = { workspace = true }
 "manufacturingkit" = { workspace = true }
 "materialkit" = { workspace = true }
 "projectkit" = { workspace = true }

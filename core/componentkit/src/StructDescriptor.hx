@@ -152,10 +152,7 @@ class StructDescriptor {
     };
   }
 
-  static function toFloat(v:Dynamic):Float {
-    final f:Float = v;
-    return f;
-  }
+  static function toFloat<T>(v:T):Float return Float.parse('$v').unwrapOr(0.0);
 
   static function shortAnnotationName(name:String):String {
     final dot = name.lastIndexOf(".");

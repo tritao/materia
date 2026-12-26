@@ -155,19 +155,13 @@ class BlueprintCompiler {
           compiledPart = new Part(docHxon.result().cloneShape());
 
         case FeatureGraph(features):
-          final graphOut = switch compileFeatureGraph(blueprint.componentId, features) {
-            case Ok(out): out;
-            case Err(e): return Err(e);
-          };
+          final graphOut = compileFeatureGraph(blueprint.componentId, features)?;
           compiledDoc = graphOut.document;
           compiledPart = graphOut.part;
           for (id => feat in graphOut.featuresById) featuresById.set(id, feat);
 
         case PinnedAsset(path, sha256, format):
-          compiledPart = switch compilePinnedAsset(path, sha256, format, assetResolver) {
-            case Ok(p): p;
-            case Err(e): return Err(e);
-          };
+          compiledPart = compilePinnedAsset(path, sha256, format, assetResolver)?;
 
         case SubAssembly(childSpecs):
           if (registry == null) {
@@ -865,9 +859,8 @@ class BlueprintCompiler {
     for (key in keys) {
       final v = fields.get(key);
       if (v == null) continue;
-      switch v {
-        case Text(s): return s;
-        default:
+      if (v is Text(s)) {
+        return s;
       }
     }
     return null;
@@ -877,15 +870,13 @@ class BlueprintCompiler {
     for (key in keys) {
       final v = fields.get(key);
       if (v == null) continue;
-      switch v {
-        case List(items):
-          final out:Array<String> = [];
-          for (item in items) switch item {
-            case Text(s): out.push(s);
-            default: return null;
-          }
-          return out;
-        default:
+      if (v is List(items)) {
+        final out:Array<String> = [];
+        for (item in items) switch item {
+          case Text(s): out.push(s);
+          default: return null;
+        }
+        return out;
       }
     }
     return null;

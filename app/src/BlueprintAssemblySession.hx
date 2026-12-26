@@ -3,7 +3,6 @@ package app;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PartComponent;
-import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;

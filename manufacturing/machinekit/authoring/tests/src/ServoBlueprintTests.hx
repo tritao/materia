@@ -3,8 +3,6 @@ import componentkit.ComponentContract;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
-import componentkit.StructDescriptor;
-import componentkit.TypeFamily;
 import machinekit.component.ServoBlueprint;
 import std.document.Document;
 import std.expression.Context;

@@ -249,15 +249,13 @@ class ComponentLockfile {
       final hash = occ.hash;
       if (bp == null || hash == null || hash.trim() == "")
         return Err('Cannot capture lockfile: occurrence #${occ.id} has no evaluated blueprint hash');
-      switch bp.body {
-        case PinnedAsset(_, sha256, _):
-          if (sha256.trim() == "")
-            return Err('Cannot capture lockfile: PinnedAsset occurrence #${occ.id} has empty sha256');
-          final existing = assetHashesByAlias.get(occ.alias);
-          if (existing != null && existing != sha256)
-            return Err('Cannot capture lockfile: conflicting PinnedAsset SHA-256 for alias "${occ.alias}"');
-          assetHashesByAlias.set(occ.alias, sha256);
-        default:
+      if (bp.body is PinnedAsset(_, sha256, _)) {
+        if (sha256.trim() == "")
+          return Err('Cannot capture lockfile: PinnedAsset occurrence #${occ.id} has empty sha256');
+        final existing = assetHashesByAlias.get(occ.alias);
+        if (existing != null && existing != sha256)
+          return Err('Cannot capture lockfile: conflicting PinnedAsset SHA-256 for alias "${occ.alias}"');
+        assetHashesByAlias.set(occ.alias, sha256);
       }
     }
 
@@ -322,15 +320,13 @@ class ComponentLockfile {
     for (occ in assembly.resolved) {
       final bp = occ.blueprint;
       if (bp == null) continue;
-      switch bp.body {
-        case PinnedAsset(_, sha256, _):
-          final list = liveAssetHashes.get(occ.alias);
-          if (list != null) {
-            if (!list.contains(sha256)) list.push(sha256);
-          } else {
-            liveAssetHashes.set(occ.alias, [sha256]);
-          }
-        default:
+      if (bp.body is PinnedAsset(_, sha256, _)) {
+        final list = liveAssetHashes.get(occ.alias);
+        if (list != null) {
+          if (!list.contains(sha256)) list.push(sha256);
+        } else {
+          liveAssetHashes.set(occ.alias, [sha256]);
+        }
       }
     }
 
@@ -551,13 +547,11 @@ class ComponentLockfile {
 
     // Capture current occurrence hashes before rollback (best-effort; assembly may currently reference a removed version).
     final beforeHashes = new Map<String, {componentId:String, version:String, hash:String}>();
-    switch ComponentAssembly.open(assemblySource, registry) {
-      case Ok(beforeEval):
-        for (occ in beforeEval.resolved) {
-          if (occ.hash != null)
-            beforeHashes.set(occ.id, {componentId: occ.componentId, version: occ.version, hash: occ.hash});
-        }
-      case Err(_):
+    if (ComponentAssembly.open(assemblySource, registry) is Ok(beforeEval)) {
+      for (occ in beforeEval.resolved) {
+        if (occ.hash != null)
+          beforeHashes.set(occ.id, {componentId: occ.componentId, version: occ.version, hash: occ.hash});
+      }
     }
 
     var restoredVersion = lockedPkgs[0].version;
@@ -680,10 +674,8 @@ class ComponentLockfile {
     final builtAssetShaByAlias = new Map<String, String>();
     for (occ in evaluated.resolved) {
       if (occ.componentId != componentId || occ.blueprint == null) continue;
-      switch occ.blueprint.body {
-        case PinnedAsset(_, sha256, _):
-          if (sha256.trim() != "") builtAssetShaByAlias.set(occ.alias, sha256);
-        default:
+      if (occ.blueprint.body is PinnedAsset(_, sha256, _)) {
+        if (sha256.trim() != "") builtAssetShaByAlias.set(occ.alias, sha256);
       }
     }
 

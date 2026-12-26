@@ -335,9 +335,8 @@ class PartComponent {
           final fieldName = hasValueField ? "value" : (hasNumberField ? "number" : "value");
           var dimension:Null<String> = null;
           if (hasValueField || hasNumberField) {
-            switch current.model.resolve(blockPath + "." + fieldName) {
-              case Ok(Number(_, dim)): dimension = dim;
-              default:
+            if (current.model.resolve(blockPath + "." + fieldName) is Ok(Number(_, dim))) {
+              dimension = dim;
             }
           }
           matched = {blockKey: blockKey, fieldName: fieldName, blockPath: blockPath, dimension: dimension};
@@ -397,17 +396,11 @@ class PartComponent {
 
   static function datumPose(portName:String, ox:Float, oy:Float, oz:Float, axisList:Null<Array<Float>>,
       xAxisList:Null<Array<Float>>):Result<BlueprintPose, String> {
-    final z = if (axisList == null) Vector.Z() else switch parseUnitVector(axisList, 'port "$portName" axis') {
-      case Ok(v): v;
-      case Err(e): return Err(e);
-    };
+    final z = if (axisList == null) Vector.Z() else parseUnitVector(axisList, 'port "$portName" axis')?;
 
     var x:Vector;
     if (xAxisList != null) {
-      final rawX = switch parseUnitVector(xAxisList, 'port "$portName" x_axis') {
-        case Ok(v): v;
-        case Err(e): return Err(e);
-      };
+      final rawX = parseUnitVector(xAxisList, 'port "$portName" x_axis')?;
       final projected = rawX.subtract(z.scale(rawX.dot(z)));
       if (projected.length() < 1e-6)
         return Err('port "$portName" x_axis must not be parallel to axis');

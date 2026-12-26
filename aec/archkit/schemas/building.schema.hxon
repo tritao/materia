@@ -446,7 +446,10 @@ schema "Building" {
       default = ""
     }
     field "dimensions" { type = "Bool" default = false }
-    field "view" { type = "String" description = "A level, section, elevation, schedule or drawingRegister." }
+    field "view" {
+      type = "String"
+      description = "A level, section, elevation, schedule or drawingRegister."
+    }
     field "scale" { type = "Int" }
     field "x" { type = "quantity:length" }
     field "y" { type = "quantity:length" }

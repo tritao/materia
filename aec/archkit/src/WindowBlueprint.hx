@@ -113,12 +113,10 @@ class WindowBlueprint {
       new FieldControl(new ParameterHints([], 0.0, 350.0), customPos, customPos, Number(0.0, "length")));
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch decodeParams(inputs) {
-      case Ok(params):
-        final opening = toOpening(params);
-        final wallDepth = readLength(host, "wallDepth");
-        collectFindings(params, opening, wallDepth, host, findings);
-      case Err(_):
+    if (decodeParams(inputs) is Ok(params)) {
+      final opening = toOpening(params);
+      final wallDepth = readLength(host, "wallDepth");
+      collectFindings(params, opening, wallDepth, host, findings);
     }
     return new InterfaceState(controls, findings);
   }

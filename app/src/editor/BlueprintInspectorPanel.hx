@@ -327,9 +327,8 @@ class BlueprintInspectorPanel {
 
     // Secondary detail line: inherited source, formula expression, or dynamic bounds
     final details:Array<String> = [];
-    switch param.source {
-      case Inherited(varId): details.push('from #$varId');
-      default:
+    if (param.source is Inherited(varId)) {
+      details.push('from #$varId');
     }
     if (param.formula && param.expression != null) details.push('= ${param.expression}');
     final bounds = boundsSummary(param);

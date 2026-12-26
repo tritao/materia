@@ -6,11 +6,7 @@ schema "assembly" {
   block "assembly" {
     labels = 1
     children = ["use", "param", "variant", "component", "mate", "connection", "bomItem", "port"]
-    field "length_unit" {
-      type = "String"
-      default = "mm"
-      values = ["mm", "cm", "m", "in", "ft"]
-    }
+    field "length_unit" { type = "String" default = "mm" values = ["mm", "cm", "m", "in", "ft"] }
   }
 
   block "use" {
@@ -25,16 +21,8 @@ schema "assembly" {
       required = false
       description = "Optional alias for the component ID when referencing a package-qualified component."
     }
-    field "version" {
-      type = "String"
-      required = false
-      description = "Optional exact version pin."
-    }
-    field "sha256" {
-      type = "String"
-      required = false
-      description = "Optional content digest pin."
-    }
+    field "version" { type = "String" required = false description = "Optional exact version pin." }
+    field "sha256" { type = "String" required = false description = "Optional content digest pin." }
   }
 
   block "param" {
@@ -46,19 +34,13 @@ schema "assembly" {
   block "variant" {
     labels = 1
     children = ["set"]
-    field "of" {
-      type = "String"
-      description = "The alias declared by a `use` block."
-    }
+    field "of" { type = "String" description = "The alias declared by a `use` block." }
   }
 
   block "component" {
     labels = 1
     children = ["set", "host"]
-    field "of" {
-      type = "String"
-      description = "The alias declared by a `use` block."
-    }
+    field "of" { type = "String" description = "The alias declared by a `use` block." }
     field "variant" {
       type = "String"
       required = false
@@ -129,10 +111,7 @@ schema "assembly" {
     field "quantity" { type = "Float" default = 1.0 }
     field "unit" { type = "String" default = "ea" }
     field "category" { type = "String" default = "consumable" }
-    field "manufacturer" {
-      type = "String"
-      required = false
-    }
+    field "manufacturer" { type = "String" required = false }
     field "forOccurrence" {
       type = "String"
       required = false

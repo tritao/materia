@@ -523,9 +523,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
     try {
-      switch bpSession.open(source, built.registry, built.resolver) {
-        case Ok(_):
-        case Err(reason): throw new Exception(reason);
+      if (bpSession.open(source, built.registry, built.resolver) is Err(reason)) {
+        throw new Exception(reason);
       }
       if (absolute != null) bpSession.attachPath(absolute);
       final ownerDoc = createDocument();

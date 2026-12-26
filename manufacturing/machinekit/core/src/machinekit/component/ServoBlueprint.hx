@@ -114,11 +114,9 @@ class ServoBlueprint {
     ];
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch inputs.get("shaft") {
-      case Number(d, _):
-        final finding = shaftFinding(row, d);
-        if (finding != null) findings.push(finding);
-      default:
+    if (inputs.get("shaft") is Number(d, _)) {
+      final finding = shaftFinding(row, d);
+      if (finding != null) findings.push(finding);
     }
     return new InterfaceState(controls, findings);
   }

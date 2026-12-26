@@ -40,19 +40,17 @@ class FamilyDraft implements std.Observable {
       }
     }
     final legacy = project.links.find(link -> link.id == id)?.family;
-    switch ProjectFamilies.resolveFamily(source, legacy) {
-      case Ok(found):
-        if (found != null) {
-          published = true;
-          base = found.base;
-          for (input in inputs) {
-            for (_ => targetId in found.inputs) {
-              if (targetId == input.id && !chosen.contains(input.id)) chosen.push(input.id);
-            }
+    if (ProjectFamilies.resolveFamily(source, legacy) is Ok(found)) {
+      if (found != null) {
+        published = true;
+        base = found.base;
+        for (input in inputs) {
+          for (_ => targetId in found.inputs) {
+            if (targetId == input.id && !chosen.contains(input.id)) chosen.push(input.id);
           }
-          message = 'Published $recipe in this part';
         }
-      case Err(_):
+        message = 'Published $recipe in this part';
+      }
     }
   }
 

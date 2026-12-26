@@ -1,5 +1,4 @@
 import cadkit.Shape;
-import cadkit.modeling.Part;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
@@ -242,10 +241,8 @@ part "Pivot Lug" #aa03 {
       .toString();
     std.fs.Files.createDirectory(dir).unwrap();
     defer {
-      switch std.fs.Files.list(dir) {
-        case Ok(entries):
-          for (entry in entries) _ = std.fs.Files.delete(std.fs.Path.of(dir).join(entry.name).toString());
-        case Err(_):
+      if (std.fs.Files.list(dir) is Ok(entries)) {
+        for (entry in entries) _ = std.fs.Files.delete(std.fs.Path.of(dir).join(entry.name).toString());
       }
       _ = std.fs.Files.delete(dir);
     }

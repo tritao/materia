@@ -49,9 +49,7 @@ schema "Site" {
     field "northing" { type = "quantity:length" }
     field "elevation" { type = "quantity:length" }
   }
-  block "parcel" {
-    children = ["corner"]
-  }
+  block "parcel" { children = ["corner"] }
   block "corner" {
     field "x" { type = "quantity:length" }
     field "y" { type = "quantity:length" }

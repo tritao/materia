@@ -6,10 +6,7 @@ schema "lockfile" {
   block "lockfile" {
     labels = 0
     children = ["package", "occurrence"]
-    field "version" {
-      type = "Int"
-      description = "Lockfile format version (currently 1)."
-    }
+    field "version" { type = "Int" description = "Lockfile format version (currently 1)." }
   }
 
   block "package" {
@@ -18,10 +15,7 @@ schema "lockfile" {
       type = "String"
       description = "Canonical component ID resolved against the scoped ComponentRegistry."
     }
-    field "version" {
-      type = "String"
-      description = "Exact pinned component version."
-    }
+    field "version" { type = "String" description = "Exact pinned component version." }
     field "sourceKind" {
       type = "String"
       values = ["code", "hxonPart", "pinnedAsset", "assembly"]

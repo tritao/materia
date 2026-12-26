@@ -13,7 +13,6 @@ import framingkit.RoofTopology.RoofEdgeRole;
 import framingkit.RoofTopology.RoofFaceEdgeRef;
 import framingkit.RoofTopology.RoofFaceNode;
 import framingkit.RoofTopology.RoofFaceOpening;
-import framingkit.RoofTopology.RoofJointEdge;
 import framingkit.RoofTopology.RoofLocalPoint;
 import framingkit.RoofTopology.RoofOpeningKind;
 import framingkit.SteelFraming.CutMember;
@@ -373,7 +372,7 @@ class GeneralRoofFraming {
       final ly = axis.dot(member.pose.yDirection);
       final lz = axis.dot(member.pose.normal);
       final bore = new Bore(connId, 0, 0, ly, lz, x: 0, dx: lx);
-      member.operations.push(new MachiningOperation(ConnectionHole, station, diameter: diameter, bore: bore));
+      member.operations.push(new MachiningOperation(ConnectionHole, station, diameter:, bore:));
     }
     addHole(first, sA);
     addHole(second, sB);
@@ -386,9 +385,8 @@ class GeneralRoofFraming {
     buildPerimeterRimTracks();
     for (face in topology.faces) {
       final result = buildFace(face);
-      switch result {
-        case Err(reason): return Err(reason);
-        case Ok(_):
+      if (result is Err(reason)) {
+        return Err(reason);
       }
     }
     return Ok();
@@ -738,10 +736,7 @@ class GeneralRoofFraming {
   }
 
   function buildFace(face:RoofFaceNode):Result<Void, String> {
-    final openingBoxes = switch validateAndPlanOpenings(face) {
-      case Ok(list): list;
-      case Err(reason): return Err(reason);
-    };
+    final openingBoxes = validateAndPlanOpenings(face)?;
 
     // Build trimmer rafters, upper/lower headers, and dormer superstructures for every opening on this face.
     final lowHeaderByOpening:Map<String, RoofFrameMember> = [];
@@ -783,9 +778,8 @@ class GeneralRoofFraming {
         if (d == null) return Err('Missing dormer definition for #$oid');
         final dormerResult = buildShedDormer(face, box, d, leftInner, rightInner, lowHeader, highHeader,
           [for (t in trimmers) t.id], [lowHeader.id, highHeader.id]);
-        switch dormerResult {
-          case Err(reason): return Err(reason);
-          case Ok(_):
+        if (dormerResult is Err(reason)) {
+          return Err(reason);
         }
       } else {
         penetrations.push(new PenetrationFrame(oid, face.index, box.opening.round, box.diameter, box.clearance,

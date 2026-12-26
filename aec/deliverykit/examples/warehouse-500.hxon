@@ -40,11 +40,7 @@ Building "Warehouse 500" #w1 {
     stripWidth = 800mm
     stripDepth = 450mm
     padFootings = true
-    space "Warehouse Hall" #ws1 {
-      use = "industrial"
-      width = 25000mm
-      depth = 20000mm
-    }
+    space "Warehouse Hall" #ws1 { use = "industrial" width = 25000mm depth = 20000mm }
   }
   wall "South facade" #wb1 {
     owner = "ws1"

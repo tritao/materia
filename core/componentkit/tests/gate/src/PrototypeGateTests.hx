@@ -43,10 +43,8 @@ class PrototypeGateTests {
     final tmpDir = "/tmp/materia-adr006-gate-" + Uuid.v4();
     Files.createDirectory(tmpDir).unwrap();
     defer {
-      switch Files.list(tmpDir) {
-        case Ok(entries):
-          for (entry in entries) _ = Files.delete(Path.of(tmpDir).join(entry.name).toString());
-        case Err(_):
+      if (Files.list(tmpDir) is Ok(entries)) {
+        for (entry in entries) _ = Files.delete(Path.of(tmpDir).join(entry.name).toString());
       }
       _ = Files.delete(tmpDir);
     }
