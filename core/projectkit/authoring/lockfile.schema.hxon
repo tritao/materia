@@ -1,0 +1,52 @@
+// Fixed ADR-006 lockfile grammar for Haxeon Document (HXON).
+// Pins every resolved component package (exact ID, version, sourceKind, optional PinnedAsset
+// SHA-256) and every resolved occurrence's canonical blueprint SHA-256 digest so silent
+// generator drift, asset tampering, and version changes are detected deterministically.
+schema "lockfile" {
+  block "lockfile" {
+    labels = 0
+    children = ["package", "occurrence"]
+    field "version" {
+      type = "Int"
+      description = "Lockfile format version (currently 1)."
+    }
+  }
+
+  block "package" {
+    labels = 1
+    field "component" {
+      type = "String"
+      description = "Canonical component ID resolved against the scoped ComponentRegistry."
+    }
+    field "version" {
+      type = "String"
+      description = "Exact pinned component version."
+    }
+    field "sourceKind" {
+      type = "String"
+      values = ["code", "hxonPart", "pinnedAsset", "assembly"]
+      description = "Resolved ComponentSourceKind."
+    }
+    field "assetSha256" {
+      type = "String"
+      required = false
+      description = "Optional SHA-256 digest of a PinnedAsset body."
+    }
+  }
+
+  block "occurrence" {
+    labels = 1
+    field "component" {
+      type = "String"
+      description = "Canonical component ID for this occurrence."
+    }
+    field "version" {
+      type = "String"
+      description = "Exact pinned component version for this occurrence."
+    }
+    field "blueprintSha256" {
+      type = "String"
+      description = "Canonical SHA-256 digest of the evaluated pure-data Blueprint."
+    }
+  }
+}

@@ -1,0 +1,456 @@
+import componentkit.Blueprint;
+import componentkit.ComponentContract.ParameterHints;
+import componentkit.ComponentDescriptor;
+import componentkit.ComponentRegistry;
+import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentLockfile;
+import std.expression.Value;
+import std.test.Expect;
+
+function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.0,
+    maxPowerW:Float = 5000.0):ComponentDescriptor {
+  return new ComponentDescriptor("acme.servo", "Servo Motor", version, Code, [
+    new InputSpec("power", "quantity:power", Number(400.0, "power"), "W", new ParameterHints([], 50.0, maxPowerW)),
+    new InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", new ParameterHints([], 6.0, 60.0))
+  ], [], (inputs, _) -> {
+    final power = switch inputs.get("power") {
+      case Number(n, _): n;
+      default: 400.0;
+    };
+    final shaft = switch inputs.get("shaft") {
+      case Number(n, _): n;
+      default: 14.0;
+    };
+    Ok(new Blueprint("acme.servo", version, FeatureGraph([
+      new BlueprintFeature("body", "box", [
+        "x" => Number(60.0, "length"),
+        "y" => Number(60.0, "length"),
+        "z" => Number(bodyLengthMm, "length")
+      ]),
+      new BlueprintFeature("shaft", "cylinder", ["diameter" => Number(shaft, "length")])
+    ]), [
+      BlueprintPort.datum("shaft", "machinekit.shaft", BlueprintPose.translate(0, 0, bodyLengthMm)),
+      BlueprintPort.topology("flange", "machinekit.flange", "body", Face, "front"),
+      BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(0, 30, 0), [
+        "service" => Text("electrical.power")
+      ])
+    ], [
+      new BlueprintFacet("machinekit.motor-rating", ["power" => Number(power, "power")])
+    ], []));
+  });
+}
+
+function lockLugDescriptor(version:String = "1.0.0", extraBoss:Bool = false):ComponentDescriptor {
+  return new ComponentDescriptor("acme.lug", "Pivot Lug", version, HxonPart, [
+    new InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", new ParameterHints([], 10.0, 200.0))
+  ], [], (inputs, _) -> {
+    final docSrc = extraBoss ? 'part "Lug" { boss = true }' : 'part "Lug" {}';
+    Ok(new Blueprint("acme.lug", version, HxonPart("lug-doc", docSrc, inputs), [
+      BlueprintPort.datum("base", "cadkit.mount", BlueprintPose.identity()),
+      BlueprintPort.topology("bore", "cadkit.axis", "hole_pin", Axis, "center")
+    ], [], []));
+  });
+}
+
+function lockBearingDescriptor(version:String = "1.0.0", assetSha256:String = "deadbeef01234567"):ComponentDescriptor {
+  return new ComponentDescriptor("supplier.bearing", "608 Bearing", version, PinnedAsset, [
+    new InputSpec("lubrication", "String", Text("grease"), null, new ParameterHints(["grease", "oil", "dry"]))
+  ], [], (inputs, _) -> {
+    final lube = switch inputs.get("lubrication") {
+      case Text(s): s;
+      default: "grease";
+    };
+    Ok(new Blueprint("supplier.bearing", version, PinnedAsset("assets/608.step", assetSha256, "step"), [
+      BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
+      BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
+    ], [
+      new BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
+    ], []));
+  });
+}
+
+function lockBaseRegistry():ComponentRegistry {
+  final reg = new ComponentRegistry();
+  reg.register(lockServoDescriptor("1.0.0", 120.0)).unwrap();
+  reg.register(lockLugDescriptor("1.0.0", false)).unwrap();
+  reg.register(lockBearingDescriptor("1.0.0", "deadbeef01234567")).unwrap();
+  return reg;
+}
+
+@:test function deterministicCaptureRoundTripParseAndVerify():Void {
+  final reg = lockBaseRegistry();
+
+  // Two assemblies with opposite declaration order must produce the exact same canonical lockfile.
+  final sourceA =
+    'assembly "Cell A" {
+  use "bearing" { component = "supplier.bearing" version = "1.0.0" }
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  use "lug" { component = "acme.lug" version = "1.0.0" }
+
+  component "Bearing" #c3 { of = "bearing" set "lubrication" { value = "oil" } }
+  component "Drive" #c1 { of = "servo" set "power" { value = 750W } }
+  component "Bracket" #c2 { of = "lug" set "width" { value = 55mm } }
+}';
+
+  final sourceB =
+    'assembly "Cell A" {
+  use "lug" { component = "acme.lug" version = "1.0.0" }
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  use "bearing" { component = "supplier.bearing" version = "1.0.0" }
+
+  component "Drive" #c1 { of = "servo" set "power" { value = 750W } }
+  component "Bracket" #c2 { of = "lug" set "width" { value = 55mm } }
+  component "Bearing" #c3 { of = "bearing" set "lubrication" { value = "oil" } }
+}';
+
+  final evalA = ComponentAssembly.open(sourceA, reg).unwrap();
+  final evalB = ComponentAssembly.open(sourceB, reg).unwrap();
+
+  final lockA = ComponentLockfile.capture(evalA).unwrap();
+  final lockB = ComponentLockfile.capture(evalB).unwrap();
+  Expect.equal(lockA, lockB);
+
+  final parsed = ComponentLockfile.parse(lockA).unwrap();
+  Expect.equal(parsed.version, 1);
+  Expect.equal(parsed.packages.length, 3);
+  Expect.equal(parsed.occurrences.length, 3);
+  // Sorted by componentId: acme.lug, acme.servo, supplier.bearing
+  Expect.equal(parsed.packages[0].componentId, "acme.lug");
+  Expect.equal(parsed.packages[1].componentId, "acme.servo");
+  Expect.equal(parsed.packages[2].componentId, "supplier.bearing");
+  Expect.equal(parsed.packages[2].assetSha256 ?? "", "deadbeef01234567");
+  // Sorted by occurrence ID: c1, c2, c3
+  Expect.equal(parsed.occurrences[0].id, "c1");
+  Expect.equal(parsed.occurrences[1].id, "c2");
+  Expect.equal(parsed.occurrences[2].id, "c3");
+
+  final verification = ComponentLockfile.verify(evalA, lockA).unwrap();
+  Expect.that(verification.clean);
+  Expect.equal(verification.findings.length, 0);
+
+  // Reject capturing an assembly with missing/unresolved occurrences or build errors.
+  final partialReg = new ComponentRegistry();
+  partialReg.register(lockServoDescriptor("1.0.0")).unwrap();
+  final partialEval = ComponentAssembly.open(sourceA, partialReg).unwrap();
+  Expect.that(ComponentLockfile.capture(partialEval).isErr());
+
+  final brokenSource =
+    'assembly "Broken" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  component "Overpowered" #c1 { of = "servo" set "power" { value = 99999W } }
+}';
+  final brokenEval = ComponentAssembly.open(brokenSource, reg).unwrap();
+  Expect.that(brokenEval.hasErrors());
+  Expect.that(ComponentLockfile.capture(brokenEval).isErr());
+
+  // Verify against partial assembly reports UnresolvedOccurrence for missing packages.
+  final partialVerify = ComponentLockfile.verify(partialEval, lockA).unwrap();
+  Expect.that(!partialVerify.clean);
+  Expect.equal(partialVerify.findingsOf(UnresolvedOccurrence).length, 2);
+}
+
+@:test function silentGeneratorDriftDetectionFlagsOnlyAffectedOccurrences():Void {
+  final source =
+    'assembly "Drive Line" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  use "lug" { component = "acme.lug" version = "1.0.0" }
+  use "bearing" { component = "supplier.bearing" version = "1.0.0" }
+
+  component "Drive A" #c1 { of = "servo" set "power" { value = 400W } }
+  component "Drive B" #c2 { of = "servo" set "power" { value = 750W } }
+  component "Bracket" #c3 { of = "lug" set "width" { value = 45mm } }
+  component "Bearing" #c4 { of = "bearing" }
+}';
+
+  final originalReg = lockBaseRegistry();
+  final originalEval = ComponentAssembly.open(source, originalReg).unwrap();
+  final lockSource = ComponentLockfile.capture(originalEval).unwrap();
+  Expect.that(ComponentLockfile.verify(originalEval, lockSource).unwrap().clean);
+
+  // Silent generator drift: acme.servo stays version "1.0.0", but bodyLengthMm silently changes 120 -> 135!
+  final driftedReg = new ComponentRegistry();
+  driftedReg.register(lockServoDescriptor("1.0.0", 135.0)).unwrap();
+  driftedReg.register(lockLugDescriptor("1.0.0", false)).unwrap();
+  driftedReg.register(lockBearingDescriptor("1.0.0", "deadbeef01234567")).unwrap();
+
+  final driftedEval = ComponentAssembly.open(source, driftedReg).unwrap();
+  final verification = ComponentLockfile.verify(driftedEval, lockSource).unwrap();
+  Expect.that(!verification.clean);
+
+  final driftFindings = verification.findingsOf(BlueprintDrift);
+  Expect.equal(driftFindings.length, 2);
+  Expect.equal(driftFindings[0].target, "c1");
+  Expect.equal(driftFindings[1].target, "c2");
+  Expect.that(driftFindings[0].expected != driftFindings[0].actual);
+  Expect.that(driftFindings[1].expected != driftFindings[1].actual);
+
+  // Unaffected occurrences (#c3 lug and #c4 bearing) have zero findings!
+  Expect.equal(verification.findingsFor("c3").length, 0);
+  Expect.equal(verification.findingsFor("c4").length, 0);
+  Expect.equal(verification.findingsOf(VersionMismatch).length, 0);
+  Expect.equal(verification.findingsOf(AssetHashMismatch).length, 0);
+}
+
+@:test function pinnedAssetTamperDetectionFlagsAssetHashMismatch():Void {
+  final source =
+    'assembly "Bearing Cell" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  use "bearing" { component = "supplier.bearing" version = "1.0.0" }
+
+  component "Drive" #c1 { of = "servo" }
+  component "Bearing" #c2 { of = "bearing" set "lubrication" { value = "grease" } }
+}';
+
+  final cleanReg = lockBaseRegistry();
+  final cleanEval = ComponentAssembly.open(source, cleanReg).unwrap();
+  final lockSource = ComponentLockfile.capture(cleanEval).unwrap();
+  Expect.that(ComponentLockfile.verify(cleanEval, lockSource).unwrap().clean);
+
+  // Tamper with PinnedAsset SHA-256 while keeping component version at "1.0.0".
+  final tamperedReg = new ComponentRegistry();
+  tamperedReg.register(lockServoDescriptor("1.0.0", 120.0)).unwrap();
+  tamperedReg.register(lockBearingDescriptor("1.0.0", "tampered99999999")).unwrap();
+
+  final tamperedEval = ComponentAssembly.open(source, tamperedReg).unwrap();
+  final verification = ComponentLockfile.verify(tamperedEval, lockSource).unwrap();
+  Expect.that(!verification.clean);
+
+  final assetFindings = verification.findingsOf(AssetHashMismatch);
+  Expect.equal(assetFindings.length, 1);
+  Expect.equal(assetFindings[0].target, "bearing");
+  Expect.equal(assetFindings[0].componentId ?? "", "supplier.bearing");
+  Expect.equal(assetFindings[0].expected ?? "", "deadbeef01234567");
+  Expect.equal(assetFindings[0].actual ?? "", "tampered99999999");
+
+  // Unaffected servo occurrence remains clean, and no redundant BlueprintDrift noise is emitted.
+  Expect.equal(verification.findingsFor("c1").length, 0);
+  Expect.equal(verification.findingsOf(BlueprintDrift).length, 0);
+}
+
+@:test function explicitUpgradeAndVerifiedRollbackAcrossTwoIsolatedProjects():Void {
+  // Registry hosts acme.servo 1.0.0, 2.0.0 (valid upgrade), and 3.0.0 (rejects power > 600W!).
+  final reg = lockBaseRegistry();
+  reg.register(lockServoDescriptor("2.0.0", 145.0, 5000.0)).unwrap();
+  reg.register(lockServoDescriptor("3.0.0", 160.0, 600.0)).unwrap();
+
+  final projectASource =
+    '// Project A header comment must survive upgrade and rollback
+assembly "Project A" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  use "lug" { component = "acme.lug" version = "1.0.0" }
+
+  param "basePower" { value = 400W }
+
+  variant "Heavy" #v1 {
+    of = "servo"
+    set "power" { value = param.basePower.value * 2 }
+  }
+
+  component "Drive A" #a1 {
+    of = "servo"
+    variant = "v1"
+    set "shaft" { value = 18mm }
+  }
+
+  component "Bracket A" #a2 {
+    of = "lug"
+    set "width" { value = component.id_a1.set.shaft.value * 3 }
+  }
+
+  mate "Flange" #m1 { from = "a1.flange" to = "a2.base" kind = "fixed" }
+  connection "Power Bus" #conn1 { kind = "electrical.power" from = "a1.power_in" to = "a1.power_in" spec = "4mm2" }
+  bomItem "Spare Seal" #bom1 { partNumber = "SEAL-18" quantity = 2 unit = "ea" category = "consumable" forOccurrence = "a1" }
+}';
+
+  final projectBSource =
+    'assembly "Project B" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  use "bearing" { component = "supplier.bearing" version = "1.0.0" }
+
+  component "Drive B" #b1 { of = "servo" set "power" { value = 400W } }
+  component "Bearing B" #b2 { of = "bearing" }
+}';
+
+  // Capture initial 1.0.0 lockfiles for both isolated projects.
+  final evalA1 = ComponentAssembly.open(projectASource, reg).unwrap();
+  final evalB1 = ComponentAssembly.open(projectBSource, reg).unwrap();
+  Expect.that(!evalA1.hasErrors() && !evalB1.hasErrors());
+
+  final lockA1 = ComponentLockfile.capture(evalA1).unwrap();
+  final lockB1 = ComponentLockfile.capture(evalB1).unwrap();
+  Expect.that(ComponentLockfile.verify(evalA1, lockA1).unwrap().clean);
+  Expect.that(ComponentLockfile.verify(evalB1, lockB1).unwrap().clean);
+
+  // 1. Explicitly upgrade Project A's acme.servo to 2.0.0.
+  final upgradeResult = ComponentLockfile.upgrade(projectASource, lockA1, reg, "acme.servo", "2.0.0").unwrap();
+  Expect.equal(upgradeResult.previousVersion, "1.0.0");
+  Expect.equal(upgradeResult.targetVersion, "2.0.0");
+  Expect.equal(upgradeResult.changedOccurrences.length, 1);
+  Expect.equal(upgradeResult.changedOccurrences[0], "a1");
+  Expect.equal(upgradeResult.unchangedOccurrences.length, 1);
+  Expect.equal(upgradeResult.unchangedOccurrences[0], "a2");
+
+  // Verify lossless preservation of comments, formulas, overrides, mates, connections, and bomItems!
+  Expect.that(upgradeResult.assemblySource.startsWith("// Project A header comment must survive upgrade and rollback"));
+  Expect.that(upgradeResult.assemblySource.contains("param.basePower.value * 2"));
+  Expect.that(upgradeResult.assemblySource.contains("component.id_a1.set.shaft.value * 3"));
+  Expect.that(upgradeResult.assemblySource.contains('mate "Flange" #m1'));
+  Expect.that(upgradeResult.assemblySource.contains('connection "Power Bus" #conn1'));
+  Expect.that(upgradeResult.assemblySource.contains('bomItem "Spare Seal" #bom1'));
+
+  // Upgraded Project A verifies cleanly against its new lockfile (and fails against its old lockfile).
+  final evalA2 = ComponentAssembly.open(upgradeResult.assemblySource, reg).unwrap();
+  Expect.that(!evalA2.hasErrors());
+  Expect.equal(evalA2.occurrence("a1")?.version ?? "", "2.0.0");
+  Expect.that(ComponentLockfile.verify(evalA2, upgradeResult.lockSource).unwrap().clean);
+  final staleCheck = ComponentLockfile.verify(evalA2, lockA1).unwrap();
+  Expect.that(!staleCheck.clean);
+  Expect.that(staleCheck.findingsOf(VersionMismatch).length >= 1);
+
+  // Project B stays completely isolated, pinned and verified at 1.0.0!
+  final evalBCheck = ComponentAssembly.open(projectBSource, reg).unwrap();
+  Expect.equal(evalBCheck.occurrence("b1")?.version ?? "", "1.0.0");
+  Expect.that(ComponentLockfile.verify(evalBCheck, lockB1).unwrap().clean);
+
+  // 2. Failed upgrade to 3.0.0 (rejects 800W > 600W maxPower) and to missing 4.0.0 return Err cleanly!
+  final brokenUpgrade = ComponentLockfile.upgrade(upgradeResult.assemblySource, upgradeResult.lockSource, reg,
+    "acme.servo", "3.0.0");
+  Expect.that(brokenUpgrade.isErr());
+  final missingUpgrade = ComponentLockfile.upgrade(upgradeResult.assemblySource, upgradeResult.lockSource, reg,
+    "acme.servo", "4.0.0");
+  Expect.that(missingUpgrade.isErr());
+
+  // Prior Project A 2.0.0 assembly & lockfile remain untouched and clean.
+  Expect.that(ComponentLockfile.verify(evalA2, upgradeResult.lockSource).unwrap().clean);
+
+  // 3. Rollback Project A back to its prior 1.0.0 lockfile -> exact blueprint hash restoration!
+  final rollbackResult = ComponentLockfile.rollback(upgradeResult.assemblySource, lockA1, reg, "acme.servo").unwrap();
+  Expect.equal(rollbackResult.previousVersion, "2.0.0");
+  Expect.equal(rollbackResult.targetVersion, "1.0.0");
+  Expect.equal(rollbackResult.changedOccurrences.length, 1);
+  Expect.equal(rollbackResult.changedOccurrences[0], "a1");
+  Expect.equal(rollbackResult.unchangedOccurrences.length, 1);
+  Expect.equal(rollbackResult.unchangedOccurrences[0], "a2");
+  Expect.equal(rollbackResult.lockSource, lockA1);
+
+  final evalARolledBack = ComponentAssembly.open(rollbackResult.assemblySource, reg).unwrap();
+  Expect.that(!evalARolledBack.hasErrors());
+  Expect.equal(evalARolledBack.hash("a1") ?? "", evalA1.hash("a1") ?? "");
+  Expect.equal(evalARolledBack.hash("a2") ?? "", evalA1.hash("a2") ?? "");
+  Expect.that(ComponentLockfile.verify(evalARolledBack, lockA1).unwrap().clean);
+
+  // Rollback fails if the 1.0.0 generator silently drifted and can no longer reproduce lockA1's exact digests!
+  final driftedReg = new ComponentRegistry();
+  driftedReg.register(lockServoDescriptor("1.0.0", 999.0)).unwrap();
+  driftedReg.register(lockServoDescriptor("2.0.0", 145.0)).unwrap();
+  driftedReg.register(lockLugDescriptor("1.0.0", false)).unwrap();
+  Expect.that(ComponentLockfile.rollback(upgradeResult.assemblySource, lockA1, driftedReg, "acme.servo").isErr());
+}
+
+@:test function verifyDetectsUnpinnedPackagesAndMissingLockedOccurrences():Void {
+  final reg = lockBaseRegistry();
+
+  final source1 =
+    'assembly "Base" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  component "Drive A" #c1 { of = "servo" }
+  component "Drive B" #c2 { of = "servo" }
+}';
+  final eval1 = ComponentAssembly.open(source1, reg).unwrap();
+  final lock1 = ComponentLockfile.capture(eval1).unwrap();
+
+  // Remove #c2 and add an unpinned lug package + occurrence #c3.
+  final source2 =
+    'assembly "Modified" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  use "lug" { component = "acme.lug" version = "1.0.0" }
+  component "Drive A" #c1 { of = "servo" }
+  component "Bracket" #c3 { of = "lug" }
+}';
+  final eval2 = ComponentAssembly.open(source2, reg).unwrap();
+  final v = ComponentLockfile.verify(eval2, lock1).unwrap();
+  Expect.that(!v.clean);
+
+  Expect.equal(v.findingsOf(UnpinnedPackage).length, 1);
+  Expect.equal(v.findingsOf(UnpinnedPackage)[0].componentId ?? "", "acme.lug");
+  Expect.equal(v.findingsOf(MissingLockedOccurrence).length, 1);
+  Expect.equal(v.findingsOf(MissingLockedOccurrence)[0].target, "c2");
+  Expect.equal(v.findingsFor("c1").length, 0);
+}
+
+@:test function parseValidationComponentIdPackageLabelsAndPinnedAssetUpgradeRollback():Void {
+  // Reject unsupported version, non-literal expressions, duplicate package/occurrence, and invalid sourceKind.
+  Expect.that(ComponentLockfile.parse('lockfile { version = 2 }').isErr());
+  Expect.that(ComponentLockfile.parse('lockfile { version = 1 + 0 }').isErr());
+  Expect.that(ComponentLockfile.parse('lockfile {
+  version = 1
+  package "servo" { component = "acme.servo" version = "1.0.0" sourceKind = "unknown" }
+}')
+    .isErr());
+  Expect.that(ComponentLockfile.parse('lockfile {
+  version = 1
+  package "servo" { component = "acme.servo" version = "1.0.0" sourceKind = "code" }
+  package "servo" { component = "acme.servo" version = "1.0.0" sourceKind = "code" }
+}')
+    .isErr());
+  Expect.that(ComponentLockfile.parse('lockfile {
+  version = 1
+  occurrence "c1" { component = "acme.servo" version = "1.0.0" blueprintSha256 = "abc" }
+  occurrence "c1" { component = "acme.servo" version = "1.0.0" blueprintSha256 = "def" }
+}')
+    .isErr());
+
+  // Component-ID-labeled package blocks (alternative to alias labels) verify cleanly.
+  final reg = lockBaseRegistry();
+  reg.register(lockBearingDescriptor("2.0.0", "feedface87654321")).unwrap();
+  final source =
+    'assembly "Bearing Upgrade" {
+  use "bearing" { component = "supplier.bearing" version = "1.0.0" sha256 = "deadbeef01234567" }
+  component "Bearing" #b1 { of = "bearing" }
+}';
+  final eval1 = ComponentAssembly.open(source, reg).unwrap();
+  final occHash = eval1.hash("b1") ?? "";
+  final byComponentIdLock =
+    'lockfile {
+  version = 1
+  package "supplier.bearing" {
+    component = "supplier.bearing"
+    version = "1.0.0"
+    sourceKind = "pinnedAsset"
+    assetSha256 = "deadbeef01234567"
+  }
+  occurrence "b1" {
+    component = "supplier.bearing"
+    version = "1.0.0"
+    blueprintSha256 = "$occHash"
+  }
+}';
+  Expect.that(ComponentLockfile.verify(eval1, byComponentIdLock).unwrap().clean);
+
+  // Upgrade PinnedAsset to 2.0.0 syncs both `version` and `sha256` on the `use` block; rollback restores both!
+  final lock1 = ComponentLockfile.capture(eval1).unwrap();
+  final up = ComponentLockfile.upgrade(source, lock1, reg, "supplier.bearing", "2.0.0").unwrap();
+  Expect.that(up.assemblySource.contains('version = "2.0.0"'));
+  Expect.that(up.assemblySource.contains('sha256 = "feedface87654321"'));
+  final eval2 = ComponentAssembly.open(up.assemblySource, reg).unwrap();
+  Expect.that(ComponentLockfile.verify(eval2, up.lockSource).unwrap().clean);
+
+  final back = ComponentLockfile.rollback(up.assemblySource, lock1, reg, "supplier.bearing").unwrap();
+  Expect.that(back.assemblySource.contains('version = "1.0.0"'));
+  Expect.that(back.assemblySource.contains('sha256 = "deadbeef01234567"'));
+  Expect.equal(back.lockSource, lock1);
+  Expect.that(ComponentLockfile.verify(ComponentAssembly.open(back.assemblySource, reg).unwrap(),
+    lock1).unwrap().clean);
+
+  // Unused locked `use` package that goes missing from registry is flagged as UnresolvedOccurrence.
+  final unusedSource =
+    'assembly "Unused Pin" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+}';
+  final unusedLock = ComponentLockfile.capture(ComponentAssembly.open(unusedSource, reg).unwrap()).unwrap();
+  final emptyReg = new ComponentRegistry();
+  final missingUnused = ComponentLockfile.verify(ComponentAssembly.open(unusedSource, emptyReg).unwrap(),
+    unusedLock).unwrap();
+  Expect.that(!missingUnused.clean);
+  Expect.equal(missingUnused.findingsOf(UnresolvedOccurrence).length, 1);
+}
