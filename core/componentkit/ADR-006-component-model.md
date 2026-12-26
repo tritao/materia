@@ -16,23 +16,25 @@ Two halves of a common model already exist. [ComponentContract](src/ComponentCon
 ## Decision
 
 1. **There is one kind of component.** Code, a drawn part, an imported file and an assembly are ways to implement it. An occurrence is placed, connected, edited and saved the same way for all of them. "Recipe" becomes an internal term, then disappears.
-2. **A component evaluates to plain data, called a blueprint.** Only the host turns a blueprint into geometry.
-3. **Haxeon defines kinds of things. HXON records designs made from them.**
-4. **Haxeon structs are the only source of types.** Schemas are exported from them.
+2. **A component is two pure functions producing plain data.** `describe(inputs, host?)` yields dynamic choices, bounds and visibility hints (auto-derived from the declaration by default); `build(inputs, host?)` yields a **blueprint**. Only the host turns a blueprint into geometry.
+3. **Haxeon defines kinds of things. HXON records designs made from them.** Every HXON-authored component (`.part.hxon`, pinned-asset part, or `.assembly.hxon`) declares its own exported inputs, ports and facets in the component file itself, not in `.project.hxon`.
+4. **Haxeon structs are the single source of component and facet contracts.** Extensible component schemas are derived from structs (or self-declared in HXON components); the ~6–8 core document file formats (`.project.hxon`, `.part.hxon`, `.assembly.hxon`, `.building.hxon`) remain schema-first (`.schema.hxon`) so file formats stay decoupled from internal struct refactors.
 
 ### Blueprint
 
 | Part | Contents |
 | --- | --- |
-| Inputs | Parameters set by the designer, and declared host inputs such as a wall opening |
-| Body | A feature graph, placed child components, or an asset pinned by hash |
-| Ports | Named, typed connection points |
+| Inputs | Authored parameters set by the designer, plus declared host inputs (such as a wall opening) and pre-resolved DAG measurement inputs |
+| Body | A feature graph (`FeatureGraph`), placed child components (`SubAssembly`), or an asset pinned by hash (`PinnedAsset`) |
+| Ports | Named, typed connection points whose anchor is either a kernel-free `DatumFrame(pose)` or a `TopologyAnchor(featureRef, selector)` resolved to a 3D frame by CadKit |
 | Facets | Typed domain data such as a motor rating, material or purchasing rule |
 | Findings | Errors and warnings tied to an input |
 
-A blueprint contains no callbacks, native handles or solids. Building one does not need the CAD kernel, so ports, checks and inspection can update before geometry does, and hosts without native CAD can still read it. Its hash shows which occurrences a generator change affects. Today only an integer version records that, and a person has to remember to change it.
+A blueprint contains no callbacks, native handles or solids. Building one does not need the CAD kernel, so port existence/compatibility, checks, facets and inspection update before geometry does, and hosts without native CAD can still read it. `DatumFrame` ports have concrete poses pre-kernel; `TopologyAnchor` ports resolve their 3D frames in CadKit through [ADR 002](ADR-002-project-and-feature-authoring.md)'s `TopologyReference`. Its canonical hash shows which occurrences a generator change affects. Today only an integer version records that, and a person has to remember to change it.
 
-Host inputs keep the distinction in ADR 001. An authored window type stays independent of its solids, and the wall depth is an input that the host supplies for each occurrence.
+Host inputs keep the distinction in ADR 001. An authored window type stays independent of its solids, and the wall depth is a host input that the host supplies for each occurrence. Measurements (such as sizing a counterweight from a mass) are declared inputs resolved upstream in the assembly DAG before `build()` runs, keeping `build()` strictly single-pass, synchronous and sandbox-friendly.
+
+An imported STEP or mesh asset is represented as a `.part.hxon` document whose body is a hash-pinned `import` (`PinnedAssetFeature`) paired with authored `port` and `facet` blocks, unifying drawn parts and imported assets under one document loader.
 
 This is feasible for existing recipes. A text scan of the 282 `record()` bodies in MachineKit found one that evaluates geometry while recording and none that read files, the clock or random numbers.
 
@@ -57,7 +59,7 @@ struct Servo implements Component {
 }
 ```
 
-A scratch test, not committed, derived the HXON schema, defaults, bounds, choices, type inheritance and typed values from one annotated struct, with `ComponentContract` unchanged. `typeInfo` rejects classes, so an annotated class is not an option. About half of the choice parameters in MachineKit compute their options, so a component also needs a code hook for choices.
+A scratch test, not committed, derived the HXON schema, defaults, bounds, choices, type inheritance and typed values from one annotated struct, with `ComponentContract` unchanged. `typeInfo` rejects classes, so an annotated class is not an option. About half of the choice parameters in MachineKit compute their options from catalogs or other inputs, which is handled by overriding `describe(partialInputs, host?)` while keeping simple components boilerplate-free.
 
 ### Two languages, one owner each
 
@@ -66,7 +68,9 @@ A scratch test, not committed, derived the HXON schema, defaults, bounds, choice
 | Drawing a part, placing components, mates, values, simple formulas and patterns | HXON, normally written by the editor |
 | Loops, catalog lookups, sizing, new engineering rules | Haxeon |
 
-HXON stays separate from Haxeon because the editor must rewrite a design safely, and a design must open without running code, even when a package is missing. HXON gains no loops, user functions or type declarations. An assembly may expose its own inputs, which makes it usable as a component.
+HXON stays separate from Haxeon because the editor must rewrite a design safely, and a design must open without running code, even when a package is missing. HXON gains no loops, user functions or type declarations. An assembly may expose its own inputs and promote child ports, which makes it usable as a component.
+
+Assemblies use a **fixed HXON grammar** (`use`, `variant`, `component`, mates, joints, patterns) rather than injecting per-component block kinds into the assembly schema. Adding a component never mutates the assembly grammar, and a design referencing a missing package parses, opens, inspects and saves intact with its authored inputs and mates preserved.
 
 - Each component has one source, either HXON or Haxeon. A user of the component cannot tell which.
 - A coded component is edited only through its inputs. Its features are read-only in the editor.
@@ -113,8 +117,8 @@ From HXON: package references with a lock file, connections for hoses and cables
 ## Consequences
 
 - Facets must be data. A torque curve becomes a table or a formula.
-- A generator that needs a measurement, such as sizing a counterweight from a volume, must request it from the host. The host records the request as a dependency.
-- Exported schemas replace hand-written ones as the contract for outside tools. Changing a struct can break saved files, so each package needs versioned migrations.
+- Generators that depend on a measurement (such as sizing a counterweight from a volume or mass) declare it as an input resolved upstream in the assembly DAG, keeping `build()` strictly single-pass.
+- Core file-format schemas remain hand-authored `.schema.hxon` contracts; component and facet schemas are exported from structs, so each component package needs versioned migrations when changing its struct fields.
 - Renaming a port or feature is a breaking change to the component.
 - Native and Wasm builds must use the same math library, or their hashes can differ.
 - About 240 MachineKit recipes need migrating. Most already record CadKit features, so an adapter can carry them.
@@ -123,20 +127,21 @@ From HXON: package references with a lock file, connections for hoses and cables
 
 Take four components through one inspector, insertion flow, save and reopen:
 
-1. A coded servo with a catalog choice and a MachineKit facet
-2. A drawn CAD lug with parameters and its own named connectors
-3. A supplier STEP bearing pinned by hash
-4. A window that receives its wall as a host input
+1. A coded servo with a catalog choice (`describe`) and a MachineKit facet
+2. A drawn CAD lug (`.part.hxon`) with self-declared exported parameters and both `DatumFrame` and `TopologyAnchor` named ports
+3. A supplier STEP bearing (`.part.hxon` backed by hash-pinned `PinnedAssetFeature`) with authored ports and optional facet
+4. A window that receives its wall as a declared host input
 
-The gate passes when none of the four needs its own path in the inspector, assembly or codec, the lug and window build without MachineKit, and a changed generator is detected from its blueprint. If one needs a special path, revise this model before migrating anything.
+The gate passes when none of the four needs its own path in the inspector, assembly or codec, the lug, bearing and window build without MachineKit, an assembly with a missing package opens and saves cleanly, and a changed generator is detected from its blueprint hash. If one needs a special path, revise this model before migrating anything.
 
 ## Order of work
 
-1. Run the prototype. Roadmap steps 8 and 9 continue unchanged. Treat `ProjectPartFamily` as a temporary adapter: do not extend it to more input kinds, and remove it when the lug passes.
-2. Make coded assemblies placeable from HXON, then convert the XYZ stage.
-3. Add connections and parts-list items to HXON, then split the gantry welder.
-4. Try parameter structs on three different recipes, then migrate the rest through the adapter. Move each schema to its structs as its package migrates.
-5. Decide how supplier code runs before accepting any. Launchers currently supply no external recipe registry, and a recipe hosted by a project draws nothing in the editor. The preferred route is a separate process or Wasm sandbox that returns blueprints.
+1. Run the prototype. Roadmap steps 8 and 9 continue unchanged. Treat `ProjectPartFamily` and the `.project.hxon` `family` block as temporary adapters: do not extend them, and remove them when the lug passes.
+2. After the prototype gate passes, consolidate package boundaries in one structural pass: unify the pure-data core (`componentkit` + `projectkit` + `projectkit.authoring`), fold 1–3 file AEC micro-kits, retire `machinekit/authoring` and redundant `*.geometry` bridges, and split `machinekit` into a pure-data core plus component library packages.
+3. Make coded assemblies placeable from HXON, then convert the XYZ stage.
+4. Add connections and parts-list items to HXON, then split the gantry welder.
+5. Try parameter structs on three different recipes, then migrate the rest through the adapter.
+6. Decide how supplier code runs before accepting any. Launchers currently supply no external recipe registry, and a recipe hosted by a project draws nothing in the editor. The preferred route is a separate process or Wasm sandbox that returns blueprints.
 
 ## Alternatives considered
 
