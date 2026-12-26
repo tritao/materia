@@ -131,7 +131,8 @@ class DocumentHxonCompiler {
 
     final rootBlock = binding.document.roots[0];
     for (child in rootBlock.children) {
-      if (child.kind == "param") continue;
+      if (child.kind == "param" || child.kind == "port" || child.kind == "pinnedAsset"
+        || child.kind == "facet") continue;
       if (child.kind == "body") {
         final bodyPath = HxonPath.blockPath(child);
         final bodyData = bodies.get(bodyPath);
