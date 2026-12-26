@@ -29,9 +29,6 @@ variant "Shared panel settings" {
   set "e5" { fitted = "workshop" }
   set "e7" { fitted = "workshop" }
   // Whole gable walls are too tall and too wide for a lorry in any position.
-  add "b2" {
-    panelBreak "East 1 ridge side" #fd2 { along = 1500mm }
-  }
   add "b3" {
     panelBreak "West 1 ridge side" #fd3 { along = 1500mm }
   }

@@ -32,7 +32,7 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check-all \
   "$PWD"/aec/framingkit/examples/housing-{t2-m3,t1,t3}*.hxon
 ```
 
-It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t2-m3` or `housing-t1`.
+It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t2-m3`, `housing-t1` or `housing-t3`.
 
 ## Change a room
 
@@ -75,10 +75,11 @@ Fixed allowances in the price list, such as plumbing setup, are still the T2's. 
 Open points:
 
 - The ceiling and roof cross a wider opening between the living room and the hall, 4.65 m instead of 3.6 m. The engineer must check the ridge there.
-- One roof tie is missing on each slope. `connection-audit.csv` lists both.
+- One roof tie is skipped at the gable end of each slope on the lattice roof (`b20` and `b6`). `connection-audit.csv` lists both as review items.
 - The living room may grow 300 mm deeper only with a larger window in bedroom 3.
 - Fixed allowances in the price list are the T2's, so the T3 cost is probably a little low.
-- There are no workshop panels or Z purlin roof for it yet.
+
+It also comes with [workshop panels](HOUSING-M3-PANELS.md#the-three-bedroom-house) and the [Z purlin roof](HOUSING-M3-Z-ROOF.md#the-three-bedroom-house), alone or together.
 
 ## Make the package
 

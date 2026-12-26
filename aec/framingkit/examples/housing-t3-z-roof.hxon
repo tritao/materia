@@ -1,0 +1,255 @@
+variant "Z purlin roof" {
+  base = "housing-t3.hxon"
+  overlays = ["housing-z-roof.hxon"]
+  set "ff1" { walls = ["b14", "b16", "b23"] }
+  add "ff1" {
+    girder "Centre beam" #ff3 {
+      profile = "IPE200"
+      line = "b16"
+      start = "b1"
+      end = "b18"
+      endOverhang = 100mm
+    }
+    girder "East beam" #ff4 {
+      profile = "IPE160"
+      line = "b15"
+      start = "b20"
+      end = "b22"
+      endOverhang = 100mm
+    }
+  }
+  // Bedroom 2 telecom runs beside the east beam posts.
+  set "ec257" { x = space.id_a6.x - 100mm }
+  set "ec264" { dx = -120mm }
+  // Living room AC tap sits immediately east of the west beam bridge.
+  set "ff22" { x = 3700mm }
+  // Bridges over the west (IPE160, x = 3600), centre (IPE200, x = 7200) and east (IPE160, x = 8700) beams.
+  add "1" {
+    // East distribution (ed161) over centre beam.
+    servicePoint "Junction" #ff30 {
+      space = "a1"
+      x = 7000mm
+      y = 3050mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ff31 {
+      space = "a1"
+      x = 7000mm
+      y = 3050mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff32 {
+      space = "a1"
+      x = 7400mm
+      y = 3050mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff33 {
+      space = "a1"
+      x = 7400mm
+      y = 3050mm
+      drop = -230mm
+    }
+    // East distribution (ed161) over east beam.
+    servicePoint "Junction" #ff34 {
+      space = "a7"
+      x = 250mm
+      y = 3050mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ff35 {
+      space = "a7"
+      x = 250mm
+      y = 3050mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff36 {
+      space = "a7"
+      x = 650mm
+      y = 3050mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff37 {
+      space = "a7"
+      x = 650mm
+      y = 3050mm
+      drop = -230mm
+    }
+    // Equipment trunk east (ed175) over centre beam.
+    servicePoint "Junction" #ff40 {
+      space = "a1"
+      x = 7000mm
+      y = 3250mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ff41 {
+      space = "a1"
+      x = 7000mm
+      y = 3250mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff42 {
+      space = "a1"
+      x = 7400mm
+      y = 3250mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff43 {
+      space = "a1"
+      x = 7400mm
+      y = 3250mm
+      drop = -300mm
+    }
+    // Bedroom 2 socket riser (ed21d) over centre beam.
+    servicePoint "Junction" #ff44 {
+      space = "a3"
+      x = 3400mm
+      y = 210mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ff45 {
+      space = "a3"
+      x = 3400mm
+      y = 210mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff46 {
+      space = "a3"
+      x = 3800mm
+      y = 210mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff47 {
+      space = "a3"
+      x = 3800mm
+      y = 210mm
+      drop = -300mm
+    }
+    // Bedroom 2 air conditioning (ed183) over centre beam.
+    servicePoint "Junction" #ff48 {
+      space = "a3"
+      x = 3400mm
+      y = 180mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ff49 {
+      space = "a3"
+      x = 3400mm
+      y = 180mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff4a {
+      space = "a3"
+      x = 3800mm
+      y = 180mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff4b {
+      space = "a3"
+      x = 3800mm
+      y = 180mm
+      drop = -300mm
+    }
+    // Hall light 2 branch (ee94) over centre beam, clear of the water heater drop.
+    servicePoint "Junction" #ff4c {
+      space = "a3"
+      x = 3450mm
+      y = 740mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ff4d {
+      space = "a3"
+      x = 3450mm
+      y = 740mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff4e {
+      space = "a3"
+      x = 3700mm
+      y = 740mm
+      drop = -440mm
+    }
+    // Bedroom 2 lighting branch (ed145) over centre beam.
+    servicePoint "Junction" #ff4f {
+      wall = "b18"
+      along = 1320mm
+      offset = 111mm
+      drop = -230mm
+    }
+    servicePoint "Junction" #ff50 {
+      wall = "b18"
+      along = 1320mm
+      offset = 111mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff51 { from = "ee12" drop = -440mm }
+    // Bedroom 3 socket feed (eea3) over west and centre beams, staying clear of telecom drops.
+    servicePoint "Junction" #ff52 {
+      space = "a1"
+      x = space.id_a2.width - 160mm
+      y = 3350mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ff53 {
+      space = "a1"
+      x = space.id_a2.width - 160mm
+      y = 3350mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff54 {
+      space = "a1"
+      x = space.id_a2.width + 140mm
+      y = 3350mm
+      drop = -400mm
+    }
+    servicePoint "Junction" #ff55 {
+      space = "a1"
+      x = space.id_a2.width + 140mm
+      y = 3350mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ff56 {
+      space = "a1"
+      x = 7000mm
+      y = 3350mm
+      drop = -300mm
+    }
+    servicePoint "Junction" #ff57 {
+      space = "a1"
+      x = 7000mm
+      y = 3350mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff58 {
+      space = "a1"
+      x = 7400mm
+      y = 3350mm
+      drop = -440mm
+    }
+    servicePoint "Junction" #ff59 {
+      space = "a1"
+      x = 7400mm
+      y = 3350mm
+      drop = -300mm
+    }
+  }
+  set "ed161" {
+    path = ["ec134", "ec155", "ff12", "ff13", "ff14", "ec158", "ec160", "ec162", "ec164", "ec177", "ec170", "ec179", "ff30", "ff31", "ff32", "ff33", "ee60", "ee23", "ff34", "ff35", "ff36", "ff37", "ee27", "ec182"]
+  }
+  set "ed175" {
+    path = ["ec214", "ff20", "ff21", "ff22", "ec226", "ec223", "ec224", "ff40", "ff41", "ff42", "ff43", "ec225"]
+  }
+  set "ed21d" {
+    path = ["ec100", "ec31f", "ec320", "ec321", "ec322", "ec323", "ec324", "ec325", "ff44", "ff45", "ff46", "ff47", "ec326", "ec327", "ec176"]
+  }
+  set "ed183" {
+    path = ["ec33e", "ec340", "ff48", "ff49", "ff4a", "ff4b", "ec341", "ec342", "ec241", "ec242", "ec243"]
+  }
+  set "ee94" { path = ["ec165", "ff4c", "ff4d", "ff4e", "ee1b"] }
+  set "ed145" {
+    path = ["ec167", "ec197", "ec198", "ff4f", "ff50", "ff51", "ee12", "ee15", "ec175"]
+  }
+  set "eea3" {
+    path = ["ec100", "ee71", "ee72", "ee73", "ee74", "ee75", "ee76", "ff52", "ff53", "ff54", "ff55", "ff56", "ff57", "ff58", "ff59", "ee77", "ee33", "ee34", "ee35", "ee36", "ee37"]
+  }
+}

@@ -1,0 +1,17 @@
+variant "Workshop wall panels" {
+  base = "housing-t3.hxon"
+  overlays = ["housing-panels.hxon"]
+  set "e6" { fitted = "workshop" }
+  set "e8" { fitted = "workshop" }
+  set "e9" { fitted = "workshop" }
+  // The front splits between the telecom cabinet and the living room air conditioner.
+  add "b1" {
+    panelBreak "Garden panel" #fd1 { along = 3350mm }
+  }
+  add "b21" {
+    panelBreak "East 7 ridge side" #fd6 { along = 1500mm }
+  }
+  add "b5" {
+    panelBreak "East 6 back" #fd5 { along = 2100mm }
+  }
+}

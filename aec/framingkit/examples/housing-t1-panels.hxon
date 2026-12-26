@@ -5,6 +5,9 @@ variant "Workshop wall panels" {
   add "b1" {
     panelBreak "Garden panel" #fd1 { along = 3340mm }
   }
+  add "b2" {
+    panelBreak "East 1 ridge side" #fd2 { along = 1500mm }
+  }
   // The outside wall beside the laundry is thicker than the partition in the T2.
   set "fd11" { width = 1352mm }
 }

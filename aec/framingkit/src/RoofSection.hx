@@ -53,6 +53,9 @@ struct RoofSection {
   }
 
   public static final purlins = [zed("Z150-2.0", 150, 60, 20, 2, 4000)];
-  public static final girders = [rolled("IPE160", 160, 82, 5, 7.4, 15.8, 4500)];
+  public static final girders = [
+    rolled("IPE160", 160, 82, 5, 7.4, 15.8, 4500),
+    rolled("IPE200", 200, 100, 5.6, 8.5, 22.4, 6000)
+  ];
   public static final carrier = channel("C90S41-0.838", 2400);
 }

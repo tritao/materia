@@ -116,6 +116,10 @@ The [T1](examples/housing-t1-panels.hxon) uses the [same settings](examples/hous
 
 The T1 front splits between the telecom cabinet and the living room window. In one piece it would weigh 847 kg and save about €37. The trial panel below is the same in both houses.
 
+## The three-bedroom house
+
+The [T3](examples/housing-t3-panels.hxon) uses the [same shared panel settings](examples/housing-panels.hxon) and splits its east gables (`b21` and `b5`) and front wall (`b1` between the telecom cabinet and living room air conditioner). All 29 panels fit an ordinary lorry; the heaviest is 534 kg (`b20`). Combined with the Z purlin roof in [housing-t3-workshop.hxon](examples/housing-t3-workshop.hxon), budget totals are €143,844 (team) or €143,665 (hired crew).
+
 ## Trial panel
 
 Use **North 2 (`b6`)**, the back wall of bedroom 1. It is 3.68 × 3.0 m and weighs about 474 kg with its window, wool and board. It has one cable drop, for the bedroom heater. Build it with a 600 mm sample of the next panel, so that joint 1 is also tested.

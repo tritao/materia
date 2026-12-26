@@ -69,6 +69,22 @@ The [T1](examples/housing-t1-z-roof.hxon) uses the [same settings](examples/hous
 | Self-assembled frame | €112,825 | €111,128 | €111,417 |
 | Hired crew | €114,596 | €110,195 | €110,578 |
 
+## The three-bedroom house
+
+The [T3](examples/housing-t3-z-roof.hxon) uses the [same shared settings](examples/housing-z-roof.hxon) and adds an IPE 200 centre beam across the 5.7 m living/hall opening (`b1` to `b18` on the `b16` line) plus an IPE 160 east beam on the `b15` line, keeping every purlin bay at 3.6 m.
+
+| Part | T3 |
+| --- | ---: |
+| Purlin pieces | 9 |
+| Beams | 3 (2 × IPE 160, 1 × IPE 200) |
+| Posts | 9 |
+| Ceiling carriers | 14 |
+
+| T3, budget figures | Lattice roof | Z purlins | Z purlins and [workshop panels](examples/housing-t3-workshop.hxon) |
+| --- | ---: | ---: | ---: |
+| Self-assembled frame | €145,262 | €143,471 | €143,844 |
+| Hired crew | €149,103 | €143,173 | €143,665 |
+
 ## Before choosing it
 
 1. An engineer must size the purlins, beams and posts, and check uplift, twisting and roof bracing. The lattice roof braced the walls in ways this model does not replace.
