@@ -32,18 +32,43 @@ class SupplierLibraries {
   /** `MATERIA_HG_REFERENCE`, else build/suppliers/vallder/hg-reference in the repository: the pinned HIWIN HG rails and carriages. */
   public static function hg():String return configured("MATERIA_HG_REFERENCE", "build/suppliers/vallder/hg-reference");
 
+  /** `MATERIA_ZPP_ROOT`, else build/suppliers/zppcnc in the repository. */
+  public static function zpp():String return configured("MATERIA_ZPP_ROOT", "build/suppliers/zppcnc");
+
+  /** `MATERIA_EXTRUSION_HARDWARE_ROOT`, else build/extrusion-supplier-research in the repository. */
+  public static function extrusionHardware():String
+    return configured("MATERIA_EXTRUSION_HARDWARE_ROOT", "build/extrusion-supplier-research");
+
+  /** `MATERIA_DH_GRIPPER_ROOT`, else manufacturing/machinekit/examples/dh-gripper in the repository. */
+  public static function dhGripper():String
+    return configured("MATERIA_DH_GRIPPER_ROOT", "manufacturing/machinekit/examples/dh-gripper");
+
   /** The pinned file `sha256` in `library`. */
   public static function asset(library:String, sha256:String):String return library + "/cad/assets/" + sha256 + ".step";
 
-  /** The directory of a library named as recorded documents name it (`vallder`, `hg`, `hzmotion`, `zeroerr`, `yuheng`). */
+  /** The directory of a named supplier library (`vallder`, `hg`, `hzmotion`, `zeroerr`, `yuheng`, `zpp`, `extrusion-hardware`, `dh-gripper`). */
   public static function root(name:String):String return switch name {
     case "vallder": vallder();
     case "hg": hg();
     case "hzmotion": hzmotion();
     case "zeroerr": zeroerr();
     case "yuheng": yuheng();
+    case "zpp": zpp();
+    case "extrusion-hardware": extrusionHardware();
+    case "dh-gripper": dhGripper();
     case _: throw 'Unknown supplier library "$name"';
   };
+
+  /** True when `directory` exists on disk and is a directory. */
+  public static function hasDirectory(directory:String):Bool {
+    return switch std.fs.Files.metadata(directory) {
+      case Ok(meta): meta.isDirectory();
+      case Err(_): false;
+    };
+  }
+
+  /** True when the named supplier library root exists on disk. */
+  public static function isInstalled(name:String):Bool return hasDirectory(root(name));
 
   /** Let recorded documents find their pinned assets (`cadkit.parametric.PinnedAssets`) in these libraries. */
   public static function installResolver():Void cadkit.parametric.PinnedAssets.setResolver((name,

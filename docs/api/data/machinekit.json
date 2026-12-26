@@ -14902,6 +14902,27 @@
        "doc": "`MATERIA_HG_REFERENCE`, else build/suppliers/vallder/hg-reference in the repository: the pinned HIWIN HG rails and carriages."
       },
       {
+       "name": "zpp",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "`MATERIA_ZPP_ROOT`, else build/suppliers/zppcnc in the repository."
+      },
+      {
+       "name": "extrusionHardware",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "`MATERIA_EXTRUSION_HARDWARE_ROOT`, else build/extrusion-supplier-research in the repository."
+      },
+      {
+       "name": "dhGripper",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "`MATERIA_DH_GRIPPER_ROOT`, else manufacturing/machinekit/examples/dh-gripper in the repository."
+      },
+      {
        "name": "asset",
        "kind": "method",
        "signature": "(library:String, sha256:String):String",
@@ -14913,7 +14934,21 @@
        "kind": "method",
        "signature": "(name:String):String",
        "static": true,
-       "doc": "The directory of a library named as recorded documents name it (`vallder`, `hg`, `hzmotion`, `zeroerr`, `yuheng`)."
+       "doc": "The directory of a named supplier library (`vallder`, `hg`, `hzmotion`, `zeroerr`, `yuheng`, `zpp`, `extrusion-hardware`, `dh-gripper`)."
+      },
+      {
+       "name": "hasDirectory",
+       "kind": "method",
+       "signature": "(directory:String):Bool",
+       "static": true,
+       "doc": "True when `directory` exists on disk and is a directory."
+      },
+      {
+       "name": "isInstalled",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "static": true,
+       "doc": "True when the named supplier library root exists on disk."
       },
       {
        "name": "installResolver",

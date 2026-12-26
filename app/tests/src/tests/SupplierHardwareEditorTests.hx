@@ -7,6 +7,7 @@ import app.SceneCodec;
 import app.editor.ExtrusionBrowser;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import machinekit.catalog.SupplierLibraries;
 import machinekit.extrusion.SupplierHardware;
 import materia.assembly.AssemblyFrames;
 import std.fs.Files;
@@ -24,7 +25,7 @@ import std.fs.Files;
 
   /** The pinned supplier STEP for `id`, which is fetched and never committed. */
   static function source(id:String):String {
-    var path = TestPaths.of("build/extrusion-supplier-research/" + SupplierHardware.info(id).cacheName + ".stp");
+    var path = SupplierLibraries.extrusionHardware() + "/" + SupplierHardware.info(id).cacheName + ".stp";
     if (!Files.metadata(path).isOk()) throw "Supplier STEP is missing at " + path
       + "; run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download";
     return path;
@@ -38,9 +39,9 @@ import std.fs.Files;
 
   public static function main():Int {
     try {
-      final bracketRel = "build/extrusion-supplier-research/"
+      final bracketPath = SupplierLibraries.extrusionHardware() + "/"
         + SupplierHardware.info(SupplierHardware.BRACKET).cacheName + ".stp";
-      if (!OptionalAssets.requireFile("SupplierHardwareEditorTests", bracketRel,
+      if (!OptionalAssets.requireAbsoluteFile("SupplierHardwareEditorTests", bracketPath,
         "run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download"))
         return 0;
       models();

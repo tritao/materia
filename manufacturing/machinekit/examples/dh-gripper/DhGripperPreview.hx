@@ -25,6 +25,8 @@ class DhGripperPreview {
   public static final RETURN_MM = 40.0;
   public static final DIAMETER_MM = 6.4;
   public static function directory():String {
+    var configured = machinekit.catalog.SupplierLibraries.dhGripper();
+    if (std.fs.Files.metadata(configured + "/build/vendor/PGC-140-50.step").isOk()) return configured;
     var current = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (true) {
       var candidate = current + "/" + DIRECTORY;

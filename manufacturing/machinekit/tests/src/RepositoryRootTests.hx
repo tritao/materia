@@ -81,6 +81,21 @@ class RepositoryRootTests {
       same(machinekit.catalog.SupplierLibraries.hg(),
         fake + "/build/suppliers/vallder/hg-reference",
         "HG reference inside the found root");
+      std.process.Environment.setVariable("MATERIA_EXTRUSION_HARDWARE_ROOT", "");
+      same(SupplierLibraries.extrusionHardware(),
+        fake + "/build/extrusion-supplier-research",
+        "extrusion hardware library inside the found root");
+      std.process.Environment.setVariable("MATERIA_EXTRUSION_HARDWARE_ROOT", "/data/extrusion");
+      same(SupplierLibraries.root("extrusion-hardware"), "/data/extrusion", "extrusion override wins");
+      std.process.Environment.setVariable("MATERIA_EXTRUSION_HARDWARE_ROOT", "");
+      std.process.Environment.setVariable("MATERIA_DH_GRIPPER_ROOT", "");
+      same(SupplierLibraries.dhGripper(),
+        fake + "/manufacturing/machinekit/examples/dh-gripper",
+        "dh-gripper library inside the found root");
+      same(SupplierLibraries.root("zpp"), fake + "/build/suppliers/zppcnc", "zpp root resolves cleanly");
+      check(!SupplierLibraries.isInstalled("zpp"), "missing library reports not installed");
+      directories(fake + "/build/suppliers/zppcnc");
+      check(SupplierLibraries.isInstalled("zpp"), "existing library directory reports installed");
     } catch (error:Exception) {
       std.fs.Files.setWorkingDirectory(home).unwrap();
       std.process.Environment.setVariable("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);

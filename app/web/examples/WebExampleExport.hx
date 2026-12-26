@@ -1,6 +1,7 @@
 import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
 import app.editor.ExampleCatalog;
+import machinekit.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;
@@ -31,12 +32,7 @@ class WebExampleExport {
 
   static final VALLDER_EXAMPLES = ["mill", "bench-mill", "enclosed-bench-mill", "flexspline-hobber"];
 
-  static function hasVallderAssets():Bool {
-    return switch std.fs.Files.metadata("build/suppliers/vallder") {
-      case Ok(meta): meta.isDirectory();
-      case Err(_): false;
-    };
-  }
+  static function hasVallderAssets():Bool return SupplierLibraries.isInstalled("vallder");
 
   public static function main():Int {
     var rawArgs = std.process.Environment.arguments();
@@ -57,7 +53,7 @@ class WebExampleExport {
     for (entry in ExampleCatalog.entries) {
       if (only != null && only.indexOf(entry.id) < 0) continue;
       if (skipMissingOptional && !hasVallder && VALLDER_EXAMPLES.indexOf(entry.id) >= 0) {
-        println('Skipping browser example "${entry.id}": optional asset build/suppliers/vallder not installed');
+        println('Skipping browser example "${entry.id}": optional asset ${SupplierLibraries.vallder()} not installed');
         skipped++;
         continue;
       }

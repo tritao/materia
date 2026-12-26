@@ -57,11 +57,7 @@ class ZppComponent extends MachineComponent {
     }
 
   }
-  public static function directory():String {
-    var overridePath = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_ZPP_ROOT") #end);
-    if (overridePath != null && overridePath != "") return overridePath;
-    return machinekit.catalog.RepositoryRoot.path("build/suppliers/zppcnc");
-  }
+  public static function directory():String return machinekit.catalog.SupplierLibraries.zpp();
   public static function hash(model:String):String return switch model {
     case "CV15075":
       "b782addb56e6a6ef7ba42cc0b92b436095a9446adee44c76b5f46b7c3030ce6a";
