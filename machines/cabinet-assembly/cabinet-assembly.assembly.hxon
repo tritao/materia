@@ -7,12 +7,12 @@ assembly "CNC Control and Tool-Changer Cabinet" #cab_asm {
   use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
   use "backpanel" { component = "machines.cabinet-assembly.din-backpanel" version = "1.0.0" }
 
-  param "drive_power" { value = 400W export = true }
+  param "drive_power" #p_drive_power { value = 400W export = true }
 
   variant "Standard 60mm Servo Drive" #v_servo_drive {
     of = "servo"
     set "series" { value = "60mm" }
-    set "power" { value = param.drive_power.value }
+    set "power" { value = #p_drive_power.value }
     set "shaft" { value = 14mm }
     set "sealing" { value = "IP65" }
     set "brake" { value = false }

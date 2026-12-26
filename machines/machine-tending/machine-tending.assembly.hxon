@@ -11,16 +11,16 @@ assembly "Multi-Machine CNC Tending Cell" #mt_cell {
   use "mill_head" { component = "machinekit:mill-head" version = "1" }
   use "drawer_tray" { component = "machines.machine-tending.tending-drawer-tray" version = "1.0.0" }
 
-  param "enclosure_width" { value = 2600mm export = true }
-  param "spindle_power" { value = 2200W export = true }
-  param "robot_pedestal_height" { value = 700mm export = true }
+  param "enclosure_width" #p_enclosure_width { value = 2600mm export = true }
+  param "spindle_power" #p_spindle_power { value = 2200W export = true }
+  param "robot_pedestal_height" #p_robot_pedestal_height { value = 700mm export = true }
 
   component "Tending Cell Safety Enclosure" #enclosure {
     of = "enclosure"
     x = 0mm
     y = 0mm
     z = 0mm
-    set "widthMm" { value = param.enclosure_width.value }
+    set "widthMm" { value = #p_enclosure_width.value }
     set "depthMm" { value = 1800mm }
     set "heightMm" { value = 2200mm }
     set "hasInterlockDoor" { value = true }
@@ -33,7 +33,7 @@ assembly "Multi-Machine CNC Tending Cell" #mt_cell {
     x = -100mm
     y = 0mm
     z = 0mm
-    set "pedestal_height" { value = param.robot_pedestal_height.value }
+    set "pedestal_height" { value = #p_robot_pedestal_height.value }
     set "reach_mm" { value = 900mm }
   }
 
@@ -75,7 +75,7 @@ assembly "Multi-Machine CNC Tending Cell" #mt_cell {
   component "BT30 2.2kW CNC Milling Spindle Head" #mill_head {
     of = "mill_head"
     set "taper" { value = "BT30" }
-    set "powerW" { value = param.spindle_power.value }
+    set "powerW" { value = #p_spindle_power.value }
     set "maxRpm" { value = 12000 }
     set "quillTravelMm" { value = 120mm }
     set "hasDrawbar" { value = true }

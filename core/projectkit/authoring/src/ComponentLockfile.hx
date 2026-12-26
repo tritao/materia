@@ -5,13 +5,59 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
 import std.collections.ReadonlyArray;
-import std.document.Block;
+import std.document.Block as DocumentBlock;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Evaluator;
 import std.json.Json;
+import std.schema.BlockHeader;
 import std.schema.Schema;
+import std.schema.meta.Block;
+import std.schema.meta.Choice;
+import std.schema.meta.Doc;
+import std.schema.meta.Labels;
 import std.text.StringBuilder;
+
+/** Typed schema contract for one `package` block inside `.lock.hxon`. */
+@:Labels(1)
+struct LockPackageSchemaInput {
+  @:Labels(1)
+  public final header:BlockHeader;
+  @:Doc("Canonical component ID resolved against the scoped ComponentRegistry.")
+  public final component:String;
+  @:Doc("Exact pinned component version.")
+  public final version:String;
+  @:Choice("code,hxonPart,pinnedAsset,assembly")
+  @:Doc("Resolved ComponentSourceKind.")
+  public final sourceKind:String;
+  @:Doc("Optional SHA-256 digest of a PinnedAsset body.")
+  public final assetSha256:Null<String>;
+}
+
+/** Typed schema contract for one `occurrence` block inside `.lock.hxon`. */
+@:Labels(1)
+struct LockOccurrenceSchemaInput {
+  @:Labels(1)
+  public final header:BlockHeader;
+  @:Doc("Canonical component ID for this occurrence.")
+  public final component:String;
+  @:Doc("Exact pinned component version for this occurrence.")
+  public final version:String;
+  @:Doc("Canonical SHA-256 digest of the evaluated pure-data Blueprint.")
+  public final blueprintSha256:String;
+}
+
+/** Root typed schema contract for ADR-006 `.lock.hxon` lockfiles (`lockfile.schema.hxon`). */
+@:Block("lockfile")
+@:Labels(0)
+struct LockfileSchemaInput {
+  @:Labels(0)
+  public final header:BlockHeader;
+  @:Doc("Lockfile format version (currently 1).")
+  public final version:Int;
+  public final packages:Array<LockPackageSchemaInput>;
+  public final occurrence:Array<LockOccurrenceSchemaInput>;
+}
 
 /** Classification of drift or tampering found when verifying an assembly against a `.lock.hxon` lockfile. */
 enum LockDriftKind {
@@ -139,10 +185,11 @@ struct LockTransition {
 class ComponentLockfile {
   public static inline final FORMAT_VERSION = 1;
 
-  static final parsedSchema = switch Schema.parse(Embed.text("../lockfile.schema.hxon")) {
-    case Ok(s): s;
-    case Err(error): throw new Exception('Invalid lockfile.schema.hxon: $error');
-  };
+  static final parsedSchema = switch AuthoringStructSchema.derive(typeInfo<LockfileSchemaInput>(), "lockfile",
+    ["packages" => "package"]) {
+      case Ok(s): s;
+      case Err(error): throw new Exception('Invalid LockfileSchemaInput: $error');
+    };
 
   public static function schema():Schema return parsedSchema;
 
@@ -693,7 +740,7 @@ class ComponentLockfile {
     return Ok(doc.source);
   }
 
-  static function findUseBlock(doc:Document, alias:String):Null<Block> {
+  static function findUseBlock(doc:Document, alias:String):Null<DocumentBlock> {
     if (doc.roots.length != 1) return null;
     for (child in doc.roots[0].children) {
       if (child.kind == "use" && child.labels.length == 1 && child.labels[0] == alias) return child;
@@ -720,8 +767,8 @@ class ComponentLockfile {
     return "unknown error";
   }
 
-  static function lockBlockPaths():Block->String {
-    final cache = new Map<Block, String>();
+  static function lockBlockPaths():DocumentBlock->String {
+    final cache = new Map<DocumentBlock, String>();
     return block -> {
       if (block.kind == "lockfile") {
         cache.set(block, "lockfile");
@@ -746,7 +793,8 @@ class ComponentLockfile {
     };
   }
 
-  static function resolveOptionalString(model:Evaluator, block:Block, prefix:String, key:String):Null<String> {
+  static function resolveOptionalString(model:Evaluator, block:DocumentBlock, prefix:String,
+      key:String):Null<String> {
     if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
     return switch model.resolve(prefix + "." + key) {
       case Ok(Text(s)): s;
@@ -754,7 +802,7 @@ class ComponentLockfile {
     };
   }
 
-  static function literalStringField(block:Block, key:String):Null<String> {
+  static function literalStringField(block:DocumentBlock, key:String):Null<String> {
     return switch block.field(key)?.expression {
       case Text(s): s;
       case Reference(id): id;

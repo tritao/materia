@@ -8,8 +8,8 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
   use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
   use "gripper" { component = "machinekit:gripper" version = "1" }
 
-  param "track_position" { value = 750mm export = true }
-  param "reach_mm" { value = 900mm export = true }
+  param "track_position" #p_track_position { value = 750mm export = true }
+  param "reach_mm" #p_reach_mm { value = 900mm export = true }
 
   component "Heavy 4040 Track Base Frame" #base_frame {
     of = "frame"
@@ -30,7 +30,7 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
     set "drive" { value = "belt" }
     set "series" { value = "80mm" }
     set "payloadKg" { value = 60kg }
-    set "position" { value = param.track_position.value }
+    set "position" { value = #p_track_position.value }
   }
 
   component "Track Carriage Riser Plate" #riser_plate {
@@ -43,7 +43,7 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
   component "6-Axis Serial Robot Arm" #arm {
     of = "robot_arm"
     set "armClass" { value = "serial" }
-    set "reachMm" { value = param.reach_mm.value }
+    set "reachMm" { value = #p_reach_mm.value }
     set "payloadKg" { value = 10kg }
     set "inverted" { value = false }
     set "j1Deg" { value = 0deg }

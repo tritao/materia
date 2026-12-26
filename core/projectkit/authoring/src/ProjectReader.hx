@@ -7,18 +7,105 @@ import projectkit.authoring.ProjectModel.ProjectGenerator;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import projectkit.authoring.ProjectModel.ProjectUiExtension;
 import projectkit.authoring.ProjectModel.ProjectVariant;
-import std.document.Block;
+import std.document.Block as DocumentBlock;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Evaluator;
+import std.schema.BlockHeader;
 import std.schema.Schema;
+import std.schema.meta.Block;
+import std.schema.meta.Choice;
+import std.schema.meta.Doc;
+import std.schema.meta.Labels;
+import std.schema.meta.Reference;
+
+@:Labels(1)
+struct ProjectInputParamSchema {
+  @:Labels(1)
+  public final header:BlockHeader;
+  @:Doc("The hex ID of a param block in the part.")
+  public final param:String;
+}
+
+@:Labels(0)
+struct ProjectFamilySchema {
+  @:Labels(0)
+  public final header:BlockHeader;
+  public final base:Bool = false;
+  public final input:Array<ProjectInputParamSchema>;
+}
+
+@:Labels(1)
+struct ProjectDocumentSchema {
+  @:Labels(1)
+  public final header:BlockHeader;
+  @:Choice("building,assembly,part")
+  public final kind:String;
+  public final source:String;
+  public final family:Array<ProjectFamilySchema>;
+}
+
+@:Labels(1)
+struct ProjectEntrypointSchema {
+  @:Labels(1)
+  public final header:BlockHeader;
+  public final module:String;
+  public final method:String;
+  public final cache:Bool = false;
+  public final documentInput:Bool = false;
+  public final reconcilesSavedRecipe:Bool = false;
+}
+
+@:Labels(1)
+struct ProjectVariantSchema {
+  @:Labels(1)
+  public final header:BlockHeader;
+  public final label:String;
+  @:Doc("The label of an entrypoint block.")
+  public final entrypoint:String;
+  @:Choice("configuration,study")
+  public final kind:String = "configuration";
+  public final summary:String;
+}
+
+@:Labels(0)
+struct ProjectUiExtensionSchema {
+  @:Labels(0)
+  public final header:BlockHeader;
+  public final kind:String;
+  public final protocol:String;
+  public final manifest:String;
+  public final command:String;
+}
+
+/** Root typed schema contract for `.project.hxon` manifests (`project.schema.hxon`). */
+@:Block("project")
+@:Labels(1)
+struct ProjectSchemaInput {
+  @:Labels(1)
+  public final header:BlockHeader;
+  public final version:Int;
+  @:Reference("document")
+  public final root:Null<String>;
+  public final manifest:Null<String>;
+  @:Doc("The label of an entrypoint block.")
+  public final defaultEntrypoint:Null<String>;
+  @:Doc("The label of a variant block.")
+  public final defaultVariant:Null<String>;
+  public final dynamicParts:Null<Array<String>>;
+  public final robotMotions:Null<String>;
+  public final document:Array<ProjectDocumentSchema>;
+  public final entrypoint:Array<ProjectEntrypointSchema>;
+  public final variant:Array<ProjectVariantSchema>;
+  public final uiExtension:Array<ProjectUiExtensionSchema>;
+}
 
 /** Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch. */
 class ProjectReader {
   /** A recipe referencing a project document still requires explicit host approval. */
   public static inline final PROJECT_PART = "project:";
 
-  public static function projectPartId(block:Block):Null<String> {
+  public static function projectPartId(block:DocumentBlock):Null<String> {
     if (block.kind != "recipe" || block.labels.length != 2) return null;
     final id = block.labels[1];
     final cursor = new std.text.TextCursor(id);
@@ -28,10 +115,13 @@ class ProjectReader {
   static final inputName = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");
   static final paramId = ProjectModel.pattern("[a-fA-F0-9]+");
 
-  static final schema = switch Schema.parse(Embed.text("../project.schema.hxon")) {
-    case Ok(parsed): parsed;
-    case Err(error): throw new Exception('Invalid project.schema.hxon: $error');
-  };
+  static final parsedSchema = switch AuthoringStructSchema.derive(typeInfo<ProjectSchemaInput>(), "project",
+    ["method" => "function"]) {
+      case Ok(parsed): parsed;
+      case Err(error): throw new Exception('Invalid ProjectSchemaInput: $error');
+    };
+
+  public static function schema():Schema return parsedSchema;
 
   public static function parse(path:String, source:String):Result<ProjectModel, String> {
     if (!path.endsWith(".project.hxon")) return Err("Expected .project.hxon: " + path);
@@ -59,7 +149,7 @@ class ProjectReader {
         default: return Err('Expected literal ${field.name} at byte ${field.start}');
       }
     }
-    final model = try schema.validate(doc, new Context(), path);
+    final model = try parsedSchema.validate(doc, new Context(), path);
     if (!(try model.resolve("project.version")).match(Number(1, ""))) return Err("Unsupported project version");
     if (project.field("root") == null && !project.children.exists(child -> child.kind == "document"))
       return generator(project, model);
@@ -100,7 +190,7 @@ class ProjectReader {
     return Ok(new ProjectModel(project.labels[0], Documents(root, documents)));
   }
 
-  static function family(block:Block):Result<ProjectFamily, String> {
+  static function family(block:DocumentBlock):Result<ProjectFamily, String> {
     final inputs:Map<String, String> = [], bound:Map<String, String> = [];
     for (input in block.children) {
       final name = input.labels[0];
@@ -125,7 +215,7 @@ class ProjectReader {
     return Ok();
   }
 
-  internal static function path(block:Block):String {
+  internal static function path(block:DocumentBlock):String {
     return switch block.kind {
       case "project", "uiExtension", "family": block.kind;
       case "document": "document.id_" + (block.id ?? "missing_" + block.start);
@@ -133,7 +223,7 @@ class ProjectReader {
     };
   }
 
-  static function strings(block:Block, key:String):Result<Array<String>, String> {
+  static function strings(block:DocumentBlock, key:String):Result<Array<String>, String> {
     final result:Array<String> = [];
     if (block.field(key) == null) return Ok(result);
     switch block.field(key)?.expression {
@@ -147,7 +237,7 @@ class ProjectReader {
     return Ok(result);
   }
 
-  static function generator(root:Block, model:Evaluator):Result<ProjectModel, String> {
+  static function generator(root:DocumentBlock, model:Evaluator):Result<ProjectModel, String> {
     final entries:Array<ProjectEntry> = [];
     final variants:Array<ProjectVariant> = [];
     var extension:Null<ProjectUiExtension> = null;
@@ -203,7 +293,7 @@ class ProjectReader {
     };
   }
 
-  static function literal(block:Block, key:String):Result<String, String> {
+  static function literal(block:DocumentBlock, key:String):Result<String, String> {
     return switch block.field(key)?.expression {
       case Text(value) if (value.trim() != ""): Ok(value);
       case Reference(id): Ok(id);

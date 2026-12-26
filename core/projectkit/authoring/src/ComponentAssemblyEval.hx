@@ -128,7 +128,7 @@ internal class ComponentAssemblyEval {
             default: false;
           };
           final formula = valField != null && !ComponentAssemblyEdits.isLiteral(valField.expression);
-          params.push(new AssemblyParam(name, value, exported, formula, valField?.text(), block.start));
+          params.push(new AssemblyParam(name, value, exported, formula, valField?.text(), block.start, block.id));
 
         case "variant":
           final id = block.id ?? ("at_" + block.start);

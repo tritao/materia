@@ -7,8 +7,8 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
   use "mill_head" { component = "machinekit:mill-head" version = "1" }
   use "enclosure" { component = "machinekit:enclosure" version = "1" }
 
-  param "spindle_power" { value = 2200W export = true }
-  param "bed_height" { value = 240mm export = true }
+  param "spindle_power" #p_spindle_power { value = 2200W export = true }
+  param "bed_height" #p_bed_height { value = 240mm export = true }
 
   component "Safety Enclosure" #enclosure {
     of = "enclosure"
@@ -30,7 +30,7 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
     z = 0mm
     set "bed_width" { value = 640mm }
     set "bed_depth" { value = 760mm }
-    set "bed_height" { value = param.bed_height.value }
+    set "bed_height" { value = #p_bed_height.value }
     set "column_height" { value = 820mm }
   }
 
@@ -64,7 +64,7 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
   component "BT30 Milling Head" #mill_head {
     of = "mill_head"
     set "taper" { value = "BT30" }
-    set "powerW" { value = param.spindle_power.value }
+    set "powerW" { value = #p_spindle_power.value }
     set "maxRpm" { value = 12000 }
     set "quillTravelMm" { value = 120mm }
     set "hasDrawbar" { value = true }

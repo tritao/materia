@@ -9,8 +9,8 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
   use "linear_stage" { component = "machinekit:linear-stage" version = "1" }
   use "tote" { component = "machines.picking-station.picking-tote" version = "1.0.0" }
 
-  param "rack_shelves" { value = 3 export = true }
-  param "shuttle_travel" { value = 250mm export = true }
+  param "rack_shelves" #p_rack_shelves { value = 3 export = true }
+  param "shuttle_travel" #p_shuttle_travel { value = 250mm export = true }
 
   component "3-Tier Picking Flow Rack" #rack {
     of = "worktable"
@@ -21,7 +21,7 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
     set "widthMm" { value = 1200mm }
     set "depthMm" { value = 500mm }
     set "heightMm" { value = 1500mm }
-    set "shelfCount" { value = param.rack_shelves.value }
+    set "shelfCount" { value = #p_rack_shelves.value }
   }
 
   component "Slotted Packing & Picking Bench" #bench {
@@ -59,7 +59,7 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
 
   component "250mm Belt Tote-Shuttle Linear Stage" #shuttle_stage {
     of = "linear_stage"
-    set "travel" { value = param.shuttle_travel.value }
+    set "travel" { value = #p_shuttle_travel.value }
     set "drive" { value = "belt" }
     set "series" { value = "nema23" }
     set "payloadKg" { value = 8kg }
