@@ -1,0 +1,207 @@
+// Desktop 3-axis gantry CNC router with twin-Y variant, machined NEMA mount plate, and 2.2kW ER20 spindle (ADR-006).
+assembly "Desktop CNC Router" {
+  length_unit = "mm"
+
+  use "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+  }
+
+  use "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+  }
+
+  use "mount_plate" {
+    component = "parts/nema-mount-plate"
+    version = "1.0.0"
+  }
+
+  use "spindle" {
+    component = "machinekit:spindle"
+    version = "1"
+  }
+
+  param "spindlePower" { value = 2200W export = true }
+
+  variant "TwinYStageSpec" #v_y_stage {
+    of = "linear_stage"
+    set "travel" { value = 700mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 18kg }
+    set "position" { value = 350mm }
+  }
+
+  component "4040 Router Frame" #frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 800mm }
+    set "depth" { value = 1000mm }
+    set "height" { value = 750mm }
+    set "series" { value = "4040" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  component "Left Y Axis Stage" #y_left {
+    of = "linear_stage"
+    variant = "v_y_stage"
+    x = -380mm
+    y = 0mm
+    z = 750mm
+    yaw = 90deg
+  }
+
+  component "Right Y Axis Stage" #y_right {
+    of = "linear_stage"
+    variant = "v_y_stage"
+    x = 380mm
+    y = 0mm
+    z = 750mm
+    yaw = 90deg
+  }
+
+  component "X Axis Gantry Bridge" #x_gantry {
+    of = "linear_stage"
+    x = 0mm
+    y = 0mm
+    z = 808mm
+    set "travel" { value = 650mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 14kg }
+    set "position" { value = 325mm }
+  }
+
+  component "Z Axis Spindle Slide" #z_axis {
+    of = "linear_stage"
+    x = 0mm
+    y = -32.5mm
+    z = 960mm
+    yaw = 90deg
+    pitch = -90deg
+    set "travel" { value = 200mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 8kg }
+    set "position" { value = 100mm }
+  }
+
+  component "Machined NEMA Mount Plate" #mount_plate {
+    of = "mount_plate"
+    x = 0mm
+    y = -90.5mm
+    z = 960mm
+    roll = 90deg
+  }
+
+  component "2.2kW Water-Cooled Spindle" #spindle {
+    of = "spindle"
+    x = 0mm
+    y = -166.5mm
+    z = 787mm
+    yaw = 180deg
+    set "powerW" { value = 2200W }
+    set "collet" { value = "ER20" }
+    set "cooling" { value = "water" }
+    set "maxRpm" { value = 24000rpm }
+  }
+
+  mate "Left Y On Frame Rail" #m_yl {
+    from = "frame.top_rail_left"
+    to = "y_left.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Right Y On Frame Rail" #m_yr {
+    from = "frame.top_rail_right"
+    to = "y_right.base_mount"
+    kind = "fixed"
+  }
+
+  mate "X Bridge On Left Y Carriage" #m_xl {
+    from = "y_left.carriage"
+    to = "x_gantry.base_mount"
+    kind = "fixed"
+  }
+
+  mate "X Bridge On Right Y Carriage" #m_xr {
+    from = "y_right.carriage"
+    to = "x_gantry.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Z Slide On X Carriage" #m_z {
+    from = "x_gantry.carriage"
+    to = "z_axis.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Mount Plate On Z Carriage" #m_plate {
+    from = "z_axis.carriage"
+    to = "mount_plate.base"
+    kind = "fixed"
+  }
+
+  mate "Spindle On Mount Plate" #m_spindle {
+    from = "mount_plate.mount_face"
+    to = "spindle.mount"
+    kind = "fixed"
+  }
+
+  connection "Spindle VFD Power Cable" #conn_spindle_power {
+    kind = "electrical.power"
+    from = "z_axis.motor_power"
+    to = "spindle.power_in"
+    spec = "4x1.5mm2 shielded VFD cable"
+    length = 2600mm
+  }
+
+  connection "Spindle Coolant Loop" #conn_coolant {
+    kind = "fluid.coolant"
+    from = "frame.chiller_out"
+    to = "spindle.coolant"
+    spec = "8mm silicone coolant hose"
+    length = 2800mm
+  }
+
+  connection "Twin Y Stepper Power Bus" #conn_y_power {
+    kind = "electrical.power"
+    from = "y_left.motor_power"
+    to = "y_right.motor_power"
+    spec = "4x1.0mm2 shielded stepper bus"
+    length = 1200mm
+  }
+
+  bomItem "Drag Chain 18x37mm Cable Carrier" #bom_drag_chain {
+    partNumber = "MK-DRAG-18X37"
+    quantity = 2.5
+    unit = "m"
+    category = "cable-management"
+    manufacturer = "igus"
+  }
+
+  bomItem "ER20 Precision Spring Collet Set (1-13mm, 13 pcs)" #bom_collets {
+    partNumber = "MK-COL-ER20-SET13"
+    quantity = 1
+    unit = "set"
+    category = "tooling"
+    manufacturer = "Techniks"
+    forOccurrence = "spindle"
+  }
+
+  bomItem "2.2kW 220V Variable Frequency Drive" #bom_vfd {
+    partNumber = "MK-VFD-2200W-220V"
+    quantity = 1
+    unit = "ea"
+    category = "electrical"
+    manufacturer = "Huanyang"
+    forOccurrence = "spindle"
+  }
+
+  port "base" { target = "frame.base_center" }
+  port "tool_tip" { target = "spindle.tool_tip" }
+}

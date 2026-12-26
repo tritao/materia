@@ -1,0 +1,51 @@
+lockfile {
+  version = 1
+
+  package "welder" {
+    component = "machinekit.welding.gantry-welder"
+    version = "1.0.0"
+    sourceKind = "assembly"
+  }
+
+  package "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "gas_supply" {
+    component = "parts/gas-supply"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  package "power_source" {
+    component = "parts/mig-power-source"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "gas_cylinder" {
+    component = "parts/gas-supply"
+    version = "1.0.0"
+    blueprintSha256 = "cc24e6744529831ab9feae4dd126ba3c227c39bccf531afb6d589a3688d699c9"
+  }
+
+  occurrence "power_source" {
+    component = "parts/mig-power-source"
+    version = "1.0.0"
+    blueprintSha256 = "254c6c1632dc43303d7a3c9de3edde5444cb9d05fd0644377127ab0ad62e4e06"
+  }
+
+  occurrence "welder" {
+    component = "machinekit.welding.gantry-welder"
+    version = "1.0.0"
+    blueprintSha256 = "fde292c762a5d5a29722e02ebaa18f44a90d39ba060863bd846abba3d782e4b7"
+  }
+
+  occurrence "work_table" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "71974a8e463e1825b3c167dcb5d0da39c864e8301f6d4e0dbb5c62dd7e66c038"
+  }
+}

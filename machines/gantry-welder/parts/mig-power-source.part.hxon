@@ -1,0 +1,54 @@
+// Self-describing ADR-006 MIG inverter welding power source enclosure.
+part "MIG Welding Power Source" #mig_psu {
+  material = "steel-sheet"
+  description = "350A MIG/MAG inverter welding power source floor unit"
+
+  param "width" #p_w {
+    value = 420mm
+    export = true
+    min = 300
+    max = 700
+    description = "Power source cabinet width"
+  }
+
+  param "depth" #p_d {
+    value = 260mm
+    export = true
+    min = 200
+    max = 500
+    description = "Power source cabinet depth"
+  }
+
+  param "height" #p_h {
+    value = 480mm
+    export = true
+    min = 300
+    max = 800
+    description = "Power source cabinet height"
+  }
+
+  block "Cabinet" #b1 {
+    x = param.width.value
+    y = param.depth.value
+    z = param.height.value
+  }
+
+  port "base" #pt_base {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+
+  port "weld_out" #pt_out {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = 210mm
+    y = 0mm
+    z = 240mm
+  }
+
+  facet "materialkit.material" #f_mat { value = "steel-sheet" }
+  facet "machinekit.purchasing" #f_bom { key = "partNumber" text = "WLD-PSU-350A" }
+}

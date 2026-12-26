@@ -1,0 +1,17 @@
+version = 1
+entry = "CartesianConfiguratorTests"
+sourceRoots = ["src/configurator"]
+outputDir = "build/configurator"
+
+[package]
+name = "machines-cartesian-configurator-tests"
+
+[dependencies]
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

@@ -1,0 +1,19 @@
+project "Gantry Welder" {
+  version = 1
+  root = #a1
+
+  document "Gantry Welder Assembly" #a1 {
+    kind = "assembly"
+    source = "gantry-welder.assembly.hxon"
+  }
+
+  document "MIG Power Source" #p1 {
+    kind = "part"
+    source = "parts/mig-power-source.part.hxon"
+  }
+
+  document "Shielding Gas Supply" #p2 {
+    kind = "part"
+    source = "parts/gas-supply.part.hxon"
+  }
+}

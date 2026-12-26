@@ -1,0 +1,141 @@
+// Self-describing ADR-006 machined NEMA 23 / spindle adapter mounting plate.
+part "NEMA 23 Mount Plate" #nema_plate {
+  material = "aluminum-6061-t6"
+  description = "CNC-machined aluminum mounting plate with NEMA 23 pilot recess and M5 counterbored bolt pattern"
+
+  param "width" #p_width {
+    value = 110mm
+    export = true
+    min = 70
+    max = 180
+    description = "Plate width along X"
+  }
+
+  param "height" #p_height {
+    value = 90mm
+    export = true
+    min = 60
+    max = 160
+    description = "Plate height along Y"
+  }
+
+  param "thickness" #p_thick {
+    value = 18mm
+    export = true
+    min = 10
+    max = 40
+    description = "Plate thickness along Z"
+  }
+
+  param "pilot_diameter" #p_pilot {
+    value = 38.3mm
+    export = true
+    min = 20
+    max = 60
+    description = "NEMA 23 pilot locating recess diameter"
+  }
+
+  param "bolt_hole_diameter" #p_bolt {
+    value = 5.5mm
+    export = true
+    min = 4
+    max = 10
+    description = "M5 clearance bolt hole diameter"
+  }
+
+  block "Plate Stock" #b1 {
+    x = param.width.value
+    y = param.height.value
+    z = param.thickness.value
+  }
+
+  hole "Pilot Recess" #h_pilot {
+    target = #b1
+    style = "plain"
+    mode = "blind"
+    x = 0mm
+    y = 0mm
+    diameter = param.pilot_diameter.value
+    depth = 4mm
+    face_axis = [0, 0, 1]
+    face_position = "max"
+  }
+
+  hole "Bolt FL" #h_fl {
+    target = #h_pilot
+    style = "counterbore"
+    mode = "through-all"
+    x = -23.57mm
+    y = -23.57mm
+    diameter = param.bolt_hole_diameter.value
+    recess_diameter = 9.5mm
+    recess_depth = 5.4mm
+    face_axis = [0, 0, 1]
+    face_position = "max"
+  }
+
+  hole "Bolt FR" #h_fr {
+    target = #h_fl
+    style = "counterbore"
+    mode = "through-all"
+    x = 23.57mm
+    y = -23.57mm
+    diameter = param.bolt_hole_diameter.value
+    recess_diameter = 9.5mm
+    recess_depth = 5.4mm
+    face_axis = [0, 0, 1]
+    face_position = "max"
+  }
+
+  hole "Bolt RL" #h_rl {
+    target = #h_fr
+    style = "counterbore"
+    mode = "through-all"
+    x = -23.57mm
+    y = 23.57mm
+    diameter = param.bolt_hole_diameter.value
+    recess_diameter = 9.5mm
+    recess_depth = 5.4mm
+    face_axis = [0, 0, 1]
+    face_position = "max"
+  }
+
+  hole "Bolt RR" #h_rr {
+    target = #h_rl
+    style = "counterbore"
+    mode = "through-all"
+    x = 23.57mm
+    y = 23.57mm
+    diameter = param.bolt_hole_diameter.value
+    recess_diameter = 9.5mm
+    recess_depth = 5.4mm
+    face_axis = [0, 0, 1]
+    face_position = "max"
+  }
+
+  port "base" #pt_base {
+    kind = "cadkit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+
+  port "mount_face" #pt_mount {
+    kind = "cadkit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.thickness.value
+  }
+
+  port "top_face" #pt_top {
+    kind = "cadkit.frame"
+    anchor = "face"
+    feature = #b1
+    selector = "top"
+  }
+
+  facet "materialkit.material" #f_mat { value = "aluminum-6061-t6" }
+  facet "machinekit.purchasing" #f_bom { key = "partNumber" text = "CNC-PLATE-NEMA23-110X90X18" }
+}

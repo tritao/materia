@@ -1,0 +1,63 @@
+lockfile {
+  version = 1
+
+  package "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "vacuum_head" {
+    component = "machinekit:vacuum-head"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "vacuum_ejector" {
+    component = "parts/vacuum-ejector"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "0a5e546b25883bc23568e0d8a199732abc2f562714104dce4c1146bff1dad862"
+  }
+
+  occurrence "vacuum_ejector" {
+    component = "parts/vacuum-ejector"
+    version = "1.0.0"
+    blueprintSha256 = "34deab1dd97203e97f5d11379be5cef553fe59c7db3d17897210e71d3967cf9e"
+  }
+
+  occurrence "vacuum_head" {
+    component = "machinekit:vacuum-head"
+    version = "1"
+    blueprintSha256 = "92cc3cc91388cd5ff904b631865314a576a2c6b6154f3a328853726d3fdb0d7c"
+  }
+
+  occurrence "x_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "876fb8188ccf77cc9cfd59f4f0d7697c16ac64c1bb40fafe4256fd3014b8c7c0"
+  }
+
+  occurrence "y_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "962ee842abd8c7790dd6e5ebb9132328e969c1c4bf26c0f7bb4a9fa7f62c7777"
+  }
+
+  occurrence "z_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "f8f4e845705ccb756d238d24b9200b6c9864aed12581370e3d1a42715be5675f"
+  }
+}

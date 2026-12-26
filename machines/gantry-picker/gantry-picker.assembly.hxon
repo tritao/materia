@@ -1,0 +1,180 @@
+// Overhead XYZ gantry pick-and-place machine with multi-cup vacuum end-effector (pure ADR-006 assembly).
+assembly "Gantry Picker" {
+  length_unit = "mm"
+
+  use "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+  }
+
+  use "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+  }
+
+  use "vacuum_head" {
+    component = "machinekit:vacuum-head"
+    version = "1"
+  }
+
+  use "vacuum_ejector" {
+    component = "parts/vacuum-ejector"
+    version = "1.0.0"
+  }
+
+  param "pickVacuumKpa" { value = 65 export = true }
+
+  component "Gantry Frame" #frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 1000mm }
+    set "depth" { value = 800mm }
+    set "height" { value = 600mm }
+    set "series" { value = "4040" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  component "Y Axis Belt Stage" #y_stage {
+    of = "linear_stage"
+    x = -480mm
+    y = 0mm
+    z = 600mm
+    yaw = 90deg
+    set "travel" { value = 500mm }
+    set "drive" { value = "belt" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 10kg }
+    set "position" { value = 250mm }
+  }
+
+  component "X Axis Bridge Stage" #x_stage {
+    of = "linear_stage"
+    x = 0mm
+    y = 0mm
+    z = 658mm
+    set "travel" { value = 800mm }
+    set "drive" { value = "belt" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 6kg }
+    set "position" { value = 400mm }
+  }
+
+  component "Z Axis Vertical Stage" #z_stage {
+    of = "linear_stage"
+    x = 0mm
+    y = -32.5mm
+    z = 716mm
+    yaw = 90deg
+    pitch = -90deg
+    set "travel" { value = 250mm }
+    set "drive" { value = "belt" }
+    set "series" { value = "nema17" }
+    set "payloadKg" { value = 3kg }
+    set "position" { value = 125mm }
+  }
+
+  component "Vacuum Suction Head" #vacuum_head {
+    of = "vacuum_head"
+    x = 0mm
+    y = -124.5mm
+    z = 716mm
+    set "cupCount" { value = 4 }
+    set "cupDiameterMm" { value = 30mm }
+    set "vacuumKpa" { value = 65 }
+    set "hasYawAxis" { value = false }
+  }
+
+  component "Vacuum Ejector Manifold" #vacuum_ejector {
+    of = "vacuum_ejector"
+    x = 480mm
+    y = 250mm
+    z = 600mm
+  }
+
+  mate "Y Stage On Left Frame Rail" #m_y {
+    from = "frame.top_rail_left"
+    to = "y_stage.base_mount"
+    kind = "fixed"
+  }
+
+  mate "X Bridge On Y Carriage" #m_x {
+    from = "y_stage.carriage"
+    to = "x_stage.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Z Axis On X Carriage" #m_z {
+    from = "x_stage.carriage"
+    to = "z_stage.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Vacuum Head On Z Carriage" #m_vac {
+    from = "z_stage.carriage"
+    to = "vacuum_head.mount"
+    kind = "fixed"
+  }
+
+  mate "Ejector On Right Frame Rail" #m_ejector {
+    from = "frame.top_rail_right"
+    to = "vacuum_ejector.base"
+    kind = "fixed"
+  }
+
+  connection "Pneumatic Vacuum Hose" #conn_vacuum {
+    kind = "pneumatic.vacuum"
+    from = "vacuum_ejector.vacuum_out"
+    to = "vacuum_head.vacuum_in"
+    spec = "6mm PU vacuum tubing"
+    length = 2200mm
+  }
+
+  connection "Y-X Motor Power Harness" #conn_yx_power {
+    kind = "electrical.power"
+    from = "y_stage.motor_power"
+    to = "x_stage.motor_power"
+    spec = "4x1.0mm2 shielded stepper bus"
+    length = 1400mm
+  }
+
+  connection "X-Z Motor Power Harness" #conn_xz_power {
+    kind = "electrical.power"
+    from = "x_stage.motor_power"
+    to = "z_stage.motor_power"
+    spec = "4x0.75mm2 shielded stepper bus"
+    length = 1100mm
+  }
+
+  bomItem "Polyurethane Vacuum Tubing 6x4mm" #bom_tubing {
+    partNumber = "MK-PNEU-TUBE-6MM"
+    quantity = 5
+    unit = "m"
+    category = "pneumatics"
+    manufacturer = "SMC"
+    forOccurrence = "vacuum_head"
+  }
+
+  bomItem "G1/8 Push-to-Connect Vacuum Fitting 6mm" #bom_fittings {
+    partNumber = "MK-PNEU-FIT-G18-6"
+    quantity = 4
+    unit = "ea"
+    category = "pneumatics"
+    manufacturer = "SMC"
+    forOccurrence = "vacuum_head"
+  }
+
+  bomItem "Spare NBR Bellows Suction Cup 30mm" #bom_cups {
+    partNumber = "MK-VAC-CUP-30-NBR"
+    quantity = 8
+    unit = "ea"
+    category = "consumable"
+    manufacturer = "Schmalz"
+    forOccurrence = "vacuum_head"
+  }
+
+  port "base" { target = "frame.base_center" }
+  port "pick_tcp" { target = "vacuum_head.pick_tcp" }
+}

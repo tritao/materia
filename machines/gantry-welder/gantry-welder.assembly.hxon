@@ -1,0 +1,118 @@
+// Automated MIG gantry welding cell combining coded GantryWelderBlueprint + worktable frame + services (ADR-006).
+assembly "Gantry Welder" {
+  length_unit = "mm"
+
+  use "welder" {
+    component = "machinekit.welding.gantry-welder"
+    version = "1.0.0"
+  }
+
+  use "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+  }
+
+  use "power_source" {
+    component = "parts/mig-power-source"
+    version = "1.0.0"
+  }
+
+  use "gas_supply" {
+    component = "parts/gas-supply"
+    version = "1.0.0"
+  }
+
+  param "torchCurrent" { value = 350A export = true }
+
+  component "MIG Welding Gantry" #welder {
+    of = "welder"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "spanX" { value = 1200mm }
+    set "travelY" { value = 1000mm }
+    set "zStroke" { value = 600mm }
+    set "torchAmpRating" { value = 350A }
+    set "wireFeed" { value = "integrated" }
+  }
+
+  component "Welding Worktable Frame" #work_table {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 40mm
+    set "width" { value = 900mm }
+    set "depth" { value = 600mm }
+    set "height" { value = 760mm }
+    set "series" { value = "4040" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  component "MIG Inverter Power Source" #power_source {
+    of = "power_source"
+    x = -1050mm
+    y = 100mm
+    z = 0mm
+  }
+
+  component "Ar/CO2 Shielding Gas Cylinder" #gas_cylinder {
+    of = "gas_supply"
+    x = -1050mm
+    y = 520mm
+    z = 0mm
+  }
+
+  mate "Worktable On Gantry Base" #m_table {
+    from = "welder.base_mount"
+    to = "work_table.base_center"
+    kind = "fixed"
+  }
+
+  connection "Shielding Gas Hose" #conn_gas {
+    kind = "fluid.gas"
+    from = "gas_cylinder.gas_out"
+    to = "welder.gas_in"
+    spec = "6mm Ar/CO2 PU gas hose"
+    length = 3000mm
+  }
+
+  connection "MIG Arc Power Lead" #conn_arc_power {
+    kind = "electrical.power"
+    from = "power_source.weld_out"
+    to = "welder.power_in"
+    spec = "35mm2 Cu MIG weld cable"
+    length = 3500mm
+  }
+
+  bomItem "ER70S-6 1.2mm MIG Welding Wire Spool (15kg)" #bom_wire {
+    partNumber = "WLD-WIRE-ER70S6-1.2-15KG"
+    quantity = 2
+    unit = "spool"
+    category = "consumable"
+    manufacturer = "ESAB"
+    forOccurrence = "welder"
+  }
+
+  bomItem "M6 CuCrZr Contact Tip 1.2mm" #bom_tips {
+    partNumber = "WLD-TIP-M6-1.2"
+    quantity = 10
+    unit = "ea"
+    category = "consumable"
+    manufacturer = "Binzel"
+    forOccurrence = "welder"
+  }
+
+  bomItem "Conical Gas Nozzle & Diffuser Kit 350A" #bom_nozzle {
+    partNumber = "WLD-NOZ-350A"
+    quantity = 2
+    unit = "kit"
+    category = "consumable"
+    manufacturer = "Binzel"
+    forOccurrence = "welder"
+  }
+
+  port "base" { target = "welder.base_mount" }
+  port "torch_tip" { target = "welder.torch_tip" }
+  port "work_table_top" { target = "work_table.top_center" }
+}

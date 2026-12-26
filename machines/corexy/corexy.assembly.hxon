@@ -1,0 +1,123 @@
+// High-speed CoreXY belt-driven XY gantry with vertical Z axis (pure ADR-006 assembly).
+assembly "CoreXY Gantry" {
+  length_unit = "mm"
+
+  use "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+  }
+
+  use "belt_drive" {
+    component = "machinekit:belt-drive"
+    version = "1"
+  }
+
+  use "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+  }
+
+  param "workSpan" { value = 350mm export = true }
+
+  variant "CoreXyDriveSpec" #v_corexy {
+    of = "belt_drive"
+    set "spanX" { value = 350mm }
+    set "spanY" { value = 350mm }
+    set "beltType" { value = "GT2-6" }
+    set "pulleyTeeth" { value = 20 }
+  }
+
+  component "3030 Cube Frame" #frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 460mm }
+    set "depth" { value = 460mm }
+    set "height" { value = 420mm }
+    set "series" { value = "3030" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  component "CoreXY Belt Gantry" #xy_gantry {
+    of = "belt_drive"
+    variant = "v_corexy"
+    x = 0mm
+    y = 0mm
+    z = 420mm
+    set "headX" { value = 175mm }
+    set "headY" { value = 175mm }
+  }
+
+  component "Z Axis Toolhead Stage" #z_stage {
+    of = "linear_stage"
+    x = 22mm
+    y = 0mm
+    z = 638mm
+    pitch = -90deg
+    set "travel" { value = 150mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema17" }
+    set "payloadKg" { value = 2.5kg }
+    set "position" { value = 75mm }
+  }
+
+  mate "CoreXY Gantry On Frame" #m_xy {
+    from = "frame.top_center"
+    to = "xy_gantry.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Z Stage On CoreXY Carriage" #m_z {
+    from = "xy_gantry.head_carriage"
+    to = "z_stage.left_end"
+    kind = "fixed"
+  }
+
+  connection "Motor A Power Harness" #conn_motor_a {
+    kind = "electrical.power"
+    from = "xy_gantry.motor_a_power"
+    to = "z_stage.motor_power"
+    spec = "4x0.5mm2 NEMA17 CoreXY Motor A harness"
+    length = 950mm
+  }
+
+  connection "Motor B Power Harness" #conn_motor_b {
+    kind = "electrical.power"
+    from = "xy_gantry.motor_b_power"
+    to = "z_stage.motor_power"
+    spec = "4x0.5mm2 NEMA17 CoreXY Motor B harness"
+    length = 1050mm
+  }
+
+  bomItem "GT2-6mm Fiberglass Timing Belt" #bom_belt {
+    partNumber = "MK-BELT-GT2-6"
+    quantity = 4
+    unit = "m"
+    category = "transmission"
+    manufacturer = "Gates"
+    forOccurrence = "xy_gantry"
+  }
+
+  bomItem "GT2 20T Aluminum Drive Pulley (5mm Bore)" #bom_pulley {
+    partNumber = "MK-PUL-GT2-20T-5"
+    quantity = 2
+    unit = "ea"
+    category = "transmission"
+    manufacturer = "MISUMI"
+    forOccurrence = "xy_gantry"
+  }
+
+  bomItem "GT2 20T Toothed Idler Pulley (5mm Bore)" #bom_idler {
+    partNumber = "MK-IDL-GT2-20T-5"
+    quantity = 8
+    unit = "ea"
+    category = "transmission"
+    manufacturer = "MISUMI"
+    forOccurrence = "xy_gantry"
+  }
+
+  port "base" { target = "frame.base_center" }
+  port "tool_head" { target = "z_stage.carriage" }
+}

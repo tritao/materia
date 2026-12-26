@@ -1,0 +1,46 @@
+// Self-describing ADR-006 50L Ar/CO2 shielding gas cylinder and regulator stand.
+part "Shielding Gas Cylinder" #gas_cyl {
+  material = "steel-4130"
+  description = "50L Ar/CO2 82/18 shielding gas cylinder with regulator outlet"
+
+  param "radius" #p_r {
+    value = 115mm
+    export = true
+    min = 80
+    max = 150
+    description = "Cylinder outer radius"
+  }
+
+  param "height" #p_h {
+    value = 1200mm
+    export = true
+    min = 800
+    max = 1600
+    description = "Cylinder overall height"
+  }
+
+  cylinder "Bottle" #c1 {
+    radius = param.radius.value
+    from = 0mm
+    to = param.height.value
+  }
+
+  port "base" #pt_base {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+
+  port "gas_out" #pt_out {
+    kind = "fluid.gas"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.height.value
+  }
+
+  facet "materialkit.material" #f_mat { value = "steel-4130" }
+  facet "machinekit.purchasing" #f_bom { key = "partNumber" text = "GAS-CYL-50L-ARCO2" }
+}

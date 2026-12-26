@@ -1,0 +1,54 @@
+// Self-describing ADR-006 Venturi vacuum ejector manifold mounted on the gantry frame.
+part "Vacuum Ejector Manifold" #vac_ejector {
+  material = "aluminum-6061"
+  description = "Frame-mounted pneumatic Venturi vacuum generator manifold"
+
+  param "length" #p_len {
+    value = 80mm
+    export = true
+    min = 50
+    max = 160
+    description = "Manifold body length along X"
+  }
+
+  param "width" #p_wid {
+    value = 60mm
+    export = true
+    min = 40
+    max = 120
+    description = "Manifold body width along Y"
+  }
+
+  param "height" #p_hgt {
+    value = 40mm
+    export = true
+    min = 25
+    max = 80
+    description = "Manifold body height along Z"
+  }
+
+  block "Manifold Body" #b1 {
+    x = param.length.value
+    y = param.width.value
+    z = param.height.value
+  }
+
+  port "base" #pt_base {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+
+  port "vacuum_out" #pt_vac {
+    kind = "machinekit.pneumatic.vacuum"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.height.value
+  }
+
+  facet "materialkit.material" #f_mat { value = "aluminum-6061" }
+  facet "machinekit.purchasing" #f_bom { key = "partNumber" text = "MK-PNEU-EJCT-65KPA" }
+}

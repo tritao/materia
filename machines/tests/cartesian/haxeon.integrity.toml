@@ -1,0 +1,19 @@
+version = 1
+entry = "CartesianIntegrityTests"
+sourceRoots = ["src/integrity"]
+outputDir = "build/integrity"
+
+[package]
+name = "machines-cartesian-integrity-tests"
+
+[dependencies]
+cadkit = { workspace = true }
+componentkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

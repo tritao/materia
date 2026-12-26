@@ -1,0 +1,39 @@
+lockfile {
+  version = 1
+
+  package "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  occurrence "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "be90c77da8b361ce3b480190a416fa395f221686cd7b01041c47502d7f56fd54"
+  }
+
+  occurrence "x_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "0fd6e0ac8239a064aa335d02596f4b955b731e00e9d021a0a4134b8395a5f668"
+  }
+
+  occurrence "y_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "e6259e13d94be53ec8b77af6a13d5ae3787804298fb34e51daed4bcb52c70dd2"
+  }
+
+  occurrence "z_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "872991dec443076a22704234d03c5037f85c64c011766da3477eebd12179b76b"
+  }
+}

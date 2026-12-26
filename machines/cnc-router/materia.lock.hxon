@@ -1,0 +1,69 @@
+lockfile {
+  version = 1
+
+  package "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "spindle" {
+    component = "machinekit:spindle"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "mount_plate" {
+    component = "parts/nema-mount-plate"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "b7f8207ca6a3bdb666090332f9425e1f7d3f59bca7a483279012df068e335a50"
+  }
+
+  occurrence "mount_plate" {
+    component = "parts/nema-mount-plate"
+    version = "1.0.0"
+    blueprintSha256 = "a8ebb9d0468eee658145194d5823966fa15ed281b6b157a85bf89b98201eddaf"
+  }
+
+  occurrence "spindle" {
+    component = "machinekit:spindle"
+    version = "1"
+    blueprintSha256 = "9ca04d03f5ce412dbfaceb31a3704b4e7eb1d935b436462941067d752bfac6a0"
+  }
+
+  occurrence "x_gantry" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "7b1c883ca4464efc4e007361bce75756d218b948dca2d8680aa92ad000db5107"
+  }
+
+  occurrence "y_left" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "564374c2b255488920993e57168e63a4b3367cc282f8d83fbfcecc200518546c"
+  }
+
+  occurrence "y_right" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "564374c2b255488920993e57168e63a4b3367cc282f8d83fbfcecc200518546c"
+  }
+
+  occurrence "z_axis" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "215761091c371351776e52a45bbcd27c81c31bd4843800e67e9d5a53a5569f3c"
+  }
+}

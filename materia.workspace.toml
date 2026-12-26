@@ -580,3 +580,12 @@ tags = ["cadkit"]
 [[projects]]
 path = "manufacturing/machinekit/core/tests/mechanisms/haxeon.toml"
 name = "machinekit-mechanisms-tests"
+
+[[projects]]
+path = "machines/tests/cartesian/haxeon.toml"
+name = "machines-cartesian-configurator"
+
+[[projects]]
+path = "machines/tests/cartesian/haxeon.integrity.toml"
+name = "machines-cartesian-integrity"
+tags = ["cadkit"]

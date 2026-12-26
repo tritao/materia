@@ -1,0 +1,14 @@
+project "Desktop CNC Router" {
+  version = 1
+  root = #a1
+
+  document "CNC Router Assembly" #a1 {
+    kind = "assembly"
+    source = "cnc-router.assembly.hxon"
+  }
+
+  document "NEMA 23 Mount Plate" #p1 {
+    kind = "part"
+    source = "parts/nema-mount-plate.part.hxon"
+  }
+}

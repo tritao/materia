@@ -1,0 +1,39 @@
+lockfile {
+  version = 1
+
+  package "belt_drive" {
+    component = "machinekit:belt-drive"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  occurrence "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "1b10b55fe59c4c469e72c8a9dba243d57f84dde10f29afb155a33a03cc3ef2bd"
+  }
+
+  occurrence "xy_gantry" {
+    component = "machinekit:belt-drive"
+    version = "1"
+    blueprintSha256 = "5d194ef4b8f960d979b6e4add147cbbe93e5cf5c4ef6217a6fd357e9b86c2995"
+  }
+
+  occurrence "z_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "b1bb9d920a1320f971d0f1e8262366fa97a4a87da432f01e354045cc923cac77"
+  }
+}

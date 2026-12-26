@@ -1,0 +1,130 @@
+// Benchtop 3-axis Cartesian XYZ positioning stage (pure ADR-006 assembly).
+assembly "XYZ Stage" {
+  length_unit = "mm"
+
+  use "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+  }
+
+  use "linear_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+  }
+
+  param "travelX" { value = 200mm export = true }
+  param "travelY" { value = 150mm export = true }
+  param "travelZ" { value = 100mm export = true }
+
+  component "Base Frame" #frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 600mm }
+    set "depth" { value = 500mm }
+    set "height" { value = 400mm }
+    set "series" { value = "4040" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  component "X Axis Stage" #x_stage {
+    of = "linear_stage"
+    x = 0mm
+    y = 0mm
+    z = 400mm
+    set "travel" { value = 200mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema17" }
+    set "payloadKg" { value = 3kg }
+    set "position" { value = 100mm }
+  }
+
+  component "Y Axis Stage" #y_stage {
+    of = "linear_stage"
+    x = 0mm
+    y = 0mm
+    z = 444mm
+    yaw = 90deg
+    set "travel" { value = 150mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema17" }
+    set "payloadKg" { value = 2kg }
+    set "position" { value = 75mm }
+  }
+
+  component "Z Axis Stage" #z_stage {
+    of = "linear_stage"
+    x = 22mm
+    y = 0mm
+    z = 605mm
+    pitch = -90deg
+    set "travel" { value = 100mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema17" }
+    set "payloadKg" { value = 1.5kg }
+    set "position" { value = 50mm }
+  }
+
+  mate "X Stage On Frame" #m_x {
+    from = "frame.top_center"
+    to = "x_stage.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Y Stage On X Carriage" #m_y {
+    from = "x_stage.carriage"
+    to = "y_stage.base_mount"
+    kind = "fixed"
+  }
+
+  mate "Z Stage On Y Carriage" #m_z {
+    from = "y_stage.carriage"
+    to = "z_stage.left_end"
+    kind = "fixed"
+  }
+
+  connection "X-Y Motor Power Bus" #conn_xy_power {
+    kind = "electrical.power"
+    from = "x_stage.motor_power"
+    to = "y_stage.motor_power"
+    spec = "4x0.75mm2 shielded stepper cable"
+    length = 650mm
+  }
+
+  connection "Y-Z Motor Power Bus" #conn_yz_power {
+    kind = "electrical.power"
+    from = "y_stage.motor_power"
+    to = "z_stage.motor_power"
+    spec = "4x0.75mm2 shielded stepper cable"
+    length = 800mm
+  }
+
+  bomItem "Inductive Endstop Limit Switch (NPN)" #bom_limits {
+    partNumber = "MK-LIM-IND-NPN"
+    quantity = 6
+    unit = "ea"
+    category = "electrical"
+    manufacturer = "Omron"
+  }
+
+  bomItem "Cable Chain 10x20mm Carrier" #bom_chain {
+    partNumber = "MK-CC-10X20"
+    quantity = 1.2
+    unit = "m"
+    category = "cable-management"
+    manufacturer = "igus"
+  }
+
+  bomItem "3-Axis 24V Stepper Controller Kit" #bom_ctrl {
+    partNumber = "MK-DRV-24V-3AX"
+    quantity = 1
+    unit = "kit"
+    category = "electrical"
+    manufacturer = "MachineKit Controls"
+  }
+
+  port "base" { target = "frame.base_center" }
+  port "tool_mount" { target = "z_stage.carriage" }
+}
