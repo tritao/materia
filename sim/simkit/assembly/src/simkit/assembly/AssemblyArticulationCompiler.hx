@@ -201,13 +201,10 @@ class AssemblyArticulationCompiler {
 
         var childBp:Null<Blueprint> = null;
         if (registry != null) {
-          switch registry.resolve(child.componentId, child.version) {
-            case Ok(desc):
-              switch desc.build(child.inputs, new Map()) {
-                case Ok(bp): childBp = bp;
-                case Err(_):
-              }
-            case Err(_):
+          if (registry.resolve(child.componentId, child.version) is Ok(desc)) {
+            if (desc.build(child.inputs, new Map()) is Ok(bp)) {
+              childBp = bp;
+            }
           }
         }
 
