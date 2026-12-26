@@ -5,6 +5,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import framingkit.ConnectionPattern;
 import framingkit.ConnectionPattern.Rivet;
+import framingkit.MemberPose;
 import framingkit.RoofCassette;
 import framingkit.RoofCassette.InsulationPanel;
 
@@ -33,21 +34,16 @@ class CassetteGeometry {
   }
 
   public static function rivetAxes(r:Rivet):Plane
-    return new Plane(new Vector(0, 0, 0), r.dx == 0 ? Vector.X() : Vector.Y(), new Vector(r.dx, r.dy, r.dz));
+    return MachinedProfile.toPlane(MemberPose.forRivet(r));
 
-  public static function rotate(unit:RoofCassette,
-      v:Vector):Vector return new Vector(v.x * unit.x.x + v.y * unit.y.x + v.z * unit.normal.x,
-    v.x * unit.x.y + v.y * unit.y.y + v.z * unit.normal.y,
-    v.y * unit.y.z + v.z * unit.normal.z);
+  public static function rotate(unit:RoofCassette, v:Vector):Vector
+    return MachinedProfile.toVector(MemberPose.cassetteRotate(unit, MachinedProfile.fromVector(v)));
 
   public static function orient(unit:RoofCassette, plane:Plane):Plane
-    return new Plane(rotate(unit, plane.origin), rotate(unit, plane.xDirection), rotate(unit, plane.normal));
+    return MachinedProfile.toPlane(MemberPose.cassetteOrient(unit, MachinedProfile.fromPlane(plane)));
 
-  public static function size(unit:RoofCassette, length:Float, width:Float,
-      height:Float):Vector return new Vector(Math.abs(unit.x.x) * length + Math.abs(unit.y.x) * width
-    + Math.abs(unit.normal.x) * height,
-    Math.abs(unit.x.y) * length + Math.abs(unit.y.y) * width + Math.abs(unit.normal.y) * height,
-    unit.y.z * width + unit.normal.z * height);
+  public static function size(unit:RoofCassette, length:Float, width:Float, height:Float):Vector
+    return MachinedProfile.toVector(MemberPose.cassetteSize(unit, length, width, height));
 
   /** Centred tapered prism with the extrusion along the eave. */
   public static function insulation(panel:InsulationPanel):Part {

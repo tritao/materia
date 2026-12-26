@@ -60,12 +60,12 @@ class SteelReconciliation {
     }
     for (f in audit.families) for (p in f.parts) {
       final m = p.entry.member;
-      count('${p.storey}/${p.host}/${m.component.id}', f.stock, SHOP, m.sheetPiece == null ? ShopChannel : ShopSheet,
+      count(p.pieceId(), f.stock, SHOP, m.sheetPiece == null ? ShopChannel : ShopSheet,
         m.profile, "framing", m.length, m.length * f.kgPerMetre / 1000);
     }
-    for (roof in audit.roofs) for (p in roof.parts)
-      count('${roof.roof.spec.level}/${roof.roof.spec.id}/${p.id}', p.section.profile, ROOF, p.section.route,
-      p.section.profile, p.role, p.length, p.kg());
+    for (b in audit.roofParts)
+      count(b.pieceId(), b.part.section.profile, ROOF, b.part.section.route,
+        b.part.section.profile, b.part.role, b.part.length, b.kg());
     lines.sort((a, b) -> a.scope != b.scope ? (a.scope == SHOP ? -1 : 1)
       : a.route != b.route ? std.Comparison.compare((a.route:String), (b.route:String))
       : a.profile != b.profile ? std.Comparison.compare(a.profile, b.profile) : std.Comparison.compare(a.role, b.role));

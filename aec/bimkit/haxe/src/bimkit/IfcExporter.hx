@@ -24,7 +24,6 @@ import cadkit.parametric.features.ToolCollectionFeature;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonValue;
-import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** IFC4 STEP export for the BIM object, type, spatial, containment, and hosting subset. */

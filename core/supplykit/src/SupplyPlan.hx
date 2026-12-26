@@ -2,6 +2,11 @@ package supplykit;
 
 import std.text.Numbers;
 import std.time.DateTime;
+import supplykit.SupplyAccounting.AccountedItem;
+import supplykit.SupplyAccounting.MeasuredQuantity;
+import supplykit.SupplyAccounting.QuantityAccount;
+import supplykit.SupplyAccounting.QuantityBasis;
+import supplykit.SupplyAccounting.SupplyStatus;
 import supplykit.SupplyCatalog.OfferInput;
 import supplykit.SupplyCatalog.ProductInput;
 import supplykit.SupplyCatalog.SupplierInput;
@@ -127,6 +132,7 @@ class SupplyPlan {
   public final uncovered:Array<String> = [];
   /** Items this design does not need. */
   public final unused:Array<String> = [];
+  final uncoveredItems:Array<{key:String, count:Float}> = [];
   final needs:Map<String, Float> = [];
 
   function new(catalog:SupplyCatalog, date:DateTime) {
@@ -166,7 +172,10 @@ class SupplyPlan {
     }
     if (measures != null) for (key in measures.counted()) {
       final count = measures.find(key) ?? 0;
-      if (count > 0 && !used.contains(key)) plan.uncovered.push('${Numbers.fixed(count, 0)} × $key');
+      if (count > 0 && !used.contains(key)) {
+        plan.uncovered.push('${Numbers.fixed(count, 0)} × $key');
+        plan.uncoveredItems.push({key: key, count: count});
+      }
     }
     return Ok(plan);
   }
@@ -198,6 +207,27 @@ class SupplyPlan {
   }
 
   public function day():String return date.toIso().substr(0, 10);
+
+  /** Builds a reconciled quantity account for this supply plan, flagging uncovered design items as `Unresolved`. */
+  public function accounting(revision:String = "", option:String = "default"):Result<QuantityAccount, String> {
+    final account = new QuantityAccount(revision, option);
+    for (row in parts) for (entry in row.items) {
+      final product = entry.supply.product;
+      final basis = entry.item.per == "fixed" && product.unit == "lot" ? QuantityBasis.Lot : QuantityBasis.Ordered;
+      try account.add(new AccountedItem('${row.part.name()}/${entry.item.name()}', product.name(),
+        new MeasuredQuantity(entry.need, product.unit, basis), SupplyStatus.Supplied(product.id())));
+    }
+    for (missing in uncoveredItems) {
+      final unit = missing.key.endsWith("_m") ? "m"
+        : missing.key.endsWith("_m2") ? "m²"
+        : missing.key.endsWith("_m3") ? "m³"
+        : missing.key.endsWith("_kg") ? "kg" : "unit";
+      try account.add(new AccountedItem('uncovered/${missing.key}', missing.key,
+        new MeasuredQuantity(missing.count, unit, QuantityBasis.Net), SupplyStatus.Unresolved));
+    }
+    try account.verify();
+    return Ok(account);
+  }
 
   public static function euros(n:Float):String return (n < 0 ? "-€" : "€") + Numbers.fixed(n.abs(), 2);
 

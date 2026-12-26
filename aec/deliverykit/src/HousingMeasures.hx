@@ -1,10 +1,14 @@
-package archkit;
+package deliverykit;
 
+import archkit.Plan;
+import archkit.ServiceLayout;
+import archkit.ServiceReview;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming;
 import framingkit.RoofPanelLayout;
 import framingkit.RoomCourse;
 import framingkit.SteelPreset;
+import supplykit.SupplyAccounting.QuantityBasis;
 
 /** Snapshot of the Casa Pátio assembly specification. No live plan references. */
 class HousingMeasures {
@@ -12,6 +16,13 @@ class HousingMeasures {
   final values:Map<String, Float> = [];
   public final keys:Array<String> = [];
   public function get(key:String):Float return values.get(key) ?? 0.0;
+
+  /** Measurement basis of one named measure so net and ordered quantities stay distinct. */
+  public static function basis(key:String):QuantityBasis return switch key {
+    case "fixed": QuantityBasis.Lot;
+    case "panel_order_m2", "panel_60_m2", "panel_80_m2", "panel_100_m2", "panel_order_kg": QuantityBasis.Ordered;
+    default: QuantityBasis.Net;
+  }
 
   function add(key:String, n:Float):Void {
     if (!values.exists(key)) keys.push(key);

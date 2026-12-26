@@ -10,6 +10,7 @@ name = "app"
 animkit = { workspace = true }
 "archkit" = { workspace = true }
 "archkit-ifc" = { workspace = true }
+"deliverykit" = { workspace = true }
 bimkit = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 "cabinetrykit" = { workspace = true }

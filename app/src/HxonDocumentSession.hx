@@ -1,7 +1,5 @@
 package app;
 
-import bimkit.BimHxonDocument;
-import bimkit.BimHxonSchema.HxonFacility;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.ParameterKind;
@@ -21,7 +19,6 @@ import std.schema.HxonSession.HxonSessionHooks;
 enum HxonDocumentKind {
   Part;
   Assembly;
-  Facility;
 }
 
 /** Hierarchical scene-tree projection of an HXON block. */
@@ -68,44 +65,17 @@ private class AssemblyState {
   }
 }
 
-private class FacilityState implements std.Disposable {
-  public var live:BimHxonDocument;
-  public var staged:Null<BimHxonDocument> = null;
-
-  public function new(initial:BimHxonDocument) {
-    this.live = initial;
-  }
-
-  public function clearStaged():Void {
-    final pending = staged;
-    staged = null;
-    if (pending != null && pending != live) pending.close();
-  }
-
-  public function adopt(next:BimHxonDocument):Void {
-    final previous = live;
-    live = next;
-    if (previous != next) previous.close();
-  }
-
-  public function dispose():Void {
-    clearStaged();
-    live.close();
-  }
-}
-
 private enum SessionBackend {
   Part(session:HxonSession<HxonPart>, state:PartState);
   Assembly(session:HxonSession<HxonAssembly>, state:AssemblyState);
-  Facility(session:HxonSession<HxonFacility>, state:FacilityState);
 }
 
 /**
- * Unified editor session for Materia's three HXON authoring formats:
+ * Unified editor session for Materia's part and structural assembly HXON formats:
  * - `.part.hxon` (`cadkit.parametric.DocumentHxon`)
  * - `.assembly.hxon` (`materia.hxon.AssemblyHxon`)
- * - `.hxon` facility (`bimkit.BimHxonDocument`)
  *
+ * Architectural buildings use `archkit.Plan` (`bimkit.core.Building`) through `ArchitectureSession`.
  * Delegates scene-tree projection, formula-aware inspector rows (`drivingTargets`),
  * 60 Hz interactive drag preview, lossless field/structural editing, and immutable
  * undo/redo history to `std.schema.HxonSession<T>`, wiring each domain compiler and
@@ -129,7 +99,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.path;
         case Assembly(s, _): s.path;
-        case Facility(s, _): s.path;
       };
     }
   }
@@ -139,7 +108,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.revision;
         case Assembly(s, _): s.revision;
-        case Facility(s, _): s.revision;
       };
     }
   }
@@ -149,7 +117,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.isDisposed;
         case Assembly(s, _): s.isDisposed;
-        case Facility(s, _): s.isDisposed;
       };
     }
   }
@@ -160,7 +127,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.source;
         case Assembly(s, _): s.source;
-        case Facility(s, _): s.source;
       };
     }
   }
@@ -171,7 +137,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.previewSource;
         case Assembly(s, _): s.previewSource;
-        case Facility(s, _): s.previewSource;
       };
     }
   }
@@ -182,7 +147,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.dirty;
         case Assembly(s, _): s.dirty;
-        case Facility(s, _): s.dirty;
       };
     }
   }
@@ -193,7 +157,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.isDragging;
         case Assembly(s, _): s.isDragging;
-        case Facility(s, _): s.isDragging;
       };
     }
   }
@@ -203,7 +166,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.canUndo;
         case Assembly(s, _): s.canUndo;
-        case Facility(s, _): s.canUndo;
       };
     }
   }
@@ -213,7 +175,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.canRedo;
         case Assembly(s, _): s.canRedo;
-        case Facility(s, _): s.canRedo;
       };
     }
   }
@@ -223,7 +184,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.undoCount;
         case Assembly(s, _): s.undoCount;
-        case Facility(s, _): s.undoCount;
       };
     }
   }
@@ -233,7 +193,6 @@ class HxonDocumentSession implements std.Disposable {
       return switch backend {
         case Part(s, _): s.redoCount;
         case Assembly(s, _): s.redoCount;
-        case Facility(s, _): s.redoCount;
       };
     }
   }
@@ -255,17 +214,6 @@ class HxonDocumentSession implements std.Disposable {
       if (isDisposed) return null;
       return switch backend {
         case Assembly(_, state): state.live;
-        default: null;
-      };
-    }
-  }
-
-  /** Live BIM facility `.hxon` backend (preview during drag, committed otherwise), or `null` for non-facility sessions. */
-  public var facilityDocument:Null<BimHxonDocument> {
-    get {
-      if (isDisposed) return null;
-      return switch backend {
-        case Facility(_, state): state.live;
         default: null;
       };
     }
@@ -358,48 +306,16 @@ class HxonDocumentSession implements std.Disposable {
     return Ok(new HxonDocumentSession(HxonDocumentKind.Assembly, SessionBackend.Assembly(session, state)));
   }
 
-  /** Open a BIM facility `.hxon` document from source text. */
-  public static function openFacility(source:String, ?path:String):Result<HxonDocumentSession, String> {
-    final initial = try BimHxonDocument.parse(source);
-    final state = new FacilityState(initial);
-    final hooks:HxonSessionHooks<HxonFacility> = {onValidate: (_: HxonDocument<HxonFacility>,
-      candidate: HxonDocument<HxonFacility>, _: Bool) -> {
-        if (state.live.hxon == candidate) return Ok();
-        final staged = state.staged;
-        if (staged != null && staged.hxon == candidate) return Ok();
-        state.clearStaged();
-        state.staged = try BimHxonDocument.fromHxonDocument(candidate);
-        return Ok();
-      },
-        onChange: (_: HxonDocument<HxonFacility>, next: HxonDocument<HxonFacility>, _: Bool) -> {
-      if (state.live.hxon == next) return;
-      final staged = state.staged;
-      if (staged != null && staged.hxon == next) {
-        state.staged = null;
-        state.adopt(staged);
-        return;
-      }
-      state.clearStaged();
-      if (BimHxonDocument.fromHxonDocument(next) is Ok(compiled)) {
-        state.adopt(compiled);
-      }
-    },
-      onDispose: (_: HxonDocument<HxonFacility>) -> state.dispose()};
-    final session = new HxonSession<HxonFacility>(initial.hxon, path, hooks, DEFAULT_MAX_HISTORY);
-    return Ok(new HxonDocumentSession(HxonDocumentKind.Facility, SessionBackend.Facility(session, state)));
-  }
-
   /** Open any supported HXON document from source text, dispatching by filename suffix or root block header. */
   public static function openSource(source:String, ?path:String):Result<HxonDocumentSession, String> {
     final kind = try detectKind(source, path);
     return switch kind {
       case Part: openPart(source, path);
       case Assembly: openAssembly(source, path);
-      case Facility: openFacility(source, path);
     };
   }
 
-  /** Read and open a `.part.hxon`, `.assembly.hxon`, or facility `.hxon` file from disk. */
+  /** Read and open a `.part.hxon` or `.assembly.hxon` file from disk. */
   public static function openPath(path:String):Result<HxonDocumentSession, String> {
     final layers = try DocumentVariant.load(path,
       file -> Files.readText(file).mapErr(error -> 'Failed to read $file: $error'));
@@ -427,7 +343,6 @@ class HxonDocumentSession implements std.Disposable {
     switch backend {
       case Part(s, _): s.markSaved(savedPath);
       case Assembly(s, _): s.markSaved(savedPath);
-      case Facility(s, _): s.markSaved(savedPath);
     }
   }
 
@@ -436,7 +351,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.sceneTree();
       case Assembly(s, _): s.sceneTree();
-      case Facility(s, _): s.sceneTree();
     };
   }
 
@@ -445,7 +359,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.sceneNode(blockId);
       case Assembly(s, _): s.sceneNode(blockId);
-      case Facility(s, _): s.sceneNode(blockId);
     };
   }
 
@@ -454,7 +367,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.inspectorRows(blockId);
       case Assembly(s, _): s.inspectorRows(blockId);
-      case Facility(s, _): s.inspectorRows(blockId);
     };
   }
 
@@ -463,7 +375,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.inspectorRow(blockId, fieldName);
       case Assembly(s, _): s.inspectorRow(blockId, fieldName);
-      case Facility(s, _): s.inspectorRow(blockId, fieldName);
     };
   }
 
@@ -472,7 +383,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.drivingTargets(blockId, fieldName);
       case Assembly(s, _): s.drivingTargets(blockId, fieldName);
-      case Facility(s, _): s.drivingTargets(blockId, fieldName);
     };
   }
 
@@ -481,7 +391,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.beginDrag(blockId, fieldName);
       case Assembly(s, _): s.beginDrag(blockId, fieldName);
-      case Facility(s, _): s.beginDrag(blockId, fieldName);
     };
   }
 
@@ -490,7 +399,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.updateDrag(value);
       case Assembly(s, _): s.updateDrag(value);
-      case Facility(s, _): s.updateDrag(value);
     };
   }
 
@@ -499,7 +407,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.commitDrag();
       case Assembly(s, _): s.commitDrag();
-      case Facility(s, _): s.commitDrag();
     };
   }
 
@@ -508,7 +415,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.cancelDrag();
       case Assembly(s, _): s.cancelDrag();
-      case Facility(s, _): s.cancelDrag();
     };
   }
 
@@ -577,7 +483,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.editField(blockId, fieldName, value);
       case Assembly(s, _): s.editField(blockId, fieldName, value);
-      case Facility(s, _): s.editField(blockId, fieldName, value);
     };
   }
 
@@ -589,7 +494,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.setFieldExpression(blockId, fieldName, exprText, replace);
       case Assembly(s, _): s.setFieldExpression(blockId, fieldName, exprText, replace);
-      case Facility(s, _): s.setFieldExpression(blockId, fieldName, exprText, replace);
     };
   }
 
@@ -598,7 +502,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.removeField(blockId, fieldName);
       case Assembly(s, _): s.removeField(blockId, fieldName);
-      case Facility(s, _): s.removeField(blockId, fieldName);
     };
   }
 
@@ -607,7 +510,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.renameBlock(blockId, newLabel);
       case Assembly(s, _): s.renameBlock(blockId, newLabel);
-      case Facility(s, _): s.renameBlock(blockId, newLabel);
     };
   }
 
@@ -616,7 +518,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.moveBlock(blockId, targetParentId);
       case Assembly(s, _): s.moveBlock(blockId, targetParentId);
-      case Facility(s, _): s.moveBlock(blockId, targetParentId);
     };
   }
 
@@ -625,7 +526,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.deleteBlock(blockId);
       case Assembly(s, _): s.deleteBlock(blockId);
-      case Facility(s, _): s.deleteBlock(blockId);
     };
   }
 
@@ -634,7 +534,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.insertBlock(parentBlockId, blockSource);
       case Assembly(s, _): s.insertBlock(parentBlockId, blockSource);
-      case Facility(s, _): s.insertBlock(parentBlockId, blockSource);
     };
   }
 
@@ -643,7 +542,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.undo();
       case Assembly(s, _): s.undo();
-      case Facility(s, _): s.undo();
     };
   }
 
@@ -652,7 +550,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch backend {
       case Part(s, _): s.redo();
       case Assembly(s, _): s.redo();
-      case Facility(s, _): s.redo();
     };
   }
 
@@ -661,7 +558,6 @@ class HxonDocumentSession implements std.Disposable {
     switch backend {
       case Part(s, _): s.dispose();
       case Assembly(s, _): s.dispose();
-      case Facility(s, _): s.dispose();
     }
   }
 
@@ -681,7 +577,6 @@ class HxonDocumentSession implements std.Disposable {
     return switch doc.roots[0].kind {
       case "part": Ok(HxonDocumentKind.Part);
       case "assembly": Ok(HxonDocumentKind.Assembly);
-      case "facility": Ok(HxonDocumentKind.Facility);
       case other: Err('Unsupported HXON root block kind "$other"');
     };
   }

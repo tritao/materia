@@ -2,6 +2,8 @@ package framingkit;
 
 import bimkit.core.Roof;
 import framingkit.FramingMachining.MemberSchedule;
+import framingkit.RoofTopology.RoofEdgeRole;
+import framingkit.RoofTopology.RoofFaceNode;
 import std.text.StringBuilder;
 
 struct InsulationPanel {
@@ -49,13 +51,10 @@ class RoofCassette extends RoofFace {
       if (joint.leg <= joint.gauge * s.pitch / 100) return "Pitch too steep for the ridge closure";
       setback = joint.setback;
     }
-    for (face in roof.surface.faces) {
-      final v = RoofFace.corners(roof, face);
-      final a = v[0], b = v[1], c = v[2], d = v[3];
-      if (a.z != b.z || c.z != d.z || d.z <= a.z || a.x + c.x != b.x + d.x || a.y + c.y != b.y + d.y
-        || (b.x - a.x) * (d.x - a.x) + (b.y - a.y) * (d.y - a.y) != 0)
-        return 'Unsupported cassette face on #${s.id}';
-      if (RoofFace.distance(a, b) < 2 * system.flange || RoofFace.distance(a, d) - setback < 2 * system.web)
+    final graph = RoofTopology.from(roof);
+    if (!graph.isRegularGableOrMono()) return 'Unsupported cassette face on #${s.id}';
+    for (faceNode in graph.faces) {
+      if (faceNode.length < 2 * system.flange || faceNode.width - setback < 2 * system.web)
         return 'Roof #${s.id} is too small for lattice joists';
     }
     return null;
@@ -65,7 +64,8 @@ class RoofCassette extends RoofFace {
     if (roof.spec.cassettePattern == "") return [];
     final error = problem(roof);
     if (error != null) throw new Exception(error);
-    final units = [for (i in 0...roof.surface.faces.length) new RoofCassette(roof, i + 1)];
+    final graph = RoofTopology.from(roof);
+    final units = [for (faceNode in graph.faces) new RoofCassette(roof, faceNode)];
     if (building != null) for (level in building.storeys) if (level.id == roof.spec.level) {
       final network = level.wallNetwork();
       for (wall in level.walls) {
@@ -88,9 +88,10 @@ class RoofCassette extends RoofFace {
     return units;
   }
 
-  function new(roof:Roof, index:Int) {
-    super(roof, index, roof.spec.id + "/cassette/" + index);
-    neighbor = roof.spec.form == "mono" ? 0 : 3 - index;
+  function new(roof:Roof, faceNode:RoofFaceNode) {
+    super(roof, faceNode.index, roof.spec.id + "/cassette/" + faceNode.index, faceNode);
+    final ridges = faceNode.edgesByRole(Ridge);
+    neighbor = ridges.length > 0 ? (ridges[0].neighborFace ?? 0) : 0;
     origin = {x: origin.x, y: origin.y, z: origin.z + roof.spec.thickness};
     joint = new RidgeJoint(Math.abs(roof.spec.pitch).toInt(), roof.spec.thickness, SteelPreset.DEFAULT);
   }

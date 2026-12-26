@@ -307,7 +307,7 @@ class QuantityPanel {
       if (exporting) text("exporting", editor.sheets.exportLabel);
       if (costs.message != "") text("costStatus", costs.message);
       if (current != null && baseline != null) {
-        final before = new archkit.HousingCost(baseline, current.prices);
+        final before = new deliverykit.HousingCost(baseline, current.prices);
         line("compareTools", [new Keyed("pin", new Button("Replace baseline", null, () -> {
           costs.baseline = current.measures;
           costs.baselineName = "Session baseline";
@@ -329,7 +329,7 @@ class QuantityPanel {
           text("cost:" + key, name + "   " + number(a) + " → " + number(b) + "   (" + (b > a ? "+" : "") + delta + ")");
         }
         comparison("hours", "Estimated unpaid hours", before.hours, current.hours);
-        for (key in archkit.HousingCost.summary)
+        for (key in deliverykit.HousingCost.summary)
           comparison(key, key.replace("_", " "), before.get(key), current.get(key));
         text("quantities", "Measured quantities");
         final keys = baseline.keys.copy();

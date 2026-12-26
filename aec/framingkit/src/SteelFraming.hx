@@ -50,6 +50,10 @@ struct CutMember {
   public function trackBottomAt(x:Float):Float return trackSlope == 0 ? component.base
     : elevation + trackSlope * (x - component.along) - component.height * trackFactor();
 
+  /** Globally unique physical piece ID across storeys and hosts. */
+  public function pieceId(storey:String, host:String):String
+    return PieceIdentity.steelMember(storey, host, component.id);
+
   /** Shop marks are scoped to a framing host and follow component identity through edits. */
   public function mark():String {
     final parts = component.id.split("/");
