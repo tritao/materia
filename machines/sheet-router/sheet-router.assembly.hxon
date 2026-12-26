@@ -44,19 +44,11 @@ assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
   component "Left Y-Axis Stage" #y_left {
     of = "stage"
     variant = "y_axis"
-    x = -780mm
-    y = 0mm
-    z = 760mm
-    yaw = 90deg
   }
 
   component "Right Y-Axis Stage" #y_right {
     of = "stage"
     variant = "y_axis"
-    x = 780mm
-    y = 0mm
-    z = 760mm
-    yaw = 90deg
   }
 
   // Wide X-bridge linear stage spanning flush across both Y carriages at Z = 842mm, carriage facing -Y (Y = -31mm).
@@ -76,11 +68,6 @@ assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
   // Vertical ballscrew Z-axis stage seated flush on X carriage front face (Y = -31mm, carriage front at Y = -89mm).
   component "Z-Axis Ballscrew Stage" #z_stage {
     of = "stage"
-    x = 0mm
-    y = -31mm
-    z = 980mm
-    yaw = 90deg
-    pitch = -90deg
     set "travel" { value = 250mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema23" }
@@ -91,18 +78,11 @@ assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
   // Self-describing .part.hxon spindle carriage plate bridging Z carriage (Y = -89mm) and spindle clamp (Y = -105mm).
   component "Spindle Carriage Plate" #spindle_plate {
     of = "spindle_plate"
-    x = 0mm
-    y = -97mm
-    z = 925mm
   }
 
   // 2.2 kW ER20 water-cooled CNC spindle mated flush to spindle_plate front face (Y = -105mm, tool tip at Z = 807mm).
   component "2.2kW ER20 Water-Cooled Spindle" #spindle {
     of = "spindle"
-    x = 0mm
-    y = -163mm
-    z = 807mm
-    yaw = 180deg
     set "powerW" { value = 2200W }
     set "collet" { value = "ER20" }
     set "cooling" { value = "water" }
@@ -114,11 +94,13 @@ assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
     from = "frame.top_rail_left"
     to = "y_left.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
   mate "Frame Right Rail to Right Y Stage" #m_frame_yr {
     from = "frame.top_rail_right"
     to = "y_right.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
   mate "Left Y Carriage to X Bridge" #m_yl_x {
     from = "y_left.carriage"
@@ -134,16 +116,22 @@ assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
     from = "x_bridge.carriage"
     to = "z_stage.base_mount"
     kind = "fixed"
+    roll = 90deg
+    offset = [0mm, 98mm, 0mm]
   }
   mate "Z Carriage to Spindle Plate" #m_z_plate {
     from = "z_stage.carriage"
     to = "spindle_plate.z_mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = -90deg
   }
   mate "Spindle Plate to Spindle Clamp" #m_plate_spindle {
     from = "spindle_plate.spindle_mount"
     to = "spindle.mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 180deg
   }
 
   // Spindle VFD power, closed-loop water cooling, dust-shoe extraction, and axis servo power connections.

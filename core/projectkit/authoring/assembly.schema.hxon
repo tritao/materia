@@ -74,6 +74,36 @@ schema "assembly" {
       description = "Target occurrence port in '<occurrenceId>.<portName>' form."
     }
     field "kind" { type = "String" default = "fixed" }
+    field "align" {
+      type = "String"
+      required = false
+      description = "Optional mate frame alignment: 'coincident' (default, identity frame match) or 'face_to_face' (180deg flip around local X so outward +Z normals oppose)."
+    }
+    field "roll" {
+      type = "Any"
+      required = false
+      description = "Optional rotation around the mated port Z axis (angle quantity e.g. 90deg / 1.5708rad, or bare number in deg; default 0deg)."
+    }
+    field "offset" {
+      type = "Any"
+      required = false
+      description = "Optional translation offset in parent port local frame: scalar length (along +Z) or 3-vector [dx, dy, dz] in mm (default [0, 0, 0])."
+    }
+    field "offsetX" {
+      type = "Any"
+      required = false
+      description = "Optional X translation offset in parent port local frame (length quantity or mm; default 0mm)."
+    }
+    field "offsetY" {
+      type = "Any"
+      required = false
+      description = "Optional Y translation offset in parent port local frame (length quantity or mm; default 0mm)."
+    }
+    field "offsetZ" {
+      type = "Any"
+      required = false
+      description = "Optional Z translation offset in parent port local frame (length quantity or mm; default 0mm)."
+    }
     field "axis" {
       type = "Any"
       required = false

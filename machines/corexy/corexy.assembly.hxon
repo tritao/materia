@@ -40,10 +40,6 @@ assembly "CoreXY Gantry" {
 
   component "Z Axis Toolhead Stage" #z_stage {
     of = "linear_stage"
-    x = 22mm
-    y = 0mm
-    z = 638mm
-    pitch = -90deg
     set "travel" { value = 150mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema17" }
@@ -61,6 +57,8 @@ assembly "CoreXY Gantry" {
     from = "xy_gantry.head_carriage"
     to = "z_stage.left_end"
     kind = "fixed"
+    align = "face_to_face"
+    roll = -90deg
   }
 
   connection "Motor A Power Harness" #conn_motor_a {

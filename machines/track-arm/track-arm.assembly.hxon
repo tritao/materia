@@ -35,9 +35,6 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
 
   component "Track Carriage Riser Plate" #riser_plate {
     of = "riser_plate"
-    x = 0mm
-    y = 0mm
-    z = 532mm
     set "plate_width" { value = 220mm }
     set "plate_depth" { value = 220mm }
     set "plate_thickness" { value = 24mm }
@@ -59,10 +56,6 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
 
   component "Electric Parallel 2-Jaw Gripper" #gripper {
     of = "gripper"
-    x = 214.806mm
-    y = 0mm
-    z = 1414.506mm
-    pitch = 90deg
     set "actuation" { value = "electric" }
     set "strokeMm" { value = 60mm }
     set "openingMm" { value = 30mm }
@@ -78,6 +71,7 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
     from = "track.carriage"
     to = "riser_plate.carriage_mount"
     kind = "fixed"
+    align = "face_to_face"
   }
   mate "Robot Arm on Track Riser Plate" #m_arm_riser {
     from = "riser_plate.arm_mount"
@@ -88,6 +82,7 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
     from = "arm.flange"
     to = "gripper.mount"
     kind = "fixed"
+    align = "face_to_face"
   }
 
   connection "7th-Axis Track 80mm Servo Power & Encoder" #conn_track_servo {

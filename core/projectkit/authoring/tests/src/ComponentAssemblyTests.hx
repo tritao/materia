@@ -1665,3 +1665,288 @@ assembly "Kin" {
   Expect.that(ComponentAssembly.setMateValues(kinSource, ["unknown_joint" => 10.0]).isErr());
   Expect.that(ComponentAssembly.setMateValues(snapped.source, ["m_snap" => 10.0]).isErr());
 }
+
+@:test function rigidMateAlignmentRollAndOffset():Void {
+  final reg = new ComponentRegistry();
+
+  // Parametric base block with top port at (0, 0, height) rotated +90deg around Z so local +X -> world +Y, +Y -> -X, +Z -> +Z.
+  final baseDesc = new ComponentDescriptor("align.base", "Align Base", "1.0", Code, [
+    new InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
+  ], [], (inputs, _) -> {
+    final h = switch inputs.get("height") {
+      case Number(n, _): n;
+      default: 100.0;
+    };
+    final topPort = new BlueprintPose(0.0, 0.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    final leftRail = BlueprintPose.translate(-50.0, 0.0, h);
+    final rightRail = BlueprintPose.translate(50.0, 0.0, h);
+    Ok(new Blueprint("align.base", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("top", "rigid.mount", topPort),
+      BlueprintPort.datum("left_rail", "rigid.mount", leftRail),
+      BlueprintPort.datum("right_rail", "rigid.mount", rightRail)
+    ], [], []));
+  });
+
+  // Tool with outward +Z mount port at (0, 0, 10) and tip port at (20, 0, -30).
+  final toolDesc = new ComponentDescriptor("align.tool", "Align Tool", "1.0", Code, [], [], (_, _) -> {
+    Ok(new Blueprint("align.tool", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("mount", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 10.0)),
+      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(20.0, 0.0, -30.0))
+    ], [], []));
+  });
+
+  // Link with base at identity and tip at (0, 0, 50).
+  final linkDesc = new ComponentDescriptor("align.link", "Align Link", "1.0", Code, [], [], (_, _) -> {
+    Ok(new Blueprint("align.link", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
+      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 50.0))
+    ], [], []));
+  });
+
+  reg.register(baseDesc).unwrap();
+  reg.register(toolDesc).unwrap();
+  reg.register(linkDesc).unwrap();
+
+  // 1. face_to_face + roll (deg, rad, bare) + scalar/vector/component offsets + parametric propagation.
+  final src =
+    'assembly "CAD Mate Alignment" {
+  length_unit = "mm"
+  use "base" { component = "align.base" version = "1.0" }
+  use "tool" { component = "align.tool" version = "1.0" }
+  use "link" { component = "align.link" version = "1.0" }
+
+  component "Base" #base {
+    of = "base"
+    x = 10mm
+    y = 20mm
+    z = 30mm
+    set "height" { value = 100mm }
+  }
+
+  component "FaceToFaceTool" #t_f2f { of = "tool" }
+  component "FaceToFaceRoll90" #t_f2f_r90 { of = "tool" }
+  component "CoincidentRollNeg90" #t_roll_neg90 { of = "link" }
+  component "RollRad" #t_roll_rad { of = "link" }
+  component "RollBare" #t_roll_bare { of = "link" }
+  component "ScalarOffset" #t_scalar_off { of = "link" }
+  component "VecOffset" #t_vec_off { of = "link" }
+  component "CompOffset" #t_comp_off { of = "link" }
+  component "GrandChild" #t_grand { of = "link" }
+
+  mate #m_f2f {
+    from = "base.top"
+    to = "t_f2f.mount"
+    kind = "fixed"
+    align = "face_to_face"
+  }
+  mate #m_f2f_r90 {
+    from = "base.top"
+    to = "t_f2f_r90.mount"
+    kind = "fixed"
+    align = "face_to_face"
+    roll = 90deg
+  }
+  mate #m_roll_neg90 {
+    from = "base.top"
+    to = "t_roll_neg90.base"
+    kind = "fixed"
+    align = "coincident"
+    roll = -90deg
+  }
+  mate #m_roll_rad {
+    from = "base.left_rail"
+    to = "t_roll_rad.base"
+    kind = "fixed"
+    roll = 1.5707963267948966rad
+  }
+  mate #m_roll_bare {
+    from = "base.left_rail"
+    to = "t_roll_bare.base"
+    kind = "fixed"
+    roll = 180
+  }
+  mate #m_scalar_off {
+    from = "base.top"
+    to = "t_scalar_off.base"
+    kind = "fixed"
+    offset = 15mm
+  }
+  mate #m_vec_off {
+    from = "base.top"
+    to = "t_vec_off.base"
+    kind = "fixed"
+    offset = [10mm, -20mm, 5mm]
+  }
+  mate #m_comp_off {
+    from = "base.left_rail"
+    to = "t_comp_off.base"
+    kind = "fixed"
+    offsetX = 4mm
+    offsetY = -6mm
+    offsetZ = 8mm
+  }
+  mate #m_grand {
+    from = "t_f2f.tip"
+    to = "t_grand.base"
+    kind = "fixed"
+    offset = 5mm
+  }
+}';
+
+  final ev = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!ev.hasErrors());
+  Expect.equal(ev.diagnostics.length, 0);
+
+  // Check AssemblyMate parsed fields.
+  Expect.equal(ev.mates[0].align, "face_to_face");
+  Expect.that(Math.abs(ev.mates[0].roll) < 1e-9);
+  Expect.equal(ev.mates[1].align, "face_to_face");
+  Expect.that(Math.abs(ev.mates[1].roll - 90.0) < 1e-9);
+  Expect.that(Math.abs(ev.mates[5].offsetZ - 15.0) < 1e-9);
+  Expect.that(Math.abs(ev.mates[6].offsetX - 10.0) < 1e-9 && Math.abs(ev.mates[6].offsetY - (-20.0)) < 1e-9
+    && Math.abs(ev.mates[6].offsetZ - 5.0) < 1e-9);
+
+  // base.top in world: origin (10, 20, 130), X=(0,1,0), Y=(-1,0,0), Z=(0,0,1).
+  // #t_f2f with align="face_to_face":
+  //   M = diag(1, -1, -1) -> world target frame: X=(0,1,0), Y=(1,0,0), Z=(0,0,-1) at (10, 20, 130).
+  //   tool.mount = T(0,0,10) -> inv = T(0,0,-10) along Z=(0,0,-1) => origin shifts by (0,0,+10) -> (10, 20, 140)!
+  final pF2f = ev.occurrence("t_f2f")?.pose ?? throw new Exception("Missing t_f2f");
+  Expect.that(Math.abs(pF2f.ox - 10.0) < 1e-6 && Math.abs(pF2f.oy - 20.0) < 1e-6 && Math.abs(pF2f.oz - 140.0) < 1e-6);
+  Expect.that(Math.abs(pF2f.xx) < 1e-6 && Math.abs(pF2f.xy - 1.0) < 1e-6 && Math.abs(pF2f.zz + 1.0) < 1e-6);
+
+  // #t_f2f_r90 with align="face_to_face", roll=90deg:
+  //   base.top * rotZ(90) * flipX180 = Rz(90)*Rz(90)*flipX180 = Rz(180)*flipX180 = diag(-1, 1, -1)!
+  final pF2f90 = ev.occurrence("t_f2f_r90")?.pose ?? throw new Exception("Missing t_f2f_r90");
+  Expect.that(Math.abs(pF2f90.ox - 10.0) < 1e-6 && Math.abs(pF2f90.oy - 20.0) < 1e-6
+    && Math.abs(pF2f90.oz - 140.0) < 1e-6);
+  Expect.that(Math.abs(pF2f90.xx + 1.0) < 1e-6 && Math.abs(pF2f90.yy - 1.0) < 1e-6
+    && Math.abs(pF2f90.zz + 1.0) < 1e-6);
+
+  // #t_roll_neg90: base.top (Rz(+90)) * Rz(-90) = identity orientation at (10, 20, 130)!
+  final pNeg90 = ev.occurrence("t_roll_neg90")?.pose ?? throw new Exception("Missing t_roll_neg90");
+  Expect.that(Math.abs(pNeg90.xx - 1.0) < 1e-6 && Math.abs(pNeg90.yy - 1.0) < 1e-6
+    && Math.abs(pNeg90.zz - 1.0) < 1e-6);
+
+  // #t_roll_rad (pi/2 rad = +90deg) and #t_roll_bare (180 deg) on identity-oriented base.left_rail (-40, 20, 130).
+  final pRad = ev.occurrence("t_roll_rad")?.pose ?? throw new Exception("Missing t_roll_rad");
+  Expect.that(Math.abs(pRad.ox - (-40.0)) < 1e-6 && Math.abs(pRad.xy - 1.0) < 1e-6 && Math.abs(pRad.yx + 1.0) < 1e-6);
+  final pBare = ev.occurrence("t_roll_bare")?.pose ?? throw new Exception("Missing t_roll_bare");
+  Expect.that(Math.abs(pBare.xx + 1.0) < 1e-6 && Math.abs(pBare.yy + 1.0) < 1e-6 && Math.abs(pBare.zz - 1.0) < 1e-6);
+
+  // #t_scalar_off: +15mm along base.top +Z -> (10, 20, 145).
+  final pScalar = ev.occurrence("t_scalar_off")?.pose ?? throw new Exception("Missing t_scalar_off");
+  Expect.that(Math.abs(pScalar.ox - 10.0) < 1e-6 && Math.abs(pScalar.oy - 20.0) < 1e-6
+    && Math.abs(pScalar.oz - 145.0) < 1e-6);
+
+  // #t_vec_off: [10, -20, 5] in base.top local frame (X=(0,1,0), Y=(-1,0,0), Z=(0,0,1)):
+  //   world delta = 10*(0,1,0) + (-20)*(-1,0,0) + 5*(0,0,1) = (+20, +10, +5) -> (30, 30, 135)!
+  final pVec = ev.occurrence("t_vec_off")?.pose ?? throw new Exception("Missing t_vec_off");
+  Expect.that(Math.abs(pVec.ox - 30.0) < 1e-6 && Math.abs(pVec.oy - 30.0) < 1e-6 && Math.abs(pVec.oz - 135.0) < 1e-6);
+
+  // #t_comp_off: offsetX=4, offsetY=-6, offsetZ=8 from base.left_rail (-40, 20, 130) -> (-36, 14, 138).
+  final pComp = ev.occurrence("t_comp_off")?.pose ?? throw new Exception("Missing t_comp_off");
+  Expect.that(Math.abs(pComp.ox - (-36.0)) < 1e-6 && Math.abs(pComp.oy - 14.0) < 1e-6
+    && Math.abs(pComp.oz - 138.0) < 1e-6);
+
+  // #t_grand: t_f2f at (10, 20, 140) with X=(0,1,0), Y=(1,0,0), Z=(0,0,-1);
+  //   t_f2f.tip = (20, 0, -30) -> world = (10, 20+20, 140+30) = (10, 40, 170) with Z=(0,0,-1);
+  //   +5mm along tip +Z (world -Z) -> (10, 40, 165)!
+  final pGrand = ev.occurrence("t_grand")?.pose ?? throw new Exception("Missing t_grand");
+  Expect.that(Math.abs(pGrand.ox - 10.0) < 1e-6 && Math.abs(pGrand.oy - 40.0) < 1e-6
+    && Math.abs(pGrand.oz - 165.0) < 1e-6);
+
+  // 2. Parametric height change propagates automatically through face_to_face + offset chain.
+  final tallerSrc = ComponentAssembly.setInput(src, "base", "height", Number(220.0, "length")).unwrap();
+  final evTaller = ComponentAssembly.open(tallerSrc, reg).unwrap();
+  Expect.that(!evTaller.hasErrors());
+  Expect.that(Math.abs((evTaller.occurrence("t_f2f")?.pose?.oz ?? 0.0) - 260.0) < 1e-6);
+  Expect.that(Math.abs((evTaller.occurrence("t_grand")?.pose?.oz ?? 0.0) - 285.0) < 1e-6);
+
+  // 3. Reverse solve (`child -> parent`): child explicitly placed, parent solved via invert(M).
+  final revSrc =
+    'assembly "Reverse Alignment Solve" {
+  use "base" { component = "align.base" version = "1.0" }
+  use "tool" { component = "align.tool" version = "1.0" }
+  component "UnposedBase" #base { of = "base" set "height" { value = 100mm } }
+  component "PosedTool" #tool {
+    of = "tool"
+    x = 30mm
+    y = 30mm
+    z = 145mm
+    yaw = 180deg
+    roll = 180deg
+  }
+  mate #m_rev {
+    from = "base.top"
+    to = "tool.mount"
+    kind = "fixed"
+    align = "face_to_face"
+    roll = 90deg
+    offset = [10mm, -20mm, 5mm]
+  }
+}';
+  final evRev = ComponentAssembly.open(revSrc, reg).unwrap();
+  Expect.that(!evRev.hasErrors());
+  Expect.equal(evRev.diagnostics.length, 0);
+  // Check exact inverse: PosedTool matches base=(10, 20, 30) identity!
+  //   With base at (10,20,30), base.top=(10,20,130, Rz(90)), offset=[10,-20,5] -> world (30,30,135);
+  //   Rz(90)*Rz(90)*flipX180 = diag(-1,1,-1) == yaw=180, roll=180;
+  //   tool.mount=(0,0,10) -> tool.pose = (30, 30, 145, diag(-1,1,-1))!
+  final pRevBase = evRev.occurrence("base")?.pose ?? throw new Exception("Missing reversed base");
+  Expect.that(Math.abs(pRevBase.ox - 10.0) < 1e-6 && Math.abs(pRevBase.oy - 20.0) < 1e-6
+    && Math.abs(pRevBase.oz - 30.0) < 1e-6);
+  Expect.that(Math.abs(pRevBase.xx - 1.0) < 1e-6 && Math.abs(pRevBase.yy - 1.0) < 1e-6
+    && Math.abs(pRevBase.zz - 1.0) < 1e-6);
+
+  // 4. Over-constrained checks: consistent dual-rail mates with matching offsets pass cleanly;
+  //    conflicting align/roll/offset emits `assembly.overConstrainedMate`.
+  final dualConsistentSrc =
+    'assembly "Consistent Dual Rail" {
+  use "base" { component = "align.base" version = "1.0" }
+  use "link" { component = "align.link" version = "1.0" }
+  component "Base" #base { of = "base" x = 0mm y = 0mm z = 0mm }
+  component "Bridge" #bridge { of = "link" }
+  mate #m_l { from = "base.left_rail" to = "bridge.base" kind = "fixed" roll = 90deg offset = [50mm, 0mm, 0mm] }
+  mate #m_r { from = "base.right_rail" to = "bridge.base" kind = "fixed" roll = 90deg offset = [-50mm, 0mm, 0mm] }
+}';
+  final evConsistent = ComponentAssembly.open(dualConsistentSrc, reg).unwrap();
+  Expect.that(!evConsistent.hasErrors());
+  Expect.equal(evConsistent.diagnostics.length, 0);
+
+  final dualConflictSrc =
+    'assembly "Conflicting Alignment" {
+  use "base" { component = "align.base" version = "1.0" }
+  use "link" { component = "align.link" version = "1.0" }
+  component "Base" #base { of = "base" x = 0mm y = 0mm z = 0mm }
+  component "Bridge" #bridge { of = "link" }
+  mate #m_l { from = "base.left_rail" to = "bridge.base" kind = "fixed" align = "coincident" offset = [50mm, 0mm, 0mm] }
+  mate #m_r { from = "base.right_rail" to = "bridge.base" kind = "fixed" align = "face_to_face" offset = [-50mm, 0mm, 0mm] }
+}';
+  final evConflict = ComponentAssembly.open(dualConflictSrc, reg).unwrap();
+  Expect.that(evConflict.diagnostics.exists(d -> d.code == "assembly.overConstrainedMate"));
+
+  // 5. Structured error diagnostics for invalid align, invalid roll units, invalid offset vector/units.
+  final invalidAlignSrc =
+    'assembly "Invalid Align" {
+  use "link" { component = "align.link" version = "1.0" }
+  component "A" #a { of = "link" x = 0mm y = 0mm z = 0mm }
+  component "B" #b { of = "link" }
+  mate #m_bad_align { from = "a.tip" to = "b.base" kind = "fixed" align = "upside_down" }
+}';
+  final evBadAlign = ComponentAssembly.open(invalidAlignSrc, reg).unwrap();
+  Expect.that(evBadAlign.hasErrors());
+  Expect.that(evBadAlign.diagnostics.exists(d -> d.code == "assembly.invalidMateAlign" && d.severity == Error));
+
+  final invalidUnitsSrc =
+    'assembly "Invalid Mate Alignment Units" {
+  use "link" { component = "align.link" version = "1.0" }
+  component "A" #a { of = "link" x = 0mm y = 0mm z = 0mm }
+  component "B" #b { of = "link" }
+  mate #m_bad_roll { from = "a.tip" to = "b.base" kind = "fixed" roll = 5mm }
+  mate #m_bad_off { from = "a.tip" to = "b.base" kind = "fixed" offset = [1mm, 2mm] }
+}';
+  final evBadUnits = ComponentAssembly.open(invalidUnitsSrc, reg).unwrap();
+  Expect.that(evBadUnits.hasErrors());
+  Expect.that(evBadUnits.diagnostics.exists(d -> d.code == "assembly.invalidMateUnits" && d.severity == Error));
+  Expect.that(evBadUnits.diagnostics.exists(d -> d.code == "assembly.invalidMateOffset" && d.severity == Error));
+}

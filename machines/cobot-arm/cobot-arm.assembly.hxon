@@ -36,10 +36,6 @@ assembly "Reach850 Collaborative Robot Arm" #ca_asm {
 
   component "Collaborative Electric 2-Jaw Gripper" #gripper {
     of = "gripper"
-    x = 202.872mm
-    y = 0mm
-    z = 1660.811mm
-    pitch = 90deg
     set "actuation" { value = "electric" }
     set "strokeMm" { value = 50mm }
     set "openingMm" { value = 25mm }
@@ -55,6 +51,7 @@ assembly "Reach850 Collaborative Robot Arm" #ca_asm {
     from = "cobot.flange"
     to = "gripper.mount"
     kind = "fixed"
+    align = "face_to_face"
   }
 
   connection "48V DC Cobot Controller Power Umbilical" #conn_cobot_power {

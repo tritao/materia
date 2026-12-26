@@ -31,9 +31,6 @@ assembly "Differential-Drive Mobile Robot" #a0 {
   // leaving the forward LiDAR shelf (X in [+200, +330]) unobstructed.
   component "Payload Mast Frame" #payload_frame {
     of = "frame"
-    x = -40mm
-    y = 0mm
-    z = 188mm
     set "width" { value = 480mm }
     set "depth" { value = 400mm }
     set "height" { value = 420mm }
@@ -52,6 +49,7 @@ assembly "Differential-Drive Mobile Robot" #a0 {
     from = "sensor_deck.top_mount"
     to = "payload_frame.base_center"
     kind = "fixed"
+    offset = [-40mm, 0mm, 0mm]
   }
 
   // Battery charger and traction/cabinet distribution connections.

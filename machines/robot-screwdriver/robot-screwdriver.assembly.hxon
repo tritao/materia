@@ -25,9 +25,6 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
 
   component "Reach850 Collaborative Robot Arm" #cobot {
     of = "robot_arm"
-    x = -260mm
-    y = 0mm
-    z = 850mm
     set "armClass" { value = "cobot" }
     set "reachMm" { value = 850mm }
     set "payloadKg" { value = 5kg }
@@ -42,10 +39,6 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
 
   component "M4 Auto-Feed Vacuum Screwdriver Head" #screwdriver {
     of = "screwdriver"
-    x = 207.959mm
-    y = 0mm
-    z = 1230.396mm
-    pitch = 180deg
     set "screwSize" { value = param.screw_size.value }
     set "maxTorqueNm" { value = param.max_torque_nm.value }
     set "hasVacuumNose" { value = true }
@@ -54,9 +47,6 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
 
   component "Vibratory M4 Screw Feeder Bowl" #feeder {
     of = "feeder"
-    x = 460mm
-    y = 220mm
-    z = 850mm
     set "base_size" { value = 240mm }
     set "bowl_diameter" { value = 220mm }
     set "bowl_height" { value = 180mm }
@@ -66,16 +56,19 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
     from = "bench.top_surface"
     to = "cobot.base_mount"
     kind = "fixed"
+    offset = [-260mm, 0mm, 0mm]
   }
   mate "Screwdriver Head on Cobot Flange" #m_driver_flange {
     from = "cobot.flange"
     to = "screwdriver.mount"
     kind = "fixed"
+    align = "face_to_face"
   }
   mate "Screw Feeder Bowl on Slotted Bench" #m_feeder_bench {
     from = "bench.top_surface"
     to = "feeder.base_mount"
     kind = "fixed"
+    offset = [460mm, 220mm, 0mm]
   }
 
   connection "48V EC Screwdriver Spindle Power Feed" #conn_driver_power {

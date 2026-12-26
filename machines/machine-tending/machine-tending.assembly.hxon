@@ -74,10 +74,6 @@ assembly "Multi-Machine CNC Tending Cell" #mt_cell {
 
   component "BT30 2.2kW CNC Milling Spindle Head" #mill_head {
     of = "mill_head"
-    x = 720mm
-    y = 180mm
-    z = 1160mm
-    yaw = 180deg
     set "taper" { value = "BT30" }
     set "powerW" { value = param.spindle_power.value }
     set "maxRpm" { value = 12000 }
@@ -89,6 +85,8 @@ assembly "Multi-Machine CNC Tending Cell" #mt_cell {
     from = "cnc_base.head_mount"
     to = "mill_head.mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 180deg
   }
   mate "Billet Tending Drawer Y-Shuttle" #j_tending_drawer {
     from = "infeed_table.top_surface"

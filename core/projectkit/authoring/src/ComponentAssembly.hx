@@ -180,6 +180,11 @@ struct AssemblyMate {
   public final max:Null<Float> = null;
   public final value:Float = 0.0;
   public final home:Float = 0.0;
+  public final align:String = "coincident";
+  public final roll:Float = 0.0;
+  public final offsetX:Float = 0.0;
+  public final offsetY:Float = 0.0;
+  public final offsetZ:Float = 0.0;
 
   public function isKinematic():Bool {
     final k = kind.trim().toLowerCase();
@@ -192,7 +197,8 @@ struct AssemblyMate {
   public function axisVector():Array<Float> return [axisX, axisY, axisZ];
 
   internal function withValue(nextValue:Float):AssemblyMate {
-    return new AssemblyMate(id, label, from, to, kind, offset, axis, axisX, axisY, axisZ, min, max, nextValue, home);
+    return new AssemblyMate(id, label, from, to, kind, offset, axis, axisX, axisY, axisZ, min, max, nextValue, home,
+      align, roll, offsetX, offsetY, offsetZ);
   }
 }
 

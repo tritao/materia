@@ -37,26 +37,15 @@ assembly "Desktop CNC Router" {
   component "Left Y Axis Stage" #y_left {
     of = "linear_stage"
     variant = "v_y_stage"
-    x = -380mm
-    y = 0mm
-    z = 750mm
-    yaw = 90deg
   }
 
   component "Right Y Axis Stage" #y_right {
     of = "linear_stage"
     variant = "v_y_stage"
-    x = 380mm
-    y = 0mm
-    z = 750mm
-    yaw = 90deg
   }
 
   component "X Axis Gantry Bridge" #x_gantry {
     of = "linear_stage"
-    x = 0mm
-    y = 0mm
-    z = 808mm
     set "travel" { value = 650mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema23" }
@@ -80,18 +69,10 @@ assembly "Desktop CNC Router" {
 
   component "Machined NEMA Mount Plate" #mount_plate {
     of = "mount_plate"
-    x = 0mm
-    y = -90.5mm
-    z = 960mm
-    roll = 90deg
   }
 
   component "2.2kW Water-Cooled Spindle" #spindle {
     of = "spindle"
-    x = 0mm
-    y = -166.5mm
-    z = 787mm
-    yaw = 180deg
     set "powerW" { value = 2200W }
     set "collet" { value = "ER20" }
     set "cooling" { value = "water" }
@@ -102,24 +83,30 @@ assembly "Desktop CNC Router" {
     from = "frame.top_rail_left"
     to = "y_left.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
 
   mate "Right Y On Frame Rail" #m_yr {
     from = "frame.top_rail_right"
     to = "y_right.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
 
   mate "X Bridge On Left Y Carriage" #m_xl {
     from = "y_left.carriage"
     to = "x_gantry.base_mount"
     kind = "fixed"
+    roll = -90deg
+    offset = [0mm, -380mm, 0mm]
   }
 
   mate "X Bridge On Right Y Carriage" #m_xr {
     from = "y_right.carriage"
     to = "x_gantry.base_mount"
     kind = "fixed"
+    roll = -90deg
+    offset = [0mm, 380mm, 0mm]
   }
 
   mate "Z Slide On X Carriage" #m_z {
@@ -132,12 +119,15 @@ assembly "Desktop CNC Router" {
     from = "z_axis.carriage"
     to = "mount_plate.base"
     kind = "fixed"
+    roll = -90deg
   }
 
   mate "Spindle On Mount Plate" #m_spindle {
     from = "mount_plate.mount_face"
     to = "spindle.mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 180deg
   }
 
   connection "Spindle VFD Power Cable" #conn_spindle_power {

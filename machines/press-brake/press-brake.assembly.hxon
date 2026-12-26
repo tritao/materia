@@ -37,10 +37,6 @@ assembly "Hydraulic Servo Press Brake" #pb_asm {
 
   component "Backgauge X-Axis Stage" #bg_x_stage {
     of = "stage"
-    x = 0mm
-    y = 341mm
-    z = 452.65mm
-    yaw = 90deg
     set "travel" { value = 300mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "60mm" }
@@ -50,11 +46,6 @@ assembly "Hydraulic Servo Press Brake" #pb_asm {
 
   component "Backgauge R-Axis Stage" #bg_r_stage {
     of = "stage"
-    x = 0mm
-    y = 320mm
-    z = 669.65mm
-    yaw = 90deg
-    pitch = -90deg
     set "travel" { value = 140mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema23" }
@@ -64,9 +55,6 @@ assembly "Hydraulic Servo Press Brake" #pb_asm {
 
   component "Backgauge Finger Stop" #bg_finger {
     of = "finger"
-    x = 0mm
-    y = 262mm
-    z = 669.65mm
     set "finger_width" { value = 54mm }
     set "reach_length" { value = 160mm }
     set "step_height" { value = 18mm }
@@ -76,16 +64,21 @@ assembly "Hydraulic Servo Press Brake" #pb_asm {
     from = "press_ram.backgauge_mount"
     to = "bg_x_stage.left_end"
     kind = "fixed"
+    align = "face_to_face"
   }
   mate "Backgauge R on X Carriage" #m_bg_r {
     from = "bg_x_stage.carriage"
     to = "bg_r_stage.left_end"
     kind = "fixed"
+    align = "face_to_face"
+    roll = -90deg
   }
   mate "Finger Stop on R Carriage" #m_bg_finger {
     from = "bg_r_stage.carriage"
     to = "bg_finger.carriage_mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = -90deg
   }
 
   connection "Proportional Hydraulic Cylinder Manifold" #conn_hydraulic {

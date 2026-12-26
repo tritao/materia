@@ -27,10 +27,6 @@ assembly "Gantry Picker" {
 
   component "Y Axis Belt Stage" #y_stage {
     of = "linear_stage"
-    x = -480mm
-    y = 0mm
-    z = 600mm
-    yaw = 90deg
     set "travel" { value = 500mm }
     set "drive" { value = "belt" }
     set "series" { value = "nema23" }
@@ -40,9 +36,6 @@ assembly "Gantry Picker" {
 
   component "X Axis Bridge Stage" #x_stage {
     of = "linear_stage"
-    x = 0mm
-    y = 0mm
-    z = 658mm
     set "travel" { value = 800mm }
     set "drive" { value = "belt" }
     set "series" { value = "nema23" }
@@ -77,21 +70,21 @@ assembly "Gantry Picker" {
 
   component "Vacuum Ejector Manifold" #vacuum_ejector {
     of = "vacuum_ejector"
-    x = 480mm
-    y = 250mm
-    z = 600mm
   }
 
   mate "Y Stage On Left Frame Rail" #m_y {
     from = "frame.top_rail_left"
     to = "y_stage.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
 
   mate "X Bridge On Y Carriage" #m_x {
     from = "y_stage.carriage"
     to = "x_stage.base_mount"
     kind = "fixed"
+    roll = -90deg
+    offset = [0mm, -480mm, 0mm]
   }
 
   mate "Z Axis On X Carriage" #m_z {
@@ -110,6 +103,7 @@ assembly "Gantry Picker" {
     from = "frame.top_rail_right"
     to = "vacuum_ejector.base"
     kind = "fixed"
+    offset = [0mm, 250mm, 0mm]
   }
 
   connection "Pneumatic Vacuum Hose" #conn_vacuum {

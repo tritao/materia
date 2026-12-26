@@ -46,46 +46,27 @@ assembly "4-Axis Hot-Wire Foam Cutter" #a0 {
   component "Left X-Axis Stage" #stage_x {
     of = "stage"
     variant = "horiz_axis"
-    x = 0mm
-    y = -630mm
-    z = 750mm
   }
 
   component "Right U-Axis Stage" #stage_u {
     of = "stage"
     variant = "horiz_axis"
-    x = 0mm
-    y = 630mm
-    z = 750mm
   }
 
   // Twin vertical tower stages mounted upright on X/U carriages (left_end at Z = 808mm, carriages at Y = +-608mm, Z = 1125mm).
   component "Left Y-Axis Tower" #tower_y {
     of = "stage"
     variant = "vert_tower"
-    x = 0mm
-    y = -652mm
-    z = 1125mm
-    yaw = -90deg
-    pitch = -90deg
   }
 
   component "Right V-Axis Tower" #tower_v {
     of = "stage"
     variant = "vert_tower"
-    x = 0mm
-    y = 652mm
-    z = 1125mm
-    yaw = 90deg
-    pitch = -90deg
   }
 
   // Hot-wire cutting bow spanning flush between left (-608mm) and right (+608mm) tower carriages.
   component "NiCr Hot-Wire Bow" #bow {
     of = "bow"
-    x = 0mm
-    y = 0mm
-    z = 1125mm
     set "wireSpanMm" { value = 1144mm }
     set "wirePowerW" { value = 160W }
     set "wireDiameterMm" { value = 0.35mm }
@@ -96,31 +77,40 @@ assembly "4-Axis Hot-Wire Foam Cutter" #a0 {
     from = "table.top_surface"
     to = "stage_x.base_mount"
     kind = "fixed"
+    offset = [0mm, -630mm, 0mm]
   }
   mate "Table to Right U Stage" #m_table_u {
     from = "table.top_surface"
     to = "stage_u.base_mount"
     kind = "fixed"
+    offset = [0mm, 630mm, 0mm]
   }
   mate "X Carriage to Left Y Tower" #m_x_tower_y {
     from = "stage_x.carriage"
     to = "tower_y.left_end"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 180deg
   }
   mate "U Carriage to Right V Tower" #m_u_tower_v {
     from = "stage_u.carriage"
     to = "tower_v.left_end"
     kind = "fixed"
+    align = "face_to_face"
   }
   mate "Left Tower Carriage to Bow Mount" #m_y_bow {
     from = "tower_y.carriage"
     to = "bow.mount_left"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 90deg
   }
   mate "Right Tower Carriage to Bow Mount" #m_v_bow {
     from = "tower_v.carriage"
     to = "bow.mount_right"
     kind = "fixed"
+    align = "face_to_face"
+    roll = -90deg
   }
 
   // Electrical motor and hot-wire heating power connections.
