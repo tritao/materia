@@ -745,6 +745,13 @@
        "kind": "method",
        "signature": "(face:Face):Null<MeshFaceRange>",
        "doc": "Return the index range for a face from the tessellated shape snapshot."
+      },
+      {
+       "name": "mergeTransformed",
+       "kind": "method",
+       "signature": "(items:Array<{mesh:Mesh, ox:Float, oy:Float, oz:Float, xx:Float, xy:Float, xz:Float, yx:Float, yy:Float, yz:Float, zx:Float, zy:Float, zz:Float}>):{bounds:Bounds, mesh:Mesh}",
+       "static": true,
+       "doc": "Merge one or more rigidly transformed `Mesh`es into a single combined `Mesh` and exact\naxis-aligned `CadKit.Bounds` (zero native OCCT/Manifold handle allocations).\n\nEach item's pose follows `BlueprintPose` column convention: local X/Y/Z axes in world coords\nare `(xx, xy, xz)`, `(yx, yy, yz)`, `(zx, zy, zz)` with translation `(ox, oy, oz)`."
       }
      ]
     },
@@ -7526,6 +7533,20 @@
        "doc": "Compile a `FeatureGraph` or lowerable `HxonPart` `Blueprint` directly into a watertight\npreview `Mesh` via the Manifold native backend in a single FFI call (zero OCCT shape\nallocations).\n\n`circularSegments`: segment count for cylinders, holes, and spheres (`0` uses default 64).\n`strictBrepOps`: when `true`, fails on B-Rep-only ops (`fillet`/`chamfer`); when `false`\n(default), skips them in fast-preview mode and reports the count in `skippedBrepOps`."
       },
       {
+       "name": "compileFastPreviewMeshWithRegistry",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, registry:ComponentRegistry, circularSegments:Int = 0, strictBrepOps:Bool = false, maxDepth:Int = 16):Result<FastPreviewMesh, String>",
+       "static": true,
+       "doc": "Compile any `FeatureGraph`, lowerable `HxonPart`, or recursive `SubAssembly` `Blueprint`\n(resolved via `registry`) directly into a combined Manifold `FastPreviewMesh` with zero OCCT\nshape allocations. Identical child blueprint hashes within the same sub-assembly are compiled\nonce and instanced at each child's rigid `BlueprintPose`."
+      },
+      {
+       "name": "compileLoweredFastPreviewMesh",
+       "kind": "method",
+       "signature": "(componentId:String, lowered:LoweredFeatureGraph, circularSegments:Int = 0, strictBrepOps:Bool = false):Result<FastPreviewMesh, String>",
+       "static": true,
+       "doc": "Compile an already-lowered `LoweredFeatureGraph` (such as from a live-drag `.part.hxon`\ncandidate) directly into a watertight Manifold `FastPreviewMesh` in one native FFI call."
+      },
+      {
        "name": "compileWithRegistry",
        "kind": "method",
        "signature": "(blueprint:Blueprint, registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16):Result<CompiledBlueprint, String>",
@@ -11925,14 +11946,21 @@
       {
        "name": "tryLowerSource",
        "kind": "method",
-       "signature": "(source:String):Result<Null<LoweredFeatureGraph>, String>",
+       "signature": "(source:String, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String):Result<Null<LoweredFeatureGraph>, String>",
        "static": true,
-       "doc": "Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.\nReturns `Ok(null)` when the document requires the full `DocumentHxon` B-Rep pipeline."
+       "doc": "Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.\nReturns `Ok(null)` when the document requires the full `DocumentHxon` B-Rep pipeline.\nOptional `solvedProfiles` supply pre-solved constrained sketches (including arcs/circles and\nface attachments) for sub-millisecond Manifold live-drag previews; optional `targetOutputId`\ntargets a specific mid-history feature instead of the final part output."
+      },
+      {
+       "name": "profileFromSolvedSketch",
+       "kind": "method",
+       "signature": "(feature:ConstrainedSketchFeature, ?supportId:String, arcSegments:Int = 32):Null<SolvedSketchProfile>",
+       "static": true,
+       "doc": "Sample an already-solved `ConstrainedSketchFeature` (lines, arcs, circles, inner cutouts) into\na 2D polygonal `SolvedSketchProfile` suitable for Manifold fast-preview lowering."
       },
       {
        "name": "tryLowerDocument",
        "kind": "method",
-       "signature": "(hxon:HxonDocument<HxonPart>):Null<LoweredFeatureGraph>",
+       "signature": "(hxon:HxonDocument<HxonPart>, ?solvedProfiles:Map<String, SolvedSketchProfile>, ?targetOutputId:String):Null<LoweredFeatureGraph>",
        "static": true,
        "doc": "Attempt to lower an already-bound `HxonDocument<HxonPart>` into `FeatureGraph` IR."
       }
@@ -15545,6 +15573,24 @@
        "signature": ":Float"
       }
      ]
+    },
+    {
+     "name": "SolvedSketchProfile",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":LoweredProfile2D"
+      },
+      {
+       "name": "supportId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Pre-solved constrained sketch profile supplied during live drag fast previews."
     },
     {
      "name": "TimelineModel",

@@ -2875,6 +2875,141 @@
      ]
     },
     {
+     "name": "AssemblyMjcf",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyMjcf.hx",
+     "doc": "Pure-data MuJoCo MJCF 3.x XML emitter and structural validator for `AssemblySimModel`.\n\nProduces deterministic, XML-escaped MJCF with nested tree bodies in local relative frames,\npositive-definite `<inertial>` blocks, unit-axis `<joint>` definitions with SI limits,\ndamping and armature, collision-filtered `<geom>` proxies, `<contact><exclude>` pairs for\nadjacent / rest-overlapping links, and `<actuator><position>` drives for movable joints.",
+     "fields": [
+      {
+       "name": "emitFromEvaluated",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, ?registry:ComponentRegistry, ?simOptions:AssemblySimOptions, ?mjcfOptions:AssemblyMjcfOptions, ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>):Result<String, String>",
+       "static": true,
+       "doc": "Compiles an `EvaluatedAssembly` and emits valid MJCF XML in one step."
+      },
+      {
+       "name": "emit",
+       "kind": "method",
+       "signature": "(model:AssemblySimModel, ?options:AssemblyMjcfOptions):Result<String, String>",
+       "static": true,
+       "doc": "Emits valid MuJoCo MJCF 3.x XML for a compiled `AssemblySimModel`."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(model:AssemblySimModel, xml:String):Result<AssemblyMjcfStats, String>",
+       "static": true,
+       "doc": "Performs structural and referential integrity validation on emitted MJCF XML:\nchecks root tags, zero NaN/Infinity tokens, balanced `<body>` nesting, zero duplicate names\nper namespace, valid actuator joint targets, and valid contact exclusion body targets."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyMjcfOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyMjcf.hx",
+     "fields": [
+      {
+       "name": "collisionMode",
+       "kind": "var",
+       "signature": ":AssemblyCollisionMode",
+       "optional": true
+      },
+      {
+       "name": "defaultActuatorForceRange",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "defaultActuatorKp",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "excludeAdjacentContacts",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "gravity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "includeActuators",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "modelName",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Configuration options for emitting MuJoCo MJCF XML from an `AssemblySimModel`."
+    },
+    {
+     "name": "AssemblyMjcfStats",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyMjcf.hx",
+     "doc": "Structural summary produced by `AssemblyMjcf.validate(...)`.",
+     "fields": [
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "jointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "geomCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "excludeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "actuatorCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "byteLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bodyCount:Int, jointCount:Int, geomCount:Int, excludeCount:Int, actuatorCount:Int, byteLength:Int)",
+       "doc": "Structural summary produced by `AssemblyMjcf.validate(...)`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyPoseMath",
      "kind": "class",
      "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyPoseMath.hx",
@@ -3395,6 +3530,12 @@
        "kind": "method",
        "signature": "(idOrAlias:String):Null<AssemblyJointSpec>",
        "doc": "Looks up a joint by its compiled ID, original mate `#id`, child occurrence ID, or mate label."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Result<Void, String>",
+       "doc": "Validates all structural, physical, and kinematic invariants required for deterministic\nMJCF export and live MuJoCo physics execution."
       }
      ]
     },

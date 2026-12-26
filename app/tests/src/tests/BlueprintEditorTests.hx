@@ -19,6 +19,7 @@ import app.editor.BlueprintInspectorPanel;
 import app.editor.InspectorPanel;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
+import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterSource;
@@ -3248,6 +3249,72 @@ assembly "Locked Drive Cell" {
       + 'ops ${preCounts.get_operationCount()}->${postCounts.get_operationCount()}');
   }
 
+  static function subAssemblyManifoldFastPreviewDrag():Void {
+    final preCounts = CadKit.resourceCountsGetChecked();
+    final reg = new ComponentRegistry();
+    reg.register(ServoBlueprint.descriptor()).unwrap();
+    reg.register(XyzStageBlueprint.descriptor()).unwrap();
+
+    // 1. Direct BlueprintCompiler.compileFastPreviewMeshWithRegistry on XyzStageBlueprint (3 placed servos):
+    final stageBp = XyzStageBlueprint.descriptor().build(["travelX" => Units.lengthMm(300.0)]).unwrap();
+    check(BlueprintCompiler.compileFastPreviewMesh(stageBp).isErr(),
+      "compileFastPreviewMesh without registry rejects SubAssembly cleanly");
+    final directPreview = BlueprintCompiler.compileFastPreviewMeshWithRegistry(stageBp, reg, 32).unwrap();
+    check(directPreview.watertight && directPreview.triangleCount > 0 && directPreview.volume > 0.0,
+      'SubAssembly fast preview produced watertight merged mesh (tris=${directPreview.triangleCount}, vol=${directPreview.volume})');
+    final afterDirectCounts = CadKit.resourceCountsGetChecked();
+    check(afterDirectCounts.get_shapeCount() == preCounts.get_shapeCount()
+      && afterDirectCounts.get_meshCount() == preCounts.get_meshCount(),
+      "SubAssembly compileFastPreviewMeshWithRegistry allocated 0 OCCT shapes and leaked 0 native meshes");
+
+    // 2. Live drag of SubAssembly `travelX` in BlueprintAssemblySession uses Manifold fast preview with 0 OCCT compiles!
+    final asmSource = 'assembly "SubAssembly Fast Preview" #sub_fast {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "stage" { component = "${XyzStageBlueprint.ID}" version = "${XyzStageBlueprint.DEFAULT_VERSION}" }\n'
+      + '  component "XYZ Stage" #stage1 {\n'
+      + '    of = "stage"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "travelX" { value = 300mm }\n'
+      + '  }\n'
+      + '}\n';
+    final session = new BlueprintAssemblySession();
+    try {
+      session.open(asmSource, reg).unwrap();
+      check(session.compileCount == 1 && !session.fastPreviewActive, "initial open compiled stage in OCCT");
+      final baselineCounts = CadKit.resourceCountsGetChecked();
+
+      check(session.previewParameter("stage1", "travelX", Units.lengthMm(450.0), 32).unwrap(),
+        "previewParameter stage1.travelX=450mm succeeded");
+      check(session.fastPreviewActive && session.fastPreviewCompileCount == 1 && session.compileCount == 1,
+        'SubAssembly drag used Manifold fast preview with 0 OCCT compiles '
+        + '(fast=${session.fastPreviewCompileCount}, occt=${session.compileCount})');
+      final pm = session.previewMesh("stage1") ?? throw new Exception("Missing FastPreviewMesh for SubAssembly stage1");
+      check(pm.watertight && pm.triangleCount == directPreview.triangleCount,
+        "SubAssembly FastPreviewMesh matches expected merged triangle count");
+      final duringCounts = CadKit.resourceCountsGetChecked();
+      check(duringCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+        && duringCounts.get_meshCount() == baselineCounts.get_meshCount(),
+        "SubAssembly live Manifold drag allocated 0 OCCT shapes and leaked 0 native meshes");
+
+      // Commit promotes cleanly to exact OCCT B-Rep!
+      check(session.commitParameterPreview("Adjust stage travelX").unwrap(),
+        "commitParameterPreview promoted SubAssembly to exact OCCT");
+      check(!session.fastPreviewActive && session.previewMesh("stage1") == null && session.compileCount == 2,
+        "SubAssembly promoted cleanly to exact OCCT");
+      session.close();
+    } catch (e:Exception) {
+      session.close();
+      throw e;
+    }
+
+    final finalCounts = CadKit.resourceCountsGetChecked();
+    check(finalCounts.get_shapeCount() == preCounts.get_shapeCount()
+      && finalCounts.get_meshCount() == preCounts.get_meshCount()
+      && finalCounts.get_operationCount() == preCounts.get_operationCount(),
+      'SubAssembly fast preview native handle leak: shapes ${preCounts.get_shapeCount()}->${finalCounts.get_shapeCount()}');
+  }
 
   public static function run():Void {
     endToEndAllFourKindsAndStage();
@@ -3272,5 +3339,6 @@ assembly "Locked Drive Cell" {
     sharedCompiledBlueprintCacheAndZeroRecompileIntegrity();
     viewportDimensionHandleDragManifoldPreviewAndCommit();
     productionExportsStepStlBomAndMjcfRoundTrip();
+    subAssemblyManifoldFastPreviewDrag();
   }
 }

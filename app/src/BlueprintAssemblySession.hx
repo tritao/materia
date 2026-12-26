@@ -1169,7 +1169,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         continue;
       }
 
-      switch BlueprintCompiler.compileFastPreviewMesh(bp, circularSegments, false) {
+      switch BlueprintCompiler.compileFastPreviewMeshWithRegistry(bp, registry, circularSegments, false,
+        MAX_SUBASSEMBLY_DEPTH) {
         case Ok(fastMesh):
           nextPreviewMeshesByHash.set(key, fastMesh);
           nextPreviewMeshesById.set(occ.id, fastMesh);

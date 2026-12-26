@@ -145,4 +145,147 @@ class Mesh {
     return range;
   }
 
+  /**
+   * Merge one or more rigidly transformed `Mesh`es into a single combined `Mesh` and exact
+   * axis-aligned `CadKit.Bounds` (zero native OCCT/Manifold handle allocations).
+   *
+   * Each item's pose follows `BlueprintPose` column convention: local X/Y/Z axes in world coords
+   * are `(xx, xy, xz)`, `(yx, yy, yz)`, `(zx, zy, zz)` with translation `(ox, oy, oz)`.
+   */
+  public static function mergeTransformed(items:Array<{
+    mesh:Mesh,
+    ox:Float,
+    oy:Float,
+    oz:Float,
+    xx:Float,
+    xy:Float,
+    xz:Float,
+    yx:Float,
+    yy:Float,
+    yz:Float,
+    zx:Float,
+    zy:Float,
+    zz:Float
+  }>):{
+    mesh:Mesh,
+    bounds:CadKit.Bounds
+  } {
+    var totalVertices = 0;
+    var totalIndices = 0;
+    var totalEdgeBytes = 0;
+    var totalEdgeIdBytes = 0;
+    var maxDeflection = 0.0;
+    for (item in items) {
+      totalVertices += item.mesh.vertexCount;
+      totalIndices += item.mesh.indexCount;
+      totalEdgeBytes += item.mesh.edgeSegments.length;
+      totalEdgeIdBytes += item.mesh.edgeIds.length;
+      if (item.mesh.linearDeflection > maxDeflection) maxDeflection = item.mesh.linearDeflection;
+    }
+
+    final vertices = Bytes.alloc(totalVertices * 24);
+    final normals = Bytes.alloc(totalVertices * 24);
+    final indices = Bytes.alloc(totalIndices * 4);
+    final edgeSegments = Bytes.alloc(totalEdgeBytes);
+    final edgeIds = Bytes.alloc(totalEdgeIdBytes);
+    final faceRanges:Array<cadkit.MeshFaceRange> = [];
+
+    var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
+    var vertexOffset = 0;
+    var indexOffset = 0;
+    var edgeByteOffset = 0;
+    var edgeIdByteOffset = 0;
+    var edgeIdBase = 0;
+    var faceOffset = 0;
+
+    for (item in items) {
+      final m = item.mesh;
+      final ox = item.ox, oy = item.oy, oz = item.oz;
+      final xx = item.xx, xy = item.xy, xz = item.xz;
+      final yx = item.yx, yy = item.yy, yz = item.yz;
+      final zx = item.zx, zy = item.zy, zz = item.zz;
+
+      for (v in 0...m.vertexCount) {
+        final srcOff = v * 24;
+        final dstOff = (vertexOffset + v) * 24;
+        final lx = m.vertices.getDouble(srcOff);
+        final ly = m.vertices.getDouble(srcOff + 8);
+        final lz = m.vertices.getDouble(srcOff + 16);
+        final wx = ox + xx * lx + yx * ly + zx * lz;
+        final wy = oy + xy * lx + yy * ly + zy * lz;
+        final wz = oz + xz * lx + yz * ly + zz * lz;
+        vertices.setDouble(dstOff, wx);
+        vertices.setDouble(dstOff + 8, wy);
+        vertices.setDouble(dstOff + 16, wz);
+        if (wx < minX) minX = wx;
+        if (wy < minY) minY = wy;
+        if (wz < minZ) minZ = wz;
+        if (wx > maxX) maxX = wx;
+        if (wy > maxY) maxY = wy;
+        if (wz > maxZ) maxZ = wz;
+
+        final nx = m.normals.getDouble(srcOff);
+        final ny = m.normals.getDouble(srcOff + 8);
+        final nz = m.normals.getDouble(srcOff + 16);
+        normals.setDouble(dstOff, xx * nx + yx * ny + zx * nz);
+        normals.setDouble(dstOff + 8, xy * nx + yy * ny + zy * nz);
+        normals.setDouble(dstOff + 16, xz * nx + yz * ny + zz * nz);
+      }
+
+      for (i in 0...m.indexCount) {
+        final srcOff = i * 4;
+        final dstOff = (indexOffset + i) * 4;
+        indices.setInt32(dstOff, m.indices.getInt32(srcOff) + vertexOffset);
+      }
+
+      final endpointCount = (m.edgeSegments.length / 24).toInt();
+      for (e in 0...endpointCount) {
+        final srcOff = e * 24;
+        final dstOff = edgeByteOffset + srcOff;
+        final lx = m.edgeSegments.getDouble(srcOff);
+        final ly = m.edgeSegments.getDouble(srcOff + 8);
+        final lz = m.edgeSegments.getDouble(srcOff + 16);
+        edgeSegments.setDouble(dstOff, ox + xx * lx + yx * ly + zx * lz);
+        edgeSegments.setDouble(dstOff + 8, oy + xy * lx + yy * ly + zy * lz);
+        edgeSegments.setDouble(dstOff + 16, oz + xz * lx + yz * ly + zz * lz);
+      }
+      edgeByteOffset += m.edgeSegments.length;
+
+      final idCount = (m.edgeIds.length / 4).toInt();
+      var maxLocalEdgeId = -1;
+      for (k in 0...idCount) {
+        final srcOff = k * 4;
+        final localId = m.edgeIds.getInt32(srcOff);
+        if (localId > maxLocalEdgeId) maxLocalEdgeId = localId;
+        edgeIds.setInt32(edgeIdByteOffset + srcOff, localId + edgeIdBase);
+      }
+      edgeIdByteOffset += m.edgeIds.length;
+      if (maxLocalEdgeId >= 0) edgeIdBase += maxLocalEdgeId + 1;
+
+      var maxLocalFace = -1;
+      for (range in m.faceRanges) {
+        if (range.faceIndex > maxLocalFace) maxLocalFace = range.faceIndex;
+        faceRanges.push(new cadkit.MeshFaceRange(range.faceIndex + faceOffset, range.firstIndex + indexOffset,
+          range.indexCount));
+      }
+      if (maxLocalFace >= 0) faceOffset += maxLocalFace + 1;
+
+      vertexOffset += m.vertexCount;
+      indexOffset += m.indexCount;
+    }
+
+    if (totalVertices == 0) {
+      minX = minY = minZ = 0.0;
+      maxX = maxY = maxZ = 0.0;
+    }
+    final bounds = new CadKit.Bounds();
+    bounds.set_min(Geometry.vec3(minX, minY, minZ));
+    bounds.set_max(Geometry.vec3(maxX, maxY, maxZ));
+    return {
+      mesh: new Mesh(vertices, normals, indices, edgeSegments, edgeIds, totalVertices, totalIndices, faceRanges,
+        maxDeflection),
+      bounds: bounds
+    };
+  }
 }

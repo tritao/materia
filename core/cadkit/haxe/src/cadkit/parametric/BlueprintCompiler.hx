@@ -135,12 +135,39 @@ class BlueprintCompiler {
    */
   public static function compileFastPreviewMesh(blueprint:Blueprint, circularSegments:Int = 0,
       strictBrepOps:Bool = false):Result<FastPreviewMesh, String> {
+    return compileFastPreviewInternal(blueprint, null, circularSegments, strictBrepOps, 16, [], new Map());
+  }
+
+  /**
+   * Compile any `FeatureGraph`, lowerable `HxonPart`, or recursive `SubAssembly` `Blueprint`
+   * (resolved via `registry`) directly into a combined Manifold `FastPreviewMesh` with zero OCCT
+   * shape allocations. Identical child blueprint hashes within the same sub-assembly are compiled
+   * once and instanced at each child's rigid `BlueprintPose`.
+   */
+  public static function compileFastPreviewMeshWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
+      circularSegments:Int = 0, strictBrepOps:Bool = false, maxDepth:Int = 16):Result<FastPreviewMesh, String> {
+    return compileFastPreviewInternal(blueprint, registry, circularSegments, strictBrepOps, maxDepth, [], new Map());
+  }
+
+  static function compileFastPreviewInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
+      circularSegments:Int, strictBrepOps:Bool, maxDepth:Int, activeStack:Array<String>,
+      inPassCache:Map<String, FastPreviewMesh>):Result<FastPreviewMesh, String> {
+    if (maxDepth < 0)
+      return Err('Blueprint "${blueprint.componentId}" exceeded maximum SubAssembly recursion depth');
+    final componentKey = blueprint.componentId + "@" + blueprint.version;
+    if (activeStack.contains(componentKey)) {
+      final cyclePath = activeStack.concat([componentKey]).join(" -> ");
+      return Err('Circular SubAssembly reference detected: $cyclePath');
+    }
     if (blueprint.hasErrors()) {
       final messages = [for (f in blueprint.findings) if (f.severity == Error) f.describe()];
       return Err('Blueprint "${blueprint.componentId}" has validation errors: ' + messages.join("; "));
     }
 
     final hash = blueprint.hash();
+    final cached = inPassCache.get(hash);
+    if (cached != null) return Ok(cached);
+
     var features:ReadonlyArray<BlueprintFeature>;
     var tagPrefix = "bp-";
     var explicitOutputId:Null<String> = null;
@@ -165,12 +192,92 @@ class BlueprintCompiler {
         explicitOutputId = lowered.outputFeatureId;
       case PinnedAsset(_, _, _):
         return Err('Blueprint "${blueprint.componentId}" PinnedAsset requires OCCT compile(...)');
-      case SubAssembly(_):
-        return Err('Blueprint "${blueprint.componentId}" SubAssembly requires compileWithRegistry(...)');
+      case SubAssembly(childSpecs):
+        if (registry == null) {
+          return Err('Blueprint "${blueprint.componentId}" SubAssembly requires compileFastPreviewMeshWithRegistry(...)');
+        }
+        if (childSpecs.length == 0) {
+          return Err('SubAssembly blueprint "${blueprint.componentId}" has no children');
+        }
+        final nextStack = activeStack.concat([componentKey]);
+        final seenChildIds = new Map<String, Bool>();
+        final items:Array<{
+          mesh:Mesh,
+          ox:Float,
+          oy:Float,
+          oz:Float,
+          xx:Float,
+          xy:Float,
+          xz:Float,
+          yx:Float,
+          yy:Float,
+          yz:Float,
+          zx:Float,
+          zy:Float,
+          zz:Float
+        }> = [];
+        var totalVolume = 0.0;
+        var totalTriangles = 0;
+        var totalSkipped = 0;
+        var allWatertight = true;
+
+        for (child in childSpecs) {
+          if (child.id.trim() == "") {
+            return Err('SubAssembly "${blueprint.componentId}" contains a child with an empty id');
+          }
+          if (seenChildIds.exists(child.id)) {
+            return Err('SubAssembly "${blueprint.componentId}" has duplicate child id "${child.id}"');
+          }
+          seenChildIds.set(child.id, true);
+          if (!child.pose.isValid()) {
+            return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" has an invalid pose');
+          }
+          final descriptor = switch registry.resolve(child.componentId, child.version) {
+            case Ok(d): d;
+            case Err(e): return Err('SubAssembly "${blueprint.componentId}" child "${child.id}": $e');
+          };
+          final childBp = switch descriptor.build(child.inputs) {
+            case Ok(bp): bp;
+            case Err(e): return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" build failed: $e');
+          };
+          final childPreview = switch compileFastPreviewInternal(childBp, registry, circularSegments, strictBrepOps,
+            maxDepth - 1, nextStack, inPassCache) {
+              case Ok(m): m;
+              case Err(e): return Err(e);
+            };
+          final p = child.pose;
+          items.push({
+            mesh: childPreview.mesh,
+            ox: p.ox,
+            oy: p.oy,
+            oz: p.oz,
+            xx: p.xx,
+            xy: p.xy,
+            xz: p.xz,
+            yx: p.yx,
+            yy: p.yy,
+            yz: p.yz,
+            zx: p.zx,
+            zy: p.zy,
+            zz: p.zz
+          });
+          totalVolume += childPreview.volume;
+          totalTriangles += childPreview.triangleCount;
+          totalSkipped += childPreview.skippedBrepOps;
+          if (!childPreview.watertight) allWatertight = false;
+        }
+
+        final merged = Mesh.mergeTransformed(items);
+        final combined = new FastPreviewMesh(blueprint.componentId, blueprint.version, hash, merged.mesh,
+          merged.bounds, totalVolume, totalTriangles, totalSkipped, allWatertight);
+        inPassCache.set(hash, combined);
+        return Ok(combined);
     }
 
-    return executeManifoldFastPreview(blueprint.componentId, blueprint.version, hash, features, tagPrefix,
+    final result = try executeManifoldFastPreview(blueprint.componentId, blueprint.version, hash, features, tagPrefix,
       explicitOutputId, circularSegments, strictBrepOps);
+    inPassCache.set(hash, result);
+    return Ok(result);
   }
 
   /**
