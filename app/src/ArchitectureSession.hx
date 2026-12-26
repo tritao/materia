@@ -60,6 +60,7 @@ class ArchitectureSession implements Observable {
   public final section = new SectionSettings();
   public final elevation = new ElevationSettings();
   public final quantities = new QuantityPanel();
+  public final delivery = new AecDeliveryState();
   public final sheets = new SheetSettings();
   public final sheetCamera = new app.drawing.DrawingCamera();
   public final camera = new app.drawing.DrawingCamera();
@@ -242,6 +243,11 @@ class ArchitectureSession implements Observable {
   public var roofPlacement:String = "";
   public var showConstraints:Bool = false;
   public var showTags:Bool = true;
+  public var showNorthArrow:Bool = true;
+  public var showScaleBar:Bool = true;
+  public var showElevationMarkers:Bool = true;
+  public var showPinnedDimensions:Bool = true;
+  public var showPlanNotes:Bool = true;
   public var clearFaces:Bool = false;
   public var displayMenuOpen:Bool = false;
 
@@ -458,6 +464,7 @@ class ArchitectureSession implements Observable {
     wallTools.clear();
     tool = name;
     if (name == "Quantities") quantities.refresh(plan, session.scene);
+    if (name == "Delivery") delivery.refreshFromPlan(plan, session.path);
     if (name == "Section") section.picking = true;
     if (name == "Sheet") sheets.open(plan, sheets.active);
     beamStart = null;
@@ -944,6 +951,7 @@ class ArchitectureSession implements Observable {
     }
     if (drainEdit != null || lineIndex != -2 || ringIndex >= 0) beginSurveyPath(-2);
     if (tool == "Quantities") quantities.refresh(plan, session.scene);
+    if (tool == "Delivery") delivery.refreshFromPlan(plan, session.path);
     chooseAssembly();
     floorIndex = 0;
     for (i in 0...plan.levels.length) if (plan.levels[i].id == storey) floorIndex = i;

@@ -50,11 +50,12 @@ class ArchKitPanel {
     {id: "Section", label: "Section"},
     {id: "Elevation", label: "Elevation"},
     {id: "Sheet", label: "Sheet"},
-    {id: "Quantities", label: "Quantities"}
+    {id: "Quantities", label: "Quantities"},
+    {id: "Delivery", label: "Delivery"}
   ];
 
   static function isDocumentView(tool:String):Bool {
-    return tool == "Section" || tool == "Elevation" || tool == "Sheet" || tool == "Quantities";
+    return tool == "Section" || tool == "Elevation" || tool == "Sheet" || tool == "Quantities" || tool == "Delivery";
   }
 
   static function growStyle():LayoutStyle {
@@ -229,6 +230,34 @@ class ArchKitPanel {
     rows.push(displayRow("constraints", "Constraints", "constraints-btn",
       new Button(state.showConstraints ? "Shown" : "Hidden", null,
       () -> state.showConstraints = !state.showConstraints, null, ButtonVariant.Secondary), tokens));
+
+    rows.push(displayRow("dim-unit", "Dimension unit", "dim-unit-select", new Select<String>([
+      new SelectOption<String>("mm", "mm", "mm"),
+      new SelectOption<String>("cm", "cm", "cm"),
+      new SelectOption<String>("m", "m", "m")
+    ], state.plan.dimensions.unit, unit -> {
+      _ = state.create(archkit.DimensionFormat.setUnit(state.plan, unit));
+    }, PlanToolbars.selectStyle(118.0), accessibilityLabel: "Dimension unit"), tokens));
+
+    rows.push(displayRow("north-arrow", "North arrow", "north-arrow-btn",
+      new Button(state.showNorthArrow ? "Shown" : "Hidden", null,
+      () -> state.showNorthArrow = !state.showNorthArrow, null, ButtonVariant.Secondary), tokens));
+
+    rows.push(displayRow("scale-bar", "Scale bar", "scale-bar-btn",
+      new Button(state.showScaleBar ? "Shown" : "Hidden", null,
+      () -> state.showScaleBar = !state.showScaleBar, null, ButtonVariant.Secondary), tokens));
+
+    rows.push(displayRow("elev-markers", "Elevation marks", "elev-markers-btn",
+      new Button(state.showElevationMarkers ? "Shown" : "Hidden", null,
+      () -> state.showElevationMarkers = !state.showElevationMarkers, null, ButtonVariant.Secondary), tokens));
+
+    rows.push(displayRow("pinned-dims", "Pinned wall dims", "pinned-dims-btn",
+      new Button(state.showPinnedDimensions ? "Shown" : "Hidden", null,
+      () -> state.showPinnedDimensions = !state.showPinnedDimensions, null, ButtonVariant.Secondary), tokens));
+
+    rows.push(displayRow("plan-notes", "Plan notes", "plan-notes-btn",
+      new Button(state.showPlanNotes ? "Shown" : "Hidden", null,
+      () -> state.showPlanNotes = !state.showPlanNotes, null, ButtonVariant.Secondary), tokens));
 
     if (state.plan.levels.length > 1) {
       final references = [new SelectOption<String>("off", "Off", "")];
@@ -497,6 +526,12 @@ class ArchKitPanel {
       new Keyed("divider", PlanToolbars.dividerH(tokens)),
       new Keyed("quantities", new SizedBox(state.quantities.build(state, session.scene, files), LayoutAxis.grow(),
         LayoutAxis.grow()))
+    ], growStyle());
+    if (state.tool == "Delivery") return new Column([
+      new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
+      new Keyed("divider", PlanToolbars.dividerH(tokens)),
+      new Keyed("delivery", new SizedBox(app.editor.AecDeliveryPanel.build(state.delivery, state, tokens,
+        session.path), LayoutAxis.grow(), LayoutAxis.grow()))
     ], growStyle());
     final review = state.surveyReview;
     if (review != null && state.tool == "Terrain") return SurveyReviewPanel.build(state, review, tokens, growStyle());

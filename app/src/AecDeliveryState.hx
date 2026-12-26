@@ -1,0 +1,426 @@
+package app;
+
+import archkit.Plan;
+import archkit.ServiceReview;
+import codes.pt.Rule.RuleResult;
+import codes.pt.Rule.RuleStatus;
+import deliverykit.HouseCheck;
+import deliverykit.HousingAccounting;
+import deliverykit.HousingCost;
+import deliverykit.HousingCost.HousingPrices;
+import deliverykit.HousingMeasures;
+import deliverykit.KitLockfile;
+import deliverykit.KitLockfile.KitBlueprintPin;
+import deliverykit.KitLockfile.KitLockReport;
+import deliverykit.SiteCheck;
+import deliverykit.SiteDocument;
+import deliverykit.WallLiningBudget;
+import framingkit.ConnectionAudit;
+import framingkit.ResolvedFraming;
+import std.Exception;
+import std.Observable;
+import std.fs.Files;
+import std.fs.Path;
+import supplykit.SupplyAccounting.QuantityAccount;
+
+/**
+ * Headless-testable live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,
+ * and multi-building site review state for Materia's desktop editor.
+ */
+class AecDeliveryState implements Observable {
+  public private(set) var revision:Int = 0;
+  public private(set) var buildingLabel:String = "";
+  public private(set) var sourcePath:Null<String> = null;
+
+  // House check (clashes, steel audit, Portuguese rules, cost)
+  public private(set) var houseCheck:Null<HouseCheck> = null;
+  public private(set) var houseCheckError:Null<String> = null;
+  public private(set) var clashCount:Int = 0;
+  public private(set) var steelErrorCount:Int = 0;
+  public private(set) var steelWarningCount:Int = 0;
+  public private(set) var steelSummary:String = "";
+  public private(set) var rulesTotal:Int = 0;
+  public private(set) var rulesPassed:Int = 0;
+  public private(set) var rulesFailed:Int = 0;
+  public private(set) var rulesReview:Int = 0;
+  public private(set) var ruleResults:Array<RuleResult> = [];
+  public private(set) var housingCost:Null<HousingCost> = null;
+  public private(set) var teamHouseCost:Null<Float> = null;
+  public private(set) var hiredHouseCost:Null<Float> = null;
+  public private(set) var costError:Null<String> = null;
+
+  // Quantity accounting
+  public private(set) var accounting:Null<QuantityAccount> = null;
+  public private(set) var accountedCount:Int = 0;
+  public private(set) var unresolvedCount:Int = 0;
+  public private(set) var accountingError:Null<String> = null;
+
+  // Wall-linings budget
+  public private(set) var wallLiningBudget:Null<WallLiningBudget> = null;
+  public private(set) var wallLiningError:Null<String> = null;
+
+  // ADR-006 KitLockfile
+  public private(set) var kitPins:Array<KitBlueprintPin> = [];
+  public private(set) var kitPinCount:Int = 0;
+  public private(set) var lockfilePath:Null<String> = null;
+  public private(set) var lockfileSource:Null<String> = null;
+  public private(set) var kitLockReport:Null<KitLockReport> = null;
+  public private(set) var kitLockError:Null<String> = null;
+
+  // Multi-building Site review
+  public private(set) var siteDocument:Null<SiteDocument> = null;
+  public private(set) var siteCheck:Null<SiteCheck> = null;
+  public private(set) var siteError:Null<String> = null;
+
+  public var hasBuildingReport:Bool {
+    get return houseCheck != null || houseCheckError != null || kitPinCount > 0;
+  }
+
+  public var hasSiteReport:Bool {
+    get return siteCheck != null || siteError != null;
+  }
+
+  public var problemCount:Int {
+    get {
+      final sc = siteCheck;
+      if (sc != null) return sc.problems.length;
+      final hc = houseCheck;
+      return hc == null ? 0 : hc.problems.length;
+    }
+  }
+
+  public var kitLockClean:Bool {
+    get {
+      final report = kitLockReport;
+      return report != null && report.clean;
+    }
+  }
+
+  public var wallLiningWastePercent:Float {
+    get {
+      final budget = wallLiningBudget;
+      if (budget == null || budget.totalNetAreaM2 <= 0) return 0.0;
+      return Math.fround(Math.max(0.0, budget.totalOrderedAreaM2 - budget.totalNetAreaM2)
+        / budget.totalNetAreaM2 * 10000.0) / 100.0;
+    }
+  }
+
+  public function new() {}
+
+  public function reset():Void {
+    buildingLabel = "";
+    sourcePath = null;
+    houseCheck = null;
+    houseCheckError = null;
+    clashCount = 0;
+    steelErrorCount = 0;
+    steelWarningCount = 0;
+    steelSummary = "";
+    rulesTotal = 0;
+    rulesPassed = 0;
+    rulesFailed = 0;
+    rulesReview = 0;
+    ruleResults = [];
+    housingCost = null;
+    teamHouseCost = null;
+    hiredHouseCost = null;
+    costError = null;
+    accounting = null;
+    accountedCount = 0;
+    unresolvedCount = 0;
+    accountingError = null;
+    wallLiningBudget = null;
+    wallLiningError = null;
+    kitPins = [];
+    kitPinCount = 0;
+    lockfilePath = null;
+    lockfileSource = null;
+    kitLockReport = null;
+    kitLockError = null;
+    siteDocument = null;
+    siteCheck = null;
+    siteError = null;
+    revision++;
+  }
+
+  /**
+   * Refresh live delivery diagnostics from an open building `Plan`, optionally auto-detecting
+   * a sibling `materia.lock.hxon` beside `documentPath`.
+   */
+  public function refreshFromPlan(plan:Plan, ?documentPath:String, ?before:Plan):Void {
+    var detectedLockPath:Null<String> = lockfilePath;
+    var detectedLockSource:Null<String> = lockfileSource;
+    if (documentPath != null && documentPath.trim() != "") {
+      final sibling = BlueprintAssemblySession.siblingLockfilePath(documentPath);
+      if (Files.metadata(sibling).isOk()) {
+        switch Files.readText(sibling) {
+          case Ok(content):
+            detectedLockPath = sibling;
+            detectedLockSource = content;
+          case Err(_):
+        }
+      }
+    }
+    refreshPlan(plan, detectedLockSource, detectedLockPath, before, documentPath);
+  }
+
+  /** Refresh all building-level AEC delivery checks from `plan`. */
+  public function refreshPlan(plan:Plan, ?explicitLockSource:String, ?explicitLockPath:String, ?before:Plan,
+      ?documentPath:String):Void {
+    siteDocument = null;
+    siteCheck = null;
+    siteError = null;
+    buildingLabel = plan.label;
+    sourcePath = documentPath;
+
+    // 1. Live HouseCheck (clashes, steel audit, Portuguese rules, team/hired cost)
+    houseCheck = null;
+    houseCheckError = null;
+    try {
+      switch HouseCheck.read(plan, before) {
+        case Ok(check): houseCheck = check;
+        case Err(reason): houseCheckError = reason;
+      }
+    } catch (e:Exception) {
+      houseCheckError = e.message;
+    }
+
+    clashCount = switch ServiceReview.clashes(plan) {
+      case Ok(found): found.length;
+      case Err(_): 0;
+    };
+
+    try {
+      final audit = new ConnectionAudit(new ResolvedFraming(plan.building));
+      steelErrorCount = audit.errors;
+      steelWarningCount = audit.findings.filter(f -> f.severity == "warning").length;
+      steelSummary = audit.summary();
+    } catch (e:Exception) {
+      steelErrorCount = 0;
+      steelWarningCount = 0;
+      steelSummary = e.message;
+    }
+
+    ruleResults = [];
+    rulesTotal = 0;
+    rulesPassed = 0;
+    rulesFailed = 0;
+    rulesReview = 0;
+    switch RuleResult.all(plan) {
+      case Ok(results):
+        ruleResults = results;
+        rulesTotal = results.length;
+        for (r in results) switch r.status {
+          case RuleStatus.Pass: rulesPassed++;
+          case RuleStatus.Fail: rulesFailed++;
+          case RuleStatus.Review: rulesReview++;
+        }
+      case Err(_):
+    }
+
+    housingCost = null;
+    teamHouseCost = null;
+    hiredHouseCost = null;
+    costError = null;
+    accounting = null;
+    accountedCount = 0;
+    unresolvedCount = 0;
+    accountingError = null;
+
+    // 2. Cost & Quantity Accounting
+    try {
+      switch HousingPrices.parse(HousingPrices.defaults()) {
+        case Err(reason):
+          costError = reason;
+          accountingError = reason;
+        case Ok(prices):
+          switch HousingMeasures.read(plan) {
+            case Err(reason):
+              costError = reason;
+              accountingError = reason;
+            case Ok(measures):
+              final cost = new HousingCost(measures, prices);
+              housingCost = cost;
+              teamHouseCost = cost.get("self_house");
+              hiredHouseCost = cost.get("hired_house");
+              switch HousingAccounting.read(plan, cost) {
+                case Ok(account):
+                  accounting = account;
+                  accountedCount = account.items.length;
+                  unresolvedCount = account.unresolved().length;
+                case Err(reason):
+                  accountingError = reason;
+              }
+          }
+      }
+    } catch (e:Exception) {
+      costError = e.message;
+      accountingError = e.message;
+    }
+
+    // 3. Wall-Linings Budget
+    wallLiningBudget = null;
+    wallLiningError = null;
+    try {
+      switch WallLiningBudget.compute(plan) {
+        case Ok(budget): wallLiningBudget = budget;
+        case Err(reason): wallLiningError = reason;
+      }
+    } catch (e:Exception) {
+      wallLiningError = e.message;
+    }
+
+    // 4. ADR-006 KitLockfile pins & drift verification
+    kitPins = [];
+    kitPinCount = 0;
+    lockfilePath = explicitLockPath;
+    lockfileSource = explicitLockSource;
+    kitLockReport = null;
+    kitLockError = null;
+    try {
+      switch KitLockfile.pinsFromPlan(plan) {
+        case Err(reason):
+          kitLockError = reason;
+        case Ok(pins):
+          kitPins = pins;
+          kitPinCount = pins.length;
+          if (explicitLockSource != null) {
+            switch KitLockfile.verify(explicitLockSource, pins) {
+              case Ok(report): kitLockReport = report;
+              case Err(reason): kitLockError = reason;
+            }
+          }
+      }
+    } catch (e:Exception) {
+      kitLockError = e.message;
+    }
+
+    revision++;
+  }
+
+  /** Capture a canonical `.lock.hxon` for `plan` and immediately verify it in state. */
+  public function captureKitLockfile(plan:Plan):Result<String, String> {
+    final captured = switch KitLockfile.capturePlan(plan) {
+      case Ok(text): text;
+      case Err(reason):
+        kitLockError = reason;
+        revision++;
+        return Err(reason);
+    };
+    lockfileSource = captured;
+    final pins = switch KitLockfile.pinsFromPlan(plan) {
+      case Ok(list): list;
+      case Err(reason):
+        kitLockError = reason;
+        revision++;
+        return Err(reason);
+    };
+    kitPins = pins;
+    kitPinCount = pins.length;
+    switch KitLockfile.verify(captured, pins) {
+      case Ok(report):
+        kitLockReport = report;
+        kitLockError = null;
+      case Err(reason):
+        kitLockReport = null;
+        kitLockError = reason;
+    }
+    revision++;
+    return Ok(captured);
+  }
+
+  /** Verify `plan` against an explicit `.lock.hxon` string and update lockfile drift state. */
+  public function verifyKitLockfile(plan:Plan, lockSource:String, ?lockPath:String):Result<KitLockReport, String> {
+    lockfileSource = lockSource;
+    if (lockPath != null) lockfilePath = lockPath;
+    final pins = switch KitLockfile.pinsFromPlan(plan) {
+      case Ok(list): list;
+      case Err(reason):
+        kitLockReport = null;
+        kitLockError = reason;
+        revision++;
+        return Err(reason);
+    };
+    kitPins = pins;
+    kitPinCount = pins.length;
+    return switch KitLockfile.verify(lockSource, pins) {
+      case Ok(report):
+        kitLockReport = report;
+        kitLockError = null;
+        revision++;
+        Ok(report);
+      case Err(reason):
+        kitLockReport = null;
+        kitLockError = reason;
+        revision++;
+        Err(reason);
+    };
+  }
+
+  /** Load a multi-building `Site` `.hxon` file from disk and populate `SiteCheck` summary state. */
+  public function refreshSitePath(sitePath:String):Result<SiteCheck, String> {
+    reset();
+    sourcePath = sitePath;
+    return switch SiteDocument.load(sitePath) {
+      case Err(reason):
+        siteError = reason;
+        revision++;
+        Err(reason);
+      case Ok(doc):
+        installSite(doc);
+    };
+  }
+
+  /** Load a multi-building `Site` `.hxon` document from source text with a custom file loader. */
+  public function refreshSiteText(source:String, loader:String->Result<String, String>,
+      sitePath:String = ""):Result<SiteCheck, String> {
+    reset();
+    sourcePath = sitePath == "" ? null : sitePath;
+    return switch SiteDocument.loadText(source, loader, sitePath) {
+      case Err(reason):
+        siteError = reason;
+        revision++;
+        Err(reason);
+      case Ok(doc):
+        installSite(doc);
+    };
+  }
+
+  function installSite(doc:SiteDocument):Result<SiteCheck, String> {
+    siteDocument = doc;
+    buildingLabel = doc.site.label;
+    final check = SiteCheck.read(doc.site);
+    siteCheck = check;
+    siteError = null;
+    revision++;
+    return Ok(check);
+  }
+
+  /** Human-readable single-line status headline suitable for panel headers or status bars. */
+  public function headline():String {
+    final sc = siteCheck;
+    if (sc != null) {
+      final status = sc.problems.length == 0 ? "ok" : '${sc.problems.length} issue(s)';
+      return '${sc.site.label} · ${sc.buildingCount} buildings · $status';
+    }
+    if (siteError != null) return 'Site error: $siteError';
+    final hc = houseCheck;
+    if (hc != null) return hc.brief(buildingLabel == "" ? "Building" : buildingLabel).split("\n")[0];
+    if (houseCheckError != null) return 'House check unavailable: $houseCheckError';
+    return "No AEC delivery check loaded";
+  }
+
+  /** Detect whether an HXON source file is a multi-building `Site` document. */
+  public static function isSiteSource(source:String):Bool {
+    return switch std.document.Document.parse(source) {
+      case Ok(doc): doc.roots.length == 1 && doc.roots[0].kind == "Site";
+      case Err(_): false;
+    };
+  }
+
+  /** Resolve a relative path against a sibling directory, helper for site loading. */
+  public static function siblingPath(baseFile:String, relative:String):String {
+    final parent = Path.of(baseFile).parent();
+    return parent == null ? relative : parent.join(relative).toString();
+  }
+}
