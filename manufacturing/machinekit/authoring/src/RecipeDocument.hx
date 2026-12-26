@@ -14,6 +14,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
+import projectkit.authoring.ProjectReader;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Context;
@@ -62,18 +63,33 @@ class RecipeDocument {
   }
 
   /** IDs are scoped to this assembly's project, independent of occurrence IDs. */
-  public function referencesPart(id:String):Bool return binding.partSources.exists(id);
+  public function referencesPart(id:String):Bool return binding.partSources.exists(id)
+    || document.roots[0].children.exists(block -> ProjectReader.projectPartId(block) == id);
+
+  /** A shared file can resolve different documents under different project manifests. */
+  public function usesProjectDocuments():Bool return hasLinkedParts()
+    || document.roots[0].children.exists(block -> ProjectReader.projectPartId(block) != null);
 
   /** Snapshot an explicit host allowlist for this revision and its edits. Omitted registries retain built-in lookup. */
   public static function loadRegistered(doc:Document, ?parts:Map<String, String>,
-      ?registry:ComponentRegistry):Result<RecipeDocument, String> {
+      ?registry:ComponentRegistry, ?manifest:String):Result<RecipeDocument, String> {
+    if (doc.roots.length != 1) return Err("Expected one recipe project root");
+    final root = doc.roots[0];
     var resolve:String->Null<ComponentType> = MachineKitRecipes.typeOrNull;
     if (registry != null) {
       final approved:Map<String, ComponentType> = [for (type in registry.all()) type.id => type];
+      if (manifest != null && root.kind == "assembly") for (block in root.children) {
+        final id = ProjectReader.projectPartId(block);
+        if (id == null) continue;
+        final name = block.labels[1];
+        final type = approved.get(name);
+        if (type == null) return Err("Unknown assembly recipe " + name);
+        final source = parts?.get(id);
+        if (source == null) return Err("Missing project part #" + id);
+        approved.set(name, try ProjectPartFamily.refresh(type, manifest, source));
+      }
       resolve = id -> approved.get(id);
     }
-    if (doc.roots.length != 1) return Err("Expected one recipe project root");
-    final root = doc.roots[0];
     var binding:RecipeContract;
     if (root.kind == "components") {
       if (root.labels.length != 1) return Err("Expected one component recipe ID");

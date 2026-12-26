@@ -271,3 +271,29 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Files.remove(base).unwrap();
   rejects(ProjectFiles.reopen(path, created.source, item.link.id), "lug.part.hxon");
 }
+
+@:test function projectFamilyDependencies():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("Studio.project.hxon");
+  final base = temp.path.join("base.part.hxon");
+  Files.writeText(base, 'part "Plate" { param "Thickness" #a1 { value = 5mm } }').unwrap();
+  final part = ProjectFiles.create(path, "Studio", "Plate", "plate.part.hxon",
+    'variant "Thick" { base = "base.part.hxon" set "a1" { value = 9mm } }').unwrap();
+  final id = part.documents[0].link.id;
+  final assembly =
+    'assembly "Frame" {
+    version = 1
+    recipe "plate" "project:$id" #10 { version = 1 }
+    recipe "other" "vendor.part" #11 { version = 1 }
+  }';
+  final added = ProjectFiles.edit(path, part.source, CreateLink("Frame", "frame.hxon", assembly)).unwrap();
+  final frame = added.documents[1].link.id;
+  final current = ProjectFiles.setRoot(path, added.source, frame).unwrap();
+  final staged = ProjectFiles.reopen(path, current, frame).unwrap();
+  Expect.that(staged.parts.get(id)?.contains("9mm") == true);
+  Expect.that((staged.partLayers.get(id)?.layers ?? []).exists(layer -> layer.path == base.toString()));
+  rejects(ProjectFiles.edit(path, current, RemoveLink(id)), "unknown document");
+  Expect.equal(Files.readText(path).unwrap(), current);
+  Files.writeText(temp.path.join("frame.hxon"), assembly.replace("project:" + id, "project:" + frame)).unwrap();
+  rejects(ProjectFiles.open(path), "expected a part");
+}

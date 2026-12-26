@@ -122,7 +122,7 @@ import toolpathkit.motion.CncJob;
           // Resolve the links required by the unsaved revision, even if the file on disk differs.
           final revision = std.document.Document.parse(content).unwrap();
           final item = owner.read(link.id, revision).item;
-          session.openMechanical(oldPath, revision, item.parts);
+          session.openMechanical(oldPath, revision, item.parts, manifest: owner.path);
           if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
         } else session.openDesign(oldPath, content);
         final draft = state.string("draft");

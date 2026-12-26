@@ -269,10 +269,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   /** Opens a design file or, for a variant, the document that its files make together. */
   function openLayers(absolute:String, source:String, layers:Null<DocumentVariant>,
-      ?parts:Map<String, String>, ?isPart:Bool):Void {
+      ?parts:Map<String, String>, ?isPart:Bool, ?manifest:String):Void {
     try {
       if (isPart ?? absolute.endsWith(".part.hxon")) openPart(absolute, source);
-      else openDesign(absolute, source, parts);
+      else openDesign(absolute, source, parts, manifest);
     } catch (failure:Exception) {
       if (layers == null) throw failure;
       throw new Exception(layers.explain(failure.message));
@@ -472,7 +472,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return project.apply(base, project.current.motorMounts().placeBoltStack(plate, connector));
   }
 
-  function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>):Void {
+  function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?manifest:String):Void {
     final parsed = switch std.document.Document.parse(source) {
       case Ok(document): document;
       case Err(problem): throw new Exception('Could not read the design: ${problem.describe(source)}');
@@ -485,18 +485,18 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
     if (root.kind != "assembly" && root.kind != "components")
       throw new Exception("Unsupported design document " + root.kind);
-    openMechanical(absolute, parsed, parts);
+    openMechanical(absolute, parsed, parts, manifest:);
   }
 
   function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
-      background:Bool = false):Void {
+      background:Bool = false, ?manifest:String):Void {
     // Open, reopen and refresh all decide the contract here, before any generator can run.
     switch materia.hxon.AssemblyContract.resolve(parsed) {
       case Ok(Recipe):
       case Ok(Structural): throw new Exception(structuralCapability(parsed));
       case Err(reason): throw new Exception(reason);
     }
-    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts, recipeRegistry) {
+    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts, recipeRegistry, manifest) {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
     };
@@ -572,7 +572,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function openLinked(selection:DesignProject.DesignSelection):Void {
     final item = selection.item;
     final absolute = selection.project.location(item.link);
-    openLayers(absolute, item.document.source, item.variant, item.parts, item.link.kind == Part);
+    openLayers(absolute, item.document.source, item.variant, item.parts, item.link.kind == Part,
+      selection.project.path);
     if (mechanical != null) mechanical.variantFiles = DesignProject.variantFiles(item);
     designProject = selection.project;
   }
@@ -615,7 +616,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       final item = project.read(link.id).item;
       if (ProjectPersistence.changedOnDisk(this, pendingRefresh) != null)
         throw new Exception("The assembly changed on disk. Reopen it to load the changes.");
-      openMechanical(path, item.document, item.parts, background);
+      openMechanical(path, item.document, item.parts, background, project.path);
       variant = item.variant;
       savedSource = item.variant == null ? item.document.source : null;
       if (mechanical != null) mechanical.variantFiles = DesignProject.variantFiles(item);

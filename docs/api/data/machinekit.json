@@ -11089,9 +11089,9 @@
       {
        "name": "bind",
        "kind": "method",
-       "signature": "(documentId:String, source:String, inputs:Map<String, String>, connectors:Array<Connector>):Result<ComponentType, String>",
+       "signature": "(documentId:String, source:String, inputs:Map<String, String>, connectors:Array<Connector>, ?manifest:String):Result<ComponentType, String>",
        "static": true,
-       "doc": "Map public length names to persistent param IDs. Connector frames are fixed in the part's local coordinates."
+       "doc": "Map public length names to persistent param IDs. A canonical manifest path authorizes refresh within that project. Omit it for a frozen snapshot."
       }
      ]
     },
@@ -11205,9 +11205,15 @@
        "doc": "IDs are scoped to this assembly's project, independent of occurrence IDs."
       },
       {
+       "name": "usesProjectDocuments",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "A shared file can resolve different documents under different project manifests."
+      },
+      {
        "name": "loadRegistered",
        "kind": "method",
-       "signature": "(doc:Document, ?parts:Map<String, String>, ?registry:ComponentRegistry):Result<RecipeDocument, String>",
+       "signature": "(doc:Document, ?parts:Map<String, String>, ?registry:ComponentRegistry, ?manifest:String):Result<RecipeDocument, String>",
        "static": true,
        "doc": "Snapshot an explicit host allowlist for this revision and its edits. Omitted registries retain built-in lookup."
       },

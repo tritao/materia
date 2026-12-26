@@ -14,6 +14,15 @@ import std.schema.Schema;
 
 /** Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch. */
 class ProjectReader {
+  /** A recipe referencing a project document still requires explicit host approval. */
+  public static inline final PROJECT_PART = "project:";
+
+  public static function projectPartId(block:Block):Null<String> {
+    if (block.kind != "recipe" || block.labels.length != 2) return null;
+    final id = block.labels[1];
+    return id.startsWith(PROJECT_PART) ? id.substr(PROJECT_PART.length) : null;
+  }
+
   static final schema = switch Schema.parse(Embed.text("../project.schema.hxon")) {
     case Ok(parsed): parsed;
     case Err(error): throw new Exception('Invalid project.schema.hxon: $error');

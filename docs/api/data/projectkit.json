@@ -13412,6 +13412,20 @@
      "doc": "Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch.",
      "fields": [
       {
+       "name": "PROJECT_PART",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "A recipe referencing a project document still requires explicit host approval."
+      },
+      {
+       "name": "projectPartId",
+       "kind": "method",
+       "signature": "(block:Block):Null<String>",
+       "static": true
+      },
+      {
        "name": "parse",
        "kind": "method",
        "signature": "(path:String, source:String):Result<ProjectModel, String>",

@@ -10,3 +10,4 @@ name = "machinekit.authoring"
 "componentkit" = { workspace = true }
 "cadkit" = { workspace = true }
 "projectkit" = { workspace = true }
+"projectkit.authoring" = { workspace = true }

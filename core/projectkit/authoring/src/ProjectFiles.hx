@@ -79,7 +79,7 @@ class ProjectFiles {
     return Ok({link: link, document: doc, variant: design.variant, parts: [], partLayers: []});
   }
 
-  /** Snapshot the parts an assembly places, following linked assemblies. */
+  /** Snapshot linked parts and project family templates, following linked assemblies. */
   static function resolveParts(directory:Path, root:Root, item:LinkedDocument, links:Array<ProjectLink>,
       ?staged:Map<String, LinkedDocument>):Result<LinkedDocument, String> {
     if (item.link.kind != Assembly) return Ok(item);
@@ -90,14 +90,18 @@ class ProjectFiles {
   /** `chain` holds the assembly documents from `item` down to `design`. A known snapshot is not walked again. */
   static function resolveLinks(directory:Path, root:Root, item:LinkedDocument, design:Document, chain:Array<String>,
       links:Array<ProjectLink>, ?staged:Map<String, LinkedDocument>):Result<Bool, String> {
-    for (block in design.roots[0].children) if (block.kind == "linkedPart" || block.kind == "linkedAssembly") {
+    for (block in design.roots[0].children) {
+      final family = ProjectReader.projectPartId(block);
       final nested = block.kind == "linkedAssembly";
+      if (family == null && !nested && block.kind != "linkedPart") continue;
       final prefix = 'Assembly #${chain[chain.length - 1]}, ${block.kind} at byte ${block.start}: ';
-      final field = block.field("document");
-      if (field == null) return Err(prefix + "missing document ID");
-      final id = switch field.expression {
-        case Text(value): value;
-        default: return Err(prefix + "expected a literal document ID");
+      final id = if (family != null) family else {
+        final field = block.field("document");
+        if (field == null) return Err(prefix + "missing document ID");
+        switch field.expression {
+          case Text(value): value;
+          default: return Err(prefix + "expected a literal document ID");
+        }
       };
       final target = links.find(link -> link.id == id);
       if (target == null) return Err(prefix + "unknown document #" + id);

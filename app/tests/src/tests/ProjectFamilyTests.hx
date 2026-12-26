@@ -1,5 +1,7 @@
 package tests;
 
+import app.EditorSessionManager;
+import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
 import app.RecipeProject;
 import app.RecipeProject.RecipeProjection;
@@ -21,16 +23,17 @@ class ProjectFamilyTests {
   static function near(actual:Float, expected:Float, message:String):Void
     check(Math.abs(actual - expected) < 1e-5, '$message: $actual, expected $expected');
 
-  static function bind(source:String, inputs:Map<String, String>, id:String = "b1"):Result<ComponentType, String> {
+  static function bind(source:String, inputs:Map<String, String>, id:String = "b1",
+      ?manifest:String):Result<ComponentType, String> {
     final connectors:Array<Connector> = [
       {name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}
     ];
-    return ProjectPartFamily.bind(id, source, inputs, connectors);
+    return ProjectPartFamily.bind(id, source, inputs, connectors, manifest);
   }
 
-  static function approve(source:String, id:String = "b1"):ComponentRegistry {
+  static function approve(source:String, id:String = "b1", ?manifest:String):ComponentRegistry {
     final registry = new ComponentRegistry();
-    registry.register(bind(source, ["thickness" => "a1"], id).unwrap());
+    registry.register(bind(source, ["thickness" => "a1"], id, manifest).unwrap());
     return registry;
   }
 
@@ -83,11 +86,16 @@ class ProjectFamilyTests {
     Files.writeText(directory + "/spacer-pair.assembly.hxon", assembly).unwrap();
     function selection():ComponentRegistry {
       final linked = ProjectFiles.open(path).unwrap().byId("b1") ?? throw new Exception("Missing part");
-      return approve(linked.document.source, linked.link.id);
+      return approve(linked.document.source, linked.link.id, path);
     }
     final registry = selection();
     check(registry.all()[0].id == "project:b1", "Wrong recipe ID: " + registry.all()[0].id);
 
+    final parsed = std.document.Document.parse(assembly).unwrap();
+    check(RecipeDocument.loadRegistered(parsed, ["b1" => part], registry, path + ".other").isErr(),
+      "Shared an approval across manifests");
+    check(RecipeDocument.loadRegistered(parsed, ["b1" => part.replace("y = 20mm", "y = 23mm")],
+      approve(part), path).isErr(), "Rebound a frozen family without approval");
     final session = new ProjectDocumentSession(null, false, registry);
     defer session.dispose();
     check(session.tryOpenDesign(path), "Manifest did not open");
@@ -124,9 +132,10 @@ class ProjectFamilyTests {
     session.save();
     check(Files.readText(directory + "/spacer.part.hxon").unwrap() == part, "Edited the part template");
     check(Files.readText(directory + "/spacer-pair.assembly.hxon").unwrap() == saved, "Lost assembly edits");
-    final next = new ProjectDocumentSession(null, false, selection());
-    defer next.dispose();
-    check(next.tryOpenDesign(path), "Reopen failed");
+    final editor = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/workspace.json",
+      projectPath: path, recipeRegistry: selection());
+    defer editor.dispose();
+    final next = editor.session;
     final reopened = next.mechanical ?? throw new Exception("Missing reopened assembly");
     sized(reopened.current, "c1", 6);
     sized(reopened.current, "c2", 8);
@@ -143,5 +152,59 @@ class ProjectFamilyTests {
     defer original.close();
     sized(original.current, "c1", 6);
     sized(original.current, "c2", 8);
+
+    // Saving the approved part refreshes the open assembly and keeps its shared value and override.
+    final partPath = directory + "/spacer.part.hxon";
+    function savePart(source:String):Null<String> {
+      Files.writeText(partPath, source).unwrap();
+      EditorSessionManager.refreshDependentAssemblies(editor, partPath);
+      return next.assemblyRefreshError;
+    }
+    function retry():Null<String> {
+      EditorSessionManager.retryPendingRefresh(editor);
+      return next.assemblyRefreshError;
+    }
+    function current():RecipeProject return next.mechanical ?? throw new Exception("Refresh lost the assembly");
+    function refreshed(depth:Float, previous:RecipeProject, message:String):Void {
+      final project = current();
+      check(project != previous && next.assemblyRefreshError == null && !next.isDirty() && !project.document.canUndo,
+        '$message: ${next.assemblyRefreshError}');
+      check(project.current.source.document.source == saved, '$message: changed the assembly source');
+      sized(project.current, "c1", 6, depth);
+      sized(project.current, "c2", 8, depth);
+      connectorAt(project.current, "c1", 0, 0);
+      connectorAt(project.current, "c2", 50, 90);
+    }
+
+    final initial = current();
+    check(savePart(deeper) == null, 'Part save did not refresh: ${next.assemblyRefreshError}');
+    refreshed(30, initial, "Saved part kept stale geometry");
+
+    // A part that lost its exposed ID keeps the previous projection, and the file stays pending.
+    final kept = current();
+    final missing = deeper.replace("#a1 {", "#a9 {");
+    check(missing != deeper, "Fixture parameter ID was not replaced");
+    final warning = savePart(missing) ?? throw new Exception("Accepted a part without its exposed parameter");
+    check(warning.indexOf("#a1") >= 0 && next.assemblyRefreshError == warning, 'Unexpected warning: $warning');
+    check(current() == kept && !kept.current.isClosed(), "Failed refresh replaced the assembly");
+    sized(kept.current, "c1", 6, 30);
+    sized(kept.current, "c2", 8, 30);
+    check(retry() != null && current() == kept, "Retry accepted the broken part");
+    Files.writeText(partPath, part.replace("y = 20mm", "y = 40mm")).unwrap();
+    check(retry() == null, 'Retry refused the repaired part: ${next.assemblyRefreshError}');
+    refreshed(40, kept, "Retry kept stale geometry");
+
+    // Unsaved assembly edits are never discarded by a part save.
+    final unsaved = current();
+    edit(unsaved, "c2", 7);
+    final refusal = savePart(part.replace("y = 20mm", "y = 25mm"))
+      ?? throw new Exception("Refreshed a dirty assembly");
+    check(refusal.indexOf("unsaved changes") >= 0, 'Unexpected refusal: $refusal');
+    check(current() == unsaved && next.isDirty() && unsaved.document.canUndo, "Refusal discarded the pending edit");
+    sized(unsaved.current, "c1", 6, 40);
+    sized(unsaved.current, "c2", 7, 40);
+    check(unsaved.document.undo(), "Undo of the pending edit refused");
+    check(retry() == null, 'Retry after undo failed: ${next.assemblyRefreshError}');
+    refreshed(25, unsaved, "Retry after undo kept stale geometry");
   }
 }

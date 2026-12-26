@@ -52,18 +52,22 @@ For an assembly from ProjectKit, pass the saved source map to `RecipeDocument.lo
 The [spacer project](../tests/authoring/spacer.project.hxon) uses [one CAD part](../tests/authoring/spacer.part.hxon) for [two occurrences](../tests/authoring/spacer-pair.assembly.hxon). Its host explicitly publishes a mechanical component with a thickness input and a fixed base connector. The part formula keeps width equal to twice the thickness.
 
 ```haxe
-final files = ProjectFiles.open(path).unwrap();
+final manifest = Files.canonical(path).unwrap();
+final files = ProjectFiles.open(manifest).unwrap();
 final item = files.byId("b1") ?? throw new Exception("Missing spacer");
 final spacer = ProjectPartFamily.bind(item.link.id, item.document.source,
   ["thickness" => "a1"],
-  [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}]).unwrap();
+  [{name: "base", role: Face, frame: AssemblyFrames.rearward(0, 0, 0)}],
+  manifest.toString()).unwrap();
 final registry = new ComponentRegistry();
 registry.register(spacer);
 ```
 
 Pass this registry to the project’s editor session. The assembly refers to `project:b1` at version 1. The input map names persistent `param` block IDs inside the part. The assembly stores type values and occurrence overrides. Baking geometry applies all exposed values to a separate HXON snapshot. The part file keeps its defaults and formulas. See [ProjectFamilyTests](../../../app/tests/src/tests/ProjectFamilyTests.hx) for the full setup.
 
-This first adapter supports millimetre documents, an explicit material library ID, literal length inputs and fixed part-local connector frames. A project family participates in MachineKit’s BOM. An ordinary `linkedPart` still works without any registration. Opening a manifest alone never approves a mechanical family. When changing the template, the host must bind the new snapshot and reopen with a fresh project registry. Automatic refresh and a publishing UI remain open.
+This first adapter supports millimetre documents, an explicit material library ID, literal length inputs and fixed part-local connector frames. A project family participates in MachineKit’s BOM. An ordinary `linkedPart` still works without any registration. Opening a manifest alone never approves a mechanical family.
+
+Pass the canonical manifest path to authorize refresh for that project. Omitting it freezes the approved source. ProjectKit resolves `project:<id>` declarations through the manifest and tracks the files behind variants. Saving a template in Materia refreshes clean dependent assemblies using their saved type values and occurrence overrides. A successful refresh starts a new history. A dirty tab or an invalid template keeps the previous geometry and a pending refresh. Save or undo pending edits, or repair the template and retry. Connector frames stay fixed at their approved locations. External file changes require reopening the project. Publishing still requires host code.
 
 ## Mixed recipes
 

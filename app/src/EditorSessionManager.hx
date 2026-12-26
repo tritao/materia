@@ -266,7 +266,7 @@ import std.json.Json;
       // The same assembly file can resolve its part IDs differently in another manifest.
       final mechanical = existing.mechanical;
       if (mechanical != null && existing.designProject?.path != project.path
-        && mechanical.current.source.hasLinkedParts()) continue;
+        && mechanical.current.source.usesProjectDocuments()) continue;
       existing.attachProject(project);
       if (i != app.activeTabIndex) activateTab(app, i);
       else {
