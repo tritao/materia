@@ -2,14 +2,17 @@ import bimkit.IfcExporter;
 import bimkit.IfcSolidMesh;
 import bimkit.IfcWallPart;
 import bimkit.IfcWallPart.IfcPartGeometry;
+import bimkit.IfcWallPart.IfcWallPartKind;
 import bimkit.core.Building;
 import bimkit.geometry.LiveModel;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import framingkit.ConcreteJoint;
+import framingkit.GeneralRoofFraming;
 import framingkit.ResolvedFraming;
 import framingkit.geometry.AnchorGeometry;
 import framingkit.geometry.CassetteGeometry;
+import framingkit.geometry.GeneralRoofGeometry;
 import framingkit.geometry.JointGeometry;
 import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.WallInterference;
@@ -18,7 +21,8 @@ import framingkit.geometry.WallInterference;
 class BuildingIfc {
   static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   /** Whether the building has steel framing or structural connections, which take most of the time of an export. */
-  public static function hasFraming(building:Building):Bool return ResolvedFraming.connected(building);
+  public static function hasFraming(building:Building):Bool
+    return ResolvedFraming.connected(building) || building.roofs.exists(r -> GeneralRoofFraming.shouldAutoResolve(r));
 
   /**
    * The building as IFC4 text. `timestamp` is the export time as `YYYY-MM-DDTHH:MM:SS`; without it the text has the
@@ -226,6 +230,55 @@ class BuildingIfc {
           Insulation, "EPS", placement,
           IfcSolidMesh.geometry(stock.shape.tessellate(0.01, 0.1), tag), length: p.length, area: p.area(),
           volume: p.volume(), panel: unit.id));
+      }
+      parts.set(key, children);
+    }
+    for (general in framing.generalRoofs) {
+      final roof = general.roof;
+      final key = live.element(roof.spec.id).id.value;
+      final children = parts.get(key) ?? [];
+      final base = new Vector(roof.west,
+        roof.panels != null || roof.spec.form == "hip" || roof.alongX() ? roof.south : roof.north, roof.low);
+      for (member in general.members) {
+        final pieceId = member.pieceId(roof.spec.level, general.id);
+        final shapeKey = GeneralRoofGeometry.geometryKey(member);
+        var cached = machined.get(shapeKey);
+        if (cached == null) {
+          final local = switch GeneralRoofGeometry.localSolid(member) {
+            case Ok(part): part;
+            case Err(reason): throw new Exception('Invalid general roof solid for #$pieceId: $reason');
+          };
+          defer local.close();
+          final net = local.volume();
+          if (net <= 0 || !Math.isFinite(net) || local.solidCount() != 1)
+            throw new Exception('Invalid general roof solid for #$pieceId');
+          cached = {
+            geometry: IfcSolidMesh.geometry(local.shape.tessellate(0.01, 0.1), pieceId),
+            volume: net
+          };
+          machined.set(shapeKey, cached);
+        }
+        final pose = MachinedProfile.toPlane(member.pose);
+        final placement = new Plane(pose.origin.subtract(base), pose.xDirection, pose.normal);
+        final kind:IfcWallPartKind = switch member.role {
+          case DormerCheekStud | DormerFrontStud | DormerFrontJamb: Stud;
+          default: Member;
+        };
+        children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${building.id}:general-roof:${roof.spec.id}:${member.id}'),
+          pieceId,
+          member.label,
+          member.role,
+          kind,
+          "Steel",
+          placement,
+          cached.geometry,
+          profile: member.profile,
+          thickness: member.preset.thickness,
+          length: member.length,
+          volume: cached.volume,
+          geometryKey: shapeKey,
+          mark: member.id,
+          panel: 'face/${member.faceIndex}'));
       }
       parts.set(key, children);
     }

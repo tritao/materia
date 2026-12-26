@@ -6,6 +6,8 @@ import cadkit.modeling.Part;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.FramingMachining.OperationKind;
+import framingkit.GeneralRoofFraming;
+import framingkit.GeneralRoofFraming.RoofFrameMember;
 import framingkit.MemberPose;
 import framingkit.MemberPose.Vec3;
 import framingkit.PieceIdentity;
@@ -103,6 +105,7 @@ enum FramingSolidKind {
   Profile(web:Float, flange:Float, lip:Float, thickness:Float, length:Float,
     operations:Array<MachiningOperation>, pose:MemberPose);
   RoofSteel(part:RoofSteelPart);
+  GeneralRoofMember(member:RoofFrameMember);
 }
 
 /** One steel framing member eligible for broadphase + exact solid clash review. */
@@ -122,6 +125,7 @@ struct SolidClashOptions {
   public final includeWalls:Bool = true;
   public final includeFloors:Bool = true;
   public final includeCassettes:Bool = true;
+  public final includeGeneralRoofs:Bool = true;
   public final includePurlins:Bool = true;
   public final includeServiceFrames:Bool = true;
   /** Confirm cleared broadphase pairs near machining ops against the unmachined blank. */
@@ -316,6 +320,13 @@ private class CachedMember {
         final raw = PurlinGeometry.solid(part);
         defer raw.close();
         return raw.withoutNames();
+      case GeneralRoofMember(member):
+        final raw = switch GeneralRoofGeometry.solid(member) {
+          case Ok(part): part;
+          case Err(reason): throw new Exception(reason);
+        };
+        defer raw.close();
+        return raw.withoutNames();
     }
   }
 
@@ -385,6 +396,14 @@ class SolidClashReview {
       entry.member.role,
       Schedule(entry, MemberPose.forWallMember(run.wall, run.storey, entry.member)))];
 
+  public static function generalRoofTargets(roof:GeneralRoofFraming):Array<FramingSolidSpec>
+    return [for (member in roof.members) new FramingSolidSpec(member.pieceId(roof.roof.spec.level, roof.id),
+      roof.roof.spec.level,
+      roof.id,
+      member.id,
+      member.role,
+      GeneralRoofMember(member))];
+
   public static function frameTargets(frame:ResolvedFraming, ?options:SolidClashOptions):Array<FramingSolidSpec> {
     final cfg = options ?? new SolidClashOptions();
     final targets:Array<FramingSolidSpec> = [];
@@ -404,6 +423,8 @@ class SolidClashReview {
       entry.member.component.id,
       entry.member.role,
       Schedule(entry, MemberPose.forCassetteMember(unit, entry.member))));
+    if (cfg.includeGeneralRoofs) for (roof in frame.generalRoofs)
+      for (target in generalRoofTargets(roof)) targets.push(target);
     if (cfg.includePurlins) for (roof in frame.purlins) for (part in roof.parts)
       targets.push(new FramingSolidSpec(part.pieceId(roof.roof.spec.level, roof.roof.spec.id),
       roof.roof.spec.level,
@@ -566,6 +587,9 @@ class SolidClashReview {
           maxZ = Math.max(maxZ, p.z);
         }
         final bounds = WorldBounds.fromPoseBox(pose, minY, maxY, minZ, maxZ, 0, part.length);
+        return Ok(new CachedMember(spec, bounds, null));
+      case GeneralRoofMember(member):
+        final bounds = try GeneralRoofGeometry.worldBounds(member);
         return Ok(new CachedMember(spec, bounds, null));
     }
   }
