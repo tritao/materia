@@ -510,6 +510,16 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           return;
         }
       }
+      if (editor.showElevationMarkers && (editor.tool == "Select" || editor.tool == "Elevation")) {
+        for (marker in FloorPlanRenderer.elevationMarkersFor(editor.plan, frame)) {
+          final dx = frame.x(marker.x) - x, dy = frame.y(marker.y) - y;
+          if (dx * dx + dy * dy <= 169.0) {
+            editor.setTool("Elevation");
+            editor.elevation.open(marker.view);
+            return;
+          }
+        }
+      }
       if (editor.tool == "Section") {
         editor.section.show(editor.section.coordinate(frame.view.worldX(x), frame.view.worldY(y), camera.snap));
         return;
@@ -1068,6 +1078,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       selectedId: editor.tool == "Terrain" ? "hxon:" + editor.surveyPoint : planSelection(),
       editable: editor.draft == editor.accepted, clearMode: editor.clearFaces,
       showConstraints: editor.showConstraints, showTags: editor.showTags,
+      showNorthArrow: editor.showNorthArrow, showScaleBar: editor.showScaleBar,
+      showElevationMarkers: editor.showElevationMarkers, showPinnedDimensions: editor.showPinnedDimensions,
+      showPlanNotes: editor.showPlanNotes,
       movingTag: movingTag == null ? "" : movingTag.tag.id, tagDx: state.tagDx, tagDy: state.tagDy,
       grid: editor.camera.grid, stairInset: editor.stairInset, floorIndex: editor.floorIndex, tool: editor.tool,
       roofPlacement: editor.roofPlacement, polygonDraft: editor.polygonDraft, polygonTarget: polygonTarget,

@@ -3,6 +3,7 @@ package app.editor;
 import app.BlueprintAssemblySession;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.ComponentContract.ParameterSource;
+import componentkit.ComponentDescriptor;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentDiagnostic;
 import haxeon.ui.Color;
@@ -31,6 +32,7 @@ import haxeon.ui.widgets.text.TextField;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.authoring.ComponentLockfile.LockDriftKind;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
@@ -43,6 +45,9 @@ import std.expression.Value;
  * dynamic `FieldControl` bounds/choices, unresolved-package banners, and facet summaries.
  */
 class BlueprintInspectorPanel {
+  public static function availableComponents(session:BlueprintAssemblySession):Array<ComponentDescriptor>
+    return session.availableComponents();
+
   public static function originLabel(source:ParameterSource):String {
     return switch source {
       case Authored: "Authored";
@@ -332,6 +337,42 @@ class BlueprintInspectorPanel {
     rows.push(new Keyed("bom-section", buildBomSection(assembly, tokens, wrap, caption)));
     rows.push(new Keyed("integrity-divider", divider(tokens)));
     rows.push(new Keyed("integrity-section", buildIntegritySection(session, enabled, tokens, wrap, caption)));
+    final library = session.availableComponents();
+    if (library.length > 0) {
+      rows.push(new Keyed("library-divider", divider(tokens)));
+      rows.push(new Keyed("library-section", buildLibrarySection(session, library, enabled, tokens, caption)));
+    }
+  }
+
+  static function buildLibrarySection(session:BlueprintAssemblySession, descriptors:Array<ComponentDescriptor>,
+      enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):View {
+    final sectionRows:Array<Keyed> = [
+      new Keyed("lib-header", new Row([
+        new Keyed("heading", new Text("Component Library", null, tokens.textPrimary)),
+        new Keyed("count", badge('${descriptors.length}', tokens.info, tokens))
+      ], rowStyle(6.0)))
+    ];
+    for (i in 0...descriptors.length) {
+      final desc = descriptors[i];
+      final host = BlueprintAssemblySession.defaultHostInputs(desc);
+      sectionRows.push(new Keyed('lib-$i-${desc.id}', new Row([new Keyed("info", new Column([
+        new Keyed("label", new Text(desc.label, null, tokens.textPrimary)),
+        new Keyed("id", new Text('${desc.id}@${desc.version} · ${sourceKindLabel(desc.sourceKind)}', null,
+          tokens.textSecondary, caption))
+      ], new LayoutStyle {
+        width = LayoutAxis.grow(),
+        height = LayoutAxis.fit(),
+        childGap = 1.0
+      })),
+        new Keyed("insert", new Button("Insert", null, () -> {
+          if (host != null) {
+            _ = session.insertComponent(desc.id, desc.label, new InsertComponentOptions(host:));
+          } else {
+            _ = session.insertComponent(desc.id, desc.label);
+          }
+        }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Insert ${desc.label}'))], rowStyle(6.0))));
+    }
+    return new Column(sectionRows, compactColumnStyle(4.0));
   }
 
   static function buildLockfileSection(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens,

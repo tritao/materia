@@ -112,7 +112,7 @@ class ArchitectureDomain implements EditorDomain {
     final candidate = session.architecture;
     if (candidate == null) return null;
     final editing:ArchitectureSession = candidate;
-    final inPlan = editing.tool != "Sheet" && editing.tool != "Quantities"
+    final inPlan = editing.tool != "Sheet" && editing.tool != "Quantities" && editing.tool != "Delivery"
       && editing.tool != "Section" && editing.tool != "Elevation";
     final activeLevel = editing.plan.levels[editing.floorIndex].id;
 
@@ -182,6 +182,15 @@ class ArchitectureDomain implements EditorDomain {
       active: editing.tool == "Quantities",
       onSelect: () -> {
         editing.setTool("Quantities");
+        openPanel("floor-plan");
+      }
+    });
+    docItems.push({id: "delivery",
+      label: "Delivery & Check",
+      icon: IconName.Check,
+      active: editing.tool == "Delivery",
+      onSelect: () -> {
+        editing.setTool("Delivery");
         openPanel("floor-plan");
       }
     });

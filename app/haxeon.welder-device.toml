@@ -9,7 +9,9 @@ name = "app"
 [dependencies]
 "archkit" = { workspace = true }
 "archkit-ifc" = { workspace = true }
+"codes-pt" = { workspace = true }
 "deliverykit" = { workspace = true }
+"supplykit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "materialkit" = { workspace = true }
 "terrainkit" = { workspace = true }

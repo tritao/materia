@@ -3,6 +3,7 @@ package app;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.SheetExport;
+import archkit.Sheets;
 import bimkit.geometry.LiveModel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -73,6 +74,55 @@ class SheetInspector {
       };
     } catch (error:Exception) {
       return Err("Cannot export PDF: " + error.message);
+    }
+  }
+
+  /** Writes one named PDF per sheet into a single ZIP archive via `SheetExport.review`. */
+  static function exportBatchZip(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
+    final settings = editor.sheets;
+    if (settings.exporting) return;
+    settings.exported = "";
+    if (files == null) {
+      editor.reportSheetStatus("Batch ZIP export requires the desktop file chooser");
+      return;
+    }
+    if (editor.draft != editor.accepted) {
+      editor.reportSheetStatus("Apply or revert the HXON draft before exporting");
+      return;
+    }
+    if (!settings.settle(editor)) return;
+    final dialogs = files;
+    final plan = editor.plan;
+    final selection = settings.batchSheetIds(plan);
+    dialogs.chooseExport("Export batch PDF ZIP", "Drawing set.zip", (path, error) -> {
+      if (settings.exporting) return;
+      if (error != null) editor.reportSheetStatus(error);
+      else if (path != null) {
+        if (editor.plan != plan || editor.draft != editor.accepted || settings.edited(plan)) {
+          editor.reportSheetStatus("The drawing changed. Start export again.");
+          return;
+        }
+        if (!path.toLowerCase().endsWith(".zip")) {
+          editor.reportSheetStatus("Choose a ZIP filename");
+          return;
+        }
+        editor.reportSheetStatus("");
+        final source = editor.accepted;
+        settings.export(dialogs, "Exporting batch ZIP…", () -> saveBatchZip(source, selection, path),
+          result -> finish(editor, plan, path, [], result));
+      }
+    });
+  }
+
+  /** Runs on the worker, writing a batch PDF ZIP archive for `selection`. */
+  static function saveBatchZip(source:String, selection:Array<String>, path:String):Result<Void, String> {
+    try {
+      return switch Plan.load(source) {
+        case Ok(plan): SheetExport.review(plan, null, selection).write(path);
+        case Err(reason): Err("Cannot export batch ZIP: " + reason);
+      };
+    } catch (error:Exception) {
+      return Err("Cannot export batch ZIP: " + error.message);
     }
   }
 
@@ -210,6 +260,17 @@ class SheetInspector {
         new Select<String>([for (p in ["A0", "A1", "A2", "A3", "A4"]) new SelectOption<String>(p, p, p)],
         settings.paper, s -> settings.paper = s, half, accessibilityLabel: "Paper size"))
     ], pair)));
+    rows.push(new Keyed("status",
+      new TextField(settings.status, s -> settings.status = s, wide, "Status", placeholder: "e.g. For permit",
+      onSubmit: submit)));
+    rows.push(new Keyed("authors", new Row([
+      new Keyed("drawnBy",
+        new TextField(settings.drawnBy, s -> settings.drawnBy = s, half, "Drawn by", placeholder: "Drawn by",
+        onSubmit: submit)),
+      new Keyed("checkedBy",
+        new TextField(settings.checkedBy, s -> settings.checkedBy = s, half, "Checked by", placeholder: "Checked by",
+        onSubmit: submit))
+    ], pair)));
     pushRow(rows, "orientation", [new Keyed("turn",
       new Button(settings.portrait ? "Portrait" : "Landscape", null, () -> settings.portrait = !settings.portrait)),
       new Keyed("apply", new Button("Apply", null, () -> {
@@ -229,6 +290,40 @@ class SheetInspector {
     ]);
   }
 
+  static function appendRevisionSection(editor:ArchitectureSession, settings:SheetSettings,
+      sheet:archkit.BuildingInput.SheetInput, rows:Array<Keyed>):Void {
+    final pair = new LayoutStyle {width = LayoutAxis.grow(0, 260), childGap = 6};
+    final half = field(127);
+    final wide = field(260);
+    rows.push(new Keyed("revHeading", new Text('Revisions (${sheet.revision.length})')));
+    for (i in 0...sheet.revision.length) {
+      final rev = sheet.revision[i];
+      pushNote(rows, 'rev-$i', '${rev.header.labels[0]} · ${rev.date} · ${rev.description}');
+    }
+    rows.push(new Keyed("revMeta", new Row([
+      new Keyed("revCode",
+        new TextField(settings.revCode, s -> settings.revCode = s, half, "Revision code", placeholder: "e.g. A")),
+      new Keyed("revDate",
+        new TextField(settings.revDate, s -> settings.revDate = s, half, "Date", placeholder: "YYYY-MM-DD"))
+    ], pair)));
+    rows.push(new Keyed("revDesc",
+      new TextField(settings.revDescription, s -> settings.revDescription = s, wide, "Revision description",
+      placeholder: "Description", onSubmit: _ -> {
+        _ = settings.stampRevision(editor);
+      })));
+    pushRow(rows, "revAction", [new Keyed("stampRev", new Button("Stamp revision", null, () -> {
+      _ = settings.stampRevision(editor);
+    }))]);
+  }
+
+  static function appendReviewSection(settings:SheetSettings, plan:Plan, rows:Array<Keyed>):Void {
+    final report = settings.review(plan, false);
+    if (report.errors.length == 0 && report.warnings.length == 0) return;
+    rows.push(new Keyed("reviewHeading", new Text("Pre-export review")));
+    for (i in 0...report.errors.length) pushNote(rows, 'review-err-$i', "Error · " + report.errors[i]);
+    for (i in 0...report.warnings.length) pushNote(rows, 'review-warn-$i', "Warning · " + report.warnings[i]);
+  }
+
   static function appendPlaceViewControls(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
       rows:Array<Keyed>):String {
     rows.push(new Keyed("viewHeading", new Text("Place a view")));
@@ -241,12 +336,14 @@ class SheetInspector {
       final id = s.header.id ?? "";
       options.push(new SelectOption<String>(id, "Schedule / " + s.header.labels[0], id));
     }
+    options.push(new SelectOption<String>(Sheets.registerView, "Table / Drawing register", Sheets.registerView));
     final target = options.exists(o -> o.value == settings.target) ? settings.target : plan.levels[0].id;
     rows.push(new Keyed("source",
       new Select<String>(options, target, key -> settings.target = key, field(260),
       accessibilityLabel: "View to place")));
-    if (archkit.Schedules.find(plan, target) != null)
-      rows.push(new Keyed("placeTable", new Button("Place schedule", null, () -> settings.size(editor, true, target))));
+    if (Sheets.isTable(plan, target))
+      rows.push(new Keyed("placeTable", new Button(target == Sheets.registerView ? "Place drawing register"
+        : "Place schedule", null, () -> settings.size(editor, true, target))));
     else pushRow(rows, "scale", [
       new Keyed("ratio", new Text("1 /")),
       new Keyed("scale", new TextField(settings.scale, s -> settings.scale = s, field(82), "Scale denominator")),
@@ -262,15 +359,16 @@ class SheetInspector {
     final items = [new SelectOption<String>("none", "Select a viewport", "")];
     var tableSelected = false;
     for (v in sheet.viewport) {
-      final schedule = archkit.Schedules.find(plan, v.view);
-      if (v.header.id == settings.selected) tableSelected = schedule != null;
-      final label = schedule == null
-        ? v.header.labels[0] + "   1:" + v.scale : "Schedule / " + schedule.header.labels[0];
+      final isRegister = v.view == Sheets.registerView;
+      final schedule = isRegister ? null : archkit.Schedules.find(plan, v.view);
+      if (v.header.id == settings.selected) tableSelected = isRegister || schedule != null;
+      final label = isRegister ? "Table / Drawing register"
+        : schedule == null ? v.header.labels[0] + "   1:" + v.scale : "Schedule / " + schedule.header.labels[0];
       items.push(new SelectOption<String>(v.header.id ?? "", label, v.header.id ?? ""));
     }
     rows.push(new Keyed("viewports", new Select<String>(items, settings.selected, key -> settings.select(plan, key),
       field(260), accessibilityLabel: "Viewport on sheet")));
-    if (tableSelected) rows.push(new Keyed("removeTable", new Button("Remove schedule", null,
+    if (tableSelected) rows.push(new Keyed("removeTable", new Button("Remove table", null,
       () -> editor.create(SheetEdit.remove(plan, settings.selected)))));
     else if (settings.selected != "") pushRow(rows, "edit", [
       new Keyed("rescale", new Button("Set scale", null, () -> settings.size(editor, false, target))),
@@ -279,9 +377,14 @@ class SheetInspector {
     ]);
     final selected = sheet.viewport.find(v -> v.header.id == settings.selected);
     if (selected != null && plan.levels.exists(l -> l.id == selected.view)) {
-      rows.push(new Keyed("dimensions",
-        new Button(selected.dimensions ? "Hide dimension chains" : "Show dimension chains", null,
-        () -> editor.create(SheetEdit.dimensions(plan, settings.selected, !selected.dimensions)))));
+      pushRow(rows, "planDims", [
+        new Keyed("dimensions",
+          new Button(selected.dimensions ? "Hide dimension chains" : "Show dimension chains", null,
+          () -> editor.create(SheetEdit.dimensions(plan, settings.selected, !selected.dimensions)))),
+        new Keyed("pinnedDims",
+          new Button(selected.pinnedDimensions ? "Hide pinned wall dims" : "Show pinned wall dims", null,
+          () -> editor.create(SheetEdit.pinnedDimensions(plan, settings.selected, !selected.pinnedDimensions))))
+      ]);
     }
     rows.push(new Keyed("snap",
       new Button(settings.snap ? "Snap on" : "Snap off", null, () -> settings.snap = !settings.snap)));
@@ -309,15 +412,19 @@ class SheetInspector {
       return new Column(rows, stack);
     }
     appendSheetForm(editor, settings, plan, setButton, rows);
+    appendRevisionSection(editor, settings, sheet, rows);
     final target = appendPlaceViewControls(editor, settings, plan, rows);
     // Above the viewport and export controls, so a refusal shows beside its cause in a short window.
     pushNote(rows, "message", editor.message);
     appendViewportControls(editor, settings, plan, sheet, target, rows);
+    appendReviewSection(settings, plan, rows);
     appendExportNotes(settings, plan, rows);
     pushRow(rows, "pdf", [
       new Keyed("single",
         new Button("Sheet PDF", null, () -> exportPdf(editor, files, false), enabled: !settings.exporting)),
       new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true), enabled: !settings.exporting)),
+      new Keyed("batch",
+        new Button("Batch ZIP", null, () -> exportBatchZip(editor, files), enabled: !settings.exporting)),
       ifc
     ]);
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};

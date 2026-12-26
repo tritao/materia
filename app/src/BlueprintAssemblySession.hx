@@ -1,5 +1,6 @@
 package app;
 
+import archkit.AecComponentRegistry;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PartComponent;
@@ -9,6 +10,7 @@ import componentkit.ComponentRegistry;
 import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityOptions;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
+import machinekit.component.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
@@ -184,6 +186,41 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       }
     }
     return hasMarker;
+  }
+
+  /** Register all built-in mechanical (`MachineKitBlueprints`) and ADR-006 AEC (`AecComponentRegistry`) descriptors. */
+  public static function registerBuiltinBlueprints(registry:ComponentRegistry):Result<Array<String>, String> {
+    _ = try MachineKitBlueprints.registerAll(registry);
+    for (descriptor in AecComponentRegistry.descriptors()) {
+      if (!registry.has(descriptor.id, descriptor.version)) {
+        _ = try registry.register(descriptor);
+      }
+    }
+    return Ok([for (descriptor in registry.list()) descriptor.id]);
+  }
+
+  /** Default host context values for inserting a blueprint that declares required host inputs (e.g. `wallDepth`). */
+  public static function defaultHostInputs(descriptor:ComponentDescriptor):Null<Map<String, Value>> {
+    var host:Null<Map<String, Value>> = null;
+    for (spec in descriptor.hostInputs) {
+      if (!spec.required) continue;
+      final value:Null<Value> = switch spec.name {
+        case "wallDepth": Value.Number(200.0, "length");
+        default: spec.type.startsWith("quantity:")
+          ? Value.Number(200.0, spec.type.removePrefix("quantity:")) : null;
+      };
+      if (value != null) {
+        if (host == null) host = new Map();
+        host.set(spec.name, value);
+      }
+    }
+    return host;
+  }
+
+  /** All component descriptors currently registered in this session's scoped `ComponentRegistry`. */
+  public function availableComponents():Array<ComponentDescriptor> {
+    _ = revision;
+    return registry.list();
   }
 
   /**

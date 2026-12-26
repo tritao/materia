@@ -4,11 +4,16 @@ import archkit.BuildingInput.SheetInput;
 import archkit.DrawingSet;
 import archkit.Plan;
 import archkit.SheetEdit;
+import archkit.SheetExport;
+import archkit.SheetExport.SheetReview;
+import archkit.Sheets;
+import drawingkit.Sheet.SheetDetails;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.EventPumpScheduler;
 import std.Observable;
 import std.async.Future;
 import std.async.Scheduler;
+import std.time.DateTime;
 
 /** One export at a time on a worker thread, with what to show while it runs. */
 class BackgroundExport implements Observable {
@@ -66,6 +71,13 @@ class SheetSettings implements Observable {
   public var title = "";
   public var paper = "A3";
   public var portrait = false;
+  public var drawnBy = "";
+  public var checkedBy = "";
+  public var status = "";
+  public var revCode = "";
+  public var revDate = "";
+  public var revDescription = "";
+  public var batchSelected:Array<String> = [];
   public var target = "";
   public var scale = "100";
   public var snap = true;
@@ -104,7 +116,8 @@ class SheetSettings implements Observable {
   public function edited(plan:Plan):Bool {
     final sheet = current(plan);
     return sheet != null && (differs(number, sheet.number) || differs(title, sheet.header.labels[0])
-      || paper != sheet.paper || portrait != sheet.portrait);
+      || paper != sheet.paper || portrait != sheet.portrait || differs(drawnBy, sheet.drawnBy)
+      || differs(checkedBy, sheet.checkedBy) || differs(status, sheet.status));
   }
 
   // Applying trims text, so spaces around it are not a change.
@@ -153,12 +166,18 @@ class SheetSettings implements Observable {
     title = sheet.header.labels[0];
     paper = sheet.paper;
     portrait = sheet.portrait;
+    drawnBy = sheet.drawnBy;
+    checkedBy = sheet.checkedBy;
+    status = sheet.status;
+    if (revDate == "") revDate = todayIso();
   }
+
+  static function todayIso():String return DateTime.now().toIso().substr(0, 10);
 
   public function select(plan:Plan, id:String):Void {
     selected = id;
     final view = current(plan)?.viewport?.find(v -> v.header.id == id);
-    if (view != null && archkit.Schedules.find(plan, view.view) == null) scale = '${view.scale}';
+    if (view != null && !Sheets.isTable(plan, view.view)) scale = '${view.scale}';
   }
 
   public function reconcile(old:Plan, next:Plan):Void {
@@ -173,6 +192,9 @@ class SheetSettings implements Observable {
     if (before.header.labels[0] != after.header.labels[0]) title = after.header.labels[0];
     if (before.paper != after.paper) paper = after.paper;
     if (before.portrait != after.portrait) portrait = after.portrait;
+    if (before.drawnBy != after.drawnBy) drawnBy = after.drawnBy;
+    if (before.checkedBy != after.checkedBy) checkedBy = after.checkedBy;
+    if (before.status != after.status) status = after.status;
     final v = after.viewport.find(v -> v.header.id == selected);
     if (v == null) selected = "";
     else if (before.viewport.find(p -> p.header.id == selected)?.scale != v.scale) scale = '${v.scale}';
@@ -197,14 +219,50 @@ class SheetSettings implements Observable {
   }
 
   public function apply(editor:ArchitectureSession):Bool {
-    if (!editor.create(SheetEdit.update(editor.plan, active, number, title, paper, portrait))) return false;
+    final details = new SheetDetails(drawnBy, checkedBy, status);
+    if (!editor.create(SheetEdit.update(editor.plan, active, number, title, paper, portrait, details))) return false;
     load(editor.plan, active);
     editor.sheetCamera.fit();
     return true;
   }
 
+  /** Stamp a revision entry onto the active sheet using `SheetEdit.revise`. */
+  public function stampRevision(editor:ArchitectureSession):Bool {
+    if (!settle(editor)) return false;
+    final date = revDate.trim() == "" ? todayIso() : revDate.trim();
+    if (!editor.create(SheetEdit.revise(editor.plan, active, revCode, date, revDescription))) return false;
+    revCode = "";
+    revDate = todayIso();
+    revDescription = "";
+    return true;
+  }
+
+  /** Place the live drawing register table onto the active sheet. */
+  public function placeDrawingRegister(editor:ArchitectureSession):Bool {
+    if (!settle(editor)) return false;
+    if (!editor.create(SheetEdit.place(editor.plan, active, Sheets.registerView, 1))) return false;
+    final sheet = current(editor.plan);
+    if (sheet != null && sheet.viewport.length > 0)
+      select(editor.plan, sheet.viewport[sheet.viewport.length - 1].header.id ?? "");
+    return true;
+  }
+
+  /** Pre-export review of the active sheet, full drawing set, or explicit batch selection. */
+  public function review(plan:Plan, all:Bool = false, ?selection:Array<String>):SheetReview {
+    if (selection != null) return SheetExport.review(plan, null, selection);
+    return SheetExport.review(plan, all ? null : active);
+  }
+
+  /** Sheet IDs included in a batch PDF ZIP export (explicit selection or all sheets when empty). */
+  public function batchSheetIds(plan:Plan):Array<String> {
+    final existing = [for (s in plan.binding.value.sheet) s.header.id ?? ""];
+    if (batchSelected.length == 0) return existing;
+    final picked = [for (id in batchSelected) if (existing.contains(id)) id];
+    return picked.length == 0 ? existing : picked;
+  }
+
   public function size(editor:ArchitectureSession, place:Bool, source:String):Void {
-    final paper = place && archkit.Schedules.find(editor.plan, source) != null;
+    final paper = place && Sheets.isTable(editor.plan, source);
     final denominator = paper ? "1" : scale.trim();
     final value = (switch Int.parse(denominator) {
       case Ok(n): n;

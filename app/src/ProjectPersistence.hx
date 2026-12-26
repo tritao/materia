@@ -608,10 +608,74 @@ import toolpathkit.motion.CncJob;
       : "Use Save As to keep this version, or reopen the file to load the changes."));
   }
 
+  /** Whether an existing file on disk is a `DocumentVariant` overlay (`variant "..." { base = ... }`). */
+  static function isVariantFileOnDisk(file:String):Bool {
+    return switch std.fs.Files.readText(file) {
+      case Ok(content):
+        switch DocumentVariant.sourcesOf(content) {
+          case Ok(found): found != null;
+          case Err(_): false;
+        }
+      case Err(_): false;
+    };
+  }
+
+  /**
+   * Explicitly writes the flattened resolved HXON document to `file` while refusing to overwrite
+   * the active variant overlay, any layer beneath it, or any other variant overlay file on disk.
+   */
+  public static function saveAsResolved(session:ProjectDocumentSession, file:String):Void {
+    final absolute = ProjectDocumentSession.checkedPath(file);
+    final destination = designLocation(absolute);
+    final layers = session.variant;
+    if (layers != null) {
+      for (layer in layers.layers) {
+        if (designLocation(layer.path) == destination) {
+          throw new Exception('Refusing to overwrite variant layer "${layer.fileName()}" with a flattened resolved '
+            + "document. Choose a different filename.");
+        }
+      }
+    }
+    if (isVariantFileOnDisk(absolute)) {
+      throw new Exception('Refusing to overwrite variant overlay "${std.fs.Path.of(absolute).name()}" with a '
+        + "flattened resolved document. Choose a different filename.");
+    }
+    final part = session.scene.part;
+    if (part != null) {
+      if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
+      if (part.recovering)
+        throw new Exception("Repair the unresolved references and apply the rebuilt part before saving");
+      if (part.hasDraftChanges) throw new Exception("Apply or cancel feature edits before saving");
+      AtomicWrite.text(absolute, part.current.source);
+      return;
+    }
+    final blueprint = session.blueprintAssembly;
+    if (blueprint != null) {
+      if (!absolute.endsWith(".assembly.hxon") && !absolute.endsWith(".hxon"))
+        throw "Save a blueprint assembly with the .assembly.hxon extension";
+      AtomicWrite.text(absolute, blueprint.source);
+      return;
+    }
+    final editing = session.architecture;
+    if (editing != null) {
+      if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
+        || absolute.endsWith(".project.hxon")) throw "Choose a building .hxon file";
+      editing.submit();
+      if (editing.draft != editing.accepted) throw editing.message;
+      AtomicWrite.text(absolute, editing.accepted);
+      return;
+    }
+    throw new Exception("Save As Resolved applies only to HXON design documents");
+  }
+
   /** Writes a design. An edited variant goes back into its own file, and the files it builds on stay as they are. */
   static function writeDesign(session:ProjectDocumentSession, absolute:String, source:String):Void {
     final layers = session.variant;
     if (layers == null) {
+      if (isVariantFileOnDisk(absolute)) {
+        throw new Exception('Refusing to overwrite variant overlay "${std.fs.Path.of(absolute).name()}" with a '
+          + "flattened document. Open the variant directly to edit it, or use Save As Resolved with a different filename.");
+      }
       checkSavedFiles(session, absolute);
       AtomicWrite.text(absolute, source);
       session.savedSource = source;
@@ -621,8 +685,15 @@ import toolpathkit.motion.CncJob;
       case Ok(revised): revised;
       case Err(reason): throw new Exception(reason);
     };
+    final overlayText = next.active.document.source;
+    switch DocumentVariant.sourcesOf(overlayText) {
+      case Ok(found) if (found != null):
+      default:
+        throw new Exception('Refusing to flatten variant overlay "${std.fs.Path.of(absolute).name()}". '
+          + "Use Save As Resolved with a different filename to export a resolved copy.");
+    }
     checkSavedFiles(session, absolute);
-    AtomicWrite.text(absolute, next.active.document.source);
+    AtomicWrite.text(absolute, overlayText);
     session.variant = next;
   }
 

@@ -89,6 +89,24 @@ class HxonDocumentSession implements std.Disposable {
   /** The files behind a composed document, or null for an ordinary one. */
   public private(set) var variant:Null<DocumentVariant> = null;
 
+  /** Whether this session was opened from a `DocumentVariant` overlay `.hxon` file. */
+  public var isVariantDocument:Bool {
+    get return variant != null;
+  }
+
+  /** Path of the active variant overlay file, or null for a standalone document. */
+  public var variantSourcePath:Null<String> {
+    get return variant?.active?.path;
+  }
+
+  /** Path of the root complete base document beneath this variant, or null for a standalone document. */
+  public var variantBasePath:Null<String> {
+    get {
+      final layers = variant;
+      return layers == null || layers.layers.length == 0 ? null : layers.layers[0].path;
+    }
+  }
+
   function new(kind:HxonDocumentKind, backend:SessionBackend) {
     this.kind = kind;
     this.backend = backend;
@@ -328,12 +346,77 @@ class HxonDocumentSession implements std.Disposable {
   public function save():Result<Void, String> {
     final file = path;
     if (file == null) return Err("Choose a filename for this document");
-    final layers = variant, next = layers == null ? null : try layers.revise(source);
-    try Files.writeAtomicText(file, next == null ? source : next.active.document.source)
-      .mapErr(error -> 'Could not write $file: ${error.describe()}');
+    final layers = variant;
+    if (layers == null) {
+      if (isVariantOverlayFile(file)) {
+        return Err('Refusing to overwrite variant overlay "${std.fs.Path.of(file).name()}" with a flattened document. '
+          + "Open the variant directly to edit it, or use saveAsResolved with a new filename.");
+      }
+      try Files.writeAtomicText(file, source).mapErr(error -> 'Could not write $file: ${error.describe()}');
+      markSaved();
+      return Ok();
+    }
+    final next = try layers.revise(source);
+    final overlayText = next.active.document.source;
+    switch DocumentVariant.sourcesOf(overlayText) {
+      case Ok(found) if (found != null):
+      default:
+        return Err('Refusing to flatten variant overlay "${std.fs.Path.of(file).name()}". '
+          + "Use saveAsResolved with a different filename to export a resolved copy.");
+    }
+    try Files.writeAtomicText(file, overlayText).mapErr(error -> 'Could not write $file: ${error.describe()}');
     variant = next;
     markSaved();
     return Ok();
+  }
+
+  /**
+   * Explicitly export the flattened resolved document to `targetPath` without modifying or overwriting
+   * the variant overlay file or any file it builds on.
+   */
+  public function saveAsResolved(targetPath:String):Result<Void, String> {
+    if (targetPath.trim() == "") return Err("Choose a filename for the resolved document");
+    final destination = canonicalOrRaw(targetPath);
+    final layers = variant;
+    if (layers != null) {
+      for (layer in layers.layers) {
+        if (canonicalOrRaw(layer.path) == destination) {
+          return Err('Refusing to overwrite variant layer "${layer.fileName()}" with a flattened resolved document. '
+            + "Choose a different filename.");
+        }
+      }
+    }
+    if (isVariantOverlayFile(targetPath)) {
+      return Err('Refusing to overwrite variant overlay "${std.fs.Path.of(targetPath).name()}" with a flattened '
+        + "resolved document. Choose a different filename.");
+    }
+    try Files.writeAtomicText(targetPath, source).mapErr(error -> 'Could not write $targetPath: ${error.describe()}');
+    return Ok();
+  }
+
+  static function isVariantOverlayFile(filePath:String):Bool {
+    return switch Files.readText(filePath) {
+      case Ok(content):
+        switch DocumentVariant.sourcesOf(content) {
+          case Ok(found): found != null;
+          case Err(_): false;
+        }
+      case Err(_): false;
+    };
+  }
+
+  static function canonicalOrRaw(filePath:String):String {
+    final target = std.fs.Path.of(filePath);
+    return switch Files.canonical(target) {
+      case Ok(resolved): resolved.toString();
+      case Err(_):
+        final parent = target.parent();
+        if (parent == null) return target.toString();
+        switch Files.canonical(parent) {
+          case Ok(dir): dir.join(target.name()).toString();
+          case Err(_): target.toString();
+        }
+    };
   }
 
   /** Mark the current committed source as saved, clearing the `dirty` flag. */
