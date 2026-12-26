@@ -78,7 +78,7 @@ class DropCheck {
     println('base height: dropped from $height, lowest $lowest, final $finalHeight');
     if (fault != null) println('stopped at $fault');
     harness.dispose();
-    var feet = [for (name in first) if (name.indexOf("ankle") >= 0 || name.indexOf("foot") >= 0) name];
+    var feet = [for (name in first) if (name.contains("ankle") || name.contains("foot")) name];
     if (lowest <= 0.0 || firstStep < 0 || feet.length == 0) {
       println("FAIL: the robot did not land on its feet above the floor");
       std.process.Environment.exit(1);

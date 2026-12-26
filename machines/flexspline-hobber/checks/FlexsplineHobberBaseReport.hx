@@ -34,7 +34,7 @@ class FlexsplineHobberBaseReport {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == root || parent.length == 0) throw "Cannot find typed foundation baseline";
+      if (parent == root || parent == "") throw "Cannot find typed foundation baseline";
       root = parent;
     }
     var raw = R.parseJsonObject(FileAccess.readText(root

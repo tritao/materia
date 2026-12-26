@@ -727,7 +727,7 @@ class HobberAccuracyBudget {
       bandwidths:Array<Float>):Array<String> {
     var lines = [], r2x = 2 * inputs.spec.pitchRadius() * 1000;
     var others = 0.0;
-    for (c in rows) if (c.id.indexOf("C.trk.") != 0) others += c.impact[1] * c.impact[1];
+    for (c in rows) if (!c.id.startsWith("C.trk.")) others += c.impact[1] * c.impact[1];
     var room = limit * limit - others;
     lines.push("C table smoothness spec (Fp class " + TARGET_CLASS + " limit " + r2(limit)
       + " um; every row outside the C smoothness terms uses " + r2(Math.sqrt(others)) + " um RSS, room "
@@ -795,8 +795,7 @@ class HobberAccuracyBudget {
   }
 
   static function pad(s:String, n:Int):String {
-    while (s.length < n) s += " ";
-    return s;
+    return s.padEnd(n);
   }
 
   static function f(v:Float):String return v == 0 ? "-" : '${Math.round(v * 100) / 100}';

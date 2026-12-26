@@ -89,7 +89,7 @@ class HobberInspectionViews {
       0,
       Generated("hobber")));
     var external = [for (part in flat.occurrences) if (part.id.startsWith(prefix)
-      && HobberEnclosureFit.external(part.id.substr(prefix.length))) {
+      && HobberEnclosureFit.external(part.id.removePrefix(prefix))) {
         select: {
           occurrence: part.id,
           subtree: false

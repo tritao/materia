@@ -126,11 +126,11 @@ class HumanHand {
   /** Which finger a joint name belongs to, or -1. */
   static function kindOf(jointName:String):Int {
     var name = jointName.toLowerCase();
-    if (name.indexOf("thumb") >= 0) return THUMB;
-    if (name.indexOf("index") >= 0) return INDEX;
-    if (name.indexOf("middle") >= 0) return MIDDLE;
-    if (name.indexOf("ring") >= 0) return RING;
-    if (name.indexOf("pinky") >= 0 || name.indexOf("little") >= 0) return PINKY;
+    if (name.contains("thumb")) return THUMB;
+    if (name.contains("index")) return INDEX;
+    if (name.contains("middle")) return MIDDLE;
+    if (name.contains("ring")) return RING;
+    if (name.contains("pinky") || name.contains("little")) return PINKY;
     return -1;
   }
 
@@ -158,7 +158,7 @@ class HumanHand {
     for (index in 0...asset.jointParents.length) {
       if (asset.jointParents[index] != parent) continue;
       var name = asset.jointNames[index].toLowerCase();
-      if (name.substr(name.length - 4) == "_end") continue;
+      if (name.endsWith("_end")) continue;
       found.push(index);
     }
     return found;

@@ -537,7 +537,7 @@ class HumanWorker implements std.Disposable {
     var placements = actor.proxy.place(body.character.pose, body.rootTransform());
     for (index in 0...actor.proxy.capsules.length) {
       var capsule = actor.proxy.capsules[index];
-      if (capsule.name.indexOf("hand") < 0 && capsule.name.indexOf("forearm") < 0) continue;
+      if (!capsule.name.contains("hand") && !capsule.name.contains("forearm")) continue;
       var placement = placements[index];
       var centre = new Transform3(placement.center[0],
         placement.center[1],

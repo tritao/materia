@@ -33,8 +33,9 @@ class HobberXCarriage extends HobberMadePart {
   /** The carriage's part number for `skeleton`: the reference machine's, or that with a digest of the layout. */
   static function partNumber(skeleton:HobberSkeleton):String {
     var key = skeleton.key();
-    return key == "reference" ? "HOBBER-GE-X-CARRIAGE" : "HOBBER-GE-X-CARRIAGE-"
-      + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 8).toUpperCase();
+    if (key == "reference") return "HOBBER-GE-X-CARRIAGE";
+    var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
+    return "HOBBER-GE-X-CARRIAGE-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(8)).toUpperCase();
   }
 
   /** The layout this carriage is made for. */

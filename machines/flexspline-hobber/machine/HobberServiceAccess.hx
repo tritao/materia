@@ -132,7 +132,7 @@ class HobberServiceAccess {
     // behind the swivel plate. Release the saddle from its blocks and nut
     // block, and support the disconnected scale head on the fixed scale.
     out.push(ServiceRemoval("erobWithSaddle", ["Zplate", "swivel/housing", "swivel/output",
-      "ZscaleArm"].concat(machine.zBellowsMounts.filter(id -> id.indexOf("Moving") >= 0)).concat(head),
+      "ZscaleArm"].concat(machine.zBellowsMounts.filter(id -> id.contains("Moving"))).concat(head),
       [{direction: [0.0, -1, 0], distance: 60.0}], ["Ymodule/motor", "Ymodule/motorShaft"], retract));
     return out;
   }

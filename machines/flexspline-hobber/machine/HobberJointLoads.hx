@@ -216,7 +216,7 @@ class HobberJointLoads {
     }
     for (cover in machine.zBellows) {
       var load = massOf(machine, cover.members()) * (g + 0.5) + 10; // ASSUMED whole-cover weight and debris allowance at each end.
-      var moving = cover.id + "MovingMount", upper = cover.id.indexOf("Upper") >= 0;
+      var moving = cover.id + "MovingMount", upper = cover.id.contains("Upper");
       loads.push({label: cover.id + " moving flange", between: [cover.movingMember, moving],
         shear: {peak: load}});
       loads.push({label: cover.id + " moving bracket", between: [moving, "Zplate"], shear: {peak: load}});
@@ -226,7 +226,7 @@ class HobberJointLoads {
         shear: {peak: load}
       });
       else {
-        var fixed = cover.id + "FixedMount", side = cover.id.indexOf("Left") >= 0 ? -1 : 1;
+        var fixed = cover.id + "FixedMount", side = cover.id.contains("Left") ? -1 : 1;
         var rail = machine.skeleton.rails("column",
           machine.skeleton.foundationPlacements("column")).filter(r -> side * r.contact.y > 0)[0];
         loads.push({label: cover.id + " fixed flange", between: [cover.fixedMember, fixed],

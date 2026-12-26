@@ -89,7 +89,7 @@ class HobberEnclosurePreview {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == root || parent.length == 0) throw "Cannot locate hobber worktree";
+      if (parent == root || parent == "") throw "Cannot locate hobber worktree";
       root = parent;
     }
     var output = root + "/machines/flexspline-hobber/build/hobber";

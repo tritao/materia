@@ -53,7 +53,7 @@ class HobberAssemblyTooling {
     },
     {
       id: "Z3 saddle on bench",
-      parts: ["Zplate"].concat(machine.zBellowsMounts.filter(id -> id.indexOf("Moving") >= 0)),
+      parts: ["Zplate"].concat(machine.zBellowsMounts.filter(id -> id.contains("Moving"))),
       tools: ["torque-driver", "af3-low-profile-key"],
       measurement: "Fit moving bellows brackets before lowering the saddle onto its blocks. Their rear screws are deliberately serviced on the bench."
     },
@@ -120,7 +120,7 @@ class HobberAssemblyTooling {
     var catalog = new Map<String, HobberToolRow>(), count = 0, members = [for (m in machine.components()) m.id];
     for (r in rows()) {
       if (catalog.exists(r.id) || r.category != "Tooling" || r.quantity <= 0 || r.unitPriceEur <= 0
-        || r.basis.indexOf("ASSUMED") < 0) throw "Invalid tooling BOM row: " + r.id;
+        || !r.basis.contains("ASSUMED")) throw "Invalid tooling BOM row: " + r.id;
       catalog.set(r.id, r);
     }
     for (s in steps(machine)) {

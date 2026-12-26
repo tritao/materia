@@ -9,7 +9,7 @@ class SimulationCheck {
   public final actual:SimulationFidelity;
 
   public function new(name:String, minimum:SimulationFidelity, actual:SimulationFidelity) {
-    if (name == null || name.length == 0) throw "Simulation check needs a name";
+    if (name == null || name == "") throw "Simulation check needs a name";
     if (!supports(actual, minimum)) throw 'Check "$name" requires ${label(minimum)}, got ${label(actual)}';
     this.name = name;
     this.minimum = minimum;

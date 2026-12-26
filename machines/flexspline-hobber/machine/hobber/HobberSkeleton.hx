@@ -1238,7 +1238,7 @@ class HobberSkeleton {
     function governing(g:Array<{name:String, gap:Float}>):String {
       var name = "", worst = 1e9;
       for (item in g) {
-        var need = item.name.indexOf("holes") >= 0 ? zHoleMargin : zRunningGap;
+        var need = item.name.contains("holes") ? zHoleMargin : zRunningGap;
         if (item.gap - need < worst) {
           worst = item.gap - need;
           name = item.name;

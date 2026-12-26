@@ -16,7 +16,7 @@ import materia.tooling.panel.PanelPlan.PanelOperationKind;
 /** End-to-end phase 5 package; generation never grants fabrication approval. */
 class CastingShopExport {
   static function removeGenerated(path:String):Void {
-    if (path.indexOf("/build/tooling/") < 0) throw "Generated package directory must be below build/tooling";
+    if (!path.contains("/build/tooling/")) throw "Generated package directory must be below build/tooling";
     if (!std.fs.Files.metadata(path).isOk()) return;
     for (name in [for (_e in FileAccess.list(path)) _e.name]) {
       var file = path + "/" + name;
@@ -239,8 +239,8 @@ class CastingShopExport {
               new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
               settings.travelSpace == MachineCoordinates ? settings.travel : null);
           if (std.process.Environment.arguments().indexOf("--checks") >= 0 && settings.singleToolPrograms) {
-            if (code.indexOf("touch off Z with this tool; no length offset") < 0 || code.indexOf("G43")
-              >= 0) throw "Shipped G49 program must declare per-tool touch-off without length offsets";
+            if (!code.contains("touch off Z with this tool; no length offset") || code.contains("G43"))
+              throw "Shipped G49 program must declare per-tool touch-off without length offsets";
           }
           if (std.fs.Files.writeText(dir + "/" + programName,
             "(REVIEW ONLY - unqualified study cutting data and workholding)\n" + code) is Err(e)) {

@@ -28,7 +28,7 @@ class HobberSocketFixture {
   static function rejects(action:Void->Void, expected:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
   static function threadPair(plan:InsertPlatePlan, a:String, b:String):Bool {
     return plan.sites.filter(site -> a == site.id
@@ -41,7 +41,7 @@ class HobberSocketFixture {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
-      if (parent == root || parent.length == 0) throw "Cannot find socket coupon source";
+      if (parent == root || parent == "") throw "Cannot find socket coupon source";
       root = parent;
     }
     var out = root + "/machines/flexspline-hobber/build/socket-fixture";

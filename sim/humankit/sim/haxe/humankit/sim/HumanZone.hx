@@ -6,7 +6,7 @@ class HumanZone {
   public final polygon:Array<Array<Float>>;
 
   public function new(id:String, polygon:Array<Array<Float>>) {
-    if (id.length == 0 || polygon.length < 3) throw "A zone needs an id and three vertices";
+    if (id == "" || polygon.length < 3) throw "A zone needs an id and three vertices";
     this.id = id;
     this.polygon = [for (point in polygon) point.copy()];
   }

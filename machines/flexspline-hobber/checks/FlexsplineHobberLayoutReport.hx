@@ -91,7 +91,7 @@ class FlexsplineHobberLayoutReport {
         var member = machine.components().filter(m -> m.id == id)[0];
         var pose = F.compose(work, requirePose(poses, id)), b = cache.box(member.component, pose);
         var x0 = b.minX - hob.x, x1 = b.maxX - hob.x, z0 = b.minZ - hob.z, z1 = b.maxZ - hob.z;
-        var fill = id == "hob" ? "#e4a33a" : id.indexOf("swivel") >= 0 ? "#85b9de" : "#c5ccd0";
+        var fill = id == "hob" ? "#e4a33a" : id.contains("swivel") ? "#85b9de" : "#c5ccd0";
         // Show the central load path, rather than an off-axis nut carrier's enclosing box.
         if (id == "Zplate") {
           x0 = 135;

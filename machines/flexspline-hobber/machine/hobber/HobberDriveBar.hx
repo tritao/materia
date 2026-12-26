@@ -116,9 +116,9 @@ class HobberDriveBar extends HobberMadePart {
     return faces;
   }
   public static function barAxis(skeleton:HobberSkeleton,
-      design:String):HobberDriveAxis return design.indexOf("GE-X-") == 0
+      design:String):HobberDriveAxis return design.startsWith("GE-X-")
     ? HobberDrives.x(skeleton) : HobberDrives.z(skeleton);
-  public static function barSupport(design:String):String return design.indexOf("-fixed-") >= 0
+  public static function barSupport(design:String):String return design.contains("-fixed-")
     ? "fixed" : "floating";
   /** The layout this bar is made for. */
   public final skeleton:HobberSkeleton;

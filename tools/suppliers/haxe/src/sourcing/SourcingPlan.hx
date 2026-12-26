@@ -100,7 +100,7 @@ class SourcingPlan {
       item.releasedRevision == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(item.releasedRevision)
     ]));
   }
-  static function text(value:Null<String>):Bool return value != null && value.trim().length > 0;
+  static function text(value:Null<String>):Bool return value != null && value.trim() != "";
   function requireOffer(id:String):SupplierOffer {
     var offer = offers.get(id);
     if (offer == null) throw 'Unknown supplier offer "$id"';

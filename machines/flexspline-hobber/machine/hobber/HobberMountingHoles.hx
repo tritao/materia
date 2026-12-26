@@ -98,7 +98,7 @@ class HobberMountingHoles {
       case _: throw "Bellows source must follow a clamped face";
     };
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
-      .coarse(Float.parse(size.substr(1).trim()).unwrapOr(Float.NaN))
+      .coarse(threadNominalMm(size))
       .mating()),
       n = 0;
     var holes = face.holes;
@@ -153,7 +153,7 @@ class HobberMountingHoles {
       case _: throw "Sole source needs its clamped joint face";
     };
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
-      .coarse(Float.parse(size.substr(1).trim()).unwrapOr(Float.NaN))
+      .coarse(threadNominalMm(size))
       .mating());
     var part = row.part;
     var spec = part.insertSpec();
@@ -204,7 +204,7 @@ class HobberMountingHoles {
       thickness = part.boxDimensions(row.id).height;
     for (support in ["fixed", "floating"]) {
       var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
-        .coarse(Float.parse((HobberPadBolts.thread(d, support).substr(1)).trim()).unwrapOr(Float.NaN)).mating()),
+        .coarse(threadNominalMm(HobberPadBolts.thread(d, support))).mating()),
         n = 0;
       for (point in HobberPadBolts.points(d, support)) {
         var q = F.transformPoint(inverse, point.x, point.y, point.z);
@@ -295,5 +295,10 @@ class HobberMountingHoles {
     return new CastInsert(part.values().copy().setToken("holes",
       InsertHoles.fromNeutral(spec.holes)).setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
+  }
+
+  static function threadNominalMm(size:String):Float {
+    var rest = size == "" ? "" : size.slice(size.indexAfter(size.startIndex()));
+    return Float.parse(rest.trim()).unwrapOr(Float.NaN);
   }
 }
