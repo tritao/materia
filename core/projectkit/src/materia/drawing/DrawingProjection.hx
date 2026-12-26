@@ -375,15 +375,9 @@ class DrawingProjection {
           lineHits(triangle, offset, axis, normalX, normalY),
           offset);
       } else {
-        var intersections:Array<Float> = [];
-        for (boundary in projectedBoundaries) appendSegmentHit(intersections,
-          boundary.a,
-          boundary.b,
-          offset,
-          axis,
-          normalX,
-          normalY);
-        appendHatchIntervals(intervals, parityHits(intersections), offset);
+        var hits = boundaryHits(projectedBoundaries, offset, axis, normalX, normalY);
+        if (hits.length % 2 != 0) hits = boundaryHits(projectedBoundaries, offset + 1e-5, axis, normalX, normalY);
+        appendHatchIntervals(intervals, hits, offset);
       }
       intervals.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
       var start:Null<Float> = null, end = 0.0;
@@ -401,6 +395,19 @@ class DrawingProjection {
       var finalStart = start;
       if (finalStart != null) appendHatch(output, finalStart, end, offset, axis, normalX, normalY);
     }
+  }
+
+  static function boundaryHits(boundaries:Array<{a:Point2, b:Point2}>, offset:Float, axis:Float, normalX:Float,
+      normalY:Float):Array<Float> {
+    var intersections:Array<Float> = [];
+    for (boundary in boundaries) appendSegmentHit(intersections,
+      boundary.a,
+      boundary.b,
+      offset,
+      axis,
+      normalX,
+      normalY);
+    return parityHits(intersections);
   }
 
   static function lineHits(points:Array<Point2>, offset:Float, axis:Float, normalX:Float, normalY:Float):Array<Float> {
@@ -869,9 +876,20 @@ class DrawingProjection {
     return std.Comparison.compare(first, second) <= 0 ? first + "|" + second : second + "|" + first;
   }
 
-  static function pointKey(value:Point3):String return '${Math.round(value.x
-    * 1e9)}' + ","
-    + '${Math.round(value.y * 1e9)}' + "," + '${Math.round(value.z * 1e9)}';
+  static function pointKey(value:Point3):String {
+    return coordKey(value.x) + "," + coordKey(value.y) + "," + coordKey(value.z);
+  }
+
+  static function coordKey(value:Float):String {
+    var quantized = Math.fround(value * 1e8);
+    if (quantized == 0.0) return "0:0";
+    var sign = quantized < 0.0 ? "-" : "";
+    var mag = Math.abs(quantized);
+    var whole = Math.ffloor(mag / 1e8);
+    var frac = Math.round(mag - whole * 1e8);
+    var wholeText = whole < 2e9 ? '${Math.round(whole)}' : '${whole}';
+    return '$sign$wholeText:$frac';
+  }
 
   static function point(values:Array<Float>, label:String):Point3 {
     if (values == null || values.length != 3) throw '$label must contain three coordinates';

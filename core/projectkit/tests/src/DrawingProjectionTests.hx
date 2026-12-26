@@ -467,6 +467,63 @@ class DrawingProjectionTests {
     check(DrawingSvgExporter.toSheet([threaded], new MechanicalSheetOptions(format: "B99")).isErr(),
       "toSheet rejects an unknown paper format");
 
+    // Regression: mm-scale parts with coordinates > 2.147 units must not overflow 32-bit pointKey quantization.
+    var largePts = [
+      [-40.0, -25.0, 0.0],
+      [40.0, -25.0, 0.0],
+      [40.0, 25.0, 0.0],
+      [-40.0, 25.0, 0.0],
+      [-40.0, -25.0, 12.0],
+      [40.0, -25.0, 12.0],
+      [40.0, 25.0, 12.0],
+      [-40.0, 25.0, 12.0]
+    ];
+    var largeVerts = Bytes.alloc(largePts.length * 24), largeNorms = Bytes.alloc(largePts.length * 24);
+    for (i in 0...largePts.length) for (a in 0...3) largeVerts.setDouble(i * 24 + a * 8, largePts[i][a]);
+    var largeTris = [4, 5, 6, 4, 6, 7, 0, 2, 1, 0, 3, 2, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 0, 4, 7, 0, 7, 3, 3, 7, 6, 3, 6, 2];
+    var largeIdx = Bytes.alloc(largeTris.length * 4);
+    for (i in 0...largeTris.length) largeIdx.setInt32(i * 4, largeTris[i]);
+    var largeEdgePts = [
+      [-40.0, -25.0, 0.0, 40.0, -25.0, 0.0],
+      [40.0, -25.0, 0.0, 40.0, 25.0, 0.0],
+      [40.0, 25.0, 0.0, -40.0, 25.0, 0.0],
+      [-40.0, 25.0, 0.0, -40.0, -25.0, 0.0],
+      [-40.0, -25.0, 12.0, 40.0, -25.0, 12.0],
+      [40.0, -25.0, 12.0, 40.0, 25.0, 12.0],
+      [40.0, 25.0, 12.0, -40.0, 25.0, 12.0],
+      [-40.0, 25.0, 12.0, -40.0, -25.0, 12.0],
+      [-40.0, -25.0, 0.0, -40.0, -25.0, 12.0],
+      [40.0, -25.0, 0.0, 40.0, -25.0, 12.0],
+      [40.0, 25.0, 0.0, 40.0, 25.0, 12.0],
+      [-40.0, 25.0, 0.0, -40.0, 25.0, 12.0]
+    ];
+    var largeEdges = Bytes.alloc(largeEdgePts.length * 48);
+    for (e in 0...largeEdgePts.length) for (c in 0...6) largeEdges.setDouble(e * 48 + c * 8, largeEdgePts[e][c]);
+    var largePart:SceneArtifactPart = {
+      id: "large-block",
+      name: "Large Block",
+      red: 0.5,
+      green: 0.5,
+      blue: 0.5,
+      vertexCount: largePts.length,
+      indexCount: largeTris.length,
+      vertices: largeVerts,
+      normals: largeNorms,
+      indices: largeIdx,
+      edgeSegments: largeEdges,
+      edgeIds: Bytes.alloc(largeEdgePts.length * 4),
+      faceRanges: []
+    };
+    var largeSection = DrawingProjection.project(largePart, 0.001, {
+      id: "Section A-A",
+      direction: [0.0, -1.0, 0.0],
+      up: [0.0, 0.0, 1.0],
+      section: new DrawingSectionSpec(origin: [0.0, 0.0, 6.0], normal: [0.0, -1.0, 0.0], keepPositive: false)
+    });
+    check([for (line in largeSection.lines) if (line.style == "section") line].length >= 4
+      && [for (line in largeSection.lines) if (line.style == "section-hatch") line].length >= 10,
+      "mm-scale section projection closes and hatches parts exceeding 32-bit scaled coordinates");
+
     return assertions;
   }
 }

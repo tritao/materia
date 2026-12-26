@@ -169,6 +169,12 @@ class DrawingSvgExporter {
   /** Composes one or more projected views onto a full DrawingKit Sheet with title block and optional BOM Table. */
   public static function toSheet(views:Array<ProjectedDrawingView>,
       ?options:MechanicalSheetOptions):Result<Sheet, String> {
+    return toSheetWithScale(views, options).map(r -> r.sheet);
+  }
+
+  /** Composes views onto a DrawingKit Sheet and also returns the exact resolved model-to-paper scale factor. */
+  public static function toSheetWithScale(views:Array<ProjectedDrawingView>,
+      ?options:MechanicalSheetOptions):Result<{sheet:Sheet, scale:Float}, String> {
     if (views.length == 0) return Err("Drawing sheet needs at least one projected view");
     for (view in views) {
       final invalid = validateView(view);
@@ -178,7 +184,7 @@ class DrawingSvgExporter {
     final paper = Sheet.size(opts.format)?;
     final sheetWidth = opts.portrait ? paper.h : paper.w;
     final sheetHeight = opts.portrait ? paper.w : paper.h;
-    return buildSheet(views, opts, opts.format, null, sheetWidth, sheetHeight);
+    return buildSheetWithScale(views, opts, opts.format, null, sheetWidth, sheetHeight);
   }
 
   /** Builds a single-view DrawingKit Sheet sized to the requested physical width and height in millimetres. */
@@ -199,7 +205,7 @@ class DrawingSvgExporter {
     final matched = matchIsoFormat(w, h);
     final format = matched ?? '${w}x${h}';
     final customSize = matched == null ? {w: w, h: h} : null;
-    return buildSheet([drawing], opts, format, customSize, w, h);
+    return buildSheetWithScale([drawing], opts, format, customSize, w, h).map(r -> r.sheet);
   }
 
   /** Renders a single projected mechanical view to physical-size SVG via DrawingKit SheetSvg. */
@@ -237,8 +243,8 @@ class DrawingSvgExporter {
     return SheetPdf.write([sheet], destination);
   }
 
-  static function buildSheet(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
-      customSize:Null<{w:Int, h:Int}>, sheetWidth:Int, sheetHeight:Int):Result<Sheet, String> {
+  static function buildSheetWithScale(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
+      customSize:Null<{w:Int, h:Int}>, sheetWidth:Int, sheetHeight:Int):Result<{sheet:Sheet, scale:Float}, String> {
     final usableHeight = sheetHeight - 39.0;
     final bomRows = opts.bomRows;
     var bomContent:Null<PaperContent> = null;
@@ -299,7 +305,7 @@ class DrawingSvgExporter {
 
     final issue = sheet.problem();
     if (issue != "") return Err(issue);
-    return Ok(sheet);
+    return Ok({sheet: sheet, scale: chosenScale});
   }
 
   static function createSheetShell(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
