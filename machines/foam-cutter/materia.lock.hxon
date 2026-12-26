@@ -1,0 +1,45 @@
+lockfile {
+  version = 1
+
+  package "bow" { component = "machinekit:hotwire-bow" version = "1" sourceKind = "code" }
+
+  package "stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
+
+  package "table" { component = "machinekit:worktable" version = "1" sourceKind = "code" }
+
+  occurrence "bow" {
+    component = "machinekit:hotwire-bow"
+    version = "1"
+    blueprintSha256 = "914de9a25137a05f70e56d0c21bd3ee5e27bc9556b2be0b24ec61eeb2dfb5cc8"
+  }
+
+  occurrence "stage_u" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "45c209706c9c9a5a2a50cadf74bddd7bf5f7b26ee8083c55427949cfee2bfe78"
+  }
+
+  occurrence "stage_x" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "45c209706c9c9a5a2a50cadf74bddd7bf5f7b26ee8083c55427949cfee2bfe78"
+  }
+
+  occurrence "table" {
+    component = "machinekit:worktable"
+    version = "1"
+    blueprintSha256 = "4857f08b982575d87d9ea1085e39d26818da2d78a8fbfc95b4df80227f8d1138"
+  }
+
+  occurrence "tower_v" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "e7bb001ad1161d2b7bb4795349381ba03936a9593514174dc66f60d23fe747a8"
+  }
+
+  occurrence "tower_y" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "e7bb001ad1161d2b7bb4795349381ba03936a9593514174dc66f60d23fe747a8"
+  }
+}

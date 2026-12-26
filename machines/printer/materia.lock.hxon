@@ -1,0 +1,47 @@
+lockfile {
+  version = 1
+
+  package "gantry" { component = "machinekit:belt-drive" version = "1" sourceKind = "code" }
+
+  package "enclosure" { component = "machinekit:enclosure" version = "1" sourceKind = "code" }
+
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
+
+  package "z_stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
+
+  package "print_bed" {
+    component = "project.printer.print-bed"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "enclosure" {
+    component = "machinekit:enclosure"
+    version = "1"
+    blueprintSha256 = "d636fa63c06f089be6b4e7a361e1e7f1ef1cbb1bbf31de620118a6ac88509be3"
+  }
+
+  occurrence "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "64c7ce6429177d95e40150432b527dabda03e4adc6fc4a49a3f6bd590c12c6be"
+  }
+
+  occurrence "gantry" {
+    component = "machinekit:belt-drive"
+    version = "1"
+    blueprintSha256 = "1d075ab2bd5794c76fbf590ed90fa149835a31cd9cc6010c73ec19a825bf5cf3"
+  }
+
+  occurrence "print_bed" {
+    component = "project.printer.print-bed"
+    version = "1.0.0"
+    blueprintSha256 = "92fb57d7225a1f1e7ad3667454e41873424efaa9581359dd3d28cc8d8e5093f9"
+  }
+
+  occurrence "z_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "2d0454ad57cec9329a224b4572c645fc5fdbbd27f9fdd26149e873dcd2a68fbe"
+  }
+}

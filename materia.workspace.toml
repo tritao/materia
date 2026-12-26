@@ -589,3 +589,12 @@ name = "machines-cartesian-configurator"
 path = "machines/tests/cartesian/haxeon.integrity.toml"
 name = "machines-cartesian-integrity"
 tags = ["cadkit"]
+
+[[projects]]
+path = "machines/tests/motion/haxeon.toml"
+name = "machines-motion"
+
+[[projects]]
+path = "machines/tests/motion/haxeon.integrity.toml"
+name = "machines-motion-integrity"
+tags = ["cadkit"]

@@ -1,0 +1,116 @@
+// Differential-Drive Autonomous Mobile Robot (ADR-006 fixed-grammar assembly).
+// Composes a differential mobile chassis, a self-describing .part.hxon top equipment & LiDAR
+// sensor deck, and a 2020 aluminium payload frame/mast seated atop the rear deck section.
+assembly "Differential-Drive Mobile Robot" #a0 {
+  length_unit = "mm"
+
+  use "chassis" { component = "machinekit:mobile-chassis" version = "1" }
+  use "sensor_deck" { component = "project.mobile-base.sensor-deck" version = "1.0.0" }
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
+
+  param "wheel_diameter" { value = 160mm export = true }
+  param "payload_capacity" { value = 40kg export = true }
+
+  // Differential-drive wheeled chassis (700x520mm, 160mm wheels, top_deck at Z = 176mm).
+  component "Differential Mobile Chassis" #chassis {
+    of = "chassis"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "lengthMm" { value = 700mm }
+    set "widthMm" { value = 520mm }
+    set "wheelDiameterMm" { value = 160mm }
+    set "batteryWh" { value = 600 }
+    set "payloadKg" { value = 40kg }
+  }
+
+  // Self-describing .part.hxon equipment & sensor deck seated flush on chassis top_deck (Z = 176..188mm).
+  component "Equipment & Sensor Deck" #sensor_deck {
+    of = "sensor_deck"
+    x = 0mm
+    y = 0mm
+    z = 176mm
+  }
+
+  // Modular 2020 payload mast/rack mounted on rear section of equipment deck (Z = 188..608mm),
+  // leaving the forward LiDAR shelf (X in [+200, +330]) unobstructed.
+  component "Payload Mast Frame" #payload_frame {
+    of = "frame"
+    x = -40mm
+    y = 0mm
+    z = 188mm
+    set "width" { value = 480mm }
+    set "depth" { value = 400mm }
+    set "height" { value = 420mm }
+    set "series" { value = "2020" }
+    set "hasLevelingFeet" { value = false }
+    set "hasCrossBrace" { value = false }
+  }
+
+  // Structural fixed mates.
+  mate "Chassis Top Deck to Equipment Deck" #m_chassis_deck {
+    from = "chassis.top_deck"
+    to = "sensor_deck.bottom_mount"
+    kind = "fixed"
+  }
+  mate "Equipment Deck to Payload Mast" #m_deck_mast {
+    from = "sensor_deck.top_mount"
+    to = "payload_frame.base_center"
+    kind = "fixed"
+  }
+
+  // Battery charger and traction/cabinet distribution connections.
+  connection "48V Dock Charger Harness" #conn_charger_bus {
+    kind = "electrical.charge"
+    from = "chassis.charge_port"
+    to = "sensor_deck.charge_bus"
+    spec = "2x6mm2 Anderson SB50 48V LiFePO4 charge bus"
+    length = 650mm
+  }
+  connection "Traction & Payload Power Bus" #conn_power_dist {
+    kind = "electrical.cabinet"
+    from = "sensor_deck.cabinet_bus"
+    to = "payload_frame.cabinet_in"
+    spec = "48V/24V fused traction & controller distribution loom"
+    length = 800mm
+  }
+
+  // Non-geometric safety, battery, charger, and sensor BOM items.
+  bomItem "Twist-Release Emergency Stop Switch (Dual-Channel NC)" #bom_estop {
+    partNumber = "MK-SAFE-ESTOP-22"
+    quantity = 1
+    unit = "ea"
+    category = "safety"
+    manufacturer = "Schneider Electric"
+    forOccurrence = "payload_frame"
+  }
+  bomItem "48V 15Ah LiFePO4 Spare Traction Battery Pack" #bom_lifepo4 {
+    partNumber = "MK-BAT-48V-720WH-SPARE"
+    quantity = 1
+    unit = "ea"
+    category = "consumable"
+    manufacturer = "MachineKit Mobility"
+    forOccurrence = "chassis"
+  }
+  bomItem "48V 10A Smart Off-Board Dock Charger" #bom_charger {
+    partNumber = "MK-CHG-48V-10A"
+    quantity = 1
+    unit = "ea"
+    category = "accessory"
+    manufacturer = "Mean Well"
+    forOccurrence = "chassis"
+  }
+  bomItem "270-deg Safety Planar LiDAR Sensor Kit" #bom_lidar {
+    partNumber = "MK-SNS-LIDAR-270"
+    quantity = 1
+    unit = "ea"
+    category = "sensor"
+    manufacturer = "SICK"
+    forOccurrence = "sensor_deck"
+  }
+
+  port "floor_contact" { target = "chassis.floor_contact" }
+  port "charge_port" { target = "chassis.charge_port" }
+  port "lidar_mount" { target = "sensor_deck.lidar_mount" }
+  port "payload_top" { target = "payload_frame.top_center" }
+}

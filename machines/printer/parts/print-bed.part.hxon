@@ -1,0 +1,57 @@
+// Self-describing ADR-006 heated aluminium build plate for the Enclosed CoreXY 3D Printer.
+part "Heated Print Bed Plate" #prnbed01 {
+  length_unit = "mm"
+  material = "aluminum-6061"
+  description = "Cast MIC-6 aluminium heated print bed plate (350x350x12mm)"
+
+  param "width" #p1 {
+    export = true
+    value = 350mm
+    min = 180
+    max = 450
+    description = "Print bed X span"
+  }
+  param "depth" #p2 {
+    export = true
+    value = 350mm
+    min = 180
+    max = 450
+    description = "Print bed Y span"
+  }
+  param "thickness" #p3 {
+    export = true
+    value = 12mm
+    min = 6
+    max = 20
+    description = "Build plate thickness"
+  }
+
+  block "Bed Plate" #b1 { x = param.width.value y = param.depth.value z = param.thickness.value }
+
+  port "rear_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 175mm
+    z = 6mm
+    axis = [0, 1, 0]
+  }
+  port "build_surface" #pt2 {
+    kind = "machinekit.work-surface"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 12mm
+  }
+  port "heater_power" #pt3 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = 0mm
+    y = 175mm
+    z = 3mm
+    axis = [0, 1, 0]
+  }
+
+  facet "materialkit.material" #f1 { value = "aluminum-6061" }
+  facet "machinekit.purchasing" #f2 { key = "partNumber" text = "MK-PRN-BED-350X350" }
+}

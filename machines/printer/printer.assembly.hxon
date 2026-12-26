@@ -1,0 +1,164 @@
+// Enclosed CoreXY 3D Printer (ADR-006 fixed-grammar assembly).
+// Composes a 3030 safety enclosure with fume collar & door interlock, an internal 2020 extrusion
+// frame, a CoreXY belt-drive XY gantry, a rear-mounted Z linear stage, and a self-describing
+// .part.hxon heated aluminium print bed.
+assembly "Enclosed CoreXY 3D Printer" #a0 {
+  length_unit = "mm"
+
+  use "enclosure" { component = "machinekit:enclosure" version = "1" }
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
+  use "gantry" { component = "machinekit:belt-drive" version = "1" }
+  use "z_stage" { component = "machinekit:linear-stage" version = "1" }
+  use "print_bed" { component = "project.printer.print-bed" version = "1.0.0" }
+
+  param "frame_height" { value = 560mm export = true }
+  param "bed_size" { value = 350mm export = true }
+
+  // Outer 3030 safety enclosure (600x660x850mm; clear interior X in [-270, +270], Y in [-300, +300]).
+  component "Thermal Safety Enclosure" #enclosure {
+    of = "enclosure"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "widthMm" { value = 600mm }
+    set "depthMm" { value = 660mm }
+    set "heightMm" { value = 850mm }
+    set "hasInterlockDoor" { value = true }
+    set "hasFumePort" { value = true }
+    set "series" { value = "3030" }
+  }
+
+  // Internal 2020 motion frame seated flush inside the enclosure base perimeter (Z = 0..560mm).
+  component "CoreXY Motion Frame" #frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 540mm }
+    set "depth" { value = 600mm }
+    set "height" { value = 560mm }
+    set "series" { value = "2020" }
+    set "hasLevelingFeet" { value = false }
+    set "hasCrossBrace" { value = true }
+  }
+
+  // CoreXY XY belt-drive gantry riding atop the motion frame at Z = 560mm (outerX = 540mm, outerY = 460mm).
+  component "CoreXY XY Gantry" #gantry {
+    of = "gantry"
+    x = 0mm
+    y = 0mm
+    z = 560mm
+    set "spanX" { value = 430mm }
+    set "spanY" { value = 350mm }
+    set "beltType" { value = "GT2-6" }
+    set "pulleyTeeth" { value = 20 }
+    set "headX" { value = 215mm }
+    set "headY" { value = 175mm }
+  }
+
+  // Vertical Z ballscrew stage mounted flush to the rear inner frame rail (Y = 280mm, carriage front at Y = 236mm).
+  component "Z-Axis Bed Stage" #z_stage {
+    of = "z_stage"
+    x = 0mm
+    y = 280mm
+    z = 217mm
+    yaw = 90deg
+    pitch = -90deg
+    set "travel" { value = 300mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema17" }
+    set "payloadKg" { value = 3kg }
+    set "position" { value = 150mm }
+  }
+
+  // Self-describing .part.hxon heated build plate cantilevered forward from Z carriage (rear face at Y = 236mm).
+  component "Heated Print Bed" #print_bed {
+    of = "print_bed"
+    x = 0mm
+    y = 61mm
+    z = 211mm
+  }
+
+  // Structural fixed mates.
+  mate "Enclosure to Inner Frame" #m_enc_frame {
+    from = "enclosure.interior_floor"
+    to = "frame.base_center"
+    kind = "fixed"
+  }
+  mate "Frame to CoreXY Gantry" #m_frame_gantry {
+    from = "frame.top_center"
+    to = "gantry.base_mount"
+    kind = "fixed"
+  }
+  mate "Frame Rear Rail to Z Stage" #m_frame_z {
+    from = "frame.rear_rail"
+    to = "z_stage.base_mount"
+    kind = "fixed"
+  }
+  mate "Z Carriage to Heated Print Bed" #m_z_bed {
+    from = "z_stage.carriage"
+    to = "print_bed.rear_mount"
+    kind = "fixed"
+  }
+
+  // Motor, extruder, and bed heater power connections.
+  connection "CoreXY Motor-A Drive Cable" #conn_motor_a {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "gantry.motor_a_power"
+    spec = "4x0.5mm2 CoreXY A-stepper harness"
+    length = 1200mm
+  }
+  connection "CoreXY Motor-B Drive Cable" #conn_motor_b {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "gantry.motor_b_power"
+    spec = "4x0.5mm2 CoreXY B-stepper harness"
+    length = 1200mm
+  }
+  connection "Z-Axis Stepper Cable" #conn_z_motor {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "z_stage.motor_power"
+    spec = "4x0.5mm2 Z-axis motor cable"
+    length = 950mm
+  }
+  connection "Heated Bed & Extruder Power Loom" #conn_bed_heater {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "print_bed.heater_power"
+    spec = "2x1.5mm2 silicone 24V bed-heater & hotend loom"
+    length = 1100mm
+  }
+
+  // Non-geometric consumables and print spares.
+  bomItem "PTFE Bowden Guide Tube (2mm ID x 4mm OD)" #bom_ptfe {
+    partNumber = "MK-PRN-PTFE-2X4"
+    quantity = 2
+    unit = "m"
+    category = "consumable"
+    manufacturer = "Capricorn"
+    forOccurrence = "gantry"
+  }
+  bomItem "Hardened Brass & Steel Nozzle Kit (0.4/0.6/0.8mm)" #bom_nozzle_kit {
+    partNumber = "MK-PRN-NOZ-KIT"
+    quantity = 1
+    unit = "kit"
+    category = "consumable"
+    manufacturer = "E3D"
+    forOccurrence = "gantry"
+  }
+  bomItem "Textured PEI Spring-Steel Build Sheet (350x350mm)" #bom_pei_sheet {
+    partNumber = "MK-PRN-PEI-350"
+    quantity = 1
+    unit = "ea"
+    category = "consumable"
+    manufacturer = "MachineKit Additive"
+    forOccurrence = "print_bed"
+  }
+
+  port "floor_mount" { target = "enclosure.floor_mount" }
+  port "build_surface" { target = "print_bed.build_surface" }
+  port "exhaust_port" { target = "enclosure.exhaust_port" }
+  port "power_in" { target = "enclosure.power_in" }
+}

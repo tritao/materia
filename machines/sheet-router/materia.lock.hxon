@@ -1,0 +1,57 @@
+lockfile {
+  version = 1
+
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
+
+  package "stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
+
+  package "spindle" { component = "machinekit:spindle" version = "1" sourceKind = "code" }
+
+  package "spindle_plate" {
+    component = "project.sheet-router.spindle-carriage-plate"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "6928b2b624bb4c2f6178bacbf22d8c36dbfd97ea6e19e27dfc4cf27fd8fb379a"
+  }
+
+  occurrence "spindle" {
+    component = "machinekit:spindle"
+    version = "1"
+    blueprintSha256 = "9ca04d03f5ce412dbfaceb31a3704b4e7eb1d935b436462941067d752bfac6a0"
+  }
+
+  occurrence "spindle_plate" {
+    component = "project.sheet-router.spindle-carriage-plate"
+    version = "1.0.0"
+    blueprintSha256 = "d2aa47e97a9ee154aab0064f6aa6d0ec53bc4d0d002b918f55f37562f77ed86c"
+  }
+
+  occurrence "x_bridge" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "75ac8f2dc09d70b853a39d168e91e0c856dfeff2188724f2e57f5bff4a88a27e"
+  }
+
+  occurrence "y_left" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "02e070bc4b20a43db45efac68e107aa6395d7889e7e38ffc8cd1af0ce8e910d2"
+  }
+
+  occurrence "y_right" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "02e070bc4b20a43db45efac68e107aa6395d7889e7e38ffc8cd1af0ce8e910d2"
+  }
+
+  occurrence "z_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "d3ddb2a69ae5b86f9eea454f3be1c59d822d8d1f575a2ed83f14db42493c0260"
+  }
+}

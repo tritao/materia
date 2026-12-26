@@ -1,0 +1,6 @@
+project "4-Axis Hot-Wire Foam Cutter" {
+  version = 1
+  root = "asm"
+
+  document "Foam Cutter Assembly" #asm { kind = "assembly" source = "foam-cutter.assembly.hxon" }
+}

@@ -1,0 +1,224 @@
+// Full-Sheet 1220x2440 Class CNC Router (ADR-006 fixed-grammar assembly).
+// Composes a heavy 4040 cross-braced extrusion base frame, twin synchronized Y-axis linear stages
+// via a shared variant, a wide front-facing X gantry bridge, a ballscrew Z stage, a self-describing
+// .part.hxon spindle carriage adapter plate, and a 2.2 kW ER20 water-cooled CNC spindle.
+assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
+  length_unit = "mm"
+
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
+  use "stage" { component = "machinekit:linear-stage" version = "1" }
+  use "spindle" { component = "machinekit:spindle" version = "1" }
+  use "spindle_plate" {
+    component = "project.sheet-router.spindle-carriage-plate"
+    version = "1.0.0"
+  }
+
+  param "frame_width" { value = 1600mm export = true }
+  param "frame_depth" { value = 2600mm export = true }
+  param "spindle_power" { value = 2200W export = true }
+
+  variant "Heavy Y-Axis Gantry Drive (80mm Servo Belt)" #y_axis {
+    of = "stage"
+    set "travel" { value = 2000mm }
+    set "drive" { value = "belt" }
+    set "series" { value = "80mm" }
+    set "payloadKg" { value = 60kg }
+    set "position" { value = 1000mm }
+  }
+
+  // Heavy 4040 cross-braced extrusion frame (1600x2600x760mm, top rails at X = +-780mm, Z = 760mm).
+  component "Full-Sheet Heavy Base Frame" #frame {
+    of = "frame"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "width" { value = 1600mm }
+    set "depth" { value = 2600mm }
+    set "height" { value = 760mm }
+    set "series" { value = "4040" }
+    set "hasLevelingFeet" { value = true }
+    set "hasCrossBrace" { value = true }
+  }
+
+  // Twin Y-axis linear stages riding atop top_rail_left and top_rail_right (Z = 760..842mm).
+  component "Left Y-Axis Stage" #y_left {
+    of = "stage"
+    variant = "y_axis"
+    x = -780mm
+    y = 0mm
+    z = 760mm
+    yaw = 90deg
+  }
+
+  component "Right Y-Axis Stage" #y_right {
+    of = "stage"
+    variant = "y_axis"
+    x = 780mm
+    y = 0mm
+    z = 760mm
+    yaw = 90deg
+  }
+
+  // Wide X-bridge linear stage spanning flush across both Y carriages at Z = 842mm, carriage facing -Y (Y = -31mm).
+  component "Wide X-Axis Gantry Bridge" #x_bridge {
+    of = "stage"
+    x = 0mm
+    y = 31mm
+    z = 882mm
+    roll = 90deg
+    set "travel" { value = 1400mm }
+    set "drive" { value = "belt" }
+    set "series" { value = "60mm" }
+    set "payloadKg" { value = 30kg }
+    set "position" { value = 700mm }
+  }
+
+  // Vertical ballscrew Z-axis stage seated flush on X carriage front face (Y = -31mm, carriage front at Y = -89mm).
+  component "Z-Axis Ballscrew Stage" #z_stage {
+    of = "stage"
+    x = 0mm
+    y = -31mm
+    z = 980mm
+    yaw = 90deg
+    pitch = -90deg
+    set "travel" { value = 250mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 15kg }
+    set "position" { value = 125mm }
+  }
+
+  // Self-describing .part.hxon spindle carriage plate bridging Z carriage (Y = -89mm) and spindle clamp (Y = -105mm).
+  component "Spindle Carriage Plate" #spindle_plate {
+    of = "spindle_plate"
+    x = 0mm
+    y = -97mm
+    z = 925mm
+  }
+
+  // 2.2 kW ER20 water-cooled CNC spindle mated flush to spindle_plate front face (Y = -105mm, tool tip at Z = 807mm).
+  component "2.2kW ER20 Water-Cooled Spindle" #spindle {
+    of = "spindle"
+    x = 0mm
+    y = -163mm
+    z = 807mm
+    yaw = 180deg
+    set "powerW" { value = 2200W }
+    set "collet" { value = "ER20" }
+    set "cooling" { value = "water" }
+    set "maxRpm" { value = 24000rpm }
+  }
+
+  // Structural fixed mates (every pair meets flush at exact outer datum faces).
+  mate "Frame Left Rail to Left Y Stage" #m_frame_yl {
+    from = "frame.top_rail_left"
+    to = "y_left.base_mount"
+    kind = "fixed"
+  }
+  mate "Frame Right Rail to Right Y Stage" #m_frame_yr {
+    from = "frame.top_rail_right"
+    to = "y_right.base_mount"
+    kind = "fixed"
+  }
+  mate "Left Y Carriage to X Bridge" #m_yl_x {
+    from = "y_left.carriage"
+    to = "x_bridge.base_mount"
+    kind = "fixed"
+  }
+  mate "Right Y Carriage to X Bridge" #m_yr_x {
+    from = "y_right.carriage"
+    to = "x_bridge.base_mount"
+    kind = "fixed"
+  }
+  mate "X Bridge Carriage to Z Stage" #m_x_z {
+    from = "x_bridge.carriage"
+    to = "z_stage.base_mount"
+    kind = "fixed"
+  }
+  mate "Z Carriage to Spindle Plate" #m_z_plate {
+    from = "z_stage.carriage"
+    to = "spindle_plate.z_mount"
+    kind = "fixed"
+  }
+  mate "Spindle Plate to Spindle Clamp" #m_plate_spindle {
+    from = "spindle_plate.spindle_mount"
+    to = "spindle.mount"
+    kind = "fixed"
+  }
+
+  // Spindle VFD power, closed-loop water cooling, dust-shoe extraction, and axis servo power connections.
+  connection "Spindle VFD Shielded Power Cable" #conn_spindle_pwr {
+    kind = "electrical.power"
+    from = "spindle_plate.cabinet_power"
+    to = "spindle.power_in"
+    spec = "4x1.5mm2 shielded VFD spindle cable"
+    length = 4200mm
+  }
+  connection "Spindle Closed-Loop Coolant Line" #conn_spindle_coolant {
+    kind = "fluid.coolant"
+    from = "frame.chiller_out"
+    to = "spindle.coolant"
+    spec = "8x5mm PU closed-loop chiller hose pair"
+    length = 5500mm
+  }
+  connection "Dust-Shoe Extraction Hose" #conn_dust_shoe {
+    kind = "fluid.exhaust"
+    from = "spindle_plate.dust_shoe_port"
+    to = "spindle_plate.dust_duct_out"
+    spec = "100mm anti-static flexible dust extraction hose"
+    length = 4500mm
+  }
+  connection "Gantry Axis Servo Power Bus" #conn_gantry_pwr {
+    kind = "electrical.power"
+    from = "y_left.motor_power"
+    to = "x_bridge.motor_power"
+    spec = "4x1.0mm2 shielded drag-chain servo harness"
+    length = 3800mm
+  }
+  connection "Z-Axis Drive Power Harness" #conn_z_pwr {
+    kind = "electrical.power"
+    from = "x_bridge.motor_power"
+    to = "z_stage.motor_power"
+    spec = "4x0.75mm2 shielded servo cable"
+    length = 2400mm
+  }
+
+  // Non-geometric vacuum table, drag-chain, spoilboard, and collet consumables.
+  bomItem "Closed-Cell EPDM Vacuum Table Sealing Gasket (6x6mm)" #bom_vac_gasket {
+    partNumber = "MK-VAC-GSK-6X6-25M"
+    quantity = 1
+    unit = "roll"
+    category = "consumable"
+    manufacturer = "MachineKit Routing"
+    forOccurrence = "frame"
+  }
+  bomItem "Heavy-Duty Nylon Cable Drag Chain (25x57mm, R75)" #bom_drag_chain {
+    partNumber = "MK-DRAG-25X57"
+    quantity = 6
+    unit = "m"
+    category = "routing"
+    manufacturer = "igus"
+    forOccurrence = "y_left"
+  }
+  bomItem "MDF Bleeder Spoilboard Sheet (1220x2440x18mm)" #bom_spoilboard {
+    partNumber = "MK-SPOIL-1220X2440-18"
+    quantity = 2
+    unit = "sheet"
+    category = "consumable"
+    manufacturer = "Shop Stock"
+    forOccurrence = "frame"
+  }
+  bomItem "ER20 Precision Spring Collet Set (3-13mm, 12-pc)" #bom_collet_set {
+    partNumber = "MK-ER20-SET-12"
+    quantity = 1
+    unit = "kit"
+    category = "tooling"
+    manufacturer = "MachineKit Machining"
+    forOccurrence = "spindle"
+  }
+
+  port "base_center" { target = "frame.base_center" }
+  port "tool_tip" { target = "spindle.tool_tip" }
+  port "spindle_power" { target = "spindle.power_in" }
+  port "coolant_chiller" { target = "frame.chiller_out" }
+}

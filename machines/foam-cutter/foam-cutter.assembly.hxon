@@ -1,0 +1,184 @@
+// 4-Axis Twin-Tower CNC Hot-Wire Foam Cutter (ADR-006 fixed-grammar assembly).
+// Composes a slotted worktable, twin horizontal (X/U) and vertical (Y/V) linear stages via shared
+// variants, and a 1144mm NiCr hotwire cutting bow spanning the left and right tower carriages.
+assembly "4-Axis Hot-Wire Foam Cutter" #a0 {
+  length_unit = "mm"
+
+  use "table" { component = "machinekit:worktable" version = "1" }
+  use "stage" { component = "machinekit:linear-stage" version = "1" }
+  use "bow" { component = "machinekit:hotwire-bow" version = "1" }
+
+  param "table_height" { value = 750mm export = true }
+  param "wire_span" { value = 1144mm export = true }
+  param "wire_power" { value = 160W export = true }
+
+  variant "Horizontal Long Axis (NEMA 23 Belt)" #horiz_axis {
+    of = "stage"
+    set "travel" { value = 800mm }
+    set "drive" { value = "belt" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 10kg }
+    set "position" { value = 400mm }
+  }
+
+  variant "Vertical Tower Axis (NEMA 17 Ballscrew)" #vert_tower {
+    of = "stage"
+    set "travel" { value = 500mm }
+    set "drive" { value = "ballscrew" }
+    set "series" { value = "nema17" }
+    set "payloadKg" { value = 4kg }
+    set "position" { value = 250mm }
+  }
+
+  // Grounded slotted aluminium worktable (Z = 0..750mm, 1400x1400mm).
+  component "Slotted Foam Worktable" #table {
+    of = "table"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "kind" { value = "slotted" }
+    set "widthMm" { value = 1400mm }
+    set "depthMm" { value = 1400mm }
+    set "heightMm" { value = 750mm }
+  }
+
+  // Twin horizontal long-axis stages seated flush on top_surface (Z = 750mm, top carriage at Z = 808mm).
+  component "Left X-Axis Stage" #stage_x {
+    of = "stage"
+    variant = "horiz_axis"
+    x = 0mm
+    y = -630mm
+    z = 750mm
+  }
+
+  component "Right U-Axis Stage" #stage_u {
+    of = "stage"
+    variant = "horiz_axis"
+    x = 0mm
+    y = 630mm
+    z = 750mm
+  }
+
+  // Twin vertical tower stages mounted upright on X/U carriages (left_end at Z = 808mm, carriages at Y = +-608mm, Z = 1125mm).
+  component "Left Y-Axis Tower" #tower_y {
+    of = "stage"
+    variant = "vert_tower"
+    x = 0mm
+    y = -652mm
+    z = 1125mm
+    yaw = -90deg
+    pitch = -90deg
+  }
+
+  component "Right V-Axis Tower" #tower_v {
+    of = "stage"
+    variant = "vert_tower"
+    x = 0mm
+    y = 652mm
+    z = 1125mm
+    yaw = 90deg
+    pitch = -90deg
+  }
+
+  // Hot-wire cutting bow spanning flush between left (-608mm) and right (+608mm) tower carriages.
+  component "NiCr Hot-Wire Bow" #bow {
+    of = "bow"
+    x = 0mm
+    y = 0mm
+    z = 1125mm
+    set "wireSpanMm" { value = 1144mm }
+    set "wirePowerW" { value = 160W }
+    set "wireDiameterMm" { value = 0.35mm }
+  }
+
+  // Structural fixed mates (every pair meets flush at exact outer datum faces).
+  mate "Table to Left X Stage" #m_table_x {
+    from = "table.top_surface"
+    to = "stage_x.base_mount"
+    kind = "fixed"
+  }
+  mate "Table to Right U Stage" #m_table_u {
+    from = "table.top_surface"
+    to = "stage_u.base_mount"
+    kind = "fixed"
+  }
+  mate "X Carriage to Left Y Tower" #m_x_tower_y {
+    from = "stage_x.carriage"
+    to = "tower_y.left_end"
+    kind = "fixed"
+  }
+  mate "U Carriage to Right V Tower" #m_u_tower_v {
+    from = "stage_u.carriage"
+    to = "tower_v.left_end"
+    kind = "fixed"
+  }
+  mate "Left Tower Carriage to Bow Mount" #m_y_bow {
+    from = "tower_y.carriage"
+    to = "bow.mount_left"
+    kind = "fixed"
+  }
+  mate "Right Tower Carriage to Bow Mount" #m_v_bow {
+    from = "tower_v.carriage"
+    to = "bow.mount_right"
+    kind = "fixed"
+  }
+
+  // Electrical motor and hot-wire heating power connections.
+  connection "Hot-Wire Heating Power Bus" #conn_hotwire_pwr {
+    kind = "electrical.power"
+    from = "stage_x.motor_power"
+    to = "bow.power_in"
+    spec = "2x2.5mm2 silicone high-temp hotwire bus"
+    length = 2200mm
+  }
+  connection "Left Y-Tower Motor Harness" #conn_tower_y_pwr {
+    kind = "electrical.power"
+    from = "stage_x.motor_power"
+    to = "tower_y.motor_power"
+    spec = "4x0.75mm2 shielded stepper cable"
+    length = 1800mm
+  }
+  connection "Right V-Tower Motor Harness" #conn_tower_v_pwr {
+    kind = "electrical.power"
+    from = "stage_u.motor_power"
+    to = "tower_v.motor_power"
+    spec = "4x0.75mm2 shielded stepper cable"
+    length = 1800mm
+  }
+  connection "X-to-U Axis Drive Bus" #conn_xu_bus {
+    kind = "electrical.power"
+    from = "stage_x.motor_power"
+    to = "stage_u.motor_power"
+    spec = "48V DC dual-axis drive distribution bus"
+    length = 1600mm
+  }
+
+  // Non-geometric consumables and spares.
+  bomItem "NiCr 80/20 Resistance Wire Spool (0.35mm x 50m)" #bom_nicr_spool {
+    partNumber = "NICR8020-035-50M"
+    quantity = 2
+    unit = "spool"
+    category = "consumable"
+    manufacturer = "Kanthal"
+    forOccurrence = "bow"
+  }
+  bomItem "Stainless Wire Tension Spring (15N)" #bom_tension_springs {
+    partNumber = "MK-FC-SPR-15N"
+    quantity = 4
+    unit = "ea"
+    category = "spare"
+    manufacturer = "MachineKit Thermal"
+    forOccurrence = "bow"
+  }
+  bomItem "High-Temp Silicone Drag-Chain Loom Kit" #bom_silicone_loom {
+    partNumber = "MK-FC-LOOM-SIL"
+    quantity = 1
+    unit = "kit"
+    category = "electrical"
+    manufacturer = "Lapp"
+  }
+
+  port "floor_mount" { target = "table.floor_mount" }
+  port "wire_mid" { target = "bow.wire_mid" }
+  port "wire_power_in" { target = "bow.power_in" }
+}

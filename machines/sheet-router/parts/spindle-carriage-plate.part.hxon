@@ -1,0 +1,78 @@
+// Self-describing ADR-006 machined aluminium spindle carriage plate for the Full-Sheet CNC Router.
+part "Spindle Carriage Adapter Plate" #shrplt01 {
+  length_unit = "mm"
+  material = "aluminum-6061"
+  description = "Machined 6061-T6 Z-carriage to 2.2kW spindle clamp adapter plate (120x110x16mm)"
+
+  param "width" #p1 {
+    export = true
+    value = 120mm
+    min = 90
+    max = 200
+    description = "Adapter plate width along X"
+  }
+  param "height" #p2 {
+    export = true
+    value = 110mm
+    min = 80
+    max = 220
+    description = "Adapter plate height along Z"
+  }
+  param "thickness" #p3 {
+    export = true
+    value = 16mm
+    min = 10
+    max = 30
+    description = "Adapter plate thickness along Y"
+  }
+
+  block "Carriage Plate" #b1 {
+    x = param.width.value
+    y = param.thickness.value
+    z = param.height.value
+  }
+
+  port "z_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 8mm
+    z = 55mm
+    axis = [0, 1, 0]
+  }
+  port "spindle_mount" #pt2 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = -8mm
+    z = 55mm
+    axis = [0, -1, 0]
+  }
+  port "dust_shoe_port" #pt3 {
+    kind = "fluid.exhaust"
+    anchor = "datum"
+    x = 60mm
+    y = 0mm
+    z = 20mm
+    axis = [1, 0, 0]
+  }
+  port "dust_duct_out" #pt4 {
+    kind = "fluid.exhaust"
+    anchor = "datum"
+    x = 60mm
+    y = 0mm
+    z = 95mm
+    axis = [1, 0, 0]
+  }
+  port "cabinet_power" #pt5 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = -60mm
+    y = 0mm
+    z = 95mm
+    axis = [-1, 0, 0]
+  }
+
+  facet "materialkit.material" #f1 { value = "aluminum-6061" }
+  facet "machinekit.purchasing" #f2 { key = "partNumber" text = "MK-SHR-PLT-ZCAR-120X110" }
+}

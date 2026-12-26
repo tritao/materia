@@ -1,0 +1,31 @@
+lockfile {
+  version = 1
+
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
+
+  package "chassis" { component = "machinekit:mobile-chassis" version = "1" sourceKind = "code" }
+
+  package "sensor_deck" {
+    component = "project.mobile-base.sensor-deck"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "chassis" {
+    component = "machinekit:mobile-chassis"
+    version = "1"
+    blueprintSha256 = "0d58bfbafc9148bcfbbf267e3906e1c064228e139d00b741a346879f4a29f1d9"
+  }
+
+  occurrence "payload_frame" {
+    component = "machinekit:extrusion-frame"
+    version = "1"
+    blueprintSha256 = "c65fe7e507673eefce895ae1bde49a83000a24684d9e27b962fbf852daca4fd5"
+  }
+
+  occurrence "sensor_deck" {
+    component = "project.mobile-base.sensor-deck"
+    version = "1.0.0"
+    blueprintSha256 = "ab02642813331937a6a8ef53d7a2d5b1406c25df0d80037743fc8334f5553c83"
+  }
+}

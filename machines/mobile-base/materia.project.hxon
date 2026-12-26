@@ -1,0 +1,11 @@
+project "Differential-Drive Mobile Robot" {
+  version = 1
+  root = "asm"
+
+  document "Mobile Base Assembly" #asm { kind = "assembly" source = "mobile-base.assembly.hxon" }
+
+  document "Top Equipment & Sensor Deck" #deck {
+    kind = "part"
+    source = "parts/sensor-deck.part.hxon"
+  }
+}

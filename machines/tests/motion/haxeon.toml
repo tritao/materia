@@ -1,0 +1,12 @@
+version = 1
+entry = "MotionMachinesTests"
+sourceRoots = ["src"]
+outputDir = "build/pure"
+
+[package]
+name = "machines-motion-tests"
+
+[dependencies]
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }

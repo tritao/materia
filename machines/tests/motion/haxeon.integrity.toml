@@ -1,0 +1,15 @@
+version = 1
+entry = "MotionMachinesIntegrityTests"
+sourceRoots = ["integrity"]
+outputDir = "build/integrity"
+
+[package]
+name = "machines-motion-integrity-tests"
+
+[dependencies]
+cadkit = { workspace = true }
+componentkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-core = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.authoring" = { workspace = true }

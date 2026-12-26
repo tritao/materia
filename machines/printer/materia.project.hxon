@@ -1,0 +1,8 @@
+project "Enclosed CoreXY 3D Printer" {
+  version = 1
+  root = "asm"
+
+  document "CoreXY Printer Assembly" #asm { kind = "assembly" source = "printer.assembly.hxon" }
+
+  document "Heated Print Bed Plate" #bed { kind = "part" source = "parts/print-bed.part.hxon" }
+}

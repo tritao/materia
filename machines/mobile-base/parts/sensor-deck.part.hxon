@@ -1,0 +1,71 @@
+// Self-describing ADR-006 top equipment and planar LiDAR sensor deck for the Mobile Robot.
+part "Top Equipment & Sensor Deck" #amrdeck1 {
+  length_unit = "mm"
+  material = "aluminum-6061"
+  description = "Machined 6061-T6 aluminium equipment & sensor mounting deck (660x480x12mm)"
+
+  param "length" #p1 {
+    export = true
+    value = 660mm
+    min = 400
+    max = 1200
+    description = "Equipment deck length along X"
+  }
+  param "width" #p2 {
+    export = true
+    value = 480mm
+    min = 300
+    max = 900
+    description = "Equipment deck width along Y"
+  }
+  param "thickness" #p3 {
+    export = true
+    value = 12mm
+    min = 6
+    max = 25
+    description = "Equipment deck plate thickness"
+  }
+
+  block "Sensor Deck" #b1 { x = param.length.value y = param.width.value z = param.thickness.value }
+
+  port "bottom_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+  port "top_mount" #pt2 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 12mm
+  }
+  port "charge_bus" #pt3 {
+    kind = "electrical.charge"
+    anchor = "datum"
+    x = -330mm
+    y = 0mm
+    z = 6mm
+    axis = [-1, 0, 0]
+  }
+  port "cabinet_bus" #pt4 {
+    kind = "electrical.cabinet"
+    anchor = "datum"
+    x = 0mm
+    y = 240mm
+    z = 6mm
+    axis = [0, 1, 0]
+  }
+  port "lidar_mount" #pt5 {
+    kind = "machinekit.sensor"
+    anchor = "datum"
+    x = 280mm
+    y = 0mm
+    z = 12mm
+  }
+
+  facet "materialkit.material" #f1 { value = "aluminum-6061" }
+  facet "machinekit.purchasing" #f2 { key = "partNumber" text = "MK-AMR-DECK-660X480" }
+}

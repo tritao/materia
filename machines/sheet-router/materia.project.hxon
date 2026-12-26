@@ -1,0 +1,11 @@
+project "Full-Sheet 1220x2440 CNC Router" {
+  version = 1
+  root = "asm"
+
+  document "Sheet Router Assembly" #asm { kind = "assembly" source = "sheet-router.assembly.hxon" }
+
+  document "Spindle Carriage Adapter Plate" #plate {
+    kind = "part"
+    source = "parts/spindle-carriage-plate.part.hxon"
+  }
+}
