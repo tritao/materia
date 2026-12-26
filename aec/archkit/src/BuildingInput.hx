@@ -1,9 +1,5 @@
 package archkit;
 
-import runtime.TypeInfo;
-import runtime.TypeInfo.TypeInfoNode;
-import std.json.JsonField;
-import std.json.JsonObject;
 import std.json.JsonValue;
 import std.schema.BlockHeader;
 import std.schema.Quantity as QuantityValue;
@@ -15,7 +11,6 @@ import std.schema.meta.Doc;
 import std.schema.meta.Labels;
 import std.schema.meta.Quantity;
 import std.schema.meta.Reference;
-import std.wire.JsonSchema;
 
 @:forward(trim, toLowerCase, toUpperCase, length)
 enum abstract OptionalFace(String) from String to String {
@@ -134,7 +129,6 @@ enum abstract LayerFace(String) from String to String {
 
 @:Labels(1)
 struct UseInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("Canonical component ID resolved against AecComponentRegistry.")
   public final component:String;
@@ -144,21 +138,18 @@ struct UseInput {
 
 @:Labels(1)
 struct SetInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final value:JsonValue;
 }
 
 @:Labels(1)
 struct HostInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final value:JsonValue;
 }
 
 @:Labels(1)
 struct ComponentInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("use")
   public final of:String;
@@ -188,7 +179,6 @@ struct ComponentInput {
 
 @:Labels(1)
 struct PartInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final x:QuantityValue;
@@ -202,7 +192,6 @@ struct PartInput {
 
 @:Labels(1)
 struct FurnitureInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   @:Default("0mm")
@@ -253,7 +242,6 @@ struct SpaceInput {
   public final servicePoint:Array<ServicePointInput>;
   public final serviceBox:Array<ServiceBoxInput>;
   public final component:Array<ComponentInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   public final number:String = "";
   public final use:String;
@@ -271,7 +259,6 @@ struct SpaceInput {
 
 @:Labels(1)
 struct PartitionInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final startX:QuantityValue;
@@ -339,7 +326,6 @@ struct PartitionInput {
 
 @:Labels(1)
 struct BaseRunInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   @:Default("0mm")
@@ -365,7 +351,6 @@ struct RoomInput {
   @:Quantity("length")
   @:Default("100mm")
   public final skirtingHeight:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   public final number:String = "";
   public final use:String = "room";
@@ -377,7 +362,6 @@ struct RoomInput {
 
 @:Labels(1)
 struct NoteInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final x:QuantityValue;
@@ -402,7 +386,6 @@ struct DimensionInput {
   @:Quantity("length")
   @:Default("0mm")
   public final offset:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   public final target:String;
 }
@@ -411,7 +394,6 @@ struct DimensionInput {
 struct LockInput {
   @:Doc("A door, a window or a wall. A wall without a block of its own goes by its generated ID, such as auto-a1-east-a2.")
   public final target:String = "";
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference
   @:Doc("The space or room whose clear width or depth is locked.")
@@ -425,7 +407,6 @@ struct AlignmentInput {
   @:Quantity("length")
   @:Default("0mm")
   public final offset:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("space")
   public final room:String;
@@ -437,7 +418,6 @@ struct AlignmentInput {
 
 @:Labels(1)
 struct OpeningArrayInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference
   public final members:Array<String>;
@@ -450,7 +430,6 @@ struct OpeningAlignmentInput {
   public final offset:QuantityValue;
   @:Default("\"\"")
   public final driverSide:DriverSide;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference
   public final target:String;
@@ -460,7 +439,6 @@ struct OpeningAlignmentInput {
 
 @:Labels(1)
 struct WallDistanceInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("partition")
   public final target:String;
@@ -481,7 +459,6 @@ struct CornerInput {
   public final angleLock:Float = 0;
   public final door:Array<DoorInput>;
   public final window:Array<WindowInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final x:QuantityValue;
@@ -506,7 +483,6 @@ struct PolygonRoomInput {
   @:Default("100mm")
   public final skirtingHeight:QuantityValue;
   public final corner:Array<CornerInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   @:Default("200mm")
@@ -517,7 +493,6 @@ struct PolygonRoomInput {
 struct CeilingInput {
   public final ceilingVoid:Array<CeilingVoidInput>;
   public final ceilingSupport:Array<CeilingSupportInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("The floor panel or space the ceiling follows. A panel goes by its generated ID, such as slab-a1.")
   public final source:String = "";
@@ -552,7 +527,6 @@ struct CeilingInput {
 
 @:Labels(1)
 struct CeilingVoidInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final x:QuantityValue;
@@ -569,7 +543,6 @@ struct CeilingSupportInput {
   @:Quantity("length")
   @:Default("0mm")
   public final x:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   @:Default("0mm")
@@ -578,7 +551,6 @@ struct CeilingSupportInput {
 
 @:Labels(1)
 struct FrameFixingInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("A ceiling, or a floor panel by its generated ID, such as slab-a2.")
   public final frame:String;
@@ -611,7 +583,6 @@ struct LevelInput {
   public final lock:Array<LockInput>;
   public final room:Array<RoomInput>;
   public final partition:Array<PartitionInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final elevation:QuantityValue;
@@ -734,7 +705,6 @@ struct DoorTypeInput {
   public final setback:QuantityValue;
   @:Choice("aluminium,white,black,timber")
   public final frameFinish:String = "timber";
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final width:QuantityValue;
@@ -782,7 +752,6 @@ struct WindowTypeInput {
   public final frameFinish:String = "aluminium";
   public final mullions:Int = 0;
   public final transoms:Int = 0;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final width:QuantityValue;
@@ -794,7 +763,6 @@ struct WindowTypeInput {
 
 @:Labels(1)
 struct SurveyPointInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final code:String = "";
   @:Quantity("length")
@@ -807,7 +775,6 @@ struct SurveyPointInput {
 
 @:Labels(1)
 struct PlatformInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final gradeLevel:QuantityValue;
@@ -834,7 +801,6 @@ struct PlatformInput {
 
 @:Labels(1)
 struct DxfLayerInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("ignore,points,boundary,breaklines,contours")
   public final role:String;
@@ -842,7 +808,6 @@ struct DxfLayerInput {
 
 @:Labels(1)
 struct DxfImportInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("m,mm,cm,ft")
   public final units:String = "m";
@@ -854,7 +819,6 @@ struct DxfImportInput {
 
 @:Labels(1)
 struct BenchmarkInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final easting:QuantityValue;
@@ -866,7 +830,6 @@ struct BenchmarkInput {
 
 @:Labels(1)
 struct LandImportInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final surface:String;
   @:Choice("m,mm,cm,ft")
@@ -882,7 +845,6 @@ struct TerrainInput {
   public final importDXF:Array<DxfImportInput>;
   public final benchmark:Array<BenchmarkInput>;
   public final platform:Array<PlatformInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   public final showRunoff:Bool = false;
   public final drainOutlets:String = "";
@@ -969,7 +931,6 @@ struct ServicePointInput {
   public final circuit:String = "";
   @:Reference("servicePoint")
   public final joint:Null<String>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("level")
   public final level:Null<String>;
@@ -1013,7 +974,6 @@ struct ServicePointInput {
 
 @:Labels(1)
 struct ServiceRunInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("cold,hot,waste,extract,refrigerant,condensate,electrical,telecom,rain")
   public final system:String;
@@ -1025,7 +985,6 @@ struct ServiceRunInput {
 
 @:Labels(1)
 struct MepCircuitInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("electrical,telecom")
   public final system:String;
@@ -1052,7 +1011,6 @@ struct MepCircuitInput {
 
 @:Labels(1)
 struct MepPipeInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("cold,hot,waste,refrigerant,condensate,extract")
   public final system:String;
@@ -1075,7 +1033,6 @@ struct MepPipeInput {
 
 @:Labels(1)
 struct ServiceFrameInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("wall")
   public final wall:String;
@@ -1101,7 +1058,6 @@ struct ServiceFrameInput {
 
 @:Labels(1)
 struct ServiceBoxInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("wall")
   public final wall:Null<String>;
@@ -1125,7 +1081,6 @@ struct ServiceBoxInput {
 
 @:Labels(1)
 struct CircuitInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final code:String;
   @:Choice("lighting,sockets,appliance,air-conditioning,oven,hob")
@@ -1137,7 +1092,6 @@ struct CircuitInput {
 
 @:Labels(1)
 struct CeilingHatchInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("space")
   public final space:String;
@@ -1178,7 +1132,6 @@ struct BuildingInput {
   public final terrain:Array<TerrainInput>;
   public final doorType:Array<DoorTypeInput>;
   public final windowType:Array<WindowTypeInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("assembly")
   public final exterior:Null<String>;
@@ -1200,7 +1153,6 @@ struct BuildingInput {
 
 @:Labels(1)
 struct StairInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("level")
   public final base:String;
@@ -1262,7 +1214,6 @@ struct StairInput {
 
 @:Labels(1)
 struct EaveInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("space")
   public final owner:String;
@@ -1274,7 +1225,6 @@ struct EaveInput {
 
 @:Labels(1)
 struct SlopeInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("space")
   public final owner:String;
@@ -1285,7 +1235,6 @@ struct SlopeInput {
 
 @:Labels(1)
 struct GableInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("space")
   public final owner:String;
@@ -1295,7 +1244,6 @@ struct GableInput {
 
 @:Labels(1)
 struct PenetrationInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("chimney,vent,pipe")
   public final kind:String;
@@ -1325,7 +1273,6 @@ struct DormerInput {
   @:Quantity("length")
   @:Default("150mm")
   public final overhang:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final x:QuantityValue;
@@ -1348,7 +1295,6 @@ struct DormerInput {
 
 @:Labels(1)
 struct SkylightInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final x:QuantityValue;
@@ -1367,7 +1313,6 @@ struct SkylightInput {
 
 @:Labels(1)
 struct GirderInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final profile:String;
   @:Reference("wall")
@@ -1386,7 +1331,6 @@ struct GirderInput {
 
 @:Labels(1)
 struct PurlinsInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final profile:String;
   public final lines:Int = 3;
@@ -1411,7 +1355,6 @@ struct RoofInput {
   public final eave:Array<EaveInput>;
   public final slope:Array<SlopeInput>;
   public final gable:Array<GableInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("level")
   public final level:String;
@@ -1492,7 +1435,6 @@ struct RoofInput {
 
 @:Labels(1)
 struct ScheduleInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("materials,rooms,doors,windows")
   public final type:String = "materials";
@@ -1513,7 +1455,6 @@ struct ScheduleInput {
 
 @:Labels(1)
 struct RevisionInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final date:String;
   public final description:String;
@@ -1525,7 +1466,6 @@ struct SheetInput {
   public final drawnBy:String = "";
   public final checkedBy:String = "";
   public final status:String = "";
-  @:Labels(1)
   public final header:BlockHeader;
   public final paper:String = "A3";
   public final portrait:Bool = false;
@@ -1553,7 +1493,6 @@ struct ViewportInput {
   @:Default("\"\"")
   public final services:ViewportServices;
   public final dimensions:Bool = false;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("A level, section, elevation, schedule or drawingRegister.")
   public final view:String;
@@ -1572,7 +1511,6 @@ struct ElevationInput {
   @:Quantity("length")
   @:Default("0mm")
   public final markerY:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("south,north,east,west")
   public final from:String;
@@ -1580,7 +1518,6 @@ struct ElevationInput {
 
 @:Labels(1)
 struct SectionInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("xz,yz")
   public final plane:String;
@@ -1590,7 +1527,6 @@ struct SectionInput {
 
 @:Labels(1)
 struct BeamInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("level")
   public final level:String;
@@ -1620,7 +1556,6 @@ struct ColumnInput {
   @:Quantity("length")
   @:Default("0mm")
   public final pedestalHeight:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("level")
   public final base:String;
@@ -1638,7 +1573,6 @@ struct ColumnInput {
 
 @:Labels(1)
 struct AssemblyInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final layer:Array<LayerInput>;
   public final wallContribution:String = "";
@@ -1687,7 +1621,6 @@ struct AssemblyInput {
 
 @:Labels(1)
 struct MaterialInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final color:String;
   public final density:Float;
@@ -1699,7 +1632,6 @@ struct LayerInput {
   public final face:LayerFace;
   @:Doc("A material block of this building or an ID from the material library, such as plywood-birch.")
   public final material:String = "";
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final thickness:QuantityValue;
@@ -1718,7 +1650,6 @@ struct LayerInput {
 
 @:Labels(1)
 struct DeckInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("balcony,terrace")
   public final kind:String = "balcony";
@@ -1762,7 +1693,6 @@ struct DeckInput {
 @:Labels(1)
 struct WallInput {
   public final deck:Array<DeckInput>;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("space")
   public final owner:String;
@@ -1832,7 +1762,6 @@ struct WallInput {
 
 @:Labels(1)
 struct MoveStudInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final member:String;
   public final bayEnd:String;
@@ -1844,7 +1773,6 @@ struct MoveStudInput {
 
 @:Labels(1)
 struct SuppressStudInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final member:String;
   public final bayEnd:String;
@@ -1854,7 +1782,6 @@ struct SuppressStudInput {
 
 @:Labels(1)
 struct BackingStudInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final along:QuantityValue;
@@ -1864,7 +1791,6 @@ struct BackingStudInput {
 
 @:Labels(1)
 struct PanelBreakInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final along:QuantityValue;
@@ -1872,7 +1798,6 @@ struct PanelBreakInput {
 
 @:Labels(1)
 struct SteelMachiningInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final studServiceRun:Array<StudServiceInput>;
   public final trackServiceRun:Array<TrackServiceInput>;
@@ -1881,7 +1806,6 @@ struct SteelMachiningInput {
 
 @:Labels(1)
 struct StudServiceInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final from:QuantityValue;
@@ -1893,7 +1817,6 @@ struct StudServiceInput {
 
 @:Labels(1)
 struct TrackServiceInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Quantity("length")
   public final along:QuantityValue;
@@ -1905,7 +1828,6 @@ struct TrackServiceInput {
 
 @:Labels(1)
 struct EndChamferInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final member:String;
   @:Choice("start,end,both")
@@ -1990,7 +1912,6 @@ struct DoorInput {
   @:Quantity("length")
   @:Default("0mm")
   public final frameWidth:QuantityValue;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Default("\"\"")
   public final face:OptionalFace;
@@ -2072,7 +1993,6 @@ struct WindowInput {
   public final frameWidth:QuantityValue;
   public final mullions:Int = 0;
   public final transoms:Int = 0;
-  @:Labels(1)
   public final header:BlockHeader;
   @:Default("\"\"")
   public final face:OptionalFace;
@@ -2089,74 +2009,4 @@ struct WindowInput {
 }
 
 /** Derives the canonical `Building` HXON schema directly from `BuildingInput` and its nested structs. */
-function buildingSchema():Result<Schema, String> {
-  final info = typeInfo<BuildingInput>();
-  final enriched:TypeInfo = {
-    version: info.version,
-    name: info.name,
-    type: info.type,
-    sourceKind: info.sourceKind,
-    interfaces: info.interfaces,
-    flat: info.flat,
-    portable: info.portable,
-    size: info.size,
-    alignment: info.alignment,
-    annotations: info.annotations,
-    annotationValues: info.annotationValues,
-    fields: [for (field in info.fields) enrichNode(field)],
-    arguments: info.arguments,
-    hash: info.hash
-  };
-  return Schema.fromStruct(enriched, "Building", stripQuantityDoc(JsonSchema.of<BuildingInput>()));
-}
-
-function enrichNode(node:TypeInfoNode):TypeInfoNode {
-  final fields = [for (f in node.fields) enrichNode(f)];
-  final arguments = [for (a in node.arguments) enrichNode(a)];
-  final type = node.type == "enum:std.json.JsonValue<>" ? "Any" : node.type;
-  var annotations = node.annotations;
-  var annotationValues = node.annotationValues;
-  if (annotationValues.length == 0) {
-    for (f in fields) {
-      if (f.name == "header"
-        && (f.type == "class:std.schema.BlockHeader<>" || f.type == "class:BlockHeader<>")
-        && f.annotationValues.length > 0) {
-        annotations = f.annotations;
-        annotationValues = f.annotationValues;
-        break;
-      }
-    }
-  }
-  return {
-    name: node.name,
-    type: type,
-    flat: node.flat,
-    portable: node.portable,
-    size: node.size,
-    alignment: node.alignment,
-    offset: node.offset,
-    defaultValue: node.defaultValue,
-    annotations: annotations,
-    annotationValues: annotationValues,
-    fields: fields,
-    arguments: arguments,
-    recursive: node.recursive,
-    quantity: node.quantity
-  };
-}
-
-function stripQuantityDoc(value:JsonValue):JsonValue {
-  return switch value {
-    case Object(entries):
-      final filtered:Array<JsonField> = [];
-      for (entry in entries) {
-        if (entry.name == "description"
-          && entry.value.asText() == "A measured value in the host's base units, with the dimension retained.")
-          continue;
-        filtered.push(new JsonField(entry.name, stripQuantityDoc(entry.value)));
-      }
-      Object(JsonObject.of(filtered));
-    case List(items): List([for (item in items) stripQuantityDoc(item)]);
-    default: value;
-  };
-}
+function buildingSchema():Result<Schema, String> return Schema.fromType<BuildingInput>("Building");

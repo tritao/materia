@@ -7,15 +7,14 @@ import std.schema.Schema;
 /**
  * Shared struct-to-HXON schema derivation helper for `projectkit.authoring`.
  *
- * Propagates `@:Labels(...)` annotations declared on nested child struct `header:BlockHeader`
- * fields up onto their owning child block nodes (since `TypeInfo` attaches struct-level metadata
- * only to the root descriptor) and applies optional keyword-safe field/child renames (such as
- * `packages` -> `package` and `method` -> `function`).
+ * Applies keyword-safe field/child renames (such as `packages` -> `package` and
+ * `method` -> `function`) before delegating directly to `Schema.fromStruct`.
  */
 internal class AuthoringStructSchema {
   internal static function derive(info:TypeInfo, rootKind:String,
       ?renames:Map<String, String>):Result<Schema, String> {
-    final enriched:TypeInfo = {
+    if (renames == null) return Schema.fromStruct(info, rootKind);
+    final mapped:TypeInfo = {
       version: info.version,
       name: info.name,
       type: info.type,
@@ -27,45 +26,29 @@ internal class AuthoringStructSchema {
       alignment: info.alignment,
       annotations: info.annotations,
       annotationValues: info.annotationValues,
-      fields: [for (field in info.fields) transformNode(field, renames)],
+      fields: [for (field in info.fields) renameNode(field, renames)],
       arguments: info.arguments,
       hash: info.hash
     };
-    return Schema.fromStruct(enriched, rootKind);
+    return Schema.fromStruct(mapped, rootKind);
   }
 
-  static function transformNode(node:TypeInfoNode, renames:Null<Map<String, String>>):TypeInfoNode {
-    final fields = [for (f in node.fields) transformNode(f, renames)];
-    final arguments = [for (a in node.arguments) transformNode(a, renames)];
-    var annotations = node.annotations;
-    var annotationValues = node.annotationValues;
-    if (annotationValues.length == 0) {
-      for (f in fields) {
-        if (f.name == "header"
-          && (f.type == "class:std.schema.BlockHeader<>" || f.type == "class:BlockHeader<>")
-          && f.annotationValues.length > 0) {
-          annotations = f.annotations;
-          annotationValues = f.annotationValues;
-          break;
-        }
-      }
-    }
-    final mappedName = renames?.get(node.name) ?? node.name;
-    final mappedType = (node.type == "enum:std.json.JsonValue<>" || node.type == "enum:JsonValue<>") ? "Any"
-      : node.type;
+  static function renameNode(node:TypeInfoNode, renames:Map<String, String>):TypeInfoNode {
     return {
-      name: mappedName,
-      type: mappedType,
+      name: renames.get(node.name) ?? node.name,
+      type: node.type,
       flat: node.flat,
       portable: node.portable,
       size: node.size,
       alignment: node.alignment,
       offset: node.offset,
       defaultValue: node.defaultValue,
-      annotations: annotations,
-      annotationValues: annotationValues,
-      fields: fields,
-      arguments: arguments,
+      doc: node.doc,
+      enumValues: node.enumValues,
+      annotations: node.annotations,
+      annotationValues: node.annotationValues,
+      fields: [for (f in node.fields) renameNode(f, renames)],
+      arguments: [for (a in node.arguments) renameNode(a, renames)],
       recursive: node.recursive,
       quantity: node.quantity
     };

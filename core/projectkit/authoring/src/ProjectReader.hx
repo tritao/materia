@@ -21,7 +21,6 @@ import std.schema.meta.Reference;
 
 @:Labels(1)
 struct ProjectInputParamSchema {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("The hex ID of a param block in the part.")
   public final param:String;
@@ -29,7 +28,6 @@ struct ProjectInputParamSchema {
 
 @:Labels(0)
 struct ProjectFamilySchema {
-  @:Labels(0)
   public final header:BlockHeader;
   public final base:Bool = false;
   public final input:Array<ProjectInputParamSchema>;
@@ -37,7 +35,6 @@ struct ProjectFamilySchema {
 
 @:Labels(1)
 struct ProjectDocumentSchema {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Choice("building,assembly,part")
   public final kind:String;
@@ -47,7 +44,6 @@ struct ProjectDocumentSchema {
 
 @:Labels(1)
 struct ProjectEntrypointSchema {
-  @:Labels(1)
   public final header:BlockHeader;
   public final module:String;
   @:rename("function")
@@ -59,7 +55,6 @@ struct ProjectEntrypointSchema {
 
 @:Labels(1)
 struct ProjectVariantSchema {
-  @:Labels(1)
   public final header:BlockHeader;
   public final label:String;
   @:Doc("The label of an entrypoint block.")
@@ -71,7 +66,6 @@ struct ProjectVariantSchema {
 
 @:Labels(0)
 struct ProjectUiExtensionSchema {
-  @:Labels(0)
   public final header:BlockHeader;
   public final kind:String;
   public final protocol:String;
@@ -83,7 +77,6 @@ struct ProjectUiExtensionSchema {
 @:Block("project")
 @:Labels(1)
 struct ProjectSchemaInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final version:Int;
   @:Reference("document")

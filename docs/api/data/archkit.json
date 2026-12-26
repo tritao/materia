@@ -1528,18 +1528,6 @@
        "signature": "():Result<Schema, String>",
        "static": true,
        "doc": "Derives the canonical `Building` HXON schema directly from `BuildingInput` and its nested structs."
-      },
-      {
-       "name": "enrichNode",
-       "kind": "method",
-       "signature": "(node:TypeInfoNode):TypeInfoNode",
-       "static": true
-      },
-      {
-       "name": "stripQuantityDoc",
-       "kind": "method",
-       "signature": "(value:JsonValue):JsonValue",
-       "static": true
       }
      ]
     },

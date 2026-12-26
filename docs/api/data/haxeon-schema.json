@@ -264,9 +264,21 @@
        "signature": ":Null<Float>"
       },
       {
+       "name": "maxUnit",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
        "name": "min",
        "kind": "var",
        "signature": ":Null<Float>"
+      },
+      {
+       "name": "minUnit",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
       },
       {
        "name": "range",
@@ -315,7 +327,14 @@
        "kind": "method",
        "signature": "<T>(source:String, ?context:Context, ?path:(Block) -> String, ?rootKind:String):Result<Binding<T>, String>",
        "static": true,
-       "doc": "Derive a schema directly from struct `T` (via `Schema.fromType<T>()`) and bind an HXON source\ndocument into a typed `Binding<T>` with full provenance, validation, and lossless editing."
+       "doc": "Derive a schema directly from struct `T` (via `Schema.fromStruct`) and bind an HXON source\ndocument into a typed `Binding<T>` with full provenance, validation, and lossless editing."
+      },
+      {
+       "name": "bindStructWithImports",
+       "kind": "method",
+       "signature": "<T>(source:String, resolve:ImportResolver, ?context:Context, ?path:(Block) -> String, ?rootKind:String, sourcePath:String = \"\"):Result<Binding<T>, String>",
+       "static": true,
+       "doc": "Derive a schema directly from struct `T` and bind a multi-file HXON document with `import`\ndirectives into a typed `Binding<T>`."
       },
       {
        "name": "bindStructDocument",

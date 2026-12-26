@@ -21,7 +21,6 @@ import std.text.StringBuilder;
 /** Typed schema contract for one `package` block inside `.lock.hxon`. */
 @:Labels(1)
 struct LockPackageSchemaInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("Canonical component ID resolved against the scoped ComponentRegistry.")
   public final component:String;
@@ -37,7 +36,6 @@ struct LockPackageSchemaInput {
 /** Typed schema contract for one `occurrence` block inside `.lock.hxon`. */
 @:Labels(1)
 struct LockOccurrenceSchemaInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("Canonical component ID for this occurrence.")
   public final component:String;
@@ -51,7 +49,6 @@ struct LockOccurrenceSchemaInput {
 @:Block("lockfile")
 @:Labels(0)
 struct LockfileSchemaInput {
-  @:Labels(0)
   public final header:BlockHeader;
   @:Doc("Lockfile format version (currently 1).")
   public final version:Int;

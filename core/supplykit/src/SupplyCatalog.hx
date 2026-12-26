@@ -1,7 +1,5 @@
 package supplykit;
 
-import runtime.TypeInfo;
-import runtime.TypeInfo.TypeInfoNode;
 import std.document.ImportResolver;
 import std.expression.Context;
 import std.schema.BlockHeader;
@@ -15,12 +13,10 @@ import std.schema.meta.Labels;
 import std.schema.meta.Quantity;
 import std.schema.meta.Reference;
 import std.time.DateTime;
-import std.wire.JsonSchema;
 
 /** Units of a foreign currency that one euro buys. */
 @:Labels(1)
 struct CurrencyInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final perEuro:Float;
   public final date:String;
@@ -30,7 +26,6 @@ struct CurrencyInput {
 /** A full load that several offers share, such as a container. */
 @:Labels(1)
 struct ShipmentInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Doc("One full load, in the shipment's currency.")
   public final freight:Float;
@@ -49,7 +44,6 @@ struct ShipmentInput {
 
 @:Labels(1)
 struct SupplierInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final country:String;
   public final site:String = "";
@@ -69,7 +63,6 @@ struct SupplierInput {
 /** What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet. */
 @:Labels(1)
 struct OfferInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("supplier")
   public final supplier:String;
@@ -121,7 +114,6 @@ struct OfferInput {
 
 @:Labels(1)
 struct ProductInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final unit:String;
   public final note:String = "";
@@ -133,7 +125,6 @@ struct ProductInput {
 
 @:Labels(1)
 struct CategoryInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final product:Array<ProductInput>;
 }
@@ -141,7 +132,6 @@ struct CategoryInput {
 /** A general need: `amount` product units, waste included, for each unit of the measure `per`. */
 @:Labels(1)
 struct SupplyItemInput {
-  @:Labels(1)
   public final header:BlockHeader;
   @:Reference("product")
   public final product:String;
@@ -163,7 +153,6 @@ struct SupplyItemInput {
  */
 @:Labels(1)
 struct SupplyPartInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final cost:String = "";
   public final labour:Float = 0;
@@ -178,7 +167,6 @@ struct SupplyPartInput {
 @:Block("SupplyCatalog")
 @:Labels(1)
 struct SupplyCatalogInput {
-  @:Labels(1)
   public final header:BlockHeader;
   public final vat:Float = 23;
   public final contractVat:Float = 6;
@@ -195,63 +183,7 @@ class SupplyCatalog {
   internal static final customsUnion =
     "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK"
     .split(" ");
-  static final contract = deriveSchema();
-
-  static function deriveSchema():Result<Schema, String> {
-    final info = typeInfo<SupplyCatalogInput>();
-    final enriched:TypeInfo = {
-      version: info.version,
-      name: info.name,
-      type: info.type,
-      sourceKind: info.sourceKind,
-      interfaces: info.interfaces,
-      flat: info.flat,
-      portable: info.portable,
-      size: info.size,
-      alignment: info.alignment,
-      annotations: info.annotations,
-      annotationValues: info.annotationValues,
-      fields: [for (field in info.fields) propagateHeaderAnnotations(field)],
-      arguments: info.arguments,
-      hash: info.hash
-    };
-    return Schema.fromStruct(enriched, "SupplyCatalog", JsonSchema.of<SupplyCatalogInput>());
-  }
-
-  // `TypeInfo` attaches struct-level metadata only to the root descriptor; nested child structs carry `@:Labels(...)` on `header`.
-  static function propagateHeaderAnnotations(node:TypeInfoNode):TypeInfoNode {
-    final fields = [for (f in node.fields) propagateHeaderAnnotations(f)];
-    final arguments = [for (a in node.arguments) propagateHeaderAnnotations(a)];
-    var annotations = node.annotations;
-    var annotationValues = node.annotationValues;
-    if (annotationValues.length == 0) {
-      for (f in fields) {
-        if (f.name == "header"
-          && (f.type == "class:std.schema.BlockHeader<>" || f.type == "class:BlockHeader<>")
-          && f.annotationValues.length > 0) {
-          annotations = f.annotations;
-          annotationValues = f.annotationValues;
-          break;
-        }
-      }
-    }
-    return {
-      name: node.name,
-      type: node.type,
-      flat: node.flat,
-      portable: node.portable,
-      size: node.size,
-      alignment: node.alignment,
-      offset: node.offset,
-      defaultValue: node.defaultValue,
-      annotations: annotations,
-      annotationValues: annotationValues,
-      fields: fields,
-      arguments: arguments,
-      recursive: node.recursive,
-      quantity: node.quantity
-    };
-  }
+  static final contract = Schema.fromType<SupplyCatalogInput>("SupplyCatalog");
 
   public final input:SupplyCatalogInput;
   final suppliers:Map<String, SupplierInput> = [];
