@@ -1,23 +1,18 @@
 package app;
 
 import app.BlueprintQuantityInput.DisplayUnitSystem;
-import archkit.AecComponentRegistry;
-import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.PartComponent;
+import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
-import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityOptions;
 import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
-import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -30,9 +25,7 @@ import projectkit.authoring.ComponentLockfile.LockTransition;
 import projectkit.authoring.ComponentLockfile.LockVerification;
 import std.Observable;
 import std.expression.Value;
-import std.fs.EntryKind;
 import std.fs.Files;
-import std.fs.Path;
 
 typedef LockfileVerification = LockVerification;
 
@@ -58,7 +51,9 @@ typedef KinematicJointState = {
 
 private typedef CompiledRevision = {
   final assembly:EvaluatedAssembly;
-  final compiled:Map<String, CompiledBlueprint>;
+  final compiledById:Map<String, CompiledBlueprint>;
+  final compiledByHash:Map<String, CompiledBlueprint>;
+  final newlyCompiled:Array<CompiledBlueprint>;
 }
 
 private typedef SessionSnapshot = {
@@ -133,6 +128,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   @:unobservable var jointOverrides:Map<String, Float> = new Map();
   @:unobservable var parameterErrors:Map<String, String> = new Map();
   @:unobservable var compiledById:Map<String, CompiledBlueprint> = new Map();
+  @:unobservable var compiledByHash:Map<String, CompiledBlueprint> = new Map();
+  @:unobservable public private(set) var compileCount:Int = 0;
   @:unobservable var history:EditHistory;
   @:unobservable var savedSource:Null<String>;
   @:unobservable var savedLockfileSource:Null<String> = null;
@@ -224,19 +221,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   /** Register all built-in mechanical (`MachineKitBlueprints`), ADR-006 AEC (`AecComponentRegistry`), and cabinetry (`KitchenCabinetBlueprint`) descriptors. */
-  public static function registerBuiltinBlueprints(registry:ComponentRegistry):Result<Array<String>, String> {
-    _ = try MachineKitBlueprints.registerAll(registry);
-    for (descriptor in AecComponentRegistry.descriptors()) {
-      if (!registry.has(descriptor.id, descriptor.version)) {
-        _ = try registry.register(descriptor);
-      }
-    }
-    final cabinet = KitchenCabinetBlueprint.descriptor();
-    if (!registry.has(cabinet.id, cabinet.version)) {
-      _ = try registry.register(cabinet);
-    }
-    return Ok([for (descriptor in registry.list()) descriptor.id]);
-  }
+  public static function registerBuiltinBlueprints(registry:ComponentRegistry):Result<Array<String>, String>
+    return BlueprintRegistryDiscovery.registerBuiltinBlueprints(registry);
 
   /** Default host context values for inserting a blueprint that declares required host inputs (e.g. `wallDepth`). */
   public static function defaultHostInputs(descriptor:ComponentDescriptor):Null<Map<String, Value>> {
@@ -267,28 +253,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * auto-discovered `.part.hxon` files (on disk and/or in-memory) via `PartComponent.describe`.
    */
   public static function discoverRegistry(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String,
-      ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String> {
-    final scoped = new ComponentRegistry();
-    if (descriptors != null) {
-      for (descriptor in descriptors) {
-        _ = try scoped.register(descriptor);
-      }
-    }
-    if (partsDirectory != null && partsDirectory.trim() != "") {
-      _ = try registerProjectParts(scoped, partsDirectory, idPrefix);
-    }
-    if (partSources != null) {
-      final keys = [for (k in partSources.keys()) k];
-      keys.sort((a, b) -> std.Comparison.compare(a, b));
-      for (id in keys) {
-        final text = partSources.get(id);
-        if (text == null) continue;
-        final described = try PartComponent.describe(id, text);
-        _ = try scoped.register(described);
-      }
-    }
-    return Ok(scoped);
-  }
+      ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String>
+    return BlueprintRegistryDiscovery.createRegistry(descriptors, partsDirectory, partSources, idPrefix);
 
   /**
    * Recursively discover all `.part.hxon` files (and sibling ADR-006 `.assembly.hxon` sub-assemblies)
@@ -296,25 +262,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * and register them into `registry`. Returns sorted registered IDs.
    */
   public static function registerProjectParts(registry:ComponentRegistry, partsDirectory:String,
-      ?idPrefix:String):Result<Array<String>, String> {
-    final found:Array<{id:String, filePath:String}> = [];
-    final prefix = (idPrefix != null && idPrefix.trim() != "") ? trimSlashes(idPrefix.trim()) : "";
-    _ = try collectFilesWithSuffix(partsDirectory, "", prefix, ".part.hxon", found);
-    found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    final registered:Array<String> = [];
-    for (entry in found) {
-      final text = switch Files.readText(entry.filePath) {
-        case Ok(content): content;
-        case Err(error): return Err('Could not read part "${entry.filePath}": ${error.describe()}');
-      };
-      final descriptor = try PartComponent.describe(entry.id, text);
-      _ = try registry.register(descriptor);
-      registered.push(entry.id);
-    }
-    final subAssemblies = try registerProjectAssemblies(registry, partsDirectory, idPrefix);
-    for (subId in subAssemblies) registered.push(subId);
-    return Ok(registered);
-  }
+      ?idPrefix:String):Result<Array<String>, String>
+    return BlueprintRegistryDiscovery.registerProjectParts(registry, partsDirectory, idPrefix);
 
   /**
    * Recursively discover all ADR-006 `.assembly.hxon` files beneath `assembliesDirectory`, wrap each
@@ -322,28 +271,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * assemblies and any already-registered component IDs). Returns sorted registered IDs.
    */
   public static function registerProjectAssemblies(registry:ComponentRegistry, assembliesDirectory:String,
-      ?idPrefix:String, version:String = "1.0.0"):Result<Array<String>, String> {
-    final found:Array<{id:String, filePath:String}> = [];
-    final prefix = (idPrefix != null && idPrefix.trim() != "") ? trimSlashes(idPrefix.trim()) : "";
-    _ = try collectFilesWithSuffix(assembliesDirectory, "", prefix, ".assembly.hxon", found);
-    found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    final registered:Array<String> = [];
-    for (entry in found) {
-      if (registry.has(entry.id, version)) continue;
-      final text = switch Files.readText(entry.filePath) {
-        case Ok(content): content;
-        case Err(error): return Err('Could not read assembly "${entry.filePath}": ${error.describe()}');
-      };
-      if (!isBlueprintAssembly(text)) continue;
-      final descriptor = switch ComponentAssembly.asDescriptor(entry.id, version, text, registry) {
-        case Ok(desc): desc;
-        case Err(_): continue;
-      };
-      _ = try registry.register(descriptor);
-      registered.push(entry.id);
-    }
-    return Ok(registered);
-  }
+      ?idPrefix:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return BlueprintRegistryDiscovery.registerProjectAssemblies(registry, assembliesDirectory, idPrefix, version);
 
   /**
    * Discover and register all local `.part.hxon` files and ADR-006 `.assembly.hxon` sub-assemblies
@@ -352,14 +281,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * `<parent>.<folder>` for a root `<folder>.assembly.hxon`). Skips `excludeAssemblyPath` when given.
    */
   public static function registerProjectTree(registry:ComponentRegistry, directory:String,
-      ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String> {
-    final registered:Array<String> = [];
-    final partIds = try registerScopedParts(registry, directory, version);
-    for (id in partIds) registered.push(id);
-    final asmIds = try registerScopedAssemblies(registry, directory, excludeAssemblyPath, version);
-    for (id in asmIds) registered.push(id);
-    return Ok(registered);
-  }
+      ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return BlueprintRegistryDiscovery.registerProjectTree(registry, directory, excludeAssemblyPath, version);
 
   /**
    * Inspect `use` declarations in `assemblySource` and auto-register any unresolved sibling
@@ -367,252 +290,25 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * or `<parent>.<sibling>.<item>` (for example `machines.robot-arm` from `../robot-arm/`).
    */
   public static function registerReferencedSiblings(registry:ComponentRegistry, rootDir:String,
-      assemblySource:String, version:String = "1.0.0"):Result<Array<String>, String> {
-    final rootPath = Path.of(rootDir);
-    final ownFolder = rootPath.name();
-    final parentPath = rootPath.parent();
-    if (parentPath == null) return Ok([]);
-    final parentName = parentPath.name();
-    if (parentName == "") return Ok([]);
-
-    final prefix = parentName + ".";
-    final visited = new Map<String, Bool>();
-    if (ownFolder != "") visited.set(ownFolder, true);
-
-    final siblingDirs:Array<String> = [];
-    final pendingSources:Array<String> = [assemblySource];
-    final maxSiblings = 16;
-
-    while (pendingSources.length > 0 && siblingDirs.length < maxSiblings) {
-      final src = pendingSources.shift();
-      if (src == null) break;
-      for (compId in extractUseComponentIds(src)) {
-        if (registry.has(compId) || !compId.startsWith(prefix)) continue;
-        final rest = compId.removePrefix(prefix);
-        final siblingName = rest.splitOnce(".")?.before ?? rest;
-        if (siblingName == "" || visited.exists(siblingName)) continue;
-        visited.set(siblingName, true);
-        final siblingDir = parentPath.join(siblingName).toString();
-        final isDir = switch Files.metadata(siblingDir) {
-          case Ok(meta): meta.isDirectory();
-          case Err(_): false;
-        };
-        if (!isDir) continue;
-        siblingDirs.push(siblingDir);
-        final foundAsms:Array<{id:String, filePath:String}> = [];
-        if (collectFilesWithSuffix(siblingDir, "", "", ".assembly.hxon", foundAsms) is Ok(_)) {
-          for (entry in foundAsms) {
-            switch Files.readText(entry.filePath) {
-              case Ok(text) if (isBlueprintAssembly(text)):
-                pendingSources.push(text);
-              default:
-            }
-          }
-        }
-      }
-    }
-
-    if (siblingDirs.length == 0) return Ok([]);
-    final registered:Array<String> = [];
-    for (dir in siblingDirs) {
-      final partIds = try registerScopedParts(registry, dir, version);
-      for (id in partIds) registered.push(id);
-    }
-    var progress = true;
-    var pass = 0;
-    while (progress && pass < MAX_SUBASSEMBLY_DEPTH) {
-      progress = false;
-      pass++;
-      for (dir in siblingDirs) {
-        final asmIds = try registerScopedAssemblies(registry, dir, null, version);
-        if (asmIds.length > 0) {
-          progress = true;
-          for (id in asmIds) registered.push(id);
-        }
-      }
-    }
-    return Ok(registered);
-  }
-
-  static function registerScopedParts(registry:ComponentRegistry, directory:String,
-      version:String):Result<Array<String>, String> {
-    final found:Array<{id:String, filePath:String}> = [];
-    _ = try collectFilesWithSuffix(directory, "", "", ".part.hxon", found);
-    found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    final dirPath = Path.of(directory);
-    final folderName = dirPath.name();
-    final parentName = dirPath.parent()?.name() ?? "";
-    final registered:Array<String> = [];
-    for (entry in found) {
-      final fileName = Path.of(entry.filePath).name();
-      final stem = fileName.removeSuffix(".part.hxon");
-      final candidateIds = partCandidateIds(entry.id, folderName, parentName, stem);
-      var needsAny = false;
-      for (cid in candidateIds) {
-        if (!registry.has(cid, version)) {
-          needsAny = true;
-          break;
-        }
-      }
-      if (!needsAny) continue;
-      final text = switch Files.readText(entry.filePath) {
-        case Ok(content): content;
-        case Err(error): return Err('Could not read part "${entry.filePath}": ${error.describe()}');
-      };
-      for (cid in candidateIds) {
-        if (registry.has(cid, version)) continue;
-        final descriptor = try PartComponent.describe(cid, text, version);
-        _ = try registry.register(descriptor);
-        registered.push(cid);
-      }
-    }
-    return Ok(registered);
-  }
-
-  static function registerScopedAssemblies(registry:ComponentRegistry, directory:String,
-      excludeAssemblyPath:Null<String>, version:String):Result<Array<String>, String> {
-    final found:Array<{id:String, filePath:String}> = [];
-    _ = try collectFilesWithSuffix(directory, "", "", ".assembly.hxon", found);
-    found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    final excludedCanonical = canonicalOrRaw(excludeAssemblyPath);
-    final dirPath = Path.of(directory);
-    final folderName = dirPath.name();
-    final parentName = dirPath.parent()?.name() ?? "";
-
-    final candidates:Array<{ids:Array<String>, text:String}> = [];
-    for (entry in found) {
-      if (excludedCanonical != null && canonicalOrRaw(entry.filePath) == excludedCanonical) continue;
-      final fileName = Path.of(entry.filePath).name();
-      final stem = fileName.removeSuffix(".assembly.hxon");
-      final ids = assemblyCandidateIds(entry.id, folderName, parentName, stem);
-      var needsAny = false;
-      for (cid in ids) {
-        if (!registry.has(cid, version)) {
-          needsAny = true;
-          break;
-        }
-      }
-      if (!needsAny) continue;
-      final text = switch Files.readText(entry.filePath) {
-        case Ok(content): content;
-        case Err(error): return Err('Could not read assembly "${entry.filePath}": ${error.describe()}');
-      };
-      if (!isBlueprintAssembly(text)) continue;
-      candidates.push({ids: ids, text: text});
-    }
-
-    final registered:Array<String> = [];
-    var progress = true;
-    var pass = 0;
-    while (progress && pass < MAX_SUBASSEMBLY_DEPTH) {
-      progress = false;
-      pass++;
-      for (item in candidates) {
-        for (cid in item.ids) {
-          if (registry.has(cid, version)) continue;
-          if (ComponentAssembly.asDescriptor(cid, version, item.text, registry) is Ok(desc)) {
-            _ = try registry.register(desc);
-            registered.push(cid);
-            progress = true;
-          }
-        }
-      }
-    }
-    return Ok(registered);
-  }
-
-  static function partCandidateIds(relStem:String, folderName:String, parentName:String,
-      stem:String):Array<String> {
-    final ids:Array<String> = [relStem];
-    if (folderName != "" && stem != "") {
-      final projectScoped = 'project.$folderName.$stem';
-      if (!ids.contains(projectScoped)) ids.push(projectScoped);
-      if (parentName != "") {
-        final parentScoped = '$parentName.$folderName.$stem';
-        if (!ids.contains(parentScoped)) ids.push(parentScoped);
-      }
-    }
-    return ids;
-  }
-
-  static function assemblyCandidateIds(relStem:String, folderName:String, parentName:String,
-      stem:String):Array<String> {
-    final ids = partCandidateIds(relStem, folderName, parentName, stem);
-    if (parentName != "" && folderName != "" && stem == folderName) {
-      final machineId = '$parentName.$folderName';
-      if (!ids.contains(machineId)) ids.push(machineId);
-    }
-    return ids;
-  }
+      assemblySource:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return BlueprintRegistryDiscovery.registerReferencedSiblings(registry, rootDir, assemblySource, version);
 
   /** Directories of any existing cross-machine sibling projects referenced by `use` declarations. */
-  public static function referencedSiblingDirs(rootDir:String, assemblySource:String):Array<String> {
-    final rootPath = Path.of(rootDir);
-    final ownFolder = rootPath.name();
-    final parentPath = rootPath.parent();
-    if (parentPath == null) return [];
-    final parentName = parentPath.name();
-    if (parentName == "") return [];
-    final prefix = parentName + ".";
-    final visited = new Map<String, Bool>();
-    if (ownFolder != "") visited.set(ownFolder, true);
-    final dirs:Array<String> = [];
-    for (compId in extractUseComponentIds(assemblySource)) {
-      if (!compId.startsWith(prefix)) continue;
-      final rest = compId.removePrefix(prefix);
-      final siblingName = rest.splitOnce(".")?.before ?? rest;
-      if (siblingName == "" || visited.exists(siblingName)) continue;
-      visited.set(siblingName, true);
-      final siblingDir = parentPath.join(siblingName).toString();
-      final isDir = switch Files.metadata(siblingDir) {
-        case Ok(meta): meta.isDirectory();
-        case Err(_): false;
-      };
-      if (isDir) dirs.push(siblingDir);
-    }
-    return dirs;
-  }
-
-  static function extractUseComponentIds(source:String):Array<String> {
-    final ids:Array<String> = [];
-    final doc = switch std.document.Document.parse(source) {
-      case Ok(parsed): parsed;
-      case Err(_): return ids;
-    };
-    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly") return ids;
-    for (child in doc.roots[0].children) {
-      if (child.kind != "use") continue;
-      final comp = switch child.field("component")?.expression {
-        case Text(s): s;
-        default: null;
-      };
-      if (comp != null && comp.trim() != "" && !ids.contains(comp.trim())) {
-        ids.push(comp.trim());
-      }
-    }
-    return ids;
-  }
-
-  static function canonicalOrRaw(filePath:Null<String>):Null<String> {
-    if (filePath == null || filePath.trim() == "") return null;
-    return switch Files.canonical(filePath) {
-      case Ok(p): p.toString();
-      case Err(_): filePath;
-    };
-  }
+  public static function referencedSiblingDirs(rootDir:String, assemblySource:String):Array<String>
+    return BlueprintRegistryDiscovery.referencedSiblingDirs(rootDir, assemblySource);
 
   /** Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`. */
   public function open(source:String, registry:ComponentRegistry,
       ?assetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
     final scoped = registry.fork();
     final resolver = assetResolver ?? this.assetResolver;
-    final built = switch evaluateAndCompile(source, scoped, resolver) {
+    final built = switch evaluateAndCompile(source, scoped, resolver, null, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final previous = compiledById;
+    final previousByHash = compiledByHash;
     this.registry = scoped;
     this.assetResolver = resolver;
     this.source = source;
@@ -631,7 +327,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.parameterErrors = new Map();
     this.snapFromPort = null;
     this.snapToPort = null;
-    this.compiledById = built.compiled;
+    this.compiledById = built.compiledById;
+    this.compiledByHash = built.compiledByHash;
+    this.compileCount = built.newlyCompiled.length;
     this.history.clear();
     this.lastError = null;
     this.closed = false;
@@ -639,16 +337,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.integrityRevision++;
     this.jointPreviewRevision++;
     this.parameterErrorRevision++;
-    disposeMap(previous);
+    disposeUnique(previousByHash);
     notifyChanged();
     return Ok(built.assembly);
   }
 
   /** Conventional sibling lockfile path (`materia.lock.hxon`) beside an assembly or project file. */
-  public static function siblingLockfilePath(filePath:String):String {
-    final parent = Path.of(filePath).parent();
-    return parent == null ? "materia.lock.hxon" : parent.join("materia.lock.hxon").toString();
-  }
+  public static function siblingLockfilePath(filePath:String):String
+    return BlueprintLockfileController.siblingLockfilePath(filePath);
 
   /** Associate an opened in-memory assembly with its path on disk without re-reading the assembly file. */
   public function attachPath(filePath:Null<String>, ?extraLockSearchPaths:Array<String>):Void {
@@ -674,37 +370,32 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    */
   public function detectSiblingLockfile(?searchPaths:Array<String>):Bool {
     final basePaths = searchPaths ?? (path == null ? [] : [path]);
-    if (basePaths.length == 0) return false;
-    final defaultTarget = siblingLockfilePath(basePaths[0]);
-    for (candidateOwner in basePaths) {
-      if (candidateOwner == null || candidateOwner.trim() == "") continue;
-      final candidate = siblingLockfilePath(candidateOwner);
-      if (Files.metadata(candidate).isOk()) {
-        switch Files.readText(candidate) {
-          case Ok(content):
-            this.lockfilePath = candidate;
-            this.lockfileSource = content;
-            this.savedLockfileSource = content;
-            this.previousLockfileSource = null;
-            refreshLockfileCache();
-            return true;
-          case Err(error):
-            this.lockfilePath = candidate;
-            this.lockfileSource = null;
-            this.savedLockfileSource = null;
-            this.cachedLockVerification = null;
-            this.lockfileError = 'Could not read "$candidate": ${error.describe()}';
-            return false;
-        }
-      }
-    }
-    this.lockfilePath = defaultTarget;
-    this.lockfileSource = null;
-    this.savedLockfileSource = null;
-    this.previousLockfileSource = null;
-    this.cachedLockVerification = null;
-    this.lockfileError = null;
-    return false;
+    return switch BlueprintLockfileController.probeSiblingLockfile(basePaths) {
+      case null:
+        false;
+      case Found(candidate, content):
+        this.lockfilePath = candidate;
+        this.lockfileSource = content;
+        this.savedLockfileSource = content;
+        this.previousLockfileSource = null;
+        refreshLockfileCache();
+        true;
+      case ReadFailed(candidate, message):
+        this.lockfilePath = candidate;
+        this.lockfileSource = null;
+        this.savedLockfileSource = null;
+        this.cachedLockVerification = null;
+        this.lockfileError = message;
+        false;
+      case Missing(defaultTarget):
+        this.lockfilePath = defaultTarget;
+        this.lockfileSource = null;
+        this.savedLockfileSource = null;
+        this.previousLockfileSource = null;
+        this.cachedLockVerification = null;
+        this.lockfileError = null;
+        false;
+    };
   }
 
   /** Attach (or clear when `lockSource == null`) an in-memory lockfile string for verification and transitions. */
@@ -1039,8 +730,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final occ = current.occurrence(occurrenceId);
     if (occ == null || occ.hasExplicitPose) return false;
     for (mate in current.mates) {
-      final fromOcc = splitPortRef(mate.from)?.occId;
-      final toOcc = splitPortRef(mate.to)?.occId;
+      final fromOcc = BlueprintJointPreview.splitPortRef(mate.from)?.occId;
+      final toOcc = BlueprintJointPreview.splitPortRef(mate.to)?.occId;
       if (fromOcc == occurrenceId || toOcc == occurrenceId) return true;
     }
     return false;
@@ -1084,36 +775,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     _ = revision;
     _ = jointPreviewRevision;
     final base = authoredAssembly;
-    if (closed || base == null) return [];
-    final out:Array<KinematicJointState> = [];
-    for (mate in base.mates) {
-      if (!mate.isKinematic()) continue;
-      final key = canonicalMateKey(mate);
-      final normKind = mate.kind.trim().toLowerCase();
-      final unit = normKind == "prismatic" ? "mm" : "deg";
-      final bounds = sliderBoundsFor(mate, normKind);
-      final preview = jointOverrides.get(key) ?? mate.value;
-      final displayLabel = mate.label.trim() != "" ? mate.label.trim() : (mate.id ?? mate.to);
-      out.push({
-        key: key,
-        id: mate.id,
-        label: displayLabel,
-        kind: normKind,
-        axis: mate.axis,
-        from: mate.from,
-        to: mate.to,
-        unit: unit,
-        min: mate.min,
-        max: mate.max,
-        sliderMin: bounds.min,
-        sliderMax: bounds.max,
-        home: mate.home,
-        value: mate.value,
-        previewValue: preview,
-        isPreviewDirty: Math.abs(preview - mate.value) > 1e-6
-      });
-    }
-    return out;
+    return (closed || base == null) ? [] : BlueprintJointPreview.kinematicJoints(base, jointOverrides);
   }
 
   /** Whether any live kinematic joint preview currently differs from its authored `.assembly.hxon` value. */
@@ -1121,13 +783,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     _ = revision;
     _ = jointPreviewRevision;
     final base = authoredAssembly;
-    if (closed || base == null) return false;
-    for (mate in base.mates) {
-      if (!mate.isKinematic()) continue;
-      final preview = jointOverrides.get(canonicalMateKey(mate));
-      if (preview != null && Math.abs(preview - mate.value) > 1e-6) return true;
-    }
-    return false;
+    return (closed || base == null) ? false : BlueprintJointPreview.hasDirtyPreview(base, jointOverrides);
   }
 
   /**
@@ -1137,50 +793,36 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public function setJointPreview(jointKey:String, value:Float):Result<Float, String> {
     final base = authoredAssembly;
     if (closed || base == null) return Err("No open blueprint assembly");
-    if (!Math.isFinite(value)) return Err('Joint value for "$jointKey" must be a finite number');
-    final mate = findKinematicMate(base, jointKey);
-    if (mate == null) {
-      final reason = 'Unknown kinematic joint "$jointKey"';
-      lastError = reason;
-      return Err(reason);
-    }
-    final key = canonicalMateKey(mate);
-    final clamped = clampJointValue(mate, value);
-    final nextOverrides = copyFloatMap(jointOverrides);
-    if (Math.abs(clamped - mate.value) <= 1e-9) nextOverrides.remove(key)
-    else nextOverrides.set(key, clamped);
-    _ = try applyJointOverrides(base, nextOverrides);
-    return Ok(clamped);
+    final next = switch BlueprintJointPreview.withJointValue(base, jointOverrides, jointKey, value) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    _ = try applyJointOverrides(base, next.nextOverrides);
+    return Ok(next.clamped);
   }
 
   /** Reset a single kinematic joint's live preview coordinate to its authored `home` value. */
   public function resetJointToHome(jointKey:String):Result<Float, String> {
     final base = authoredAssembly;
     if (closed || base == null) return Err("No open blueprint assembly");
-    final mate = findKinematicMate(base, jointKey);
+    final mate = BlueprintJointPreview.findKinematicMate(base, jointKey);
     if (mate == null) {
       final reason = 'Unknown kinematic joint "$jointKey"';
       lastError = reason;
       return Err(reason);
     }
-    return setJointPreview(canonicalMateKey(mate), mate.home);
+    return setJointPreview(BlueprintJointPreview.canonicalMateKey(mate), mate.home);
   }
 
   /** Reset all kinematic joints' live preview coordinates to their authored `home` values in one update. */
   public function resetJointsToHome():Result<Bool, String> {
     final base = authoredAssembly;
     if (closed || base == null) return Err("No open blueprint assembly");
-    final nextOverrides = new Map<String, Float>();
-    var hasKin = false;
-    for (mate in base.mates) {
-      if (!mate.isKinematic()) continue;
-      hasKin = true;
-      final key = canonicalMateKey(mate);
-      final clampedHome = clampJointValue(mate, mate.home);
-      if (Math.abs(clampedHome - mate.value) > 1e-9) nextOverrides.set(key, clampedHome);
-    }
-    if (!hasKin) return Ok(false);
-    _ = try applyJointOverrides(base, nextOverrides);
+    final reset = BlueprintJointPreview.resetAllOverrides(base);
+    if (!reset.hasKinematic) return Ok(false);
+    _ = try applyJointOverrides(base, reset.nextOverrides);
     return Ok(true);
   }
 
@@ -1191,25 +833,15 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   public function commitJointValues():Result<Bool, String> {
     final base = authoredAssembly;
     if (closed || base == null) return Err("No open blueprint assembly");
-    final toPersist = new Map<String, Float>();
-    var count = 0;
-    for (mate in base.mates) {
-      if (!mate.isKinematic()) continue;
-      final key = canonicalMateKey(mate);
-      final preview = jointOverrides.get(key);
-      if (preview != null && Math.abs(preview - mate.value) > 1e-6) {
-        toPersist.set(key, preview);
-        count++;
-      }
-    }
-    if (count == 0) return Ok(false);
-    final candidate = switch ComponentAssembly.setMateValues(source, toPersist) {
+    final dirty = BlueprintJointPreview.dirtyValuesForCommit(base, jointOverrides);
+    if (dirty.count == 0) return Ok(false);
+    final candidate = switch ComponentAssembly.setMateValues(source, dirty.values) {
       case Ok(next): next;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final savedOverrides = copyFloatMap(jointOverrides);
+    final savedOverrides = BlueprintJointPreview.copyFloatMap(jointOverrides);
     jointOverrides = new Map();
     return switch commitCandidate(candidate) {
       case Ok(changed):
@@ -1436,23 +1068,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
 
     if (componentId != null && componentId.trim() != "") {
-      final cleanId = componentId.trim();
-      final resolvedTargetVer = if (targetVersion != null && targetVersion.trim() != "") {
-        targetVersion.trim();
-      } else {
-        switch registry.resolve(cleanId) {
-          case Ok(desc): desc.version;
+      final transition = switch BlueprintLockfileController.singleComponentUpgrade(source, currentLock, registry,
+        componentId, targetVersion) {
+          case Ok(tr): tr;
           case Err(reason):
             lastError = reason;
             return Err(reason);
-        }
-      };
-      final transition = switch ComponentLockfile.upgrade(source, currentLock, registry, cleanId, resolvedTargetVer) {
-        case Ok(tr): tr;
-        case Err(reason):
-          lastError = reason;
-          return Err(reason);
-      };
+        };
       _ = try commitTransition(transition.assemblySource, transition.lockSource, currentLock);
       return Ok(transition);
     }
@@ -1464,44 +1086,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       return Ok(new LockTransition(source, currentLock, "", "", [], unchanged));
     }
 
-    final prevLockData = switch ComponentLockfile.parse(currentLock) {
-      case Ok(parsed): parsed;
+    final prepared = switch BlueprintLockfileController.prepareBulkUpgrade(source, currentLock, registry, status) {
+      case Ok(v): v;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
 
-    var workingSource = source;
-    var workingLock = currentLock;
-    var previousVersion = "";
-    var nextVersion = "";
-
-    // Upgrade any version-mismatched components via ComponentLockfile.upgrade first.
-    if (status != null) {
-      final upgradedComponents = new Map<String, Bool>();
-      for (finding in status.findingsOf(VersionMismatch)) {
-        final cid = finding.componentId;
-        if (cid == null || cid.trim() == "" || upgradedComponents.exists(cid)) continue;
-        final resolvedVer = switch registry.resolve(cid) {
-          case Ok(desc): desc.version;
-          case Err(_): null;
-        };
-        if (resolvedVer == null) continue;
-        switch ComponentLockfile.upgrade(workingSource, workingLock, registry, cid, resolvedVer) {
-          case Ok(tr):
-            workingSource = tr.assemblySource;
-            workingLock = tr.lockSource;
-            if (previousVersion == "") previousVersion = tr.previousVersion;
-            nextVersion = tr.targetVersion;
-            upgradedComponents.set(cid, true);
-          case Err(reason):
-            lastError = reason;
-            return Err(reason);
-        }
-      }
-    }
-
-    final built = switch evaluateAndCompile(workingSource, registry, assetResolver) {
+    final built = switch evaluateAndCompile(prepared.workingSource, registry, assetResolver, compiledByHash, false) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -1510,40 +1102,27 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final capturedLock = switch ComponentLockfile.capture(built.assembly) {
       case Ok(text): text;
       case Err(reason):
-        disposeMap(built.compiled);
+        disposeList(built.newlyCompiled);
         lastError = reason;
         return Err(reason);
     };
 
-    final changed:Array<String> = [];
-    final unchanged:Array<String> = [];
-    final sortedResolved = [for (o in built.assembly.resolved) o];
-    sortedResolved.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    for (occ in sortedResolved) {
-      final prev = prevLockData.occurrence(occ.id);
-      if (prev != null && prev.componentId == occ.componentId && prev.version == occ.version
-        && prev.blueprintSha256 == occ.hash) {
-        unchanged.push(occ.id);
-      } else {
-        changed.push(occ.id);
-      }
-    }
-
-    final oldCompiled = compiledById;
+    final diff = BlueprintLockfileController.diffOccurrences(prepared.prevLockData, built.assembly);
     final before = currentSnapshot();
     previousLockfileSource = currentLock;
-    source = workingSource;
+    source = prepared.workingSource;
     lockfileSource = capturedLock;
     final after = currentSnapshot();
     installAuthoredAssembly(built.assembly);
-    compiledById = built.compiled;
+    final oldByHash = installCompiled(built);
     recordHistoryStep("Upgrade lockfile", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;
-    disposeMap(oldCompiled);
+    disposeUnretained(oldByHash, built.compiledByHash);
     notifyChanged();
-    return Ok(new LockTransition(workingSource, capturedLock, previousVersion, nextVersion, changed, unchanged));
+    return Ok(new LockTransition(prepared.workingSource, capturedLock, prepared.previousVersion,
+      prepared.nextVersion, diff.changed, diff.unchanged));
   }
 
   /**
@@ -1554,93 +1133,16 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final current = assembly;
     if (closed || current == null) return Err("No open blueprint assembly");
 
-    final verification = cachedLockVerification;
-    final currentDrifted = verification != null && !verification.clean;
-    final hasVersionDrift = verification != null && !verification.clean
-      && verification.findingsOf(VersionMismatch).length > 0;
-    final baseLock:Null<String> = if (targetLockSource != null) {
-      targetLockSource;
-    } else if (hasVersionDrift && lockfileSource != null) {
-      lockfileSource;
-    } else if (previousLockfileSource != null) {
-      previousLockfileSource;
-    } else if (currentDrifted && lockfileSource != null) {
-      lockfileSource;
-    } else {
-      null;
-    };
-
-    if (baseLock == null) {
-      final reason = "No previous lockfile available for rollback";
-      lastError = reason;
-      return Err(reason);
-    }
-
-    final parsedBase = switch ComponentLockfile.parse(baseLock) {
-      case Ok(data): data;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
-
-    final targetComponents:Array<String> = [];
-    if (componentId != null && componentId.trim() != "") {
-      targetComponents.push(componentId.trim());
-    } else {
-      final seen = new Map<String, Bool>();
-      for (u in current.uses) {
-        final cid = u.descriptor?.id ?? u.componentId;
-        final locked = parsedBase.packageForUse(u.alias, cid);
-        final currentVer = u.descriptor?.version ?? u.version ?? "";
-        if (locked != null && locked.version != currentVer && !seen.exists(cid)) {
-          seen.set(cid, true);
-          targetComponents.push(cid);
-        }
-      }
-      if (targetComponents.length == 0) {
-        for (u in current.uses) {
-          final cid = u.descriptor?.id ?? u.componentId;
-          if (parsedBase.packageForUse(u.alias, cid) != null && !seen.exists(cid)) {
-            seen.set(cid, true);
-            targetComponents.push(cid);
-          }
-        }
-      }
-    }
-
-    if (targetComponents.length == 0) {
-      final reason = "No locked component packages found to roll back";
-      lastError = reason;
-      return Err(reason);
-    }
-
-    // If multiple components drifted, restore earlier version pins before verifying the final rollback.
-    var workingSource = source;
-    if (targetComponents.length > 1) {
-      for (i in 0...targetComponents.length - 1) {
-        final cid = targetComponents[i];
-        final pkg = parsedBase.packageForComponent(cid);
-        if (pkg == null) continue;
-        switch ComponentLockfile.upgrade(workingSource, baseLock, registry, cid, pkg.version) {
-          case Ok(step): workingSource = step.assemblySource;
-          case Err(reason):
-            lastError = reason;
-            return Err(reason);
-        }
-      }
-    }
-
-    final finalCid = targetComponents[targetComponents.length - 1];
-    final transition = switch ComponentLockfile.rollback(workingSource, baseLock, registry, finalCid) {
-      case Ok(tr): tr;
-      case Err(reason):
-        lastError = reason;
-        return Err(reason);
-    };
-
-    final nextPrev = (baseLock == previousLockfileSource) ? null : previousLockfileSource;
-    _ = try commitTransition(transition.assemblySource, transition.lockSource, nextPrev);
-    return Ok(transition);
+    final planned = switch BlueprintLockfileController.computeRollback(source, current, registry,
+      cachedLockVerification, lockfileSource, previousLockfileSource, componentId, targetLockSource) {
+        case Ok(v): v;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    _ = try commitTransition(planned.transition.assemblySource, planned.transition.lockSource,
+      planned.nextPreviousLock);
+    return Ok(planned.transition);
   }
 
   /** Run on-demand `BlueprintIntegrityBridge.check` (rest overlaps + fixed-mate contacts) for the active revision. */
@@ -1718,23 +1220,22 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       notifyChanged();
       return;
     }
-    final built = switch evaluateAndCompile(target.source, registry, assetResolver) {
+    final built = switch evaluateAndCompile(target.source, registry, assetResolver, compiledByHash, false) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         throw new Exception(reason);
     };
-    final oldCompiled = compiledById;
     source = target.source;
     lockfileSource = target.lockfileSource;
     previousLockfileSource = target.previousLockfileSource;
     installAuthoredAssembly(built.assembly);
-    compiledById = built.compiled;
+    final oldByHash = installCompiled(built);
     clearAllParameterErrors();
     refreshLockfileCache();
     lastError = null;
     revision++;
-    disposeMap(oldCompiled);
+    disposeUnretained(oldByHash, built.compiledByHash);
     notifyChanged();
   }
 
@@ -1756,13 +1257,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
     final resolver = nextAssetResolver ?? assetResolver;
-    final built = switch evaluateAndCompile(diskSource, scoped, resolver) {
+    final built = switch evaluateAndCompile(diskSource, scoped, resolver, compiledByHash, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final oldCompiled = compiledById;
     registry = scoped;
     assetResolver = resolver;
     source = diskSource;
@@ -1772,7 +1272,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     assembly = built.assembly;
     jointOverrides = new Map();
     parameterErrors = new Map();
-    compiledById = built.compiled;
+    final oldByHash = installCompiled(built);
     refreshLockfileCache();
     lastError = null;
     revision++;
@@ -1780,7 +1280,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     integrityRevision++;
     jointPreviewRevision++;
     parameterErrorRevision++;
-    disposeMap(oldCompiled);
+    disposeUnretained(oldByHash, built.compiledByHash);
     notifyChanged();
     return Ok(built.assembly);
   }
@@ -1794,21 +1294,20 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
     final resolver = nextAssetResolver ?? assetResolver;
-    final built = switch evaluateAndCompile(source, scoped, resolver) {
+    final built = switch evaluateAndCompile(source, scoped, resolver, compiledByHash, true) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final oldCompiled = compiledById;
     registry = scoped;
     assetResolver = resolver;
     installAuthoredAssembly(built.assembly);
-    compiledById = built.compiled;
+    final oldByHash = installCompiled(built);
     refreshLockfileCache();
     lastError = null;
     revision++;
-    disposeMap(oldCompiled);
+    disposeUnretained(oldByHash, built.compiledByHash);
     notifyChanged();
     return Ok(built.assembly);
   }
@@ -1841,9 +1340,10 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   /** Cleanly dispose all compiled OCCT handles and release session state. Safe to call repeatedly. */
   public function close():Void {
     onChanged = null;
-    final oldCompiled = compiledById;
+    final oldByHash = compiledByHash;
     compiledById = new Map();
-    disposeMap(oldCompiled);
+    compiledByHash = new Map();
+    disposeUnique(oldByHash);
     history.clear();
     authoredAssembly = null;
     assembly = null;
@@ -1893,27 +1393,34 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
   }
 
+  function installCompiled(built:CompiledRevision):Map<String, CompiledBlueprint> {
+    final oldByHash = compiledByHash;
+    compiledById = built.compiledById;
+    compiledByHash = built.compiledByHash;
+    compileCount += built.newlyCompiled.length;
+    return oldByHash;
+  }
+
   function commitTransition(candidateSource:String, nextLockSource:Null<String>,
       nextPreviousLock:Null<String>):Result<Bool, String> {
-    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver) {
+    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver, compiledByHash, false) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final oldCompiled = compiledById;
     final before = currentSnapshot();
     source = candidateSource;
     lockfileSource = nextLockSource;
     previousLockfileSource = nextPreviousLock;
     final after = currentSnapshot();
     installAuthoredAssembly(built.assembly);
-    compiledById = built.compiled;
+    final oldByHash = installCompiled(built);
     recordHistoryStep("Blueprint assembly transition", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;
-    disposeMap(oldCompiled);
+    disposeUnretained(oldByHash, built.compiledByHash);
     notifyChanged();
     return Ok(true);
   }
@@ -1928,48 +1435,34 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       lastError = null;
       return Ok(false);
     }
-    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver) {
+    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver, compiledByHash, false) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
         return Err(reason);
     };
-    final oldCompiled = compiledById;
     final before = currentSnapshot();
     source = candidateSource;
     final after = currentSnapshot();
     installAuthoredAssembly(built.assembly);
-    compiledById = built.compiled;
+    final oldByHash = installCompiled(built);
     recordHistoryStep("Edit blueprint assembly", before, after);
     refreshLockfileCache();
     lastError = null;
     revision++;
-    disposeMap(oldCompiled);
+    disposeUnretained(oldByHash, built.compiledByHash);
     notifyChanged();
     return Ok(true);
   }
 
   function installAuthoredAssembly(nextAuthored:EvaluatedAssembly):Void {
     authoredAssembly = nextAuthored;
-    final pruned = new Map<String, Float>();
-    var count = 0;
-    for (mate in nextAuthored.mates) {
-      if (!mate.isKinematic()) continue;
-      final key = canonicalMateKey(mate);
-      final existing = jointOverrides.get(key);
-      if (existing != null) {
-        final clamped = clampJointValue(mate, existing);
-        if (Math.abs(clamped - mate.value) > 1e-9) {
-          pruned.set(key, clamped);
-          count++;
-        }
-      }
-    }
-    jointOverrides = pruned;
-    if (count == 0) {
+    final pruned = BlueprintJointPreview.pruneOverrides(nextAuthored, jointOverrides);
+    jointOverrides = pruned.pruned;
+    if (pruned.count == 0) {
       assembly = nextAuthored;
     } else {
-      switch nextAuthored.withJointValues(pruned, registry) {
+      switch nextAuthored.withJointValues(pruned.pruned, registry) {
         case Ok(previewed): assembly = previewed;
         case Err(_):
           jointOverrides = new Map();
@@ -2009,43 +1502,6 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   static function paramErrorKey(targetId:String, paramName:String):String return '$targetId:$paramName';
 
-  static function canonicalMateKey(mate:AssemblyMate):String {
-    if (mate.id != null && mate.id.trim() != "") return mate.id.trim();
-    final toOcc = splitPortRef(mate.to)?.occId;
-    if (toOcc != null && toOcc != "") return toOcc;
-    return mate.label.trim();
-  }
-
-  static function findKinematicMate(base:EvaluatedAssembly, jointKey:String):Null<AssemblyMate> {
-    for (mate in base.mates) {
-      if (!mate.isKinematic()) continue;
-      if (mate.id != null && mate.id == jointKey) return mate;
-      final toOcc = splitPortRef(mate.to)?.occId;
-      if (toOcc != null && toOcc == jointKey) return mate;
-      if (mate.label.trim() != "" && mate.label == jointKey) return mate;
-    }
-    return null;
-  }
-
-  static function clampJointValue(mate:AssemblyMate, value:Float):Float {
-    var out = value;
-    if (mate.min != null && Math.isFinite(mate.min) && out < mate.min) out = mate.min;
-    if (mate.max != null && Math.isFinite(mate.max) && out > mate.max) out = mate.max;
-    return out;
-  }
-
-  static function sliderBoundsFor(mate:AssemblyMate, normKind:String):{min:Float, max:Float} {
-    final defaultLo = normKind == "prismatic" ? -250.0 : -180.0;
-    final defaultHi = normKind == "prismatic" ? 250.0 : 180.0;
-    var lo = (mate.min != null && Math.isFinite(mate.min)) ? mate.min : defaultLo;
-    var hi = (mate.max != null && Math.isFinite(mate.max)) ? mate.max : defaultHi;
-    if (hi <= lo) {
-      lo = Math.min(lo, mate.value) - (normKind == "prismatic" ? 100.0 : 90.0);
-      hi = Math.max(hi, mate.value) + (normKind == "prismatic" ? 100.0 : 90.0);
-    }
-    return {min: lo, max: hi};
-  }
-
   static function poseToEulerDeg(pose:BlueprintPose):{yaw:Float, pitch:Float, roll:Float} {
     final radToDeg = 180.0 / Math.PI;
     final sp = Math.max(-1.0, Math.min(1.0, -pose.xz));
@@ -2067,79 +1523,74 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     };
   }
 
-  static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
-    final pair = ref.trim().splitOnce(".");
-    if (pair == null || pair.before.trim() == "" || pair.after.trim() == "") return null;
-    return {occId: pair.before.trim(), portName: pair.after.trim()};
-  }
-
-  static function copyFloatMap(sourceMap:Map<String, Float>):Map<String, Float> {
-    final out = new Map<String, Float>();
-    for (k => v in sourceMap) out.set(k, v);
-    return out;
+  static function isSelfContainedBlueprint(bp:Blueprint):Bool {
+    return switch bp.body {
+      case FeatureGraph(_), HxonPart(_, _, _): true;
+      case PinnedAsset(_, _, _), SubAssembly(_): false;
+    };
   }
 
   static function evaluateAndCompile(candidateSource:String, reg:ComponentRegistry,
-      resolver:Null<String->Result<String, String>>):Result<CompiledRevision, String> {
+      resolver:Null<String->Result<String, String>>, existingByHash:Null<Map<String, CompiledBlueprint>>,
+      registryChanged:Bool):Result<CompiledRevision, String> {
     final evaluated = try ComponentAssembly.open(candidateSource, reg);
     if (evaluated.hasErrors()) {
       final errors = [for (d in evaluated.diagnostics) if (d.severity == Error) d.describe()];
       return Err(errors.join("; "));
     }
-    final compiledMap = new Map<String, CompiledBlueprint>();
+    final compiledById = new Map<String, CompiledBlueprint>();
+    final nextByHash = new Map<String, CompiledBlueprint>();
+    final newlyCompiled:Array<CompiledBlueprint> = [];
     for (occ in evaluated.resolved) {
       final bp = occ.blueprint;
       if (bp == null) {
-        disposeMap(compiledMap);
+        disposeList(newlyCompiled);
         return Err('Occurrence #${occ.id} ("${occ.componentId}") produced no blueprint');
+      }
+      final key = occ.hash ?? bp.hash();
+      final inRevision = nextByHash.get(key);
+      if (inRevision != null) {
+        compiledById.set(occ.id, inRevision);
+        continue;
+      }
+      if (existingByHash != null && (!registryChanged || isSelfContainedBlueprint(bp))) {
+        final reused = existingByHash.get(key);
+        if (reused != null) {
+          nextByHash.set(key, reused);
+          compiledById.set(occ.id, reused);
+          continue;
+        }
       }
       switch BlueprintCompiler.compileWithRegistry(bp, reg, resolver, MAX_SUBASSEMBLY_DEPTH) {
         case Ok(compiledBp):
-          compiledMap.set(occ.id, compiledBp);
+          nextByHash.set(key, compiledBp);
+          compiledById.set(occ.id, compiledBp);
+          newlyCompiled.push(compiledBp);
         case Err(reason):
-          disposeMap(compiledMap);
+          disposeList(newlyCompiled);
           return Err('Occurrence #${occ.id} ("${occ.componentId}"): $reason');
       }
     }
-    return Ok({assembly: evaluated, compiled: compiledMap});
+    return Ok({
+      assembly: evaluated,
+      compiledById: compiledById,
+      compiledByHash: nextByHash,
+      newlyCompiled: newlyCompiled
+    });
   }
 
-  static function collectFilesWithSuffix(dirPath:String, relativeDir:String, idPrefix:String, suffix:String,
-      out:Array<{id:String, filePath:String}>):Result<Void, String> {
-    final entries = switch Files.list(dirPath) {
-      case Ok(list): list;
-      case Err(error): return Err('Could not list "$dirPath": ${error.describe()}');
-    };
-    entries.sort((a, b) -> std.Comparison.compare(a.name, b.name));
-    for (entry in entries) {
-      if (entry.name.startsWith(".")) continue;
-      final fullPath = Path.of(dirPath).join(entry.name).toString();
-      final relPath = relativeDir == "" ? entry.name : (relativeDir + "/" + entry.name);
-      if (entry.kind == EntryKind.Directory) {
-        if (entry.name == "build" || entry.name == "vendor") continue;
-        _ = try collectFilesWithSuffix(fullPath, relPath, idPrefix, suffix, out);
-      } else if (entry.kind == EntryKind.File && entry.name.endsWith(suffix)) {
-        final stem = relPath.removeSuffix(suffix);
-        final id = idPrefix == "" ? stem : (idPrefix + "/" + stem);
-        out.push({id: id, filePath: fullPath});
-      }
+  static function disposeList(list:Array<CompiledBlueprint>):Void {
+    for (compiled in list) compiled.close();
+  }
+
+  static function disposeUnique(byHash:Map<String, CompiledBlueprint>):Void {
+    for (compiled in byHash) compiled.close();
+  }
+
+  static function disposeUnretained(oldByHash:Map<String, CompiledBlueprint>,
+      retainedByHash:Map<String, CompiledBlueprint>):Void {
+    for (hash => compiled in oldByHash) {
+      if (retainedByHash.get(hash) != compiled) compiled.close();
     }
-    return Ok();
-  }
-
-  static function trimSlashes(text:String):String {
-    var start = text.startIndex();
-    var end = text.endIndex();
-    while (start.isBefore(end) && text.codePointAt(start) == "/".code) start = text.indexAfter(start);
-    while (start.isBefore(end)) {
-      final before = text.indexBefore(end);
-      if (text.codePointAt(before) != "/".code) break;
-      end = before;
-    }
-    return text.slice(start, end);
-  }
-
-  static function disposeMap(map:Map<String, CompiledBlueprint>):Void {
-    for (compiled in map) compiled.close();
   }
 }

@@ -2006,6 +2006,90 @@ assembly "Locked Drive Cell" {
     near(drawerHomeY - drawerRestY, 0.100, "live 3D scene tending_drawer moved +0.100m to home=100mm", 1e-4);
   }
 
+  static function incrementalCompileCacheByHash():Void {
+    final baseline = CadKit.resourceCountsGetChecked();
+    final reg = new ComponentRegistry();
+    reg.register(ServoBlueprint.descriptor()).unwrap();
+
+    final source =
+      'assembly "Hash Cache Check" {
+  length_unit = "mm"
+  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }
+
+  component "Drive A" #srv1 {
+    of = "servo"
+    x = 0mm
+    set "power" { value = 400W }
+  }
+
+  component "Drive B" #srv2 {
+    of = "servo"
+    x = 250mm
+    set "power" { value = 400W }
+  }
+}
+';
+    final session = new BlueprintAssemblySession();
+    try {
+      session.open(source, reg).unwrap();
+      // 1. Identical duplicate occurrences compile ONCE and share the CompiledBlueprint handle.
+      check(session.compileCount == 1, 'duplicate occurrences must compile once (got ${session.compileCount})');
+      final srv1Initial = session.compiled("srv1") ?? throw new Exception("Missing srv1");
+      final srv2Initial = session.compiled("srv2") ?? throw new Exception("Missing srv2");
+      check(srv1Initial == srv2Initial, "identical hashes must share CompiledBlueprint handle");
+
+      // 2. Pose-only edit reuses cached solids with ZERO new compiles.
+      check(session.setPose("srv2", 320.0, 15.0, 0.0).unwrap(), "setPose srv2");
+      check(session.compileCount == 1, 'pose edit must trigger 0 compiles (got ${session.compileCount})');
+      check(session.compiled("srv1") == srv1Initial && session.compiled("srv2") == srv1Initial,
+        "pose edit retained cached handles");
+
+      // 3. Undo & redo of pose edit trigger ZERO new compiles.
+      check(session.undo().unwrap(), "undo pose edit");
+      check(session.compileCount == 1, 'undo pose edit must trigger 0 compiles (got ${session.compileCount})');
+      check(session.redo().unwrap(), "redo pose edit");
+      check(session.compileCount == 1, 'redo pose edit must trigger 0 compiles (got ${session.compileCount})');
+
+      // 4. Editing 1 occurrence's parameter compiles ONLY that occurrence (srv1 stays identical!).
+      check(session.setInput("srv2", "power", Number(750.0, "power")).unwrap(), "setInput srv2 power");
+      check(session.compileCount == 2, 'single-occurrence param edit must compile once (got ${session.compileCount})');
+      check(session.compiled("srv1") == srv1Initial, "unchanged srv1 kept exact same CompiledBlueprint handle");
+      final srv2Edited = session.compiled("srv2") ?? throw new Exception("Missing edited srv2");
+      check(srv2Edited != srv1Initial, "edited srv2 received newly compiled handle");
+
+      // 5. Rejected edit leaves handles & compileCount intact.
+      check(session.setInput("srv2", "power", Number(-50.0, "power")).isErr(), "negative power rejected");
+      check(session.compileCount == 2 && session.compiled("srv1") == srv1Initial
+        && session.compiled("srv2") == srv2Edited, "rejected edit preserved handles and compileCount");
+
+      // 6. Undo & redo of parameter edit: undo reuses srv1Initial for srv2 (0 compiles!), redo compiles srv2 once.
+      check(session.undo().unwrap(), "undo param edit");
+      check(session.compileCount == 2,
+        'undo param edit back to shared hash must compile 0 times (got ${session.compileCount})');
+      check(session.compiled("srv2") == srv1Initial, "undo restored shared handle for srv2");
+
+      // 7. External reload with a fresh registry still reuses self-contained unchanged occurrences.
+      final freshReg = new ComponentRegistry();
+      freshReg.register(ServoBlueprint.descriptor()).unwrap();
+      session.reloadExternal(session.source, freshReg).unwrap();
+      check(session.compileCount == 2,
+        'external reload of unchanged self-contained assembly compiles 0 times (got ${session.compileCount})');
+      check(session.compiled("srv1") == srv1Initial && session.compiled("srv2") == srv1Initial,
+        "external reload retained self-contained handles");
+
+      session.close();
+    } catch (e:Exception) {
+      session.close();
+      throw e;
+    }
+    final after = CadKit.resourceCountsGetChecked();
+    check(after.get_shapeCount() == baseline.get_shapeCount() && after.get_meshCount() == baseline.get_meshCount()
+      && after.get_operationCount() == baseline.get_operationCount(),
+      'OCCT handle leak detected: shapes ${baseline.get_shapeCount()}->${after.get_shapeCount()}, '
+      + 'meshes ${baseline.get_meshCount()}->${after.get_meshCount()}, '
+      + 'ops ${baseline.get_operationCount()}->${after.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -2021,5 +2105,6 @@ assembly "Locked Drive Cell" {
     quantityParsingFormattingAndDisplayUnitToggle();
     rigidSnapMatePoseToggleAndParametricFollow();
     liveKinematicJointSlidersAndCommitOnRealMachines();
+    incrementalCompileCacheByHash();
   }
 }
