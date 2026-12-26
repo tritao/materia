@@ -1,18 +1,9 @@
 package app;
 
-import cadkit.Shape;
-import cadkit.modeling.Location;
-import cadkit.modeling.Part;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
-import cadkit.parametric.BlueprintCompiler.ResolvedPort;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
-import componentkit.Blueprint.BlueprintBody;
-import componentkit.Blueprint.BlueprintPose;
-import componentkit.Blueprint.PortAnchor;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
@@ -434,7 +425,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         disposeMap(compiledMap);
         return Err('Occurrence #${occ.id} ("${occ.componentId}") produced no blueprint');
       }
-      switch compileBlueprint(bp, reg, resolver, 0) {
+      switch BlueprintCompiler.compileWithRegistry(bp, reg, resolver, MAX_SUBASSEMBLY_DEPTH) {
         case Ok(compiledBp):
           compiledMap.set(occ.id, compiledBp);
         case Err(reason):
@@ -443,109 +434,6 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       }
     }
     return Ok({assembly: evaluated, compiled: compiledMap});
-  }
-
-  static function compileBlueprint(blueprint:Blueprint, reg:ComponentRegistry,
-      resolver:Null<String->Result<String, String>>, depth:Int):Result<CompiledBlueprint, String> {
-    if (depth > MAX_SUBASSEMBLY_DEPTH)
-      return Err('SubAssembly "${blueprint.componentId}" exceeded maximum nesting depth');
-    if (blueprint.hasErrors()) {
-      final errors = [for (f in blueprint.findings) if (f.severity == Error) f.describe()];
-      return Err('Blueprint "${blueprint.componentId}" has validation errors: ' + errors.join("; "));
-    }
-    return switch blueprint.body {
-      case SubAssembly(children):
-        compileSubAssembly(blueprint, children, reg, resolver, depth);
-      default:
-        BlueprintCompiler.compile(blueprint, resolver);
-    };
-  }
-
-  static function compileSubAssembly(blueprint:Blueprint,
-      children:std.collections.ReadonlyArray<componentkit.Blueprint.BlueprintChild>, reg:ComponentRegistry,
-      resolver:Null<String->Result<String, String>>, depth:Int):Result<CompiledBlueprint, String> {
-    final placedShapes:Array<Shape> = [];
-    function closePlaced():Void {
-      for (s in placedShapes) s.close();
-      placedShapes.truncate(0);
-    }
-
-    try {
-      for (child in children) {
-        if (!child.pose.isValid()) {
-          closePlaced();
-          return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" has an invalid pose');
-        }
-        final pin = child.version.trim() == "" ? null : child.version;
-        final childDesc = switch reg.resolve(child.componentId, pin) {
-          case Ok(d): d;
-          case Err(reason):
-            closePlaced();
-            return Err('SubAssembly "${blueprint.componentId}" child "${child.id}": $reason');
-        };
-        final childBp = switch childDesc.build(child.inputs) {
-          case Ok(bp): bp;
-          case Err(reason):
-            closePlaced();
-            return Err('SubAssembly "${blueprint.componentId}" child "${child.id}": $reason');
-        };
-        final childCompiled = switch compileBlueprint(childBp, reg, resolver, depth + 1) {
-          case Ok(c): c;
-          case Err(reason):
-            closePlaced();
-            return Err('SubAssembly "${blueprint.componentId}" child "${child.id}": $reason');
-        };
-        final placed = try {
-          final loc = poseToLocation(child.pose);
-          loc.apply(childCompiled.part.shape);
-        } catch (error:Exception) {
-          childCompiled.close();
-          closePlaced();
-          return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" placement failed: ${error.message}');
-        };
-        childCompiled.close();
-        placedShapes.push(placed);
-      }
-
-      final combined = Shape.compound(placedShapes);
-      closePlaced();
-      final part = new Part(combined);
-
-      final resolvedPorts = new Map<String, ResolvedPort>();
-      for (bpPort in blueprint.ports) {
-        final resolved = switch bpPort.anchor {
-          case DatumFrame(pose):
-            if (!pose.isValid()) {
-              part.close();
-              return Err('SubAssembly "${blueprint.componentId}" port "${bpPort.name}" has an invalid datum pose');
-            }
-            new ResolvedPort(bpPort.name, bpPort.kind, pose, BlueprintCompiler.poseToFrame(pose), bpPort.metadata);
-          case TopologyAnchor(target):
-            switch BlueprintCompiler.resolveTopologyFrame(part.shape, target) {
-              case Ok(frame):
-                final pose = BlueprintCompiler.frameToPose(frame);
-                new ResolvedPort(bpPort.name, bpPort.kind, pose, frame, bpPort.metadata);
-              case Err(reason):
-                part.close();
-                return Err('SubAssembly "${blueprint.componentId}" port "${bpPort.name}": $reason');
-            }
-        };
-        resolvedPorts.set(bpPort.name, resolved);
-      }
-
-      return Ok(new CompiledBlueprint(blueprint.componentId, blueprint.version, blueprint.hash(), part, null,
-        resolvedPorts, blueprint.facets));
-    } catch (error:Exception) {
-      closePlaced();
-      return Err('SubAssembly "${blueprint.componentId}" compile failed: ${error.message}');
-    }
-  }
-
-  static function poseToLocation(pose:BlueprintPose):Location {
-    final zDir = new Vector(pose.zx, pose.zy, pose.zz).normalized();
-    final rawX = new Vector(pose.xx, pose.xy, pose.xz);
-    final xDir = rawX.subtract(zDir.scale(rawX.dot(zDir))).normalized();
-    return new Location(new Plane(new Vector(pose.ox, pose.oy, pose.oz), xDir, zDir));
   }
 
   static function collectPartFiles(dirPath:String, relativeDir:String, idPrefix:String,
