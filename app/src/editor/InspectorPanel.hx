@@ -68,8 +68,8 @@ class InspectorPanel {
     var content:View;
     if (rows.length == 0) content = new Text(title + " • No dimensions", family == null ? null : style);
     else {
-      final inspector = new PropertyInspector(rows, style, null, null,
-        app.inspectorState("part:" + app.session.generation + ":" + (focus?.id ?? "")), title,
+      final inspector = HxonSchemaInspector.render(rows, label: title, style:,
+        controller: app.inspectorState("part:" + app.session.generation + ":" + (focus?.id ?? "")),
         enabled:, labelWidth: 96.0);
       app.sceneInspector = inspector;
       content = inspector;
@@ -523,8 +523,9 @@ class InspectorPanel {
     }
     final fields = draft.rows();
     if (fields.length > 0) rows.push(new Keyed("component-fields",
-      new PropertyInspector(fields, new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
-      label: "Component parameters", enabled: available(), labelWidth: 112, scrollable: false)));
+      HxonSchemaInspector.render(fields, label: "Component parameters",
+      style: new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
+      enabled: available(), labelWidth: 112.0, scrollable: false)));
     function current():Bool return available() && session.recipeDraft == draft && draft.live(session);
     rows.push(new Keyed("component-apply", new Button("Apply", null, () -> {
       if (!current()) return;
