@@ -8,6 +8,8 @@ name = "cadbridge-tests"
 
 [dependencies]
 bimkit = { workspace = true }
+"bimkit.core" = { workspace = true }
+"bimkit.geometry" = { workspace = true }
 cadbridge = { workspace = true }
 cadbridge-bim = { workspace = true }
 cadbridge-process = { workspace = true }
