@@ -3344,6 +3344,76 @@
      ]
     },
     {
+     "name": "OrientedBox",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/OrientedBox.hx",
+     "doc": "The box around one part, turned with it, in building coordinates. Notches, lips and holes count as solid.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "centre",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<RoofVertex>",
+       "final": true,
+       "doc": "Unit axes, with half the size of the box along each."
+      },
+      {
+       "name": "half",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, centre:RoofVertex, axes:Array<RoofVertex>, half:Array<Float>)"
+      },
+      {
+       "name": "aligned",
+       "kind": "method",
+       "signature": "(id:String, low:Array<Float>, size:Array<Float>):OrientedBox",
+       "static": true
+      },
+      {
+       "name": "square",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Float",
+       "doc": "The squared distance to a point, or zero inside."
+      },
+      {
+       "name": "reach",
+       "kind": "method",
+       "signature": "():RoofVertex",
+       "doc": "Half the size of the upright box around this one."
+      },
+      {
+       "name": "openings",
+       "kind": "method",
+       "signature": "(building:Building):Array<OrientedBox>",
+       "static": true,
+       "doc": "The clear opening of each door and window, through the whole wall."
+      },
+      {
+       "name": "roofing",
+       "kind": "method",
+       "signature": "(building:Building):Array<OrientedBox>",
+       "static": true,
+       "doc": "The roof panels and the boards that close their edges. Ends cut plumb count as cut square."
+      }
+     ]
+    },
+    {
      "name": "Orthographic",
      "kind": "class",
      "file": "aec/bimkit/core/src/Orthographic.hx",
@@ -8947,6 +9017,20 @@
        "static": true
       },
       {
+       "name": "hostedBlueprint",
+       "kind": "method",
+       "signature": "(model:BimDocument, buildingId:String, storey:Element, wall:Element, along:Float, sill:Float, id:String, label:String, blueprint:Blueprint, types:Map<String, Definition>):Result<InstanceElement, String>",
+       "static": true,
+       "doc": "Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)\nonto `wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity."
+      },
+      {
+       "name": "hostedOpeningBlueprint",
+       "kind": "method",
+       "signature": "(model:BimDocument, buildingId:String, storey:Element, wall:Element, wallDepth:Float, along:Float, o:Opening, types:Map<String, Definition>, ?wallFace:String):Result<InstanceElement, String>",
+       "static": true,
+       "doc": "Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `wall`."
+      },
+      {
        "name": "build",
        "kind": "method",
        "signature": "(snapshot:Building):BimDocument",
@@ -8961,6 +9045,27 @@
      "file": "aec/bimkit/geometry/src/OpeningDefinition.hx",
      "doc": "Hosted joinery. The rectangular wall cutter is independent of the frame and infill.",
      "fields": [
+      {
+       "name": "compileBlueprint",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint):Result<CompiledBlueprint, String>",
+       "static": true,
+       "doc": "Compile an ADR-006 opening `Blueprint` (`archkit.window` or `archkit.door`) into a CadKit\n`CompiledBlueprint` via `BlueprintCompiler`, verifying solid geometry and wall-opening port."
+      },
+      {
+       "name": "fromBlueprint",
+       "kind": "method",
+       "signature": "(document:Document, name:String, blueprint:Blueprint):Result<Definition, String>",
+       "static": true,
+       "doc": "Compile an ADR-006 opening `Blueprint` via `BlueprintCompiler` and install a reusable,\nBIM-hostable CadKit `Definition` with both `\"body\"` geometry and `\"opening\"` wall-cut tool."
+      },
+      {
+       "name": "isDoorBlueprint",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint):Bool",
+       "static": true,
+       "doc": "Whether an evaluated opening `Blueprint` represents a door (`IfcDoor` / `archkit.door`)."
+      },
       {
        "name": "create",
        "kind": "method",

@@ -641,6 +641,12 @@
        "doc": "Sums quantities with one unit and one basis so incompatible totals cannot mix."
       },
       {
+       "name": "merge",
+       "kind": "method",
+       "signature": "(other:QuantityAccount, prefix:String = \"\"):Result<Void, String>",
+       "doc": "Merges every item from `other` into this account, optionally under `prefix`, preserving uniqueness and owner rules."
+      },
+      {
        "name": "csv",
        "kind": "method",
        "signature": "():String"

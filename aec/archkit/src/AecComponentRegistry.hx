@@ -8,6 +8,7 @@ import std.expression.Value;
 /** Scoped registry factory and build facade for pure-data ADR-006 AEC component blueprints. */
 class AecComponentRegistry {
   public static final WINDOW = WindowBlueprint.ID;
+  public static final DOOR = DoorBlueprint.ID;
   public static final HVAC_UNIT = HvacUnitBlueprint.ID;
   public static final ELECTRICAL_CABINET = ElectricalCabinetBlueprint.ID;
   public static final SANITARY_FIXTURE = SanitaryFixtureBlueprint.ID;
@@ -15,10 +16,11 @@ class AecComponentRegistry {
   public static final SERVICE_FRAME = ServiceFrameBlueprint.ID;
 
   public static function ids():Array<String>
-    return [WINDOW, HVAC_UNIT, ELECTRICAL_CABINET, SANITARY_FIXTURE, KITCHEN_CABINET, SERVICE_FRAME];
+    return [WINDOW, DOOR, HVAC_UNIT, ELECTRICAL_CABINET, SANITARY_FIXTURE, KITCHEN_CABINET, SERVICE_FRAME];
 
   public static function descriptors():Array<ComponentDescriptor> return [
     WindowBlueprint.descriptor(),
+    DoorBlueprint.descriptor(),
     HvacUnitBlueprint.descriptor(),
     ElectricalCabinetBlueprint.descriptor(),
     SanitaryFixtureBlueprint.descriptor(),

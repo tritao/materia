@@ -141,7 +141,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   approx(requireItem(subAccount, "facade_east/cladding").quantity.amount, 7.5);
   Expect.equal(requireItem(subAccount, "facade_east/cladding").quantity.unit, "m²");
   Expect.equal(requireItem(subAccount, "facade_east/win_south").status, SupplyStatus.Supplied("window"));
-  approx(subAccount.total("unit", QuantityBasis.Net), 1.0);
+  approx(subAccount.total("un", QuantityBasis.Net), 1.0);
   approx(subAccount.total("m²", QuantityBasis.Net), 7.5);
   approx(subAccount.total("lot", QuantityBasis.Lot), 1.0);
 

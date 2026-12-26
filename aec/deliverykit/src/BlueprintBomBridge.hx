@@ -234,7 +234,16 @@ class BlueprintBomBridge {
 
   static function addFacetItem(account:QuantityAccount, bp:Blueprint, facet:BlueprintFacet, path:String,
       opts:BlueprintBomOptions):Result<Void, String> {
-    final partNumber = firstText(facet, ["partNumber", "sku", "product", "productId", "code", "value"]);
+    final synthesizedKey = {final cat = facetText(facet, "category");
+    final size = facetText(facet, "nominalSize");
+    if (cat != null && size != null) {
+      final op = facetText(facet, "operation");
+      final opKey = op != null ? op.replace("-", "_") : "";
+      opKey != "" ? '${cat}_${opKey}_${size}' : '${cat}_${size}';
+    } else null;
+    };
+    final partNumber = firstText(facet, ["partNumber", "sku", "product", "productId", "code", "value"])
+      ?? synthesizedKey;
     final label = firstText(facet, ["description", "item", "label", "name"]) ?? partNumber ?? bp.componentId;
     final quantity = firstFloat(facet, ["quantity", "amount"]) ?? 1.0;
     final unit = facetText(facet, "unit") ?? "unit";

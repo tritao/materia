@@ -21,6 +21,7 @@ cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 flexspline-hobber-session = { workspace = true }
 "framingkit" = { workspace = true }
+"framingkit.authoring" = { workspace = true }
 "framingkit.geometry" = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }

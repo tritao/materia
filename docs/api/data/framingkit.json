@@ -3033,76 +3033,14 @@
      "name": "OrientedBox",
      "kind": "class",
      "file": "aec/framingkit/src/OrientedBox.hx",
-     "doc": "The box around one part, turned with it, in building coordinates. Notches, lips and holes count as solid.",
+     "doc": "Framing member and anchor envelopes as oriented bounding boxes in building coordinates.",
      "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "centre",
-       "kind": "var",
-       "signature": ":RoofVertex",
-       "final": true
-      },
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<RoofVertex>",
-       "final": true,
-       "doc": "Unit axes, with half the size of the box along each."
-      },
-      {
-       "name": "half",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, centre:RoofVertex, axes:Array<RoofVertex>, half:Array<Float>)"
-      },
-      {
-       "name": "aligned",
-       "kind": "method",
-       "signature": "(id:String, low:Array<Float>, size:Array<Float>):OrientedBox",
-       "static": true
-      },
-      {
-       "name": "square",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Float",
-       "doc": "The squared distance to a point, or zero inside."
-      },
-      {
-       "name": "reach",
-       "kind": "method",
-       "signature": "():RoofVertex",
-       "doc": "Half the size of the upright box around this one."
-      },
       {
        "name": "steel",
        "kind": "method",
        "signature": "(frame:ResolvedFraming):Array<OrientedBox>",
        "static": true,
        "doc": "Every member of the walls, floors, ceilings and roofs."
-      },
-      {
-       "name": "openings",
-       "kind": "method",
-       "signature": "(building:Building):Array<OrientedBox>",
-       "static": true,
-       "doc": "The clear opening of each door and window, through the whole wall."
-      },
-      {
-       "name": "roofing",
-       "kind": "method",
-       "signature": "(building:Building):Array<OrientedBox>",
-       "static": true,
-       "doc": "The roof panels and the boards that close their edges. Ends cut plumb count as cut square."
       },
       {
        "name": "anchors",
@@ -7631,6 +7569,708 @@
        "name": "apply",
        "kind": "method",
        "signature": "(run:ResolvedWallFraming):Void",
+       "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "framingkit.authoring",
+   "types": [
+    {
+     "name": "CableRun",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/CableRun.hx",
+     "doc": "One unbroken cable to a device, attributed to its closest shop wall panel when applicable.",
+     "fields": [
+      {
+       "name": "panel",
+       "kind": "var",
+       "signature": ":Null<ShopPanel>",
+       "final": true,
+       "doc": "Null for a light or fan that hangs from the ceiling, and for equipment fed from behind a kitchen unit."
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "device",
+       "kind": "var",
+       "signature": ":ServicePoint",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":ServicePoint",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Along the route, without spare cable."
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(plan:Plan, panels:Array<ShopPanel>):Array<CableRun>",
+       "static": true
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(cables:Array<CableRun>):String",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(panel:Null<ShopPanel>, system:String, device:ServicePoint, from:ServicePoint, length:Float)",
+       "doc": "One unbroken cable to a device, attributed to its closest shop wall panel when applicable."
+      }
+     ]
+    },
+    {
+     "name": "FrameEnd",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/WorkshopFrame.hx",
+     "doc": "Where a pipe in a frame ends at a fitting, or leaves the frame and is joined on site.",
+     "fields": [
+      {
+       "name": "tag",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "run",
+       "kind": "var",
+       "signature": ":ServiceSegment",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The other frame for a pipe between two frames."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tag:String, kind:String, run:ServiceSegment, x:Float, y:Float, z:Float, to:String)",
+       "doc": "Where a pipe in a frame ends at a fitting, or leaves the frame and is joined on site."
+      }
+     ]
+    },
+    {
+     "name": "FramingAuthoring",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/FramingAuthoring.hx",
+     "implements": [
+      "FramingExtension"
+     ],
+     "doc": "Structural framing implementation of `archkit.FramingExtension`, registered automatically when\n`framingkit.authoring` is linked.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "isLatticePattern",
+       "kind": "method",
+       "signature": "(name:String):Bool"
+      },
+      {
+       "name": "floorProfile",
+       "kind": "method",
+       "signature": "(name:String):Null<FloorProfileSpec>"
+      },
+      {
+       "name": "floorBaseMinDepth",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "floorAnchorClearance",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "eaveBearingClearance",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "floorFramingProblem",
+       "kind": "method",
+       "signature": "(panel:Slab):Null<String>"
+      },
+      {
+       "name": "wallFasteningProblem",
+       "kind": "method",
+       "signature": "(rule:WallFastening):String"
+      },
+      {
+       "name": "openingInstallationProblem",
+       "kind": "method",
+       "signature": "(wall:Wall, opening:Opening):Null<String>"
+      },
+      {
+       "name": "resolveSteelAssembly",
+       "kind": "method",
+       "signature": "(id:String, label:String, name:String, core:Float):Result<Assembly, String>"
+      },
+      {
+       "name": "customSteelAssembly",
+       "kind": "method",
+       "signature": "(id:String, label:String, core:Float, layers:Array<Layer>):Result<Assembly, String>"
+      },
+      {
+       "name": "validateSteelSystem",
+       "kind": "method",
+       "signature": "(assembly:Assembly, profile:String, track:String, spacing:Int):Result<Void, String>"
+      },
+      {
+       "name": "validateWallSteel",
+       "kind": "method",
+       "signature": "(wall:Wall, linked:Bool):Result<Void, String>"
+      },
+      {
+       "name": "validateWallOverrides",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey):Result<Void, String>"
+      },
+      {
+       "name": "validateServiceFrames",
+       "kind": "method",
+       "signature": "(building:Building):Result<Void, String>"
+      },
+      {
+       "name": "validateBuilding",
+       "kind": "method",
+       "signature": "(building:Building):Result<Void, String>"
+      },
+      {
+       "name": "canJoinWalls",
+       "kind": "method",
+       "signature": "(left:Wall, right:Wall):Result<Void, String>"
+      },
+      {
+       "name": "collectServiceClashes",
+       "kind": "method",
+       "signature": "(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void"
+      },
+      {
+       "name": "serviceFrameViewport",
+       "kind": "method",
+       "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>"
+      }
+     ]
+    },
+    {
+     "name": "JunctionCheck",
+     "kind": "typedef",
+     "file": "aec/framingkit/authoring/src/SteelLayout.hx",
+     "alias": "(ResolvedFraming, Map<String, String>) -> Array<WallClash>"
+    },
+    {
+     "name": "SteelEdit",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelEdit.hx",
+     "doc": "All selected walls are published in one validated document revision.",
+     "fields": [
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(plan:Plan, ids:Array<String>, profile:String, spacing:Int):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, member:String, bayEnd:String, along:Int):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, member:String):Result<Plan, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SteelFloorLayout",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelFloorLayout.hx",
+     "doc": "Each upper level has a single profile and direction. Resolve complete\ntrial models so cuts, beam elevations and actual fixing rows count.",
+     "fields": [
+      {
+       "name": "stage",
+       "kind": "method",
+       "signature": "(plan:Plan, rules:SteelRules, supports:SteelSupports, ?alternative:SteelRules):Result<Plan, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SteelLayout",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelLayout.hx",
+     "doc": "A read-only proposal based on one plan revision. Quantities describe the\nproposed walls, floors and roofs, while the connection audit covers the complete building.",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "candidate",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "rules",
+       "kind": "var",
+       "signature": ":SteelRules",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":ResolvedFraming",
+       "final": true
+      },
+      {
+       "name": "audit",
+       "kind": "var",
+       "signature": ":ConnectionAudit",
+       "final": true
+      },
+      {
+       "name": "changed",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true
+      },
+      {
+       "name": "skipped",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "supports",
+       "kind": "var",
+       "signature": ":SteelSupports",
+       "final": true
+      },
+      {
+       "name": "anchors",
+       "kind": "var",
+       "signature": ":Array<BaseAnchor>",
+       "final": true
+      },
+      {
+       "name": "bearings",
+       "kind": "var",
+       "signature": ":Array<FrameBearing>",
+       "final": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "finishes",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "clashes",
+       "kind": "var",
+       "signature": "(default, null):Array<WallClash>"
+      },
+      {
+       "name": "adjustments",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "category",
+       "kind": "method",
+       "signature": "(w:Wall):String",
+       "static": true
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(plan:Plan, rules:SteelRules, ?check:JunctionCheck):Result<SteelLayout, String>",
+       "static": true
+      },
+      {
+       "name": "repair",
+       "kind": "method",
+       "signature": "(issue:RimDiagnostic, axis:String, spacing:Int, ?check:JunctionCheck):Result<SteelLayout, String>",
+       "doc": "Rebuild from the original revision. Only the affected storey's deck settings\nmay change. The original proposal remains available for comparison."
+      },
+      {
+       "name": "accept",
+       "kind": "method",
+       "signature": "(current:Plan, selection:SteelRules):Result<Plan, String>"
+      }
+     ]
+    },
+    {
+     "name": "SteelRoofLayout",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelRoofLayout.hx",
+     "doc": "Only attach cassettes to authored roofs after wall and floor supports resolve.",
+     "fields": [
+      {
+       "name": "stage",
+       "kind": "method",
+       "signature": "(plan:Plan, rules:SteelRules, supports:SteelSupports):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(id:String, frame:ResolvedFraming, audit:ConnectionAudit):Null<String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SteelRules",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelLayout.hx",
+     "fields": [
+      {
+       "name": "exterior",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Empty system IDs mean leave this category alone. Empty level means all storeys."
+      },
+      {
+       "name": "interior",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bearing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "includeFramed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "autoBase",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "floorProfile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joistAxis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joistSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "replaceFloors",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "roofPattern",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cassetteSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rimPanel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "same",
+       "kind": "method",
+       "signature": "(other:SteelRules):Bool"
+      },
+      {
+       "name": "system",
+       "kind": "method",
+       "signature": "(w:Wall):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(exterior:String, interior:String, bearing:String, level:String = \"\", includeFramed:Bool = false, autoBase:Bool = false, floorProfile:String = \"\", joistAxis:String = \"auto\", joistSpacing:Int = 300, replaceFloors:Bool = false, roofPattern:String = \"\", cassetteSpacing:Int = 600, rimPanel:String = \"\")"
+      }
+     ]
+    },
+    {
+     "name": "SteelSupports",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelSupports.hx",
+     "doc": "Base attachments are wall options. They are never inherited from a system.",
+     "fields": [
+      {
+       "name": "proposed",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true
+      },
+      {
+       "name": "reviews",
+       "kind": "var",
+       "signature": ":Array<SupportReview>",
+       "final": true
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true
+      },
+      {
+       "name": "seats",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "floors",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "roofs",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "supportedWalls",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "stage",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Plan, String>"
+      }
+     ]
+    },
+    {
+     "name": "SteelTemplates",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelTemplates.hx",
+     "doc": "A template is a named HXON assembly. Its ID is the link shared by all users.",
+     "fields": [
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "(plan:Plan):Array<{id:String, name:String}>",
+       "static": true
+      },
+      {
+       "name": "addStarters",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Plan, String>",
+       "static": true,
+       "doc": "Add project-owned examples without changing any wall or replacing an existing name."
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(plan:Plan, wall:Wall, label:String):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(plan:Plan, ids:Array<String>, system:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Stage all replacements before solving, including switches between different core depths."
+      },
+      {
+       "name": "spacing",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, mm:Int):Result<Plan, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SupportReview",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/SteelSupports.hx",
+     "fields": [
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "reason",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diagnostic",
+       "kind": "var",
+       "signature": ":Null<RimDiagnostic>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wall:String, reason:String, diagnostic:Null<RimDiagnostic> = null)"
+      }
+     ]
+    },
+    {
+     "name": "WorkshopFrame",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/WorkshopFrame.hx",
+     "doc": "Contents and elevation of one service frame, taken from the routes that cross it.",
+     "fields": [
+      {
+       "name": "steel",
+       "kind": "var",
+       "signature": ":ServiceFrameSteel",
+       "final": true
+      },
+      {
+       "name": "pipes",
+       "kind": "var",
+       "signature": ":Array<{a:ServicePoint, b:ServicePoint, run:ServiceSegment}>",
+       "final": true
+      },
+      {
+       "name": "ends",
+       "kind": "var",
+       "signature": ":Array<FrameEnd>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Plan, steel:ServiceFrameSteel)"
+      },
+      {
+       "name": "pipeMetres",
+       "kind": "method",
+       "signature": "(system:String):Float"
+      },
+      {
+       "name": "drawing",
+       "kind": "method",
+       "signature": "(v:ViewportInput):Viewport",
+       "doc": "Seen from the room, with every fitting and site joint listed beside it."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan):String",
        "static": true
       }
      ]

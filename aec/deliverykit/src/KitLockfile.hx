@@ -1,5 +1,6 @@
 package deliverykit;
 
+import archkit.AecComponentRegistry;
 import archkit.Plan;
 import archkit.WindowBlueprint;
 import componentkit.Blueprint;
@@ -110,12 +111,8 @@ struct KitUpgradeResult {
  * `projectkit.authoring.ComponentLockfile` and `componentkit.BlueprintHash`.
  */
 class KitLockfile {
-  /** Fresh scoped registry populated with standard AEC component descriptors (`archkit.WindowBlueprint`). */
-  public static function defaultRegistry():ComponentRegistry {
-    final reg = new ComponentRegistry();
-    _ = reg.register(WindowBlueprint.descriptor());
-    return reg;
-  }
+  /** Fresh scoped registry populated with all standard AEC component descriptors. */
+  public static function defaultRegistry():ComponentRegistry return AecComponentRegistry.create();
 
   /** Evaluates every window occurrence in `plan.building` through `registry` as deterministic `KitBlueprintPin`s. */
   public static function pinsFromPlan(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String> {

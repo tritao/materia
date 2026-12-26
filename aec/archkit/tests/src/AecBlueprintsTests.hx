@@ -63,10 +63,11 @@ function expectAllPosesValid(bp:Blueprint):Void {
   }
 }
 
-@:test function registryRegistersAllSixAecDescriptorsAndDerivesContracts():Void {
+@:test function registryRegistersAllAecDescriptorsAndDerivesContracts():Void {
   final registry = AecComponentRegistry.create();
   final expectedIds = [
     "archkit.window",
+    "archkit.door",
     "archkit.hvac_unit",
     "archkit.electrical_cabinet",
     "archkit.sanitary_fixture",

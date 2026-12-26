@@ -76,6 +76,245 @@
      ]
     },
     {
+     "name": "BlueprintBomBridge",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BlueprintBomBridge.hx",
+     "doc": "Bridges evaluated ADR-006 `Blueprint`s (supply/purchasing/BOM facets, opening-schedule facets, and\nrecursive `BlueprintBody.SubAssembly` children) and `ComponentAssembly` `AssemblyBomItem` entries\ninto `supplykit.SupplyAccounting.QuantityAccount` with explicit units, bases, and supply status.",
+     "fields": [
+      {
+       "name": "fromBlueprint",
+       "kind": "method",
+       "signature": "(bp:Blueprint, ?options:BlueprintBomOptions, rootPath:String = \"\"):Result<QuantityAccount, String>",
+       "static": true,
+       "doc": "Reconciles a single evaluated `Blueprint` (recursing into `SubAssembly` children) into a `QuantityAccount`."
+      },
+      {
+       "name": "fromBlueprints",
+       "kind": "method",
+       "signature": "(entries:Array<BlueprintEntry>, ?options:BlueprintBomOptions):Result<QuantityAccount, String>",
+       "static": true,
+       "doc": "Reconciles a batch of named `Blueprint` entries into one `QuantityAccount`, rejecting duplicate paths."
+      },
+      {
+       "name": "fromAssembly",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, ?options:BlueprintBomOptions):Result<QuantityAccount, String>",
+       "static": true,
+       "doc": "Reconciles an evaluated ADR-006 `ComponentAssembly` (all resolved occurrences, unresolved\noccurrences, and assembly-level `bomItem` entries) into one `QuantityAccount`."
+      },
+      {
+       "name": "ingestBlueprint",
+       "kind": "method",
+       "signature": "(account:QuantityAccount, bp:Blueprint, path:String, ?options:BlueprintBomOptions):Result<Void, String>",
+       "static": true,
+       "doc": "Ingests one `Blueprint` and any nested `SubAssembly` children into an existing `QuantityAccount`."
+      },
+      {
+       "name": "ingestBomItems",
+       "kind": "method",
+       "signature": "(account:QuantityAccount, items:ReadonlyArray<AssemblyBomItem>, ?options:BlueprintBomOptions, prefix:String = \"bom\"):Result<Void, String>",
+       "static": true,
+       "doc": "Ingests ADR-006 `AssemblyBomItem` entries into an existing `QuantityAccount`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintBomOptions",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BlueprintBomBridge.hx",
+     "doc": "Explicit options for bridging ADR-006 Blueprints and Assembly BOM items into a `QuantityAccount`.",
+     "fields": [
+      {
+       "name": "registry",
+       "kind": "var",
+       "signature": ":Null<ComponentRegistry>",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":Null<Map<String, Value>>",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Null<SupplyCatalog>",
+       "final": true
+      },
+      {
+       "name": "supplyPlan",
+       "kind": "var",
+       "signature": ":Null<SupplyPlan>",
+       "final": true
+      },
+      {
+       "name": "supplyLines",
+       "kind": "var",
+       "signature": ":Null<Map<String, String>>",
+       "final": true
+      },
+      {
+       "name": "includedOwners",
+       "kind": "var",
+       "signature": ":Null<Map<String, String>>",
+       "final": true
+      },
+      {
+       "name": "excluded",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "maxDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?registry:ComponentRegistry, ?host:Map<String, Value>, ?catalog:SupplyCatalog, ?supplyPlan:SupplyPlan, ?supplyLines:Map<String, String>, ?includedOwners:Map<String, String>, ?excluded:Array<String>, revision:String = \"\", option:String = \"default\", maxDepth:Int = 16)"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintEntry",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BlueprintBomBridge.hx",
+     "doc": "One named blueprint entry with its physical path root.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":Blueprint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, blueprint:Blueprint)",
+       "doc": "One named blueprint entry with its physical path root."
+      }
+     ]
+    },
+    {
+     "name": "BoardOfferSpec",
+     "kind": "class",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "doc": "Explicit board / lining sheet offer specification used when no external `SupplyCatalog` offer overrides it.",
+     "fields": [
+      {
+       "name": "productId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "productName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offerName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supplierName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "packSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "packPriceExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vatPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "freightExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minimumPacks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sheetAreaM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "valid",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "standardPlasterboard",
+       "kind": "method",
+       "signature": "():BoardOfferSpec",
+       "static": true,
+       "doc": "Standard 1200 × 2500 mm plasterboard sheet priced at €6.00 ex-VAT (€7.38 inc. 23% VAT)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(productId:String, productName:String, offerName:String, supplierName:String, widthMm:Float, lengthMm:Float, packSheets:Int = 1, packPriceExVat:Float, vatPercent:Float = 23.0, freightExVat:Float = 0.0, minimumPacks:Int = 1)",
+       "doc": "Explicit board / lining sheet offer specification used when no external `SupplyCatalog` offer overrides it."
+      }
+     ]
+    },
+    {
      "name": "DeliveryCli",
      "kind": "class",
      "file": "aec/deliverykit/src/DeliveryCli.hx",
@@ -474,6 +713,385 @@
      ]
     },
     {
+     "name": "KitBlueprintPin",
+     "kind": "class",
+     "file": "aec/deliverykit/src/KitLockfile.hx",
+     "doc": "One evaluated AEC blueprint pinned by occurrence/physical ID.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":Blueprint",
+       "final": true
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":ComponentSourceKind",
+       "final": true
+      },
+      {
+       "name": "alias",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, blueprint:Blueprint, sourceKind:ComponentSourceKind = Code, alias:String = \"\")",
+       "doc": "One evaluated AEC blueprint pinned by occurrence/physical ID."
+      }
+     ]
+    },
+    {
+     "name": "KitLockEntryStatus",
+     "kind": "class",
+     "file": "aec/deliverykit/src/KitLockfile.hx",
+     "doc": "Structured per-entry verification status with exact old vs new versions and hashes.",
+     "fields": [
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":KitLockStatus",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lockedVersion",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "actualVersion",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "lockedHash",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "actualHash",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(status:KitLockStatus, id:String, componentId:String, lockedVersion:Null<String>, actualVersion:Null<String>, lockedHash:Null<String>, actualHash:Null<String>, message:String)",
+       "doc": "Structured per-entry verification status with exact old vs new versions and hashes."
+      }
+     ]
+    },
+    {
+     "name": "KitLockReport",
+     "kind": "class",
+     "file": "aec/deliverykit/src/KitLockfile.hx",
+     "doc": "Result of verifying an AEC kit or assembly against a `.lock.hxon` lockfile.",
+     "fields": [
+      {
+       "name": "clean",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "lockfile",
+       "kind": "var",
+       "signature": ":LockfileData",
+       "final": true
+      },
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":ReadonlyArray<KitLockEntryStatus>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lockfile:LockfileData, entries:Array<KitLockEntryStatus>)"
+      },
+      {
+       "name": "byStatus",
+       "kind": "method",
+       "signature": "(status:KitLockStatus):Array<KitLockEntryStatus>"
+      },
+      {
+       "name": "cleanEntries",
+       "kind": "method",
+       "signature": "():Array<KitLockEntryStatus>"
+      },
+      {
+       "name": "drifted",
+       "kind": "method",
+       "signature": "():Array<KitLockEntryStatus>"
+      },
+      {
+       "name": "missing",
+       "kind": "method",
+       "signature": "():Array<KitLockEntryStatus>"
+      },
+      {
+       "name": "added",
+       "kind": "method",
+       "signature": "():Array<KitLockEntryStatus>"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a deterministic human-readable report with exact old vs new blueprint hashes."
+      }
+     ]
+    },
+    {
+     "name": "KitLockStatus",
+     "kind": "enum",
+     "file": "aec/deliverykit/src/KitLockfile.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Classification of one AEC kit component entry when verifying against a `.lock.hxon` lockfile.",
+     "fields": [
+      {
+       "name": "Clean",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Drifted",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Missing",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Added",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "VersionMismatch",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AssetMismatch",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Unresolved",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "KitLockfile",
+     "kind": "class",
+     "file": "aec/deliverykit/src/KitLockfile.hx",
+     "doc": "AEC kit pinning, blueprint-hash drift detection, and upgrade workflow built directly on\n`projectkit.authoring.ComponentLockfile` and `componentkit.BlueprintHash`.",
+     "fields": [
+      {
+       "name": "defaultRegistry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Fresh scoped registry populated with all standard AEC component descriptors."
+      },
+      {
+       "name": "pinsFromPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String>",
+       "static": true,
+       "doc": "Evaluates every window occurrence in `plan.building` through `registry` as deterministic `KitBlueprintPin`s."
+      },
+      {
+       "name": "captureAssembly",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly):Result<String, String>",
+       "static": true,
+       "doc": "Captures a canonical `.lock.hxon` directly from an evaluated ADR-006 `ComponentAssembly`."
+      },
+      {
+       "name": "capturePlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?registry:ComponentRegistry):Result<String, String>",
+       "static": true,
+       "doc": "Captures a canonical `.lock.hxon` for all pinned AEC blueprint occurrences in `plan`."
+      },
+      {
+       "name": "captureBlueprints",
+       "kind": "method",
+       "signature": "(pins:Array<KitBlueprintPin>, ?registry:ComponentRegistry):Result<String, String>",
+       "static": true,
+       "doc": "Deterministically serializes a canonical `.lock.hxon` pinning component packages (ID, version,\nsourceKind, optional PinnedAsset SHA-256) and every evaluated blueprint's `BlueprintHash` digest.\nRound-trip validated against `ComponentLockfile.parse`."
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(lockSource:String, pins:Array<KitBlueprintPin>, ?registry:ComponentRegistry):Result<KitLockReport, String>",
+       "static": true,
+       "doc": "Verifies a `.lock.hxon` lockfile against evaluated blueprints and optional live `ComponentRegistry`,\nreporting clean, drifted, missing, added, version-mismatched, asset-mismatched, and unresolved entries\nwith exact old vs new blueprint hashes."
+      },
+      {
+       "name": "verifyPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, lockSource:String, ?registry:ComponentRegistry):Result<KitLockReport, String>",
+       "static": true,
+       "doc": "Verifies an AEC `Plan` against an existing `.lock.hxon` lockfile."
+      },
+      {
+       "name": "verifyAssembly",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, lockSource:String):Result<KitLockReport, String>",
+       "static": true,
+       "doc": "Verifies an evaluated ADR-006 `ComponentAssembly` against `.lock.hxon` via `ComponentLockfile.verify`."
+      },
+      {
+       "name": "upgrade",
+       "kind": "method",
+       "signature": "(lockSource:String, pins:Array<KitBlueprintPin>, ?registry:ComponentRegistry):Result<KitUpgradeResult, String>",
+       "static": true,
+       "doc": "Upgrades an existing `.lock.hxon` to match the live evaluated blueprints, reporting every transition."
+      },
+      {
+       "name": "upgradePlan",
+       "kind": "method",
+       "signature": "(plan:Plan, lockSource:String, ?registry:ComponentRegistry):Result<KitUpgradeResult, String>",
+       "static": true,
+       "doc": "Upgrades a building's `.lock.hxon` to match the current live building and registry."
+      },
+      {
+       "name": "upgradeAssembly",
+       "kind": "method",
+       "signature": "(assemblySource:String, lockSource:String, registry:ComponentRegistry, componentId:String, targetVersion:String):Result<LockTransition, String>",
+       "static": true,
+       "doc": "Delegates assembly-level component version upgrade directly to `ComponentLockfile.upgrade`."
+      }
+     ]
+    },
+    {
+     "name": "KitUpgradeResult",
+     "kind": "class",
+     "file": "aec/deliverykit/src/KitLockfile.hx",
+     "doc": "Result of upgrading an AEC kit lockfile to match live evaluated blueprints.",
+     "fields": [
+      {
+       "name": "lockSource",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "updatedIds",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "addedIds",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "removedIds",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "unchangedIds",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lockSource:String, updatedIds:ReadonlyArray<String>, addedIds:ReadonlyArray<String>, removedIds:ReadonlyArray<String>, unchangedIds:ReadonlyArray<String>)",
+       "doc": "Result of upgrading an AEC kit lockfile to match live evaluated blueprints."
+      }
+     ]
+    },
+    {
+     "name": "LayerLabourRates",
+     "kind": "class",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "doc": "Configurable labour rates in euros per net m² (ex-VAT) for wall-lining installation and finishing.",
+     "fields": [
+      {
+       "name": "installPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tapeAndJointPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paintPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalPerM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "valid",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(installPerM2:Float = 14.0, tapeAndJointPerM2:Float = 6.0, paintPerM2:Float = 8.0)",
+       "doc": "Configurable labour rates in euros per net m² (ex-VAT) for wall-lining installation and finishing."
+      }
+     ]
+    },
+    {
      "name": "MarketCost",
      "kind": "class",
      "file": "aec/deliverykit/src/HousingSupplies.hx",
@@ -502,6 +1120,188 @@
        "kind": "method",
        "signature": "(total:Float, missing:Array<String>, old:Bool)",
        "doc": "Material cost of one part from one market. `total` leaves out the `missing` items."
+      }
+     ]
+    },
+    {
+     "name": "MaterialLayerBudget",
+     "kind": "class",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "doc": "Pooled per-material wall-lining rollup (sheets ordered once across all rooms using the same material).",
+     "fields": [
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "productId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "productName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offerName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supplierName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supplied",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "roomCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "netAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxCoverHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boardWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boardLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "needsHorizontalJoint",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "orderedSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orderedPacks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orderedAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wasteAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsTotal",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "installLabour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tapeJointLabour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paintLabour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourTotal",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(material:String, productId:String, productName:String, offerName:String, supplierName:String, supplied:Bool, roomCount:Int, netAreaM2:Float, maxCoverHeightMm:Float, boardWidthMm:Float, boardLengthMm:Float, needsHorizontalJoint:Bool, orderedSheets:Int, orderedPacks:Int, orderedAreaM2:Float, wasteAreaM2:Float, wastePercent:Float, materialsExVat:Float, materialsVat:Float, materialsTotal:Float, installLabour:Float, tapeJointLabour:Float, paintLabour:Float, labourExVat:Float, labourVat:Float, labourTotal:Float, totalExVat:Float, totalIncVat:Float)",
+       "doc": "Pooled per-material wall-lining rollup (sheets ordered once across all rooms using the same material)."
       }
      ]
     },
@@ -612,6 +1412,292 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, group:String, label:String, unit:String, measure:String, factor:Float, rate:Float, basis:String)"
+      }
+     ]
+    },
+    {
+     "name": "RoomBudgetSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "doc": "Per-room wall-lining cost summary across all lining layers applied to that room.",
+     "fields": [
+      {
+       "name": "storeyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roomId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roomLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layerCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "netWallAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLayerNetAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orderedSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "materialsTotal",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourTotal",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storeyId:String, roomId:String, roomLabel:String, layerCount:Int, netWallAreaM2:Float, totalLayerNetAreaM2:Float, orderedSheets:Int, materialsTotal:Float, labourTotal:Float, totalIncVat:Float)",
+       "doc": "Per-room wall-lining cost summary across all lining layers applied to that room."
+      }
+     ]
+    },
+    {
+     "name": "RoomLayerBudget",
+     "kind": "class",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "doc": "One room × lining layer budget row with exact net area around openings, sheet count, waste, materials, and labour.",
+     "fields": [
+      {
+       "name": "storeyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "storeyLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roomId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roomLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assemblyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assemblyLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layerId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "netAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxCoverHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boardWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boardLengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "needsHorizontalJoint",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "orderedSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orderedAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wasteAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "productId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "offerName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supplierName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supplied",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsTotal",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "installLabour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tapeJointLabour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "paintLabour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourTotal",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storeyId:String, storeyLabel:String, roomId:String, roomLabel:String, assemblyId:String, assemblyLabel:String, layerId:String, material:String, thicknessMm:Float, netAreaM2:Float, maxCoverHeightMm:Float, boardWidthMm:Float, boardLengthMm:Float, needsHorizontalJoint:Bool, orderedSheets:Int, orderedAreaM2:Float, wasteAreaM2:Float, wastePercent:Float, productId:String, offerName:String, supplierName:String, supplied:Bool, materialsExVat:Float, materialsVat:Float, materialsTotal:Float, installLabour:Float, tapeJointLabour:Float, paintLabour:Float, labourExVat:Float, labourVat:Float, labourTotal:Float, totalExVat:Float, totalIncVat:Float)",
+       "doc": "One room × lining layer budget row with exact net area around openings, sheet count, waste, materials, and labour."
       }
      ]
     },
@@ -1355,6 +2441,213 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, interval:Quantity, crs:String, faces:String, siteBoundary:String, breaklines:String, surveyExclusions:String, showRunoff:Bool, channelWidth:Null<Quantity>, channelDepth:Null<Quantity>, channelBatter:Float, origin:Array<SiteOriginInput>, surveyPoint:Array<SiteSurveyPointInput>, benchmark:Array<SiteBenchmarkInput>, parcel:Array<SiteParcelInput>, platform:Array<SitePlatformInput>, channel:Array<SiteChannelInput>, outlet:Array<SiteOutletInput>)"
+      }
+     ]
+    },
+    {
+     "name": "WallLiningBudget",
+     "kind": "class",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "doc": "Computes a materials + sheet-count/waste + labour wall-linings budget directly from\n`bimkit.core.Building.wallFinishes` (net room wall finish areas around openings) and `SupplyKit`\nboard offers, reconciled into `supplykit.SupplyAccounting.QuantityAccount`.",
+     "fields": [
+      {
+       "name": "buildingLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roomLayers",
+       "kind": "var",
+       "signature": ":ReadonlyArray<RoomLayerBudget>",
+       "final": true
+      },
+      {
+       "name": "byMaterial",
+       "kind": "var",
+       "signature": ":ReadonlyArray<MaterialLayerBudget>",
+       "final": true
+      },
+      {
+       "name": "byRoom",
+       "kind": "var",
+       "signature": ":ReadonlyArray<RoomBudgetSummary>",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
+       "final": true
+      },
+      {
+       "name": "totalNetAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalOrderedAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalOrderedSheets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grandTotalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grandTotalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "compute",
+       "kind": "method",
+       "signature": "(plan:Plan, ?config:WallLiningConfig, ?catalog:SupplyCatalog, ?date:DateTime):Result<WallLiningBudget, String>",
+       "static": true,
+       "doc": "Computes the wall-linings materials + sheet-count + labour budget for `plan.building`.\nReconciles every material layer (`Ordered` full sheets) and room layer (`Net` installed m²)\ninto a verified `QuantityAccount`. Rejects double-counted loss allowances on `Ordered` sheets."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a deterministic CSV breakdown by room layer, pooled material layer, and grand total."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a human-readable Markdown summary of rooms, materials, sheet counts, waste %, and labour."
+      }
+     ]
+    },
+    {
+     "name": "WallLiningConfig",
+     "kind": "class",
+     "file": "aec/deliverykit/src/WallLiningBudget.hx",
+     "doc": "Configuration for `WallLiningBudget.compute`.",
+     "fields": [
+      {
+       "name": "rates",
+       "kind": "var",
+       "signature": ":LayerLabourRates",
+       "final": true
+      },
+      {
+       "name": "materialRates",
+       "kind": "var",
+       "signature": ":Map<String, LayerLabourRates>",
+       "final": true
+      },
+      {
+       "name": "defaultBoard",
+       "kind": "var",
+       "signature": ":Null<BoardOfferSpec>",
+       "final": true
+      },
+      {
+       "name": "materialBoards",
+       "kind": "var",
+       "signature": ":Map<String, BoardOfferSpec>",
+       "final": true
+      },
+      {
+       "name": "materialProducts",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true
+      },
+      {
+       "name": "cutWastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourVatPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fallbackToAnyBoardOffer",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "extraLossAllowancePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?rates:LayerLabourRates, ?materialRates:Map<String, LayerLabourRates>, ?defaultBoard:BoardOfferSpec, ?materialBoards:Map<String, BoardOfferSpec>, ?materialProducts:Map<String, String>, cutWastePercent:Float = 10.0, labourVatPercent:Float = 23.0, fallbackToAnyBoardOffer:Bool = true, extraLossAllowancePercent:Float = 0.0, revision:String = \"\", option:String = \"wall-linings\")"
+      },
+      {
+       "name": "ratesFor",
+       "kind": "method",
+       "signature": "(material:String):LayerLabourRates"
       }
      ]
     }

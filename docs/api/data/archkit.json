@@ -65,6 +65,96 @@
    "name": "archkit",
    "types": [
     {
+     "name": "AecComponentRegistry",
+     "kind": "class",
+     "file": "aec/archkit/src/AecComponentRegistry.hx",
+     "doc": "Scoped registry factory and build facade for pure-data ADR-006 AEC component blueprints.",
+     "fields": [
+      {
+       "name": "WINDOW",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOOR",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HVAC_UNIT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ELECTRICAL_CABINET",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SANITARY_FIXTURE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "KITCHEN_CABINET",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SERVICE_FRAME",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ids",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "descriptors",
+       "kind": "method",
+       "signature": "():Array<ComponentDescriptor>",
+       "static": true
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Create a fresh scoped ComponentRegistry populated with all built-in AEC blueprints."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(id:String, inputs:Map<String, Value>, ?hostInputs:Map<String, Value>, ?version:String):Result<Blueprint, String>",
+       "static": true,
+       "doc": "Resolve a canonical AEC component by ID (and optional version) and build its Blueprint."
+      },
+      {
+       "name": "buildWith",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, id:String, inputs:Map<String, Value>, ?hostInputs:Map<String, Value>, ?version:String):Result<Blueprint, String>",
+       "static": true,
+       "doc": "Resolve and build a component against an existing caller-owned ComponentRegistry."
+      }
+     ]
+    },
+    {
      "name": "Alignment",
      "kind": "class",
      "file": "aec/archkit/src/Alignment.hx",
@@ -390,6 +480,12 @@
        "static": true
       },
       {
+       "name": "boundaryText",
+       "kind": "method",
+       "signature": "(w:Wall, key:String, id:String):String",
+       "static": true
+      },
+      {
        "name": "defineBoundary",
        "kind": "method",
        "signature": "(plan:Plan, target:String, id:String = \"\"):Result<Plan, String>",
@@ -554,6 +650,12 @@
        "name": "template",
        "kind": "method",
        "signature": "(name:String):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "allocator",
+       "kind": "method",
+       "signature": "(plan:Plan):() -> String",
        "static": true
       },
       {
@@ -1384,18 +1486,11 @@
      ]
     },
     {
-     "name": "CableRun",
+     "name": "CableTrace",
      "kind": "class",
-     "file": "aec/archkit/src/CableRun.hx",
+     "file": "aec/archkit/src/ElectricalLayout.hx",
      "doc": "One unbroken cable to a device, from the device it is joined at or from the board or cabinet.",
      "fields": [
-      {
-       "name": "panel",
-       "kind": "var",
-       "signature": ":Null<ShopPanel>",
-       "final": true,
-       "doc": "Null for a light or fan that hangs from the ceiling, and for equipment fed from behind a kitchen unit."
-      },
       {
        "name": "system",
        "kind": "var",
@@ -1422,21 +1517,9 @@
        "doc": "Along the route, without spare cable."
       },
       {
-       "name": "all",
-       "kind": "method",
-       "signature": "(plan:Plan, panels:Array<ShopPanel>):Array<CableRun>",
-       "static": true
-      },
-      {
-       "name": "csv",
-       "kind": "method",
-       "signature": "(cables:Array<CableRun>):String",
-       "static": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(panel:Null<ShopPanel>, system:String, device:ServicePoint, from:ServicePoint, length:Float)",
+       "signature": "(system:String, device:ServicePoint, from:ServicePoint, length:Float)",
        "doc": "One unbroken cable to a device, from the device it is joined at or from the board or cabinet."
       }
      ]
@@ -2494,6 +2577,147 @@
      ]
     },
     {
+     "name": "DoorBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/DoorBlueprint.hx",
+     "doc": "Pure-data ADR-006 architectural door parameterized by authored type inputs\nand host wall context (`wallDepth`, optional `wallOpeningWidth`/`wallOpeningHeight`/`wallFace`).\nHas zero MachineKit and zero native CadKit dependencies.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MIN_CLEAR_WIDTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ACCESSIBLE_CLEAR_WIDTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      },
+      {
+       "name": "host",
+       "kind": "method",
+       "signature": "(wallDepth:Float, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float, ?wallFace:String):Map<String, Value>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DoorBlueprintParams",
+     "kind": "class",
+     "file": "aec/archkit/src/DoorBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 architectural door component.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frameWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frameDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "framePosition",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "setback",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leafThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thresholdHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "operation",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hingeSide",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "swing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "finish",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float = 900.0, height:Float = 2100.0, frameWidth:Float = 55.0, frameDepth:Float = 0.0, framePosition:String = \"centre\", setback:Float = 0.0, leafThickness:Float = 0.0, thresholdHeight:Float = 0.0, operation:String = \"hinged\", hingeSide:String = \"left\", swing:String = \"inward\", finish:String = \"timber\")",
+       "doc": "Single-source parameter contract for the ADR-006 architectural door component."
+      }
+     ]
+    },
+    {
      "name": "DoorInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -3444,6 +3668,103 @@
      ]
     },
     {
+     "name": "ElectricalCabinetBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/ElectricalCabinetBlueprint.hx",
+     "doc": "Pure-data ADR-006 blueprint for electrical distribution boards and ITED ATI telecom cabinets.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      },
+      {
+       "name": "host",
+       "kind": "method",
+       "signature": "(wallDepth:Float):Map<String, Value>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ElectricalCabinetBlueprintParams",
+     "kind": "class",
+     "file": "aec/archkit/src/ElectricalCabinetBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 electrical distribution and ITED ATI cabinet component.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "recessed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "circuits",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "outlets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String = \"distribution\", width:Float = 400.0, height:Float = 600.0, depth:Float = 140.0, recessed:Bool = true, circuits:Int = 16, outlets:Int = 8)",
+       "doc": "Single-source parameter contract for the ADR-006 electrical distribution and ITED ATI cabinet component."
+      }
+     ]
+    },
+    {
      "name": "ElectricalLayout",
      "kind": "class",
      "file": "aec/archkit/src/ElectricalLayout.hx",
@@ -3453,6 +3774,12 @@
        "name": "tag",
        "kind": "method",
        "signature": "(p:ServicePoint):String",
+       "static": true
+      },
+      {
+       "name": "cables",
+       "kind": "method",
+       "signature": "(plan:Plan):Array<CableTrace>",
        "static": true
       },
       {
@@ -3615,6 +3942,32 @@
      ]
     },
     {
+     "name": "FloorProfileSpec",
+     "kind": "class",
+     "file": "aec/archkit/src/FramingHooks.hx",
+     "doc": "Nominal web and flange dimensions of a steel floor or ceiling framing profile in millimetres.",
+     "fields": [
+      {
+       "name": "web",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flange",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(web:Float, flange:Float)",
+       "doc": "Nominal web and flange dimensions of a steel floor or ceiling framing profile in millimetres."
+      }
+     ]
+    },
+    {
      "name": "FloorSpan",
      "kind": "class",
      "file": "aec/archkit/src/FloorMeasure.hx",
@@ -3678,63 +4031,6 @@
      ]
     },
     {
-     "name": "FrameEnd",
-     "kind": "class",
-     "file": "aec/archkit/src/WorkshopFrame.hx",
-     "doc": "Where a pipe in a frame ends at a fitting, or leaves the frame and is joined on site.",
-     "fields": [
-      {
-       "name": "tag",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "run",
-       "kind": "var",
-       "signature": ":ServiceSegment",
-       "final": true
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "to",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The other frame for a pipe between two frames."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(tag:String, kind:String, run:ServiceSegment, x:Float, y:Float, z:Float, to:String)",
-       "doc": "Where a pipe in a frame ends at a fitting, or leaves the frame and is joined on site."
-      }
-     ]
-    },
-    {
      "name": "FrameFixingInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -3773,6 +4069,168 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, frame:String, rim:String, target:String, mode:String)"
+      }
+     ]
+    },
+    {
+     "name": "FramingExtension",
+     "kind": "interface",
+     "file": "aec/archkit/src/FramingHooks.hx",
+     "doc": "Optional structural framing rules, validations, clash geometry, and workshop frame drawings\nsupplied by higher-layer structural authoring packages.",
+     "fields": [
+      {
+       "name": "isLatticePattern",
+       "kind": "method",
+       "signature": "(name:String):Bool"
+      },
+      {
+       "name": "floorProfile",
+       "kind": "method",
+       "signature": "(name:String):Null<FloorProfileSpec>"
+      },
+      {
+       "name": "floorBaseMinDepth",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "floorAnchorClearance",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "eaveBearingClearance",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "floorFramingProblem",
+       "kind": "method",
+       "signature": "(panel:Slab):Null<String>"
+      },
+      {
+       "name": "wallFasteningProblem",
+       "kind": "method",
+       "signature": "(rule:WallFastening):String"
+      },
+      {
+       "name": "openingInstallationProblem",
+       "kind": "method",
+       "signature": "(wall:Wall, opening:Opening):Null<String>"
+      },
+      {
+       "name": "resolveSteelAssembly",
+       "kind": "method",
+       "signature": "(id:String, label:String, name:String, core:Float):Result<Assembly, String>"
+      },
+      {
+       "name": "customSteelAssembly",
+       "kind": "method",
+       "signature": "(id:String, label:String, core:Float, layers:Array<Layer>):Result<Assembly, String>"
+      },
+      {
+       "name": "validateSteelSystem",
+       "kind": "method",
+       "signature": "(assembly:Assembly, profile:String, track:String, spacing:Int):Result<Void, String>"
+      },
+      {
+       "name": "validateWallSteel",
+       "kind": "method",
+       "signature": "(wall:Wall, linked:Bool):Result<Void, String>"
+      },
+      {
+       "name": "validateWallOverrides",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey):Result<Void, String>"
+      },
+      {
+       "name": "validateServiceFrames",
+       "kind": "method",
+       "signature": "(building:Building):Result<Void, String>"
+      },
+      {
+       "name": "validateBuilding",
+       "kind": "method",
+       "signature": "(building:Building):Result<Void, String>"
+      },
+      {
+       "name": "canJoinWalls",
+       "kind": "method",
+       "signature": "(left:Wall, right:Wall):Result<Void, String>"
+      },
+      {
+       "name": "collectServiceClashes",
+       "kind": "method",
+       "signature": "(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void"
+      },
+      {
+       "name": "serviceFrameViewport",
+       "kind": "method",
+       "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>"
+      }
+     ]
+    },
+    {
+     "name": "FramingHooks",
+     "kind": "class",
+     "file": "aec/archkit/src/FramingHooks.hx",
+     "doc": "Process-wide hook point through which a framing-aware authoring layer registers structural checks.",
+     "fields": [
+      {
+       "name": "STEEL_CONTRIBUTION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CUSTOM_STEEL_ASSEMBLY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(extension:FramingExtension):Void",
+       "static": true
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Null<FramingExtension>",
+       "static": true
+      },
+      {
+       "name": "isLatticePattern",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "static": true
+      },
+      {
+       "name": "floorProfile",
+       "kind": "method",
+       "signature": "(name:String):Null<FloorProfileSpec>",
+       "static": true
+      },
+      {
+       "name": "floorBaseMinDepth",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true
+      },
+      {
+       "name": "floorAnchorClearance",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true
+      },
+      {
+       "name": "eaveBearingClearance",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true
       }
      ]
     },
@@ -3991,6 +4449,13 @@
        "static": true
       },
       {
+       "name": "roofPanelResistance",
+       "kind": "method",
+       "signature": "(material:String):Null<Float>",
+       "static": true,
+       "doc": "Declared thermal resistance in m²K/W for prefabricated roof sandwich panels, without surface films."
+      },
+      {
        "name": "wall",
        "kind": "method",
        "signature": "(assembly:Assembly):Result<Float, String>",
@@ -4026,10 +4491,192 @@
      ]
     },
     {
-     "name": "JunctionCheck",
-     "kind": "typedef",
-     "file": "aec/archkit/src/SteelLayout.hx",
-     "alias": "(ResolvedFraming, Map<String, String>) -> Array<WallClash>"
+     "name": "HvacUnitBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/HvacUnitBlueprint.hx",
+     "doc": "Pure-data ADR-006 blueprint for wall-mounted indoor split units and outdoor condensers.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      },
+      {
+       "name": "host",
+       "kind": "method",
+       "signature": "(wallDepth:Float):Map<String, Value>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HvacUnitBlueprintParams",
+     "kind": "class",
+     "file": "aec/archkit/src/HvacUnitBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 architectural HVAC split unit component.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "capacityBtu",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mountingHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "finish",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String = \"indoor\", capacityBtu:Int = 9000, width:Float = 800.0, height:Float = 295.0, depth:Float = 215.0, mountingHeight:Float = 2200.0, finish:String = \"white\")",
+       "doc": "Single-source parameter contract for the ADR-006 architectural HVAC split unit component."
+      }
+     ]
+    },
+    {
+     "name": "KitchenCabinetBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/KitchenCabinetBlueprint.hx",
+     "doc": "Pure-data ADR-006 blueprint for base, sink, hob, tall, and wall kitchen cabinetry modules.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "KitchenCabinetBlueprintParams",
+     "kind": "class",
+     "file": "aec/archkit/src/KitchenCabinetBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "facing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String = \"base\", width:Float = 600.0, depth:Float = 600.0, height:Float = 720.0, plinthHeight:Float = 150.0, doorStyle:String = \"slab\", facing:String = \"south\")",
+       "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component."
+      }
+     ]
     },
     {
      "name": "LandImportInput",
@@ -5026,6 +5673,63 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, members:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "OpeningBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/OpeningBlueprint.hx",
+     "doc": "Bridges `bimkit.core.Opening` values and host wall context into ADR-006 `Blueprint`s\n(`WindowBlueprint` or `DoorBlueprint`), hashed deterministically via `BlueprintHash`.",
+     "fields": [
+      {
+       "name": "descriptors",
+       "kind": "method",
+       "signature": "():Array<ComponentDescriptor>",
+       "static": true,
+       "doc": "All architectural opening descriptors registered by `archkit`."
+      },
+      {
+       "name": "componentId",
+       "kind": "method",
+       "signature": "(opening:Opening):Result<String, String>",
+       "static": true,
+       "doc": "ADR-006 component ID for a given `bimkit.core.Opening`."
+      },
+      {
+       "name": "inputsFor",
+       "kind": "method",
+       "signature": "(opening:Opening):Result<Map<String, Value>, String>",
+       "static": true,
+       "doc": "Convert a `bimkit.core.Opening` into authored parameter values for its blueprint descriptor."
+      },
+      {
+       "name": "hostFor",
+       "kind": "method",
+       "signature": "(wallDepth:Float, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float, ?wallFace:String):Map<String, Value>",
+       "static": true,
+       "doc": "Build the host context map for an opening placed in a wall of `wallDepth`."
+      },
+      {
+       "name": "fromOpening",
+       "kind": "method",
+       "signature": "(opening:Opening, wallDepth:Float, ?wallFace:String, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float):Result<Blueprint, String>",
+       "static": true,
+       "doc": "Evaluate any `bimkit.core.Opening` + host wall context into a pure-data `Blueprint`."
+      },
+      {
+       "name": "hashFor",
+       "kind": "method",
+       "signature": "(opening:Opening, wallDepth:Float, ?wallFace:String, ?wallOpeningWidth:Float, ?wallOpeningHeight:Float):Result<String, String>",
+       "static": true,
+       "doc": "Deterministic SHA-256 `BlueprintHash` for a hosted opening."
+      },
+      {
+       "name": "toOpening",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, id:String = \"opening\", label:String = \"\", along:Int = 0):Result<Opening, String>",
+       "static": true,
+       "doc": "Reconstruct a `bimkit.core.Opening` from an evaluated `WindowBlueprint` or `DoorBlueprint`."
       }
      ]
     },
@@ -8280,6 +8984,91 @@
      ]
     },
     {
+     "name": "SanitaryFixtureBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/SanitaryFixtureBlueprint.hx",
+     "doc": "Pure-data ADR-006 blueprint for bathroom, utility, and domestic hot-water fixtures.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SanitaryFixtureBlueprintParams",
+     "kind": "class",
+     "file": "aec/archkit/src/SanitaryFixtureBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 sanitary and wet-zone fixture component.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mountingHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "finish",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String = \"basin\", width:Float = 600.0, depth:Float = 460.0, height:Float = 850.0, mountingHeight:Float = 0.0, finish:String = \"white_ceramic\")",
+       "doc": "Single-source parameter contract for the ADR-006 sanitary and wet-zone fixture component."
+      }
+     ]
+    },
+    {
      "name": "SavePlanRequest",
      "kind": "class",
      "file": "aec/archkit/src/ArchCommandService.hx",
@@ -8614,6 +9403,103 @@
      ]
     },
     {
+     "name": "ServiceFrameBlueprint",
+     "kind": "class",
+     "file": "aec/archkit/src/ServiceFrameBlueprint.hx",
+     "doc": "Pure-data ADR-006 recursive `SubAssembly` blueprint for warehouse-prefabricated wet-wall\nservice frames. Composes steel frame structure metadata with child `SanitaryFixtureBlueprint`\nand `KitchenCabinetBlueprint` occurrences via `BlueprintBody.SubAssembly(children)`, exposing\nsite-connection manifold ports (`cold_main`, `hot_main`, `waste_stack`, `vent`) and aggregated\n`archkit.prefab` / `archkit.supply` facets.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "static": true
+      },
+      {
+       "name": "host",
+       "kind": "method",
+       "signature": "(wallDepth:Float):Map<String, Value>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ServiceFrameBlueprintParams",
+     "kind": "class",
+     "file": "aec/archkit/src/ServiceFrameBlueprint.hx",
+     "doc": "Single-source parameter contract for the ADR-006 prefabricated wet-wall service frame SubAssembly.",
+     "fields": [
+      {
+       "name": "layout",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "steelProfile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pipeSystem",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "includeShower",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layout:String = \"bathroom\", width:Float = 2400.0, depth:Float = 180.0, height:Float = 2400.0, steelProfile:String = \"RHS40x40x2\", pipeSystem:String = \"PEX20\", includeShower:Bool = true)",
+       "doc": "Single-source parameter contract for the ADR-006 prefabricated wet-wall service frame SubAssembly."
+      }
+     ]
+    },
+    {
      "name": "ServiceFrameInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -8709,6 +9595,13 @@
        "signature": "(building:Building, s:ServiceSegment):Bool",
        "static": true,
        "doc": "Whether a run lies inside a hollow skirting, which then replaces its conduit."
+      },
+      {
+       "name": "segments",
+       "kind": "method",
+       "signature": "(plan:Plan):Array<ServiceSegment>",
+       "static": true,
+       "doc": "The segments of a plan already accepted by `resolve`, so a failure here is a bug."
       },
       {
        "name": "csv",
@@ -9770,171 +10663,6 @@
      ]
     },
     {
-     "name": "SteelEdit",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelEdit.hx",
-     "doc": "All selected walls are published in one validated document revision.",
-     "fields": [
-      {
-       "name": "frame",
-       "kind": "method",
-       "signature": "(plan:Plan, ids:Array<String>, profile:String, spacing:Int):Result<Plan, String>",
-       "static": true
-      },
-      {
-       "name": "move",
-       "kind": "method",
-       "signature": "(plan:Plan, id:String, member:String, bayEnd:String, along:Int):Result<Plan, String>",
-       "static": true
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "(plan:Plan, id:String, member:String):Result<Plan, String>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SteelFloorLayout",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelFloorLayout.hx",
-     "doc": "Each upper level has a single profile and direction. Resolve complete\ntrial models so cuts, beam elevations and actual fixing rows count.",
-     "fields": [
-      {
-       "name": "stage",
-       "kind": "method",
-       "signature": "(plan:Plan, rules:SteelRules, supports:SteelSupports, ?alternative:SteelRules):Result<Plan, String>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SteelLayout",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelLayout.hx",
-     "doc": "A read-only proposal based on one plan revision. Quantities describe the\nproposed walls, floors and roofs, while the connection audit covers the complete building.",
-     "fields": [
-      {
-       "name": "base",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
-       "name": "candidate",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
-       "name": "rules",
-       "kind": "var",
-       "signature": ":SteelRules",
-       "final": true
-      },
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":ResolvedFraming",
-       "final": true
-      },
-      {
-       "name": "audit",
-       "kind": "var",
-       "signature": ":ConnectionAudit",
-       "final": true
-      },
-      {
-       "name": "changed",
-       "kind": "var",
-       "signature": ":Map<String, String>",
-       "final": true
-      },
-      {
-       "name": "skipped",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "supports",
-       "kind": "var",
-       "signature": ":SteelSupports",
-       "final": true
-      },
-      {
-       "name": "anchors",
-       "kind": "var",
-       "signature": ":Array<BaseAnchor>",
-       "final": true
-      },
-      {
-       "name": "bearings",
-       "kind": "var",
-       "signature": ":Array<FrameBearing>",
-       "final": true
-      },
-      {
-       "name": "members",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "cuts",
-       "kind": "var",
-       "signature": ":Map<String, Float>",
-       "final": true
-      },
-      {
-       "name": "finishes",
-       "kind": "var",
-       "signature": ":Map<String, Float>",
-       "final": true
-      },
-      {
-       "name": "walls",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "clashes",
-       "kind": "var",
-       "signature": "(default, null):Array<WallClash>"
-      },
-      {
-       "name": "adjustments",
-       "kind": "var",
-       "signature": "(default, null):Array<String>"
-      },
-      {
-       "name": "category",
-       "kind": "method",
-       "signature": "(w:Wall):String",
-       "static": true
-      },
-      {
-       "name": "preview",
-       "kind": "method",
-       "signature": "(plan:Plan, rules:SteelRules, ?check:JunctionCheck):Result<SteelLayout, String>",
-       "static": true
-      },
-      {
-       "name": "repair",
-       "kind": "method",
-       "signature": "(issue:RimDiagnostic, axis:String, spacing:Int, ?check:JunctionCheck):Result<SteelLayout, String>",
-       "doc": "Rebuild from the original revision. Only the affected storey's deck settings\nmay change. The original proposal remains available for comparison."
-      },
-      {
-       "name": "accept",
-       "kind": "method",
-       "signature": "(current:Plan, selection:SteelRules):Result<Plan, String>"
-      }
-     ]
-    },
-    {
      "name": "SteelMachiningInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -9971,187 +10699,6 @@
      ]
     },
     {
-     "name": "SteelRoofLayout",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelRoofLayout.hx",
-     "doc": "Only attach cassettes to authored roofs after wall and floor supports resolve.",
-     "fields": [
-      {
-       "name": "stage",
-       "kind": "method",
-       "signature": "(plan:Plan, rules:SteelRules, supports:SteelSupports):Result<Plan, String>",
-       "static": true
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(id:String, frame:ResolvedFraming, audit:ConnectionAudit):Null<String>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SteelRules",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelLayout.hx",
-     "fields": [
-      {
-       "name": "exterior",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Empty system IDs mean leave this category alone. Empty level means all storeys."
-      },
-      {
-       "name": "interior",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "bearing",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "level",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "includeFramed",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "autoBase",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "floorProfile",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "joistAxis",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "joistSpacing",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "replaceFloors",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "roofPattern",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "cassetteSpacing",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "rimPanel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "same",
-       "kind": "method",
-       "signature": "(other:SteelRules):Bool"
-      },
-      {
-       "name": "system",
-       "kind": "method",
-       "signature": "(w:Wall):String"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(exterior:String, interior:String, bearing:String, level:String = \"\", includeFramed:Bool = false, autoBase:Bool = false, floorProfile:String = \"\", joistAxis:String = \"auto\", joistSpacing:Int = 300, replaceFloors:Bool = false, roofPattern:String = \"\", cassetteSpacing:Int = 600, rimPanel:String = \"\")"
-      }
-     ]
-    },
-    {
-     "name": "SteelSupports",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelSupports.hx",
-     "doc": "Base attachments are wall options. They are never inherited from a system.",
-     "fields": [
-      {
-       "name": "proposed",
-       "kind": "var",
-       "signature": ":Map<String, String>",
-       "final": true
-      },
-      {
-       "name": "reviews",
-       "kind": "var",
-       "signature": ":Array<SupportReview>",
-       "final": true
-      },
-      {
-       "name": "selected",
-       "kind": "var",
-       "signature": ":Map<String, String>",
-       "final": true
-      },
-      {
-       "name": "seats",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "floors",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "roofs",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "supportedWalls",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "stage",
-       "kind": "method",
-       "signature": "(plan:Plan):Result<Plan, String>"
-      }
-     ]
-    },
-    {
      "name": "SteelSystem",
      "kind": "class",
      "file": "aec/archkit/src/SteelSystem.hx",
@@ -10178,46 +10725,6 @@
        "name": "inherit",
        "kind": "method",
        "signature": "(w:Wall, block:Null<Block>):Wall"
-      }
-     ]
-    },
-    {
-     "name": "SteelTemplates",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelTemplates.hx",
-     "doc": "A template is a named HXON assembly. Its ID is the link shared by all users.",
-     "fields": [
-      {
-       "name": "list",
-       "kind": "method",
-       "signature": "(plan:Plan):Array<{id:String, name:String}>",
-       "static": true
-      },
-      {
-       "name": "addStarters",
-       "kind": "method",
-       "signature": "(plan:Plan):Result<Plan, String>",
-       "static": true,
-       "doc": "Add project-owned examples without changing any wall or replacing an existing name."
-      },
-      {
-       "name": "capture",
-       "kind": "method",
-       "signature": "(plan:Plan, wall:Wall, label:String):Result<Plan, String>",
-       "static": true
-      },
-      {
-       "name": "apply",
-       "kind": "method",
-       "signature": "(plan:Plan, ids:Array<String>, system:String):Result<Plan, String>",
-       "static": true,
-       "doc": "Stage all replacements before solving, including switches between different core depths."
-      },
-      {
-       "name": "spacing",
-       "kind": "method",
-       "signature": "(plan:Plan, id:String, mm:Int):Result<Plan, String>",
-       "static": true
       }
      ]
     },
@@ -10352,36 +10859,6 @@
        "kind": "method",
        "signature": "(name:String, outside:Float, south:Float, east:Float, west:Float, north:Float)",
        "doc": "One hour of a hot sunny day. Sun is in W/m² on a vertical face."
-      }
-     ]
-    },
-    {
-     "name": "SupportReview",
-     "kind": "class",
-     "file": "aec/archkit/src/SteelSupports.hx",
-     "fields": [
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "reason",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "diagnostic",
-       "kind": "var",
-       "signature": ":Null<RimDiagnostic>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(wall:String, reason:String, diagnostic:Null<RimDiagnostic> = null)"
       }
      ]
     },
@@ -11960,13 +12437,13 @@
       {
        "name": "mullions",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Int",
        "final": true
       },
       {
        "name": "transoms",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Int",
        "final": true
       },
       {
@@ -11984,7 +12461,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Float = 1200.0, height:Float = 1200.0, sill:Float = 900.0, frameWidth:Float = 55.0, frameDepth:Float = 0.0, framePosition:String = \"centre\", setback:Float = 0.0, sillThickness:Float = 40.0, sillProjection:Float = 50.0, lintelHeight:Float = 0.0, mullions:Float = 0.0, transoms:Float = 0.0, operation:String = \"fixed\", frameFinish:String = \"aluminium\")",
+       "signature": "(width:Float = 1200.0, height:Float = 1200.0, sill:Float = 900.0, frameWidth:Float = 55.0, frameDepth:Float = 0.0, framePosition:String = \"centre\", setback:Float = 0.0, sillThickness:Float = 40.0, sillProjection:Float = 50.0, lintelHeight:Float = 0.0, mullions:Int = 0, transoms:Int = 0, operation:String = \"fixed\", frameFinish:String = \"aluminium\")",
        "doc": "Single-source parameter contract for the ADR-006 architectural window component."
       }
      ]
@@ -12340,54 +12817,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(operation:String, lintelHeight:Quantity, lintelBearing:Quantity, sillThickness:Quantity, sillProjection:Quantity, frameMaterial:String, panelMaterial:String, trimMaterial:String, frameWidth:Quantity, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, frameFinish:String, mullions:Int, transoms:Int, header:BlockHeader, width:Quantity, height:Quantity, sill:Quantity)"
-      }
-     ]
-    },
-    {
-     "name": "WorkshopFrame",
-     "kind": "class",
-     "file": "aec/archkit/src/WorkshopFrame.hx",
-     "doc": "Contents and elevation of one service frame, taken from the routes that cross it.",
-     "fields": [
-      {
-       "name": "steel",
-       "kind": "var",
-       "signature": ":ServiceFrameSteel",
-       "final": true
-      },
-      {
-       "name": "pipes",
-       "kind": "var",
-       "signature": ":Array<{a:ServicePoint, b:ServicePoint, run:ServiceSegment}>",
-       "final": true
-      },
-      {
-       "name": "ends",
-       "kind": "var",
-       "signature": ":Array<FrameEnd>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(plan:Plan, steel:ServiceFrameSteel)"
-      },
-      {
-       "name": "pipeMetres",
-       "kind": "method",
-       "signature": "(system:String):Float"
-      },
-      {
-       "name": "drawing",
-       "kind": "method",
-       "signature": "(v:ViewportInput):Viewport",
-       "doc": "Seen from the room, with every fitting and site joint listed beside it."
-      },
-      {
-       "name": "csv",
-       "kind": "method",
-       "signature": "(plan:Plan):String",
-       "static": true
       }
      ]
     },

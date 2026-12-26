@@ -14,6 +14,7 @@ name = "app"
 "materialkit" = { workspace = true }
 "terrainkit" = { workspace = true }
 "framingkit" = { workspace = true }
+"framingkit.authoring" = { workspace = true }
 "framingkit.geometry" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 "machinekit.authoring" = { workspace = true }
