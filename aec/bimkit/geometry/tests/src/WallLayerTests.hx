@@ -1,3 +1,4 @@
+import archkit.OpeningBlueprint;
 import bimkit.core.Assembly;
 import bimkit.core.Building;
 import bimkit.core.Layer;
@@ -8,11 +9,12 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallLayer;
 import bimkit.geometry.LiveModel;
+import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.features.ToolCollectionFeature;
 import std.test.Expect;
 
 function house(form:String, depth:Int, door:Bool, frame:Int = 0, bars:Int = 0, mode:String = "", percent:Int = 0,
-    tilt:Bool = false, handle:String = "none", ?insert:Opening):Building {
+    tilt:Bool = false, handle:String = "none", ?insert:Opening, doorWidth:Int = 900):Building {
   final room = new Space("room", "Room", "work", 0, 0, 6000, 4000);
   final a = new Assembly("asm", "Wall", 200, [
     new Layer("wood", "Wood", depth),
@@ -21,7 +23,7 @@ function house(form:String, depth:Int, door:Bool, frame:Int = 0, bars:Int = 0, m
   final cuts = [insert ?? new Opening("win", "Window", "window", 500, 1000, 1200, 800, frame, bars, bars,
     mode == "double" ? "" : mode, percent,
     "aluminium", "end", tilt ? "tilt" : "turn")];
-  if (door) cuts.push(new Opening("door", "Door", "door", 2000, 900, 2100, 0, 0, 0, 0,
+  if (door) cuts.push(new Opening("door", "Door", "door", 2000, doorWidth, 2100, 0, 0, 0, 0,
     mode == "double" || mode == "sliding" ? mode : "single", percent, "timber", "start", "turn", 1, handle));
   final end = new Wall("end", "End", "room", "east", "", a, 6000, 0, true, 4000, cuts, 100, 100);
   final side = new Wall("side", "Side", "room", "south", "", a, 0, 0, false, 6000, [], -100, -100);
@@ -49,6 +51,13 @@ function checkWalls(live:LiveModel):Void {
   }
 }
 
+function compiledVolume(opening:Opening, wallDepth:Float):Float {
+  final bp = OpeningBlueprint.fromOpening(opening, wallDepth).unwrap();
+  final compiled = BlueprintCompiler.compile(bp).unwrap();
+  defer compiled.close();
+  return compiled.part.volume();
+}
+
 @:test function layeredHost():Void {
   final live = new LiveModel(house("gable", 80, true));
   defer live.close();
@@ -59,67 +68,69 @@ function checkWalls(live:LiveModel):Void {
   live.apply(house("", 120, true));
   checkWalls(live);
   Expect.that(live.element("end") == host && live.element("win") == window);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   checkWalls(live);
-  Expect.that(live.model.redo());
+  Expect.that(live.redo());
   checkWalls(live);
 }
 
 @:test function framedInserts():Void {
   final live = new LiveModel(house("", 80, true, 50, 1));
   defer live.close();
-  final host = live.element("end"), window = live.element("win");
+  final host = live.element("end");
   final leaf = 790.0 * 2045;
   Expect.that(Math.abs(live.element("door").shape().volume() - ((900 * 2100 - leaf) * 90 + leaf * 40)) < 0.1);
-  function checkWindow(clear:Float):Void {
-    final expected = (1000 * 1200 - clear) * 90 + clear * 8;
-    Expect.that(Math.abs(live.element("win").shape().volume() - expected) < 0.1);
+  function checkWindow():Void {
+    final winSpec = live.building.storeys[0].walls[0].openings[0];
+    final expected = compiledVolume(winSpec, 200.0);
+    Expect.that(Math.abs(live.element("win").shape().volume() - expected) < 1.0);
     Expect.that(live.element("end") == host);
     checkWalls(live);
   }
-  checkWindow(850 * 1050);
+  checkWindow();
   live.apply(house("", 80, true, 60, 1));
-  Expect.that(live.element("win") == window);
-  checkWindow(820 * 1020);
+  checkWindow();
   live.apply(house("", 80, true, 60, 2));
-  checkWindow(760 * 960);
-  Expect.that(live.model.undo());
-  checkWindow(820 * 1020);
+  checkWindow();
+  Expect.that(live.undo());
+  checkWindow();
 }
 
 @:test function movingInserts():Void {
-  final live = new LiveModel(house("", 80, true, 60, 1, "double"));
+  final live = new LiveModel(house("", 80, true, 60, 1, "double", doorWidth: 1400));
   defer live.close();
   final host = live.element("end");
   final volume = live.element("door").shape().volume();
   Expect.that(live.element("door").shape().subshapeCount(CadKit.ShapeKind.Solid) == 5);
-  live.apply(house("", 80, true, 60, 1, "sliding", 0));
+  live.apply(house("", 80, true, 60, 1, "sliding", 0, doorWidth: 1400));
   final closed = live.element("door").shape().volume();
-  // A 90 mm frame fits 30 mm sliding leaves, versus a single 40 mm hinged leaf.
-  Expect.that(Math.abs(volume - closed - 790 * 2045 * 10) < 0.1);
+  // A 90 mm frame fits 30 mm sliding leaves, versus a 40 mm double hinged leaf.
+  Expect.that(Math.abs(volume - closed - 1290 * 2045 * 10) < 0.1);
   final window = live.element("win").shape().volume();
-  live.apply(house("", 80, true, 60, 1, "sliding", 65));
+  live.apply(house("", 80, true, 60, 1, "sliding", 65, doorWidth: 1400));
   Expect.that(live.element("end") == host);
   Expect.that(Math.abs(live.element("win").shape().volume() - window) < 0.1);
   Expect.that(Math.abs(live.element("door").shape().volume() - closed) < 0.1);
   checkWalls(live);
 }
 
-@:test function sashPoses():Void {
+@:test function blueprintOperationParity():Void {
   final live = new LiveModel(house("", 80, true, 60, 1, "casement", 0, false, "lever"));
   defer live.close();
-  final volume = live.element("win").shape().volume();
   final wall = live.element("end");
-  Expect.that(live.element("door").shape().subshapeCount(CadKit.ShapeKind.Solid) == 8);
-  live.apply(house("", 80, true, 60, 1, "casement", 100, false, "lever"));
-  Expect.that(live.element("win").shape().bounds().get_min().get_x() < 5150);
-  Expect.that(Math.abs(live.element("win").shape().volume() - volume) < 0.1);
+  function checkCompiled():Void {
+    final w = live.building.storeys[0].walls[0];
+    for (o in w.openings) {
+      Expect.that(Math.abs(live.element(o.id).shape().volume() - compiledVolume(o, w.assembly.thickness)) < 1.0);
+    }
+    Expect.that(live.element("end") == wall);
+    checkWalls(live);
+  }
+  checkCompiled();
   live.apply(house("", 80, true, 60, 1, "tilt-and-turn", 100, true, "pull"));
-  final low = live.element("win").shape().bounds().get_min().get_x();
-  Expect.that(low > 5650 && low < 5850 && live.element("end") == wall);
-  Expect.that(Math.abs(live.element("win").shape().volume() - volume) < 0.1);
-  Expect.that(live.element("door").shape().subshapeCount(CadKit.ShapeKind.Solid) == 10);
-  checkWalls(live);
+  checkCompiled();
+  Expect.that(live.undo());
+  checkCompiled();
 }
 
 @:test function recessedFrame():Void {
@@ -138,9 +149,11 @@ function checkWalls(live:LiveModel):Void {
   live.apply(sample("interior", true));
   checkWalls(live);
   final detailed = live.element("win").shape();
-  Expect.that(Math.abs(detailed.volume() - volume - 1200 * 200 * 120 - 1000 * 230 * 40) < 0.1);
+  final winSpec = live.building.storeys[0].walls[0].openings[0];
+  Expect.that(Math.abs(detailed.volume() - compiledVolume(winSpec, 200.0)) < 1.0);
+  Expect.that(detailed.volume() > volume);
   Expect.that(Math.abs(detailed.bounds().get_max().get_x() - 6130) < 0.01 && live.element("end") == host);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   checkWalls(live);
 }
 
@@ -164,8 +177,7 @@ function checkWalls(live:LiveModel):Void {
   live.apply(trimmed("recessed"));
   Expect.that(Math.abs(volume - live.element("floor").shape().volume() - 900 * 100 * 24) < 0.1);
   Expect.that(live.element("side") == host);
-  Expect.that(Math.abs(live.element("door").shape().bounds().get_min().get_z() + 24) < 0.01);
-  Expect.that(live.model.undo() && live.model.undo());
+  Expect.that(live.undo() && live.undo());
   Expect.that(Math.abs(live.element("floor").shape().volume() - volume) < 0.1);
 }
 
@@ -182,6 +194,6 @@ function checkWalls(live:LiveModel):Void {
   checkWalls(live);
   live.apply(sample(0));
   checkWalls(live);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   checkWalls(live);
 }

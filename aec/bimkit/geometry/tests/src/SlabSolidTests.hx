@@ -27,7 +27,7 @@ function checkStack(live:LiveModel):Void {
   final output = member.output;
   final stack = output is ToolCollectionFeature ? cast(output, ToolCollectionFeature) : null;
   if (stack == null) throw new Exception("Missing floor layers");
-  final base = live.model.cad.worldPlacement(member).location.plane.origin.z;
+  final base = live.cad.worldPlacement(member).location.plane.origin.z;
   Expect.equal(base + panel.thickness, 3200.0);
   Expect.equal(stack.tools.length, panel.layers.length);
   var sum = 0.0;
@@ -65,9 +65,9 @@ function checkStack(live:LiveModel):Void {
   checkStack(live);
   live.apply(floors(200, 40, true));
   checkStack(live);
-  Expect.that(live.model.undo() && live.element("panel") == panel);
+  Expect.that(live.undo() && live.element("panel") == panel);
   checkStack(live);
-  Expect.that(live.model.redo() && live.element("other") == other);
+  Expect.that(live.redo() && live.element("other") == other);
   checkStack(live);
   live.close();
 }
@@ -95,7 +95,7 @@ function checkStack(live:LiveModel):Void {
       ?? throw new Exception("Missing polygon layers");
     final floor = live.building.storeys[0].polygons[0].parts[0];
     final courses = floor.layers();
-    Expect.equal(live.model.cad.worldPlacement(member).location.plane.origin.z, 3000.0);
+    Expect.equal(live.cad.worldPlacement(member).location.plane.origin.z, 3000.0);
     Expect.equal(stack.tools.length, 2);
     for (i in 0...courses.length) {
       final solid = stack.tools[i].currentShape() ?? throw new Exception("Missing layer solid");
@@ -108,6 +108,6 @@ function checkStack(live:LiveModel):Void {
   check();
   live.apply(after);
   check();
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   check();
 }

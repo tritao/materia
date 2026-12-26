@@ -114,7 +114,7 @@ function rivetCount(plan:Plan):Int {
   final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
   final live = new LiveModel(plan.building);
   defer live.close();
-  Expect.equal(BuildingIfc.encode(live), live.model.exportIfc());
+  Expect.equal(BuildingIfc.encode(live), live.exportIfc());
 }
 
 @:test function authoredMachiningExportsClosedBodiesAndKeepsMemberIds():Void {

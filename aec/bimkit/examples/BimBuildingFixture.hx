@@ -1,107 +1,82 @@
-import bimkit.BimDocument;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.Definition;
-import cadkit.parametric.Element;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.Placement;
+package bimkit.examples;
 
-/** Small persistent two-storey building used by BIM integration examples and tests. */
-class BimBuildingFixture {
-  public final model:BimDocument;
+import bimkit.core.Assembly;
+import bimkit.core.Building;
+import bimkit.core.Layer;
+import bimkit.core.Opening;
+import bimkit.core.Slab;
+import bimkit.core.Space;
+import bimkit.core.Storey;
+import bimkit.core.Wall;
+import bimkit.geometry.LiveModel;
+import cadkit.parametric.Element;
+import cadkit.parametric.InstanceElement;
+
+/** Small two-storey building fixture built on `bimkit.core.Building` + `LiveModel`. */
+class BimBuildingFixture implements std.Disposable {
+  public final live:LiveModel;
   public final project:Element;
   public final site:Element;
   public final building:Element;
   public final groundStorey:Element;
   public final upperStorey:Element;
-  public final groundLevel:cadkit.parametric.LevelElement;
-  public final upperLevel:cadkit.parametric.LevelElement;
-  public final roofLevel:cadkit.parametric.LevelElement;
   public final groundWalls:Array<Element>;
   public final upperWalls:Array<Element>;
   public final windows:Array<InstanceElement>;
   public final doors:Array<InstanceElement>;
   public final slabs:Array<Element>;
   public final spaces:Array<Element>;
-  public final windowType:Definition;
-  public final doorType:Definition;
 
   public function new() {
-    model = new BimDocument();
-    project = model.createProject("Demo Project");
-    site = model.createSite("Riverside Site", project.id);
-    building = model.createBuilding("Studio Building", site.id);
-    groundLevel = model.cad.createLevel("Ground Level", 0);
-    upperLevel = model.cad.createLevel("Upper Level", 3200);
-    roofLevel = model.cad.createLevel("Roof Level", 6200);
-    var groundRef = new ElementReference(model.cad.id, groundLevel.id);
-    var upperRef = new ElementReference(model.cad.id, upperLevel.id);
-    var roofRef = new ElementReference(model.cad.id, roofLevel.id);
-    groundStorey = model.createStorey("Ground Storey", building.id, groundRef, upperRef);
-    upperStorey = model.createStorey("Upper Storey", building.id, upperRef, roofRef);
+    final ext = new Assembly("ext", "Exterior", 200, [new Layer("masonry", "Masonry", 200)]);
+    final part = new Assembly("part", "Partition", 100, [new Layer("stud", "Stud", 100)]);
 
-    spaces = [
-      model.createSpace("Lobby", groundStorey.id),
-      model.createSpace("Workshop", groundStorey.id),
-      model.createSpace("Office", upperStorey.id)
-    ];
-    groundWalls = [
-      placedLevelWall(model, groundStorey.id, "North Exterior Wall", 6000, 200, groundRef, upperRef, 0, 4800),
-      placedLevelWall(model, groundStorey.id, "South Exterior Wall", 6000, 200, groundRef, upperRef, 0, 0),
-      placedLevelWall(model, groundStorey.id, "Ground Interior Wall", 3000, 100, groundRef, upperRef, 1500, 2400)
-    ];
-    upperWalls = [
-      placedLevelWall(model, upperStorey.id, "Upper North Wall", 6000, 200, upperRef, roofRef, 0, 4800),
-      placedLevelWall(model, upperStorey.id, "Upper South Wall", 6000, 200, upperRef, roofRef, 0, 0)
-    ];
-    slabs = [
-      placedSlab(model, "Ground Slab", groundStorey.id, 6000, 5000, 200, -200),
-      placedSlab(model, "Upper Slab", upperStorey.id, 6000, 5000, 200, 3000)
-    ];
+    final lobby = new Space("lobby", "Lobby", "entry", 0, 0, 6000, 5000);
+    final office = new Space("office", "Office", "work", 0, 0, 6000, 5000);
 
-    windowType = model.createWindowDefinition("Standard Window", 1200, 1400, 80, 200);
-    windows = [model.createWindow("North Window 01", windowType), model.createWindow("North Window 02", windowType)];
-    for (index in 0...windows.length) {
-      model.addToStorey(groundStorey.id, windows[index].id);
-      model.hostOpening(windows[index], groundWalls[0].id, index == 0 ? 900 : 3600, 900);
-    }
+    final win1 = new Opening("win-1", "North Window 01", "window", 900, 1200, 1400, 900, 80);
+    final win2 = new Opening("win-2", "North Window 02", "window", 3600, 1200, 1400, 900, 80);
+    final door1 = new Opening("door-1", "Lobby Door", "door", 900, 900, 2100, 0, 55);
+    final door2 = new Opening("door-2", "Upper Door", "door", 3000, 900, 2100, 0, 55);
 
-    doorType = model.createDoorDefinition("Standard Door", 900, 2100, 200);
-    doors = [model.createDoor("Lobby Door", doorType), model.createDoor("Upper Door", doorType)];
-    model.addToStorey(groundStorey.id, doors[0].id);
-    model.addToStorey(upperStorey.id, doors[1].id);
-    model.hostOpening(doors[0], groundWalls[2].id, 900, 0);
-    model.hostOpening(doors[1], upperWalls[1].id, 3000, 0);
+    final gNorth = new Wall("g-north", "North Exterior Wall", "lobby", "north", "", ext, 0, 4800, false, 6000,
+      [win1, win2], 0, 0);
+    final gSouth = new Wall("g-south", "South Exterior Wall", "lobby", "south", "", ext, 0, 0, false, 6000, [], 0, 0);
+    final gInt = new Wall("g-int", "Ground Interior Wall", "lobby", "north", "", part, 1500, 2400, false, 3000,
+      [door1], 0, 0);
+    final uNorth = new Wall("u-north", "Upper North Wall", "office", "north", "", ext, 0, 4800, false, 6000, [], 0, 0);
+    final uSouth = new Wall("u-south", "Upper South Wall", "office", "south", "", ext, 0, 0, false, 6000, [door2], 0,
+      0);
+
+    final ground = new Storey("ground", "Ground Storey", 0, 3200, 3000, [lobby], [],
+      [new Slab("g-slab", lobby, 200)], [gNorth, gSouth, gInt]);
+    final upper = new Storey("upper", "Upper Storey", 3200, 3000, 3000, [office], [],
+      [new Slab("u-slab", office, 200)], [uNorth, uSouth]);
+
+    final snapshot = switch Building.create("studio-demo", "Studio Building", [ground, upper]) {
+      case Ok(b): b;
+      case Err(e): throw new Exception(e);
+    };
+    live = new LiveModel(snapshot);
+    project = live.element(":project");
+    site = live.element(":site");
+    building = live.element("studio-demo");
+    groundStorey = live.element("ground");
+    upperStorey = live.element("upper");
+    spaces = [live.element("lobby"), live.element("office")];
+    groundWalls = [live.element("g-north"), live.element("g-south"), live.element("g-int")];
+    upperWalls = [live.element("u-north"), live.element("u-south")];
+    slabs = [live.element("g-slab"), live.element("u-slab")];
+    windows = [
+      live.element("win-1") as? InstanceElement ?? throw new Exception("Expected win-1 instance"),
+      live.element("win-2") as? InstanceElement ?? throw new Exception("Expected win-2 instance")
+    ];
+    doors = [
+      live.element("door-1") as? InstanceElement ?? throw new Exception("Expected door-1 instance"),
+      live.element("door-2") as? InstanceElement ?? throw new Exception("Expected door-2 instance")
+    ];
   }
 
-  private static function placedLevelWall(model:BimDocument,
-      storeyId:cadkit.parametric.ElementId,
-      name:String,
-      length:Float,
-      thickness:Float,
-      base:ElementReference,
-      top:ElementReference,
-      x:Float,
-      y:Float):Element {
-    var result = model.createLevelWall(name, length, thickness, base, top);
-    result.setPlacement(new Placement(new Plane(new Vector(x, y, 0), Vector.X(), Vector.Z())));
-    model.addToStorey(storeyId, result.id);
-    return result;
-  }
-
-  private static function placedSlab(model:BimDocument,
-      name:String,
-      storeyId:cadkit.parametric.ElementId,
-      width:Float,
-      depth:Float,
-      thickness:Float,
-      z:Float):Element {
-    var result = model.createSlab(name, width, depth, thickness);
-    result.setPlacement(new Placement(new Plane(new Vector(0, 0, z), Vector.X(), Vector.Z())));
-    model.addToStorey(storeyId, result.id);
-    return result;
-  }
-
-  public function close():Void model.close();
+  public function close():Void live.close();
+  public function dispose():Void close();
 }

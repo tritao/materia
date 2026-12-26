@@ -5,7 +5,7 @@ import std.text.StringBuilder;
 @:test function riverside():Void {
   final plan = Plan.load(Embed.text("../../../examples/house.hxon")).unwrap();
   final live = new LiveModel(plan.building);
-  final data = live.model.exportIfc();
+  final data = live.exportIfc();
   LiveSmoke.run(plan, live, data);
   live.close();
   final expected = [
@@ -43,13 +43,12 @@ import std.text.StringBuilder;
 @:test function structuralTransactions():Void {
   final blank = archkit.Authoring.template("Empty").unwrap();
   final live = new LiveModel(blank.building);
-  final model = live.model;
   final ground = live.element("10");
   final first = archkit.Authoring.room(blank, "10", 0, 0, 6000, 4000).unwrap();
   live.apply(first.building);
   final panel = live.element("slab-a1");
   final room = live.element("a1");
-  final original = model.exportIfc();
+  final original = live.exportIfc();
   final split = archkit.Authoring.partition(first, "a1", true, 3000).unwrap();
   live.apply(split.building);
   final wall = split.levels[0].walls.filter(w -> w.neighbor != "")[0];
@@ -57,52 +56,52 @@ import std.text.StringBuilder;
   final door = archkit.Authoring.opening(split, wall.id, "door", 400, 900, 2000).unwrap();
   final host = door.levels[0].walls.filter(w -> w.openings.length > 0)[0];
   final both = archkit.Authoring.opening(door, host.id, "window", 1800, 1300, 1000, 800).unwrap();
-  final prior = model.exportIfc();
+  final prior = live.exportIfc();
   var rejected = false;
   try live.apply(both.building, _ -> {
     throw new Exception("rollback");
   })
     catch (e:Exception) rejected = e.message == "rollback";
-  if (!rejected || model.exportIfc() != prior || live.building != split.building)
+  if (!rejected || live.exportIfc() != prior || live.building != split.building)
     throw new Exception("Structural projection leaked");
   live.apply(both.building);
-  final lower = model.exportIfc();
+  final lower = live.exportIfc();
   if (host.id != wall.id || live.element(wall.id) != partition)
     throw new Exception("Placing openings replaced the partition");
   final reopened = new LiveModel(archkit.Plan.load(both.binding.document.source).unwrap().building);
-  final restored = LiveSmoke.identities(reopened.model.exportIfc());
+  final restored = LiveSmoke.identities(reopened.exportIfc());
   reopened.close();
   for (id in LiveSmoke.identities(prior)) if (!restored.contains(id))
     throw new Exception("Lost product identity after reopening " + id);
   final instance = live.element(host.openings[0].id);
   final upper = archkit.Authoring.storey(both, "10", true).unwrap();
   live.apply(upper.building);
-  final upperIfc = model.exportIfc();
+  final upperIfc = live.exportIfc();
   if (live.element("a1") != room || live.element("10") != ground || live.element("slab-a1") != panel
     || live.element(host.openings[0].id) != instance) throw new Exception("Existing identity changed");
-  if (!model.undo() || model.exportIfc() != lower || !model.redo() || model.exportIfc() != upperIfc)
+  if (!live.undo() || live.exportIfc() != lower || !live.redo() || live.exportIfc() != upperIfc)
     throw new Exception("Storey history mismatch");
   rejected = false;
   try live.apply(blank.building, _ -> {
     throw new Exception("rollback");
   })
     catch (e:Exception) rejected = e.message == "rollback";
-  if (!rejected || model.exportIfc() != upperIfc || live.building != upper.building)
+  if (!rejected || live.exportIfc() != upperIfc || live.building != upper.building)
     throw new Exception("Structural deletion leaked");
   live.apply(both.building);
   live.apply(door.building);
-  final oneDoor = model.exportIfc();
+  final oneDoor = live.exportIfc();
   live.apply(split.building);
-  final noDoor = model.exportIfc();
+  final noDoor = live.exportIfc();
   if (live.element(wall.id) != partition || noDoor != prior) throw new Exception("Host changed on removal");
-  if (!model.undo() || model.exportIfc() != oneDoor || !model.redo() || model.exportIfc() != noDoor)
+  if (!live.undo() || live.exportIfc() != oneDoor || !live.redo() || live.exportIfc() != noDoor)
     throw new Exception("Opening history mismatch");
   live.apply(first.building);
-  if (LiveSmoke.identities(model.exportIfc()).join(",") != LiveSmoke.identities(original).join(",")
-    || model.cad.allDefinitions().length != 0 || live.element("slab-a1") != panel)
+  if (LiveSmoke.identities(live.exportIfc()).join(",") != LiveSmoke.identities(original).join(",")
+    || live.cad.allDefinitions().length != 0 || live.element("slab-a1") != panel)
     throw new Exception("Recreated products mismatch");
   live.apply(blank.building);
-  if (live.element("10") != ground || model.exportIfc().contains("=IFCSPACE(")) throw new Exception("Room not removed");
+  if (live.element("10") != ground || live.exportIfc().contains("=IFCSPACE(")) throw new Exception("Room not removed");
   live.close();
 }
 
@@ -111,17 +110,17 @@ import std.text.StringBuilder;
   final base = archkit.Authoring.room(blank, "10", 0, 0, 6000, 3000).unwrap();
   final live = new LiveModel(base.building);
   final room = live.element("a1"), floor = live.element("slab-a1");
-  final original = live.model.exportIfc();
+  final original = live.exportIfc();
   final extended = archkit.Authoring.extend(base, "a1", 0, 3000, 2000, 2000).unwrap();
   live.apply(extended.building);
-  final data = live.model.exportIfc();
+  final data = live.exportIfc();
   if (data.split("=IFCSPACE(").length != 2 || data.split("=IFCSLAB(").length != 3
     || data.split("=IFCWALL(").length != 7 || live.element("a1") != room || live.element("slab-a1") != floor)
     throw new Exception("Compound room identity or quantities");
-  if (!live.model.undo() || live.model.exportIfc() != original || !live.model.redo() || live.model.exportIfc() != data)
+  if (!live.undo() || live.exportIfc() != original || !live.redo() || live.exportIfc() != data)
     throw new Exception("Extension history");
   final reopened = new LiveModel(Plan.load(extended.binding.document.source).unwrap().building);
-  if (LiveSmoke.identities(data).join(",") != LiveSmoke.identities(reopened.model.exportIfc()).join(","))
+  if (LiveSmoke.identities(data).join(",") != LiveSmoke.identities(reopened.exportIfc()).join(","))
     throw new Exception("Reopened room identities");
   reopened.close();
   live.close();

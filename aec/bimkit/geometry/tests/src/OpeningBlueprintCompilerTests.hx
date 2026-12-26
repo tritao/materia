@@ -1,10 +1,15 @@
 import archkit.DoorBlueprint;
 import archkit.OpeningBlueprint;
 import archkit.WindowBlueprint;
-import bimkit.BimDocument;
 import bimkit.BimSchema;
 import bimkit.IfcExporter;
+import bimkit.core.Assembly;
+import bimkit.core.Building;
+import bimkit.core.Layer;
 import bimkit.core.Opening;
+import bimkit.core.Storey;
+import bimkit.core.Wall;
+import bimkit.geometry.LiveModel;
 import bimkit.geometry.Materialize;
 import bimkit.geometry.OpeningDefinition;
 import cadkit.parametric.BlueprintCompiler;
@@ -82,8 +87,7 @@ function propText(prop:Null<TypedProperty>):String {
   final compiledDoor = BlueprintCompiler.compile(doorBp).unwrap();
   defer compiledDoor.close();
 
-  // Exact door volume matches OpeningDefinition parity:
-  // (900*2100 - 790*2045)*90 + 790*2045*40
+  // Exact door volume: (900*2100 - 790*2045)*90 + 790*2045*40
   final leafArea = 790.0 * 2045.0;
   final expectedDoorVol = (900.0 * 2100.0 - leafArea) * 90.0 + leafArea * 40.0;
   Expect.that(Math.abs(compiledDoor.part.volume() - expectedDoorVol) < 1.0);
@@ -103,22 +107,16 @@ function propText(prop:Null<TypedProperty>):String {
 }
 
 @:test function hostBlueprintOpeningsInWallVerifyBooleanCutsGuidsAndIfc():Void {
-  final model = new BimDocument();
-  defer model.close();
+  // 6000 mm long x 200 mm thick x 3000 mm high wall projected via LiveModel.
+  final assembly = new Assembly("ext", "Exterior", 200, [new Layer("core", "Masonry", 200)]);
+  final wallSpec = new Wall("w1", "South Wall", "", "", "", assembly, 0, 0, false, 6000, [], 0, 0);
+  final storeySpec = new Storey("g0", "Ground", 0, 3000, 3000, [], [], [], [wallSpec]);
+  final buildingSpec = Building.create("studio-1", "Studio", [storeySpec]).unwrap();
+  final live = new LiveModel(buildingSpec);
+  defer live.close();
 
-  final project = model.createProject("Studio");
-  final site = model.createSite("Studio site", project.id);
-  final building = model.createBuilding("Studio", site.id);
-  final storey = model.createStorey("Ground", building.id);
-  Materialize.tag("studio-1", project, ":project");
-  Materialize.tag("studio-1", site, ":site");
-  Materialize.tag("studio-1", building, "studio-1");
-  Materialize.tag("studio-1", storey, "g0");
-
-  // 6000 mm long x 200 mm thick x 3000 mm high wall.
-  final wall = model.createWall("South Wall", 6000.0, 200.0, 3000.0);
-  Materialize.tag("studio-1", wall, "w1");
-  _ = model.addToStorey(storey.id, wall.id);
+  final storey = live.element("g0");
+  final wall = live.element("w1");
   final uncutWallVol = 6000.0 * 200.0 * 3000.0;
   Expect.that(Math.abs(wall.shape().volume() - uncutWallVol) < 0.1);
 
@@ -127,8 +125,8 @@ function propText(prop:Null<TypedProperty>):String {
   // Host a WindowBlueprint (1200x1200, sill 900, sillThickness 40, lintelHeight 120) via OpeningBlueprint bridge.
   final winSpec = new Opening("win-1", "South Window", "window", 800, 1200, 1200, 900, 55, 1, 0, "fixed",
     frameFinish: "aluminium", frameDepth: 90, lintelHeight: 120, sillThickness: 40, sillProjection: 50);
-  final winInstance = Materialize.hostedOpeningBlueprint(model, "studio-1", storey, wall, 200.0, 800.0, winSpec, types,
-    "south").unwrap();
+  final winInstance = Materialize.hostedOpeningBlueprint(live.cad, "studio-1", storey, wall, 200.0, 800.0, winSpec,
+    types, "south").unwrap();
 
   // Host a DoorBlueprint (900x2100, hinged, timber) directly via Materialize.hostedBlueprint.
   final doorBp = DoorBlueprint.descriptor().build([
@@ -139,7 +137,7 @@ function propText(prop:Null<TypedProperty>):String {
     "operation" => Text("hinged"),
     "finish" => Text("timber")
   ], DoorBlueprint.host(200.0, null, null, "south")).unwrap();
-  final doorInstance = Materialize.hostedBlueprint(model, "studio-1", storey, wall, 3200.0, 0.0, "door-1",
+  final doorInstance = Materialize.hostedBlueprint(live.cad, "studio-1", storey, wall, 3200.0, 0.0, "door-1",
     "Entry Door", doorBp, types).unwrap();
 
   // Verify exact wall boolean cuts match Opening.cutArea() * wallDepth.
@@ -165,15 +163,15 @@ function propText(prop:Null<TypedProperty>):String {
   Expect.equal(propText(doorInstance.property(Materialize.SourceProperty)), "door-1");
 
   // Verify Blueprint metadata attached to definitions.
-  final winDef = model.cad.definition(winInstance.definitionId);
-  final doorDef = model.cad.definition(doorInstance.definitionId);
+  final winDef = live.cad.definition(winInstance.definitionId);
+  final doorDef = live.cad.definition(doorInstance.definitionId);
   Expect.equal(propText(winDef.property("ifc.ArchKit.BlueprintId")), WindowBlueprint.ID);
   Expect.equal(propText(winDef.property("ifc.ArchKit.BlueprintHash")), winBpDirect.hash());
   Expect.equal(propText(doorDef.property("ifc.ArchKit.BlueprintId")), DoorBlueprint.ID);
   Expect.equal(propText(doorDef.property("ifc.ArchKit.BlueprintHash")), doorBp.hash());
 
   // Verify IFC4 export includes both openings, voids, fills, and deterministic GUIDs.
-  final ifc = model.exportIfc();
+  final ifc = live.exportIfc();
   Expect.that(ifc.contains('=IFCWINDOW(\'$expectedWinGuid\','), "Missing IFCWINDOW with expected GUID");
   Expect.that(ifc.contains('=IFCDOOR(\'$expectedDoorGuid\','), "Missing IFCDOOR with expected GUID");
   Expect.equal(ifc.split("=IFCOPENINGELEMENT(").length - 1, 2);
@@ -183,7 +181,7 @@ function propText(prop:Null<TypedProperty>):String {
   Expect.equal(ifc.split("=IFCDOORTYPE(").length - 1, 1);
 
   // Verify DocumentCodec roundtrip preserves hosted blueprint solids cleanly.
-  final encoded = DocumentCodec.encode(model.cad);
+  final encoded = DocumentCodec.encode(live.cad);
   final restored = DocumentCodec.decode(encoded);
   defer restored.close();
   Expect.that(Math.abs(restored.element(wall.id).shape().volume() - wall.shape().volume()) < 1.0);

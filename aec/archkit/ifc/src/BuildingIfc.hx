@@ -59,7 +59,7 @@ class BuildingIfc {
     resolved?.requireSnapshot(ctx.building);
     encodeRoomCourses(ctx);
     encodeSlopedDecks(ctx);
-    if (!withFraming) return IfcExporter.encode(live.model.cad, timestamp, ctx.parts);
+    if (!withFraming) return IfcExporter.encode(live.cad, timestamp, ctx.parts);
     final framing = resolved ?? new ResolvedFraming(ctx.building);
     for (unit in framing.cassettes) encodeCassette(ctx, framing, unit);
     for (general in framing.generalRoofs) encodeGeneralRoof(ctx, general);
@@ -71,7 +71,7 @@ class BuildingIfc {
     for (run in framing.walls) encodeWall(ctx, run, bases);
     encodeBaseAnchors(ctx, framing, bases);
     encodeConcreteJoints(ctx, framing, bases);
-    return IfcExporter.encode(live.model.cad, timestamp, ctx.parts, ctx.ceilings);
+    return IfcExporter.encode(live.cad, timestamp, ctx.parts, ctx.ceilings);
   }
 
   static function encodeRoomCourses(ctx:IfcEncodingContext):Void {
