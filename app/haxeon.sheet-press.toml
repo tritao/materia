@@ -9,6 +9,7 @@ name = "app"
 [dependencies]
 animkit = { workspace = true }
 "archkit" = { workspace = true }
+"archkit-ifc" = { workspace = true }
 bimkit = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 "cabinetrykit" = { workspace = true }
@@ -20,7 +21,10 @@ collisionkit-native = { workspace = true }
 flexspline-hobber-session = { workspace = true }
 "framingkit" = { workspace = true }
 "framingkit.geometry" = { workspace = true }
+haxeon-document = { workspace = true }
+haxeon-expression = { workspace = true }
 haxeon-platform = { workspace = true }
+haxeon-schema = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit = { workspace = true }
 humankit-facility = { workspace = true }

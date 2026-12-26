@@ -60,8 +60,10 @@ jobs:
         run: python3 -B tools/check-made-parts.py
       - name: Check immediate geometry calls against the baseline
         run: python3 -B tools/check-immediate-geometry.py
-      - name: Check that library code does not unwrap
+      - name: Check that production code does not unwrap
         run: python3 -B tools/check-library-unwrap.py
+      - name: Check that every Haxeon manifest is covered by CI
+        run: python3 -B tools/check-manifest-coverage.py
       # Follows RobotKit's dependencies into haxeon/packages.
       - name: Check out haxeon
         run: git submodule update --init --depth 1 haxeon
@@ -716,22 +718,49 @@ jobs:
       - name: Type-check secondary manifests
         run: |
           set -euo pipefail
+          python3 manufacturing/machinekit/examples/reference-arms/asset_location.py
           manifests=(
-            app/tests/performance/haxeon.toml
             aec/archkit/benchmarks/haxeon.toml
             aec/archkit/examples/haxeon.toml
             aec/archkit/ifc/haxeon.toml
+            aec/cabinetrykit/examples/haxeon.toml
+            aec/framingkit/examples/haxeon.toml
+            app/haxeon.live.toml
+            app/haxeon.sheet-press.toml
+            app/haxeon.welder-device.toml
+            app/scripted/haxeon.toml
+            app/tests/performance/haxeon.toml
+            app/web/examples/haxeon.toml
+            core/cadkit/haxeon.benchmarks.toml
+            core/projectkit/tests/decoding/haxeon.toml
+            core/scenekit/haxeon.bindings-test.toml
+            machines/flexspline-hobber/haxeon.toml
+            machines/flexspline-hobber/haxeon.tools.toml
+            manufacturing/gearkit/studies/tooth-design/haxeon.toml
             manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml
+            manufacturing/machinekit/examples/cabinet-assembly/haxeon.toml
+            manufacturing/machinekit/examples/cable-harness/haxeon.toml
             manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
+            manufacturing/machinekit/examples/leadshine-servos/haxeon.toml
+            manufacturing/machinekit/examples/linear-module/haxeon.toml
+            manufacturing/machinekit/examples/linear-rail-reference/haxeon.toml
             manufacturing/machinekit/examples/machine-tending/haxeon.checks.toml
+            manufacturing/machinekit/examples/panel-tooling/haxeon.toml
+            manufacturing/machinekit/examples/pendant/haxeon.toml
             manufacturing/machinekit/examples/press-brake/haxeon.sheet-simulation.toml
+            manufacturing/machinekit/examples/reference-arms/haxeon.checks.toml
+            manufacturing/machinekit/examples/reference-arms/haxeon.toml
             manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml
             manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
             manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
+            manufacturing/machinekit/examples/supplier-fasteners/haxeon.toml
+            manufacturing/machinekit/examples/supplier-racks/haxeon.toml
+            manufacturing/machinekit/examples/tool-service/haxeon.toml
+            manufacturing/machinekit/examples/zeroerr-arm/haxeon.toml
             manufacturing/machinekit/haxeon.scripts.toml
-            machines/flexspline-hobber/haxeon.toml
             robotics/processkit/tests/laser/haxeon.replay.toml
-            core/projectkit/tests/decoding/haxeon.toml
+            robotics/robotkit/worldd/haxeon.toml
+            sim/animkit/viewer/haxeon.toml
             tools/humanoid/haxeon.toml
           )
           for manifest in "${manifests[@]}"; do
