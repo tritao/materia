@@ -16,11 +16,9 @@ internal class IdAllocator {
       }
       if (block.kind == "note") {
         final target = block.field("target");
-        if (target != null) switch target.expression {
-          case Text(t):
-            final n = parseSerial(t);
-            if (n > highest) highest = n;
-          default:
+        if (target != null) if (target.expression is Text(t)) {
+          final n = parseSerial(t);
+          if (n > highest) highest = n;
         }
       }
       for (child in block.children) visit(child);

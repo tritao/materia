@@ -680,6 +680,7 @@ class EvaluatedAssembly {
  */
 class ComponentAssembly {
   static inline final MAX_SUBASSEMBLY_DEPTH = 16;
+  @:processWide("recursion stack for sub-assembly cycle detection during single-threaded evaluation, popped via defer before returning")
   static final activeSubAssemblies:Array<String> = [];
 
   static final parsedSchema = switch Schema.parse(Embed.text("../assembly.schema.hxon")) {
@@ -2627,15 +2628,9 @@ class ComponentAssembly {
   static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
       childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose):BlueprintPose {
     final fromPort = parentOcc.blueprint?.port(fromPortName);
-    if (fromPort != null) switch fromPort.anchor {
-      case DatumFrame(localFrom): return composePose(parentPose, localFrom);
-      default:
-    }
+    if (fromPort != null) if (fromPort.anchor is DatumFrame(localFrom)) return composePose(parentPose, localFrom);
     final toPort = childOcc.blueprint?.port(toPortName);
-    if (toPort != null) switch toPort.anchor {
-      case DatumFrame(localTo): return composePose(childPose, localTo);
-      default:
-    }
+    if (toPort != null) if (toPort.anchor is DatumFrame(localTo)) return composePose(childPose, localTo);
     return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz,
       parentPose.xx, parentPose.xy, parentPose.xz,
       parentPose.yx, parentPose.yy, parentPose.yz,

@@ -443,8 +443,8 @@ class Sheets {
         final start = (w.vertical ? w.y : w.x) * 1.0 + o.along;
         final ink = "#ffffff";
         final depth = o.depthIn(w.assembly.thickness);
-        final mid = o.frameCentre(w.assembly.thickness);
-        final crossCentre = w.vertical ? w.x - mid : w.y + mid;
+        final frameMid = o.frameCentre(w.assembly.thickness);
+        final crossCentre = w.vertical ? w.x - frameMid : w.y + frameMid;
         if (w.vertical) view.rect(w.left(), start, w.right(), start + o.width, ink, 0.1);
         else view.rect(start, w.bottom(), start + o.width, w.top(), ink, 0.1);
         if (o.trim != null) o.trim.plan(o, w.assembly.thickness, (u, t, b, d, strip) -> {
@@ -528,10 +528,10 @@ class Sheets {
       final tip = note.tip;
       if (tip == null) continue;
       final x = view.px(tip.x), y = view.py(tip.y);
-      final cx = view.px(note.x), cy = view.py(note.y);
-      final end = note.elbow ? note.bendX(cx, x, textSize) : cx;
+      final noteX = view.px(note.x), cy = view.py(note.y);
+      final end = note.elbow ? note.bendX(noteX, x, textSize) : noteX;
       view.marks.push(Line(x, y, end, cy, Sheet.accent, 0.22));
-      if (note.elbow) view.marks.push(Line(end, cy, cx, cy, Sheet.accent, 0.22));
+      if (note.elbow) view.marks.push(Line(end, cy, noteX, cy, Sheet.accent, 0.22));
       view.marks.push(Polygon([for (i in 0...16) {
         x: x + 0.75 * Math.cos(i * Math.PI / 8), y: y + 0.75 * Math.sin(i * Math.PI / 8)
       }], Sheet.accent, 0));
