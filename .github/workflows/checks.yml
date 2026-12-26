@@ -84,6 +84,8 @@ jobs:
           python3 -B -m unittest tools/test_check_private_access.py
           python3 -B -m unittest tools/test_check_manifest_coverage.py
           python3 -B -m unittest tools/test_check_robotkit_packages.py
+          python3 -B -m unittest tools/test_check_compile_all.py
+          python3 -B -m unittest tools/test_check_determinism.py
       - name: Check project-source dependencies
         run: python3 -B app/tools/check-project-source-dependencies.py
 
