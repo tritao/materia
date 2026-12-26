@@ -250,6 +250,9 @@ class Terrain {
     return result;
   }
 
+  public function toLocal(easting:Float, northing:Float, elevation:Float):Vertex
+    return new Vertex(frame.x(easting, northing), frame.y(easting, northing), frame.z(elevation));
+
   public function elevationAt(x:Float, y:Float):Null<Float> {
     for (f in faces) {
       final a = vertices[f.a], b = vertices[f.b], c = vertices[f.c];
