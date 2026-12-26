@@ -49,13 +49,24 @@ class OpeningTypes {
     return (kind == "door" || kind == "window" || kind == "doorType" || kind == "windowType")
       && family(kind).contains(schema(), name);
 
+  internal static function contextualDefault(schema:Schema, block:Block, name:String):Null<std.expression.Expression> {
+    if (block.kind != "door" && block.kind != "window") return null;
+    return family(block.kind).inherited(schema, block, name, (kind, id) -> [kind, "id_" + id]);
+  }
+
   internal static function contract(source:String):Result<Schema, String> {
     final schema = try Schema.parse(source);
     for (item in families) _ = try item.check(schema);
-    return Ok(schema.withDefaults((block, name) -> {
-      if (block.kind != "door" && block.kind != "window") return null;
-      return family(block.kind).inherited(schema, block, name, (kind, id) -> [kind, "id_" + id]);
-    }));
+    return Ok(schema.withDefaults((block, name) -> contextualDefault(schema, block, name)));
+  }
+
+  internal static function contractWithDefaults(base:Schema,
+      kitDefaults:Map<String, Map<String, std.expression.Expression>>):Schema {
+    return base.withDefaults((block, name) -> {
+      final inherited = contextualDefault(base, block, name);
+      if (inherited != null) return inherited;
+      return kitDefaults.get(block.kind)?.get(name);
+    });
   }
 
   public static function define(plan:Plan, kind:String, label:String, width:Int, height:Int,
@@ -67,7 +78,7 @@ class OpeningTypes {
     final extra = kind == "window" ? ' sill = ${sill}mm' : "";
     final text = kind + "Type " + Json.print(Text(label.trim()))
       + ' #$id { width = ${width}mm height = ${height}mm$extra }';
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
+    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]), plan.idHighWater);
   }
 
   /** Change all literal dimensions and the name in one validated transaction. */
@@ -163,7 +174,7 @@ class OpeningTypes {
     if (block == null || (block.kind != "doorType" && block.kind != "windowType")) return Err("Choose an opening type");
     if (label.trim() == "") return Err("Enter a type name");
     final doc = try parameters(block.kind).edit(plan.binding.document, id, changes);
-    var binding = doc == plan.binding.document ? plan.binding : try Plan.bindSource(doc.source);
+    var binding = doc == plan.binding.document ? plan.binding : try plan.binding.rebind(doc);
     if (block.labels[0] != label.trim()) {
       final target = binding.document.byId(id);
       if (target == null) return Err("Missing opening type");
@@ -185,7 +196,7 @@ class OpeningTypes {
         if (child.kind == "door" || child.kind == "window") _ = try check(child);
       if (root.kind == "level") for (room in root.children) if (room.kind == "polygonRoom")
         for (corner in room.children) for (child in corner.children) _ = try check(child);
-      if (root.kind == "level") for (part in root.children) if (part.kind == "partition")
+      if (root.kind == "level") for (part in root.children) if (part.kind == "partition" || part.kind == "space")
         for (child in part.children) if (child.kind == "door" || child.kind == "window") _ = try check(child);
     }
     return Ok();
@@ -218,7 +229,7 @@ class OpeningTypes {
     final doc = try family(block.kind).assign(try Plan.schema(), plan.binding.document, id, type,
       name -> value(plan, block, name));
     if (doc == plan.binding.document) return Ok(plan);
-    return plan.edited(try Plan.bindSource(doc.source));
+    return plan.edited(try plan.binding.rebind(doc));
   }
 
   public static function create(plan:Plan, id:String, label:String):Result<Plan, String> {
@@ -230,7 +241,7 @@ class OpeningTypes {
     for (name in properties(block.kind)) fields.push(name + " = " + (try value(plan, block, name)));
     final text = block.kind + "Type " + Json.print(Text(label.trim())) + " #" + type + " { " + fields.join(" ") + " }";
     final binding = try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]);
-    return assign(try Plan.resolve(binding), id, type);
+    return assign(try Plan.resolve(binding, plan.idHighWater), id, type);
   }
 
   public static function setProperty(plan:Plan, id:String, name:String, value:Null<Value>):Result<Plan, String> {
@@ -240,7 +251,7 @@ class OpeningTypes {
     final doc = value == null ? try contract.reset(plan.binding.document, id, name)
       : try contract.edit(plan.binding.document, id, [name => value]);
     if (doc == plan.binding.document) return Ok(plan);
-    return plan.edited(try Plan.bindSource(doc.source));
+    return plan.edited(try plan.binding.rebind(doc));
   }
 
   public static function overrideProperty(plan:Plan, id:String, name:String, enabled:Bool):Result<Plan, String> {

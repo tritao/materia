@@ -151,15 +151,44 @@ internal class Construction {
     return Ok(new bimkit.core.WallMachining(id, studs, tracks, chamfers));
   }
 
-  static function serviceBoxes(building:Building, input:BuildingInput):Result<Void, String> {
-    for (b in input.serviceBox) {
+  static function serviceBoxes(building:Building, input:BuildingInput,
+      wallIds:Map<String, String>):Result<Void, String> {
+    function add(b:archkit.BuildingInput.ServiceBoxInput, parentWall:Null<String>,
+        parentSpace:Null<String>):Result<Void, String> {
       final id = try Plan.identity(b.header);
+      if (parentWall != null && b.wall != null && (wallIds.get(b.wall) ?? b.wall) != parentWall)
+        return Err('Service box #$id wall conflicts with its parent wall #$parentWall');
+      if (parentSpace != null && b.space != null && b.space != parentSpace)
+        return Err('Service box #$id space conflicts with its parent space #$parentSpace');
+      final effSpace = b.space ?? parentSpace;
+      var effWall = b.wall != null ? (wallIds.get(b.wall) ?? b.wall) : parentWall;
+      var effAlong = try Plan.mm(b.along, id);
+      final boxWidth = try Plan.mm(b.width, id, true);
+      if (b.face != "") {
+        if (effWall != null) return Err('Service box #$id cannot specify both wall and face');
+        if (effSpace == null) return Err('Service box #$id with face "${b.face}" needs a space');
+        final hosted = try WallFace.onSpaceFace(building.storeys, effSpace, b.face, effAlong, null, boxWidth, id);
+        effWall = hosted.wall.id;
+        effAlong = hosted.along;
+      }
+      if (effWall == null) return Err('Service box #$id requires a wall or face');
       // The front is flush with the face, so the box fills the wall behind it.
-      final at = try WallFace.footprint(building.storeys, id, b.wall, b.space, try Plan.mm(b.along, id),
-        try Plan.mm(b.width, id, true), -(try Plan.mm(b.depth, id, true)), 0);
+      final at = try WallFace.footprint(building.storeys, id, effWall, effSpace, effAlong, boxWidth,
+        -(try Plan.mm(b.depth, id, true)), 0);
       if (b.spaces < 0) return Err('Service box #$id has negative spaces');
       building.serviceBoxes.push(new bimkit.core.ServiceBox(id, b.header.labels[0], at.level.id, at.x, at.y,
         at.level.elevation + (try Plan.mm(b.z, id)), at.width, at.depth, try Plan.mm(b.height, id, true), b.spaces));
+      return Ok();
+    }
+    for (b in input.serviceBox) try add(b, null, null);
+    for (w in input.wall) {
+      final wId = try Plan.identity(w.header);
+      final physical = wallIds.get(wId) ?? wId;
+      for (b in w.serviceBox) try add(b, physical, null);
+    }
+    for (l in input.level) for (s in l.space) {
+      final sId = try Plan.identity(s.header);
+      for (b in s.serviceBox) try add(b, null, sId);
     }
     return Ok();
   }
@@ -180,45 +209,69 @@ internal class Construction {
     return ext == null ? Ok() : ext.validateServiceFrames(building);
   }
 
+  static function openingAlong(id:String, length:Int, width:Int, along:Null<std.schema.Quantity>,
+      fromEnd:Null<std.schema.Quantity>):Result<Int, String> {
+    if (along != null && fromEnd != null) return Err('Opening #$id cannot specify both along and fromEnd');
+    if (fromEnd != null) return Ok(length - width - (try Plan.mm(fromEnd, id)));
+    if (along != null) return Plan.mm(along, id);
+    return Err('Opening #$id requires along or fromEnd');
+  }
+
+  static function doorOpening(d:DoorInput, length:Int, along:Int, links:MaterialLinks,
+      solver:Null<OpeningConstraints>, inside:Int):Result<Opening, String> {
+    final id = try Plan.identity(d.header);
+    final trim = new bimkit.core.DoorTrim(d.interiorCasing, d.exteriorCasing, try Plan.mm(d.casingWidth, id, true),
+      try Plan.mm(d.casingDepth, id, true), d.casingFinish, d.threshold, try Plan.mm(d.thresholdThickness, id, true),
+      try Plan.mm(d.thresholdRecess, id), d.thresholdFinish);
+    final width = try Plan.mm(d.width, id, true);
+    final at = solver == null ? along : try solver.along(id, length, width, along);
+    return Ok(new Opening(id, d.header.labels[0], "door", at, width,
+      try Plan.mm(d.height, id, true), 0, try Plan.mm(d.frameWidth, id), 0, 0, d.operation, d.openPercent,
+      d.frameFinish, d.hinge, "turn", inside, d.handle,
+      try Plan.mm(d.frameDepth, id), d.framePosition, try Plan.mm(d.setback, id),
+      try Plan.mm(d.lintelHeight, id), try Plan.mm(d.lintelBearing, id), trim:, steelReinforced: d.steelReinforced,
+      materials: MaterialLibrary.openingMaterials(links, d.frameMaterial, d.panelMaterial, d.trimMaterial,
+      d.casingMaterial, d.thresholdMaterial),
+      shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id),
+      installationGap: try Plan.mm(d.installationGap, id),
+      bracketPitch: try Plan.mm(d.bracketPitch, id), workshop: d.fitted == "workshop"));
+  }
+
+  static function windowOpening(w:WindowInput, length:Int, along:Int, links:MaterialLinks,
+      solver:Null<OpeningConstraints>, inside:Int):Result<Opening, String> {
+    final id = try Plan.identity(w.header);
+    final width = try Plan.mm(w.width, id, true);
+    final at = solver == null ? along : try solver.along(id, length, width, along);
+    return Ok(new Opening(id, w.header.labels[0], "window", at, width,
+      try Plan.mm(w.height, id, true), try Plan.mm(w.sill, id),
+      try Plan.mm(w.frameWidth, id), w.mullions, w.transoms, w.operation, w.openPercent,
+      w.frameFinish, w.hinge, w.openingMode, inside, "none",
+      try Plan.mm(w.frameDepth, id), w.framePosition, try Plan.mm(w.setback, id),
+      try Plan.mm(w.lintelHeight, id), try Plan.mm(w.lintelBearing, id), try Plan.mm(w.sillThickness, id),
+      try Plan.mm(w.sillProjection, id), steelReinforced: w.steelReinforced,
+      materials: MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial),
+      shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id),
+      installationGap: try Plan.mm(w.installationGap, id),
+      bracketPitch: try Plan.mm(w.bracketPitch, id), workshop: w.fitted == "workshop"));
+  }
+
   static function openings(doors:Array<DoorInput>, windows:Array<WindowInput>, length:Int, links:MaterialLinks,
       solver:Null<OpeningConstraints>, inside:Int = 1):Result<Array<Opening>, String> {
     if (solver != null) _ = try solver.prepare(length, doors, windows);
     final result:Array<Opening>= [];
     for (d in doors) {
       final id = try Plan.identity(d.header);
-      final trim = new bimkit.core.DoorTrim(d.interiorCasing, d.exteriorCasing, try Plan.mm(d.casingWidth, id, true),
-        try Plan.mm(d.casingDepth, id, true), d.casingFinish, d.threshold, try Plan.mm(d.thresholdThickness, id, true),
-        try Plan.mm(d.thresholdRecess, id), d.thresholdFinish);
+      if (d.face != "") return Err('Opening #$id on a wall cannot specify a face');
       final width = try Plan.mm(d.width, id, true);
-      final along = try Plan.mm(d.along, id);
-      final at = solver == null ? along : try solver.along(id, length, width, along);
-      result.push(new Opening(id, d.header.labels[0], "door", at, width,
-        try Plan.mm(d.height, id, true), 0, try Plan.mm(d.frameWidth, id), 0, 0, d.operation, d.openPercent,
-        d.frameFinish, d.hinge, "turn", inside, d.handle,
-        try Plan.mm(d.frameDepth, id), d.framePosition, try Plan.mm(d.setback, id),
-        try Plan.mm(d.lintelHeight, id), try Plan.mm(d.lintelBearing, id), trim:, steelReinforced: d.steelReinforced,
-        materials: MaterialLibrary.openingMaterials(links, d.frameMaterial, d.panelMaterial, d.trimMaterial,
-        d.casingMaterial, d.thresholdMaterial),
-        shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id),
-        installationGap: try Plan.mm(d.installationGap, id),
-        bracketPitch: try Plan.mm(d.bracketPitch, id), workshop: d.fitted == "workshop"));
+      final along = try openingAlong(id, length, width, d.along, d.fromEnd);
+      result.push(try doorOpening(d, length, along, links, solver, inside));
     }
     for (w in windows) {
       final id = try Plan.identity(w.header);
+      if (w.face != "") return Err('Opening #$id on a wall cannot specify a face');
       final width = try Plan.mm(w.width, id, true);
-      final along = try Plan.mm(w.along, id);
-      final at = solver == null ? along : try solver.along(id, length, width, along);
-      result.push(new Opening(id, w.header.labels[0], "window", at, width,
-        try Plan.mm(w.height, id, true), try Plan.mm(w.sill, id),
-        try Plan.mm(w.frameWidth, id), w.mullions, w.transoms, w.operation, w.openPercent,
-        w.frameFinish, w.hinge, w.openingMode, inside, "none",
-        try Plan.mm(w.frameDepth, id), w.framePosition, try Plan.mm(w.setback, id),
-        try Plan.mm(w.lintelHeight, id), try Plan.mm(w.lintelBearing, id), try Plan.mm(w.sillThickness, id),
-        try Plan.mm(w.sillProjection, id), steelReinforced: w.steelReinforced,
-        materials: MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial),
-        shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id),
-        installationGap: try Plan.mm(w.installationGap, id),
-        bracketPitch: try Plan.mm(w.bracketPitch, id), workshop: w.fitted == "workshop"));
+      final along = try openingAlong(id, length, width, w.along, w.fromEnd);
+      result.push(try windowOpening(w, length, along, links, solver, inside));
     }
     return Ok(result);
   }
@@ -325,8 +378,87 @@ internal class Construction {
       final labels = new Map<String, String>();
       for (space in level.spaces) labels.set(space.id, space.label);
       final simple = !level.spaces.exists(s -> s.parts.length > 1);
+      final hostedDoors = new Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>();
+      final hostedWindows = new Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>();
+      final levelSpec = input.level.find(l -> l.header.id == level.id);
+      if (levelSpec != null) for (sInput in levelSpec.space) {
+        if (sInput.door.length == 0 && sInput.window.length == 0) continue;
+        final spaceId = try Plan.identity(sInput.header);
+        final room = level.spaces.find(r -> r.id == spaceId);
+        if (room == null) continue;
+        final primary = room.parts[0];
+        function assignEdge(openingId:String, openingFace:String, width:Int, along:Null<std.schema.Quantity>,
+            fromEnd:Null<std.schema.Quantity>):Result<{
+              index:Int,
+              localAlong:Int,
+              inside:Int
+            }, String> {
+          if (openingFace == "") return Err('Opening #$openingId inside space #$spaceId requires a face');
+          if (along != null && fromEnd != null) return Err('Opening #$openingId cannot specify both along and fromEnd');
+          if (along == null && fromEnd == null) return Err('Opening #$openingId requires along or fromEnd');
+          final opp = WallFace.oppositeFace(openingFace);
+          final vertical = openingFace == "east" || openingFace == "west";
+          final faceStart = vertical ? primary.y : primary.x;
+          final faceEnd = vertical ? primary.north() : primary.east();
+          var pos = 0;
+          if (fromEnd != null) pos = faceEnd - width - (try Plan.mm(fromEnd, openingId));
+          else if (along != null) pos = faceStart + (try Plan.mm(along, openingId));
+          else return Err('Opening #$openingId requires along or fromEnd');
+          final matching:Array<Int> = [];
+          for (ei in 0...level.boundaries.length) {
+            final edge = level.boundaries[ei];
+            final side = face(edge);
+            if ((edge.owner == spaceId && side == openingFace)
+              || ((edge.neighbor ?? "") == spaceId && side == opp)) matching.push(ei);
+          }
+          if (matching.length == 0)
+            return Err('Space #$spaceId has no boundary on its $openingFace face for opening #$openingId');
+          var target = -1;
+          for (ei in matching) {
+            final edge = level.boundaries[ei];
+            final eStart = vertical ? edge.y1 : edge.x1;
+            final eEnd = vertical ? edge.y2 : edge.x2;
+            if (pos >= eStart && pos + width <= eEnd) {
+              target = ei;
+              break;
+            }
+          }
+          if (target < 0) {
+            if (matching.length == 1) target = matching[0];
+            else return Err('Opening #$openingId on $openingFace face of space #$spaceId does not fit within any boundary wall segment');
+          }
+          final edge = level.boundaries[target];
+          final eStart = vertical ? edge.y1 : edge.x1;
+          return Ok({
+            index: target,
+            localAlong: pos - eStart,
+            inside: openingFace == "north" || openingFace == "west" ? -1 : 1
+          });
+        }
+        for (d in sInput.door) {
+          final id = try Plan.identity(d.header);
+          final assigned = try assignEdge(id, d.face, try Plan.mm(d.width, id, true), d.along, d.fromEnd);
+          var list = hostedDoors.get(assigned.index);
+          if (list == null) {
+            list = [];
+            hostedDoors.set(assigned.index, list);
+          }
+          list.push({door: d, along: assigned.localAlong, inside: assigned.inside});
+        }
+        for (w in sInput.window) {
+          final id = try Plan.identity(w.header);
+          final assigned = try assignEdge(id, w.face, try Plan.mm(w.width, id, true), w.along, w.fromEnd);
+          var list = hostedWindows.get(assigned.index);
+          if (list == null) {
+            list = [];
+            hostedWindows.set(assigned.index, list);
+          }
+          list.push({window: w, along: assigned.localAlong, inside: assigned.inside});
+        }
+      }
       var retainedOwner = "";
-      for (edge in level.boundaries) {
+      for (ei in 0...level.boundaries.length) {
+        final edge = level.boundaries[ei];
         final kept = reuse == null ? null : reuse.walls.get(edge.owner);
         if (kept != null) {
           // Topology emits each owner's boundaries contiguously, in source order.
@@ -400,7 +532,22 @@ internal class Construction {
             exteriorPositive = exteriorSide(w.steelExterior, exteriorPositive);
           }
         }
-        if (key == "") continue;
+        final extraDoors = hostedDoors.get(ei);
+        final extraWindows = hostedWindows.get(ei);
+        if (key == "") {
+          if (extraDoors != null || extraWindows != null)
+            return Err('Open boundary #$wallId cannot have space-hosted openings');
+          continue;
+        }
+        if (extraDoors != null || extraWindows != null) {
+          final allDoors = extraDoors == null ? [] : [for (item in extraDoors) item.door];
+          final allWindows = extraWindows == null ? [] : [for (item in extraWindows) item.window];
+          if (solver != null) _ = try solver.prepare(edge.lengthMm(), allDoors, allWindows);
+          if (extraDoors != null) for (item in extraDoors)
+            cuts.push(try doorOpening(item.door, edge.lengthMm(), item.along, links, solver, item.inside));
+          if (extraWindows != null) for (item in extraWindows)
+            cuts.push(try windowOpening(item.window, edge.lengthMm(), item.along, links, solver, item.inside));
+        }
         final assembly = assemblies.get(key);
         if (assembly == null) return Err('Unknown assembly #$key');
         walls.push(try inherit(new Wall(wallId, label, edge.owner, side, other, assembly, edge.x1, edge.y1,
@@ -510,6 +657,7 @@ internal class Construction {
       if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
       try PolygonClearance.check(storey);
       if (sourceLevel != null) {
+        try FurnitureLayout.resolve(storey, sourceLevel);
         _ = try FloorFinishes.placeDoors(storey, sourceLevel, assemblies);
         for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
           && (o.installationGap > o.cutBase() || o.installationGap > clear - o.sill - o.height))
@@ -774,7 +922,7 @@ internal class Construction {
     _ = try Skirting.resolve(building, input, assemblies);
     _ = try WallFinishes.resolve(building, input, assemblies);
     try serviceFrames(building, input);
-    try serviceBoxes(building, input);
+    try serviceBoxes(building, input, wallIds);
     _ = try RaftEdging.resolve(building, input, assemblies);
     final ext = FramingHooks.current();
     if (ext != null) try ext.validateBuilding(building);

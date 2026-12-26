@@ -39,6 +39,54 @@ internal struct WallFace {
     return {x: x + ux * along - uy * v, y: y + uy * along + ux * v};
   }
 
+  public static function oppositeFace(face:String):String return switch face {
+    case "east": "west";
+    case "west": "east";
+    case "north": "south";
+    case "south": "north";
+    default: "";
+  }
+
+  /** Resolve the derived boundary wall on `face` of `spaceId` for a span `[along, along + span]` (or `fromEnd`). */
+  public static function onSpaceFace(storeys:Array<Storey>, spaceId:String, face:String, along:Null<Int>,
+      fromEnd:Null<Int>, span:Int, itemId:String):Result<{
+        level:Storey,
+        wall:Wall,
+        along:Int
+      }, String> {
+    final opp = oppositeFace(face);
+    if (opp == "") return Err('Invalid face "$face" for #$itemId');
+    for (level in storeys) for (room in level.spaces) if (room.id == spaceId) {
+      final primary = room.parts[0];
+      final vertical = face == "east" || face == "west";
+      final faceStart = vertical ? primary.y : primary.x;
+      final faceEnd = vertical ? primary.north() : primary.east();
+      final pos = fromEnd != null ? faceEnd - span - fromEnd : faceStart + (along ?? 0);
+      final matching:Array<Wall> = [];
+      for (w in level.walls) {
+        if ((w.owner == spaceId && w.face == face) || (w.neighbor == spaceId && w.face == opp)) matching.push(w);
+      }
+      if (matching.length == 0)
+        return Err('Space #$spaceId has no wall on its $face face for #$itemId');
+      var chosen:Null<Wall> = null;
+      for (w in matching) {
+        final wStart = vertical ? w.y : w.x;
+        final wEnd = wStart + w.length;
+        if (pos >= wStart && pos + span <= wEnd) {
+          chosen = w;
+          break;
+        }
+      }
+      if (chosen == null) {
+        if (matching.length == 1) chosen = matching[0];
+        else return Err('#$itemId on $face face of space #$spaceId does not fit within any boundary wall segment');
+      }
+      final wStart = vertical ? chosen.y : chosen.x;
+      return Ok({level: level, wall: chosen, along: pos - wStart});
+    }
+    return Err('Unknown space #$spaceId for #$itemId');
+  }
+
   /** The room `width` along a wall from `near` to `far` out of its face, on the side of `space` when it is given. */
   public static function footprint(storeys:Array<Storey>, id:String, wall:String, space:Null<String>, along:Int,
       width:Int, near:Int, far:Int):Result<WallFootprint, String> {

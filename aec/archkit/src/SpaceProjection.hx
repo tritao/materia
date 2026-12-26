@@ -80,6 +80,9 @@ internal class SpaceProjection {
         levels.push(level);
         continue;
       }
+      if (level.component.length > 0 || level.space.exists(s -> s.door.length > 0 || s.window.length > 0
+        || s.servicePoint.length > 0 || s.serviceBox.length > 0 || s.component.length > 0
+        || s.furniture.exists(f -> f.face != "" || f.after != null))) return null;
       final items:Array<SpaceInput> = [];
       for (s in level.space) {
         final id = s.header.id;
@@ -99,9 +102,11 @@ internal class SpaceProjection {
         final x = length("x"), y = length("y"), width = length("width"), depth = length("depth");
         if (x == null || y == null || width == null || depth == null) return null;
         items.push(new SpaceInput(s.wallFinish, s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly,
-          s.skirtingHeight, s.part, s.furniture, s.header, s.number, s.use, x, y, width, depth));
+          s.skirtingHeight, s.part, s.furniture, s.door, s.window, s.servicePoint, s.serviceBox, s.component, s.header,
+          s.number, s.use, x, y, width, depth));
       }
-      levels.push(new LevelInput(level.frameFixing, level.floorSupport, level.floorVoid, level.joistAxis, level.ceiling,
+      levels.push(new LevelInput(level.component, level.frameFixing, level.floorSupport, level.floorVoid,
+        level.joistAxis, level.ceiling,
         level.polygonRoom, level.wallDistance, level.openingAlign, level.openingArray, level.align, level.lock,
         level.room, level.partition, level.header, level.elevation,
         level.height, level.slab, level.slabAssembly, level.floorProfile, level.joistSpacing, level.latticePattern,
@@ -113,7 +118,8 @@ internal class SpaceProjection {
         items));
     }
     applied = true;
-    return new BuildingInput(input.servicePoint, input.serviceRun, input.serviceFrame, input.serviceBox,
+    return new BuildingInput(input.use, input.component, input.servicePoint, input.serviceRun, input.serviceFrame,
+      input.serviceBox,
       input.circuit, input.ceilingHatch, input.terrain, input.doorType, input.windowType,
       input.header, input.exterior, input.partition, input.material, input.assembly, input.wall, levels, input.column,
       input.beam, input.section, input.elevation, input.sheet, input.schedule, input.roof, input.stair);
