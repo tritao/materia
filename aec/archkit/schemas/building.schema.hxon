@@ -40,6 +40,7 @@ schema "Building" {
       required = false
       description = "The space, room or polygon room to measure from, or the side of the wall to use."
     }
+    field "face" { type = "String" values = ["", "east", "west", "north", "south"] default = "" }
     field "from" { type = "Null<reference:servicePoint>" required = false }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
@@ -80,7 +81,8 @@ schema "Building" {
   }
   block "serviceBox" {
     labels = 1
-    field "wall" { type = "reference:wall" }
+    field "wall" { type = "Null<reference:wall>" required = false }
+    field "face" { type = "String" values = ["", "east", "west", "north", "south"] default = "" }
     field "space" {
       type = "Null<reference:space>"
       required = false
@@ -701,6 +703,11 @@ schema "Building" {
     field "y" { type = "quantity:length" default = 0mm }
     field "width" { type = "quantity:length" }
     field "depth" { type = "quantity:length" }
+    field "face" { type = "String" values = ["", "east", "west", "north", "south"] default = "" }
+    field "along" { type = "quantity:length" required = false }
+    field "fromEnd" { type = "quantity:length" required = false }
+    field "clearance" { type = "quantity:length" default = 0mm }
+    field "after" { type = "Null<reference:furniture>" required = false }
     field "role" {
       type = "String"
       values = [
@@ -730,7 +737,7 @@ schema "Building" {
     field "skirtingAssembly" { type = "Null<reference:assembly>" required = false }
     field "skirtingHeight" { type = "quantity:length" default = 100mm }
     field "number" { type = "String" default = "" }
-    children = ["part", "furniture"]
+    children = ["part", "furniture", "door", "window", "servicePoint", "serviceBox"]
     labels = 1
     field "use" { type = "String" }
     field "x" { type = "quantity:length" default = 0mm }
@@ -814,7 +821,7 @@ schema "Building" {
   }
   block "wall" {
     labels = 1
-    children = ["deck", "steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud", "door", "window"]
+    children = ["deck", "steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud", "door", "window", "servicePoint", "serviceBox"]
     field "steelRoofHead" { type = "Bool" default = false }
     field "bearing" { type = "String" values = ["auto", "yes", "no"] default = "auto" }
     field "steelBase" {
@@ -1017,7 +1024,9 @@ schema "Building" {
     field "frameWidth" { type = "quantity:length" default = 0mm }
     field "hinge" { type = "String" values = ["start", "end"] default = "start" }
     field "swing" { type = "String" values = ["in", "out"] default = "in" }
-    field "along" { type = "quantity:length" }
+    field "face" { type = "String" values = ["", "east", "west", "north", "south"] default = "" }
+    field "along" { type = "quantity:length" required = false }
+    field "fromEnd" { type = "quantity:length" required = false }
     field "width" { type = "quantity:length" }
     field "height" { type = "quantity:length" }
   }
@@ -1099,7 +1108,9 @@ schema "Building" {
     field "frameWidth" { type = "quantity:length" default = 0mm }
     field "mullions" { type = "Int" default = 0 }
     field "transoms" { type = "Int" default = 0 }
-    field "along" { type = "quantity:length" }
+    field "face" { type = "String" values = ["", "east", "west", "north", "south"] default = "" }
+    field "along" { type = "quantity:length" required = false }
+    field "fromEnd" { type = "quantity:length" required = false }
     field "width" { type = "quantity:length" }
     field "height" { type = "quantity:length" }
     field "sill" { type = "quantity:length" }

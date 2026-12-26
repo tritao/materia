@@ -704,7 +704,8 @@ class Authoring {
           return OpeningMarks.preserve(plan,
           try PlanTransaction.restructure(plan, level.id, try plan.binding.restructure(changes)));
         return Err("Missing wall");
-      case "deck", "door", "window", "part", "furniture", "room", "column", "beam", "stair", "polygonRoom", "corner":
+      case "deck", "door", "window", "part", "furniture", "room", "column", "beam", "stair", "polygonRoom", "corner",
+        "servicePoint", "serviceBox":
       default: return Err("Select a room, column, beam, independent wall, opening or storey");
     }
     for (w in plan.binding.value.wall) if (rooms.contains(w.owner) || rooms.contains(w.neighbor ?? "")) {
@@ -735,6 +736,32 @@ class Authoring {
       : 'slabAssembly = "${spec.slabAssembly}"';
     var text = 'level "$label" #$key {\n  elevation = ${elevation}mm\n  height = ${source.height}mm\n  $floor';
     final ids:Map<String, String> = [];
+    function copiedId(old:String):String {
+      final id = fresh();
+      ids.set(old, id);
+      return id;
+    }
+    function copyOpenings(doors:Array<archkit.BuildingInput.DoorInput>,
+        windows:Array<archkit.BuildingInput.WindowInput>):Result<String, String> {
+      var copy = "";
+      for (d in doors) {
+        final properties = try OpeningTypes.copyProperties(plan, d.header.id ?? "");
+        final facePart = d.face == "" ? "" : 'face = "${d.face}" ';
+        final posPart = d.fromEnd != null ? 'fromEnd = ${d.fromEnd.amount}mm'
+          : 'along = ${d.along?.amount ?? 0.0}mm';
+        copy +=
+          '\n  door ${quote(d.header.labels[0])} #${copiedId(d.header.id ?? "")} { $facePart$posPart $properties hinge = "${d.hinge}" swing = "${d.swing}" bracketPitch = ${d.bracketPitch.amount}mm installationGap = ${d.installationGap.amount}mm fitted = "${d.fitted}" steelReinforced = ${d.steelReinforced} openPercent = ${d.openPercent} }';
+      }
+      for (o in windows) {
+        final properties = try OpeningTypes.copyProperties(plan, o.header.id ?? "");
+        final facePart = o.face == "" ? "" : 'face = "${o.face}" ';
+        final posPart = o.fromEnd != null ? 'fromEnd = ${o.fromEnd.amount}mm'
+          : 'along = ${o.along?.amount ?? 0.0}mm';
+        copy +=
+          '\n  window ${quote(o.header.labels[0])} #${copiedId(o.header.id ?? "")} { $facePart$posPart $properties hinge = "${o.hinge}" openingMode = "${o.openingMode}" bracketPitch = ${o.bracketPitch.amount}mm installationGap = ${o.installationGap.amount}mm fitted = "${o.fitted}" steelReinforced = ${o.steelReinforced} openPercent = ${o.openPercent} }';
+      }
+      return Ok(copy);
+    }
     if (duplicate) for (r in spec.room) {
       final id = fresh();
       ids.set(try Plan.identity(r.header), id);
@@ -748,7 +775,9 @@ class Authoring {
       final primary = s.parts[0];
       var room = spaceText(id, s.label, s.use, primary.x, primary.y, primary.width, primary.depth,
         finishOf(plan, s.id));
-      if (s.parts.length > 1 || s.furniture.length > 0) {
+      final sInput = spec.space.find(item -> item.header.id == s.id);
+      if (s.parts.length > 1 || s.furniture.length > 0
+        || (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0))) {
         room = room.substr(0, room.length - 1);
         for (i in 1...s.parts.length) {
           final part = s.parts[i];
@@ -763,6 +792,10 @@ class Authoring {
           room +=
             '  furniture ${quote(item.label)} #${fresh()} { x = ${b.x-primary.x}mm y = ${b.y-primary.y}mm width = ${b.width}mm depth = ${b.depth}mm$role }\n';
         }
+        if (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0)) {
+          final spaceOpenings = try copyOpenings(sInput.door, sInput.window);
+          room += spaceOpenings.substr(1) + "\n";
+        }
         room += "}";
       }
       text += "\n  " + room.replace("\n", "\n  ");
@@ -771,26 +804,6 @@ class Authoring {
       final owner = ids.get(lock.room ?? "");
       if (owner == null) return Err("Missing locked room");
       text += "\n  " + DimensionLock.text(fresh(), owner, lock.header.labels[0], lock.length.amount);
-    }
-    function copiedId(old:String):String {
-      final id = fresh();
-      ids.set(old, id);
-      return id;
-    }
-    function copyOpenings(doors:Array<archkit.BuildingInput.DoorInput>,
-        windows:Array<archkit.BuildingInput.WindowInput>):Result<String, String> {
-      var copy = "";
-      for (d in doors) {
-        final properties = try OpeningTypes.copyProperties(plan, d.header.id ?? "");
-        copy +=
-          '\n  door ${quote(d.header.labels[0])} #${copiedId(d.header.id ?? "")} { along = ${d.along.amount}mm $properties hinge = "${d.hinge}" swing = "${d.swing}" bracketPitch = ${d.bracketPitch.amount}mm installationGap = ${d.installationGap.amount}mm fitted = "${d.fitted}" steelReinforced = ${d.steelReinforced} openPercent = ${d.openPercent} }';
-      }
-      for (o in windows) {
-        final properties = try OpeningTypes.copyProperties(plan, o.header.id ?? "");
-        copy +=
-          '\n  window ${quote(o.header.labels[0])} #${copiedId(o.header.id ?? "")} { along = ${o.along.amount}mm $properties hinge = "${o.hinge}" openingMode = "${o.openingMode}" bracketPitch = ${o.bracketPitch.amount}mm installationGap = ${o.installationGap.amount}mm fitted = "${o.fitted}" steelReinforced = ${o.steelReinforced} openPercent = ${o.openPercent} }';
-      }
-      return Ok(copy);
     }
     if (duplicate) for (room in spec.polygonRoom) for (c in room.corner) _ = copiedId(try Plan.identity(c.header));
     function spanText(value:String):String {

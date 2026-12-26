@@ -35,7 +35,10 @@ class OpeningMarks {
     }
     for (l in input.level) for (r in l.polygonRoom) for (c in r.corner) read(c.door, c.window);
     for (w in input.wall) read(w.door, w.window);
-    for (l in input.level) for (w in l.partition) read(w.door, w.window);
+    for (l in input.level) {
+      for (w in l.partition) read(w.door, w.window);
+      for (s in l.space) read(s.door, s.window);
+    }
     final used = new Map<String, String>();
     for (l in building.storeys) for (wall in l.openingHosts()) for (o in wall.openings) {
       final a = data.get(o.id);

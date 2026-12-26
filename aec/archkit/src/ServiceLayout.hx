@@ -68,13 +68,21 @@ struct ServiceRoutes {
     return segments.find(s -> s.a.id == point.id || s.b.id == point.id);
 }
 
+private typedef OwnedPoint = {
+  final input:ServicePointInput;
+  final parentLevel:Null<String>;
+  final parentSpace:Null<String>;
+  final parentWall:Null<String>;
+}
+
 /**
  * Finds where the service points are. A point stands on the plan grid, at a fixture, on a wall, in a space, or at a distance
  * from another point. All but the first follow what they refer to.
  */
 private class ServicePoints {
   final plan:Plan;
-  final inputs:Map<String, ServicePointInput> = [];
+  final inputs:Map<String, OwnedPoint> = [];
+  final order:Array<String> = [];
   final found:Map<String, ServicePoint> = [];
   final open:Array<String> = [];
   /** What is above each point, which is the ceiling of the room in front for a point inside a wall. */
@@ -82,48 +90,85 @@ private class ServicePoints {
 
   public function new(plan:Plan) this.plan = plan;
 
-  public function resolve():Result<Map<String, ServicePoint>, String> {
-    final points = plan.binding.value.servicePoint;
-    for (p in points) inputs.set(try Plan.identity(p.header), p);
-    for (p in points) _ = try point(try Plan.identity(p.header));
-    return Ok(found);
+  public function resolve():Result<{byId:Map<String, ServicePoint>, order:Array<String>}, String> {
+    final value = plan.binding.value;
+    function register(p:ServicePointInput, parentLevel:Null<String>, parentSpace:Null<String>,
+        parentWall:Null<String>):Result<Void, String> {
+      final id = try Plan.identity(p.header);
+      inputs.set(id, {input: p, parentLevel: parentLevel, parentSpace: parentSpace, parentWall: parentWall});
+      order.push(id);
+      return Ok();
+    }
+    for (p in value.servicePoint) try register(p, null, null, null);
+    for (w in value.wall) {
+      final wId = try Plan.identity(w.header);
+      final physical = w.span != "" ? WallIdentity.generated(w.owner, w.face, w.neighbor ?? "", w.span) : wId;
+      for (p in w.servicePoint) try register(p, null, null, physical);
+    }
+    for (l in value.level) {
+      final lId = try Plan.identity(l.header);
+      for (s in l.space) {
+        final sId = try Plan.identity(s.header);
+        for (p in s.servicePoint) try register(p, lId, sId, null);
+      }
+    }
+    for (id in order) _ = try point(id);
+    return Ok({byId: found, order: order});
   }
 
   function point(id:String):Result<ServicePoint, String> {
     final known = found.get(id);
     if (known != null) return Ok(known);
-    final p = inputs.get(id);
-    if (p == null) return Err('Unknown service point #$id');
+    final owned = inputs.get(id);
+    if (owned == null) return Err('Unknown service point #$id');
+    final p = owned.input;
     if (open.contains(id)) return Err('Service point #$id follows itself');
     open.push(id);
-    try check(p, id);
-    final from = p.from, wall = p.wall, space = p.space;
-    final result = try (from != null ? offset(p, id, from) : wall != null ? onWall(p, id, wall) : space != null
-      ? inSpace(p, id, space) : onGrid(p, id));
-    if (p.level != null && p.level != result.level)
-      return Err('Service point #$id is on level #${result.level}, not #${p.level}');
+    if (owned.parentWall != null && p.wall != null && p.wall != owned.parentWall)
+      return Err('Service point #$id wall conflicts with its parent wall #${owned.parentWall}');
+    if (owned.parentSpace != null && p.space != null && p.space != owned.parentSpace)
+      return Err('Service point #$id space conflicts with its parent space #${owned.parentSpace}');
+    if (owned.parentLevel != null && p.level != null && p.level != owned.parentLevel)
+      return Err('Service point #$id level conflicts with its parent level #${owned.parentLevel}');
+    final effLevel = p.level ?? owned.parentLevel;
+    final effWall = p.wall ?? owned.parentWall;
+    final effSpace = p.space ?? (p.from == null && p.fixture == null ? owned.parentSpace : null);
+    try check(p, id, effWall, effSpace);
+    final from = p.from;
+    final result = try (from != null ? offset(p, id, from)
+      : p.face != "" ? onSpaceFace(p, id, effSpace ?? "")
+      : effWall != null ? onWall(p, id, effWall, effSpace)
+      : effSpace != null ? inSpace(p, id, effSpace)
+      : onGrid(p, id, effLevel));
+    if (effLevel != null && effLevel != result.level)
+      return Err('Service point #$id is on level #${result.level}, not #$effLevel');
     _ = open.pop();
     found.set(id, result);
     return Ok(result);
   }
 
   /** Each way to place a point has its own fields. One that would have no effect is an error. */
-  static function check(p:ServicePointInput, id:String):Result<Void, String> {
+  static function check(p:ServicePointInput, id:String, effWall:Null<String>,
+      effSpace:Null<String>):Result<Void, String> {
+    final onFace = p.face != "";
+    if (onFace && (effWall != null || p.from != null || p.fixture != null || effSpace == null))
+      return Err('face on service point #$id requires a space without wall, from or fixture');
     // With a wall, the space only names the side.
-    final anchors = [p.fixture, p.from, p.wall ?? p.space].filter(key -> key != null);
+    final anchors = [p.fixture, p.from, effWall ?? effSpace].filter(key -> key != null);
     if (anchors.length > 1) return Err('Service point #$id has more than one anchor');
     function only(names:Array<String>, fields:Array<Null<Quantity>>, allowed:Bool, needs:String):Result<Void, String> {
       if (!allowed) for (i in 0...fields.length) if (fields[i] != null)
         return Err('${names[i]} on service point #$id needs $needs');
       return Ok();
     }
-    final grid = p.from == null && p.wall == null && p.space == null;
-    try only(["along", "fromEnd", "offset"], [p.along, p.fromEnd, p.offset], p.wall != null, "a wall");
+    final hasWall = effWall != null || onFace;
+    final grid = p.from == null && !hasWall && effSpace == null;
+    try only(["along", "fromEnd", "offset"], [p.along, p.fromEnd, p.offset], hasWall, "a wall");
     if (p.along != null && p.fromEnd != null) return Err('Service point #$id has both along and fromEnd');
     try only(["dx", "dy", "dz"], [p.dx, p.dy, p.dz], p.from != null, "from");
     try only(["z"], [p.z], grid, "the level. Use height, drop or dz");
     try only(["height"], [p.height], !grid, "a wall, space or from");
-    if ((p.wall != null || p.from != null) && (p.x.amount != 0 || p.y.amount != 0))
+    if ((hasWall || p.from != null) && (p.x.amount != 0 || p.y.amount != 0))
       return Err('x and y on service point #$id need a level, fixture or space');
     final heights = [p.z, p.height, p.drop, p.dz].count(value -> value != null);
     if (p.from != null && heights > 1) return Err('Service point #$id needs only one of dz, height and drop');
@@ -149,8 +194,8 @@ private class ServicePoints {
     return Ok(level.elevation * 1.0 + (try length(p.z ?? p.height, id)));
   }
 
-  function onGrid(p:ServicePointInput, id:String):Result<ServicePoint, String> {
-    final level = plan.levels.find(l -> l.id == p.level);
+  function onGrid(p:ServicePointInput, id:String, effLevel:Null<String>):Result<ServicePoint, String> {
+    final level = plan.levels.find(l -> l.id == effLevel);
     if (level == null) return Err('Unknown level for service point #$id');
     var x:Float = try Plan.mm(p.x, id), y:Float = try Plan.mm(p.y, id);
     if (p.fixture != null) {
@@ -196,7 +241,22 @@ private class ServicePoints {
   static function roomAt(level:Storey, x:Float, y:Float):Null<String>
     return PlanDrawing.room(level, x, y)?.id ?? level.polygons.find(r -> PolygonRoom.contains(r.corners, x, y))?.id;
 
-  function onWall(p:ServicePointInput, id:String, wall:String):Result<ServicePoint, String> {
+  function onSpaceFace(p:ServicePointInput, id:String, spaceId:String):Result<ServicePoint, String> {
+    final along = p.along == null ? null : try Plan.mm(p.along, id);
+    final fromEnd = p.fromEnd == null ? null : try Plan.mm(p.fromEnd, id);
+    final hosted = try WallFace.onSpaceFace(plan.levels, spaceId, p.face, along, fromEnd, 0, id);
+    final offset = try length(p.offset, id);
+    final wf = WallFace.of(hosted.wall);
+    if (hosted.along < 0 || hosted.along > wf.length)
+      return Err('Service point #$id is beyond the end of wall #${hosted.wall.id}');
+    final side = hosted.wall.owner == spaceId ? wf.side : -wf.side;
+    final q = wf.at(hosted.along, side, offset);
+    final front = wf.at(hosted.along, side, 1), probe = offset > 0 ? q : front;
+    return Ok(placed(p, id, hosted.level.id, q.x, q.y,
+      try elevation(p, id, hosted.level, probe.x, probe.y, covering(hosted.level, front.x, front.y))));
+  }
+
+  function onWall(p:ServicePointInput, id:String, wall:String, effSpace:Null<String>):Result<ServicePoint, String> {
     final offset = try length(p.offset, id), back = p.fromEnd;
     for (level in plan.levels) {
       final face = face(level, wall);
@@ -204,12 +264,12 @@ private class ServicePoints {
       final along = back == null ? (try length(p.along, id)) * 1.0 : face.length - (try Plan.mm(back, id));
       if (along < 0 || along > face.length) return Err('Service point #$id is beyond the end of wall #$wall');
       var side = face.side;
-      if (p.space != null) {
+      if (effSpace != null) {
         final sides = [1, -1].filter(s -> {
           final q = face.at(along, s, 1);
-          return roomAt(level, q.x, q.y) == p.space;
+          return roomAt(level, q.x, q.y) == effSpace;
         });
-        if (sides.length != 1) return Err('Wall #$wall has no face to space #${p.space} at service point #$id');
+        if (sides.length != 1) return Err('Wall #$wall has no face to space #$effSpace at service point #$id');
         side = sides[0];
       }
       final q = face.at(along, side, offset);
@@ -255,7 +315,8 @@ class ServiceLayout {
   /** The runs with every point, also the ones that no run uses yet. */
   public static function routes(plan:Plan):Result<ServiceRoutes, String> {
     final input = plan.binding.value;
-    final points = try new ServicePoints(plan).resolve();
+    final resolved = try new ServicePoints(plan).resolve();
+    final points = resolved.byId;
     final result:Array<ServiceSegment> = [];
     final systems:Map<String, String> = [];
     final edges:Map<String, Bool> = [];
@@ -286,8 +347,8 @@ class ServiceLayout {
     _ = try ElectricalLayout.validate(points, systems, result);
     try boxes(plan, points);
     final placed:Array<ServicePoint> = [];
-    for (p in input.servicePoint) {
-      final point = points.get(p.header.id ?? "");
+    for (id in resolved.order) {
+      final point = points.get(id);
       if (point != null) placed.push(point);
     }
     return Ok(new ServiceRoutes(placed, result));

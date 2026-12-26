@@ -17,6 +17,11 @@ struct FurnitureInput {
   public final y:Quantity;
   public final width:Quantity;
   public final depth:Quantity;
+  public final face:String;
+  public final along:Null<Quantity>;
+  public final fromEnd:Null<Quantity>;
+  public final clearance:Quantity;
+  public final after:Null<String>;
   public final role:String;
 }
 
@@ -29,6 +34,10 @@ struct SpaceInput {
   public final skirtingHeight:Quantity;
   public final part:Array<PartInput>;
   public final furniture:Array<FurnitureInput>;
+  public final door:Array<DoorInput>;
+  public final window:Array<WindowInput>;
+  public final servicePoint:Array<ServicePointInput>;
+  public final serviceBox:Array<ServiceBoxInput>;
   public final header:BlockHeader;
   public final number:String;
   public final use:String;
@@ -403,6 +412,7 @@ struct ServicePointInput {
   public final fixture:Null<String>;
   public final wall:Null<String>;
   public final space:Null<String>;
+  public final face:String;
   public final from:Null<String>;
   public final x:Quantity;
   public final y:Quantity;
@@ -439,7 +449,8 @@ struct ServiceFrameInput {
 
 struct ServiceBoxInput {
   public final header:BlockHeader;
-  public final wall:String;
+  public final wall:Null<String>;
+  public final face:String;
   public final space:Null<String>;
   public final along:Quantity;
   public final z:Quantity;
@@ -801,6 +812,8 @@ struct WallInput {
   public final open:Bool;
   public final door:Array<DoorInput>;
   public final window:Array<WindowInput>;
+  public final servicePoint:Array<ServicePointInput>;
+  public final serviceBox:Array<ServiceBoxInput>;
   public final steelMachining:Array<SteelMachiningInput>;
   public final panelBreak:Array<PanelBreakInput>;
   public final backingStud:Array<BackingStudInput>;
@@ -917,7 +930,9 @@ struct DoorInput {
   public final openPercent:Int;
   public final frameWidth:Quantity;
   public final header:BlockHeader;
-  public final along:Quantity;
+  public final face:String;
+  public final along:Null<Quantity>;
+  public final fromEnd:Null<Quantity>;
   public final width:Quantity;
   public final height:Quantity;
   public final hinge:String;
@@ -955,7 +970,9 @@ struct WindowInput {
   public final mullions:Int;
   public final transoms:Int;
   public final header:BlockHeader;
-  public final along:Quantity;
+  public final face:String;
+  public final along:Null<Quantity>;
+  public final fromEnd:Null<Quantity>;
   public final width:Quantity;
   public final height:Quantity;
   public final sill:Quantity;

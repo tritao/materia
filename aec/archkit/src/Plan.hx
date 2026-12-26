@@ -152,9 +152,15 @@ class Plan {
       if (c.angleLock != 0) angleLocks.set(c.header.id ?? "", c.angleLock);
       for (d in c.door) if (d.header.id != null) doors.set(d.header.id, d);
     }
-    for (level in binding.value.level) for (wall in level.partition) for (d in wall.door) {
-      final key = d.header.id;
-      if (key != null) doors.set(key, d);
+    for (level in binding.value.level) {
+      for (wall in level.partition) for (d in wall.door) {
+        final key = d.header.id;
+        if (key != null) doors.set(key, d);
+      }
+      for (s in level.space) for (d in s.door) {
+        final key = d.header.id;
+        if (key != null) doors.set(key, d);
+      }
     }
     for (wall in binding.value.wall) {
       final blockId = wall.header.id;
@@ -287,17 +293,6 @@ class Plan {
     }
     final room = new Space(id, input.header.labels[0], input.use, x, y, width, depth, parts);
     try room.validateFootprint();
-    for (item in input.furniture) {
-      final key = try identity(item.header);
-      final dx = try mm(item.x, key), dy = try mm(item.y, key);
-      final w = try mm(item.width, key, true), d = try mm(item.depth, key, true);
-      if (dx < 0 || dy < 0 || dx > width - w || dy > depth - d)
-        return Err('Furniture #$key exceeds primary space #$id');
-      final bounds = new bimkit.core.FootprintPart(key, x + dx, y + dy, w, d);
-      for (other in room.furniture) if (bounds.overlaps(other.bounds))
-        return Err('Furniture #$key overlaps #${other.bounds.id} in space #$id');
-      room.furniture.push({label: item.header.labels[0], bounds: bounds, role: item.role});
-    }
     return Ok(room);
   }
 

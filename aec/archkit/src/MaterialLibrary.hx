@@ -52,7 +52,10 @@ class MaterialLibrary {
       for (w in windows) add(w.frameMaterial, w.panelMaterial, w.trimMaterial, "", "");
     }
     for (wall in input.wall) host(wall.door, wall.window);
-    for (level in input.level) for (wall in level.partition) host(wall.door, wall.window);
+    for (level in input.level) {
+      for (wall in level.partition) host(wall.door, wall.window);
+      for (s in level.space) host(s.door, s.window);
+    }
     return result;
   }
 

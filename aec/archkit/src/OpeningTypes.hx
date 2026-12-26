@@ -196,7 +196,7 @@ class OpeningTypes {
         if (child.kind == "door" || child.kind == "window") _ = try check(child);
       if (root.kind == "level") for (room in root.children) if (room.kind == "polygonRoom")
         for (corner in room.children) for (child in corner.children) _ = try check(child);
-      if (root.kind == "level") for (part in root.children) if (part.kind == "partition")
+      if (root.kind == "level") for (part in root.children) if (part.kind == "partition" || part.kind == "space")
         for (child in part.children) if (child.kind == "door" || child.kind == "window") _ = try check(child);
     }
     return Ok();
