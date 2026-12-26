@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Materia AEC — Pure-Data Wasm-GC Viewer &amp; Configurator</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="loading" class="loading-banner">Loading Materia AEC Wasm-GC Engine…</div>
+
+    <div class="layout">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-tag">MATERIA AEC WASM-GC</span>
+          <span id="building-title" class="building-heading">Select a building</span>
+          <span id="building-category" class="pill"></span>
+        </div>
+        <div class="toolbar">
+          <span id="status-clashes" class="badge ok">0 Clashes</span>
+          <span id="status-codes" class="badge ok">PT Codes OK</span>
+          <span id="status-budget" class="badge neutral">€0</span>
+          <button id="reset-btn" class="btn" title="Reset building to canonical preset source">Reset</button>
+          <button id="download-hxon-btn" class="btn primary" title="Download current .hxon source">
+            Download .hxon
+          </button>
+        </div>
+      </header>
+
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="section-title">Canonical Buildings (5)</div>
+          <div id="preset-list" class="preset-list"></div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-title">3D Layers &amp; Cutaway</div>
+          <div id="layer-toggles" class="toggle-grid">
+            <label class="toggle-item"><input type="checkbox" data-layer="architecture" checked /> Architecture</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="openings" checked /> Openings</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="interiors" checked /> Interiors</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="framing" checked /> Steel Framing</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="mep" checked /> MEP Services</label>
+            <label class="toggle-item accent"><input type="checkbox" id="cut-roof-toggle" /> Cut Roof</label>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-title">Storey Filter</div>
+          <div id="storey-filters" class="storey-pills"></div>
+        </div>
+
+        <div class="sidebar-section grow">
+          <div class="section-title">Quick Controls</div>
+          <div id="quick-controls" class="controls-list"></div>
+        </div>
+      </aside>
+
+      <main class="main-stage">
+        <div class="stage-tabs">
+          <div class="stage-tab-group">
+            <button class="stage-tab active" data-stage="3d">3D Viewport</button>
+            <button class="stage-tab" data-stage="2d">2D Drawings <span id="drawings-count" class="count-chip"></span></button>
+            <button class="stage-tab" data-stage="hxon">Live HXON Editor</button>
+          </div>
+          <div id="eval-timing" class="timing-label"></div>
+        </div>
+
+        <section id="stage-3d" class="stage-pane viewport-wrap">
+          <canvas id="viewport"></canvas>
+          <div class="viewport-controls">
+            <button class="btn" data-view="fit">Fit</button>
+            <button class="btn" data-view="iso">Iso</button>
+            <button class="btn" data-view="top">Top</button>
+            <button class="btn" data-view="front">Front</button>
+            <button class="btn" data-view="side">Side</button>
+            <button id="wireframe-btn" class="btn" title="Toggle wireframe edges">Wireframe</button>
+          </div>
+          <div id="selection-hud" class="selection-hud" hidden></div>
+          <div id="scene-stats" class="viewport-stats">WebGL 3D ready</div>
+          <div class="viewport-hud">Drag: orbit · Shift+Drag: pan · Scroll: zoom · Click: inspect element</div>
+        </section>
+
+        <section id="stage-2d" class="stage-pane drawings-wrap" hidden>
+          <div class="drawings-toolbar">
+            <div id="sheet-tabs" class="sheet-tabs"></div>
+            <div class="drawings-actions">
+              <button id="svg-zoom-out" class="btn">−</button>
+              <button id="svg-zoom-reset" class="btn">Fit</button>
+              <button id="svg-zoom-in" class="btn">+</button>
+              <button id="download-svg-btn" class="btn primary">Download SVG</button>
+            </div>
+          </div>
+          <div id="svg-stage" class="svg-stage"></div>
+        </section>
+
+        <section id="stage-hxon" class="stage-pane editor-wrap" hidden>
+          <div class="editor-toolbar">
+            <span id="editor-path" class="mono muted"></span>
+            <div class="editor-actions">
+              <span id="editor-status" class="editor-status"></span>
+              <button id="apply-hxon-btn" class="btn primary">Evaluate HXON (Ctrl+Enter)</button>
+            </div>
+          </div>
+          <div id="editor-error" class="editor-error" hidden></div>
+          <textarea id="hxon-editor" class="hxon-editor" spellcheck="false"></textarea>
+        </section>
+      </main>
+
+      <aside class="inspector">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="budget">Budget</button>
+          <button class="tab-btn" data-tab="codes">PT Codes <span id="codes-count" class="count-chip"></span></button>
+          <button class="tab-btn" data-tab="engineering">Framing &amp; MEP</button>
+        </div>
+        <div id="tab-budget" class="tab-panel"></div>
+        <div id="tab-codes" class="tab-panel" hidden></div>
+        <div id="tab-engineering" class="tab-panel" hidden></div>
+      </aside>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

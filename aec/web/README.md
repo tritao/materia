@@ -1,0 +1,32 @@
+# Materia Pure-Data AEC Wasm-GC Viewer & Configurator
+
+Zero-OCCT, zero-filesystem browser viewer and live HXON configurator built directly on top of
+Materia's pure-data AEC kits (`archkit`, `bimkit.core`, `framingkit`, `framingkit.authoring`,
+`codes-pt`, `deliverykit`, `supplykit`, `drawingkit`).
+
+## Embedded Canonical Buildings
+
+- `housing-t1` — **Casa Pátio T1** (7.2 × 8.4 m, 1-storey LGS gable)
+- `housing-t2` — **Casa Pátio T2** (10.8 × 8.4 m, 1-storey LGS gable)
+- `housing-t3` — **Casa Pátio T3** (12.3 × 8.4 m, 1-storey LGS gable)
+- `housing-two-storey-hip` — **Casa Serra T3 — 2-Storey Hip** (10.2 × 9.3 m L-plan, hip roof + dormer + U-stair)
+- `warehouse-500` — **Warehouse 500** (25 × 20 m, 500 m², 6 m clear height, 3-phase MEP)
+
+## Build & Verify
+
+```bash
+bash aec/web/build.sh && node aec/web/check.mjs
+```
+
+`build.sh` compiles `aec/web/haxeon.toml` with `--target wasm-gc --build-mode release` into
+`aec/web/dist/aec-web.wasm` and copies `aec/web/site/` assets into `aec/web/dist/` (gitignored).
+`check.mjs` loads `aec/web/dist/aec-web.wasm` in Node V8 and verifies all 5 canonical buildings
+plus live HXON editing.
+
+## Run Locally in a Browser
+
+```bash
+python3 -m http.server -d aec/web/dist 8080
+```
+
+Then open <http://localhost:8080>. No npm install or bundler required.

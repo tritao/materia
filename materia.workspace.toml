@@ -10,6 +10,7 @@ target = "host"
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]
 
 [dependencies]
+aec-web = { path = "aec/web" }
 animkit = { path = "sim/animkit" }
 app = { path = "app" }
 archkit = { path = "aec/archkit" }
@@ -190,7 +191,7 @@ layers = [
   ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
   ["machinekit-structural"],
   ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
-  ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
+  ["robotkit-inference", "processkit", "humankit-facility", "cadbridge", "aec-web"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
   ["flexspline-hobber-session", "machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
@@ -671,3 +672,7 @@ tags = ["cadkit"]
 [[projects]]
 path = "machines/web/tests/haxeon.toml"
 name = "machines-web-tests"
+
+[[projects]]
+path = "aec/web/tests/haxeon.toml"
+name = "aec-web-tests"

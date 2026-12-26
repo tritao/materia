@@ -1,0 +1,5 @@
+# Compiled Wasm-GC release bundle & build artifacts (generated on demand by `./build.sh`).
+dist/
+build/
+site/aec-web.wasm
+site/aec-web.wasm.*

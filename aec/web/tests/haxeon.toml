@@ -1,0 +1,13 @@
+version = 1
+entry = "AecWebViewerTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "aec-web-tests"
+
+[dependencies]
+aec-web = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

@@ -1,0 +1,23 @@
+version = 1
+entry = "aec.web.AecWebMain"
+sourceRoots = ["src"]
+rootPackage = "aec.web"
+outputDir = "build"
+
+[package]
+name = "aec-web"
+
+[dependencies]
+archkit = { workspace = true }
+"bimkit.core" = { workspace = true }
+codes-pt = { workspace = true }
+deliverykit = { workspace = true }
+drawingkit = { workspace = true }
+framingkit = { workspace = true }
+"framingkit.authoring" = { workspace = true }
+"haxeon-document" = { workspace = true }
+"haxeon-expression" = { workspace = true }
+supplykit = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]
