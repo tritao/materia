@@ -143,7 +143,7 @@ if(MK_BUILD_EAIK_SPIKE)
     # The standard native EAIK test supplies self-contained fixture coverage.
 endif()
 
-add_library(motionkit_core ${MK_LIBRARY_TYPE} src/generator.cpp src/eaik.cpp src/path_core.cpp src/path_lower.cpp src/path_toppra.cpp src/path_affine.cpp src/path_stream.cpp src/path_postprocess.cpp src/quintic_geometry.cpp src/analytic_cartesian.cpp src/orientation_lattice.cpp src/joint_lifts.cpp src/external_lattice.cpp src/candidate_sampling.cpp src/structured_ladder.cpp src/path_differential.cpp src/redundancy_qp.cpp)
+add_library(motionkit_core ${MK_LIBRARY_TYPE} src/generator.cpp src/eaik.cpp src/path_core.cpp src/path_lower.cpp src/path_toppra.cpp src/path_toppra_prepare.cpp src/path_affine.cpp src/path_stream.cpp src/path_postprocess.cpp src/quintic_geometry.cpp src/analytic_cartesian.cpp src/orientation_lattice.cpp src/joint_lifts.cpp src/external_lattice.cpp src/candidate_sampling.cpp src/structured_ladder.cpp src/path_differential.cpp src/redundancy_qp.cpp)
 target_compile_features(motionkit_core PUBLIC cxx_std_17)
 # Reuse the pinned ProxQP headers; no additional vendor or optional dependencies.
 set(MK_PROXSUITE_DIR "${MATERIA_ROOT}/core/kinematicskit/native/vendor/proxsuite")
