@@ -1,11 +1,11 @@
 package bimkit.geometry;
 
-import bimkit.BimDocument;
 import bimkit.core.Roof.ProfilePoint;
 import bimkit.core.Wall;
 import bimkit.core.WallHead;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Document;
 import cadkit.parametric.Element;
 import cadkit.parametric.Feature;
 import cadkit.parametric.features.BooleanFeature;
@@ -14,24 +14,24 @@ import cadkit.parametric.features.PolygonFeature;
 
 /** Local wall X follows the baseline. For northbound walls local Y points west. */
 internal class WallHeadSolid {
-  public static function replace(model:BimDocument, member:Element, wall:Wall, elevation:Int,
+  public static function replace(cad:Document, member:Element, wall:Wall, elevation:Int,
       head:Null<WallHead>):Void {
-    final prior = model.wallRole(member.id).extension;
+    final prior = CadProjection.wallRole(cad, member.id).extension;
     if (head == null && prior == null) return;
-    final replacement = head == null ? null : build(model, wall, elevation, head);
-    model.stageWallExtension(member.id, replacement);
-    if (prior != null) retire(model, prior);
+    final replacement = head == null ? null : build(cad, wall, elevation, head);
+    CadProjection.stageWallExtension(cad, member.id, replacement);
+    if (prior != null) retire(cad, prior);
   }
 
-  static function retire(model:BimDocument, feature:Feature):Void {
-    model.cad.setFeatureActive(feature, false);
-    for (child in feature.dependencyFeatures()) retire(model, child);
+  static function retire(cad:Document, feature:Feature):Void {
+    cad.setFeatureActive(feature, false);
+    for (child in feature.dependencyFeatures()) retire(cad, child);
   }
 
-  static function build(model:BimDocument, wall:Wall, elevation:Int, head:WallHead):Feature {
+  static function build(cad:Document, wall:Wall, elevation:Int, head:WallHead):Feature {
     function track(feature:Feature):Feature {
-      model.cad.add(feature);
-      model.cad.trackFeatureCreation(feature);
+      cad.add(feature);
+      cad.trackFeatureCreation(feature);
       return feature;
     }
     final patches = head.patches;
@@ -44,7 +44,7 @@ internal class WallHeadSolid {
         final points = [for (p in face) wall.vertical
           ? new Vector(p.y - wall.bottom(), wall.right() - p.x, p.z - elevation)
           : new Vector(p.x - wall.left(), p.y - wall.bottom(), p.z - elevation)];
-        solids.push(Materialize.verticalPanel(model, points, -drop));
+        solids.push(Materialize.verticalPanel(cad, points, -drop));
       }
       final joined = solids.length == 1
         ? solids[0] : track(new cadkit.parametric.features.UnionAllFeature(solids, true));

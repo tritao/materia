@@ -12,7 +12,7 @@ import std.fs.Files;
 /** Parametric part feature, timeline, reference repair, and projection tests for `app.HxonDocumentSession`. */
 class HxonPartFeatureSessionTests {
   public static function pickProjectedEdge(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
@@ -63,7 +63,7 @@ class HxonPartFeatureSessionTests {
 
   @:access(app.EditorScene)
   public static function timelineFaces(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
@@ -116,7 +116,7 @@ class HxonPartFeatureSessionTests {
     }';
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     function set(hole:PartHoleDraft, key:String, value:String):Void {
       final field = hole.fields.find(f -> f.key == key) ?? throw new Exception("Missing " + key);
@@ -219,7 +219,7 @@ class HxonPartFeatureSessionTests {
 }';
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     for (kind in ["fillet", "chamfer"]) {
       Files.writeText(path, source).unwrap();
@@ -295,7 +295,7 @@ class HxonPartFeatureSessionTests {
 }';
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
@@ -364,7 +364,7 @@ class HxonPartFeatureSessionTests {
 }';
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     function open(file:String):HxonPartProject {
       session.open(file);
@@ -432,7 +432,7 @@ class HxonPartFeatureSessionTests {
     final broken = source.replace("hxon-b1:side", "hxon-dead:side");
     Files.writeText(path, broken).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final part = session.scene.part ?? throw new Exception("Recovery scene missing");
@@ -500,7 +500,7 @@ class HxonPartFeatureSessionTests {
     final source = Files.readText(root + "/core/cadkit/examples/bent-tube.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     function open():HxonPartProject {
       session.open(path);
@@ -563,7 +563,7 @@ class HxonPartFeatureSessionTests {
     check(trial == source, "repair restores only the two lost references");
     Files.writeText(path, trial).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     function open():HxonPartProject {
       session.open(path);
@@ -600,7 +600,7 @@ class HxonPartFeatureSessionTests {
 }';
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     function model(p:HxonPartProject):cadkit.parametric.DocumentHxon
       return p.current.partDocument ?? throw new Exception("Missing patterned solid");
@@ -688,7 +688,7 @@ class HxonPartFeatureSessionTests {
     final source = Files.readText(root + "/core/cadkit/examples/turning-blank.part.hxon").unwrap();
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final part = session.scene.part ?? throw new Exception("Missing blank");
@@ -774,7 +774,7 @@ class HxonPartFeatureSessionTests {
 }';
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     function volume(part:HxonPartProject):Float
       return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
@@ -825,7 +825,7 @@ class HxonPartFeatureSessionTests {
       .replace('source = "a2" amount = 12mm', 'source = "a2" amount = 15mm - extrude.body.amount');
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
@@ -875,7 +875,7 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function timelineDrag(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw new Exception("Missing part");
@@ -906,7 +906,7 @@ class HxonPartFeatureSessionTests {
   public static function timelineEdits(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("history-" + std.time.Clock.unixTime()
       + ".part.hxon").toString();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw new Exception("Missing part");
@@ -945,7 +945,7 @@ class HxonPartFeatureSessionTests {
       && part.current.source == suppressed, "undo and redo suppression");
     session.save(path);
     defer Files.delete(path).unwrap();
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     reopened.open(path);
     final loaded = reopened.scene.part ?? throw new Exception("Missing saved part");
@@ -956,7 +956,7 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function partTimeline(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/face-sketch-lug.part.hxon");
     final part = session.scene.part ?? throw new Exception("Missing part");
@@ -997,7 +997,7 @@ class HxonPartFeatureSessionTests {
     function volume(host:HxonPartProject):Float
       return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
     for (operation in ["pad", "pocket"]) {
-      final session = new ProjectDocumentSession(null, false);
+      final session = new ProjectDocumentSession(false);
       defer session.dispose();
       session.open(fixture);
       final part = session.scene.part ?? throw new Exception("Missing part");
@@ -1046,7 +1046,7 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function referenceRepairs(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/stepped-plate.part.hxon");
     final scene = session.scene;
@@ -1081,7 +1081,7 @@ class HxonPartFeatureSessionTests {
 
   public static function namedSupports(root:String):Void {
     final fixture = root + "/core/cadkit/examples/stepped-plate.part.hxon";
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     for (floor in [false, true]) {
       session.open(fixture);
@@ -1159,7 +1159,7 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function faceSketch(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
@@ -1212,7 +1212,7 @@ class HxonPartFeatureSessionTests {
   }
 
   public static function pickProjectedFace(root:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(root + "/core/cadkit/examples/two-sketch-lug.part.hxon");
     final scene = session.scene;
@@ -1272,7 +1272,7 @@ class HxonPartFeatureSessionTests {
     check(HxonDocumentSession.openPart(source.replace("[0, 1, 0]", "[1, 1, 1]")).isErr(), "missing projected edge");
     check(HxonDocumentSession.openPart(source.replace("[1, 0, 1]", "[1, 0, 0]")).isErr(), "ambiguous projected edge");
     check(HxonDocumentSession.openPart(source.replace('source = "b1"', 'source = "b2"')).isErr(), "cyclic projection");
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;

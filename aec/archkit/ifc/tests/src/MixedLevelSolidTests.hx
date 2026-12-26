@@ -15,7 +15,7 @@ function groundSetting(plan:Plan, settings:String):Plan {
   final outline = [{x: 6000, y: 0}, {x: 11000, y: 0}, {x: 11000, y: 3000}, {x: 9000, y: 5000}, {x: 6000, y: 5000}];
   final first = Authoring.room(Authoring.template("Empty").unwrap(), "10", 0, 0, 5000, 4000).unwrap();
   final live = new LiveModel(first.building);
-  final before = live.model.exportIfc();
+  final before = live.exportIfc();
   final both = Authoring.polygonRoom(first, "10", outline).unwrap();
   final plan = Authoring.wall(both, "10", 8000, 0, 8000, 5000, "e1").unwrap();
   live.apply(plan.building);
@@ -28,7 +28,7 @@ function groundSetting(plan:Plan, settings:String):Plan {
   for (part in level.polygons[0].parts) near(part.id, part.volume());
   for (wall in level.walls) near(wall.id, wall.span() * wall.assembly.thickness * level.clearHeight);
   near(level.slabs[0].id, 5000.0 * 4000 * 200);
-  Expect.that(live.model.undo() && live.model.exportIfc() == before);
+  Expect.that(live.undo() && live.exportIfc() == before);
   live.close();
 
   for (settings in [

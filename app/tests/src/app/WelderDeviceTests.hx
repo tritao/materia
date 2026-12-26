@@ -128,7 +128,7 @@ class WelderDeviceTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxon").unwrap().toString();
     var generated = prepared == null ? MateriaProjectRunner.loadProject(manifest) : prepared;
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld()) {
       virtualWelder = virtualDevice,

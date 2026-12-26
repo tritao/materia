@@ -147,7 +147,7 @@ class WorkbenchRegistryTests {
       && ObjectKindRegistry.all().length == count, "A workbench replaced one of the editor's kinds");
 
     // Every building has workbenches of its own, and the first one's kind serves them all.
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.newBuilding("House");
     final first = new StubArchitectureWorkbench();
@@ -161,7 +161,7 @@ class WorkbenchRegistryTests {
 
   /** The editor builds a simulation with the providers of the open document's active workbenches. */
   static function simulation():Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     final bench = new FullWorkbench("bench", All), recorder = new RecordingProvider();
     bench.provider = recorder;
@@ -179,7 +179,7 @@ class WorkbenchRegistryTests {
   }
 
   static function building(host:WorkbenchHost):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     final standard = session.workbenches();
     check(session.workbenchContext().documentDomain == Cad && standard.byId("lgs") == null,

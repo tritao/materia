@@ -126,7 +126,7 @@ import std.wire.JsonWire;
     std.fs.Files.createDirectory(dir).unwrap();
     var source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
     std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(new ProjectArtifactLoader().load(std.fs.Files.read(source).unwrap()), source);
     var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("presentation-test", session.scene, host);

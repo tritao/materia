@@ -156,7 +156,7 @@ class ManipulatorProjectTests {
       var generated = MateriaProjectRunner.loadProject(manifest);
       check(generated.robotMotions == null || generated.robotMotions.length == 0,
         "the cobot runs its declared mission through the planner");
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       session.openGeneratedProject(generated, manifest);
       var joints = ["j1", "j2", "j3", "j4", "j5", "j6"];
       checkLimitsFromDrives(session, joints, "the cobot");
@@ -244,7 +244,7 @@ class ManipulatorProjectTests {
       generated.missions[0].powerUpOffsets = [{joint: "x", offset: 0.3}, {joint: "y", offset: 0.2}];
     }
     var placement = new AssemblyState(definition, generated.assemblyState);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedProject(generated, manifest);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -707,7 +707,7 @@ class ManipulatorProjectTests {
       blue = 0.0,
       visible = true
     });
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -787,7 +787,7 @@ class ManipulatorProjectTests {
       blue = 0.0,
       visible = true
     });
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -882,7 +882,7 @@ class ManipulatorProjectTests {
       && [for (step in work.steps) step.kind].join(",") == "pick,place,pick,place",
       "the arm project carries the workpiece to the other pad and back, on repeat");
     var steps = work.steps;
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     checkArmHierarchy(session);
     var armLimits = checkLimitsFromDrives(session, ["j1", "j2", "j3", "j4", "j5", "j6"], "the arm");
@@ -1006,7 +1006,7 @@ class ManipulatorProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/track-arm/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);

@@ -445,7 +445,7 @@ part "Mini Block" #c001 {
       .replace("#aa03 {", '#aa03 { length_unit = "cm" // keep this comment');
     Files.writeText(path, source).unwrap();
     defer Files.delete(path).unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(path);
     final scene = session.scene;
@@ -511,7 +511,7 @@ part "Mini Block" #c001 {
     final file = root + "/core/cadkit/examples/lug.part.hxon";
     final path =
       std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxon").toString();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     final controller = new SceneDocumentController(session, (_, _, done) -> done(file, null),
       () -> {}, () -> {}, () -> {});
@@ -623,7 +623,7 @@ part "Mini Block" #c001 {
     final below = [for (path in [files.base, files.roof, files.wall]) path => Files.readText(path).unwrap()];
     function untouched():Bool return [for (path => text in below) if (Files.readText(path).unwrap() != text) path]
       .length == 0;
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     final controller = new SceneDocumentController(session, (_, _, done) -> done(files.both, null),
       () -> {}, () -> {}, () -> {});
@@ -672,7 +672,7 @@ part "Mini Block" #c001 {
     editing.create(editing.plan.setLength("c1", "height", 3600));
     final live = session.liveState();
     Files.writeText(files.wall, "changed on disk").unwrap();
-    final reloaded = new ProjectDocumentSession(null, false);
+    final reloaded = new ProjectDocumentSession(false);
     defer reloaded.dispose();
     reloaded.restoreLiveState(live);
     Files.writeText(files.wall, below.get(files.wall) ?? "").unwrap();
@@ -743,7 +743,7 @@ part "Mini Block" #c001 {
     scoped var temp = TempDir.create().unwrap();
     final files = variantFiles(temp.path);
     final project = DesignProject.create(temp.path.join("Studio.project.hxon"), Existing(Path.of(files.both)));
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.openLinked(project);
     check(upperHeight(session) == 3400 && session.variant?.layers?.length == 4,
@@ -757,7 +757,7 @@ part "Mini Block" #c001 {
     final lug = Files.readText(root + "/core/cadkit/examples/lug.part.hxon").unwrap();
     Files.writeText(base, lug).unwrap();
     Files.writeText(long, 'variant "Long" { base = "lug.part.hxon" set "41" { length = 75mm } }').unwrap();
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(long);
     near(session.scene.records()[0].width, 0.095, "the composed part is shown", 0.00001);

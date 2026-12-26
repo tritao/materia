@@ -27,7 +27,7 @@ class BendingCellServoTests {
     if (work == null || work.steps.length != 5) throw "Servo replay needs the current cell mission";
     var at = work.steps[2].at;
     if (at == null) throw "Servo replay lost the mounted material datum";
-    var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();

@@ -3,7 +3,6 @@ package app;
 import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
-import bimkit.BimDocument;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
 import machinekit.document.MachineKitRecipes;
@@ -85,7 +84,6 @@ import toolpathkit.motion.CncJob;
       new JsonField("content", JsonValue.Text(SceneCodec.encode(session.scene,
         session.sensors,
         session.scriptOwnership == null ? null : session.scriptOwnership.record(),
-        session.bim,
         project == null ? null : project.record,
         project == null ? null : project.authored,
         session.customMaterials,
@@ -261,18 +259,13 @@ import toolpathkit.motion.CncJob;
     var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);
     var nextSensors:SensorConfiguration;
-    var nextBim:BimDocument;
     var createdSensors:Null<SensorConfiguration> = null;
-    var createdBim:Null<BimDocument> = null;
     try {
       nextSensors = new SensorConfiguration(null, nextDocument, assemblyDefinition != null);
       createdSensors = nextSensors;
-      nextBim = new BimDocument();
-      createdBim = nextBim;
     } catch (error:Exception) {
       next.dispose();
       if (createdSensors != null) createdSensors.dispose();
-      if (createdBim != null) createdBim.close();
       throw error;
     }
     var runtime:Null<AssemblyState> = null;
@@ -285,11 +278,10 @@ import toolpathkit.motion.CncJob;
     } catch (error:Exception) {
       next.dispose();
       if (nextSensors != null) nextSensors.dispose();
-      if (nextBim != null) nextBim.close();
       throw error;
     }
     var nextRecipe = ProjectDocumentSession.decodeRecipe(recipeText);
-    session.replace(next, nextSensors, null, null, nextBim, nextDocument);
+    session.replace(next, nextSensors, null, null, nextDocument);
     session.recipeDocument = nextRecipe;
     ProjectAssemblyController.installAssemblyRuntime(session,
       assemblyDefinition,
@@ -395,10 +387,9 @@ import toolpathkit.motion.CncJob;
     var baseline = generated.objects;
     var data = materializeProject(baseline, project, SceneCodec.decodeRoot(root), diagnostics, materials);
     var nextDocument = ProjectDocumentSession.createDocument();
-    var next:EditorScene, nextSensors:SensorConfiguration, nextBim:BimDocument;
+    var next:EditorScene, nextSensors:SensorConfiguration;
     var createdScene:Null<EditorScene> = null;
     var createdSensors:Null<SensorConfiguration> = null;
-    var createdBim:Null<BimDocument> = null;
     try {
       next = new EditorScene(data, nextDocument, null, generated.geometryBySnapshot);
       createdScene = next;
@@ -407,12 +398,9 @@ import toolpathkit.motion.CncJob;
         nextDocument,
         generated.assemblyDefinition != null);
       createdSensors = nextSensors;
-      nextBim = SceneCodec.decodeBimRoot(root);
-      createdBim = nextBim;
     } catch (error:Exception) {
       if (createdScene != null) createdScene.dispose();
       if (createdSensors != null) createdSensors.dispose();
-      if (createdBim != null) createdBim.close();
       throw error;
     }
     var runtime:Null<AssemblyState> = null;
@@ -423,11 +411,10 @@ import toolpathkit.motion.CncJob;
     } catch (error:Exception) {
       if (next != null) next.dispose();
       if (nextSensors != null) nextSensors.dispose();
-      if (nextBim != null) nextBim.close();
       throw error;
     }
     var nextRecipe = ProjectDocumentSession.decodeRecipe(generated.recipeDocument);
-    session.replace(next, nextSensors, absolute, null, nextBim, nextDocument);
+    session.replace(next, nextSensors, absolute, null, nextDocument);
     session.recipeDocument = nextRecipe;
     session.projectReference = reference;
     session.projectBaseline = baseline;
@@ -544,7 +531,6 @@ import toolpathkit.motion.CncJob;
       SceneCodec.encode(session.scene,
       session.sensors,
       session.scriptOwnership == null ? null : session.scriptOwnership.record(),
-      session.bim,
       project == null ? null : project.record,
       project == null ? null : project.authored,
       session.customMaterials,

@@ -323,16 +323,16 @@ class CadAndBimBasicsJourneys {
       && !editor.enabled("Undo", AccessibilityRole.Button), action + " leaves the part as it was" + at);
   }
 
-  /** Finds a window in the demo building by place and by type, reads its properties, and looks at the telemetry. */
+  /** Checks the BIM empty-state prompt on a scene document and looks at the telemetry panel. */
   function bimAndTelemetryBasicsImpl():Void {
     var editor = suite.launch(null, true);
-    // The demo opens with a box selected, whose Name in the Inspector would be on screen beside the BIM object's.
     editor.click("Machine", AccessibilityRole.Tab);
     for (size in UsabilitySuite.PART_WINDOWS) {
       var at = UsabilitySuite.resizePart(editor, size);
       editor.click("BIM", AccessibilityRole.Tab);
-      findWindowByPlace(editor, at);
-      findWindowByType(editor, at);
+      UsabilitySuite.check(editor.visible("Open or create an .hxon building on the Start page to inspect its BIM hierarchy."),
+        "BIM panel points scene documents to .hxon buildings" + at);
+      suite.step("bim panel" + at);
       editor.click("Telemetry", AccessibilityRole.Tab);
       UsabilitySuite.check(editor.visible("Frame telemetry", AccessibilityRole.Group), "Telemetry shows its plot" + at);
       UsabilitySuite.check(editor.visible("Demo frame time · GPU submission", AccessibilityRole.Text),
@@ -340,50 +340,6 @@ class CadAndBimBasicsJourneys {
       suite.step("telemetry" + at);
       editor.click("Console", AccessibilityRole.Tab);
     }
-  }
-
-  /** The Spatial tree leads from the project to a window in its wall, and selecting it shows the window's own values. */
-  function findWindowByPlace(editor:UiDriver, at:String):Void {
-    editor.click("Spatial", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.isOn("Spatial", AccessibilityRole.Button)
-      && !editor.isOn("Types", AccessibilityRole.Button),
-      "Spatial is the tree shown" + at);
-    UsabilitySuite.check(editor.visible("Select a BIM object or type."),
-      "the BIM Inspector says what to do first" + at);
-    for (name in ["Studio Project", "Demo Site", "Two Storey Studio", "Ground Storey", "North Exterior Wall"])
-      UsabilitySuite.check(editor.visible(name, AccessibilityRole.TreeItem), 'the Spatial tree lists "$name"' + at);
-    suite.step("spatial tree" + at);
-
-    editor.click("North Window 01", AccessibilityRole.TreeItem);
-    UsabilitySuite.check(editor.isOn("North Window 01", AccessibilityRole.TreeItem),
-      "the clicked window is selected" + at);
-    UsabilitySuite.checkField(editor, "Name", "North Window 01", at);
-    UsabilitySuite.checkField(editor, "bim.class", "window", at);
-    UsabilitySuite.checkField(editor, "width (mm)", "1200", at);
-    UsabilitySuite.checkField(editor, "height (mm)", "1400", at);
-    UsabilitySuite.check(!editor.enabled("ID", AccessibilityRole.TextField), "a BIM object's ID is read only" + at);
-    suite.step("spatial selection" + at);
-  }
-
-  /** The Types tree lists each type over its instances, and selecting a type shows the type's values. */
-  function findWindowByType(editor:UiDriver, at:String):Void {
-    editor.click("Types", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.isOn("Types", AccessibilityRole.Button)
-      && !editor.isOn("Spatial", AccessibilityRole.Button),
-      "Types is the tree shown" + at);
-    UsabilitySuite.check(!editor.visible("Studio Project", AccessibilityRole.TreeItem),
-      "Types replaces the Spatial tree" + at);
-    for (name in ["Standard Window", "North Window 01", "North Window 02", "Standard Door", "Lobby Door"])
-      UsabilitySuite.check(editor.visible(name, AccessibilityRole.TreeItem), 'the Types tree lists "$name"' + at);
-
-    editor.click("Standard Window", AccessibilityRole.TreeItem);
-    UsabilitySuite.check(editor.isOn("Standard Window", AccessibilityRole.TreeItem),
-      "the clicked type is selected" + at);
-    UsabilitySuite.checkField(editor, "bim.class", "window-type", at);
-    UsabilitySuite.checkField(editor, "width (mm)", "1200", at);
-    UsabilitySuite.check(editor.find("Name", AccessibilityRole.TextField) == null,
-      "the window's own fields are gone" + at);
-    suite.step("type selection" + at);
   }
 
   /**

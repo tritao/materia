@@ -162,7 +162,7 @@ class ExtrusionLibraryTests {
     var bytes = materia.project.SceneArtifact.encode(original.artifact());
     var source = TestPaths.of("build/editable-frame-test/frame.mtrg");
     Files.write(source, bytes).unwrap();
-    var session = new app.ProjectDocumentSession(null, false);
+    var session = new app.ProjectDocumentSession(false);
     try {
       session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), source);
       var settings = session.extrusionFrameSettings();
@@ -214,7 +214,7 @@ class ExtrusionLibraryTests {
       check(session.document.redo(), "Whole-frame resize supports redo");
       var file = TestPaths.of("build/editable-frame-test/resized.materia");
       session.save(file);
-      var restored = new app.ProjectDocumentSession(null, false);
+      var restored = new app.ProjectDocumentSession(false);
       restored.open(file);
       settings = restored.extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
@@ -350,7 +350,7 @@ class ExtrusionLibraryTests {
     var step = TestPaths.of("build/motedis-product-test/user-selected.step");
     fixture.shape.exportStep(step);
     fixture.close();
-    var session = new app.ProjectDocumentSession(null, false);
+    var session = new app.ProjectDocumentSession(false);
     defer session.dispose();
     check(session.scene.importStep(step, product.id), "User-selected STEP imports with explicit supplier identity");
     var id = session.scene.selectedId;
@@ -430,7 +430,7 @@ class ExtrusionLibraryTests {
     quoted.add(new QuotedTestComponent('A,"B', 'Quoted "part", two\nlines', "steel"));
     check(quoted.bomCsv().indexOf('"A,""B","Quoted ""part"", two\nlines",1,"steel"') >= 0,
       "CSV quotes commas, quotes and embedded newlines");
-    var session = new app.ProjectDocumentSession(null, false);
+    var session = new app.ProjectDocumentSession(false);
     defer session.dispose();
     session.scene.insertExtrusion("profile:I5-1x1", 123.5);
     var id = session.scene.selectedId;

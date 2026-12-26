@@ -399,125 +399,18 @@ private typedef InputProbe = {
 
   static function runBimFlowsScenario(editor:ReferenceEditorApp, frame:LayoutFrame, cycles:Int,
       frames:Array<String>):Void {
-    var model = editor.session.bim;
-    var project = model.createProject("Retention BIM project");
-    var site = model.createSite("Retention BIM site", project.id);
-    var building = model.createBuilding("Retention BIM building", site.id);
-    var storey = model.createStorey("Retention BIM storey", building.id);
-    var definition = model.createWindowDefinition("Retention BIM type", 1000, 1200, 80, 200);
-    var instance = model.createWindow("Retention BIM window", definition);
-    model.addToStorey(storey.id, instance.id);
-    function select(key:String):Void {
-      var root = editor.ui.root, row:Null<RenderNode> = null;
-      if (root != null) root.walk(node -> {
-        if (node.semantics != null && node.semantics.role == AccessibilityRole.TreeItem
-          && node.semantics.label == key) row = node;
-      });
-      var target = row;
-      var resolved = target == null ? null : target.resolved;
-      if (target == null || resolved == null) throw "BIM tree row is unavailable: " + key;
-      var bounds = resolved.clippedViewportBounds();
-      if (bounds.width <= 0 || bounds.height <= 0) throw "BIM tree row is outside its viewport: " + key;
-      var x = bounds.x + bounds.width * 0.75, y = bounds.y + bounds.height * 0.5;
-      var path = editor.ui.events.hitTestPath(x, y);
-      var hit = false;
-      for (node in path) if (node.id.value == target.id.value) hit = true;
-      if (!hit) throw "BIM row hit-test differs from its resolved bounds: " + key + " at " + x + "," + y
-        + " path=" + [for (node in path) node.styleType + ":"
-        + (node.semantics == null ? "" : node.semantics.label)].join("/");
-      editor.ui.pointerDown(x, y, 0);
-      editor.ui.pointerUp(x, y, 0);
-    }
-    function value(label:String):Null<String> {
-      var root = editor.ui.root, result:Null<String> = null;
-      if (root != null) root.walk(node -> {
-        var semantics = node.semantics, shown = node.accessibleValue();
-        if (semantics != null && semantics.label == label && shown != null) result = shown;
-      });
-      return result;
-    }
-    function number(label:String):Float {
-      var text = value(label);
-      if (text == null) throw "BIM numeric control is not visible: " + label;
-      return Float.parse(text.trim()).unwrapOr(Math.NaN);
-    }
-    function step(action:String, cycle:Int):Void {
-      editor.invalidateView();
-      submit(editor, frame, frames, action, cycle);
-    }
-    var previousLayout = editor.workspace.root;
+    final previousLayout = editor.workspace.root;
     editor.workspace.setRoot(DockNode.Panel("bim"));
     showPanel(editor, frame, frames, "bim");
     for (cycle in 0...cycles) {
-      select(project.name);
-      step("bim-select-project", cycle);
-      if (value("Name") != project.name) throw "BIM spatial selection did not open the inspector: "
-        + value("Name") + " expected " + project.name;
-      editor.ui.key(UiEventKind.KeyDown, UiKey.Left);
-      editor.ui.key(UiEventKind.KeyUp, UiKey.Left);
-      step("bim-collapse", cycle);
-      if (showsText(editor, site.name)) throw "BIM tree did not retain its collapsed branch";
-      editor.ui.key(UiEventKind.KeyDown, UiKey.Right);
-      editor.ui.key(UiEventKind.KeyUp, UiKey.Right);
-      step("bim-expand", cycle);
-      if (!showsText(editor, site.name)) throw "BIM tree did not rebuild its expanded branch";
-      project.rename("Retention BIM project " + cycle);
-      step("bim-rename", cycle);
-      if (value("Name") != project.name) throw "BIM inspector did not observe a rename";
-      if (!model.undo()) throw "BIM rename undo is missing";
-      step("bim-undo", cycle);
-      if (value("Name") != project.name) throw "BIM inspector did not observe undo";
-      if (!model.redo()) throw "BIM rename redo is missing";
-      step("bim-redo", cycle);
-      if (value("Name") != project.name) throw "BIM inspector did not observe redo";
-      project.setProperty(cadkit.parametric.TypedProperty.text("retention.note", "Note " + cycle));
-      step("bim-add-property", cycle);
-      if (value("retention.note") != "Note " + cycle) throw "BIM inspector did not observe a new property";
-      project.removeProperty("retention.note");
-      step("bim-remove-property", cycle);
-      if (showsText(editor, "retention.note")) throw "BIM inspector retained a removed property";
-      project.setProperty(cadkit.parametric.TypedProperty.integer("retention.note", cycle));
-      step("bim-property-schema", cycle);
-      if (number("retention.note") != cycle)
-        throw "BIM inspector did not observe the replacement property schema";
-      click(editor, Target.button(["Types"]));
-      step("bim-types", cycle);
-      select(definition.name);
-      step("bim-select-type", cycle);
-      var previousRevision = definition.revision;
-      definition.setDefault("width", 1100 + cycle);
-      step("bim-type-default", cycle);
-      if (number("width (mm)") != 1100 + cycle) throw "BIM type inspector ignored its default";
-      definition.restoreDefault("width", 1000, previousRevision, false);
-      step("bim-type-restore", cycle);
-      if (number("width (mm)") != 1000)
-        throw "BIM metadata revision repeated after restoring a definition revision";
-      select(instance.name);
-      step("bim-select-instance", cycle);
-      instance.setOverride("width", 900 + cycle);
-      step("bim-instance-override", cycle);
-      if (number("width (mm)") != 900 + cycle) throw "BIM instance inspector ignored its override";
-      instance.rename("Retention BIM window " + cycle);
-      step("bim-instance-label", cycle);
-      if (!showsText(editor, instance.name)) throw "BIM type tree ignored an instance rename";
-      click(editor, Target.button(["Spatial"]));
-      step("bim-spatial", cycle);
-      // Fitted inspector labels may publish text feedback after layout.
-      step("bim-settled", cycle);
-      var root = editor.ui.root;
-      var before = root == null ? null : Target.button(["Types"]).find(root);
-      if (before == null) throw "BIM retention target is missing";
-      step("bim-unchanged", cycle);
-      root = editor.ui.root;
-      if (editor.ui.verifyRetentionEvery == 0
-        && (root == null || Target.button(["Types"]).find(root) != before))
-        throw "Unchanged BIM editor was rebuilt";
       frame.width = cycle % 2 == 0 ? 500 : 1320;
-      step("bim-resize", cycle);
+      editor.invalidateView();
+      submit(editor, frame, frames, "bim-resize", cycle);
     }
     frame.width = 1320;
     editor.workspace.setRoot(previousLayout);
-    step("bim-layout-restored", cycles);
+    editor.invalidateView();
+    submit(editor, frame, frames, "bim-layout-restored", cycles);
   }
 
   /**
@@ -813,7 +706,7 @@ private typedef InputProbe = {
     // The example plays in real time; the scenario steps it by hand.
     editor.simulation.stop();
     showPanel(editor, frame, frames, "bim");
-    if (!showsText(editor, "Select a BIM object or type.") || showsText(editor, "Retention BIM"))
+    if (!showsText(editor, "Open or create an .hxon building on the Start page to inspect its BIM hierarchy."))
       throw "BIM dock retained a replaced document";
     showPanel(editor, frame, frames, "telemetry");
     // The line is named by how the run is simulated, which the example decides.
@@ -1084,18 +977,6 @@ private typedef InputProbe = {
     var cadSeconds = std.time.Clock.unixTime() - started;
 
     started = std.time.Clock.unixTime();
-    var relationships = editor.bimModel.allRelationships();
-    if (relationships.length > 0) {
-      var opening = relationships[0];
-      for (cycle in 0...cycles) {
-        var previousAlong = opening.along, previousSill = opening.sill;
-        editor.session.applyBimEdit("Profile opening move", () -> {
-          editor.bimModel.moveOpening(opening.openingId, 800 + cycle * 2, 900);
-        }, () -> editor.bimModel.moveOpening(opening.openingId, previousAlong, previousSill));
-      }
-    }
-    action(actions, "bim-opening-edits", 0);
-    submit(editor, frame, frames, "architecture:bim-opening-edits", 0);
     var bimSeconds = std.time.Clock.unixTime() - started;
     var records:Array<SceneObjectData> = [];
     for (index in 0...10000) {

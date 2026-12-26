@@ -7,7 +7,6 @@ import app.editor.ObjectKindRegistry;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.WorkbenchRegistry;
-import bimkit.BimDocument;
 import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;
@@ -61,7 +60,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public private(set) var edits:ProjectEditCoordinator;
   public private(set) var scene:EditorScene;
   public private(set) var sensors:SensorConfiguration;
-  public private(set) var bim:BimDocument;
   public private(set) var recipeDocument:Null<cadkit.parametric.Document> = null;
   final retainedFrameRecipes:Array<cadkit.parametric.Document> = [];
   public private(set) var path:Null<String> = null;
@@ -197,7 +195,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
-  public function new(?initialBim:BimDocument, demoContent:Bool = true,
+  public function new(demoContent:Bool = true,
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
     this.recipeRegistry = recipeRegistry;
     this.demoContent = demoContent;
@@ -206,8 +204,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     ObjectKindRegistry.contribute(standardWorkbenches.collectObjectKindProviders());
     scene = new EditorScene(demoContent ? null : [], document);
     sensors = new SensorConfiguration(null, document);
-    bim = initialBim == null ? new BimDocument() : initialBim;
-    bim.cad.clearHistory();
   }
 
   /** Source name before applying the document's explicit label override. */
@@ -230,7 +226,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       new SensorConfiguration(null, nextDocument),
       null,
       null,
-      new BimDocument(),
       nextDocument);
   }
 
@@ -338,7 +333,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       editing.live.close();
       throw error;
     }
-    replace(next, sensors, absolute, null, editing.live.model, owner);
+    try replace(next, sensors, absolute, null, owner) catch (error:Exception) {
+      editing.live.close();
+      throw error;
+    }
     architecture = editing;
   }
 
@@ -547,9 +545,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       next = new EditorScene(data.records, ownerDoc, null, data.meshes, viewOnly: true);
       next.prepareCadDetails();
       nextSensors = new SensorConfiguration(null, ownerDoc);
-      final empty = new BimDocument();
       handedOff = true;
-      replace(next, nextSensors, absolute, null, empty, ownerDoc);
+      replace(next, nextSensors, absolute, null, ownerDoc);
       blueprintAssembly = bpSession;
       final targetScene = next;
       bpSession.onChanged = () -> syncBlueprintScene(bpSession, targetScene);
@@ -749,9 +746,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       next = new EditorScene(data.records, project.document, null, data.meshes, viewOnly: true);
       next.prepareCadDetails();
       nextSensors = new SensorConfiguration(null, project.document);
-      final empty = new BimDocument();
       handedOff = true;
-      replace(next, nextSensors, absolute, null, empty, project.document, background);
+      replace(next, nextSensors, absolute, null, project.document, background);
       mechanical = project;
     } catch (error:Exception) {
       if (!handedOff) {
@@ -777,7 +773,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   function openPart(absolute:Null<String>, source:String):Void {
     final owner = createDocument();
     final part = HxonPartProject.open(source, owner);
-    try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, new BimDocument(), owner)
+    try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, owner)
     catch (failure:Exception) {
       part.close();
       throw failure;
@@ -930,7 +926,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
     var script = SceneCodec.decodeScriptRoot(root);
     if (script != null) {
-      var nextBim = SceneCodec.decodeBimRoot(root);
       var nextDocument = createDocument();
       var ownership:Null<ScriptOwnership> = null;
       var materialized:ScriptMaterialization;
@@ -939,10 +934,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
         materialized = ownership.materialize();
       } catch (error:Exception) {
         if (ownership != null) ownership.dispose();
-        nextBim.close();
         throw error;
       }
-      replace(materialized.scene, materialized.sensors, absolute, ownership, nextBim, nextDocument);
+      replace(materialized.scene, materialized.sensors, absolute, ownership, nextDocument);
       customMaterials = loadedMaterials;
       robotMotions = loadedMotions;
       return;
@@ -952,17 +946,15 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var next = new EditorScene(data, nextDocument);
     var nextSensors:SensorConfiguration;
     var createdSensors:Null<SensorConfiguration> = null;
-    var nextBim:BimDocument;
     try {
       nextSensors = new SensorConfiguration(SceneCodec.decodeSensorsRoot(root), nextDocument);
       createdSensors = nextSensors;
-      nextBim = SceneCodec.decodeBimRoot(root);
     } catch (error:Exception) {
       next.dispose();
       if (createdSensors != null) createdSensors.dispose();
       throw error;
     }
-    replace(next, nextSensors, absolute, null, nextBim, nextDocument);
+    replace(next, nextSensors, absolute, null, nextDocument);
     customMaterials = loadedMaterials;
     robotMotions = loadedMotions;
   }
@@ -974,7 +966,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       ownership.dispose();
       throw error;
     }
-    replace(materialized.scene, materialized.sensors, null, ownership, new BimDocument(), nextDocument);
+    replace(materialized.scene, materialized.sensors, null, ownership, nextDocument);
     return materialized;
   }
 
@@ -1238,7 +1230,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var ownership = scriptOwnership;
     if (ownership == null) throw "This document is not script-owned";
     var materialized = ownership.reload();
-    replace(materialized.scene, materialized.sensors, path, ownership, bim, document, true);
+    replace(materialized.scene, materialized.sensors, path, ownership, document, true);
     return materialized;
   }
 
@@ -1313,14 +1305,12 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       nextSensors:SensorConfiguration,
       file:Null<String>,
       nextOwnership:Null<ScriptOwnership>,
-      nextBim:BimDocument,
       nextDocument:EditorDocument,
       ?preserveRuntime:Bool = false):Void {
-    if (next == null || nextSensors == null || nextBim == null || nextDocument == null || next.document != nextDocument
+    if (next == null || nextSensors == null || nextDocument == null || next.document != nextDocument
       || nextSensors.document != nextDocument || (nextOwnership != null && nextOwnership.document != nextDocument)) {
       if (next != null) next.dispose();
       if (nextSensors != null) nextSensors.dispose();
-      if (nextBim != null && nextBim != bim) nextBim.close();
       if (nextOwnership != null && nextOwnership != scriptOwnership) nextOwnership.dispose();
       throw "Project state must share its owning EditorDocument";
     }
@@ -1329,10 +1319,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     } catch (failure:Exception) {
       next.dispose();
       nextSensors.dispose();
-      if (nextBim != bim) nextBim.close();
       if (nextOwnership != null && nextOwnership != scriptOwnership) nextOwnership.dispose();
       throw failure;
     }
+    final previousArchitecture = architecture;
     final previousMechanical = mechanical;
     final previousBlueprint = blueprintAssembly;
     invalidateInterference();
@@ -1350,7 +1340,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var previous = scene;
     var previousSensors = sensors;
     var previousOwnership = scriptOwnership;
-    var previousBim = bim;
     var previousRecipe = recipeDocument;
     releaseFrameRecipes(previousRecipe);
     document = nextDocument;
@@ -1396,37 +1385,21 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     assemblyMetresPerUnit = 1.0;
     assemblyOccurrenceIds.clear();
     assemblyDependentJoints.clear();
-    bim = nextBim;
     path = file;
     placementReport = null;
     insertion = null;
     generation++;
+    if (previousArchitecture != null) previousArchitecture.live.close();
     previous.part?.close();
     previousMechanical?.close();
     previousBlueprint?.close();
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
-    if (previousBim != nextBim) previousBim.close();
     if (previousRecipe != null) {
       MachineKitRecipes.forget(previousRecipe);
       previousRecipe.close();
     }
-  }
-
-  /** Applies a BIM mutation with an explicit inverse on the shared project history. */
-  public function applyBimEdit(label:String, change:Void->Void, undo:Void->Void):Bool {
-    if (label == null
-      || label == "" || change == null || undo == null) throw "BIM edits require a label, mutation, and inverse";
-    var model = bim;
-    var apply = (action:Void->Void) -> {
-      try action() catch (error:Exception) {
-        model.cad.clearHistory();
-        throw error;
-      }
-      model.cad.clearHistory();
-    };
-    return edits.apply(label, () -> apply(change), () -> apply(undo));
   }
 
   public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
@@ -1521,6 +1494,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public function dispose():Void {
+    final currentArch = architecture;
+    if (currentArch != null) currentArch.live.close();
+    architecture = null;
     scene.part?.close();
     mechanical?.close();
     blueprintAssembly?.close();
@@ -1529,7 +1505,6 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     scene.dispose();
     sensors.dispose();
     if (scriptOwnership != null) scriptOwnership.dispose();
-    bim.close();
     var recipe = recipeDocument;
     if (recipe != null) {
       MachineKitRecipes.forget(recipe);

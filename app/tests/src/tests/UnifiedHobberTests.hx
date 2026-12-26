@@ -49,7 +49,7 @@ class UnifiedHobberTests {
     data.assemblyState = initial.record();
     var loader = new ProjectArtifactLoader();
     var loaded = loader.load(SceneArtifact.encode(data));
-    var project = new ProjectDocumentSession(null, false);
+    var project = new ProjectDocumentSession(false);
     project.openGeneratedProject(loaded, "unified-hobber");
     check(project.hobbingScenario == "cutting", "Default scenario is Cutting");
     if (args.length > 1) writeTree(project, args[1]);

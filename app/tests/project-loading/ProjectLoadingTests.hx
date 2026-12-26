@@ -400,7 +400,7 @@ class ProjectLoadingTests {
         var started = std.time.Clock.unixTime();
         var first = MateriaProjectRunner.loadProject(manifest);
         var cold = std.time.Clock.unixTime() - started;
-        var session = new app.ProjectDocumentSession(null, false);
+        var session = new app.ProjectDocumentSession(false);
         session.openGeneratedProject(first, manifest);
         var installed:cadkit.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
         check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
@@ -577,16 +577,16 @@ class ProjectLoadingTests {
       for (index in 0...exportedBytes.length) if (exportedBytes.get(index) == 0) hasNul = true;
       // Reading this file as text throws "HashLink String cannot contain NUL"; a document open must read bytes.
       check(hasNul, "the .mtrg fixture is binary");
-      var session = new app.ProjectDocumentSession(null, false);
+      var session = new app.ProjectDocumentSession(false);
       session.open(exported);
-      var example = new app.ProjectDocumentSession(null, false);
+      var example = new app.ProjectDocumentSession(false);
       example.openExample(exported);
       check(example.path == null && example.projectReference == exported
         && example.scene.records().length == coldScene.objects.length,
         "a binary example retains its artifact source in an untitled document");
       example.dispose();
       session.save(root + "/Saved.materia");
-      var reopened = new app.ProjectDocumentSession(null, false);
+      var reopened = new app.ProjectDocumentSession(false);
       reopened.open(root + "/Saved.materia");
       check(reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
         "saved document retains artifact reference and reopens without source");

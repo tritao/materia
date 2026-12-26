@@ -1,7 +1,13 @@
 package tests;
 
 import CadKit;
-import bimkit.BimDocument;
+import bimkit.core.Assembly;
+import bimkit.core.Building;
+import bimkit.core.Layer;
+import bimkit.core.Opening;
+import bimkit.core.Storey;
+import bimkit.core.Wall;
+import bimkit.geometry.LiveModel;
 import cadbridge.bim.BimFrameBridge;
 import cadbridge.bim.WallBridge;
 import cadbridge.process.FaceBridge;
@@ -10,7 +16,6 @@ import cadkit.Shape;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import cadkit.parametric.ElementReference;
 import processkit.manipulation.WorkPatchPlanner;
 import robotkit.spatial.FrameTree3;
 import spatialkit.Vec3;
@@ -78,14 +83,20 @@ class WorkSurfaceBridgeTests {
     opening.close();
   }
 
-  static function testWallBridgeAreaNormalAndExclusion():Void {
-    var bim = new BimDocument();
-    var wall = bim.createWall("Exterior wall", 6000, 200, 3000);
-    var window = bim.createWindowDefinition("Window", 1200, 1500, 80, 200);
-    var instance = bim.cad.createInstance("Window 1", window);
-    bim.hostOpening(instance, wall.id, 1800, 900);
+  static function singleWallBuilding(id:String, length:Int, thickness:Int, height:Int,
+      openings:Array<Opening>, elevation:Int = 0):Building {
+    final assembly = new Assembly("ext", "Exterior wall", thickness, [new Layer("core", "Masonry", thickness)]);
+    final wall = new Wall("wall-1", "Exterior wall", "", "", "", assembly, 0, 0, false, length, openings, 0, 0);
+    final storey = new Storey("ground", "Ground Floor", elevation, height, height, [], [], [], [wall]);
+    return Building.create(id, "Building", [storey]).unwrap();
+  }
 
-    var surface = WallBridge.wallToWorkSurface(bim, wall.id, "wall-1", "world");
+  static function testWallBridgeAreaNormalAndExclusion():Void {
+    final win = new Opening("win-1", "Window 1", "window", 1800, 1200, 1500, 900, 80);
+    final live = new LiveModel(singleWallBuilding("bldg-wall", 6000, 200, 3000, [win]));
+    defer live.close();
+
+    var surface = WallBridge.wallToWorkSurface(live, "wall-1", "wall-1", "world");
     check(approx(surface.boundary.area(), 18.0, 1e-3),
       'wall side face area matches 6m x 3m (got ${surface.boundary.area()})');
     check(surface.exclusions.length == 1, "wall side face has exactly one exclusion, matching its one hosted opening");
@@ -94,30 +105,23 @@ class WorkSurfaceBridgeTests {
     var worldNormal = surface.frame_T_surface.transformVectorVec(new Vec3(0.0, 0.0, 1.0));
     check(approx(Math.abs(worldNormal.y), 1.0, 1e-6),
       "wall side face normal points along the wall's thickness (Y) axis");
-    check(surface.provenance.designElementId == wall.id.value,
-      "wall WorkSurface provenance references the wall's BIM element id");
-    bim.cad.close();
+    check(surface.provenance.designElementId == "wall-1",
+      "wall WorkSurface provenance references the wall's BIM id");
   }
 
   static function testBimFrameHierarchy():Void {
-    var bim = new BimDocument();
-    var project = bim.createProject("Project");
-    var site = bim.createSite("Site", project.id);
-    var building = bim.createBuilding("Building", site.id);
-    var groundLevel = bim.cad.createLevel("Ground", 3500);
-    var storey = bim.createStorey("Ground Floor", building.id, new ElementReference(bim.cad.id, groundLevel.id));
+    final building = singleWallBuilding("bldg-frames", 6000, 200, 3000, [], 3500);
 
     var tree = new FrameTree3();
-    BimFrameBridge.registerHierarchy(bim, tree);
-    var lookup = tree.lookup(BimFrameBridge.frameName(project.id), BimFrameBridge.frameName(storey.id));
+    BimFrameBridge.registerHierarchy(building, tree);
+    var lookup = tree.lookup(BimFrameBridge.frameName(":project"), BimFrameBridge.frameName("ground"));
     check(approx(lookup.translation().x, 0.0, 1e-9) && approx(lookup.translation().y, 0.0, 1e-9),
       "project->storey frame has no horizontal offset");
     check(approx(lookup.translation().z, 3.5, 1e-9),
-      'project->storey frame carries the storey base level elevation in meters (got ${lookup.translation().z})');
-    var siteToBuilding = tree.lookup(BimFrameBridge.frameName(site.id), BimFrameBridge.frameName(building.id));
+      'project->storey frame carries the storey elevation in meters (got ${lookup.translation().z})');
+    var siteToBuilding = tree.lookup(BimFrameBridge.frameName(":site"), BimFrameBridge.frameName(building.id));
     check(approx(siteToBuilding.translation().norm(), 0.0, 1e-9),
       "site->building frame is identity (no geometry of its own)");
-    bim.cad.close();
   }
 
   /**
@@ -131,24 +135,15 @@ class WorkSurfaceBridgeTests {
    * test even though the M9 scenario itself never imports cadbridge.
    */
   static function testBimWallToPatchPlanEndToEnd():Void {
-    var bim = new BimDocument();
-    // A 6m x 0.3m wall band, the same proportions PlacementTests' (M8) own
-    // WorkPatchPlanner acceptance fixture uses, so this test's standoff
-    // parameters are known to keep the whole band within a UR5-class arm's
-    // reach; only the surface geometry's *source* (an actual BIM wall
-    // through WallBridge, not a hand-built WorkSurface) differs from M8.
-    var wall = bim.createWall("Finish wall band", 6000, 200, 300);
-    // A modest vent much narrower than a single patch column (1m, below)
-    // so it never swallows a whole column's raster rows outright, and
-    // vertically centered within the 300mm band so its footprint-band cut
-    // (RasterToolpathGenerator's own reach-aware margin) has clearance top
-    // and bottom.
-    var opening = bim.createWindowDefinition("Vent", 200, 80, 10, 40);
-    var instance = bim.cad.createInstance("Vent 1", opening);
-    bim.hostOpening(instance, wall.id, 2000, 110);
+    // A 6m x 0.55m wall band with a 400x400mm window opening vertically centered
+    // in the band (meeting WindowBlueprint's 400mm minimum dimension) while staying
+    // comfortably within a UR5-class arm's reach.
+    final vent = new Opening("vent-1", "Vent 1", "window", 2000, 400, 400, 75, 20, frameDepth: 40);
+    final live = new LiveModel(singleWallBuilding("bldg-finish", 6000, 200, 550, [vent]));
+    defer live.close();
 
-    var design = WallBridge.wallToWorkSurface(bim, wall.id, "bim-wall", "map");
-    check(approx(design.boundary.area(), 1.8, 1e-3),
+    var design = WallBridge.wallToWorkSurface(live, "wall-1", "bim-wall", "map");
+    check(approx(design.boundary.area(), 3.3, 1e-3),
       'BIM wall face converts to a WorkSurface with the expected area (got ${design.boundary.area()})');
     check(design.exclusions.length == 1, "the hosted opening becomes exactly one WorkSurface exclusion");
 
@@ -173,21 +168,11 @@ class WorkSurfaceBridgeTests {
       0.05);
 
     check(plan.patches.length >= 2, 'the BIM wall band splits into at least two patches (got ${plan.patches.length})');
-    // Not asserting plan.fullyPlanned == true here: unlike PlacementTests'
-    // (M8) hand-built, axis-aligned identity-frame WorkSurface, this
-    // surface's frame_T_surface is WallBridge's own derived pose for a real
-    // BIM wall face, so the exact standoff bounds a candidate search needs
-    // for 100% reach are a separate tuning question from whether the
-    // BIM-wall-to-patch-plan pipeline itself works correctly. Most searched
-    // candidates do reach most of their patch; every patch reaches at least
-    // half of its own raster, which is enough to demonstrate the pipeline
-    // without over-fitting this test's standoff search to one fixture.
     for (patch in plan.patches) {
       check(patch.reachableFraction > 0.5,
         'each patch reached from the BIM wall is more than half-reachable from its chosen base pose (got ${patch.reachableFraction})');
       check(patch.toolpath.points.length > 0, "each patch carries a non-empty raster toolpath");
     }
-    bim.cad.close();
   }
 
   static function closedCurve(points:Array<Vector>):Curve {
@@ -204,7 +189,7 @@ class WorkSurfaceBridgeTests {
       var previous = points[(i + points.length - 1) % points.length];
       var current = points[i];
       var next = points[(i + 1) % points.length];
-      var cross = (current.x - previous.x) * (next.y - current.y) - (current.y - previous.y) * (next.x - current.x);
+      var cross = (current.x - previous.x) * (next.y - previous.y) - (current.y - previous.y) * (next.x - current.x);
       if (cross < -1e-9) result++;
     }
     return result;

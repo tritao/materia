@@ -65,7 +65,7 @@ class AecProductizationTests {
     Files.writeText(t2Path, t2Source).unwrap();
     Files.writeText(t1Path, t1Source).unwrap();
 
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(t1Path);
     check(session.isVariantDocument, "ProjectDocumentSession marks opened variant as isVariantDocument");
@@ -245,7 +245,7 @@ class AecProductizationTests {
 
   static function testDraftingWavesAToD():Void {
     final stackPath = RepositoryFiles.resolve("aec/archkit/examples/stack.hxon");
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(stackPath);
     final editor = session.architecture ?? throw new Exception("Expected ArchitectureSession for stack.hxon");

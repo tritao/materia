@@ -13,7 +13,7 @@ class WireCuttingProjectTests {
     var manifest =
       Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxon").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the foam cutter has no assembly to build a robot from";

@@ -1,5 +1,6 @@
 package bimkit;
 
+import cadkit.parametric.Document;
 import cadkit.parametric.Element;
 import cadkit.parametric.Feature;
 import cadkit.parametric.features.BlockFeature;
@@ -10,57 +11,57 @@ import cadkit.parametric.features.ToolCollectionFeature;
 /** Partition the finished host after extensions and opening cuts. Only the
     masks and intersections belong to this projection. The host is shared. */
 class WallLayers {
-  static function track(model:BimDocument, feature:Feature):Feature {
-    model.cad.add(feature);
-    model.cad.trackFeatureCreation(feature);
+  static function track(cad:Document, feature:Feature):Feature {
+    cad.add(feature);
+    cad.trackFeatureCreation(feature);
     return feature;
   }
 
-  static function attach(model:BimDocument, wall:Element, masks:Array<Feature>, labels:Array<String>):Void {
+  static function attach(cad:Document, wall:Element, masks:Array<Feature>, labels:Array<String>):Void {
     final host = wall.output;
     if (host == null) throw new BimError("Missing wall body");
-    final parts = [for (mask in masks) track(model, new BooleanFeature(host, mask, Common))];
-    wall.setOutput(track(model, new ToolCollectionFeature(parts, labels)));
+    final parts = [for (mask in masks) track(cad, new BooleanFeature(host, mask, Common))];
+    wall.setOutput(track(cad, new ToolCollectionFeature(parts, labels)));
   }
 
   /** Temporarily expose the cut host when BIM replaces its opening graph. */
-  @:borrowed internal static function detach(model:BimDocument, wall:Element):Null<ToolCollectionFeature> {
+  @:borrowed public static function detach(cad:Document, wall:Element):Null<ToolCollectionFeature> {
     final stack = wall.output as? ToolCollectionFeature;
     if (stack == null) return null;
     final first = stack.tools[0] as? BooleanFeature ?? throw new BimError("Expected boolean wall layer");
     wall.setOutput(first.first);
-    model.cad.setFeatureActive(stack, false);
-    for (part in stack.tools) model.cad.setFeatureActive(part, false);
+    cad.setFeatureActive(stack, false);
+    for (part in stack.tools) cad.setFeatureActive(part, false);
     return stack;
   }
 
-  internal static function restore(model:BimDocument, wall:Element, stack:Null<ToolCollectionFeature>):Void {
+  public static function restore(cad:Document, wall:Element, stack:Null<ToolCollectionFeature>):Void {
     if (stack == null) return;
     final masks:Array<Feature> = [];
     for (part in stack.tools) {
       final cut = part as? BooleanFeature ?? throw new BimError("Expected boolean wall layer");
       masks.push(cut.second);
     }
-    attach(model, wall, masks, stack.labels);
+    attach(cad, wall, masks, stack.labels);
   }
 
-  public static function clear(model:BimDocument, wall:Element):Void {
-    final stack = detach(model, wall);
+  public static function clear(cad:Document, wall:Element):Void {
+    final stack = detach(cad, wall);
     if (stack == null) return;
     for (part in stack.tools) {
       final cut = part as? BooleanFeature ?? throw new BimError("Expected boolean wall layer");
       final mask = cut.second as? PlaceFeature ?? throw new BimError("Expected placed wall layer mask");
-      model.cad.setFeatureActive(mask, false);
-      model.cad.setFeatureActive(mask.source, false);
+      cad.setFeatureActive(mask, false);
+      cad.setFeatureActive(mask.source, false);
     }
   }
 
-  public static function stage(model:BimDocument, wall:Element, span:Float, height:Float,
+  public static function stage(cad:Document, wall:Element, span:Float, height:Float,
       labels:Array<String>, depths:Array<Float>):Void {
     if (labels.length != depths.length) throw new BimError("Wall layer labels and depths must match");
     var stack = wall.output as? ToolCollectionFeature;
     if (stack != null && stack.labels.join("|") != labels.join("|")) {
-      clear(model, wall);
+      clear(cad, wall);
       stack = null;
     }
     if (labels.length < 2) return;
@@ -69,8 +70,8 @@ class WallLayers {
     // Extend beyond both ends and the peak. Only the depth planes split the host.
     for (i in 0...labels.length) {
       if (stack == null) {
-        final block = track(model, BlockFeature.corner(span + 2, depths[i], height + 2));
-        masks.push(track(model, PlaceFeature.offset(block, -1, offset, -1)));
+        final block = track(cad, BlockFeature.corner(span + 2, depths[i], height + 2));
+        masks.push(track(cad, PlaceFeature.offset(block, -1, offset, -1)));
       } else {
         final cut = stack.tools[i] as? BooleanFeature ?? throw new BimError("Expected boolean wall layer");
         final mask = cut.second as? PlaceFeature ?? throw new BimError("Expected placed wall layer mask");
@@ -82,6 +83,6 @@ class WallLayers {
       }
       offset += depths[i];
     }
-    if (stack == null) attach(model, wall, masks, labels);
+    if (stack == null) attach(cad, wall, masks, labels);
   }
 }

@@ -1,7 +1,5 @@
 package app;
 
-import bimkit.BimCodec;
-import bimkit.BimDocument;
 import cadkit.parametric.DocumentCodec;
 import humankit.job.HumanJobSpec;
 import materia.project.Appearance.Appearances;
@@ -24,7 +22,6 @@ class SceneCodec {
   public static function encode(scene:EditorScene,
       ?sensors:SensorConfiguration,
       ?script:ScriptOwnershipRecord,
-      ?bim:BimDocument,
       ?project:ProjectSceneRecord,
       ?authoredObjects:Array<SceneObjectData>,
       ?customMaterials:Array<MaterialDef>,
@@ -42,7 +39,6 @@ class SceneCodec {
       script: script,
       project: project,
       materials: JsonText.parse(JsonWire.encode(MaterialLibrary.all().concat(custom)), "the material library"),
-      bim: bim == null ? null : JsonText.parse(BimCodec.encode(bim), "the BIM document"),
       recipeDocument: recipeDocument,
       robotMotions: robotMotions == null
         || robotMotions.length == 0 ? null : [for (track in robotMotions) track.record()]
@@ -328,15 +324,6 @@ class SceneCodec {
       overridesEnabled: overridesEnabled,
       overrides: overrides
     };
-  }
-
-  /** Optional versioned BimKit section; absent sections migrate to an empty BIM model. */
-  public static function decodeBim(text:String):BimDocument return decodeBimRoot(parse(text));
-
-  public static function decodeBimRoot(root:Null<Any>):BimDocument {
-    var rootObj = asObject(root);
-    var value = rootObj == null ? null : rootObj.field("bim");
-    return value == null || value.match(JsonValue.Null) ? new BimDocument() : BimCodec.decode(Json.print(value));
   }
 
   static function wireEnvelopeText(raw:JsonValue):String {

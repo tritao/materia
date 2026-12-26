@@ -895,7 +895,7 @@ class MachineTendingProjectTests {
     for (step in savedMission.steps) if (step.kind == "pick" || step.kind == "place") check(step.yaw == null
       && step.toolYaw != null && Math.isFinite(step.toolYaw),
       "each reach-certified tending grasp saves its tool roll separately from part heading");
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);

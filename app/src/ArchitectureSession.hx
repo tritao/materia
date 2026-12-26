@@ -902,7 +902,7 @@ class ArchitectureSession implements Observable {
     live.apply(candidate.building, _ -> {
       geometry.prepare(live, candidate.building, session.scene, shownServices(candidate));
     });
-    live.model.cad.clearHistory();
+    live.cad.clearHistory();
   }
 
   public function reportPreviewError(problem:String):Void status = problem;

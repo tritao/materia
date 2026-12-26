@@ -715,14 +715,11 @@ import std.json.Json;
       (context, width) -> StartPanel.build(app, context, width)), DockPanelContent.observing("hierarchy",
       context -> HierarchyPanel.build(app, context)), DockPanelContent.observing("extrusions",
       context -> ExtrusionLibraryPanel.build(app, context)), DockPanelContent.observingWithWidth("bim",
-      (context, width) -> {
+      (context, _width) -> {
       final sections = app.activeDomain()?.projectSections(app.session, app.showDrawingPanel);
       if (sections != null) return ProjectBrowserPanel.build(app.session.label(), sections,
         context.theme.tokens);
-      if (app.activeDomain() != null
-        || app.scene.part != null) return new Text("BIM editing is available in scene documents.");
-      var editor = app.bimEditor;
-      return editor.atWidth(width);
+      return new Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
     }), DockPanelContent.observingWithWidth("perspective", app.perspectivePanel),
       DockPanelContent.observing("inspection-camera",
       context -> {
@@ -1114,7 +1111,6 @@ import std.json.Json;
       app.preferences.addRecent(recent);
     }
     app.attachSceneRecorder();
-    if (app.bimEditor.model != app.session.bim) app.bimEditor = app.makeBimEditor();
     app.cancelActiveDrag();
     if (app.sceneGeneration != app.session.generation) {
       app.extrusionBrowser.clearDocumentContext();

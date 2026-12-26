@@ -17,7 +17,7 @@ class BendingPreparedStockTests {
   }
 
   public static function run(root:String, generated:GeneratedAssemblyScene):Void {
-    var project = new ProjectDocumentSession(null, false);
+    var project = new ProjectDocumentSession(false);
     var simulation = new ApplicationSimulation(new robotkit.world.RobotWorld());
     var prepared:Null<ApplicationSimulation> = null;
     try {

@@ -230,7 +230,7 @@ class PatternEditorTests {
       "Undo revived a cancelled draft");
 
     session.save();
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");

@@ -185,7 +185,7 @@ class ToolRuntimeTests {
         }
       }]
     };
-    var document = new ProjectDocumentSession(null, false);
+    var document = new ProjectDocumentSession(false);
     var harness = new SimulationHarness(0.001, 4, backend);
     defer {
       harness.dispose();

@@ -345,7 +345,7 @@ class CoreProjectSourceTests {
       check(Math.abs(links - 0.001 - parts) < 1e-6,
         'assembly links keep the parts\' material-derived mass ($links, $parts)');
     }
-    var machineSession = new ProjectDocumentSession(null, false);
+    var machineSession = new ProjectDocumentSession(false);
     var machineWorld = new RobotWorld();
     var machineSimulation = new ApplicationSimulation(machineWorld);
     machineSession.openGeneratedScene(machineScene.objects,

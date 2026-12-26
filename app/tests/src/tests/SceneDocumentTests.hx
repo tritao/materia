@@ -219,7 +219,7 @@ class SceneDocumentTests {
       controller.resolve("discard");
       near(session.scene.info("box").localTransform().element(12), 1.25, "Open loads chosen scene");
       check(!controller.blocked() && !session.scene.document.isDirty, "Open resets workflow and dirty state");
-      std.fs.Files.writeText(codeOwned, SceneCodec.encode(session.scene, null, null, null, {
+      std.fs.Files.writeText(codeOwned, SceneCodec.encode(session.scene, null, null, {
         version: 2, reference: "missing-project.py", overrides: [], removed: [], instances: []
       }, [])).unwrap();
       chosen = codeOwned;

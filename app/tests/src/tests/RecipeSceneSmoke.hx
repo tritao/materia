@@ -11,7 +11,7 @@ class RecipeSceneSmoke {
   }
 
   public static function run(path:String):Void {
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     final source = Embed.text("../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxon");
     std.fs.Files.writeText(path, source).unwrap();

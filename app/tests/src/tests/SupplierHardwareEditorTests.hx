@@ -215,7 +215,7 @@ import std.fs.Files;
     check(!editor.scene.extrusionPlacement.isMounted(child), "UI mount uses one shared undo entry");
     editor.commands.execute("editor.redo");
     editor.session.save(TestPaths.of("build/supplier-hardware-test/mounted.materia"));
-    var restored = new app.ProjectDocumentSession(null, false);
+    var restored = new app.ProjectDocumentSession(false);
     restored.open(TestPaths.of("build/supplier-hardware-test/mounted.materia"));
     check(restored.scene.items().length == 2 && restored.scene.extrusionPlacement.isMounted(child),
       "Full saved-document API reopens source geometry and mate");

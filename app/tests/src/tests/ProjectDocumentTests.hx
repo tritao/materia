@@ -1,15 +1,11 @@
 package tests;
 
-import app.BimInspectorDescriptors;
 import app.CadPlateModel;
 import app.EditorScene;
-import app.Present;
 import app.ProjectDocumentSession;
 import app.SceneCodec;
-import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
-import haxeon.ui.properties.PropertyValue;
 
 class ProjectDocumentTests {
   static function check(value:Bool, message:String):Void {
@@ -46,32 +42,9 @@ class ProjectDocumentTests {
     near(session.scene.info("box").localTransform().element(12), -1.5, "scene undo restores its original position");
     check(!session.document.canUndo, "all four project edits were undone");
 
-    check(session.scene.nudgeSelected(0.05, 0.0), "BIM ordering fixture scene edit applies");
+    check(session.scene.nudgeSelected(0.05, 0.0), "savepoint scene edit applies");
     session.sensors.add("imu");
-    check(session.scene.createMountingPlate(), "BIM ordering fixture CAD edit applies");
-    var createdProject:Null<cadkit.parametric.Element> = null;
-    session.applyBimEdit("Add BIM project", () -> {
-      if (createdProject == null) createdProject = session.bim.createProject("Project");
-      else session.bim.cad.restoreElementInsertion(Present.of(createdProject), 0);
-    }, () -> {
-      var project:cadkit.parametric.Element = Present.of(createdProject);
-      session.bim.cad.removeElement(project.id);
-    });
-    var bimProject = session.bim.cad.allElements()[0];
-    var bimName = BimInspectorDescriptors.forElement(bimProject,
-      (label, change, undo) -> session.applyBimEdit(label, change, undo))[2];
-    check(new haxeon.ui.properties.PropertyBinding(bimName,
-      new CommandContext()).apply(PropertyValue.Text("Renamed Project"))
-      .isApplied(), "BIM name edit applies");
-    check(session.document.history.undoCount == 5 && session.isDirty(),
-      "BIM mutation joins scene, sensor and CAD edits in project history");
-    check(bimProject.name == "Renamed Project", "BIM inspector edit is published");
-    check(session.document.undo() && bimProject.name == "Project", "global undo reverses a BIM inspector edit");
-    check(session.document.undo() && session.bim.cad.allElements().length == 0,
-      "global undo reverses BIM creation after CAD, sensor and scene edits");
-    check(session.document.redo() && session.document.redo()
-      && session.bim.cad.allElements()[0].name == "Renamed Project",
-      "global redo reapplies BIM creation and the inspector edit in order");
+    check(session.scene.createMountingPlate(), "savepoint CAD edit applies");
 
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
     var path = "build/project-document-" + std.random.Random.fromEntropy().int(100000000) + ".materia.json";
@@ -80,20 +53,17 @@ class ProjectDocumentTests {
     check(session.document.undo(), "project history remains undoable after save");
     check(session.isDirty(), "undo away from the shared savepoint marks the project dirty");
     check(session.document.redo() && !session.isDirty(), "redo returns the entire project to the saved state");
-    var bimElementCount = session.bim.cad.allElements().length;
 
     var previousDocument = session.document;
     session.open(path);
     check(session.document != previousDocument && session.scene.document == session.document
       && session.sensors.document == session.document && !session.document.canUndo && !session.isDirty(),
       "Open replaces scene, sensors and project history together");
-    check(session.bim.cad.allElements().length == bimElementCount, "Open restores the versioned BIM project section");
     previousDocument = session.document;
     session.newDocument();
     check(session.document != previousDocument && session.scene.document == session.document
       && session.sensors.document == session.document && !session.document.canUndo,
       "New replaces every project-owned history together");
-    check(session.bim.cad.allElements().length == 0, "New clears project-owned BIM state");
     session.dispose();
   }
 
@@ -107,8 +77,8 @@ class ProjectDocumentTests {
     var root = std.json.Json.parse(encoded).unwrap().asObject();
     check(root != null && root.int("version") == SceneCodec.VERSION && SceneCodec.decode(encoded).length == 1,
       "scene fixture re-encodes in current format");
-    check(encoded.indexOf('"materialId"') >= 0 && encoded.indexOf('"visualOverrides"') >= 0
-      && encoded.indexOf('"red"') < 0 && encoded.indexOf('"appearance"') < 0,
+    check(encoded.contains('"materialId"') && encoded.contains('"visualOverrides"')
+      && !encoded.contains('"red"') && !encoded.contains('"appearance"'),
       "saved scene uses material references and sparse visual values");
     var custom:materia.project.MaterialDef = {
       id: "user-copper",
@@ -116,7 +86,7 @@ class ProjectDocumentTests {
       visual: {baseColor: [0.7, 0.35, 0.2], metallic: 0.9, roughness: 0.3},
       physical: {density: 8960, spec: "C110", friction: 0.35}
     };
-    var withCustom = SceneCodec.encode(scene, null, null, null, null, null, [custom]);
+    var withCustom = SceneCodec.encode(scene, null, null, null, null, [custom]);
     check(SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(withCustom)).length == 1,
       "project material library preserves custom materials");
   }

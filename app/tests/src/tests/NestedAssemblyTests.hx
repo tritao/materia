@@ -144,7 +144,7 @@ class NestedAssemblyTests {
     Files.writeText(directory + "/pair.hxon", pair).unwrap();
     Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
 
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(manifest), "Nested project did not open");
     final opened = session.mechanical ?? throw new Exception("Missing projection");

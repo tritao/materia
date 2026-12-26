@@ -327,7 +327,7 @@ class WelderProjectTests {
       + manifestName).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     if (adjust != null) adjust(generated);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend == null ? ApplicationSimulation.MUJOCO : backend);
@@ -542,7 +542,7 @@ class WelderProjectTests {
       end.position[1] += 0.03;
       end.position[2] += 0.03;
     }
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -581,7 +581,7 @@ class WelderProjectTests {
     var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     check(work != null && work.steps.length == 1 && work.steps[0].kind == "weld", "the cell's mission welds one seam");
     var seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);

@@ -140,7 +140,7 @@ class FastenerPlacementTests {
     final saved = Files.readText(path).unwrap();
     check(saved == second.document.source && saved.contains("// authored note")
       && saved.contains("motor = motor.id_c1.model") && !session.isDirty(), "Save");
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");

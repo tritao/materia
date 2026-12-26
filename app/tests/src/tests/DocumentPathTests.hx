@@ -132,7 +132,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     node = find(root, value);
     check(shown(node) == value && (node.resolved == null || Present.of(node.resolved).shownText == null),
       "widening restores the complete inline path");
-    var session = new app.ProjectDocumentSession(null, false);
+    var session = new app.ProjectDocumentSession(false);
     check(DocumentPathLabel.documentPath(session) == "Untitled", "new documents retain their untitled label");
     session.dispose();
     toolbarLayout(fonts);

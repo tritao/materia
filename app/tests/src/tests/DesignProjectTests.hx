@@ -474,7 +474,7 @@ class DesignProjectTests {
       .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
     Files.writeText(part, lug).unwrap();
     Files.writeText(assembly, pair).unwrap();
-    final session = new app.ProjectDocumentSession(null, false);
+    final session = new app.ProjectDocumentSession(false);
     defer session.dispose();
     check(session.tryOpenDesign(path), "Linked assembly did not open");
     final first = session.mechanical ?? throw new Exception("No linked projection");
@@ -1027,7 +1027,7 @@ class DesignProjectTests {
       && Files.readText(path).unwrap() == external, "Save overwrote an external comment in " + path);
     final alias = path.substr(0, path.lastIndexOf("/") + 1) + "./" + std.fs.Path.of(path).name();
     check(refused(session, alias) && Files.readText(path).unwrap() == external, "Save As bypassed the conflict");
-    final reloaded = new app.ProjectDocumentSession(null, false);
+    final reloaded = new app.ProjectDocumentSession(false);
     defer reloaded.dispose();
     reloaded.restoreLiveState(session.liveState());
     check(reloaded.isDirty() && refused(reloaded) && Files.readText(path).unwrap() == external,
@@ -1050,7 +1050,7 @@ class DesignProjectTests {
     final directory = Files.canonical(temp.path).unwrap().toString();
     final base = directory + "/lug.part.hxon";
     Files.writeText(base, Embed.text("../../../../core/cadkit/examples/lug.part.hxon")).unwrap();
-    final session = new app.ProjectDocumentSession(null, false);
+    final session = new app.ProjectDocumentSession(false);
     defer session.dispose();
     function amount(target:app.ProjectDocumentSession, id:String, field:String, mm:Float):Void {
       final part = target.scene.part ?? throw new Exception("Missing part");
@@ -1075,7 +1075,7 @@ class DesignProjectTests {
     session.open(base);
     final field = (session.scene.part ?? throw new Exception("Missing base")).current.source;
     check(field.contains("length = 8mm"), "Unexpected base length");
-    final open = new app.ProjectDocumentSession(null, false);
+    final open = new app.ProjectDocumentSession(false);
     defer open.dispose();
     open.open(wide);
     amount(session, "42", "length", 10);
@@ -1214,7 +1214,7 @@ class DesignProjectTests {
     editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
     editor.submit(frame);
     placed(-40, 15);
-    final restored = new app.ProjectDocumentSession(null, false);
+    final restored = new app.ProjectDocumentSession(false);
     defer restored.dispose();
     restored.restoreLiveState(session.liveState());
     final local = restored.mechanical ?? throw new Exception("Missing restored linked assembly");

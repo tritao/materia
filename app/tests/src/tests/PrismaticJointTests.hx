@@ -224,7 +224,7 @@ class PrismaticJointTests {
       && project.current.source == made, "Conversion must be one edit");
     session.save();
     check(Files.readText(path).unwrap() == made.document.source && !session.isDirty(), "Save");
-    final reopened = new ProjectDocumentSession(null, false);
+    final reopened = new ProjectDocumentSession(false);
     defer reopened.dispose();
     check(reopened.tryOpenDesign(manifest), "Reopen");
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");

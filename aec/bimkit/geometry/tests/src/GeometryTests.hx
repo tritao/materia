@@ -18,12 +18,12 @@ function building(width:Int):Building {
   final live = new LiveModel(original);
   // An authored ID may match the name of a synthetic IFC container.
   final panel = live.element("site");
-  Expect.that(live.model.exportIfc().contains("=IFCSLAB("));
+  Expect.that(live.exportIfc().contains("=IFCSLAB("));
   final volume = panel.shape().volume();
   live.apply(building(9000));
   Expect.that(live.element("site") == panel);
   Expect.that(Math.abs(panel.shape().volume() - volume * 1.5) < 0.01);
-  Expect.that(live.model.undo() && live.building == original);
+  Expect.that(live.undo() && live.building == original);
   Expect.that(Math.abs(panel.shape().volume() - volume) < 0.01);
   live.close();
 }
@@ -36,7 +36,7 @@ function building(width:Int):Building {
   final body = cast(output, cadkit.parametric.features.BlockFeature);
   final originalVolume = slab.shape().volume();
   var inject = true;
-  final hook = live.model.cad.addBeforeRecomputeHook(() -> {
+  final hook = live.cad.addBeforeRecomputeHook(() -> {
     if (inject) {
       inject = false;
       body.x.set(6001);
@@ -44,7 +44,7 @@ function building(width:Int):Building {
   });
   var rejected = false;
   try live.apply(building(6000)) catch (error:Exception) rejected = error.message.contains("Invalid solid");
-  _ = live.model.cad.removeBeforeRecomputeHook(hook);
+  _ = live.cad.removeBeforeRecomputeHook(hook);
   Expect.that(rejected && live.building == original && slab.shape().volume() == originalVolume);
   live.apply(building(7000));
   Expect.that(Math.abs(slab.shape().volume() - originalVolume * 7 / 6) < 0.01);
@@ -66,8 +66,8 @@ function building(width:Int):Building {
   live.apply(stack(3000, true));
   Expect.that(live.element("post") == member && Math.abs(member.shape().volume() - 301.0 * 400 * 6500) < 0.01);
   live.apply(stack(3000, false));
-  Expect.that(live.model.undo() && live.element("post") == member);
-  Expect.that(live.model.undo() && live.building == initial && Math.abs(member.shape().volume() - volume) < 0.01);
+  Expect.that(live.undo() && live.element("post") == member);
+  Expect.that(live.undo() && live.building == initial && Math.abs(member.shape().volume() - volume) < 0.01);
   live.close();
 }
 
@@ -84,13 +84,13 @@ function building(width:Int):Building {
   final member = live.element("beam");
   final original = member.shape().volume();
   Expect.that(Math.abs(original - 4649.5 * 250 * 500) < 0.01);
-  final origin = live.model.cad.worldPlacement(member).location.plane.origin;
+  final origin = live.cad.worldPlacement(member).location.plane.origin;
   Expect.that(origin.x == 150.5 && origin.y == -125 && origin.z == 1800);
   live.apply(frame(5500, true));
   Expect.that(live.element("beam") == member && Math.abs(member.shape().volume() - 5149.5 * 250 * 500) < 0.01);
   live.apply(frame(5500, false));
-  Expect.that(live.model.undo() && live.element("beam") == member);
-  Expect.that(live.model.undo() && live.building == initial && Math.abs(member.shape().volume() - original) < 0.01);
+  Expect.that(live.undo() && live.element("beam") == member);
+  Expect.that(live.undo() && live.building == initial && Math.abs(member.shape().volume() - original) < 0.01);
   live.close();
 }
 
@@ -119,7 +119,7 @@ function building(width:Int):Building {
   live.apply(cover("flat", "x", 0));
   bounds(3200);
   live.apply(building(6000));
-  Expect.that(live.model.undo() && live.model.undo() && live.model.undo() && live.model.undo()
+  Expect.that(live.undo() && live.undo() && live.undo() && live.undo()
     && live.element("r") == roof);
   bounds(4000);
 }
@@ -141,7 +141,7 @@ function building(width:Int):Building {
   final box = tall.bounds();
   Expect.that(Math.abs(box.get_min().get_y() + 500) < 0.01);
   Expect.that(Math.abs(box.get_max().get_z() - 3800) < 0.01);
-  Expect.that(live.model.undo() && live.element("r") == pyramid);
+  Expect.that(live.undo() && live.element("r") == pyramid);
 }
 
 @:test function attachedWallSolids():Void {
@@ -173,7 +173,7 @@ function building(width:Int):Building {
   Expect.that(Math.abs(end.shape().volume() - base - 3800.0 * 200 * 400) < 0.1);
   live.apply(house("", 0));
   Expect.that(Math.abs(end.shape().volume() - base) < 0.1);
-  Expect.that(live.model.undo() && live.model.undo() && live.model.undo());
+  Expect.that(live.undo() && live.undo() && live.undo());
   Expect.that(Math.abs(end.shape().volume() - base - extra) < 0.1);
 }
 
@@ -205,7 +205,7 @@ function building(width:Int):Building {
   final solid = live.element("roof").shape();
   Expect.that(solid.hasSolidBoundary());
   Expect.that(Math.abs(solid.volume() - initial.roofs[0].volume()) < 1);
-  final encoded = cadkit.parametric.DocumentCodec.encode(live.model.cad);
+  final encoded = cadkit.parametric.DocumentCodec.encode(live.cad);
   final restored = cadkit.parametric.DocumentCodec.decode(encoded);
   defer restored.close();
   final saved = restored.element(live.element("roof").id);
@@ -268,25 +268,25 @@ function building(width:Int):Building {
   for (form in ["flat", "mono", "gable"]) {
     live.apply(house([], 0, 900, form));
     Expect.that(Math.abs(live.element("roof").shape().volume() - 7400.0 * 4800 * 200) < 0.1);
-    Expect.that(live.model.undo());
+    Expect.that(live.undo());
   }
   live.apply(house(["east"], 0, 900));
   Expect.that(Math.abs(live.element("roof").shape().volume() - 7400.0 * 4800 * 200) < 0.1);
   Expect.that(Math.abs(live.element("end").shape().volume() - 4000.0 * 200 * 3400) < 0.1);
   live.apply(house([], 0, 0));
   Expect.that(Math.abs(live.element("roof").shape().volume() - 6500.0 * 4800 * 200) < 0.1);
-  Expect.that(live.model.undo() && live.model.undo());
+  Expect.that(live.undo() && live.undo());
   live.apply(house(["east"], 53));
   // Integrate the two sloping wall heads on either side of the fractional ridge.
   final ridge = 4800.0 * 40 / 93 - 400;
   final peak = 2840 + 0.53 * (ridge + 400);
   final expected = 200 * (ridge * (3052 + peak) / 2 + (4000 - ridge) * (3000 + peak) / 2);
   Expect.that(Math.abs(live.element("end").shape().volume() - expected) < 0.1);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   live.apply(house(["east", "west"]));
   live.apply(house(["east", "west", "north"]));
   Expect.that(Math.abs(live.element("roof").shape().volume() - 6900.0 * 4800 * 200) < 0.1);
-  Expect.that(live.model.undo() && live.model.undo() && live.model.undo() && live.building == initial);
+  Expect.that(live.undo() && live.undo() && live.undo() && live.building == initial);
   Expect.that(Math.abs(live.element("end").shape().volume() - volume) < 0.1);
 }
 
@@ -320,13 +320,13 @@ function building(width:Int):Building {
   check(150, 50);
   live.apply(house("gable", 120, 80));
   check(120, 80);
-  Expect.that(live.model.undo() && live.building == initial);
+  Expect.that(live.undo() && live.building == initial);
   check(150, 50);
   for (form in ["flat", "mono", "hip"]) {
     live.apply(house(form, 140, 75));
     check(140, 75);
   }
-  final restored = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(live.model.cad));
+  final restored = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(live.cad));
   defer restored.close();
   Expect.that(Math.abs(restored.element(live.element("r").id).shape().volume() - 7000.0 * 5000 * 215) < 0.1);
 }
@@ -353,7 +353,7 @@ function building(width:Int):Building {
   live.apply(hip);
   Expect.that(Math.abs(live.element(id).shape().volume() - hip.roofs[0].trim[1].volume()) < 0.1);
   live.apply(roof("gable", 0));
-  Expect.that(live.model.undo() && live.model.undo() && live.element(id) == original);
+  Expect.that(live.undo() && live.undo() && live.element(id) == original);
 }
 
 @:test function liveRoofDrainage():Void {
@@ -380,7 +380,7 @@ function building(width:Int):Building {
   final rounded = roof(true);
   live.apply(rounded);
   verify(rounded);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   verify(initial);
 }
 
@@ -418,7 +418,7 @@ function building(width:Int):Building {
   check();
   live.apply(roof(0, 60));
   check();
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   check();
 }
 
@@ -457,7 +457,7 @@ function building(width:Int):Building {
   live.apply(roof("gable", "x", 8500, 65, 100));
   Expect.that(Math.abs(live.building.roofs[0].openings[0].south() - (9200 - (1250 + 100 + 160) / 0.65)) < 0.001);
   verify();
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   verify();
 }
 
@@ -495,7 +495,7 @@ function building(width:Int):Building {
   verify();
   live.apply(roof("y", 60));
   verify();
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   verify();
 }
 
@@ -518,7 +518,7 @@ function building(width:Int):Building {
   live.apply(ground(5000, 800));
   check(7800.0 * 800 * 300);
   live.apply(ground(5000, 0));
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   check(7800.0 * 800 * 300);
 }
 
@@ -539,7 +539,7 @@ function building(width:Int):Building {
   verify(400000000.0);
   live.apply(ground(2500, 500));
   verify(480000000.0 + 450 * 450 * 500);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   verify(400000000.0);
 }
 
@@ -561,7 +561,7 @@ function building(width:Int):Building {
   live.apply(ground(0));
   verify(0);
   live.apply(ground(-1));
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   verify(0);
 }
 
@@ -587,7 +587,7 @@ function building(width:Int):Building {
   verify(600);
   live.apply(ground(0));
   verify(300);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   verify(600);
 }
 
@@ -607,7 +607,7 @@ function building(width:Int):Building {
   live.apply(sample(5000));
   Expect.that(live.element("floor").shape().volume() > floor);
   Expect.that(live.element("p6000y0").shape().volume() < wall);
-  Expect.that(live.model.undo() && live.building == before);
+  Expect.that(live.undo() && live.building == before);
   Expect.that(Math.abs(live.element("floor").shape().volume() - floor) < 0.01);
   live.close();
 }
@@ -624,14 +624,14 @@ function building(width:Int):Building {
   }
   final before = sample(4000);
   final live = new LiveModel(before);
-  Expect.equal(live.model.openingsForWall(live.element("p6000y0").id).length, 2);
+  Expect.equal(live.openingsForWall(live.element("p6000y0").id).length, 2);
   final wall = live.element("p6000y0").shape().volume();
-  final start = live.model.cad.worldPlacement(live.element("door")).location.plane.origin;
+  final start = live.cad.worldPlacement(live.element("door")).location.plane.origin;
   live.apply(sample(5000));
   Expect.that(live.element("p6000y0").shape().volume() < wall);
-  final moved = live.model.cad.worldPlacement(live.element("door")).location.plane.origin;
+  final moved = live.cad.worldPlacement(live.element("door")).location.plane.origin;
   Expect.that(moved.x > start.x);
-  Expect.that(live.model.undo() && live.building == before);
+  Expect.that(live.undo() && live.building == before);
   Expect.that(Math.abs(live.element("p6000y0").shape().volume() - wall) < 0.01);
   live.close();
 }
@@ -658,13 +658,13 @@ function building(width:Int):Building {
   function verify(b:Building):Void {
     for (room in b.storeys[0].polygons) for (part in room.parts)
       Expect.that(Math.abs(live.element(part.id).shape().volume() - part.volume()) < 0.1);
-    Expect.equal(live.model.openingsForWall(live.element("a1").id).length, 1);
+    Expect.equal(live.openingsForWall(live.element("a1").id).length, 1);
   }
   verify(before);
   final after = sample(3500);
   live.apply(after);
   verify(after);
-  Expect.that(live.model.undo());
+  Expect.that(live.undo());
   verify(before);
   live.close();
 }

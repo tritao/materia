@@ -61,7 +61,7 @@ class MatesAndPressBrakeProjectTests {
     var descriptors = generated.faceDescriptorsByDefinition;
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
       "the project describes its faces");
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -99,7 +99,7 @@ class MatesAndPressBrakeProjectTests {
 
     var output = "/tmp/materia-pin-plate-mates-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    var reopened = new ProjectDocumentSession(null, false);
+    var reopened = new ProjectDocumentSession(false);
     reopened.open(output);
     check(reopened.assemblyMates.mates.length == 2, "the mates survive a save and reopen");
     check(reopened.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
@@ -132,7 +132,7 @@ class MatesAndPressBrakeProjectTests {
       bottom = describedFace(descriptors, "plate", "plane", -1);
     var base = describedFace(descriptors, "pin", "plane", -1);
     var name = "face" + top;
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -190,7 +190,7 @@ class MatesAndPressBrakeProjectTests {
     expectFaces(session.assemblyMates, "added");
     var output = "/tmp/materia-pin-plate-faces-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    var reopened = new ProjectDocumentSession(null, false);
+    var reopened = new ProjectDocumentSession(false);
     reopened.open(output);
     std.fs.Files.delete(output).unwrap();
     // Reopening rebuilds the project, which numbers the faces as it first did.
@@ -226,7 +226,7 @@ class MatesAndPressBrakeProjectTests {
    */
   static function checkDragLifecycle(manifest:String, generated:app.GeneratedAssemblyScene):Void {
     var descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -323,7 +323,7 @@ class MatesAndPressBrakeProjectTests {
    */
   static function checkMateJoint(manifest:String, generated:app.GeneratedAssemblyScene):Void {
     var descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -360,7 +360,7 @@ class MatesAndPressBrakeProjectTests {
 
     var output = "/tmp/materia-pin-plate-joint-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    var reopened = new ProjectDocumentSession(null, false);
+    var reopened = new ProjectDocumentSession(false);
     reopened.open(output);
     std.fs.Files.delete(output).unwrap();
     var reopenedDefinition = reopened.projectAssemblyDefinition, reopenedState = reopened.projectAssemblyState;
@@ -433,7 +433,7 @@ class MatesAndPressBrakeProjectTests {
     var authored = new ProjectAssemblyMates(overlay.connectors, overlay.mates, joints).encode();
     function reopen(text:String):ProjectDocumentSession {
       std.fs.Files.writeText(output, text).unwrap();
-      var next = new ProjectDocumentSession(null, false);
+      var next = new ProjectDocumentSession(false);
       try next.open(output) catch (error:Exception) {
         next.dispose();
         throw error;
@@ -540,7 +540,7 @@ class MatesAndPressBrakeProjectTests {
    */
   static function checkMatePick(manifest:String, generated:app.GeneratedAssemblyScene):Void {
     var descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -673,7 +673,7 @@ class MatesAndPressBrakeProjectTests {
     if (definition == null) throw "Press preview lost its assembly definition";
     check(generated.objects.length == definition.occurrences.length, "press preview includes every physical member");
     for (part in generated.objects) check(part.mass > 0, 'press part ${part.id} has material-derived mass');
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     {
       defer session.dispose();
       session.openGeneratedScene(generated.objects,
@@ -750,7 +750,7 @@ class MatesAndPressBrakeProjectTests {
       visible = true
     };
     generated.objects.push(sheet);
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     var world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
     defer {
@@ -917,7 +917,7 @@ class MatesAndPressBrakeProjectTests {
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.sheets != null && generated.sheets.length == 1,
       "The source project retains one authored sheet graph");
-    var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();
@@ -1014,7 +1014,7 @@ class MatesAndPressBrakeProjectTests {
   public static function checkBendingControllers(root:String):Void {
     var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false), world = new RobotWorld();
+    var session = new ProjectDocumentSession(false), world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
     defer {
       simulation.dispose();

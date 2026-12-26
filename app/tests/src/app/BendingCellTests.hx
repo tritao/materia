@@ -43,7 +43,7 @@ class BendingCellTests {
       expectedBends++;
       if (step.bend != null && step.bend.clampRegrip != null) expectedClamps++;
     }
-    var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     var observedTime = 0.0, observedStep = -1;
     try {
       project.openGeneratedProject(generated, manifest);

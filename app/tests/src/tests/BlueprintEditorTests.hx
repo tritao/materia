@@ -712,7 +712,7 @@ assembly "Live Workcell" {
     Files.writeText(assemblyPath, liveAssemblySource).unwrap();
 
     // 2. Open directly through ProjectDocumentSession -> routes to blueprintAssembly & populates live 3D scene!
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
 
@@ -904,7 +904,7 @@ assembly "Structural Live Cell" {
     final assemblyPath = Path.of(dir).join("structural-live.assembly.hxon").toString();
     Files.writeText(assemblyPath, initialSource).unwrap();
 
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.open(assemblyPath);
 
@@ -1083,7 +1083,7 @@ assembly "Locked Drive Cell" {
     check(reopened.lockfileStatus()?.clean == true, "auto-detected lockfile verified clean");
 
     // Also verify ProjectDocumentSession auto-detects sibling materia.lock.hxon when opening `.assembly.hxon`!
-    final docSession = new ProjectDocumentSession(null, false);
+    final docSession = new ProjectDocumentSession(false);
     defer docSession.dispose();
     docSession.open(assemblyPath);
     final docBp = docSession.blueprintAssembly ?? throw new Exception("Expected docSession.blueprintAssembly");
@@ -1244,7 +1244,7 @@ assembly "Locked Drive Cell" {
     final manifestPath = TestPaths.of('machines/$name/materia.project.hxon');
     check(Files.metadata(manifestPath).isOk(), 'missing manifest for $name: $manifestPath');
 
-    final session = new ProjectDocumentSession(null, false);
+    final session = new ProjectDocumentSession(false);
     defer session.dispose();
     check(session.openProject(manifestPath), 'ProjectDocumentSession.openProject returned false for $name');
 

@@ -38,7 +38,7 @@ import nativekit.scene.GeometryData;
     var generated = new app.ProjectArtifactLoader().load(bytes);
     var centre = generated.localCentersByDefinition.get("case/plate");
     if (centre == null) throw "The plate has no local centre";
-    var session = new app.ProjectDocumentSession(null, false);
+    var session = new app.ProjectDocumentSession(false);
     session.openGeneratedProject(generated, "/tmp/pendant-rollback.mtrg");
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var map = scene.sourceMap;

@@ -129,7 +129,7 @@ class ProjectFamilyTests {
     final copiedManifest = copiedDir + "/copied.project.hxon";
     Files.writeText(copiedManifest,
       Embed.text("../../../../manufacturing/machinekit/tests/authoring/spacer.project.hxon")).unwrap();
-    final portable = new ProjectDocumentSession(null, false);
+    final portable = new ProjectDocumentSession(false);
     defer portable.dispose();
     check(portable.tryOpenDesign(copiedManifest), "Copied project with self-describing part failed to open");
     final portableMech = portable.mechanical ?? throw new Exception("Missing portable assembly");
@@ -138,7 +138,7 @@ class ProjectFamilyTests {
     check(!Files.readText(copiedManifest).unwrap().contains("family"),
       "Copied manifest should not need a family block");
 
-    final restricted = new ProjectDocumentSession(null, false, new ComponentRegistry());
+    final restricted = new ProjectDocumentSession(false, new ComponentRegistry());
     defer restricted.dispose();
     restricted.openLinked(manifest.read("b1"));
     check(restricted.familyDraft() == null, "Explicit host allowed publishing");
@@ -168,7 +168,7 @@ class ProjectFamilyTests {
     check(blocks.filter(block -> block.kind.endsWith("Type")).length == 1, "Duplicate shared type");
     edit(recipe, one, 7);
     target.save();
-    final reload = new ProjectDocumentSession(null, false);
+    final reload = new ProjectDocumentSession(false);
     defer reload.dispose();
     reload.openLinked(restored.read("a2"));
     final loaded = reload.mechanical ?? throw new Exception("Missing saved assembly");
@@ -188,7 +188,7 @@ class ProjectFamilyTests {
       "Shared an approval across manifests");
     check(RecipeDocument.loadRegistered(parsed, ["b1" => part.replace("y = 20mm", "y = 23mm")],
       approve(part), path).isErr(), "Rebound a frozen family without approval");
-    final session = new ProjectDocumentSession(null, false, registry);
+    final session = new ProjectDocumentSession(false, registry);
     defer session.dispose();
     check(session.tryOpenDesign(path), "Manifest did not open");
     final project = session.mechanical ?? throw new Exception("Missing assembly");

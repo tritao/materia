@@ -30,7 +30,7 @@ class BendingHandlingTests {
   public static function run(root:String, check:Bool->String->Void):Void {
     var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();

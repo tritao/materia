@@ -8,7 +8,7 @@ import materia.project.CanonicalJson;
 @:access(tests.PresentationRuntimeTests) @:access(app.SceneCollision) class PresentationArtifactInvariantTests {
   /** Checks the artifact at `path` on the caller's event runtime. */
   public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
-    var session = new app.ProjectDocumentSession(null, false);
+    var session = new app.ProjectDocumentSession(false);
     session.openGeneratedProject(new app.ProjectArtifactLoader().load(std.fs.Files.read(path).unwrap()), path);
     var definition = session.projectAssemblyDefinition,
       state = session.projectAssemblyState,

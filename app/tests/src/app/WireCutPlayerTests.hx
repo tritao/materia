@@ -93,7 +93,7 @@ class WireCutPlayerTests {
     job.program.target = "wire-target";
     job.supply.heater = "cut-power";
     var generated = new ProjectArtifactLoader().load(SceneArtifact.encode(data));
-    var document = new ProjectDocumentSession(null, false);
+    var document = new ProjectDocumentSession(false);
     document.openGeneratedProject(generated, null);
     check(document.wireJob != null, "wire job survives artifact loading and document installation");
     var loaded = document.wireJob;

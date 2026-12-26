@@ -60,7 +60,7 @@ class ScrewdrivingProjectTests {
     var tool = tools[0], driver = tool.screwdriver;
     if (driver == null) throw "Equipment project lost its screwdriver description";
     check(generated.missions == null, "The equipment preview has no tightening mission yet");
-    var session = new ProjectDocumentSession(null, false);
+    var session = new ProjectDocumentSession(false);
     defer session.dispose();
     session.openGeneratedProject(generated, manifest);
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
@@ -92,7 +92,7 @@ class ScrewdrivingProjectTests {
       var job = materia.project.SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
       if (job == null) throw "Transport-loss cell lost its first fastening";
       definition.steps = [definition.steps[0]];
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -179,7 +179,7 @@ class ScrewdrivingProjectTests {
       check([for (job in jobs) job.screw].join(",")
         == "work/flange/screw1,work/flange/screw3,work/flange/screw2,work/flange/screw4",
         "Whole flange uses CAD cross order");
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -293,7 +293,7 @@ class ScrewdrivingProjectTests {
       threadStiffnessNPerM: 1.0e7
     };
     var jobs = [for (step in definition.steps) materia.project.SceneScrewInvocation.job(step.screw, definition.steps)];
-    var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.clear();
@@ -406,7 +406,7 @@ class ScrewdrivingProjectTests {
         knownPose.y * scale, knownPose.z * scale),
         new spatialkit.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw));
 
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -476,7 +476,7 @@ class ScrewdrivingProjectTests {
       check(jobs.length == 4
         && [for (job in jobs) job.presenter].join(",") == "presenter/nest,presenter/nest,presenter/nest,presenter/nest",
         "All four CAD screws use the same replenished pickup nest");
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -559,7 +559,7 @@ class ScrewdrivingProjectTests {
         check(job != null && job.presenter == null && job.pickup == null,
           "Blown CAD jobs contain no remote presenter pose");
       }
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -722,7 +722,7 @@ class ScrewdrivingProjectTests {
         != 1)
         throw 'Registered force-search cell has ${registeredForceSensors.length} copies of sensor "${profile.sensor}"';
 
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       defer {
         simulation.clear();
@@ -932,7 +932,7 @@ class ScrewdrivingProjectTests {
       if (scenario == 2 || scenario == 3) first.simulation.stripTorque = 8;
       if (scenario >= 2) definition.steps = [definition.steps[0], definition.steps[4]];
       var count = scenario >= 2 ? 1 : 4;
-      var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+      var session = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -1074,7 +1074,7 @@ class ScrewdrivingProjectTests {
         && job.frame == "work/plate" && job.leadMm == 1 && job.program.targetTorque == 9.9
         && job.program.targetTorqueSource == "simulation-reference:robot-screwdriver/M6",
         "The M6 reference fastening supplies its lead and explicitly authored simulation target");
-      var session = new ProjectDocumentSession(null, false);
+      var session = new ProjectDocumentSession(false);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.virtualNutrunner = virtualNutrunner;
       simulation.setBackend(backend);

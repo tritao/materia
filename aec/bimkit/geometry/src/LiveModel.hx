@@ -1,9 +1,14 @@
 package bimkit.geometry;
 
-import bimkit.BimDocument;
+import bimkit.HostRelationship;
+import bimkit.IfcExporter;
+import bimkit.WallRole;
 import bimkit.core.Building;
+import bimkit.geometry.CadProjection.CadProjectionHooks;
+import cadkit.parametric.Document;
 import cadkit.parametric.DocumentChange;
 import cadkit.parametric.Element;
+import cadkit.parametric.ElementId;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.LevelElement;
@@ -22,11 +27,12 @@ private class SnapshotChange implements DocumentChange {
   public function redo():Void install(after);
 }
 
-/** A session owns its BIM document and retains the building snapshot on its undo stack. */
-class LiveModel {
-  public final model:BimDocument;
+/** A session owns a `bimkit.core.Building` projected into a CadKit `Document` with undo history. */
+class LiveModel implements std.Disposable {
+  public final cad:Document;
   public private(set) var building:Building;
 
+  final hooks:CadProjectionHooks;
   // Invalidate on history replay. CadKit restores individual elements in reverse order.
   var solids = new SolidChecks();
   var index:Null<Map<String, Element>>;
@@ -39,14 +45,41 @@ class LiveModel {
 
   public function new(initial:Building) {
     building = initial;
-    model = Materialize.buildChecked(building, solids);
-    model.cad.clearHistory();
+    final built = Materialize.buildChecked(building, solids);
+    cad = built.cad;
+    hooks = built.hooks;
+    cad.clearHistory();
+  }
+
+  public function exportIfc(?timestamp:String):String return IfcExporter.encode(cad, timestamp);
+
+  public function saveIfc(path:String, ?timestamp:String):Void IfcExporter.save(cad, path, timestamp);
+
+  public function openingsForWall(wallId:ElementId):Array<HostRelationship>
+    return CadProjection.openingsForWall(cad, wallId);
+
+  public function relationship(openingId:ElementId):HostRelationship
+    return CadProjection.relationship(cad, openingId);
+
+  public function wallRole(wallId:ElementId):WallRole
+    return CadProjection.wallRole(cad, wallId);
+
+  public function undo():Bool {
+    final result = cad.undo();
+    if (result) CadProjection.recomputeAfterReplay(cad);
+    return result;
+  }
+
+  public function redo():Bool {
+    final result = cad.redo();
+    if (result) CadProjection.recomputeAfterReplay(cad);
+    return result;
   }
 
   function elements():Map<String, Element> {
     if (index != null) return index;
     final result = new Map<String, Element>();
-    for (e in model.cad.allElements()) {
+    for (e in cad.allElements()) {
       final tag = e.property(Materialize.SourceProperty);
       if (tag == null) continue;
       final key = tag.value.asString();
@@ -65,7 +98,7 @@ class LiveModel {
     return e;
   }
 
-  // Retain a live element only while its role and parent still match.
+  // Retain a live element only while its role, parent, and blueprint dimensions still match.
   static function parents(p:Building):Map<String, String> {
     final keys = new Map<String, String>();
     for (pad in p.pads) keys.set(pad.id, pad.key());
@@ -93,7 +126,7 @@ class LiveModel {
       for (w in l.walls) {
         keys.set(w.id, "wall:" + l.id);
         for (o in w.openings) keys.set(o.id,
-          o.kind + ":" + l.id + ":" + w.id + ":" + o.layoutKey(w.assembly.thickness));
+          '${o.kind}:${l.id}:${w.id}:${o.width}:${o.height}:${o.frame()}:${o.layoutKey(w.assembly.thickness)}');
       }
     }
     return keys;
@@ -108,7 +141,7 @@ class LiveModel {
   function deactivate(id:String):Void {
     final output = element(id).output;
     if (output == null) throw new Exception("Missing solid output for " + id);
-    model.cad.setFeatureActive(output, false);
+    cad.setFeatureActive(output, false);
   }
 
   function retire(next:Building):Void {
@@ -117,13 +150,13 @@ class LiveModel {
     function removed(id:String):Bool return old.get(id) != fresh.get(id);
     // Stair and roof sweeps own their profiles exclusively.
     function retirePanel(feature:cadkit.parametric.Feature):Void {
-      model.cad.setFeatureActive(feature, false);
+      cad.setFeatureActive(feature, false);
       for (child in feature.dependencyFeatures()) retirePanel(child);
     }
     function removeConcrete(id:String):Void {
       final output = element(id).output ?? throw new Exception("Missing foundation");
       retirePanel(output);
-      model.stageRemoveSlab(element(id).id);
+      CadProjection.stageRemoveSlab(cad, element(id).id);
       elements().remove(id);
     }
     for (pad in building.pads) if (removed(pad.id)) removeConcrete(pad.id);
@@ -136,7 +169,7 @@ class LiveModel {
       final output = member.output;
       if (output == null) throw new Exception("Missing stair solid");
       retirePanel(output);
-      model.stageRemoveStair(member.id);
+      CadProjection.stageRemoveStair(cad, member.id);
       elements().remove(s.spec.id + group);
     }
     function removeRoof(id:String):Void {
@@ -144,7 +177,7 @@ class LiveModel {
       final output = member.output;
       if (output == null) throw new Exception("Missing roof output");
       retirePanel(output);
-      model.stageRemoveRoof(member.id);
+      CadProjection.stageRemoveRoof(cad, member.id);
       elements().remove(id);
     }
     for (r in building.roofs) {
@@ -153,12 +186,12 @@ class LiveModel {
     }
     for (b in building.beams) if (removed(b.spec.id)) {
       deactivate(b.spec.id);
-      model.stageRemoveBeam(element(b.spec.id).id);
+      CadProjection.stageRemoveBeam(cad, element(b.spec.id).id);
       elements().remove(b.spec.id);
     }
     for (c in building.columns) if (removed(c.id)) {
       deactivate(c.id);
-      model.stageRemoveColumn(element(c.id).id);
+      CadProjection.stageRemoveColumn(cad, element(c.id).id);
       elements().remove(c.id);
     }
     for (l in building.storeys) {
@@ -167,30 +200,30 @@ class LiveModel {
         for (o in part.openings) {
           final instance = element(o.id) as? InstanceElement
             ?? throw new Exception("Expected opening instance for " + o.id);
-          final type = model.cad.definition(instance.definitionId);
-          model.removeOpening(instance.id);
-          _ = model.cad.removeUnusedDefinition(type);
+          final type = cad.definition(instance.definitionId);
+          CadProjection.removeOpening(cad, instance.id);
+          _ = cad.removeUnusedDefinition(type);
           elements().remove(o.id);
         }
         retirePanel(member.output ?? throw new Exception("Missing polygon body"));
-        if (part.floor) model.stageRemoveSlab(member.id);
-        else model.stageRemoveWall(member.id);
+        if (part.floor) CadProjection.stageRemoveSlab(cad, member.id);
+        else CadProjection.stageRemoveWall(cad, member.id);
         elements().remove(part.id);
       }
       for (w in l.walls) {
         for (o in w.openings) if (removed(o.id)) {
           final instance = element(o.id) as? InstanceElement
             ?? throw new Exception("Expected opening instance for " + o.id);
-          final type = model.cad.definition(instance.definitionId);
-          model.removeOpening(instance.id);
-          _ = model.cad.removeUnusedDefinition(type);
+          final type = cad.definition(instance.definitionId);
+          CadProjection.removeOpening(cad, instance.id);
+          _ = cad.removeUnusedDefinition(type);
           elements().remove(o.id);
         }
         if (removed(w.id)) {
-          bimkit.WallLayers.clear(model, element(w.id));
-          WallHeadSolid.replace(model, element(w.id), w, l.elevation, null);
+          bimkit.WallLayers.clear(cad, element(w.id));
+          WallHeadSolid.replace(cad, element(w.id), w, l.elevation, null);
           deactivate(w.id);
-          model.stageRemoveWall(element(w.id).id);
+          CadProjection.stageRemoveWall(cad, element(w.id).id);
           elements().remove(w.id);
         }
       }
@@ -198,18 +231,18 @@ class LiveModel {
         final output = element(p.id).output;
         if (output == null) throw new Exception("Missing slab output");
         retirePanel(output);
-        model.stageRemoveSlab(element(p.id).id);
+        CadProjection.stageRemoveSlab(cad, element(p.id).id);
         elements().remove(p.id);
       }
       for (s in l.spaces) if (removed(s.id)) {
-        model.removeSpace(element(s.id).id);
+        CadProjection.removeSpace(cad, element(s.id).id);
         elements().remove(s.id);
       }
       if (removed(l.id)) {
-        model.removeSpatialContainer(element(l.id).id);
+        CadProjection.removeSpatialContainer(cad, element(l.id).id);
         elements().remove(l.id);
         for (key in [":base:" + l.id, ":top:" + l.id]) {
-          model.cad.removeElement(element(key).id);
+          cad.removeElement(element(key).id);
           elements().remove(key);
         }
       }
@@ -237,29 +270,29 @@ class LiveModel {
   function stage(next:Building):Void {
     retire(next);
     final types = new Map<String, cadkit.parametric.Definition>();
-    for (type in model.cad.allDefinitions()) types.set(type.name, type);
+    for (type in cad.allDefinitions()) types.set(type.name, type);
     element(":project").rename(next.label);
     element(":site").rename(next.label + " site");
     element(next.id).rename(next.label);
     for (l in next.storeys) {
       if (lookup(l.id) == null) {
-        final base = model.cad.createLevel(l.label, l.elevation);
-        final top = model.cad.createLevel(l.label + " top", l.elevation + l.height);
+        final base = cad.createLevel(l.label, l.elevation);
+        final top = cad.createLevel(l.label + " top", l.elevation + l.height);
         register(":base:" + l.id, base);
         register(":top:" + l.id, top);
-        register(l.id, model.createStorey(l.label, element(next.id).id,
-          new ElementReference(model.cad.id, base.id), new ElementReference(model.cad.id, top.id)));
+        register(l.id, CadProjection.createStorey(cad, l.label, element(next.id).id,
+          new ElementReference(cad.id, base.id), new ElementReference(cad.id, top.id)));
       }
       datum(":base:" + l.id, l.label, l.elevation);
       datum(":top:" + l.id, l.label + " top", l.elevation + l.height);
       element(l.id).rename(l.label);
       for (s in l.spaces) {
-        if (lookup(s.id) == null) register(s.id, model.createSpace(s.label, element(l.id).id));
+        if (lookup(s.id) == null) register(s.id, CadProjection.createSpace(cad, s.label, element(l.id).id));
         else element(s.id).rename(s.label);
       }
       for (s in next.stairs) if (s.spec.base == l.id) for (group in s.groups) {
         final member = lookup(s.spec.id + group);
-        if (member == null) register(s.spec.id + group, Materialize.stair(model, element(l.id), s, group));
+        if (member == null) register(s.spec.id + group, Materialize.stair(cad, element(l.id), s, group));
         else {
           member.rename(s.spec.label);
           Materialize.placeStair(member, s);
@@ -267,7 +300,7 @@ class LiveModel {
       }
       for (r in next.roofs) if (r.spec.level == l.id) {
         final member = lookup(r.spec.id);
-        if (member == null) register(r.spec.id, Materialize.roof(model, element(l.id), r));
+        if (member == null) register(r.spec.id, Materialize.roof(cad, element(l.id), r));
         else {
           member.rename(r.spec.label);
           Materialize.placeRoof(member, r);
@@ -275,50 +308,51 @@ class LiveModel {
         }
         for (part in r.trim) {
           final boards = lookup(part.id);
-          if (boards == null) register(part.id, Materialize.edgeBoards(model, element(l.id), r, part));
+          if (boards == null) register(part.id, Materialize.edgeBoards(cad, element(l.id), r, part));
           else boards.rename(r.spec.label + " / " + part.label);
         }
       }
       for (b in next.beams) if (b.spec.level == l.id) {
         final member = lookup(b.spec.id);
-        if (member == null) register(b.spec.id, Materialize.beam(model, element(l.id), b));
+        if (member == null) register(b.spec.id, Materialize.beam(cad, element(l.id), b));
         else updateMember(member, b.spec.label, b.left, b.south, b.bottom, b.sizeX(), b.sizeY(), b.spec.depth);
       }
       for (c in next.columns) if (c.base == l.id) {
         final member = lookup(c.id);
-        if (member == null) register(c.id, Materialize.column(model, element(l.id), c));
+        if (member == null) register(c.id, Materialize.column(cad, element(l.id), c));
         else updateMember(member, c.label, c.left(), c.south(), c.bottom, c.width, c.depth, c.height);
       }
       for (pad in next.pads) if (pad.column.base == l.id && lookup(pad.id) == null)
-        register(pad.id, SlabSolid.concrete(model, element(l.id), "Pad footing", pad.bottom, pad.parts));
+        register(pad.id, SlabSolid.concrete(cad, element(l.id), "Pad footing", pad.bottom, pad.parts));
       final raft = next.raft;
       if (raft != null && raft.spec.level == l.id && lookup(raft.id) == null)
-        register(raft.id, SlabSolid.concrete(model, element(l.id), "Raft foundation", raft.bottom, raft.parts));
+        register(raft.id, SlabSolid.concrete(cad, element(l.id), "Raft foundation", raft.bottom, raft.parts));
       final strip = next.foundation;
       if (strip != null && strip.spec.level == l.id && lookup(strip.id) == null)
-        register(strip.id, SlabSolid.foundation(model, element(l.id), strip));
+        register(strip.id, SlabSolid.foundation(cad, element(l.id), strip));
       for (part in next.polygonParts(l)) if (lookup(part.id) == null) {
-        final member = Materialize.polygonPart(model, element(l.id), part);
+        final member = Materialize.polygonPart(cad, element(l.id), part);
         register(part.id, member);
         for (o in part.openings) elements().set(o.id,
-          Materialize.hosted(model, next.id, element(l.id), member, part.depth, o.along, o, types));
+          Materialize.hosted(cad, next.id, element(l.id), member, part.depth, o.along, o, types));
       }
       for (panel in l.slabs) {
         final member = lookup(panel.id);
-        if (member == null) register(panel.id, SlabSolid.create(model, element(l.id), panel, l.elevation));
+        if (member == null) register(panel.id, SlabSolid.create(cad, element(l.id), panel, l.elevation));
         else SlabSolid.update(member, panel, l.elevation);
       }
       for (w in l.walls) {
         final existing = lookup(w.id);
         final wall = if (existing != null) existing else {
-          final created = model.stageLevelWall(w.assembly.label + " " + w.id, w.span(), w.assembly.thickness,
-            new ElementReference(model.cad.id, element(":base:" + l.id).id),
-            new ElementReference(model.cad.id, element(":top:" + l.id).id), 0, l.clearHeight - l.height);
+          final created = CadProjection.stageLevelWall(cad, w.assembly.label + " " + w.id, w.span(),
+            w.assembly.thickness,
+            new ElementReference(cad.id, element(":base:" + l.id).id),
+            new ElementReference(cad.id, element(":top:" + l.id).id), 0, l.clearHeight - l.height);
           register(w.id, created);
-          _ = model.stageAddToStorey(element(l.id).id, created.id);
+          _ = CadProjection.stageAddToStorey(cad, element(l.id).id, created.id);
           created;
         };
-        final body = model.wallRole(wall.id).levelBody;
+        final body = CadProjection.wallRole(cad, wall.id).levelBody;
         if (body == null) throw new Exception("Expected a level wall " + w.id);
         wall.rename(w.assembly.label + " " + w.id);
         body.width.set(w.span());
@@ -326,7 +360,7 @@ class LiveModel {
         body.topOffset.set(l.clearHeight - l.height);
         final head = bimkit.core.Roof.headFor(next, w);
         if (existing == null || head?.key != bimkit.core.Roof.headFor(building, w)?.key)
-          WallHeadSolid.replace(model, wall, w, l.elevation, head);
+          WallHeadSolid.replace(cad, wall, w, l.elevation, head);
         Materialize.position(wall, w, l.elevation);
         Materialize.describe(wall, w);
         for (o in w.openings) {
@@ -334,18 +368,12 @@ class LiveModel {
           final instance = element(o.id) as? InstanceElement
             ?? throw new Exception("Expected opening instance for " + o.id);
           instance.rename(o.label);
-          final frame = o.frame();
-          if (frame < instance.resolved("frameThickness"))
-            model.stageOpeningDimension(instance, "frameThickness", frame);
-          model.stageOpeningDimension(instance, "width", o.width);
-          model.stageOpeningDimension(instance, "height", o.height);
-          model.stageOpeningDimension(instance, "depth", w.assembly.thickness);
-          model.stageOpeningDimension(instance, "frameThickness", frame);
-          model.stageOpeningPosition(instance.id, o.along - w.startTrim, o.sill);
+          CadProjection.stageOpeningDimension(cad, instance, "depth", w.assembly.thickness);
+          CadProjection.stageOpeningPosition(cad, instance.id, o.along - w.startTrim, o.sill);
         }
         for (o in w.openings) if (lookup(o.id) == null)
-          elements().set(o.id, Materialize.opening(model, next.id, element(l.id), wall, w, o, types));
-        Materialize.layers(model, wall, w, l.clearHeight, head);
+          elements().set(o.id, Materialize.opening(cad, next.id, element(l.id), wall, w, o, types));
+        Materialize.layers(cad, wall, w, l.clearHeight, head);
       }
     }
   }
@@ -363,14 +391,14 @@ class LiveModel {
     if (strip != null) checks.check(element(strip.id), strip.volume(), solids);
     for (b in next.beams) {
       final member = element(b.spec.id);
-      final origin = model.cad.worldPlacement(member).location.plane.origin;
+      final origin = cad.worldPlacement(member).location.plane.origin;
       if (origin.x != b.left || origin.y != b.south || origin.z != b.bottom)
         throw new Exception("Beam placement mismatch " + b.spec.id);
       checks.check(member, b.volume(), solids);
     }
     for (c in next.columns) {
       final member = element(c.id);
-      final origin = model.cad.worldPlacement(member).location.plane.origin;
+      final origin = cad.worldPlacement(member).location.plane.origin;
       if (origin.x != c.left() || origin.y != c.south() || origin.z != c.bottom)
         throw new Exception("Column placement mismatch " + c.id);
       checks.check(member, c.volume(), solids);
@@ -381,7 +409,7 @@ class LiveModel {
         checks.check(element(panel.id), panel.volume(), solids);
       for (w in l.walls) {
         final wall = element(w.id);
-        final origin = model.cad.worldPlacement(wall).location.plane.origin;
+        final origin = cad.worldPlacement(wall).location.plane.origin;
         if (origin.z != l.elevation || origin.y != w.bottom() || origin.x != (w.vertical ? w.right() : w.left()))
           throw new Exception("Wall placement mismatch " + w.id);
         var area = w.span() * l.clearHeight;
@@ -396,17 +424,17 @@ class LiveModel {
     if (next == building) return;
     if (building.id != next.id) throw new Exception("Open a new document to replace the building ID");
     final checks = new SolidChecks();
-    final tx = model.cad.beginTransaction();
+    final tx = cad.beginTransaction();
     try {
-      model.cad.batchInvalidations(() -> stage(next));
-      model.cad.recompute();
+      cad.batchInvalidations(() -> stage(next));
+      cad.recompute();
       verify(next, checks);
-      model.cad.recordDocumentChange(new SnapshotChange(restore, building, next));
+      cad.recordDocumentChange(new SnapshotChange(restore, building, next));
       if (project != null) project(next);
     } catch (error:Exception) {
       tx.cancel();
       index = null;
-      model.recomputeAfterReplay();
+      CadProjection.recomputeAfterReplay(cad);
       throw error;
     }
     tx.commit();
@@ -414,5 +442,10 @@ class LiveModel {
     building = next;
   }
 
-  public function close():Void model.close();
+  public function close():Void {
+    CadProjection.removeHooks(cad, hooks);
+    cad.close();
+  }
+
+  public function dispose():Void close();
 }

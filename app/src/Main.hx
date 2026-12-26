@@ -15,7 +15,6 @@ import app.editor.ReadScope;
 import app.editor.TelemetryPanel;
 import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchRegistry;
-import bimkit.BimDocument;
 import cadkit.CadKitError;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ParametricError;
@@ -201,10 +200,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var prepareAfterSimulationStop:Null<Void->Void>;
   var afterSimulationBuild:Null<Void->Void>;
   var resumeAfterSimulationBuild = false;
-  public var bimModel:BimDocument {
-    get return session.bim;
-  }
-  var bimEditor:BimModelEditor;
 
   final storage:FileDockWorkspacePersistence;
   @:allow(tests.HeadlessEditorProfile) final workspaceSaves:WorkspaceSaveWorker;
@@ -275,7 +270,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   /** Every tab, including a staged or restored one, uses this editor host's recipes. */
-  function createSession():ProjectDocumentSession return new ProjectDocumentSession(null, false, recipeRegistry);
+  function createSession():ProjectDocumentSession return new ProjectDocumentSession(false, recipeRegistry);
 
   final openTabs:Array<app.editor.DocumentTabBar.DocumentTab> = [];
   var activeTabIndex:Int = 0;
@@ -598,7 +593,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     this.world = world == null ? new RobotWorld() : world;
     simulation = new ApplicationSimulation(this.world, ApplicationSimulation.MUJOCO);
     simulation.backgroundPacing = hostContext != null;
-    session = new ProjectDocumentSession(demo ? BimEditorDemo.create() : null, demo, recipeRegistry);
+    session = new ProjectDocumentSession(demo, recipeRegistry);
     storage = new FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = new WorkspaceSaveWorker(storage, WORKSPACE_KEY);
     antialiasing = preferences.antialiasing;
@@ -626,7 +621,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // The initial viewport below already belongs to this generation. Saving must
     // not replace it or discard the user's framing.
     sceneGeneration = session.generation;
-    bimEditor = createBimEditor(session);
     // The launcher gives native file dialogs when its host has a window for them; a headless run opens none.
     this.files = files;
     var onDocumentChanged:Void->Void = () -> {};
@@ -1558,13 +1552,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function syncWorkbenchCommands():Void EditorSessionManager.syncWorkbenchCommands(this);
 
   public function documentChanged():Void EditorSessionManager.documentChanged(this);
-
-  static function createBimEditor(session:ProjectDocumentSession):BimModelEditor return new BimModelEditor("bim-model-editor",
-    session.bim,
-    session.document,
-    (label, change, undo) -> session.applyBimEdit(label, change, undo));
-
-  function makeBimEditor():BimModelEditor return createBimEditor(session);
 
   function refreshScriptMaterialization(message:String):Void {
     try {
