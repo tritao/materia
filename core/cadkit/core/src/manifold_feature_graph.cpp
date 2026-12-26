@@ -1,0 +1,456 @@
+#include "feature_graph_executor.hpp"
+
+#include "cadkit_internal.hpp"
+
+#include <manifold/manifold.h>
+
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <limits>
+#include <new>
+#include <string>
+#include <vector>
+
+using namespace cadkit_internal;
+
+namespace {
+
+const char* manifold_error_label(manifold::Manifold::Error error) {
+    switch (error) {
+    case manifold::Manifold::Error::NoError: return "no error";
+    case manifold::Manifold::Error::NonFiniteVertex: return "non-finite vertex";
+    case manifold::Manifold::Error::NotManifold: return "not manifold";
+    case manifold::Manifold::Error::VertexOutOfBounds: return "vertex out of bounds";
+    case manifold::Manifold::Error::PropertiesWrongLength: return "properties wrong length";
+    case manifold::Manifold::Error::MissingPositionProperties: return "missing position properties";
+    case manifold::Manifold::Error::MergeVectorsDifferentLengths: return "merge vectors different lengths";
+    case manifold::Manifold::Error::MergeIndexOutOfBounds: return "merge index out of bounds";
+    case manifold::Manifold::Error::TransformWrongLength: return "transform wrong length";
+    case manifold::Manifold::Error::RunIndexWrongLength: return "run index wrong length";
+    case manifold::Manifold::Error::FaceIDWrongLength: return "face ID wrong length";
+    case manifold::Manifold::Error::InvalidConstruction: return "invalid construction";
+    case manifold::Manifold::Error::ResultTooLarge: return "result too large";
+    case manifold::Manifold::Error::InvalidTangents: return "invalid tangents";
+    case manifold::Manifold::Error::Cancelled: return "cancelled";
+    }
+    return "unknown manifold error";
+}
+
+const char* opcode_label(std::uint32_t opcode) {
+    switch (opcode) {
+    case CAD_FEATURE_OP_BOX: return "box";
+    case CAD_FEATURE_OP_CYLINDER: return "cylinder";
+    case CAD_FEATURE_OP_HOLE: return "hole";
+    case CAD_FEATURE_OP_FUSE: return "fuse";
+    case CAD_FEATURE_OP_CUT: return "cut";
+    case CAD_FEATURE_OP_COMMON: return "common";
+    case CAD_FEATURE_OP_TRANSLATE: return "translate";
+    case CAD_FEATURE_OP_TRANSFORM: return "transform";
+    case CAD_FEATURE_OP_SPHERE: return "sphere";
+    case CAD_FEATURE_OP_FILLET_ALL: return "fillet_all";
+    case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
+    default: return "unknown";
+    }
+}
+
+std::string op_prefix(std::uint32_t index, std::uint32_t opcode) {
+    return "manifold feature graph op " + std::to_string(index) + " (" + opcode_label(opcode) + "): ";
+}
+
+manifold::Manifold build_manifold_cylinder(
+    const cad_vec3& origin,
+    const cad_vec3& axis,
+    double from_val,
+    double to_val,
+    double radius,
+    int circular_segments) {
+    const double length = to_val - from_val;
+    manifold::Manifold cyl = manifold::Manifold::Cylinder(
+        length, radius, radius, circular_segments, false);
+
+    const manifold::vec3 dz = manifold::la::normalize(manifold::vec3(axis.x, axis.y, axis.z));
+    const manifold::vec3 helper = (std::abs(dz.z) < 0.9)
+        ? manifold::vec3(0.0, 0.0, 1.0)
+        : manifold::vec3(1.0, 0.0, 0.0);
+    const manifold::vec3 dx = manifold::la::normalize(helper - dz * manifold::la::dot(helper, dz));
+    const manifold::vec3 dy = manifold::la::cross(dz, dx);
+    const manifold::vec3 start(
+        origin.x + dz.x * from_val,
+        origin.y + dz.y * from_val,
+        origin.z + dz.z * from_val);
+
+    const manifold::mat3x4 transform(dx, dy, dz, start);
+    return cyl.Transform(transform);
+}
+
+cadkit::FeatureGraphStatus check_manifold_status(
+    const manifold::Manifold& solid,
+    const std::string& context) {
+    const auto status = solid.Status();
+    if (status != manifold::Manifold::Error::NoError) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            context + "manifold failed: " + manifold_error_label(status));
+    }
+    return cadkit::FeatureGraphStatus::success();
+}
+
+} // namespace
+
+namespace cadkit {
+
+FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
+    const FeatureGraphRequest& request,
+    std::uint32_t circular_segments,
+    FeatureGraphMeshOutput& out) const {
+    const auto validation = validate_feature_graph_request(request);
+    if (!validation.ok()) {
+        return validation;
+    }
+
+    if (circular_segments != 0u &&
+        (circular_segments < kMinCircularSegments || circular_segments > kMaxCircularSegments)) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "circular_segments must be 0 (default) or in [3, 4096]");
+    }
+    const int segs = static_cast<int>(
+        circular_segments == 0u ? kDefaultCircularSegments : circular_segments);
+    const bool strict_brep_ops = (request.flags & CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS) != 0u;
+
+    try {
+        // Count references so linear chains of Cut/Hole ops can coalesce into a
+        // single balanced `base - BatchBoolean(tools, Add)` operation while
+        // preserving exact semantics for shared intermediates and output_op_index.
+        std::vector<std::uint32_t> ref_count(request.op_count, 0u);
+        for (std::uint32_t i = 0; i < request.op_count; ++i) {
+            const auto& op = request.ops[i];
+            if (op.target >= 0) {
+                ++ref_count[static_cast<std::size_t>(op.target)];
+            }
+            if (op.tool >= 0) {
+                ++ref_count[static_cast<std::size_t>(op.tool)];
+            }
+        }
+        if (request.output_op_index >= 0) {
+            ++ref_count[static_cast<std::size_t>(request.output_op_index)];
+        }
+
+        struct SlotState {
+            manifold::Manifold solid;
+            std::vector<manifold::Manifold> pending_cuts;
+        };
+        std::vector<SlotState> results(request.op_count);
+        std::vector<bool> consumed(request.op_count, false);
+        std::uint32_t skipped_brep_ops = 0u;
+
+        auto materialize = [&](std::size_t idx) -> const manifold::Manifold& {
+            auto& slot = results[idx];
+            if (!slot.pending_cuts.empty()) {
+                manifold::Manifold combined = (slot.pending_cuts.size() == 1)
+                    ? std::move(slot.pending_cuts[0])
+                    : manifold::Manifold::BatchBoolean(slot.pending_cuts, manifold::OpType::Add);
+                slot.pending_cuts.clear();
+                slot.solid = slot.solid - combined;
+            }
+            return slot.solid;
+        };
+
+        auto append_cut = [&](std::size_t target_idx, manifold::Manifold tool_solid, SlotState& dst) {
+            auto& src = results[target_idx];
+            if (ref_count[target_idx] == 1u) {
+                dst.solid = std::move(src.solid);
+                dst.pending_cuts = std::move(src.pending_cuts);
+                dst.pending_cuts.push_back(std::move(tool_solid));
+            } else {
+                dst.solid = materialize(target_idx);
+                dst.pending_cuts.push_back(std::move(tool_solid));
+            }
+        };
+
+        for (std::uint32_t i = 0; i < request.op_count; ++i) {
+            const auto& op = request.ops[i];
+            SlotState produced;
+
+            switch (op.opcode) {
+            case CAD_FEATURE_OP_BOX: {
+                produced.solid = manifold::Manifold::Cube(
+                    manifold::vec3(op.b.x, op.b.y, op.b.z), false);
+                if (op.a.x != 0.0 || op.a.y != 0.0 || op.a.z != 0.0) {
+                    produced.solid = produced.solid.Translate(manifold::vec3(op.a.x, op.a.y, op.a.z));
+                }
+                break;
+            }
+
+            case CAD_FEATURE_OP_CYLINDER: {
+                produced.solid = build_manifold_cylinder(op.a, op.b, op.p0, op.p1, op.p2, segs);
+                break;
+            }
+
+            case CAD_FEATURE_OP_SPHERE: {
+                produced.solid = manifold::Manifold::Sphere(op.p0, segs);
+                if (op.a.x != 0.0 || op.a.y != 0.0 || op.a.z != 0.0) {
+                    produced.solid = produced.solid.Translate(manifold::vec3(op.a.x, op.a.y, op.a.z));
+                }
+                break;
+            }
+
+            case CAD_FEATURE_OP_HOLE: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                manifold::Manifold tool = build_manifold_cylinder(
+                    op.a, op.b, op.p0, op.p1, op.p2, segs);
+                append_cut(target_idx, std::move(tool), produced);
+                consumed[target_idx] = true;
+                break;
+            }
+
+            case CAD_FEATURE_OP_FUSE: {
+                const auto first_idx = static_cast<std::size_t>(op.target);
+                const auto second_idx = static_cast<std::size_t>(op.tool);
+                produced.solid = materialize(first_idx) + materialize(second_idx);
+                consumed[first_idx] = true;
+                consumed[second_idx] = true;
+                break;
+            }
+
+            case CAD_FEATURE_OP_CUT: {
+                const auto first_idx = static_cast<std::size_t>(op.target);
+                const auto second_idx = static_cast<std::size_t>(op.tool);
+                manifold::Manifold tool = materialize(second_idx);
+                append_cut(first_idx, std::move(tool), produced);
+                consumed[first_idx] = true;
+                consumed[second_idx] = true;
+                break;
+            }
+
+            case CAD_FEATURE_OP_COMMON: {
+                const auto first_idx = static_cast<std::size_t>(op.target);
+                const auto second_idx = static_cast<std::size_t>(op.tool);
+                produced.solid = materialize(first_idx) ^ materialize(second_idx);
+                consumed[first_idx] = true;
+                consumed[second_idx] = true;
+                break;
+            }
+
+            case CAD_FEATURE_OP_TRANSLATE: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                produced.solid = materialize(target_idx).Translate(manifold::vec3(op.a.x, op.a.y, op.a.z));
+                consumed[target_idx] = true;
+                break;
+            }
+
+            case CAD_FEATURE_OP_TRANSFORM: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                const manifold::vec3 raw_dx = manifold::la::normalize(
+                    manifold::vec3(op.b.x, op.b.y, op.b.z));
+                const manifold::vec3 dz = manifold::la::normalize(
+                    manifold::vec3(op.c.x, op.c.y, op.c.z));
+                const manifold::vec3 dy = manifold::la::normalize(manifold::la::cross(dz, raw_dx));
+                const manifold::vec3 dx = manifold::la::normalize(manifold::la::cross(dy, dz));
+                const manifold::vec3 origin(op.a.x, op.a.y, op.a.z);
+                const manifold::mat3x4 transform(dx, dy, dz, origin);
+                produced.solid = materialize(target_idx).Transform(transform);
+                consumed[target_idx] = true;
+                break;
+            }
+
+            case CAD_FEATURE_OP_FILLET_ALL:
+            case CAD_FEATURE_OP_CHAMFER_ALL: {
+                if (strict_brep_ops) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_UNSUPPORTED,
+                        op_prefix(i, op.opcode) +
+                            "B-Rep edge finish is not supported in strict Manifold mode");
+                }
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                if (ref_count[target_idx] == 1u) {
+                    produced = std::move(results[target_idx]);
+                } else {
+                    produced.solid = materialize(target_idx);
+                }
+                consumed[target_idx] = true;
+                ++skipped_brep_ops;
+                break;
+            }
+
+            default:
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unsupported opcode");
+            }
+
+            results[i] = std::move(produced);
+        }
+
+        // Select final output solid identically to OcctFeatureGraphExecutor.
+        manifold::Manifold final_solid;
+        if (request.output_op_index >= 0) {
+            final_solid = materialize(static_cast<std::size_t>(request.output_op_index));
+        } else {
+            std::vector<manifold::Manifold> unconsumed;
+            unconsumed.reserve(request.op_count);
+            for (std::size_t i = 0; i < request.op_count; ++i) {
+                if (!consumed[i]) {
+                    unconsumed.push_back(materialize(i));
+                }
+            }
+            if (unconsumed.size() == 1) {
+                final_solid = std::move(unconsumed[0]);
+            } else if (unconsumed.size() > 1) {
+                final_solid = manifold::Manifold::BatchBoolean(unconsumed, manifold::OpType::Add);
+            } else {
+                final_solid = materialize(request.op_count - 1u);
+            }
+        }
+
+        const auto final_status = check_manifold_status(final_solid, "manifold feature graph: ");
+        if (!final_status.ok()) {
+            return final_status;
+        }
+        if (final_solid.IsEmpty() || final_solid.NumTri() == 0) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                "manifold feature graph produced an empty solid");
+        }
+
+        const manifold::Box bbox = final_solid.BoundingBox();
+        if (!bbox.IsFinite()) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                "manifold feature graph produced non-finite bounds");
+        }
+        const double volume = final_solid.Volume();
+
+        // Compute crease-aware smooth/flat vertex normals (sharp edges split at >= 52.5 deg)
+        // so planar box faces get exact flat shading while cylinders/spheres shade smoothly.
+        const manifold::Manifold shaded = final_solid.CalculateNormals(0, 52.5);
+        const auto shaded_status = check_manifold_status(shaded, "manifold normal calculation: ");
+        if (!shaded_status.ok()) {
+            return shaded_status;
+        }
+
+        const manifold::MeshGL64 gl = shaded.GetMeshGL64(0);
+        const std::size_t num_vert = static_cast<std::size_t>(gl.NumVert());
+        const std::size_t num_tri = static_cast<std::size_t>(gl.NumTri());
+        const std::size_t num_prop = static_cast<std::size_t>(gl.numProp);
+
+        if (num_vert == 0 || num_tri == 0 || num_prop < 6) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                "manifold mesh export produced no triangles or missing normals");
+        }
+        if (num_vert > std::numeric_limits<std::uint32_t>::max() ||
+            gl.triVerts.size() > std::numeric_limits<std::uint32_t>::max() ||
+            num_tri > std::numeric_limits<std::uint32_t>::max()) {
+            return FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                "manifold mesh exceeds 32-bit index range");
+        }
+
+        out.vertices.clear();
+        out.normals.clear();
+        out.indices.clear();
+        out.vertices.reserve(num_vert);
+        out.normals.reserve(num_vert);
+        out.indices.reserve(gl.triVerts.size());
+
+        for (std::size_t v = 0; v < num_vert; ++v) {
+            const std::size_t base = v * num_prop;
+            out.vertices.push_back({
+                gl.vertProperties[base + 0],
+                gl.vertProperties[base + 1],
+                gl.vertProperties[base + 2]
+            });
+            double nx = gl.vertProperties[base + 3];
+            double ny = gl.vertProperties[base + 4];
+            double nz = gl.vertProperties[base + 5];
+            const double len_sq = nx * nx + ny * ny + nz * nz;
+            if (std::isfinite(len_sq) && len_sq > 1e-24) {
+                const double inv_len = 1.0 / std::sqrt(len_sq);
+                nx *= inv_len;
+                ny *= inv_len;
+                nz *= inv_len;
+            } else {
+                nx = 0.0;
+                ny = 0.0;
+                nz = 1.0;
+            }
+            out.normals.push_back({nx, ny, nz});
+        }
+
+        for (const std::uint64_t idx : gl.triVerts) {
+            out.indices.push_back(static_cast<std::uint32_t>(idx));
+        }
+
+        out.summary.bounds.min = {bbox.min.x, bbox.min.y, bbox.min.z};
+        out.summary.bounds.max = {bbox.max.x, bbox.max.y, bbox.max.z};
+        out.summary.volume = volume;
+        out.summary.triangle_count = static_cast<std::uint32_t>(num_tri);
+        out.summary.skipped_brep_ops = skipped_brep_ops;
+        out.summary.watertight = (final_solid.Status() == manifold::Manifold::Error::NoError) ? 1u : 0u;
+        out.summary.reserved = 0u;
+
+        return FeatureGraphStatus::success();
+    } catch (const std::bad_alloc& error) {
+        return FeatureGraphStatus::error(CAD_ERROR_OUT_OF_MEMORY, error.what());
+    } catch (const std::exception& error) {
+        return FeatureGraphStatus::error(CAD_ERROR_OPERATION_FAILED, error.what());
+    } catch (...) {
+        return FeatureGraphStatus::error(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
+    }
+}
+
+} // namespace cadkit
+
+extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
+    const cad_feature_op* ops,
+    uint32_t op_count,
+    int32_t output_op_index,
+    uint32_t flags,
+    uint32_t circular_segments,
+    cad_mesh* out_mesh,
+    cad_feature_mesh_summary* out_summary) {
+    clear_error();
+    if (out_mesh == nullptr) {
+        return fail(CAD_ERROR_INVALID_ARGUMENT, "out_mesh must not be null");
+    }
+    *out_mesh = 0;
+    if (out_summary != nullptr) {
+        *out_summary = {};
+    }
+
+    cadkit::FeatureGraphMeshOutput output;
+    try {
+        cadkit::FeatureGraphRequest request;
+        request.ops = ops;
+        request.op_count = op_count;
+        request.output_op_index = output_op_index;
+        request.flags = flags;
+
+        const cadkit::ManifoldFeatureGraphExecutor executor;
+        const auto status = executor.execute_mesh(request, circular_segments, output);
+        if (!status.ok()) {
+            return fail(status.code, status.message.c_str());
+        }
+
+        MeshData mesh;
+        mesh.vertices = std::move(output.vertices);
+        mesh.normals = std::move(output.normals);
+        mesh.indices = std::move(output.indices);
+        const cad_result insert_status = insert_mesh(std::move(mesh), out_mesh);
+        if (insert_status != CAD_OK) {
+            return insert_status;
+        }
+        if (out_summary != nullptr) {
+            *out_summary = output.summary;
+        }
+        return CAD_OK;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
+    }
+}

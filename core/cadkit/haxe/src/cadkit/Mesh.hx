@@ -41,22 +41,27 @@ class Mesh {
   public static function fromShape(shape:CadKit.ShapeHandle, options:CadKit.MeshOptions, linearDeflection:Float):Mesh {
     var native = CadKit.shapeTessellateChecked(shape, options);
     defer native.close();
-    var vertices = CadKit.meshCopyVerticesBytesChecked(native.borrow());
-    var normals = CadKit.meshCopyNormalsBytesChecked(native.borrow());
-    var indices = CadKit.meshCopyIndicesBytesChecked(native.borrow());
-    var edgeSegments = CadKit.meshCopyEdgeSegmentsBytesChecked(native.borrow());
-    var edgeIds = CadKit.meshCopyEdgeIdsBytesChecked(native.borrow());
-    var vertexCount = CadKit.meshVertexCountChecked(native.borrow());
-    var indexCount = CadKit.meshIndexCountChecked(native.borrow());
-    var faceRangeCount = CadKit.meshFaceRangeCountChecked(native.borrow());
+    return fromNativeHandle(native.borrow(), linearDeflection);
+  }
+
+  /** Copy bulk vertex, normal, index, edge, and face-range streams out of an existing native `cad_mesh` handle. */
+  public static function fromNativeHandle(native:CadKit.MeshHandle, linearDeflection:Float = 0.0):Mesh {
+    var vertices = CadKit.meshCopyVerticesBytesChecked(native);
+    var normals = CadKit.meshCopyNormalsBytesChecked(native);
+    var indices = CadKit.meshCopyIndicesBytesChecked(native);
+    var edgeSegments = CadKit.meshCopyEdgeSegmentsBytesChecked(native);
+    var edgeIds = CadKit.meshCopyEdgeIdsBytesChecked(native);
+    var vertexCount = CadKit.meshVertexCountChecked(native);
+    var indexCount = CadKit.meshIndexCountChecked(native);
+    var faceRangeCount = CadKit.meshFaceRangeCountChecked(native);
     var faceRanges:Array<cadkit.MeshFaceRange> = [];
     for (index in 0...faceRangeCount) {
-      var nativeRange = CadKit.meshFaceRangeAtChecked(native.borrow(), index);
+      var nativeRange = CadKit.meshFaceRangeAtChecked(native, index);
       faceRanges.push(new cadkit.MeshFaceRange(nativeRange.get_faceIndex(),
         nativeRange.get_firstIndex(),
         nativeRange.get_indexCount()));
     }
-    var result = new Mesh(vertices,
+    return new Mesh(vertices,
       normals,
       indices,
       edgeSegments,
@@ -65,7 +70,6 @@ class Mesh {
       indexCount,
       faceRanges,
       linearDeflection);
-    return result;
   }
 
   static inline final FORMAT = 0x4d455301;

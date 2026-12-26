@@ -50,7 +50,8 @@ typedef enum cad_result {
     CAD_ERROR_INVALID_ARGUMENT,
     CAD_ERROR_OPERATION_FAILED,
     CAD_ERROR_OUT_OF_MEMORY,
-    CAD_ERROR_BUFFER_TOO_SMALL
+    CAD_ERROR_BUFFER_TOO_SMALL,
+    CAD_ERROR_UNSUPPORTED
 } cad_result;
 
 typedef struct cad_vec3 {
@@ -1116,6 +1117,9 @@ typedef enum cad_feature_opcode {
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
 #define CAD_FEATURE_GRAPH_FLAG_UNNAMED 1u
+/* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED
+ * instead of passing through B-Rep-only ops (FilletAll, ChamferAll). */
+#define CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS 2u
 #define CAD_FEATURE_OP_NO_INPUT (-1)
 
 typedef struct cad_feature_op {
@@ -1177,6 +1181,34 @@ CADKIT_API cad_result cad_feature_batch_export_shape_at(
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 
 CADKIT_API void cad_feature_batch_destroy(cad_feature_batch batch);
+
+/* Summary produced by mesh-based FeatureGraph executors (e.g. Manifold). */
+typedef struct cad_feature_mesh_summary {
+    cad_bounds bounds;
+    double volume;
+    uint32_t triangle_count;
+    uint32_t skipped_brep_ops;
+    uint32_t watertight;
+    uint32_t reserved;
+} cad_feature_mesh_summary;
+
+/* Evaluates a flat FeatureGraph op array through the Manifold fast-preview mesh
+ * backend in one native call, allocating zero OCCT shapes and zero intermediate
+ * handles. Returns an owned `cad_mesh` handle (compatible with all `cad_mesh_*`
+ * copy/query functions and `cad_mesh_destroy`) and mesh summary.
+ * `circular_segments`: segments for cylinders/holes/spheres (0 uses default 64).
+ * Without CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, B-Rep-only edge finish ops
+ * (FilletAll, ChamferAll) pass through unchanged and increment
+ * `summary.skipped_brep_ops`; with the flag set they fail with
+ * CAD_ERROR_UNSUPPORTED. */
+CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    int32_t output_op_index,
+    uint32_t flags,
+    uint32_t circular_segments,
+    cad_mesh* out_mesh CADKIT_HXI_OUT CADKIT_HXI_OWNED,
+    cad_feature_mesh_summary* out_summary CADKIT_HXI_OUT);
 
 CADKIT_API void cad_shape_destroy(cad_shape shape);
 

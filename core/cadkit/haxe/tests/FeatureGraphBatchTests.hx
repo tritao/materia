@@ -557,11 +557,211 @@ part "Boss Plate" #bp1 {
     println('FeatureGraph batch parity: all ${machineParts.length}/${machineParts.length} machines/*.part.hxon lowered with exact volume & bounds!');
   }
 
+  /** Verify Manifold fast-preview backend via BlueprintCompiler.compileFastPreviewMesh(...) and direct C ABI. */
+  static function testManifoldFastPreviewParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+
+    // 1. Direct C ABI: fillet/chamfer skip vs strict mode, plus zero OCCT shape allocations.
+    {
+      final ops:Array<CadKit.FeatureOp> = [];
+      final base = makeOp(OP_BOX);
+      base.set_a(Geometry.vec3(-10.0, -15.0, 0.0));
+      base.set_b(Geometry.vec3(20.0, 30.0, 10.0));
+      ops.push(base);
+
+      final fillet = makeOp(OP_FILLET_ALL, 0);
+      fillet.set_p0(1.0);
+      ops.push(fillet);
+
+      final chamfer = makeOp(OP_CHAMFER_ALL, 1);
+      chamfer.set_p0(0.5);
+      ops.push(chamfer);
+
+      final res = CadKit.featureGraphExecuteManifoldMeshChecked(ops, -1, 0, 0);
+      defer res.out_mesh.close();
+      final during = CadKit.resourceCountsGetChecked();
+      check(during.get_shapeCount() == before.get_shapeCount(),
+        "Manifold fast-preview must allocate 0 OCCT shape handles");
+      check(during.get_meshCount() == before.get_meshCount() + 1,
+        "Manifold fast-preview allocates exactly 1 mesh handle");
+      check(res.out_summary.get_watertight() != 0, "Manifold mesh must be watertight");
+      check(res.out_summary.get_skippedBrepOps() == 2, "Manifold fast-preview skips 2 B-Rep ops");
+      near(res.out_summary.get_volume(), 20.0 * 30.0 * 10.0, "skipped-finish box exact volume", 1e-3);
+
+      // Strict mode must reject B-Rep ops with ErrorUnsupported.
+      final strict = CadKit.featureGraphExecuteManifoldMesh(ops, -1, 2, 0);
+      check(strict.status == CadKit.Result.ErrorUnsupported,
+        "strict Manifold mode must return ErrorUnsupported on FilletAll/ChamferAll");
+    }
+
+    // 2. BlueprintCompiler.compileFastPreviewMesh on multi-feature servo-like FeatureGraph.
+    {
+      final servoBp = new Blueprint("test/servo-fast-preview", "1.0.0", FeatureGraph([
+        new BlueprintFeature("flange", "box", [
+          "x" => Units.lengthMm(60.0),
+          "y" => Units.lengthMm(60.0),
+          "z" => Units.lengthMm(6.6),
+          "zMin" => Units.lengthMm(-6.6)
+        ]),
+        new BlueprintFeature("body", "box", [
+          "x" => Units.lengthMm(60.0),
+          "y" => Units.lengthMm(60.0),
+          "z" => Units.lengthMm(88.0),
+          "zMin" => Units.lengthMm(-94.6)
+        ]),
+        new BlueprintFeature("shaft", "cylinder", [
+          "diameter" => Units.lengthMm(14.0),
+          "length" => Units.lengthMm(30.0),
+          "zMin" => Units.lengthMm(0.0)
+        ])
+      ]), [], [], []);
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(servoBp).unwrap();
+      checkNoHandleLeaks(before, "compileFastPreviewMesh servo leaves 0 live native handles");
+      check(preview.watertight, "servo preview mesh is watertight");
+      check(preview.triangleCount > 0, "servo preview has triangles");
+      check(preview.skippedBrepOps == 0, "servo preview skipped 0 B-Rep ops");
+      check(preview.mesh.vertexCount > 0 && preview.mesh.indexCount == preview.triangleCount * 3,
+        "servo mesh buffer counts match summary");
+      check(preview.mesh.vertices.length == preview.mesh.vertexCount * 24
+        && preview.mesh.normals.length == preview.mesh.vertexCount * 24
+        && preview.mesh.indices.length == preview.mesh.indexCount * 4,
+        "servo mesh byte stream lengths match ABI layout");
+
+      final occt = BlueprintCompiler.compile(servoBp).unwrap();
+      defer occt.close();
+      final occtVol = occt.part.volume();
+      final occtB = occt.part.shape.bounds();
+      near(preview.volume, occtVol, "servo preview vs OCCT volume (< 1%)", occtVol * 0.01);
+      near(preview.bounds.get_min().get_x(), occtB.get_min().get_x(), "servo min X", 0.1);
+      near(preview.bounds.get_max().get_x(), occtB.get_max().get_x(), "servo max X", 0.1);
+      near(preview.bounds.get_min().get_y(), occtB.get_min().get_y(), "servo min Y", 0.1);
+      near(preview.bounds.get_max().get_y(), occtB.get_max().get_y(), "servo max Y", 0.1);
+      near(preview.bounds.get_min().get_z(), occtB.get_min().get_z(), "servo min Z", 0.1);
+      near(preview.bounds.get_max().get_z(), occtB.get_max().get_z(), "servo max Z", 0.1);
+    }
+
+    // 3. BlueprintCompiler.compileFastPreviewMesh on FeatureGraph with fillet (skip vs strict).
+    {
+      final filletedBp = new Blueprint("test/filleted-block", "1.0.0", FeatureGraph([
+        new BlueprintFeature("body", "box", [
+          "x" => Units.lengthMm(40.0),
+          "y" => Units.lengthMm(20.0),
+          "z" => Units.lengthMm(10.0)
+        ]),
+        new BlueprintFeature("edge_fillet", "fillet", [
+          "source" => Text("body"),
+          "radius" => Units.lengthMm(1.5)
+        ])
+      ]), [], [], []);
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(filletedBp, 48).unwrap();
+      check(preview.watertight && preview.skippedBrepOps == 1, "fillet skipped in fast-preview mode");
+      near(preview.volume, 40.0 * 20.0 * 10.0, "fillet-skipped box volume", 1e-3);
+      check(BlueprintCompiler.compileFastPreviewMesh(filletedBp, 48, true).isErr(),
+        "strict fast-preview rejects fillet");
+    }
+
+    // 4. Lowered `.part.hxon` drilled plate + non-lowerable lug fallback error.
+    {
+      final plateSource =
+        '
+part "Fast Preview Plate" #fpp1 {
+  length_unit = "mm"
+  block "Plate" #b1 { x = 100mm y = 60mm z = 10mm }
+  hole "Center" #h0 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 16mm }
+  hole "M1" #h1 { target = #h0 style = "plain" mode = "through-all" x = -35mm y = -18mm diameter = 6mm }
+  hole "M2" #h2 { target = #h1 style = "plain" mode = "through-all" x = 35mm y = -18mm diameter = 6mm }
+  hole "M3" #h3 { target = #h2 style = "plain" mode = "through-all" x = -35mm y = 18mm diameter = 6mm }
+  hole "M4" #h4 { target = #h3 style = "plain" mode = "through-all" x = 35mm y = 18mm diameter = 6mm }
+}
+';
+      final bp = PartComponent.describe("test/fast-preview-plate", plateSource).unwrap().build(new Map()).unwrap();
+      final preview = BlueprintCompiler.compileFastPreviewMesh(bp, 48).unwrap();
+      checkNoHandleLeaks(before, "drilled plate fast-preview leaves 0 live native handles");
+      check(preview.watertight && preview.triangleCount > 0, "drilled plate preview is watertight");
+
+      final occt = BlueprintCompiler.compile(bp).unwrap();
+      defer occt.close();
+      final occtVol = occt.part.volume();
+      final occtB = occt.part.shape.bounds();
+      near(preview.volume, occtVol, "drilled plate preview vs OCCT volume (< 1%)", occtVol * 0.01);
+      near(preview.bounds.get_min().get_x(), occtB.get_min().get_x(), "plate min X", 1e-3);
+      near(preview.bounds.get_max().get_x(), occtB.get_max().get_x(), "plate max X", 1e-3);
+      near(preview.bounds.get_min().get_y(), occtB.get_min().get_y(), "plate min Y", 1e-3);
+      near(preview.bounds.get_max().get_y(), occtB.get_max().get_y(), "plate max Y", 1e-3);
+      near(preview.bounds.get_min().get_z(), occtB.get_min().get_z(), "plate min Z", 1e-3);
+      near(preview.bounds.get_max().get_z(), occtB.get_max().get_z(), "plate max Z", 1e-3);
+
+      // Non-lowerable constrained-sketch `.part.hxon` returns Err cleanly.
+      final advancedPart = Embed.text("../../examples/lug.part.hxon");
+      final advBp = PartComponent.describe("test/lug-preview", advancedPart).unwrap().build(new Map()).unwrap();
+      check(BlueprintCompiler.compileFastPreviewMesh(advBp).isErr(),
+        "non-lowerable HxonPart returns Err on fast-preview path");
+    }
+
+    // 5. All 19 real machine `.part.hxon` files: head-to-head OCCT vs Manifold parity!
+    final machineParts = [
+      "machines/bench-mill/parts/mineral-cast-base.part.hxon",
+      "machines/cabinet-assembly/parts/din-backpanel.part.hxon",
+      "machines/cnc-router/parts/nema-mount-plate.part.hxon",
+      "machines/gantry-picker/parts/vacuum-ejector.part.hxon",
+      "machines/gantry-welder/parts/gas-supply.part.hxon",
+      "machines/gantry-welder/parts/mig-power-source.part.hxon",
+      "machines/machine-tending/parts/cnc-column-base.part.hxon",
+      "machines/machine-tending/parts/tending-drawer-tray.part.hxon",
+      "machines/mobile-base/parts/sensor-deck.part.hxon",
+      "machines/overhead-arm/parts/overhead-mount-plate.part.hxon",
+      "machines/picking-station/parts/picking-tote.part.hxon",
+      "machines/press-brake/parts/backgauge-finger.part.hxon",
+      "machines/printer/parts/print-bed.part.hxon",
+      "machines/robot-arm/parts/robot-pedestal.part.hxon",
+      "machines/robot-screwdriver/parts/screw-feeder-bowl.part.hxon",
+      "machines/robot-welder/parts/mig-torch-eoat.part.hxon",
+      "machines/robot-welder/parts/welder-pedestal.part.hxon",
+      "machines/sheet-router/parts/spindle-carriage-plate.part.hxon",
+      "machines/track-arm/parts/track-riser-plate.part.hxon"
+    ];
+
+    var root = ".";
+    for (cand in [".", "..", "../..", "../../..", "../../../.."]) {
+      if (Files.metadata(Path.of(cand).join(machineParts[0]).toString()).isOk()) {
+        root = cand;
+        break;
+      }
+    }
+
+    for (rel in machineParts) {
+      final full = Path.of(root).join(rel).toString();
+      final source = Files.readText(full).unwrap();
+      final bp = PartComponent.describe("manifold-audit/" + rel, source).unwrap().build(new Map()).unwrap();
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(bp, 48).unwrap();
+      check(preview.watertight && preview.triangleCount > 0, '$rel Manifold preview must be watertight');
+
+      final occt = BlueprintCompiler.compile(bp).unwrap();
+      defer occt.close();
+      final occtVol = occt.part.volume();
+      final occtB = occt.part.shape.bounds();
+      near(preview.volume, occtVol, '$rel Manifold vs OCCT volume (< 1%)', Math.max(1e-2, occtVol * 0.01));
+      near(preview.bounds.get_min().get_x(), occtB.get_min().get_x(), '$rel min X', 0.5);
+      near(preview.bounds.get_max().get_x(), occtB.get_max().get_x(), '$rel max X', 0.5);
+      near(preview.bounds.get_min().get_y(), occtB.get_min().get_y(), '$rel min Y', 0.5);
+      near(preview.bounds.get_max().get_y(), occtB.get_max().get_y(), '$rel max Y', 0.5);
+      near(preview.bounds.get_min().get_z(), occtB.get_min().get_z(), '$rel min Z', 0.5);
+      near(preview.bounds.get_max().get_z(), occtB.get_max().get_z(), '$rel max Z', 0.5);
+    }
+
+    checkNoHandleLeaks(before, "testManifoldFastPreviewParity");
+    println('Manifold fast-preview parity: all ${machineParts.length}/${machineParts.length} machines/*.part.hxon matched OCCT bounds (<0.5mm) & volume (<1%)!');
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
     testHxonPartLoweringEquivalence();
     testMultiFeatureBlueprintWithIntermediateAnchor();
     testAllMachinePartsBatchParity();
+    testManifoldFastPreviewParity();
   }
 }

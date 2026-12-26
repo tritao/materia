@@ -11,6 +11,7 @@ add_library(cadkit-core ${CADKIT_CORE_LIBRARY_TYPE}
     src/cadkit_io.cpp
     src/cadkit_features.cpp
     src/cadkit_feature_graph.cpp
+    src/manifold_feature_graph.cpp
     src/cadkit_booleans.cpp
     src/cadkit_modeling.cpp
     src/cadkit_queries.cpp
@@ -50,6 +51,7 @@ target_include_directories(cadkit-core SYSTEM
 
 target_link_libraries(cadkit-core
     PRIVATE
+        cadkit-manifold
         TKBO
         TKDE
         TKDESTEP

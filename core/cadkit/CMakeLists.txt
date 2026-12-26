@@ -83,6 +83,7 @@ if(CADKIT_BUILD_OCCT)
     endif()
 endif()
 
+add_subdirectory(vendor/manifold)
 add_subdirectory(core)
 
 if(CADKIT_BUILD_TESTS)

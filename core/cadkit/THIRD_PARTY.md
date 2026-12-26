@@ -24,3 +24,20 @@
 Updating: replace `third_party/occt` with the new upstream release tag, rebuild
 the cached prefix with `cadkit/scripts/build-occt-prefix.sh`, update this file
 and `cadkit/README.md`, and run `ctest` for `cadkit`.
+
+## Manifold
+
+- Upstream: <https://github.com/elalish/manifold>
+- Vendored source: `vendor/manifold`, pinned at stable release `v3.5.5`
+  (`32271a1a999ce721ffaf5ab10e9746ceeb696547`).
+- License: Apache-2.0 (full text at `vendor/manifold/LICENSE`; bundled
+  `include/manifold/linalg.h` is public domain / Unlicense).
+- Use: fast-preview watertight mesh Booleans behind the unified `FeatureGraph`
+  C ABI (`ManifoldFeatureGraphExecutor`, `cad_feature_graph_execute_manifold_mesh`).
+- Build model: minimal C++17 core subset (`MANIFOLD_PAR=-1`, no CrossSection,
+  no bindings/tests, zero external dependencies) compiled offline as a static
+  library linked privately into `cadkit-core`.
+
+Updating: replace the core `include/manifold/` and `src/` files in
+`vendor/manifold` from the new upstream release tag, update
+`vendor/manifold/README.md` and this file, and run `./tools/test-native.sh cadkit`.

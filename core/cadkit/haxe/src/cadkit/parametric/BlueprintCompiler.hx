@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 import cadkit.ElementNames;
 import cadkit.Geometry;
+import cadkit.Mesh;
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -75,6 +76,20 @@ class CompiledBlueprint implements std.Disposable {
   public function dispose():Void close();
 }
 
+/** Fast-preview watertight triangle mesh and summary produced by the Manifold
+    FeatureGraph backend in one native call with zero OCCT shape allocations. */
+struct FastPreviewMesh {
+  public final componentId:String;
+  public final version:String;
+  public final blueprintHash:String;
+  public final mesh:Mesh;
+  public final bounds:CadKit.Bounds;
+  public final volume:Float;
+  public final triangleCount:Int;
+  public final skippedBrepOps:Int;
+  public final watertight:Bool;
+}
+
 /**
  * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, `PinnedAsset`, or
  * recursive `SubAssembly`) into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s
@@ -93,11 +108,73 @@ class BlueprintCompiler {
   static inline final OP_FILLET_ALL = 10;
   static inline final OP_CHAMFER_ALL = 11;
   static inline final NO_INPUT = -1;
+  static inline final FLAG_STRICT_BREP_OPS = 2;
 
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
       ?assetResolver:String->Result<String, String>):Result<CompiledBlueprint, String> {
     return compileInternal(blueprint, null, assetResolver, 16, []);
+  }
+
+  /**
+   * Compile a `FeatureGraph` or lowerable `HxonPart` `Blueprint` directly into a watertight
+   * preview `Mesh` via the Manifold native backend in a single FFI call (zero OCCT shape
+   * allocations).
+   *
+   * `circularSegments`: segment count for cylinders, holes, and spheres (`0` uses default 64).
+   * `strictBrepOps`: when `true`, fails on B-Rep-only ops (`fillet`/`chamfer`); when `false`
+   * (default), skips them in fast-preview mode and reports the count in `skippedBrepOps`.
+   */
+  public static function compileFastPreviewMesh(blueprint:Blueprint, circularSegments:Int = 0,
+      strictBrepOps:Bool = false):Result<FastPreviewMesh, String> {
+    if (blueprint.hasErrors()) {
+      final messages = [for (f in blueprint.findings) if (f.severity == Error) f.describe()];
+      return Err('Blueprint "${blueprint.componentId}" has validation errors: ' + messages.join("; "));
+    }
+
+    final hash = blueprint.hash();
+    var features:ReadonlyArray<BlueprintFeature>;
+    var tagPrefix = "bp-";
+    var explicitOutputId:Null<String> = null;
+
+    switch blueprint.body {
+      case FeatureGraph(fg):
+        features = fg;
+      case HxonPart(_documentId, source, params):
+        final effectiveSource = switch PartComponent.applyParams(source, params) {
+          case Ok(s): s;
+          case Err(e): return Err('Blueprint "${blueprint.componentId}" failed applying params: $e');
+        };
+        final lowered = switch FeatureGraphLowerer.tryLowerSource(effectiveSource) {
+          case Ok(l): l;
+          case Err(e): return Err('Blueprint "${blueprint.componentId}" HxonPart compile failed: $e');
+        };
+        if (lowered == null) {
+          return Err('Blueprint "${blueprint.componentId}" HxonPart uses B-Rep operations outside the fast-preview FeatureGraph subset');
+        }
+        features = lowered.features;
+        tagPrefix = lowered.tagPrefix;
+        explicitOutputId = lowered.outputFeatureId;
+      case PinnedAsset(_, _, _):
+        return Err('Blueprint "${blueprint.componentId}" PinnedAsset requires OCCT compile(...)');
+      case SubAssembly(_):
+        return Err('Blueprint "${blueprint.componentId}" SubAssembly requires compileWithRegistry(...)');
+    }
+
+    final built = try buildFeatureGraphOps(blueprint.componentId, features, tagPrefix, explicitOutputId);
+    final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
+    try {
+      final out = CadKit.featureGraphExecuteManifoldMeshChecked(built.ops, built.outputOpIndex, flags,
+        circularSegments);
+      defer out.out_mesh.close();
+      final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
+      final summary = out.out_summary;
+      return Ok(new FastPreviewMesh(blueprint.componentId, blueprint.version, hash, mesh, summary.get_bounds(),
+        summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
+        summary.get_watertight() != 0));
+    } catch (error:Exception) {
+      return Err('Blueprint "${blueprint.componentId}" fast-preview mesh failed: ${error.message}');
+    }
   }
 
   /** Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)
@@ -375,14 +452,15 @@ class BlueprintCompiler {
     return Ok(op);
   }
 
-  static function compileFeatureGraphBatch(componentId:String,
+  static function buildFeatureGraphOps(componentId:String,
       features:ReadonlyArray<BlueprintFeature>,
-      ports:ReadonlyArray<BlueprintPort>,
       tagPrefix:String,
       explicitOutputId:Null<String>):Result<{
-        part:Part,
-        exportedById:Map<String, Shape>,
-        finalFeatureIds:Map<String, Bool>
+        ops:Array<CadKit.FeatureOp>,
+        tags:Array<String>,
+        idToOpIndex:Map<String, Int>,
+        consumed:Map<Int, Bool>,
+        outputOpIndex:Int
       }, String> {
     if (features.length == 0) return Err('FeatureGraph for "$componentId" has no features');
 
@@ -589,6 +667,31 @@ class BlueprintCompiler {
       }
       outputOpIndex = resolvedOut;
     }
+
+    return Ok({
+      ops: ops,
+      tags: tags,
+      idToOpIndex: idToOpIndex,
+      consumed: consumed,
+      outputOpIndex: outputOpIndex
+    });
+  }
+
+  static function compileFeatureGraphBatch(componentId:String,
+      features:ReadonlyArray<BlueprintFeature>,
+      ports:ReadonlyArray<BlueprintPort>,
+      tagPrefix:String,
+      explicitOutputId:Null<String>):Result<{
+        part:Part,
+        exportedById:Map<String, Shape>,
+        finalFeatureIds:Map<String, Bool>
+      }, String> {
+    final built = try buildFeatureGraphOps(componentId, features, tagPrefix, explicitOutputId);
+    final ops = built.ops;
+    final tags = built.tags;
+    final idToOpIndex = built.idToOpIndex;
+    final consumed = built.consumed;
+    final outputOpIndex = built.outputOpIndex;
 
     var soleFinalOpIndex = outputOpIndex;
     if (soleFinalOpIndex < 0) {

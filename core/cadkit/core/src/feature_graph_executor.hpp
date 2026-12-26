@@ -62,4 +62,48 @@ public:
     FeatureGraphStatus execute(const FeatureGraphRequest& request, FeatureGraphOutput& out) const override;
 };
 
+// Evaluated mesh output for mesh/CSG FeatureGraph executors (e.g. Manifold).
+struct FeatureGraphMeshOutput {
+    std::vector<cad_vec3> vertices;
+    std::vector<cad_vec3> normals;
+    std::vector<std::uint32_t> indices;
+    cad_feature_mesh_summary summary = {
+        {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}},
+        0.0,
+        0u,
+        0u,
+        0u,
+        0u
+    };
+};
+
+// Abstract mesh-backend executor interface consuming the exact same
+// FeatureGraphRequest command buffer as FeatureGraphExecutor.
+class FeatureGraphMeshExecutor {
+public:
+    virtual ~FeatureGraphMeshExecutor() = default;
+    virtual const char* backend_name() const = 0;
+    virtual FeatureGraphStatus execute_mesh(
+        const FeatureGraphRequest& request,
+        std::uint32_t circular_segments,
+        FeatureGraphMeshOutput& out) const = 0;
+};
+
+// Fast-preview Manifold CSG mesh FeatureGraph executor.
+// Consumes the exact same flat `cad_feature_op` buffer and validator as
+// `OcctFeatureGraphExecutor`, producing a watertight indexed triangle mesh
+// with zero OCCT allocations.
+class ManifoldFeatureGraphExecutor final : public FeatureGraphMeshExecutor {
+public:
+    static constexpr std::uint32_t kDefaultCircularSegments = 64u;
+    static constexpr std::uint32_t kMinCircularSegments = 3u;
+    static constexpr std::uint32_t kMaxCircularSegments = 4096u;
+
+    const char* backend_name() const override { return "manifold"; }
+    FeatureGraphStatus execute_mesh(
+        const FeatureGraphRequest& request,
+        std::uint32_t circular_segments,
+        FeatureGraphMeshOutput& out) const override;
+};
+
 } // namespace cadkit

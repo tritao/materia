@@ -37,7 +37,8 @@
     "cad_sketch_region_piece": "SketchRegionPieceRecord",
     "cad_feature_batch": "FeatureBatchHandle",
     "cad_feature_opcode": "FeatureOpcode",
-    "cad_feature_op": "FeatureOp"
+    "cad_feature_op": "FeatureOp",
+    "cad_feature_mesh_summary": "FeatureMeshSummary"
   },
   "enumValueNames": {
     "cad_shape_kind": {

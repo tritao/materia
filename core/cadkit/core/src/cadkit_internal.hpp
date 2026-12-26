@@ -199,6 +199,7 @@ bool all_unnamed(std::initializer_list<cad_shape> handles);
 void release_shape_locked(cad_shape handle);
 
 cad_result insert_operation(OperationData operation, cad_operation* out_operation);
+cad_result insert_mesh(MeshData mesh, cad_mesh* out_mesh);
 void release_operation_locked(cad_operation handle);
 cad_result copy_operation_result(cad_operation handle, TopoDS_Shape& out_shape,
     naming::ElementMapPtr* out_names = nullptr);
