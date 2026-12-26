@@ -54,6 +54,9 @@ class MechanicalDrawingPanel {
       pill("v-right", "Right", drawing.includeRight, () -> drawing.toggleView("right")),
       pill("v-iso", "Iso", drawing.includeIso, () -> drawing.toggleView("iso")),
       pill("v-sec", "Section", drawing.includeSection, () -> drawing.toggleView("section")),
+      pill("sec-x", "Sec X", drawing.sectionAxis == 0, () -> drawing.setSectionAxis(0), drawing.includeSection),
+      pill("sec-y", "Sec Y", drawing.sectionAxis == 1, () -> drawing.setSectionAxis(1), drawing.includeSection),
+      pill("sec-z", "Sec Z", drawing.sectionAxis == 2, () -> drawing.setSectionAxis(2), drawing.includeSection),
       pill("opt-hid", "Hidden", drawing.showHiddenLines, () -> drawing.toggleOption("hidden")),
       pill("opt-dim", "Auto dims", drawing.showDimensions, () -> drawing.toggleOption("dims")),
       pill("opt-bom", "BOM", drawing.showBom, () -> drawing.toggleOption("bom")),
@@ -87,6 +90,17 @@ class MechanicalDrawingPanel {
         pendingDimStart = null;
         drawing.setTool(DrawingTool.LinearDimension);
       }),
+      pill("t-dia", "+ Ø Dim", drawing.activeTool == DrawingTool.Diameter, () -> {
+        pendingDimStart = null;
+        drawing.setTool(DrawingTool.Diameter);
+      }),
+      pill("t-det", "+ Detail", drawing.activeTool == DrawingTool.DetailView, () -> {
+        pendingDimStart = null;
+        drawing.setTool(DrawingTool.DetailView);
+      }),
+      pill("gdt-sym", 'GD&T ${drawing.gdtSymbol}', false, () -> drawing.cycleGdtSymbol()),
+      pill("gdt-tol", drawing.gdtTolerance, false, () -> drawing.cycleGdtTolerance()),
+      pill("gdt-dat", 'Datum ${drawing.gdtDatumA}', false, () -> drawing.cycleGdtDatum()),
       pill("t-clr", "Clear notes", false, () -> drawing.clearAnnotations()),
       pill("hxon-save", "Save .hxon", false, () -> saveDrawingHxon(app)),
       pill("hxon-load", "Load .hxon", false, () -> loadDrawingHxon(app)),
@@ -105,8 +119,10 @@ class MechanicalDrawingPanel {
       case Balloon: "Click on a view to place a numbered BOM callout balloon · Esc to cancel";
       case Gdt: 'Click to place GD&T frame [${drawing.gdtSymbol} ${drawing.gdtTolerance} | ${drawing.gdtDatumA}] · Esc to cancel';
       case LinearDimension: pendingDimStart == null
-        ? "Click first point for linear dimension · Esc to cancel"
-        : "Click second point to finish linear dimension · Esc to cancel";
+        ? "Click first projected point for associative linear dimension · Esc to cancel"
+        : "Click second projected point to finish associative dimension · Esc to cancel";
+      case Diameter: "Click near a hole or circular arc to place an associative Ø diameter callout · Esc to cancel";
+      case DetailView: "Click inside any view to create a magnified circular Detail View · Esc to cancel";
     };
 
     final body:Keyed = switch sheetResult {
@@ -145,8 +161,14 @@ class MechanicalDrawingPanel {
                   pendingDimStart = {x: paperX, y: paperY};
                 } else {
                   pendingDimStart = null;
-                  _ = drawing.addLinearDimension(first.x, first.y, paperX, paperY);
+                  _ = drawing.addSnappedLinearDimension(first.x, first.y, paperX, paperY);
                 }
+                app.invalidateView();
+              case Diameter:
+                _ = drawing.addDiameterCalloutAt(paperX, paperY, true);
+                app.invalidateView();
+              case DetailView:
+                _ = drawing.addDetailViewAt(paperX, paperY);
                 app.invalidateView();
               case Select:
             }

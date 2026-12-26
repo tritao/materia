@@ -10,16 +10,23 @@ import app.editor.FastPreviewController;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
 import app.editor.MechanicalDrawingSession;
 import app.editor.MechanicalDrawingSession.DrawingTool;
+import app.editor.PartContextPopover;
 import app.editor.SceneAddMenu;
 import app.editor.SelectionReference.PickedFace;
+import app.editor.SketchAnnotationPainter;
 import app.editor.ViewportClipPlane;
 import app.editor.ViewportClipPlane.SectionClipState;
 import app.editor.ViewportHandleGizmo;
 import app.editor.ViewportOrientationCube;
 import app.editor.ViewportOverlayLayer;
 import app.editor.ViewportOverlayLayer.ViewportOverlayStack;
+import app.editor.ViewportSketchOverlay;
 import app.model.SceneCadFeatures;
 import cadkit.sheetmetal.SheetMaterial;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 import haxeon.ui.core.Command;
@@ -623,19 +630,53 @@ class PartCadParityTests {
     check(drawing.dimensions.length == 0 && drawing.canRedo, "Undo reverted linear dimension and enabled redo");
     check(drawing.redo() && drawing.dimensions.length == 1, "Redo restored linear dimension cleanly");
 
+    // 4b. Track 3: Auto A—A section cut line on parent view, geometry-snapped associative linear & Ø dims, Detail View, GD&T cycling.
+    check(drawing.sectionCutParentViewId == "Top",
+      'Section A-A (Y axis) drew cutting-plane arrows on parent Top view (got ${drawing.sectionCutParentViewId})');
+    final snaps = drawing.snapTargets();
+    final circleSnap = snaps.find(s -> s.kind == "circle" && s.viewId == "Top");
+    check(circleSnap != null && Math.abs(circleSnap.radiusModel - 8.0) < 0.25,
+      'Detected Ø16 center bore circle snap target on Top view (r=${circleSnap?.radiusModel})');
+    final topVerts = [for (s in snaps) if (s.kind == "vertex" && s.viewId == "Top") s];
+    check(topVerts.length >= 4, 'Extracted projected vertex snaps on Top view (${topVerts.length})');
+    if (topVerts.length >= 2) {
+      final v0 = topVerts[0], v1 = topVerts[1];
+      _ = drawing.addSnappedLinearDimension(v0.paperX + 0.5, v0.paperY - 0.5, v1.paperX - 0.5, v1.paperY + 0.5, 6.0);
+    }
+    check(drawing.assocDimensions.length == 1, "Snapped linear dimension created associative model-space DrawingAssocDim");
+    if (circleSnap != null) {
+      final diaId = drawing.addDiameterCalloutAt(circleSnap.paperX + 1.0, circleSnap.paperY - 1.0, true);
+      check(diaId != null && drawing.diameterDims.length == 1, "Snapped Ø diameter callout onto Ø16 bore");
+      final detId = drawing.addDetailViewAt(circleSnap.paperX, circleSnap.paperY, 12.0, 2.5);
+      check(detId == "Detail B" && drawing.detailViews.length == 1, "Created circular magnified Detail B view");
+    }
+    final symBefore = drawing.gdtSymbol;
+    drawing.cycleGdtSymbol();
+    drawing.cycleGdtTolerance();
+    drawing.cycleGdtDatum();
+    check(drawing.gdtSymbol != symBefore && drawing.gdtDatumA == "B", "GD&T symbol/tolerance/datum presets cycle");
+
+    final phase2Sheet = drawing.compose(part.scene).unwrap();
+    check(phase2Sheet.views.exists(v -> v.id == "Detail B") && phase2Sheet.problem() == "",
+      'Sheet includes circular Detail B viewport with zero overlap (${phase2Sheet.problem()})');
+
     final tmp = TempDir.create().unwrap();
     defer tmp.dispose();
     final hxonDrawingPath = '${tmp.path}/flange.drawing.hxon';
     drawing.saveHxonFile(hxonDrawingPath).unwrap();
     final savedHxon = Files.readText(hxonDrawingPath).unwrap();
     check(savedHxon.startsWith('drawing "M101"') && savedHxon.contains('offset "Section A-A"')
-      && savedHxon.contains('balloon "1"') && savedHxon.contains("∅0.1"),
-      "Saved .drawing.hxon captures declarative sheet settings, offsets, balloons, and GD&T");
+      && savedHxon.contains('balloon "1"') && savedHxon.contains("∅0.1")
+      && savedHxon.contains('assoc_dim "Top"') && savedHxon.contains('diameter_dim "Top"')
+      && savedHxon.contains('detail "B"'),
+      "Saved .drawing.hxon captures declarative sheet settings, offsets, balloons, GD&T, assoc dims, Ø dims, and Detail B");
     final reloaded = new MechanicalDrawingSession();
     reloaded.loadHxonFile(hxonDrawingPath).unwrap();
     check(reloaded.includeSection && reloaded.balloons.length == 1 && reloaded.gdtFrames.length == 1
-      && reloaded.dimensions.length == 1 && reloaded.viewportOffsets.exists("Section A-A"),
-      "Reloaded .drawing.hxon restored views, offsets, balloons, GD&T frames, and dimensions");
+      && reloaded.dimensions.length == 1 && reloaded.assocDimensions.length == 1
+      && reloaded.diameterDims.length == 1 && reloaded.detailViews.length == 1
+      && reloaded.viewportOffsets.exists("Section A-A"),
+      "Reloaded .drawing.hxon restored views, offsets, balloons, GD&T, assoc dims, Ø dims, and Detail B");
 
     // 6. Async off-thread projection via composeOrSchedule on TestAsyncScheduler.
     final asyncSched = new TestAsyncScheduler();
@@ -645,8 +686,8 @@ class PartCadParityTests {
     check(asyncSched.waitUntil(() -> asyncReady && !reloaded.projecting, 5.0),
       "Off-thread drawing projection completed on UI scheduler");
     final asyncSheet = reloaded.composeOrSchedule(part.scene, null, asyncSched).unwrap();
-    check(asyncSheet.views.length == 6 && asyncSheet.problem() == "",
-      "Async composed drawing sheet matches synchronous 6-viewport output");
+    check(asyncSheet.views.length == 7 && asyncSheet.problem() == "",
+      'Async composed drawing sheet matches 7-viewport output including Detail B (${asyncSheet.views.length})');
 
     // 7. Export valid SVG, DXF R12 (with engineering layers/linetypes), and PDF/A-2b files on disk.
     final svgPath = '${tmp.path}/flange.svg';
@@ -657,19 +698,108 @@ class PartCadParityTests {
     drawing.exportFile(part.scene, null, pdfPath).unwrap();
 
     final svgText = Files.readText(svgPath).unwrap();
-    check(svgText.contains("<svg") && svgText.contains("PARTS LIST") && svgText.contains("∅0.1"),
-      "Exported SVG contains sheet frame, BOM table, and GD&T tolerance");
+    check(svgText.contains("<svg") && svgText.contains("PARTS LIST") && svgText.contains("∅0.1")
+      && svgText.contains("∅16 mm") && svgText.contains("Detail B"),
+      "Exported SVG contains sheet frame, BOM table, GD&T, associative Ø16 mm, and Detail B");
     final dxfText = Files.readText(dxfPath).unwrap();
     check(dxfText.contains("AC1009") && dxfText.contains("DASHED") && dxfText.contains("ENTITIES")
-      && dxfText.contains("PARTS LIST") && dxfText.contains("%%C0.1"),
-      "Exported DXF R12 contains linetypes, entities, BOM text, and standard %%C diameter escape");
+      && dxfText.contains("PARTS LIST") && dxfText.contains("%%C0.1") && dxfText.contains("%%C16 mm"),
+      "Exported DXF R12 contains linetypes, entities, BOM text, GD&T %%C0.1, and bore %%C16 mm");
     final pdfBytes = Files.read(pdfPath).unwrap();
     check(pdfBytes.length > 500 && pdfBytes.getString(0, 5) == "%PDF-",
       'Exported PDF/A-2b header valid (${pdfBytes.length} bytes)');
 
     drawing.clearAnnotations();
-    check(drawing.balloons.length == 0 && drawing.gdtFrames.length == 0 && drawing.dimensions.length == 0,
-      "clearAnnotations clears all user annotations");
+    check(drawing.balloons.length == 0 && drawing.gdtFrames.length == 0 && drawing.dimensions.length == 0
+      && drawing.assocDimensions.length == 0 && drawing.diameterDims.length == 0 && drawing.detailViews.length == 0,
+      "clearAnnotations clears all user annotations and detail views");
+  }
+
+  static function directModelingAndSketchUxTrack():Void {
+    // 1. Contextual 3D face & edge popover descriptors and execution.
+    final part = HxonPartProject.open(rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 12mm }\n'),
+      new EditorDocument("test-direct-ux"));
+    defer part.close();
+    final scene = part.scene;
+
+    // Pick a planar top face -> contextual popover offers Sketch on face, Hole, + Offset plane, Shell, Draft.
+    final shape = part.current.partDocument?.result() ?? throw "Expected evaluated part shape";
+    var topFaceIdx = -1;
+    for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      final f = shape.subshape(CadKit.ShapeKind.Face, i);
+      defer f.close();
+      if (f.surfaceKind() == CadKit.SurfaceKind.Plane && f.faceNormal().get_z() > 0.99) {
+        topFaceIdx = i;
+        break;
+      }
+    }
+    check(topFaceIdx >= 0, "Found planar top face for context popover test");
+    scene.select(part.objectId);
+    scene.selection.pickedFace = new PickedFace(topFaceIdx, [0.0, 0.0, 12.0], "b1.top");
+    final faceCtx = PartContextPopover.describe(scene);
+    check(faceCtx != null && faceCtx.actions.exists(a -> a.id == "sketch-on-face")
+      && faceCtx.actions.exists(a -> a.id == "hole") && faceCtx.actions.exists(a -> a.id == "offset-plane"),
+      "Planar face pick exposes Sketch on face, Hole, and Offset plane contextual actions");
+
+    // Pick a CAD edge -> contextual popover switches to Fillet / Chamfer and executes cleanly.
+    scene.selection.selectedCadEdgeIndex = 0;
+    final edgeCtx = PartContextPopover.describe(scene);
+    check(edgeCtx != null && edgeCtx.actions.exists(a -> a.id == "fillet")
+      && edgeCtx.actions.exists(a -> a.id == "chamfer"),
+      "CAD edge pick exposes Fillet and Chamfer contextual actions");
+    check(PartContextPopover.execute(scene, "fillet") && part.editingFeature,
+      "Contextual Fillet action opens interactive fillet draft");
+    part.cancelFeature();
+
+    // 2. Click-to-type inline dimension pill editing on 3D PartHandles (no mouse drag required!).
+    final padIdx = part.timeline.map(s -> s.id).indexOf("b1");
+    check(padIdx >= 0 && part.beginFeature(padIdx), "Opens Pad 1 feature draft for inline handle test");
+    final handles = new PartHandles(part, scene);
+    defer handles.dispose();
+    check(handles.beginInlineEdit() && handles.isEditingInline(), "Clicking handle pill activates inline edit mode");
+    // Clear initial "12", type "24", commit with Enter -> updates Pad 1 depth to 24 mm!
+    _ = handles.typeInlineKey(UiKey.Backspace);
+    _ = handles.typeInlineKey(UiKey.Backspace);
+    _ = handles.typeInlineKey(UiKey.Value2);
+    _ = handles.typeInlineKey(UiKey.Value4);
+    check(handles.inlineEditText() == "24", 'Inline handle text updated to "24" (got "${handles.inlineEditText()}")');
+    check(handles.commitInline() && !handles.isEditingInline(), "Commit inline dimension applies 24 mm cleanly");
+    check(handles.beginInlineEdit() && handles.typeInlineKey(UiKey.Value9), "Opens second inline edit");
+    handles.cancelInline();
+    check(!handles.isEditingInline(), "Escape cancels inline handle edit cleanly");
+    switch part.applyFeature() {
+      case Ok(true):
+      case other: throw 'Expected committed inline handle edit, got $other';
+    }
+    final docAfter = part.current.partDocument ?? throw "Missing part doc";
+    near(docAfter.result().bounds().get_max().get_z(), 24.0,
+      "Inline handle commit resized extruded solid height to 24 mm", 0.05);
+
+    // 3. Sketcher constraint display glyphs & DOF status HUD summary.
+    check(SketchAnnotationPainter.displayGlyph("//") == "∥"
+      && SketchAnnotationPainter.displayGlyph("L") == "⊥"
+      && SketchAnnotationPainter.displayGlyph("T") == "⌒"
+      && SketchAnnotationPainter.displayGlyph("O") == "◎"
+      && SketchAnnotationPainter.displayGlyph("S") == "⇄",
+      "SketchAnnotationPainter maps CAD constraint tokens to crisp engineering symbols");
+
+    final sk = new ConstrainedSketch();
+    sk.addPoint(new SketchPoint("p0", 0.0, 0.0));
+    sk.addPoint(new SketchPoint("p1", 30.0, 0.0));
+    sk.addEntity(SketchEntity.line("l0", "p0", "p1"));
+    final freeSol = sk.solve();
+    final freeDof = ViewportSketchOverlay.computeDofSummary(sk, freeSol, false);
+    check(freeDof.status == "under" && freeDof.freeCount > 0,
+      'Unconstrained line reports under-constrained DOF (${freeDof.label})');
+    sk.addConstraint(SketchConstraint.fixed("c0", "p0"));
+    sk.addConstraint(SketchConstraint.horizontal("c1", "l0"));
+    sk.addConstraint(SketchConstraint.distance("c2", "p0", "p1", 30.0));
+    final fullSol = sk.solve();
+    final fullDof = ViewportSketchOverlay.computeDofSummary(sk, fullSol, false);
+    check(fullDof.status == "constrained" && fullDof.freeCount == 0 && fullDof.label.contains("0 DOF"),
+      'Fully constrained line reports 0 DOF (${fullDof.label})');
+    final conflictDof = ViewportSketchOverlay.computeDofSummary(sk, fullSol, true);
+    check(conflictDof.status == "conflict", 'Conflict flag reports over-constrained status (${conflictDof.label})');
   }
 
   public static function run():Void {
@@ -681,6 +811,7 @@ class PartCadParityTests {
     manifoldLiveDragTrack();
     viewportFoundationsTrack();
     asyncAndPrefixPreviewTrack();
+    directModelingAndSketchUxTrack();
     mechanicalDrawingWorkspaceTrack();
     println("Part CAD parity tests passed");
   }

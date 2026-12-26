@@ -1,6 +1,9 @@
 package app.editor;
 
+import app.editor.MechanicalDrawingSession.DrawingAssocDim;
 import app.editor.MechanicalDrawingSession.DrawingBalloon;
+import app.editor.MechanicalDrawingSession.DrawingDetailSpec;
+import app.editor.MechanicalDrawingSession.DrawingDiameterDim;
 import app.editor.MechanicalDrawingSession.DrawingGdtFrame;
 import app.editor.MechanicalDrawingSession.DrawingLinearDim;
 import std.document.Block;
@@ -31,6 +34,9 @@ typedef MechanicalDrawingState = {
   final balloons:Array<DrawingBalloon>;
   final gdtFrames:Array<DrawingGdtFrame>;
   final dimensions:Array<DrawingLinearDim>;
+  final assocDimensions:Array<DrawingAssocDim>;
+  final diameterDims:Array<DrawingDiameterDim>;
+  final detailViews:Array<DrawingDetailSpec>;
 }
 
 /**
@@ -80,6 +86,21 @@ class MechanicalDrawingDocument {
         + 'x1 = ${fmt(d.x1)}mm y1 = ${fmt(d.y1)}mm x2 = ${fmt(d.x2)}mm y2 = ${fmt(d.y2)}mm '
         + 'offset = ${fmt(d.offsetMm)}mm label = ${quote(d.label)} }\n');
     }
+    for (ad in s.assocDimensions) {
+      out.append('  assoc_dim ${quote(ad.viewId)} #${safeId(ad.id)} { '
+        + 'x1 = ${fmt(ad.x1Model)}mm y1 = ${fmt(ad.y1Model)}mm x2 = ${fmt(ad.x2Model)}mm y2 = ${fmt(ad.y2Model)}mm '
+        + 'offset = ${fmt(ad.offsetMm)}mm }\n');
+    }
+    for (dd in s.diameterDims) {
+      out.append('  diameter_dim ${quote(dd.viewId)} #${safeId(dd.id)} { '
+        + 'cx = ${fmt(dd.cxModel)}mm cy = ${fmt(dd.cyModel)}mm r = ${fmt(dd.radiusModel)}mm '
+        + 'diameter = ${dd.isDiameter} dx = ${fmt(dd.leaderDx)}mm dy = ${fmt(dd.leaderDy)}mm }\n');
+    }
+    for (dv in s.detailViews) {
+      out.append('  detail ${quote(dv.label)} #${safeId(dv.id)} { '
+        + 'parent = ${quote(dv.parentViewId)} cx = ${fmt(dv.cxModel)}mm cy = ${fmt(dv.cyModel)}mm '
+        + 'r = ${fmt(dv.radiusModel)}mm mag = ${fmt(dv.magnification)} }\n');
+    }
     out.append("}\n");
     return out.toString();
   }
@@ -100,6 +121,9 @@ class MechanicalDrawingDocument {
     final balloons:Array<DrawingBalloon> = [];
     final gdtFrames:Array<DrawingGdtFrame> = [];
     final dimensions:Array<DrawingLinearDim> = [];
+    final assocDimensions:Array<DrawingAssocDim> = [];
+    final diameterDims:Array<DrawingDiameterDim> = [];
+    final detailViews:Array<DrawingDetailSpec> = [];
     var seq = 1;
 
     for (child in root.children) {
@@ -142,6 +166,43 @@ class MechanicalDrawingDocument {
             offsetMm: numField(child, "offset", 8.0),
             label: strField(child, "label", "")
           });
+        case "assoc_dim":
+          final viewId = child.labels.length > 0 ? child.labels[0] : strField(child, "view", "Front");
+          final id = child.id ?? ("adim_" + (seq++));
+          assocDimensions.push({
+            id: id,
+            viewId: viewId,
+            x1Model: numField(child, "x1", 0.0),
+            y1Model: numField(child, "y1", 0.0),
+            x2Model: numField(child, "x2", 0.0),
+            y2Model: numField(child, "y2", 0.0),
+            offsetMm: numField(child, "offset", 8.0)
+          });
+        case "diameter_dim":
+          final viewId = child.labels.length > 0 ? child.labels[0] : strField(child, "view", "Top");
+          final id = child.id ?? ("ddim_" + (seq++));
+          diameterDims.push({
+            id: id,
+            viewId: viewId,
+            cxModel: numField(child, "cx", 0.0),
+            cyModel: numField(child, "cy", 0.0),
+            radiusModel: numField(child, "r", 5.0),
+            isDiameter: boolField(child, "diameter", true),
+            leaderDx: numField(child, "dx", 12.0),
+            leaderDy: numField(child, "dy", -10.0)
+          });
+        case "detail":
+          final label = child.labels.length > 0 ? child.labels[0] : "B";
+          final id = child.id ?? ("detail_" + (seq++));
+          detailViews.push({
+            id: id,
+            label: label,
+            parentViewId: strField(child, "parent", "Top"),
+            cxModel: numField(child, "cx", 0.0),
+            cyModel: numField(child, "cy", 0.0),
+            radiusModel: numField(child, "r", 14.0),
+            magnification: Math.max(1.5, numField(child, "mag", 2.5))
+          });
         default:
       }
     }
@@ -169,7 +230,10 @@ class MechanicalDrawingDocument {
       viewportOffsets: offsets,
       balloons: balloons,
       gdtFrames: gdtFrames,
-      dimensions: dimensions
+      dimensions: dimensions,
+      assocDimensions: assocDimensions,
+      diameterDims: diameterDims,
+      detailViews: detailViews
     });
   }
 
