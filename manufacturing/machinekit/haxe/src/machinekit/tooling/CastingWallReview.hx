@@ -120,6 +120,13 @@ class CastingWallReview {
     }
     return obstacles;
   }
+  static function transient(shape:cadkit.Shape):cadkit.Shape {
+    var s = shape.withoutNames();
+    s.key = null;
+    s.gap = "wall-review";
+    return s;
+  }
+
   public static function measure(sourceId:String,
       source:Part,
       obstacles:Array<WallObstacle>,
@@ -130,8 +137,13 @@ class CastingWallReview {
     var maximum = AggregateGate.captureLimit(limits);
     var rows = new Map<String, AggregateGap>(), faces:Array<Model> = [], faceBoxes:Array<Box3> = [];
     var vertexKeys:Array<Map<String, Bool>> = [];
-    for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-      var face = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Face, index)));
+    var fastSource = scope.own(new Model(transient(source.shape)));
+    var fastBody:Null<Model> = body == null ? null : scope.own(new Model(transient(body.shape)));
+    var fastObstacles:Array<Model> = [for (o in obstacles) scope.own(new Model(transient(o.part.shape)))];
+    for (index in 0...fastSource.shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      var rawFace = fastSource.shape.subshape(CadKit.ShapeKind.Face, index);
+      var face = scope.own(new Model(transient(rawFace)));
+      rawFace.close();
       faces.push(face);
       faceBoxes.push(bounds(face));
       var keys = new Map<String, Bool>();
@@ -143,15 +155,20 @@ class CastingWallReview {
       }
       vertexKeys.push(keys);
     }
-    function ownership(contact:Model, point:Bool = false):AggregateBoundary {
+    var faceObstacles:Array<Array<Int>> = [for (fi in 0...faces.length)[for (oi in 0...obstacles.length)
+      if (separation(faceBoxes[fi], obstacles[oi].box) <= EPS) oi]];
+    function ownershipFromCandidates(contact:Model,
+        candidates:Null<Array<Int>>, point:Bool = false):AggregateBoundary {
       var box = bounds(contact), ids:Array<String> = [], insert = false;
       var features:Array<String> = [], steelFeatures:Array<String> = [], assemblies:Array<String> = [], tooling = false;
-      for (obstacle in obstacles) {
+      var indices = candidates != null ? candidates : [for (oi in 0...obstacles.length) oi];
+      for (oi in indices) {
+        var obstacle = obstacles[oi];
         if (separation(box, obstacle.box) > EPS) continue;
         var matches = false;
-        if (point) matches = contact.shape.distance(obstacle.part.shape) <= EPS;
+        if (point) matches = contact.shape.distance(fastObstacles[oi].shape) <= EPS;
         else {
-          var common = new Model(contact.shape.common(obstacle.part.shape)), area:Float;
+          var common = new Model(contact.shape.common(fastObstacles[oi].shape)), area:Float;
           {
             defer common.close();
             area = common.shape.area();
@@ -176,6 +193,8 @@ class CastingWallReview {
       std.Comparison.sort(assemblies);
       return {ids: ids, featureIds: features, assemblyIds: assemblies, insert: insert, tooling: tooling};
     }
+    function ownership(contact:Model, point:Bool = false):AggregateBoundary
+      return ownershipFromCandidates(contact, null, point);
     function add(a:AggregateBoundary,
         b:AggregateBoundary,
         distance:Float,
@@ -220,24 +239,15 @@ class CastingWallReview {
         rows.set(derivedId, row);
       }
     }
-    function length(shape:cadkit.Shape):Float {
-      var result = 0.0;
-      for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
-        defer edge.close();
-        result += edge.edgeLength();
-      }
-      return result;
-    }
     // Boolean distributivity: Q \ (body \ obstacles) equals
     // (Q \ body) union (Q intersect each obstacle). Query only overlapping
     // obstacle bounds; the exact primitives remain authoritative.
     function outsideParts(query:Model, local:Scope):Array<Model> {
-      var b = body;
-      if (b == null) return [local.own(new Model(query.shape.cut(source.shape)))];
+      var b = fastBody;
+      if (b == null) return [local.own(new Model(query.shape.cut(fastSource.shape)))];
       var result = [local.own(new Model(query.shape.cut(b.shape)))], box = bounds(query);
-      for (obstacle in obstacles) if (separation(box,
-        obstacle.box) <= EPS) result.push(local.own(new Model(query.shape.common(obstacle.part.shape))));
+      for (oi in 0...obstacles.length) if (separation(box,
+        obstacles[oi].box) <= EPS) result.push(local.own(new Model(query.shape.common(fastObstacles[oi].shape))));
       return result;
     }
     function missingVolume(query:Model, local:Scope):Bool {
@@ -291,9 +301,9 @@ class CastingWallReview {
             if (missingVolume(prism, local)) throw "Aggregate wall shadow differs from source: " + sourceId;
             var upperPatch = local.own(new Model(patch.shape.translate(vector(lower.axis, delta).native())));
             var mask:Null<Model> = null;
-            for (obstacle in obstacles) if (obstacle.insert) for (end in [patch, upperPatch]) {
-              if (separation(bounds(end), obstacle.box) > EPS) continue;
-              var contact = local.own(new Model(end.shape.common(obstacle.part.shape)));
+            for (oi in 0...obstacles.length) if (obstacles[oi].insert) for (end in [patch, upperPatch]) {
+              if (separation(bounds(end), obstacles[oi].box) > EPS) continue;
+              var contact = local.own(new Model(end.shape.common(fastObstacles[oi].shape)));
               if (contact.shape.area() <= EPS) continue;
               if (end == upperPatch) contact = local.own(new Model(contact.shape.translate(vector(lower.axis,
                 -delta).native())));
@@ -376,6 +386,7 @@ class CastingWallReview {
     }
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_AGGREGATE_PROGRESS") #end) == "1")
       println("Aggregate faces: " + faces.length);
+    var witnessPairs:Array<Int> = [];
     for (left in 0...faces.length) {
       if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_AGGREGATE_PROGRESS") #end)
         == "1" && left % 100
@@ -395,44 +406,37 @@ class CastingWallReview {
           var lower = a.normal < 0 ? a : b, upper = a.normal < 0 ? b : a;
           var overlaps = true;
           for (axis in 0...3) if (axis != a.axis && overlap(a.box, b.box, axis) <= EPS) overlaps = false;
-          if (overlaps) {
-            if (materialSpan(lower, upper)) continue;
-          }
+          if (overlaps && materialSpan(lower, upper)) continue;
         }
-        var first = faces[left].shape.distanceWitness(faces[right].shape);
-        if (first.get_distance() <= EPS || first.get_distance() >= maximum - EPS) continue;
-        for (index in 0...first.get_count()) {
-          var pair = index == 0 ? first : faces[left].shape.distanceWitness(faces[right].shape, index);
-          var start = Vector.fromNative(pair.get_first()),
-            end = Vector.fromNative(pair.get_second()),
-            local = new Scope();
-          defer local.close();
-          var segment = local.own(cadkit.modeling.Curve.line(start, end));
-          var clear = true;
-          for (outside in outsideParts(segment, local)) if (length(outside.shape) > EPS) {
-            clear = false;
-            break;
-          }
-          if (clear) {
-            var box = bounds(segment);
-            var nearby = [for (faceIndex in 0...faces.length) if (separation(box,
-              faceBoxes[faceIndex]) <= EPS) faces[faceIndex].shape];
-            var localBoundary = local.own(new Model(cadkit.Shape.compound(nearby)));
-            var contact = local.own(new Model(segment.shape.common(localBoundary.shape)));
-            // A path running along any free-surface interval is not a material wall. The whole
-            // segment is checked by BREP Booleans; no point/pose samples are used.
-            if (length(contact.shape) <= EPS) {
-              var firstVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 0)));
-              var secondVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 1)));
-              add(ownership(firstVertex, true),
-                ownership(secondVertex, true),
-                pair.get_distance(),
-                bounds(segment),
-                "Exact closest segment inside resin",
-                {first: {x: start.x, y: start.y, z: start.z}, second: {x: end.x, y: end.y, z: end.z}});
-            }
-          }
-        }
+        witnessPairs.push(left);
+        witnessPairs.push(right);
+      }
+    }
+    if (witnessPairs.length > 0) {
+      var faceShapes = [for (f in faces) f.shape];
+      var obsShapes = fastBody == null ? [] : [for (o in fastObstacles) o.shape];
+      var containerShape = fastBody == null ? fastSource.shape : fastBody.shape;
+      var raw = cadkit.Shape.wallWitnessPairs(faceShapes, witnessPairs, containerShape, obsShapes, maximum, EPS);
+      var recordCount = raw.length >> 6;
+      for (rec in 0...recordCount) {
+        var off = rec * 64;
+        var left = raw.getInt32(off);
+        var right = raw.getInt32(off + 4);
+        var distance = raw.getDouble(off + 8);
+        var x1 = raw.getDouble(off + 16), y1 = raw.getDouble(off + 24), z1 = raw.getDouble(off + 32);
+        var x2 = raw.getDouble(off + 40), y2 = raw.getDouble(off + 48), z2 = raw.getDouble(off + 56);
+        var local = new Scope();
+        defer local.close();
+        var start = new Vector(x1, y1, z1), end = new Vector(x2, y2, z2);
+        var segment = local.own(cadkit.modeling.Curve.line(start, end));
+        var firstVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 0)));
+        var secondVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 1)));
+        add(ownershipFromCandidates(firstVertex, faceObstacles[left], true),
+          ownershipFromCandidates(secondVertex, faceObstacles[right], true),
+          distance,
+          bounds(segment),
+          "Exact closest segment inside resin",
+          {first: {x: x1, y: y1, z: z1}, second: {x: x2, y: y2, z: z2}});
       }
     }
     var result = [for (row in rows) row];

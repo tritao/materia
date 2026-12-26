@@ -225,84 +225,142 @@ class JointFasteners {
   public static function checkEdgeSupport(joint:FastenedJoint, receivingFace:BoltedFace,
       receivingFrame:AssemblyFrame, clampedPart:MachineComponent, receivingPart:MachineComponent,
       parts:Map<String, Part>, diagnostics:Diagnostics):Void {
-    // Edge distance is a property of the actual member, not the declared rectangular
-    // fastening footprint. Inspect each hole on both sides of every derived joint.
-    var screwSpec = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size);
-    var clampedClearance = screwSpec.clearanceMedium;
-    var receivingClearance = joint.nutted ? screwSpec.clearanceMedium : joint.tapDrill;
-    var recessDepth = 0.0;
-    var counterboreDiameter = 0.0;
-    var bearingDiameter = screwSpec.headDiameter;
-    var clampedSlot:Null<machinekit.component.BoltedFace.BoltSlot> = null;
-    for (face in clampedPart.fasteningFaces()) if (face.id == joint.clampedFace) clampedSlot = face.slot;
-    for (clampedFace in clampedPart.fasteningFaces()) if (clampedFace.id == joint.clampedFace)
-      if (clampedFace.role is Clamped(_, clearance, _, recess)) {
-      clampedClearance = clearance;
-      if (recess != null) {
-        bearingDiameter = Math.max(bearingDiameter, recess.diameter);
-        recessDepth = recess.depth;
-        counterboreDiameter = recess.diameter;
+    checkAllEdgeSupport([{
+      joint: joint,
+      receivingFace: receivingFace,
+      receivingFrame: receivingFrame,
+      clampedPart: clampedPart,
+      receivingPart: receivingPart
+    }], parts, diagnostics);
+  }
+
+  /** Batched edge-support check across multiple derived joints so shared host parts are
+   * evaluated in a single parallel native query instead of once per joint. */
+  public static function checkAllEdgeSupport(entries:Array<{
+    joint:FastenedJoint,
+    receivingFace:BoltedFace,
+    receivingFrame:AssemblyFrame,
+    clampedPart:MachineComponent,
+    receivingPart:MachineComponent
+  }>, parts:Map<String, Part>, diagnostics:Diagnostics):Void {
+    var batchShapes:Array<cadkit.Shape> = [];
+    var bodySlot = new Map<String, Int>();
+    var probes:Array<Part> = [];
+    var jobs:Array<{
+      jointId:String, size:String, section:String, member:String, outer:Float, px:Float, py:Float, expected:Float
+    }> = [];
+    var pairIndices:Array<Int> = [];
+    defer for (p in probes) p.close();
+    for (entry in entries) {
+      var joint = entry.joint, receivingFace = entry.receivingFace, receivingFrame = entry.receivingFrame;
+      var clampedPart = entry.clampedPart, receivingPart = entry.receivingPart;
+      // Edge distance is a property of the actual member, not the declared rectangular
+      // fastening footprint. Inspect each hole on both sides of every derived joint.
+      var screwSpec = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size);
+      var clampedClearance = screwSpec.clearanceMedium;
+      var receivingClearance = joint.nutted ? screwSpec.clearanceMedium : joint.tapDrill;
+      var recessDepth = 0.0;
+      var counterboreDiameter = 0.0;
+      var bearingDiameter = screwSpec.headDiameter;
+      var clampedSlot:Null<machinekit.component.BoltedFace.BoltSlot> = null;
+      for (face in clampedPart.fasteningFaces()) if (face.id == joint.clampedFace) clampedSlot = face.slot;
+      for (clampedFace in clampedPart.fasteningFaces()) if (clampedFace.id == joint.clampedFace)
+        if (clampedFace.role is Clamped(_, clearance, _, recess)) {
+        clampedClearance = clearance;
+        if (recess != null) {
+          bearingDiameter = Math.max(bearingDiameter, recess.diameter);
+          recessDepth = recess.depth;
+          counterboreDiameter = recess.diameter;
+        }
       }
-    }
-    if (joint.nutted) if (receivingFace.role is Through(_, clearance, _)) {
-      receivingClearance = clearance;
-    }
-    for (v in joint.volumes) if (v.name == "head" || v.name == "head washer")
-      bearingDiameter = Math.max(bearingDiameter, v.diameter);
-    var receiverRadius = receivingEdgeRadius(receivingFace, screwSpec.diameter);
-    var receiverFrom = 0.01;
-    var receiverTo = 0.2;
-    var receiverBearingRadius = 0.0;
-    // A through plate is loaded under its far-side nut/washer, as a clamped
-    // counterbore is loaded at its floor. A front pilot recess is not that seat.
-    if (receivingFace.role is Through(_, _, thickness)) {
-      receiverFrom = thickness - Math.min(0.2, thickness / 2);
-      receiverTo = thickness - 0.01;
-      for (v in joint.volumes) if (v.name == "nut" || v.name == "nut washer") {
-        receiverBearingRadius = Math.max(receiverBearingRadius, v.diameter / 2 + HEAD_EDGE_WALL);
-        receiverRadius = Math.max(receiverRadius, receiverBearingRadius);
+      if (joint.nutted) if (receivingFace.role is Through(_, clearance, _)) {
+        receivingClearance = clearance;
       }
-    }
-    var supportSections = [
-      {
-        section: "head bearing",
+      for (v in joint.volumes) if (v.name == "head" || v.name == "head washer")
+        bearingDiameter = Math.max(bearingDiameter, v.diameter);
+      var receiverRadius = receivingEdgeRadius(receivingFace, screwSpec.diameter);
+      var receiverFrom = 0.01;
+      var receiverTo = 0.2;
+      var receiverBearingRadius = 0.0;
+      // A through plate is loaded under its far-side nut/washer, as a clamped
+      // counterbore is loaded at its floor. A front pilot recess is not that seat.
+      if (receivingFace.role is Through(_, _, thickness)) {
+        receiverFrom = thickness - Math.min(0.2, thickness / 2);
+        receiverTo = thickness - 0.01;
+        for (v in joint.volumes) if (v.name == "nut" || v.name == "nut washer") {
+          receiverBearingRadius = Math.max(receiverBearingRadius, v.diameter / 2 + HEAD_EDGE_WALL);
+          receiverRadius = Math.max(receiverRadius, receiverBearingRadius);
+        }
+      }
+      var supportSections = [
+        {
+          section: "head bearing",
+          member: joint.clampedMember,
+          inner: clampedClearance / 2 + 0.01,
+          outer: requiredEdgeRadius(screwSpec.diameter, bearingDiameter),
+          from: -joint.grip + 0.01,
+          to: -joint.grip + Math.min(0.2, joint.grip / 2)
+        },
+        {
+          section: "receiving face",
+          member: joint.receivingMember,
+          inner: receivingClearance / 2 + 0.01,
+          outer: receiverRadius,
+          from: receiverFrom,
+          to: receiverTo
+        }
+      ];
+      if (recessDepth > 0) supportSections.push({
+        section: "counterbore mouth",
         member: joint.clampedMember,
-        inner: clampedClearance / 2 + 0.01,
-        outer: requiredEdgeRadius(screwSpec.diameter, bearingDiameter),
-        from: -joint.grip + 0.01,
-        to: -joint.grip + Math.min(0.2, joint.grip / 2)
-      },
-      {
-        section: "receiving face",
-        member: joint.receivingMember,
-        inner: receivingClearance / 2 + 0.01,
-        outer: receiverRadius,
-        from: receiverFrom,
-        to: receiverTo
-      }
-    ];
-    if (recessDepth > 0) supportSections.push({
-      section: "counterbore mouth",
-      member: joint.clampedMember,
-      inner: counterboreDiameter / 2 + 0.01,
-      outer: requiredEdgeRadius(screwSpec.diameter, counterboreDiameter),
-      from: -joint.grip - recessDepth + 0.01,
-      to: -joint.grip - recessDepth + Math.min(0.2, recessDepth / 2)
-    });
-    for (side in supportSections) {
-      if (!requiresEdgeCheck(side.member == joint.clampedMember ? clampedPart : receivingPart)) continue;
-      var body = parts.get(side.member);
-      if (body == null) throw 'Missing fastener edge-check member ${side.member}';
-      for (point in joint.hostHoles) {
-        var at = AssemblyFrames.compose(receivingFrame, AssemblyFrames.translation(point.x, point.y, 0));
+        inner: counterboreDiameter / 2 + 0.01,
+        outer: requiredEdgeRadius(screwSpec.diameter, counterboreDiameter),
+        from: -joint.grip - recessDepth + 0.01,
+        to: -joint.grip - recessDepth + Math.min(0.2, recessDepth / 2)
+      });
+      for (side in supportSections) {
+        if (!requiresEdgeCheck(side.member == joint.clampedMember ? clampedPart : receivingPart)) continue;
+        var body = parts.get(side.member);
+        if (body == null) throw 'Missing fastener edge-check member ${side.member}';
         var slot = side.member == joint.receivingMember ? receivingFace.slot : clampedSlot;
-        var support = edgeSupportFraction(body, at, side.inner, side.outer, side.from, side.to, slot);
-        if (support < 0.99999) diagnostics.warning("fasteners.edge-support", joint.id,
-          '${joint.id}: ${side.member} lacks actual face support around ${joint.size} hole '
-          + '(${edgeRound(point.x)}, ${edgeRound(point.y)}), ${side.section}: ${edgeRound(100 * support)}% of required wall; '
-          + 'required supported radius ${side.outer} mm; made-part clearance edge >=1.5d, steel thread edge >=d '
-          + '(wall beyond thread major >=0.5d), head/counterbore wall >=${HEAD_EDGE_WALL} mm');
+        var ring = edgeRing(side.inner, side.outer, side.from, side.to, slot);
+        defer ring.close();
+        var expected = ring.volume();
+        var bIdx = bodySlot.get(side.member);
+        if (bIdx == null) {
+          bIdx = batchShapes.length;
+          bodySlot.set(side.member, bIdx);
+          batchShapes.push(body.shape);
+        }
+        for (point in joint.hostHoles) {
+          var at = AssemblyFrames.compose(receivingFrame, AssemblyFrames.translation(point.x, point.y, 0));
+          var probe = PosedParts.moved(ring, at);
+          probes.push(probe);
+          var pIdx = batchShapes.length;
+          batchShapes.push(probe.shape);
+          pairIndices.push(bIdx);
+          pairIndices.push(pIdx);
+          jobs.push({
+            jointId: joint.id,
+            size: joint.size,
+            section: side.section,
+            member: side.member,
+            outer: side.outer,
+            px: point.x,
+            py: point.y,
+            expected: expected
+          });
+        }
       }
+    }
+    var overlaps = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+    for (idx => job in jobs) {
+      var support = Math.max(0.0, Math.min(1.0, overlaps[idx] / job.expected));
+      if (support < 0.99999) diagnostics.warning("fasteners.edge-support", job.jointId,
+        '${job.jointId}: ${job.member} lacks actual face support around ${job.size} hole '
+        + '(${edgeRound(job.px)}, ${edgeRound(job.py)}), ${job.section}: ${edgeRound(100 * support)}% of required wall; '
+        + 'required supported radius ${job.outer} mm; made-part clearance edge >=1.5d, steel thread edge >=d '
+        + '(wall beyond thread major >=0.5d), head/counterbore wall >=${HEAD_EDGE_WALL} mm');
     }
   }
 
@@ -315,26 +373,57 @@ class JointFasteners {
     return Math.max(EDGE_DIAMETERS * screwDiameter, bearingDiameter / 2 + HEAD_EDGE_WALL);
   }
 
+  static final edgeRingCache = machinekit.cache.Memos.parts("fastener-edge-rings", 256);
+
+  static function edgeRing(innerRadius:Float, outerRadius:Float, from:Float, to:Float,
+      ?slot:machinekit.component.BoltedFace.BoltSlot):Part {
+    if (!(innerRadius > 0) || !(outerRadius > innerRadius) || !(to > from)
+      || !Math.isFinite(innerRadius + outerRadius + from + to)) throw "Invalid edge-support annulus";
+    if (slot != null && slot.width / 2 + 0.01 >= outerRadius) throw "Slot leaves no edge-support section";
+    var ringKey = innerRadius + "|" + outerRadius + "|" + from + "|" + to + "|"
+      + (slot == null ? "" : slot.axis + "|" + slot.width + "|" + slot.halfTravel);
+    return edgeRingCache.get(ringKey, () -> {
+      if (slot == null) {
+        var outerRaw = cadkit.Shape.cylinder(outerRadius, to - from);
+        var outerUnnamed = outerRaw.withoutNames();
+        outerRaw.close();
+        var outer = outerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from).native());
+        outerUnnamed.close();
+        outer.key = null;
+        var innerRaw = cadkit.Shape.cylinder(innerRadius, to - from + 2);
+        var innerUnnamed = innerRaw.withoutNames();
+        innerRaw.close();
+        var inner = innerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from - 1).native());
+        innerUnnamed.close();
+        inner.key = null;
+        var cut = outer.cut(inner);
+        outer.close();
+        inner.close();
+        cut.key = null;
+        return new Part(cut);
+      }
+      var evaluated =
+        machinekit.component.PartRecordings.evaluate(b -> b.cutAll(edgeCapsule(b, outerRadius, slot, from, to),
+        [edgeCapsule(b, Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]));
+      var stripped = evaluated.shape.withoutNames();
+      evaluated.close();
+      stripped.key = null;
+      return new Part(stripped);
+    });
+  }
+
   /** Fraction of the required annular wall present in the actual solid.
    * A section just inside the face avoids counting a neighbouring part as support.
    * The input body is borrowed; every temporary native shape is released. */
   public static function edgeSupportFraction(body:Part, frame:AssemblyFrame, innerRadius:Float,
       outerRadius:Float, from:Float, to:Float, ?slot:machinekit.component.BoltedFace.BoltSlot):Float {
-    if (!(innerRadius > 0) || !(outerRadius > innerRadius) || !(to > from)
-      || !Math.isFinite(innerRadius + outerRadius + from + to)) throw "Invalid edge-support annulus";
-    if (slot != null && slot.width / 2 + 0.01 >= outerRadius) throw "Slot leaves no edge-support section";
-    var probe = machinekit.component.PartRecordings.evaluate(b -> {
-      var ring = slot == null
-        ? b.cutAll(b.cylinderZ(outerRadius, from, to), [b.cylinderZ(innerRadius, from - 1, to + 1)])
-        : b.cutAll(edgeCapsule(b, outerRadius, slot, from, to),
-        [edgeCapsule(b, Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]);
-      return b.placeFrame(ring, frame);
-    });
+    var ring = edgeRing(innerRadius, outerRadius, from, to, slot);
+    defer ring.close();
+    var probe = PosedParts.moved(ring, frame);
     defer probe.close();
-    var overlap = body.intersect(probe);
-    defer overlap.close();
-    var expected = probe.volume();
-    return Math.max(0.0, Math.min(1.0, overlap.volume() / expected));
+    var expected = ring.volume();
+    var overlap = body.intersectionVolume(probe);
+    return Math.max(0.0, Math.min(1.0, overlap / expected));
   }
 
   static function edgeCapsule(b:cadkit.parametric.recording.DocumentBuilder, radius:Float,

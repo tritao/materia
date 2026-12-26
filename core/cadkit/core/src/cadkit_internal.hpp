@@ -5,6 +5,10 @@
 #include "naming.hpp"
 
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepClass3d_SolidClassifier.hxx>
+#include <Bnd_Box.hxx>
+#include <GeomAbs_SurfaceType.hxx>
+#include <IntCurvesFace_Intersector.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <NCollection_List.hxx>
 #include <Standard_Failure.hxx>
@@ -12,7 +16,9 @@
 #include <TopExp.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
+#include <TopoDS_Face.hxx>
 #include <TopoDS_Shape.hxx>
+#include <TopoDS_Solid.hxx>
 #include <TopoDS_Wire.hxx>
 #include <gp_Dir.hxx>
 #include <gp_Pnt.hxx>
@@ -21,6 +27,7 @@
 #include <cstdint>
 #include <exception>
 #include <initializer_list>
+#include <memory>
 #include <mutex>
 #include <new>
 #include <optional>
@@ -38,10 +45,91 @@ using cadkit_handles::advance_generation;
 using cadkit_handles::kGenerationMask;
 using cadkit_handles::kSlotMask;
 
+struct FaceBoxInfo {
+    TopoDS_Face face;
+    double xmin = 0.0, ymin = 0.0, zmin = 0.0;
+    double xmax = 0.0, ymax = 0.0, zmax = 0.0;
+    double tolerance = 1e-7;
+    GeomAbs_SurfaceType surface_type = GeomAbs_OtherSurface;
+    gp_Pnt plane_origin;
+    gp_Dir plane_normal;
+    bool is_bilinear = false;
+    bool is_planar_quad = false;
+    gp_Pnt q00, q10, q01, q11;
+    bool is_cylinder = false;
+    gp_Pnt cyl_origin;
+    gp_Dir cyl_axis;
+    double cyl_radius = 0.0;
+};
+
+struct SolidFaceInter {
+    TopoDS_Face face;
+    double xmin = 0.0, ymin = 0.0, zmin = 0.0;
+    double xmax = 0.0, ymax = 0.0, zmax = 0.0;
+    double tolerance = 1e-7;
+    GeomAbs_SurfaceType surface_type = GeomAbs_OtherSurface;
+    gp_Pnt plane_origin;
+    gp_Dir plane_normal;
+    bool is_bilinear = false;
+    bool is_planar_quad = false;
+    gp_Pnt q00, q10, q01, q11;
+    bool is_cylinder = false;
+    gp_Pnt cyl_origin;
+    gp_Dir cyl_axis;
+    double cyl_radius = 0.0;
+    std::unique_ptr<IntCurvesFace_Intersector> intersector;
+};
+
+struct SolidBoxInfo {
+    TopoDS_Solid solid;
+    double xmin = 0.0, ymin = 0.0, zmin = 0.0;
+    double xmax = 0.0, ymax = 0.0, zmax = 0.0;
+    std::vector<gp_Pnt> shell_vertices;
+    bool all_shells_have_vertex = true;
+    int shell_count = 0;
+    bool volume_computed = false;
+    double volume = 0.0;
+    bool solid_faces_ready = false;
+    std::vector<SolidFaceInter> solid_faces;
+    std::unique_ptr<BRepClass3d_SolidClassifier> classifier;
+};
+
+struct ShapeSpatialCache {
+    std::mutex mutex;
+    bool optimal_bounds_ready = false;
+    bool optimal_bounds_void = true;
+    double opt_min[3] = {0.0, 0.0, 0.0};
+    double opt_max[3] = {0.0, 0.0, 0.0};
+
+    bool tol_bounds_ready = false;
+    bool tol_bounds_void = true;
+    double tol_min[3] = {0.0, 0.0, 0.0};
+    double tol_max[3] = {0.0, 0.0, 0.0};
+
+    bool exact_bounds_ready = false;
+    bool exact_bounds_void = true;
+    double exact_min[3] = {0.0, 0.0, 0.0};
+    double exact_max[3] = {0.0, 0.0, 0.0};
+
+    bool faces_ready = false;
+    bool has_free_geometry = false;
+    std::vector<FaceBoxInfo> faces;
+
+    bool solids_ready = false;
+    bool pure_solids = false;
+    bool has_any_vertex = false;
+    gp_Pnt first_vertex;
+    std::vector<SolidBoxInfo> solids;
+
+    bool subshapes_ready[9] = {false, false, false, false, false, false, false, false, false};
+    std::vector<TopoDS_Shape> subshapes[9];
+};
+
 struct ShapeEntry {
     std::uint16_t generation = 1;
     std::optional<TopoDS_Shape> shape;
     naming::ElementMapPtr names;
+    std::shared_ptr<ShapeSpatialCache> spatial;
     bool valid = false;
     bool unnamed = false;
 };
@@ -102,6 +190,7 @@ OperationEntry* lookup_operation_locked(cad_operation handle);
 cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape,
     naming::ElementMapPtr names = nullptr, bool valid = false);
 cad_result copy_shape(cad_shape handle, TopoDS_Shape& out_shape);
+cad_result copy_shape_spatial(cad_shape handle, TopoDS_Shape& out_shape, std::shared_ptr<ShapeSpatialCache>& out_cache);
 cad_result copy_named_shape(cad_shape handle, naming::NamedShape& out_shape, bool need_names = true);
 bool all_unnamed(std::initializer_list<cad_shape> handles);
 void release_shape_locked(cad_shape handle);

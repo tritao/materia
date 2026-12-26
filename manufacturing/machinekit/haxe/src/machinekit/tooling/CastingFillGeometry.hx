@@ -32,7 +32,12 @@ class CastingFillGeometry implements std.Disposable {
     low = Vector.fromNative(bounds.get_min());
     high = Vector.fromNative(bounds.get_max());
     padding = Math.max(1, high.subtract(low).length());
-    source = new Part(part.shape.cloneShape());
+    var cloned = part.shape.cloneShape();
+    cloned.setThreadedFaces([]);
+    var unnamed = cloned.withoutNames();
+    cloned.close();
+    unnamed.key = null;
+    source = new Part(unnamed);
   }
 
   function ensureOpen():Void {
@@ -73,8 +78,23 @@ class CastingFillGeometry implements std.Disposable {
       for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         var edge = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Edge, index)));
         var kind = edge.shape.curveKind();
-        if (kind != CadKit.CurveKind.Line
-          && kind != CadKit.CurveKind.Circle && kind != CadKit.CurveKind.Ellipse && kind != CadKit.CurveKind.Parabola
+        if (kind == CadKit.CurveKind.Line) continue;
+        if (kind == CadKit.CurveKind.Circle) {
+          var axis = edge.shape.edgeAxis();
+          var nz = axis.get_direction().get_z();
+          var cz = axis.get_origin().get_z();
+          if (Math.abs(nz) >= 1.0 - 1e-12) {
+            heights.push(cz);
+            continue;
+          }
+          var r = axis.get_radius();
+          if (Math.abs(edge.shape.edgeLength() - 2.0 * Math.PI * r) <= 1e-4 * Math.max(1.0, r)) {
+            var dz = r * Math.sqrt(Math.max(0.0, 1.0 - nz * nz));
+            heights.push(cz - dz);
+            heights.push(cz + dz);
+            continue;
+          }
+        } else if (kind != CadKit.CurveKind.Ellipse && kind != CadKit.CurveKind.Parabola
           && kind != CadKit.CurveKind.Hyperbola) throw "Unsupported fill critical-height curve: "
           + sourceId + " (kind " + kind + ")";
         heights.push(lower + edge.shape.distance(bottom.shape));
@@ -98,23 +118,105 @@ class CastingFillGeometry implements std.Disposable {
       new Plane(new Vector((low.x + high.x) / 2, (low.y + high.y) / 2, height), Vector.X(), Vector.Z()));
   }
 
-  function clipped(minZ:Float, maxZ:Float):Part {
+  function clipBox(minZ:Float, maxZ:Float):Part {
+    var raw = Shape.box(high.x - low.x + 2 * padding, high.y - low.y + 2 * padding, maxZ - minZ);
+    var unnamed = raw.withoutNames();
+    raw.close();
+    var shifted = unnamed.translate(new Vector(low.x - padding, low.y - padding, minZ).native());
+    unnamed.close();
+    shifted.key = null;
+    return new Part(shifted);
+  }
+
+  function clipShapeSolids(target:Shape, minZ:Float, maxZ:Float):Part {
     ensureOpen();
     if (!Math.isFinite(minZ + maxZ) || maxZ <= minZ) throw "Invalid fill clipping interval: " + sourceId;
+    var count = target.subshapeCount(CadKit.ShapeKind.Solid);
+    if (count == 0) return new Part(Shape.compound([]));
     return Scope.run(scope -> {
-      var tool = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.x - padding,
-        high.x + padding, low.y - padding, high.y + padding, minZ, maxZ)));
-      var common = scope.own(new Model(source.shape.common(tool.shape)));
-      // At an exact event plane the common may also contain a cap face or
-      // edge. Only solids are air/resin volume; retain no lower-dimensional
-      // contact as a connection or as a stand-in solid.
       var solids:Array<Shape> = [];
-      for (index in 0
-        ...common.shape.subshapeCount(CadKit.ShapeKind.Solid))
-        solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid,
-          index))).shape);
-      return scope.own(new Part(Shape.compound(solids)));
+      var straddling:Array<Shape> = [];
+      for (index in 0...count) {
+        var solid = scope.own(new Model(target.subshape(CadKit.ShapeKind.Solid, index))).shape;
+        var b = solid.bounds();
+        var z0 = b.get_min().get_z(), z1 = b.get_max().get_z();
+        if (z1 <= minZ + EPS || z0 >= maxZ - EPS) continue;
+        if (z0 >= minZ - EPS && z1 <= maxZ + EPS) {
+          solids.push(solid);
+        } else {
+          straddling.push(solid);
+        }
+      }
+      if (straddling.length > 0) {
+        var tool = scope.own(clipBox(minZ, maxZ));
+        var input = straddling.length == 1 ? straddling[0] : scope.own(new Model(Shape.compound(straddling))).shape;
+        input.key = null;
+        var common = scope.own(new Model(input.common(tool.shape)));
+        // At an exact event plane the common may also contain a cap face or
+        // edge. Only solids are air/resin volume; retain no lower-dimensional
+        // contact as a connection or as a stand-in solid.
+        for (index in 0...common.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
+          solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid, index))).shape);
+        }
+      }
+      var result = Shape.compound(solids);
+      result.key = null;
+      return scope.own(new Part(result));
     });
+  }
+
+  function clipped(minZ:Float, maxZ:Float):Part {
+    return clipShapeSolids(source.shape, minZ, maxZ);
+  }
+
+  /** Clip an existing monotone region from below at `height`: exact `region ∩ [height, ∞)`. */
+  public function clipAboveRegion(region:Part, height:Float):Part {
+    ensureOpen();
+    if (!Math.isFinite(height)) throw "Invalid fill height: " + sourceId;
+    if (height >= high.z + padding) return new Part(Shape.compound([]));
+    if (height <= low.z - padding) return new Part(region.shape.cloneShape());
+    return clipShapeSolids(region.shape, height, high.z + padding);
+  }
+
+  /** Extract sorted positive-volume solid air components from an already-clipped `above` region. */
+  public static function solidComponents(region:Part):Array<Part> {
+    var parts:Array<Part> = [];
+    try {
+      for (index in 0...region.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
+        var s = region.shape.subshape(CadKit.ShapeKind.Solid, index);
+        s.key = null;
+        var part = new Part(s);
+        if (part.volume() > EPS) parts.push(part);
+        else part.close();
+      }
+      parts.sort((a, b) -> {
+        var x = a.massProperties(), y = b.massProperties();
+        for (difference in [
+          x.centerOfMass.x - y.centerOfMass.x,
+          x.centerOfMass.y - y.centerOfMass.y,
+          x.centerOfMass.z - y.centerOfMass.z,
+          x.volume - y.volume
+        ]) if (Math.abs(difference) > EPS) return difference < 0 ? -1 : 1;
+        return 0;
+      });
+      return parts;
+    } catch (error:Exception) {
+      for (part in parts) part.close();
+      throw error;
+    }
+  }
+
+  /** Exact BREP volumes below every height in ascending `heights` via parallel binary-split slab integration. */
+  public function belowVolumes(heights:ReadonlyArray<Float>):Array<Float> {
+    ensureOpen();
+    return source.shape.zSlabVolumes(heights);
+  }
+
+  /** Exact BREP air-escape screen above every height in ascending `heights`: true when `above(h)` has
+      either no solids or a single connected positive-volume solid touching `open` over area > EPS. */
+  public function ventedAboveScreen(open:Model, heights:ReadonlyArray<Float>):Array<Bool> {
+    ensureOpen();
+    return source.shape.zVentedAbove(open.shape, heights, EPS);
   }
 
   public function below(height:Float):Part {

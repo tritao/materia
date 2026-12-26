@@ -59,8 +59,8 @@ class HobberServiceDesignChecks {
         if (memberPose == null) throw "Missing pose for " + m.id;
         var pose = F.compose(back, memberPose), other = cache.box(m.component, pose);
         if (PosedParts.apart(box, other, 0)) continue;
-        var part = cache.posed(m.component, pose), common = part.intersect(tool), volume = common.volume();
-        common.close();
+        var part = cache.posed(m.component, pose);
+        var volume = part.intersectionVolume(tool);
         part.close();
         if (volume > 1e-3) throw 'X flange long driver meets ${m.id}: $volume mm3';
       }

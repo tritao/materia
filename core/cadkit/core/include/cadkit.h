@@ -617,6 +617,66 @@ CADKIT_API cad_result cad_shape_distance_witness(
     uint32_t solution_index,
     cad_distance_witness* out_witness CADKIT_HXI_OUT);
 
+/* Exact volume of the solid intersection of `first` and `second`, without
+   history or topological naming. Zero when the shapes share no solid volume. */
+CADKIT_API cad_result cad_common_volume(
+    cad_shape first,
+    cad_shape second,
+    double* out_volume CADKIT_HXI_OUT);
+
+/* Batch closest-point witness segments between candidate face pairs
+   (pair_indices[2*k], pair_indices[2*k+1]) that lie strictly inside `container`,
+   outside every solid in `obstacles`, and have zero-length contact with every
+   face in `faces`. Writes packed 64-byte little-endian records:
+     uint32 left, uint32 right, double distance,
+     double x1, double y1, double z1, double x2, double y2, double z2. */
+CADKIT_API cad_result cad_wall_witness_pairs(
+    const cad_shape_ref* faces CADKIT_HXI_IN_ARRAY(face_count), uint32_t face_count,
+    const uint32_t* pair_indices CADKIT_HXI_IN_ARRAY(pair_index_count), uint32_t pair_index_count,
+    cad_shape container,
+    const cad_shape_ref* obstacles CADKIT_HXI_IN_ARRAY(obstacle_count), uint32_t obstacle_count,
+    double max_distance, double eps,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+/* Exact BREP volumes of `shape` clipped below each ascending height in `heights`
+   (z <= heights[i]), computed via exact binary-split slab integration.
+   Writes height_count little-endian f64 values (8 * height_count bytes). */
+CADKIT_API cad_result cad_z_slab_volumes(
+    cad_shape shape,
+    const double* heights CADKIT_HXI_IN_ARRAY(height_count), uint32_t height_count,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+/* Exact BREP air-escape screen above each ascending height in `heights`:
+   writes height_count bytes: 1 when `shape ∩ [heights[i], ∞)` has either 0
+   positive-volume solids or exactly 1 positive-volume solid whose intersection
+   area with `open_shape` exceeds `eps` (provably vented, zero trapped pockets);
+   0 otherwise (caller runs full component extraction and pocket attribution). */
+CADKIT_API cad_result cad_z_vented_above(
+    cad_shape shape,
+    cad_shape open_shape,
+    const double* heights CADKIT_HXI_IN_ARRAY(height_count), uint32_t height_count,
+    double eps,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+/* Batch exact solid intersection volumes for pairs (pair_indices[2*k], pair_indices[2*k+1])
+   into `shapes`. Writes pair_count little-endian f64 values (8 * pair_count bytes). */
+CADKIT_API cad_result cad_common_volume_batch(
+    const cad_shape_ref* shapes CADKIT_HXI_IN_ARRAY(shape_count), uint32_t shape_count,
+    const uint32_t* pair_indices CADKIT_HXI_IN_ARRAY(pair_index_count), uint32_t pair_index_count,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+/* Batch exact minimum distances for pairs (pair_indices[2*k], pair_indices[2*k+1])
+   into `shapes`. Writes pair_count little-endian f64 values (8 * pair_count bytes). */
+CADKIT_API cad_result cad_shape_distance_batch(
+    const cad_shape_ref* shapes CADKIT_HXI_IN_ARRAY(shape_count), uint32_t shape_count,
+    const uint32_t* pair_indices CADKIT_HXI_IN_ARRAY(pair_index_count), uint32_t pair_index_count,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
 CADKIT_API cad_result cad_face_surface_kind(
     cad_shape face,
     cad_surface_kind* out_kind CADKIT_HXI_OUT);

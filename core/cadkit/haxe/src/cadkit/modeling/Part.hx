@@ -292,9 +292,7 @@ class Part extends Model {
    * no tolerance or validity check, and throws as `intersect` does.
    */
   public function intersectionVolume(other:Part):Float {
-    final common = intersect(other);
-    defer common.close();
-    return common.isEmpty() ? 0 : common.volume();
+    return shape.commonVolume(other.shape);
   }
 
   public function fillet(selection:Selection, radius:Float):Part {

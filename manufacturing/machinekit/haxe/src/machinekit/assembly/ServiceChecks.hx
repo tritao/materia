@@ -84,85 +84,173 @@ class ServiceChecks {
     }
     for (name in members) away.remove(name);
     // Screws that hold a removed member to a member that stays are unscrewed: they were marked above via the removed member.
-    var movers:Array<{id:String, part:Part, box:PartBox, base:AssemblyFrame}> = [];
+    var movers:Array<{id:String, part:Part, unnamed:cadkit.Shape, box:PartBox, base:AssemblyFrame}> = [];
     var obstacles:Array<{id:String, part:Part, box:PartBox}> = [];
     var owned:Array<Part> = [];
+    var ownedShapes:Array<cadkit.Shape> = [];
     try {
-      for (member in flat.members) {
-        if (away.exists(member.id)) continue;
-        var world = state.worldPose(member.id);
-        if (moving.exists(member.id)) {
-          var part = posed.posed(member.component, world);
-          owned.push(part);
-          movers.push({id: member.id, part: part, box: PosedParts.boxOf(part), base: world});
-        } else {
-          var part = posed.posed(member.component, world);
-          owned.push(part);
-          obstacles.push({id: member.id, part: part, box: PosedParts.boxOf(part)});
-        }
-      }
-      // Contacts at the start: those pairs are not held to the running gap.
-      var touching = new Map<String, Bool>();
-      var gap = runningGap == null ? 0.0 : Math.min(runningGap, MAX_GAP);
-      if (gap > 0) for (mover in movers) for (other in obstacles) {
-        if (PosedParts.apart(mover.box, other.box, gap)) continue;
-        if (mover.part.distance(other.part) < gap) touching.set(mover.id + "|" + other.id, true);
-      }
-      var blocked = new Map<String, Bool>();
-      var travelled = 0.0, offset = [0.0, 0.0, 0.0];
+      // Pre-compute step unit vectors and cumulative swept bounds so we only pose obstacles
+      // that can possibly come near any mover along the entire removal path.
+      var stepMeta:Array<{unit:Array<Float>, distance:Float, count:Int, origin:Array<Float>, end:Array<Float>}> = [];
+      var curOff = [0.0, 0.0, 0.0];
+      var minOff = [0.0, 0.0, 0.0], maxOff = [0.0, 0.0, 0.0];
       for (step in steps) {
         var length = Math.sqrt(step.direction[0] * step.direction[0] + step.direction[1] * step.direction[1]
           + step.direction[2] * step.direction[2]);
         if (!(length > 1e-9) || !(step.distance > 0)) throw "a step needs a direction and a positive distance";
         var unit = [for (c in step.direction) c / length];
-        var count = Math.ceil(step.distance / STEP);
-        var origin = offset.copy();
-        for (k in 1...count + 1) {
-          var d = Math.min(step.distance, k * STEP);
-          var now = [origin[0] + unit[0] * d, origin[1] + unit[1] * d, origin[2] + unit[2] * d];
-          for (mover in movers) {
-            var frame:AssemblyFrame = new AssemblyFrame(mover.base.x + now[0], mover.base.y + now[1],
-              mover.base.z + now[2], mover.base.qx, mover.base.qy, mover.base.qz, mover.base.qw);
-            var shifted = posed.posed(flat.member(mover.id), frame);
-            var box = PosedParts.boxOf(shifted);
-            for (other in obstacles) {
-              var key = mover.id + "|" + other.id;
-              if (blocked.exists(key)) continue;
-              var margin = touching.exists(key) ? 0.0 : gap;
-              if (PosedParts.apart(box, other.box, Math.max(margin, 0.0))) continue;
-              var shared = PosedParts.commonVolume(shifted, box, other.part, other.box);
-              // Pairs the model says mesh or wrap (a belt on its pulley, a screw in its nut) may share volume, as in the static check.
-              var close = shared > (allowed == null ? overlapLimit : allowed(mover.id, other.id));
-              var measured = 0.0;
-              if (!close && margin > 0) {
-                measured = shifted.distance(other.part);
-                close = measured < margin;
-              }
-              if (!close) continue;
-              blocked.set(key, true);
-              diagnostics.error(code, other.id,
-                'Removing ${mover.id} (' + members.join(", ") + ') is blocked by ${other.id}: '
-                + (shared > (allowed == null ? overlapLimit : allowed(mover.id, other.id))
-                ? 'they share ${round(shared)} mm3'
-                : 'only ${round(measured)} mm apart (running gap ${round(margin)} mm)')
-                + ' after ${round(travelled + d)} mm of the path, at ${round(now[0])}, ${round(now[1])}, ${round(now[2])} from the installed position'
-                + (prerequisites.length > 0 ? '; prerequisites off: ' + prerequisites.join(", ") : ""));
-            }
-            shifted.close();
-          }
-        }
-        offset = [
+        var origin = curOff.copy();
+        var end = [
           origin[0] + unit[0] * step.distance,
           origin[1] + unit[1] * step.distance,
           origin[2] + unit[2] * step.distance
         ];
-        travelled += step.distance;
+        for (a in 0...3) {
+          minOff[a] = Math.min(minOff[a], Math.min(origin[a], end[a]));
+          maxOff[a] = Math.max(maxOff[a], Math.max(origin[a], end[a]));
+        }
+        stepMeta.push({
+          unit: unit,
+          distance: step.distance,
+          count: Math.ceil(step.distance / STEP),
+          origin: origin,
+          end: end
+        });
+        curOff = end;
+      }
+      var gap = runningGap == null ? 0.0 : Math.min(runningGap, MAX_GAP);
+      var pathMargin = Math.max(gap, 0.0) + PosedParts.APART_MARGIN;
+      for (member in flat.members) {
+        if (!moving.exists(member.id)) continue;
+        var world = state.worldPose(member.id);
+        var part = posed.posed(member.component, world);
+        owned.push(part);
+        var stripped = part.shape.cloneShape();
+        stripped.setThreadedFaces([]);
+        var unnamed = stripped.withoutNames();
+        stripped.close();
+        unnamed.key = null;
+        ownedShapes.push(unnamed);
+        movers.push({id: member.id, part: part, unnamed: unnamed, box: PosedParts.boxOf(part), base: world});
+      }
+      var moverFullSwept = [for (mover in movers) new PartBox(mover.box.minX + minOff[0], mover.box.minY + minOff[1],
+        mover.box.minZ + minOff[2],
+        mover.box.maxX + maxOff[0], mover.box.maxY + maxOff[1], mover.box.maxZ + maxOff[2])];
+      for (member in flat.members) {
+        if (away.exists(member.id) || moving.exists(member.id)) continue;
+        var world = state.worldPose(member.id);
+        var approxBox = posed.box(member.component, world);
+        var relevant = false;
+        for (swept in moverFullSwept) if (!PosedParts.apart(swept, approxBox, pathMargin)) {
+          relevant = true;
+          break;
+        }
+        if (!relevant) continue;
+        var part = posed.posed(member.component, world);
+        owned.push(part);
+        obstacles.push({id: member.id, part: part, box: PosedParts.boxOf(part)});
+      }
+      // Contacts at the start: those pairs are not held to the running gap.
+      var touching = new Map<String, Bool>();
+      if (gap > 0) for (mover in movers) for (other in obstacles) {
+        if (PosedParts.apart(mover.box, other.box, gap)) continue;
+        if (mover.part.distance(other.part) < gap) touching.set(mover.id + "|" + other.id, true);
+      }
+      var blocked = new Map<String, Bool>();
+      var travelled = 0.0;
+      for (sm in stepMeta) {
+        var stepMargin = Math.max(gap, 0.0) + 1e-3;
+        var moverObstacles:Array<Array<Int>> = [];
+        for (mover in movers) {
+          var swept = new PartBox(mover.box.minX + Math.min(sm.origin[0], sm.end[0]),
+            mover.box.minY + Math.min(sm.origin[1], sm.end[1]),
+            mover.box.minZ + Math.min(sm.origin[2], sm.end[2]),
+            mover.box.maxX + Math.max(sm.origin[0], sm.end[0]),
+            mover.box.maxY + Math.max(sm.origin[1], sm.end[1]),
+            mover.box.maxZ + Math.max(sm.origin[2], sm.end[2]));
+          moverObstacles.push([for (oIdx in 0...obstacles.length)
+            if (!PosedParts.apart(swept, obstacles[oIdx].box, stepMargin)) oIdx]);
+        }
+        // Build all candidate (shifted, obstacle) pairs for this step and evaluate volumes in one parallel batch.
+        var batchShapes:Array<cadkit.Shape> = [for (o in obstacles) o.part.shape];
+        var stepOwned:Array<Part> = [];
+        var checks:Array<{
+          k:Int, d:Float, now:Array<Float>, moverId:String, otherId:String,
+          otherIdx:Int, shiftedIdx:Int, margin:Float
+        }> = [];
+        var pairIndices:Array<Int> = [];
+        {
+          defer for (sp in stepOwned) sp.close();
+          for (k in 1...sm.count + 1) {
+            var d = Math.min(sm.distance, k * STEP);
+            var now = [sm.origin[0] + sm.unit[0] * d, sm.origin[1] + sm.unit[1] * d, sm.origin[2] + sm.unit[2] * d];
+            for (mIdx => mover in movers) {
+              var candidates = moverObstacles[mIdx];
+              if (candidates.length == 0) continue;
+              var box = new PartBox(mover.box.minX + now[0], mover.box.minY + now[1], mover.box.minZ + now[2],
+                mover.box.maxX + now[0], mover.box.maxY + now[1], mover.box.maxZ + now[2]);
+              var shiftedIdx = -1;
+              for (oIdx in candidates) {
+                var other = obstacles[oIdx];
+                var key = mover.id + "|" + other.id;
+                if (blocked.exists(key)) continue;
+                var margin = touching.exists(key) ? 0.0 : gap;
+                if (PosedParts.apart(box, other.box, Math.max(margin, 0.0))) continue;
+                if (margin <= 0.0) {
+                  var ox = Math.min(box.maxX, other.box.maxX) - Math.max(box.minX, other.box.minX);
+                  var oy = Math.min(box.maxY, other.box.maxY) - Math.max(box.minY, other.box.minY);
+                  var oz = Math.min(box.maxZ, other.box.maxZ) - Math.max(box.minZ, other.box.minZ);
+                  if (ox <= 1e-8 || oy <= 1e-8 || oz <= 1e-8) continue;
+                }
+                if (shiftedIdx < 0) {
+                  var s = mover.unnamed.translate(new cadkit.modeling.Vector(now[0], now[1], now[2]).native());
+                  s.key = null;
+                  var sp = new Part(s);
+                  stepOwned.push(sp);
+                  shiftedIdx = batchShapes.length;
+                  batchShapes.push(sp.shape);
+                }
+                pairIndices.push(shiftedIdx);
+                pairIndices.push(oIdx);
+                checks.push({
+                  k: k, d: d, now: now, moverId: mover.id, otherId: other.id,
+                  otherIdx: oIdx, shiftedIdx: shiftedIdx, margin: margin
+                });
+              }
+            }
+          }
+          var vols = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+          for (cIdx => c in checks) {
+            var key = c.moverId + "|" + c.otherId;
+            if (blocked.exists(key)) continue;
+            var shared = vols[cIdx];
+            var limit = allowed == null ? overlapLimit : allowed(c.moverId, c.otherId);
+            var close = shared > limit;
+            var measured = 0.0;
+            if (!close && c.margin > 0) {
+              measured = batchShapes[c.shiftedIdx].distance(batchShapes[c.otherIdx]);
+              close = measured < c.margin;
+            }
+            if (!close) continue;
+            blocked.set(key, true);
+            diagnostics.error(code, c.otherId,
+              'Removing ${c.moverId} (' + members.join(", ") + ') is blocked by ${c.otherId}: '
+              + (shared > limit
+              ? 'they share ${round(shared)} mm3'
+              : 'only ${round(measured)} mm apart (running gap ${round(c.margin)} mm)')
+              + ' after ${round(travelled + c.d)} mm of the path, at ${round(c.now[0])}, ${round(c.now[1])}, ${round(c.now[2])} from the installed position'
+              + (prerequisites.length > 0 ? '; prerequisites off: ' + prerequisites.join(", ") : ""));
+          }
+        }
+        travelled += sm.distance;
       }
     } catch (error:Exception) {
+      for (shape in ownedShapes) shape.close();
       for (part in owned) part.close();
       for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
       throw error;
     }
+    for (shape in ownedShapes) shape.close();
     for (part in owned) part.close();
     for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
     state.forwardKinematics();

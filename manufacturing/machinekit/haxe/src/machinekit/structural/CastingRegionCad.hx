@@ -4,6 +4,7 @@ import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Model;
 import cadkit.modeling.Scope;
+import machinekit.assembly.PosedParts;
 import materia.casting.CastingRegion;
 import materia.casting.CastingRegion.CastingRegionCodec;
 
@@ -11,6 +12,8 @@ import materia.casting.CastingRegion.CastingRegionCodec;
  * close on success and failure; zero-volume contacts are not solid material.
  */
 class CastingRegionCad {
+  static final localSolidCache = machinekit.cache.Memos.parts("casting-region-local", 256);
+
   public static function part(region:CastingRegion):Part {
     var expression = CastingRegionCodec.copy(region), scope = new Scope();
     defer scope.close();
@@ -19,20 +22,33 @@ class CastingRegionCad {
     return result;
   }
 
+  static function localSolid(solid:materia.casting.CastingFeature.CastingGeometrySolid):Part {
+    return switch solid {
+      case Insert(body):
+        InsertBodies.part(body);
+      case Cut(cut):
+        var key = "cut|" + materia.tooling.ToolingCodec.digest(cut);
+        localSolidCache.get(key, () -> machinekit.component.PartRecordings.evaluate(b -> CastingSolids.record(b, cut)));
+      case Prism(profile, height):
+        var key = "prism|" + height + "|" + materia.tooling.ToolingCodec.digest(profile);
+        localSolidCache.get(key,
+          () -> machinekit.component.PartRecordings.evaluate(b -> CastingProfileCad.recordPrism(b,
+          profile, 0, height)));
+    };
+  }
+
+  static function boxesDisjoint3D(a:PosedParts.PartBox, b:PosedParts.PartBox):Bool {
+    var ox = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+    var oy = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
+    var oz = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
+    return ox <= 1e-8 || oy <= 1e-8 || oz <= 1e-8;
+  }
+
   @:borrowed static function build(scope:Scope, expression:CastingRegion):Part {
     return switch expression {
       case Placed(geometry):
-        scope.own(machinekit.component.PartRecordings.evaluate(b -> {
-          var local = switch geometry.solid {
-            case Cut(solid):
-              CastingSolids.record(b, solid);
-            case Prism(profile, height):
-              CastingProfileCad.recordPrism(b, profile, 0, height);
-            case Insert(body):
-              InsertBodies.record(b, body);
-          };
-          return b.placeFrame(local, geometry.pose);
-        }));
+        var local = scope.own(localSolid(geometry.solid));
+        scope.own(PosedParts.moved(local, geometry.pose));
       case Drafted(id, opening, pose, depth, degrees):
         scope.own(CastingProfileCad.drafted(materia.casting.CastingDraftSections.sections(id,
           opening,
@@ -51,6 +67,10 @@ class CastingRegionCad {
         for (index in 1...children.length) {
           if (result.isEmpty()) break;
           var tool = CastingRegionCad.build(scope, children[index]);
+          if (tool.isEmpty() || boxesDisjoint3D(PosedParts.boxOf(result), PosedParts.boxOf(tool))) {
+            result = scope.own(new Part(Shape.compound([])));
+            break;
+          }
           var common = scope.own(new Model(result.shape.common(tool.shape)));
           var solids:Array<Shape> = [];
           for (solidIndex in 0.
@@ -62,9 +82,12 @@ class CastingRegionCad {
         result;
       case Difference(body, cuts):
         var source = CastingRegionCad.build(scope, body), tools:Array<Part> = [];
-        for (cut in cuts) {
-          var tool = CastingRegionCad.build(scope, cut);
-          if (!tool.isEmpty()) tools.push(tool);
+        if (!source.isEmpty()) {
+          var srcBox = PosedParts.boxOf(source);
+          for (cut in cuts) {
+            var tool = CastingRegionCad.build(scope, cut);
+            if (!tool.isEmpty() && !boxesDisjoint3D(srcBox, PosedParts.boxOf(tool))) tools.push(tool);
+          }
         }
         scope.own(source.isEmpty()
           || tools.length == 0 ? new Part(source.shape.cloneShape()) : source.subtractAll(tools));

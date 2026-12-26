@@ -1394,6 +1394,45 @@
        "doc": "Exact closest-point pairs for positive separation. The first query returns\ntheir count; zero means the shapes touch or overlap."
       },
       {
+       "name": "commonVolume",
+       "kind": "method",
+       "signature": "(other:Shape):Float",
+       "doc": "Exact solid intersection volume between this shape and `other`, without history or naming."
+      },
+      {
+       "name": "wallWitnessPairs",
+       "kind": "method",
+       "signature": "(faces:Array<Shape>, pairIndices:Array<Int>, container:Shape, obstacles:Array<Shape>, maxDistance:Float, eps:Float):Bytes",
+       "static": true,
+       "doc": "Batch closest-point witness segments between candidate face pairs that lie strictly inside `container`,\noutside every solid in `obstacles`, and have zero-length contact with every face in `faces`."
+      },
+      {
+       "name": "zSlabVolumes",
+       "kind": "method",
+       "signature": "(heights:ReadonlyArray<Float>):Array<Float>",
+       "doc": "Exact BREP volumes of this shape clipped below each ascending height (`z <= heights[i]`)."
+      },
+      {
+       "name": "zVentedAbove",
+       "kind": "method",
+       "signature": "(openShape:Shape, heights:ReadonlyArray<Float>, eps:Float):Array<Bool>",
+       "doc": "Exact BREP air-escape screen above each ascending height: returns true when `this ∩ [h, ∞)` has\n0 solids or 1 positive-volume solid touching `openShape` over area > `eps`."
+      },
+      {
+       "name": "commonVolumeBatch",
+       "kind": "method",
+       "signature": "(shapes:Array<Shape>, pairIndices:Array<Int>):Array<Float>",
+       "static": true,
+       "doc": "Batch exact solid intersection volumes for `(pairIndices[2*k], pairIndices[2*k+1])` into `shapes`."
+      },
+      {
+       "name": "distanceBatch",
+       "kind": "method",
+       "signature": "(shapes:Array<Shape>, pairIndices:Array<Int>):Array<Float>",
+       "static": true,
+       "doc": "Batch exact minimum distances for `(pairIndices[2*k], pairIndices[2*k+1])` into `shapes`."
+      },
+      {
        "name": "volume",
        "kind": "method",
        "signature": "(?relativeTolerance:Float):Float"

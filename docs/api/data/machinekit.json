@@ -5789,6 +5789,13 @@
        "doc": "Actual-solid edge support for every hole of a derived joint. The caller\nsupplies both finished, posed members after joint machining. No supplier\nhole-pattern exceptions are inferred here. Bought members are excluded by\nprocurement kind; their made mating members are still checked."
       },
       {
+       "name": "checkAllEdgeSupport",
+       "kind": "method",
+       "signature": "(entries:Array<{clampedPart:MachineComponent, joint:FastenedJoint, receivingFace:BoltedFace, receivingFrame:AssemblyFrame, receivingPart:MachineComponent}>, parts:Map<String, Part>, diagnostics:Diagnostics):Void",
+       "static": true,
+       "doc": "Batched edge-support check across multiple derived joints so shared host parts are\nevaluated in a single parallel native query instead of once per joint."
+      },
+      {
        "name": "requiredEdgeRadius",
        "kind": "method",
        "signature": "(screwDiameter:Float, bearingDiameter:Float):Float",
@@ -65444,6 +65451,31 @@
        "kind": "method",
        "signature": "():ReadonlyArray<Float>",
        "doc": "The complete height extrema of each conic/straight boundary edge, plus\nits vertices. Finite planes enclose the whole XY projection, so exact\nshape distance measures height rather than a distance to a plane edge.\nHigher-order boundary curves need a stationary-point solver; never use\ntheir bounds as a claimed critical level."
+      },
+      {
+       "name": "clipAboveRegion",
+       "kind": "method",
+       "signature": "(region:Part, height:Float):Part",
+       "doc": "Clip an existing monotone region from below at `height`: exact `region ∩ [height, ∞)`."
+      },
+      {
+       "name": "solidComponents",
+       "kind": "method",
+       "signature": "(region:Part):Array<Part>",
+       "static": true,
+       "doc": "Extract sorted positive-volume solid air components from an already-clipped `above` region."
+      },
+      {
+       "name": "belowVolumes",
+       "kind": "method",
+       "signature": "(heights:ReadonlyArray<Float>):Array<Float>",
+       "doc": "Exact BREP volumes below every height in ascending `heights` via parallel binary-split slab integration."
+      },
+      {
+       "name": "ventedAboveScreen",
+       "kind": "method",
+       "signature": "(open:Model, heights:ReadonlyArray<Float>):Array<Bool>",
+       "doc": "Exact BREP air-escape screen above every height in ascending `heights`: true when `above(h)` has\neither no solids or a single connected positive-volume solid touching `open` over area > EPS."
       },
       {
        "name": "below",

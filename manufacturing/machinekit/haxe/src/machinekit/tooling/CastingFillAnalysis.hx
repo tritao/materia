@@ -29,9 +29,10 @@ class CastingFillAnalysis {
   }
 
   static function commonMeasure(a:Model, b:Model, volume:Bool):Float {
+    if (volume) return a.shape.commonVolume(b.shape);
     var common = new Model(a.shape.common(b.shape));
     defer common.close();
-    var result = volume ? common.shape.volume() : common.shape.area();
+    var result = common.shape.area();
     return result;
   }
 
@@ -199,14 +200,30 @@ class CastingFillAnalysis {
     }
     var openArea = open.shape.area();
     if (openArea <= EPS) throw "Fill face has zero open area";
+    var openUnnamed = own(resources, new Model(open.shape.withoutNames()));
+    openUnnamed.shape.key = null;
     var pockets:Array<AirPocket> = [], trapped:Array<Part> = [];
-    for (height in critical) {
-      var components = geometry.airComponents(height), keys = new Map<String, Bool>();
+    var trappedBoxes:Array<machinekit.assembly.PosedParts.PartBox> = [];
+    var simpleVented = geometry.ventedAboveScreen(openUnnamed, critical);
+    var currentAbove:Null<Part> = null;
+    defer if (currentAbove != null) currentAbove.close();
+    for (hIdx => height in critical) {
+      if (simpleVented[hIdx]) continue;
+      var nextAbove = currentAbove == null ? geometry.above(height) : geometry.clipAboveRegion(currentAbove, height);
+      if (currentAbove != null) currentAbove.close();
+      currentAbove = nextAbove;
+      var components = CastingFillGeometry.solidComponents(currentAbove), keys = new Map<String, Bool>();
       for (part in components) own(resources, part);
       for (part in components) {
-        var vented = commonMeasure(part, open, false) > EPS;
+        var partBox = machinekit.assembly.PosedParts.boxOf(part);
+        var vented = partBox.maxZ >= fillHeight - 1e-4 && commonMeasure(part, openUnnamed, false) > EPS;
         var known = false;
-        for (previous in trapped) if (commonMeasure(part, previous, true) > EPS) known = true;
+        if (!vented) for (tIdx in 0...trapped.length) {
+          if (machinekit.assembly.PosedParts.commonVolume(part, partBox, trapped[tIdx], trappedBoxes[tIdx]) > EPS) {
+            known = true;
+            break;
+          }
+        }
         if (vented || known) {
           resources.remove(part);
           part.close();
@@ -231,6 +248,7 @@ class CastingFillAnalysis {
           proposedVentPoint: {x: point.x, y: point.y, z: point.z}
         });
         trapped.push(part);
+        trappedBoxes.push(partBox);
       }
     }
     pockets.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -261,14 +279,16 @@ class CastingFillAnalysis {
     }
     var panels = settings.panels.copy();
     panels.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    var levelHeights =
+      [for (height in unique(outputs)) if (height >= floor - EPS && height <= fillHeight + EPS) height];
+    var fluidVols = fluidGeometry.belowVolumes(levelHeights);
+    var coreVols = [for (core in coreGeometries) core.geometry.belowVolumes(levelHeights)];
     var levels:Array<FillLevel> = [];
-    for (height in unique(outputs)) if (height >= floor - EPS && height <= fillHeight + EPS) {
-      var below = fluidGeometry.below(height), volume = below.volume();
-      below.close();
+    for (idx => height in levelHeights) {
+      var volume = fluidVols[idx];
       var cores = [];
-      for (core in coreGeometries) {
-        var submerged = core.geometry.below(height), displaced = submerged.volume();
-        submerged.close();
+      for (cIdx => core in coreGeometries) {
+        var displaced = coreVols[cIdx][idx];
         cores.push({
           id: core.id,
           submergedVolumeMm3: displaced,

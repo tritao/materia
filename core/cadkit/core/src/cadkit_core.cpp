@@ -140,6 +140,7 @@ cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::Elemen
             auto& entry = g_shapes[slot - 1];
             entry.shape.emplace(std::move(shape));
             entry.names = std::move(names);
+            entry.spatial = std::make_shared<ShapeSpatialCache>();
             entry.valid = valid;
             entry.unnamed = unnamed;
             *out_shape = encode_handle(HandleKind::Shape, slot, entry.generation);
@@ -154,6 +155,7 @@ cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape, naming::Elemen
         auto& entry = g_shapes.back();
         entry.shape.emplace(std::move(shape));
         entry.names = std::move(names);
+        entry.spatial = std::make_shared<ShapeSpatialCache>();
         entry.valid = valid;
         entry.unnamed = unnamed;
         slot = static_cast<std::uint16_t>(g_shapes.size());
@@ -175,6 +177,24 @@ cad_result copy_shape(cad_shape handle, TopoDS_Shape& out_shape) {
 
     try {
         out_shape = *entry->shape;
+        return CAD_OK;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    }
+}
+
+cad_result copy_shape_spatial(cad_shape handle, TopoDS_Shape& out_shape, std::shared_ptr<ShapeSpatialCache>& out_cache) {
+    std::lock_guard lock(g_shapes_mutex);
+    auto* entry = lookup_locked(handle);
+    if (entry == nullptr) {
+        return fail(CAD_ERROR_INVALID_HANDLE, "shape handle is invalid or stale");
+    }
+
+    try {
+        out_shape = *entry->shape;
+        out_cache = entry->spatial;
         return CAD_OK;
     } catch (const std::bad_alloc& error) {
         return fail(CAD_ERROR_OUT_OF_MEMORY, error);
@@ -228,6 +248,7 @@ void release_shape_locked(cad_shape handle) {
     const auto slot = static_cast<std::uint16_t>(handle & kSlotMask);
     entry->shape.reset();
     entry->names.reset();
+    entry->spatial.reset();
     entry->unnamed = false;
     if (advance_generation(entry->generation)) {
         g_free_slots.push_back(slot);

@@ -54,11 +54,24 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     var key = ToolingCodec.digest(region);
     var cached = regionCache.get(key);
     if (cached != null) return copy(cached);
-    var part = machinekit.structural.CastingRegionCad.part(region);
     var result:CastingRegionMoments;
-    {
-      defer part.close();
-      result = measure(part);
+    switch region {
+      case Intersection(children) if (children.length == 2):
+        var a = machinekit.structural.CastingRegionCad.part(children[0]);
+        defer a.close();
+        var b = machinekit.structural.CastingRegionCad.part(children[1]);
+        defer b.close();
+        if (a.isEmpty() || b.isEmpty() || a.intersectionVolume(b) <= 0.0) {
+          result = {volumeMm3: 0, firstMomentMm4: {x: 0, y: 0, z: 0}};
+        } else {
+          var part = machinekit.structural.CastingRegionCad.part(region);
+          defer part.close();
+          result = measure(part);
+        }
+      case _:
+        var part = machinekit.structural.CastingRegionCad.part(region);
+        defer part.close();
+        result = measure(part);
     }
     if (regionKeys.length >= CACHE_LIMIT) {
       var oldest = regionKeys.shift();
@@ -251,14 +264,19 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     var height = Math.min(high.z, d.setup.fillHeightMm) - low.z;
     var volumes:Array<Float> = [];
     if (height > 0) {
-      var clip = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.x, high.x, low.y, high.y,
-        low.z, low.z + height)));
-      var filled = scope.own(resin.intersect(clip));
+      var filled:Part;
+      if (high.z <= d.setup.fillHeightMm + 1e-7) {
+        filled = resin;
+      } else {
+        var clip = scope.own(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(low.x, high.x, low.y,
+          high.y, low.z, low.z + height)));
+        filled = scope.own(resin.intersect(clip));
+      }
       for (region in regions) {
         var query = new Scope();
         defer query.close();
         var candidate = query.own(machinekit.structural.CastingRegionCad.part(region));
-        volumes.push(measure(query.own(filled.intersect(candidate))).volumeMm3);
+        volumes.push(filled.intersectionVolume(candidate));
       }
     } else for (_ in regions) volumes.push(0);
     return volumes;

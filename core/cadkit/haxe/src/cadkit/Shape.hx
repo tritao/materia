@@ -168,6 +168,92 @@ class Shape implements std.Disposable {
     return CadKit.shapeDistanceWitnessChecked(native.borrow(), other.native.borrow(), index);
   }
 
+  /** Exact solid intersection volume between this shape and `other`, without history or naming. */
+  public function commonVolume(other:Shape):Float {
+    return CadKit.commonVolumeChecked(native.borrow(), other.native.borrow());
+  }
+
+  /** Batch closest-point witness segments between candidate face pairs that lie strictly inside `container`,
+      outside every solid in `obstacles`, and have zero-length contact with every face in `faces`. */
+  public static function wallWitnessPairs(faces:Array<Shape>,
+      pairIndices:Array<Int>,
+      container:Shape,
+      obstacles:Array<Shape>,
+      maxDistance:Float,
+      eps:Float):std.bytes.Bytes {
+    var faceRefs:Array<CadKit.ShapeRef> = [];
+    for (face in faces) {
+      var ref = new CadKit.ShapeRef();
+      ref.set_shape(face.borrowHandle());
+      faceRefs.push(ref);
+    }
+    var obsRefs:Array<CadKit.ShapeRef> = [];
+    for (obs in obstacles) {
+      var ref = new CadKit.ShapeRef();
+      ref.set_shape(obs.borrowHandle());
+      obsRefs.push(ref);
+    }
+    return CadKit.wallWitnessPairsChecked(faceRefs,
+      pairIndices,
+      container.borrowHandle(),
+      obsRefs,
+      maxDistance,
+      eps);
+  }
+
+  /** Exact BREP volumes of this shape clipped below each ascending height (`z <= heights[i]`). */
+  public function zSlabVolumes(heights:ReadonlyArray<Float>):Array<Float> {
+    var input = [for (h in heights) h];
+    if (input.length == 0) return [];
+    var bytes = CadKit.zSlabVolumesChecked(native.borrow(), input);
+    var out:Array<Float> = [];
+    for (i in 0...input.length) out.push(bytes.getDouble(i * 8));
+    return out;
+  }
+
+  /** Exact BREP air-escape screen above each ascending height: returns true when `this ∩ [h, ∞)` has
+      0 solids or 1 positive-volume solid touching `openShape` over area > `eps`. */
+  public function zVentedAbove(openShape:Shape, heights:ReadonlyArray<Float>, eps:Float):Array<Bool> {
+    var input = [for (h in heights) h];
+    if (input.length == 0) return [];
+    var bytes = CadKit.zVentedAboveChecked(native.borrow(), openShape.borrowHandle(), input, eps);
+    var out:Array<Bool> = [];
+    for (i in 0...input.length) out.push(bytes.get(i) != 0);
+    return out;
+  }
+
+  /** Batch exact solid intersection volumes for `(pairIndices[2*k], pairIndices[2*k+1])` into `shapes`. */
+  public static function commonVolumeBatch(shapes:Array<Shape>, pairIndices:Array<Int>):Array<Float> {
+    if (pairIndices.length == 0) return [];
+    var refs:Array<CadKit.ShapeRef> = [];
+    for (s in shapes) {
+      var ref = new CadKit.ShapeRef();
+      ref.set_shape(s.borrowHandle());
+      refs.push(ref);
+    }
+    var bytes = CadKit.commonVolumeBatchChecked(refs, pairIndices);
+    var count = pairIndices.length >> 1;
+    var out:Array<Float> = [];
+    for (i in 0...count) out.push(bytes.getDouble(i * 8));
+    return out;
+  }
+
+  /** Batch exact minimum distances for `(pairIndices[2*k], pairIndices[2*k+1])` into `shapes`. */
+  public static function distanceBatch(shapes:Array<Shape>, pairIndices:Array<Int>):Array<Float> {
+    if (pairIndices.length == 0) return [];
+    var refs:Array<CadKit.ShapeRef> = [];
+    for (s in shapes) {
+      var ref = new CadKit.ShapeRef();
+      ref.set_shape(s.borrowHandle());
+      refs.push(ref);
+    }
+    var bytes = CadKit.shapeDistanceBatchChecked(refs, pairIndices);
+    var count = pairIndices.length >> 1;
+    var out:Array<Float> = [];
+    for (i in 0...count) out.push(bytes.getDouble(i * 8));
+    return out;
+  }
+
   public function volume(?relativeTolerance:Float):Float {
     if (relativeTolerance != null) return CadKit.shapeVolumeWithToleranceChecked(native.borrow(), relativeTolerance);
     return CadKit.shapeVolumeChecked(native.borrow());

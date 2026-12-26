@@ -417,12 +417,69 @@ class AssemblyIntegrity {
 
   // ---- support ---------------------------------------------------------------------------------------------------
 
+  final restGapCache = new Map<String, Float>();
+
+  static function pairKey(a:String, b:String):String return a < b ? a + "|" + b : b + "|" + a;
+
   function touching(parts:Map<String, Part>, boxes:Map<String, PartBox>, a:String, b:String):Float {
+    var cached = restGapCache.get(pairKey(a, b));
+    if (cached != null) return cached;
     if (PosedParts.apart(need(boxes, a), need(boxes, b), contactTolerance)) return Math.POSITIVE_INFINITY;
-    return need(parts, a).distance(need(parts, b));
+    var gap = need(parts, a).distance(need(parts, b));
+    restGapCache.set(pairKey(a, b), gap);
+    return gap;
+  }
+
+  function batchRestGaps(parts:Map<String, Part>, boxes:Map<String, PartBox>, pairs:Array<{a:String, b:String}>):Void {
+    var shapeIdx = new Map<String, Int>();
+    var shapes:Array<cadkit.Shape> = [];
+    var indices:Array<Int> = [];
+    var keys:Array<String> = [];
+    var seen = new Map<String, Bool>();
+    for (p in pairs) {
+      var k = pairKey(p.a, p.b);
+      if (restGapCache.exists(k) || seen.exists(k)) continue;
+      if (PosedParts.apart(need(boxes, p.a), need(boxes, p.b), contactTolerance)) {
+        restGapCache.set(k, Math.POSITIVE_INFINITY);
+        continue;
+      }
+      seen.set(k, true);
+      var ia = shapeIdx.get(p.a);
+      if (ia == null) {
+        ia = shapes.length;
+        shapeIdx.set(p.a, ia);
+        shapes.push(need(parts, p.a).shape);
+      }
+      var ib = shapeIdx.get(p.b);
+      if (ib == null) {
+        ib = shapes.length;
+        shapeIdx.set(p.b, ib);
+        shapes.push(need(parts, p.b).shape);
+      }
+      indices.push(ia);
+      indices.push(ib);
+      keys.push(k);
+    }
+    if (keys.length == 0) return;
+    var dists = cadkit.Shape.distanceBatch(shapes, indices);
+    for (i in 0...keys.length) restGapCache.set(keys[i], dists[i]);
   }
 
   function checkSupport(parts:Map<String, Part>, boxes:Map<String, PartBox>):Void {
+    restGapCache.clear();
+    var prePairs:Array<{a:String, b:String}> = [];
+    var belts = new Map<String, Bool>();
+    for (path in flat.beltPaths) {
+      belts.set(path.belt, true);
+      for (wrap in path.wraps) prePairs.push({a: path.belt, b: wrap.instanceId});
+      if (path.clamp != null) prePairs.push({a: path.belt, b: path.clamp.instanceId});
+    }
+    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree) {
+      if (belts.exists(joint.child) && joint.type == AssemblyJointType.Fixed) continue;
+      prePairs.push({a: joint.parent, b: joint.child});
+    }
+    batchRestGaps(parts, boxes, prePairs);
+
     var parent = new Map<String, String>();
     function find(id:String):String {
       var current = id;
@@ -436,9 +493,7 @@ class AssemblyIntegrity {
     for (id in ids) parent.set(id, id);
     // A closed belt's fixed mate places its stationary envelope. Its physical supports are the
     // pulleys/clamp declared by its path, whose real contacts must still reach grounded members.
-    var belts = new Map<String, Bool>();
     for (path in flat.beltPaths) {
-      belts.set(path.belt, true);
       var supports = [for (wrap in path.wraps) wrap.instanceId];
       if (path.clamp != null) supports.push(path.clamp.instanceId);
       for (support in supports) {
@@ -533,14 +588,33 @@ class AssemblyIntegrity {
 	 * relative to each other, and each pair once.
 	 */
   function checkInterference(parts:Map<String, Part>, boxes:Map<String, PartBox>, sweep:Null<SweepSample>):Void {
-    for (i in 0...ids.length) for (j in i + 1...ids.length) {
-      var a = ids[i], b = ids[j];
-      if (sweep != null) {
-        var bodyA = need(bodyOf, a), bodyB = need(bodyOf, b);
-        if (bodyA == bodyB || sameMotion(need(sweep.moved, bodyA), need(sweep.moved, bodyB))) continue;
-        if (sweep.reported.exists(a + "|" + b)) continue;
+    var shapes:Array<cadkit.Shape> = [for (id in ids) need(parts, id).shape];
+    var pairIndices:Array<Int> = [];
+    var pairMeta:Array<{a:String, b:String}> = [];
+    var gapOnly:Array<{a:String, b:String}> = [];
+    for (i in 0...ids.length) {
+      var a = ids[i], boxA = need(boxes, a);
+      for (j in i + 1...ids.length) {
+        var b = ids[j];
+        if (sweep != null) {
+          var bodyA = need(bodyOf, a), bodyB = need(bodyOf, b);
+          if (bodyA == bodyB || sameMotion(need(sweep.moved, bodyA), need(sweep.moved, bodyB))) continue;
+          if (sweep.reported.exists(a + "|" + b)) continue;
+        }
+        var boxB = need(boxes, b);
+        if (PosedParts.apart(boxA, boxB)) {
+          if (sweep != null && runningGap != null) gapOnly.push({a: a, b: b});
+          continue;
+        }
+        pairIndices.push(i);
+        pairIndices.push(j);
+        pairMeta.push({a: a, b: b});
       }
-      var shared = PosedParts.commonVolume(need(parts, a), need(boxes, a), need(parts, b), need(boxes, b));
+    }
+    var volumes = cadkit.Shape.commonVolumeBatch(shapes, pairIndices);
+    for (idx => pair in pairMeta) {
+      var a = pair.a, b = pair.b;
+      var shared = volumes[idx];
       var limit = allowed(a, b);
       if (shared <= limit) {
         if (sweep != null && runningGap != null) checkRunningGap(parts, boxes, a, b, sweep);
@@ -557,6 +631,7 @@ class AssemblyIntegrity {
           '$a and $b share ${round(shared)} mm³ at ${describe(sweep.sample)} (sampled sweep)');
       }
     }
+    if (sweep != null && runningGap != null) for (pair in gapOnly) checkRunningGap(parts, boxes, pair.a, pair.b, sweep);
   }
 
   /** Bodies that move relative to each other keep `runningGap` apart, unless a moving mate joins them or they mesh. */
@@ -630,20 +705,106 @@ class AssemblyIntegrity {
     if (least == null) return;
     var carries = new Map<String, Bool>();
     for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree) carries.set(joint.parent, true);
+
+    var batchShapes:Array<cadkit.Shape> = [];
+    var hostSlot = new Map<String, Int>();
+    var unnamedCache = new Map<String, cadkit.Shape>();
+    var shiftedShapes:Array<cadkit.Shape> = [];
+    var pairIndices:Array<Int> = [];
+    var pushScale:Array<Float> = [];
+
+    function hostIdx(id:String):Int {
+      var idx = hostSlot.get(id);
+      if (idx == null) {
+        idx = batchShapes.length;
+        hostSlot.set(id, idx);
+        batchShapes.push(need(parts, id).shape);
+      }
+      return idx;
+    }
+
+    function queueContact(child:String, parent:String, gap:Float):{start:Int, end:Int} {
+      var start = pushScale.length;
+      var childPart = need(parts, child), childBox = need(boxes, child), parentBox = need(boxes, parent);
+      var denom = Math.max(CONTACT_PROBE - gap, 1e-6);
+      var pIdx = hostIdx(parent);
+      for (push in PUSHES) {
+        var dx = push[0] * CONTACT_PROBE, dy = push[1] * CONTACT_PROBE, dz = push[2] * CONTACT_PROBE;
+        var ox = Math.min(childBox.maxX + dx, parentBox.maxX) - Math.max(childBox.minX + dx, parentBox.minX);
+        var oy = Math.min(childBox.maxY + dy, parentBox.maxY) - Math.max(childBox.minY + dy, parentBox.minY);
+        var oz = Math.min(childBox.maxZ + dz, parentBox.maxZ) - Math.max(childBox.minZ + dz, parentBox.minZ);
+        if (ox <= 1e-8 || oy <= 1e-8 || oz <= 1e-8) continue;
+        var base = unnamedCache.get(child);
+        if (base == null) {
+          var copy = childPart.shape.cloneShape();
+          copy.setThreadedFaces([]);
+          base = copy.withoutNames();
+          copy.close();
+          base.key = null;
+          unnamedCache.set(child, base);
+        }
+        var shifted = base.translate(new Vector(dx, dy, dz).native());
+        shifted.key = null;
+        shiftedShapes.push(shifted);
+        var sIdx = batchShapes.length;
+        batchShapes.push(shifted);
+        pairIndices.push(sIdx);
+        pairIndices.push(pIdx);
+        pushScale.push(1.0 / denom);
+      }
+      return {start: start, end: pushScale.length};
+    }
+
+    var jobs:Array<{
+      jointId:String, child:String, parent:String,
+      direct:Null<{start:Int, end:Int}>,
+      layers:Array<{a:{start:Int, end:Int}, b:{start:Int, end:Int}}>
+    }> = [];
+    defer {
+      for (s in shiftedShapes) s.close();
+      for (s in unnamedCache) s.close();
+    }
     for (joint in definition.joints) {
       if (joint.role != AssemblyJointRole.Tree || joint.type != AssemblyJointType.Fixed
         || !carries.exists(joint.child) || flat.member(joint.child).fastensByForm()) continue;
       var gap = touching(parts, boxes, joint.parent, joint.child);
-      var area = 0.0;
       if (gap > contactTolerance) {
-        for (layer in interfaceLayers(joint.parent, joint.child, parts, boxes))
-          area += Math.min(contactArea(parts, boxes, joint.parent, layer, touching(parts, boxes, joint.parent, layer)),
-            contactArea(parts, boxes, joint.child, layer, touching(parts, boxes, joint.child, layer)));
+        var layerJobs:Array<{a:{start:Int, end:Int}, b:{start:Int, end:Int}}> = [];
+        for (layer in interfaceLayers(joint.parent, joint.child, parts, boxes)) {
+          layerJobs.push({
+            a: queueContact(joint.parent, layer, touching(parts, boxes, joint.parent, layer)),
+            b: queueContact(joint.child, layer, touching(parts, boxes, joint.child, layer))
+          });
+        }
+        if (layerJobs.length == 0) continue;
+        jobs.push({jointId: joint.id, child: joint.child, parent: joint.parent, direct: null, layers: layerJobs});
+      } else {
+        jobs.push({
+          jointId: joint.id,
+          child: joint.child,
+          parent: joint.parent,
+          direct: queueContact(joint.child, joint.parent, gap),
+          layers: []
+        });
+      }
+    }
+    var volumes = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+    function rangeArea(r:{start:Int, end:Int}):Float {
+      var sum = 0.0;
+      for (i in r.start...r.end) sum += volumes[i] * pushScale[i];
+      return sum;
+    }
+    for (job in jobs) {
+      var area = 0.0;
+      if (job.direct != null) {
+        area = rangeArea(job.direct);
+      } else {
+        for (l in job.layers) area += Math.min(rangeArea(l.a), rangeArea(l.b));
         if (area == 0) continue; // support-gap diagnostic already identifies this mate
-      } else area = contactArea(parts, boxes, joint.child, joint.parent, gap);
+      }
       if (area < least) diagnostics.error("integrity.contact.area",
-        joint.id,
-        'Mate ${joint.id} holds ${joint.child}, which carries other members, on ${joint.parent} over only '
+        job.jointId,
+        'Mate ${job.jointId} holds ${job.child}, which carries other members, on ${job.parent} over only '
         + '${round(area)} mm² (at least ${round(least)} mm² wanted)');
     }
   }
@@ -661,22 +822,6 @@ class AssemblyIntegrity {
         && touching(parts, boxes, b, layer) <= contactTolerance) result.push(layer);
     }
     return result;
-  }
-
-  function contactArea(parts:Map<String, Part>,
-      boxes:Map<String, PartBox>,
-      child:String,
-      parent:String,
-      gap:Float):Float {
-    var total = 0.0;
-    for (push in PUSHES) {
-      var moved = need(parts, child).translated(new Vector(push[0] * CONTACT_PROBE, push[1] * CONTACT_PROBE,
-        push[2] * CONTACT_PROBE));
-      defer moved.close();
-      var shared = PosedParts.commonVolume(moved, PosedParts.boxOf(moved), need(parts, parent), need(boxes, parent));
-      total += shared / Math.max(CONTACT_PROBE - gap, 1e-6);
-    }
-    return total;
   }
 
   // ---- flanges ----------------------------------------------------------------------------------------------------
@@ -762,6 +907,21 @@ class AssemblyIntegrity {
         '${joint.id}: $member is a member of the joint but is declared installed after its fasteners are fitted');
     }
     var faces = new Map<String, machinekit.component.BoltedFace>();
+    var edgeEntries:Array<{
+      joint:JointFasteners.FastenedJoint,
+      receivingFace:machinekit.component.BoltedFace,
+      receivingFrame:AssemblyFrame,
+      clampedPart:machinekit.component.MachineComponent,
+      receivingPart:machinekit.component.MachineComponent
+    }> = [];
+    var batchShapes:Array<cadkit.Shape> = [];
+    var partSlot = new Map<String, Int>();
+    var toolsOwned:Array<Part> = [];
+    var pairIndices:Array<Int> = [];
+    var checks:Array<{
+      joint:JointFasteners.FastenedJoint, volume:JointFasteners.FastenerVolume, px:Float, py:Float, id:String
+    }> = [];
+    defer for (t in toolsOwned) t.close();
     for (joint in derivation.joints) {
       var key = joint.receivingMember + "#" + joint.receivingFace;
       if (!faces.exists(key)) for (face in flat.member(joint.receivingMember).fasteningFaces()) if (face.id
@@ -770,29 +930,70 @@ class AssemblyIntegrity {
       var face = faces.get(key);
       if (face == null) throw 'Assembly integrity lost the face "$key" of joint ${joint.id}';
       var frame = AssemblyFrames.compose(need(poses, joint.receivingMember), face.frame);
-      JointFasteners.checkEdgeSupport(joint, face, frame, flat.member(joint.clampedMember),
-        flat.member(joint.receivingMember), parts, diagnostics);
-      var reported = new Map<String, Bool>();
-      for (volume in joint.volumes) for (point in joint.hostHoles) {
-        var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
-          volume.from, volume.to, point.x, point.y), frame));
-        var box = PosedParts.boxOf(tool);
-        defer tool.close();
-        for (id => part in parts) {
-          if (reported.exists(volume.name + "|" + id)) continue;
-          if (volume.access && (group.get(id) != group.get(joint.clampedMember) || removable.exists(id)
-            || installedLater(id, joint))) continue;
-          var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
-          if (shared <= overlapLimit) continue;
-          reported.set(volume.name + "|" + id, true);
-          diagnostics.error(volume.code,
-            joint.id,
-            '${joint.id}: the ${joint.size} x ${Math.round(joint.length)} fastener\'s ${volume.name} '
-            + (volume.access
-            ? 'cannot be reached: $id stands in its ${Math.round(volume.to - volume.from)} mm access' : 'meets $id')
-            + ' (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
+      edgeEntries.push({
+        joint: joint,
+        receivingFace: face,
+        receivingFrame: frame,
+        clampedPart: flat.member(joint.clampedMember),
+        receivingPart: flat.member(joint.receivingMember)
+      });
+      for (volume in joint.volumes) {
+        var radius = volume.diameter / 2;
+        var lo = Math.min(volume.from, volume.to), hi = Math.max(volume.from, volume.to);
+        var height = hi - lo;
+        var rawCyl = cadkit.Shape.cylinder(radius, height);
+        var baseCyl = rawCyl.withoutNames();
+        rawCyl.close();
+        baseCyl.key = null;
+        defer baseCyl.close();
+        for (point in joint.hostHoles) {
+          var box = PosedParts.carried(new PartBox(point.x - radius, point.y - radius, lo,
+            point.x + radius, point.y + radius, hi), frame);
+          var toolIdx = -1;
+          for (id => part in parts) {
+            if (volume.access && (group.get(id) != group.get(joint.clampedMember) || removable.exists(id)
+              || installedLater(id, joint))) continue;
+            var otherBox = need(boxes, id);
+            if (PosedParts.apart(otherBox, box)) continue;
+            if (toolIdx < 0) {
+              var localShape = baseCyl.translate(new Vector(point.x, point.y, lo).native());
+              localShape.key = null;
+              var localPart = new Part(localShape);
+              var tool = PosedParts.moved(localPart, frame);
+              localPart.close();
+              toolsOwned.push(tool);
+              toolIdx = batchShapes.length;
+              batchShapes.push(tool.shape);
+            }
+            var pIdx = partSlot.get(id);
+            if (pIdx == null) {
+              pIdx = batchShapes.length;
+              partSlot.set(id, pIdx);
+              batchShapes.push(part.shape);
+            }
+            pairIndices.push(pIdx);
+            pairIndices.push(toolIdx);
+            checks.push({joint: joint, volume: volume, px: point.x, py: point.y, id: id});
+          }
         }
       }
+    }
+    JointFasteners.checkAllEdgeSupport(edgeEntries, parts, diagnostics);
+    var volumes = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+    var reported = new Map<String, Bool>();
+    for (idx => c in checks) {
+      var rKey = c.joint.id + "|" + c.volume.name + "|" + c.id;
+      if (reported.exists(rKey)) continue;
+      var shared = volumes[idx];
+      if (shared <= overlapLimit) continue;
+      reported.set(rKey, true);
+      diagnostics.error(c.volume.code,
+        c.joint.id,
+        '${c.joint.id}: the ${c.joint.size} x ${Math.round(c.joint.length)} fastener\'s ${c.volume.name} '
+        + (c.volume.access
+        ? 'cannot be reached: ${c.id} stands in its ${Math.round(c.volume.to - c.volume.from)} mm access'
+        : 'meets ${c.id}')
+        + ' (${round(shared)} mm³ at (${round(c.px)}, ${round(c.py)}))');
     }
   }
 
@@ -819,19 +1020,37 @@ class AssemblyIntegrity {
       if (face == null)
         throw 'Assembly integrity lost the pinned face "${joint.memberB}#${joint.faceB}" of joint ${joint.id}';
       var frame = AssemblyFrames.compose(need(poses, joint.memberB), face.frame);
-      for (volume in joint.volumes) for (point in joint.hostHoles) {
-        var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
-          volume.from, volume.to, point.x, point.y), frame));
-        var box = PosedParts.boxOf(tool);
-        defer tool.close();
-        for (id => part in parts) {
-          // The two parts the pin joins hold it in their own holes (a catalogue foot's is reamed at assembly and not modelled).
-          if (id == joint.memberA || id == joint.memberB) continue;
-          var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
-          if (shared <= overlapLimit) continue;
-          diagnostics.error(volume.code,
-            joint.id,
-            '${joint.id}: the ${joint.diameter} x ${Math.round(joint.length)} dowel pin\'s ${volume.name} meets $id (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
+      for (volume in joint.volumes) {
+        var radius = volume.diameter / 2;
+        var lo = Math.min(volume.from, volume.to), hi = Math.max(volume.from, volume.to);
+        var rawCyl = cadkit.Shape.cylinder(radius, hi - lo);
+        var baseCyl = rawCyl.withoutNames();
+        rawCyl.close();
+        baseCyl.key = null;
+        defer baseCyl.close();
+        for (point in joint.hostHoles) {
+          var box = PosedParts.carried(new PartBox(point.x - radius, point.y - radius, lo,
+            point.x + radius, point.y + radius, hi), frame);
+          var tool:Null<Part> = null;
+          defer if (tool != null) tool.close();
+          for (id => part in parts) {
+            // The two parts the pin joins hold it in their own holes (a catalogue foot's is reamed at assembly and not modelled).
+            if (id == joint.memberA || id == joint.memberB) continue;
+            var otherBox = need(boxes, id);
+            if (PosedParts.apart(otherBox, box)) continue;
+            if (tool == null) {
+              var localShape = baseCyl.translate(new Vector(point.x, point.y, lo).native());
+              localShape.key = null;
+              var localPart = new Part(localShape);
+              tool = PosedParts.moved(localPart, frame);
+              localPart.close();
+            }
+            var shared = PosedParts.commonVolume(part, otherBox, tool, box);
+            if (shared <= overlapLimit) continue;
+            diagnostics.error(volume.code,
+              joint.id,
+              '${joint.id}: the ${joint.diameter} x ${Math.round(joint.length)} dowel pin\'s ${volume.name} meets $id (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
+          }
         }
       }
     }

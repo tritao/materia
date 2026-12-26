@@ -34,16 +34,14 @@ class HobberDesignChecks {
         for (side in [-1.0, 1.0]) {
           var probe = machinekit.component.PartRecordings
             .evaluate(b -> b.placeFrame(b.cylinderZ(0.03, z, z + 0.05, (radius + side * 0.1) * Math.cos(angle),
-            (radius + side * 0.1) * Math.sin(angle)), gauge)),
-            holderHit = arbSolid.intersect(probe),
-            socketHit = rotorSolid.intersect(probe);
-          count++;
-          if ((holderHit.volume() > 0.0001) != (side < 0)) throw "assembled BT30 arbor leaves standard taper";
-          count++;
-          if ((socketHit.volume() > 0.0001) != (side > 0)) throw "assembled BT30 socket leaves standard taper";
-          holderHit.close();
-          socketHit.close();
+            (radius + side * 0.1) * Math.sin(angle)), gauge));
+          var holderVol = arbSolid.intersectionVolume(probe);
+          var socketVol = rotorSolid.intersectionVolume(probe);
           probe.close();
+          count++;
+          if ((holderVol > 0.0001) != (side < 0)) throw "assembled BT30 arbor leaves standard taper";
+          count++;
+          if ((socketVol > 0.0001) != (side > 0)) throw "assembled BT30 socket leaves standard taper";
         }
       }
       arbSolid.close();
@@ -183,14 +181,47 @@ class HobberDesignChecks {
         var localPoses = foundation.solvedPoses();
         var castingPose = requirePose(localPoses, "casting");
         var body = cache.posed(foundation.body, castingPose);
-        var composite:cadkit.modeling.Part;
-        try composite = foundation.asCastCompositeGeometry() catch (error:Exception) {
-          body.close();
-          throw error;
-        }
+        var pouredIds = foundation.castingMemberIds();
+        var pouredMembers:Array<{part:cadkit.modeling.Part, box:machinekit.assembly.PosedParts.PartBox}> = [];
         defer {
-          composite.close();
+          for (m in pouredMembers) m.part.close();
           body.close();
+        }
+        // Build posed before-casting poured members (exact operands of asCastCompositeGeometry).
+        // By set distributivity, slab \ (U_i M_i) == (((slab \ M_1) \ M_2) ...), so only
+        // AABB-overlapping poured members need to be subtracted from each backing slab.
+        for (member in foundation.components()) if (pouredIds.indexOf(member.id) >= 0) {
+          var comp = member.component;
+          if ((comp is machinekit.structural.MineralCasting))
+            comp = new machinekit.structural.MineralCasting(comp.values().copy().setToken("buildStage",
+              materia.casting.InsertStages.InsertStage.BeforeCasting));
+          else if ((comp is machinekit.structural.CastInsert))
+            comp = new machinekit.structural.CastInsert(comp.values().copy().setToken("buildStage",
+              materia.casting.InsertStages.InsertStage.BeforeCasting));
+          var placed = cache.posed(comp, requirePose(localPoses, member.id));
+          placed.shape.setThreadedFaces([]);
+          var stripped = placed.shape.withoutNames();
+          placed.close();
+          stripped.key = null;
+          var clean = new cadkit.modeling.Part(stripped);
+          pouredMembers.push({part: clean, box: PosedParts.boxOf(clean)});
+        }
+        function unsupportedVolume(slab:cadkit.modeling.Part):Float {
+          var s = slab.shape.withoutNames();
+          s.key = null;
+          var current = new cadkit.modeling.Part(s);
+          defer current.close();
+          var curBox = PosedParts.boxOf(current);
+          for (pm in pouredMembers) {
+            if (PosedParts.apart(curBox, pm.box, 0.01)) continue;
+            var nextShape = current.shape.cut(pm.part.shape);
+            nextShape.key = null;
+            current.close();
+            current = new cadkit.modeling.Part(nextShape);
+            if (current.volume() <= 1e-6) return 0.0;
+            curBox = PosedParts.boxOf(current);
+          }
+          return current.volume();
         }
         if (item.kind == "bed") {
           var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
@@ -198,8 +229,7 @@ class HobberDesignChecks {
           var slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
             dims.width / 2, -dims.depth / 2, dims.depth / 2, -50, 0),
             drive.pose));
-          var missing = slab.subtract(composite), volume = missing.volume();
-          missing.close();
+          var volume = unsupportedVolume(slab);
           slab.close();
           count++;
           if (volume > 0.001) throw 'X drive insert lacks 50 mm full-footprint casting backing: $volume mm3';
@@ -214,8 +244,7 @@ class HobberDesignChecks {
           var slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
             dims.width / 2, -dims.depth / 2, dims.depth / 2, -125, 0),
             drive.pose));
-          var missing = slab.subtract(composite), volume = missing.volume();
-          missing.close();
+          var volume = unsupportedVolume(slab);
           slab.close();
           count++;
           if (volume > 0.001) throw 'Central Z drive seat lacks 125 mm full casting backing: $volume mm3';
@@ -226,8 +255,7 @@ class HobberDesignChecks {
           var slab = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(-dims.width / 2,
             dims.width / 2, -dims.depth / 2, dims.depth / 2, -backing, 0),
             requirePose(localPoses, row.id)));
-          var unsupported = slab.subtract(composite), missing = unsupported.volume();
-          unsupported.close();
+          var missing = unsupportedVolume(slab);
           slab.close();
           count++;
           if (missing > 0.001) throw 'rail insert ${item.kind}/${row.id} lacks full casting backing: $missing mm3';
