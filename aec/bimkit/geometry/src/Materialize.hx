@@ -7,6 +7,7 @@ import bimkit.IfcExporter;
 import bimkit.core.Building;
 import bimkit.core.Wall;
 import bimkit.geometry.CadProjection.CadProjectionHooks;
+import bimkit.geometry.FastPreviewModel.FastPreviewCache;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.CompiledBlueprintCache;
@@ -389,6 +390,25 @@ class Materialize {
     final built = buildChecked(snapshot, new SolidChecks(), cache);
     CadProjection.removeHooks(built.cad, built.hooks);
     return built.cad;
+  }
+
+  /**
+   * Build an opt-in Manifold fast-preview mesh model for `snapshot` without allocating an OCCT
+   * `Document` on supported geometry (walls with rectangular opening cutouts, slabs, roofs,
+   * beams, columns, foundations, stairs, polygon parts, and FeatureGraph opening blueprints).
+   */
+  public static function preview(snapshot:Building, ?cache:FastPreviewCache, ?fallbackLive:LiveModel,
+      circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel {
+    return FastPreviewModel.build(snapshot, cache, fallbackLive, circularSegments, includeOpeningParts);
+  }
+
+  /**
+   * Compile an eligible ADR-006 `Blueprint` (window, door, kitchen cabinet, or lowerable part)
+   * directly into a Manifold `FastPreviewMesh`.
+   */
+  public static function previewBlueprint(blueprint:Blueprint, ?cache:FastPreviewCache,
+      circularSegments:Int = 0):Result<cadkit.parametric.BlueprintCompiler.FastPreviewMesh, String> {
+    return FastPreviewModel.previewBlueprint(blueprint, cache, circularSegments);
   }
 
   internal static function buildChecked(snapshot:Building, verified:SolidChecks,

@@ -5,6 +5,7 @@ import bimkit.IfcExporter;
 import bimkit.WallRole;
 import bimkit.core.Building;
 import bimkit.geometry.CadProjection.CadProjectionHooks;
+import bimkit.geometry.FastPreviewModel.FastPreviewCache;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentChange;
@@ -477,4 +478,23 @@ class LiveModel implements std.Disposable {
   }
 
   public function dispose():Void close();
+
+  /**
+   * Build an opt-in Manifold fast-preview mesh model for `building` without allocating an OCCT
+   * `LiveModel` or mutating any CAD document.
+   */
+  public static function previewMeshes(building:Building, ?cache:FastPreviewCache,
+      circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel {
+    return FastPreviewModel.build(building, cache, null, circularSegments, includeOpeningParts);
+  }
+
+  /**
+   * Preview a candidate `Building` snapshot via Manifold without mutating this authoritative OCCT
+   * `LiveModel` (nor its undo history or IFC state). Falls back to this model's exact OCCT shapes
+   * only for unchanged elements whose geometry Manifold cannot lower directly.
+   */
+  public function previewCandidate(candidate:Building, ?cache:FastPreviewCache,
+      circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel {
+    return FastPreviewModel.build(candidate, cache, this, circularSegments, includeOpeningParts);
+  }
 }

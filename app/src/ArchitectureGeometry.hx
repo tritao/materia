@@ -5,6 +5,10 @@ import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.WorkbenchRegistry;
 import bimkit.core.Building;
 import bimkit.core.WallContribution;
+import bimkit.geometry.FastPreviewModel;
+import bimkit.geometry.FastPreviewModel.FastPreviewCache;
+import bimkit.geometry.FastPreviewModel.FastPreviewStats;
+import bimkit.geometry.FastPreviewModel.PreviewMeshEntry;
 import bimkit.geometry.GeometryIndex;
 import bimkit.geometry.LiveModel;
 import cabinetrykit.BaseCabinets;
@@ -30,6 +34,12 @@ class ArchitectureGeometry {
   static final wallContributions:Map<String, WallContribution> = [SteelFraming.ID => new SteelFraming()];
   static final additiveWallContributions:Array<WallContribution> = [new BaseCabinets()];
   var cache = new Map<String, CachedMesh>();
+  final previewCache = new FastPreviewCache();
+  var previewMeshes = new Map<String, {final contentKey:String;
+  final cached:CachedMesh;
+  }>();
+  var previewRevision = 0;
+  public private(set) var lastPreviewStats:Null<FastPreviewStats> = null;
   public var detailedWall:Null<String>;
   final workbenches:WorkbenchRegistry;
   public private(set) var framing:Null<framingkit.ResolvedFraming>;
@@ -801,5 +811,292 @@ class ArchitectureGeometry {
     sectionCache = nextSections;
     tessellations = rebuilt;
     return {records: records, meshes: meshes};
+  }
+
+  /** Clear retained Manifold fast-preview caches (e.g. on document reload or close). */
+  public function clearFastPreviewCache():Void {
+    previewCache.clear();
+    previewMeshes.clear();
+    lastPreviewStats = null;
+  }
+
+  function fastPreviewMeshOf(entry:PreviewMeshEntry, id:String):CachedMesh {
+    final existing = previewMeshes.get(id);
+    if (existing != null && existing.contentKey == entry.contentKey) return existing.cached;
+    final low = entry.bounds.get_min();
+    final high = entry.bounds.get_max();
+    final center = [
+      (low.get_x() + high.get_x()) * 0.5,
+      (low.get_y() + high.get_y()) * 0.5,
+      (low.get_z() + high.get_z()) * 0.5
+    ];
+    final key = 'archkit:preview:$previewRevision:$id';
+    final cached:CachedMesh = {
+      key: key,
+      mesh: CadSceneGeometry.fromFastPreviewMesh(entry.mesh, entry.bounds, entry.watertight, center),
+      center: center,
+      size: [
+        Math.max(CadSceneGeometry.MIN_SCENE_SIZE,
+          (high.get_x() - low.get_x()) * CadSceneGeometry.METRES_PER_MILLIMETRE),
+        Math.max(CadSceneGeometry.MIN_SCENE_SIZE,
+          (high.get_y() - low.get_y()) * CadSceneGeometry.METRES_PER_MILLIMETRE),
+        Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_z() - low.get_z()) * CadSceneGeometry.METRES_PER_MILLIMETRE)
+      ]
+    };
+    previewMeshes.set(id, {contentKey: entry.contentKey, cached: cached});
+    return cached;
+  }
+
+  /**
+   * Project a candidate `Building` directly into `EditorScene` using Manifold fast-preview meshes
+   * (zero OCCT `LiveModel.apply` or OCCT tessellation during interactive drags). Call `prepare(...)`
+   * on drag release or commit to swap back to authoritative exact OCCT B-Rep geometry.
+   */
+  public function prepareFastPreview(building:Building, ?scene:EditorScene,
+      ?services:archkit.ServiceLayout.ServiceRoutes, ?fallbackLive:LiveModel,
+      circularSegments:Int = 0):{
+        records:Array<SceneObjectData>,
+        meshes:Map<String, GeometryData>,
+        stats:FastPreviewStats
+      } {
+    final model = FastPreviewModel.build(building, previewCache, fallbackLive, circularSegments, true);
+    final records:Array<SceneObjectData> = [];
+    final meshes = new Map<String, GeometryData>();
+    final nextSections = new Map<String, GeometryData>();
+    final usedPreviewIds = new Map<String, Bool>();
+    previewRevision++;
+
+    function pushEntry(id:String, label:String, color:Int, entry:Null<PreviewMeshEntry>,
+        visible:Bool = true):Bool {
+      if (entry == null) return false;
+      final item = fastPreviewMeshOf(entry, id);
+      usedPreviewIds.set(id, true);
+      meshes.set(item.key, item.mesh);
+      records.push(new SceneObjectData {
+        id = "hxon:" + id,
+        label,
+        type = "cad-preview",
+        meshSnapshot = item.key,
+        x = item.center[0] * CadSceneGeometry.METRES_PER_MILLIMETRE,
+        y = item.center[1] * CadSceneGeometry.METRES_PER_MILLIMETRE,
+        z = item.center[2] * CadSceneGeometry.METRES_PER_MILLIMETRE,
+        width = item.size[0],
+        height = item.size[1],
+        depth = item.size[2],
+        red = ((color >> 16) & 255) / 255,
+        green = ((color >> 8) & 255) / 255,
+        blue = (color & 255) / 255,
+        visible,
+        mass = 0.0,
+        dynamicBody = false,
+        collisionEnabled = false
+      });
+      return true;
+    }
+
+    function addPreview(id:String, label:String, color:Int, visible:Bool = true):Bool {
+      return pushEntry(id, label, color, model.get(id), visible);
+    }
+
+    final site = building.terrain;
+    if (site != null) {
+      final soil = building.earthworks?.soil;
+      if (soil == null || soil.faces.length > 0) {
+        final item = buildTerrainMesh('archkit:preview:$previewRevision:site', site, building.earthworks, false);
+        meshes.set(item.key, item.mesh);
+        records.push(new SceneObjectData {
+          id = "hxon:" + site.id,
+          label = building.earthworks?.label() ?? "Existing terrain",
+          type = "cad-preview",
+          meshSnapshot = item.key,
+          x = item.center[0] / 1000,
+          y = item.center[1] / 1000,
+          z = item.center[2] / 1000,
+          width = item.size[0],
+          height = item.size[1],
+          depth = item.size[2],
+          red = 0.51,
+          green = 0.64,
+          blue = 0.39,
+          visible = true,
+          mass = 0.0,
+          dynamicBody = false,
+          collisionEnabled = false
+        });
+      }
+      final formation = building.earthworks;
+      if (formation != null && formation.wallFaces.length > 0) {
+        final wall = buildTerrainMesh('archkit:preview:$previewRevision:retaining', site, formation, true);
+        meshes.set(wall.key, wall.mesh);
+        records.push(new SceneObjectData {
+          id = "hxon:" + site.id + ":derived:retaining",
+          label = "Retaining walls",
+          type = "cad-preview",
+          meshSnapshot = wall.key,
+          x = wall.center[0] / 1000,
+          y = wall.center[1] / 1000,
+          z = wall.center[2] / 1000,
+          width = wall.size[0],
+          height = wall.size[1],
+          depth = wall.size[2],
+          red = 0.41,
+          green = 0.46,
+          blue = 0.53,
+          visible = true,
+          mass = 0.0,
+          dynamicBody = false,
+          collisionEnabled = false
+        });
+      }
+    }
+
+    for (s in building.stairs) for (group in s.groups) {
+      final finishMat = s.spec.railing.railMaterial;
+      final label = group == "" ? "stair" : group == ":derived:glass" ? "glass panels"
+        : group == ":derived:timber" ? "timber balusters" : finishMat + " railing";
+      final color = group == "" ? 0xbb8651 : group == ":derived:glass" ? 0x9bcfd9
+        : group == ":derived:timber" || finishMat == "timber" ? 0x905738 : finishMat == "steel" ? 0x455664 : 0xbec9d1;
+      if (addPreview(s.spec.id + group, s.spec.label + " / " + label, color) && group == ":derived:rail"
+        && (finishMat == "steel" || finishMat == "aluminium"))
+        records[records.length - 1].appearance = materia.project.Appearance.Appearances.preset(finishMat == "steel"
+          ? "machined-steel" : finishMat);
+    }
+
+    for (r in building.roofs) {
+      _ = addPreview(r.spec.id, r.spec.label + " / roof", finish(r.spec.assembly, true, 0x526b80), !r.spec.framed());
+      for (part in r.trim) {
+        final material = part.layer.definition;
+        final glass = part.id.endsWith(":derived:glass");
+        final fallback = if (glass) 0x8acde2 else if (part.id.endsWith(":derived:roof")) finish(r.spec.assembly, true,
+          0x526b80)
+          else if (part.id.endsWith(":derived:flashing")) 0x92a2ad
+          else if (r.spec.penetrations.exists(p -> p.kind == "chimney"
+          && (part.id == p.id || part.id == p.id + ":derived:cap")))
+          (part.id.endsWith(":derived:cap") ? 0xbeb9af : 0xb47458)
+          else if (r.spec.dormers.exists(d -> d.id == part.id)) 0xd5c8b3
+          else if (part.label == "Parapet") 0xd4c9b8
+          else if (part.label == "Fascia") 0x855539 else if (part.label == "Soffit") 0xe9dfca else 0x536675;
+        final tint = material == null ? fallback : materialkit.MaterialProperties.rgb(material);
+        if (addPreview(part.id, r.spec.label + " / " + part.label, tint) && glass)
+          records[records.length - 1].appearance = {finish: "window-glass", metallic: 0.0, roughness: 0.12};
+      }
+    }
+
+    for (pad in building.pads) _ = addPreview(pad.id, pad.column.label + " / pad footing", 0x969da4);
+    final raft = building.raft;
+    if (raft != null) _ = addPreview(raft.id, "Raft foundation", 0x969da4);
+    final strip = building.foundation;
+    if (strip != null) _ = addPreview(strip.id, "Strip foundation", 0x969da4);
+    for (b in building.beams) _ = addPreview(b.spec.id, b.spec.label + " / beam", 0x55798b);
+    for (c in building.columns) _ = addPreview(c.id, c.label + " / column", 0xb47c50);
+
+    for (l in building.storeys) {
+      function addPreviewOpenings(openings:Array<bimkit.core.Opening>):Void {
+        for (o in openings) {
+          final label = l.label + " / " + o.label + " " + o.kind;
+          final infillEntry = model.openingPart(o.id, FastPreviewModel.PART_INFILL) ?? model.get(o.id);
+          if (o.kind == "window") {
+            if (pushEntry(o.id, label, OpeningFields.tint(o.materials?.panel, 0x93c6dc), infillEntry, true))
+              records[records.length - 1].appearance = {finish: "window-glass", metallic: 0.0, roughness: 0.12};
+          } else {
+            _ = pushEntry(o.id, label, OpeningFields.tint(o.materials?.panel, 0xb06c39), infillEntry, true);
+          }
+          final trimEntry = model.openingPart(o.id, FastPreviewModel.PART_TRIM);
+          if (trimEntry != null) {
+            final trim = o.lintelHeight == 0 ? "sill" : o.sillThickness == 0 ? "lintel" : "sill and lintel";
+            _ = pushEntry(o.id + ":derived:trim", label + " / " + trim, OpeningFields.tint(o.materials?.trim, 0xaaa79f),
+              trimEntry, true);
+          }
+          function finishedPart(partName:String, bucketName:String, finishName:String,
+              material:Null<materialkit.MaterialDef>):Void {
+            final partEntry = model.openingPart(o.id, bucketName);
+            if (partEntry == null) return;
+            final tint = OpeningFields.finish(material, finishName);
+            if (pushEntry(o.id + ":derived:" + partName, label + " / " + partName, tint, partEntry, true)
+              && material == null && finishName != "timber")
+              records[records.length - 1].appearance =
+                materia.project.Appearance.Appearances.preset(finishName == "aluminium" ? "aluminium" : "painted");
+          }
+          finishedPart("frame", FastPreviewModel.PART_FRAME, o.frameFinish, o.materials?.frame);
+          final joinery = o.trim;
+          if (joinery != null) {
+            finishedPart("casing", FastPreviewModel.PART_CASING, joinery.finish, o.materials?.casing);
+            if (joinery.threshold != "none")
+              finishedPart("threshold", FastPreviewModel.PART_THRESHOLD, joinery.thresholdFinish,
+                o.materials?.threshold);
+          }
+        }
+      }
+
+      for (part in building.polygonParts(l)) {
+        final deck = l.decks.find(d -> d.id == part.id || part.id.startsWith(d.id + ":derived:"));
+        if (deck != null) {
+          final glass = part.id.contains(":derived:guard-glass-");
+          final frame = deck.framed() && part.id.contains(":derived:guard-");
+          if (addPreview(part.id, l.label + " / " + part.label, glass ? 0x9bcfd9 : frame ? 0x455664
+            : finish(part.assembly, true, part.id == deck.id ? 0xb6b8b8 : 0xd4d0c8)) && glass)
+            records[records.length - 1].appearance = {finish: "window-glass", metallic: 0.0, roughness: 0.12};
+          continue;
+        }
+        final ceiling = part.id.contains(":derived:ceiling-");
+        _ = addPreview(part.id, l.label + " / " + part.label,
+          part.floor ? finish(part.assembly, !ceiling, ceiling ? 0xeeeae0 : 0x91a7ac) : 0xdacdb9);
+        addPreviewOpenings(part.openings);
+      }
+
+      final names = new archkit.RoomNames(l);
+      for (panel in l.horizontalPanels()) {
+        final suffix = panel.space.parts.length > 1 ? " #" + panel.part.id : "";
+        if (panel.ceiling == null)
+          _ = addPreview(panel.id, l.label + " / " + names.label(panel.space) + " floor" + suffix,
+            finish(panel.assembly, true, 0x91a7ac), panel.floorProfile == "");
+      }
+
+      for (w in l.walls) {
+        _ = addPreview(w.id, l.label + " / " + w.label,
+          finish(w.assembly, false, w.neighbor == "" ? 0xeadcc5 : 0xb9cbbb), true);
+        for (provider in additiveWallContributions) {
+          for (item in provider.resolve(w, l)) {
+            final along = item.along + item.width * 0.5;
+            records.push(new SceneObjectData {
+              id = "hxon:" + w.id + ":derived:" + item.id,
+              label = w.label + " / " + item.label,
+              type = "rectangle",
+              meshSnapshot = null,
+              x = (w.vertical ? w.x - item.offset : w.left() + along) / 1000,
+              y = (w.vertical ? w.bottom() + along : w.y + item.offset) / 1000,
+              z = (l.elevation + item.base + item.height * 0.5) / 1000,
+              width = (w.vertical ? item.depth : item.width) / 1000,
+              height = (w.vertical ? item.width : item.depth) / 1000,
+              depth = item.height / 1000,
+              red = 0.78,
+              green = 0.66,
+              blue = 0.50,
+              visible = true,
+              mass = 0,
+              dynamicBody = false,
+              collisionEnabled = false
+            });
+          }
+        }
+        addPreviewOpenings(w.openings);
+      }
+    }
+
+    if (services != null) ServiceRouteGeometry.add(services, records, (key, build) -> {
+      final mesh = nextSections.get(key) ?? sectionCache.get(key) ?? build();
+      nextSections.set(key, mesh);
+      meshes.set(key, mesh);
+    });
+
+    final staleIds:Array<String> = [];
+    for (id in previewMeshes.keys()) if (!usedPreviewIds.exists(id)) staleIds.push(id);
+    for (id in staleIds) previewMeshes.remove(id);
+
+    for (bench in workbenches.all()) if (bench is ArchitectureWorkbenchAdapter)
+      bench.workbench.project(this, records);
+    if (scene != null) scene.replaceGeneratedGeometry(records, meshes);
+    lastPreviewStats = model.stats;
+    return {records: records, meshes: meshes, stats: model.stats};
   }
 }
