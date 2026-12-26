@@ -33,6 +33,7 @@ typedef BeltJson = {teeth:Int, velocity:Float, acceleration:Float};
  * an operation; the operation prints one JSON line with the result, which the page's print hook receives.
  */
 class DocsRuntime {
+  @:processWide("single-threaded Wasm GC docs runtime input buffer accumulated across @:expose calls")
   static var input = new StringBuilder();
 
   static function main() {}

@@ -58,13 +58,13 @@ jobs:
       - run: |
           git grep -lzF '.acquire()' -- '*.hx' ':!exosuit/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only mutex-defer-release --no-server --workspace materia.workspace.toml
-      # Guards non-test, non-example kit/machine/tool/app sources in one typed+file pass against:
+      # Guards non-test, non-example kit/machine/tool/app/docs sources in one typed+file pass against:
       # unclosed native disposables, discarded Result values, unannotated mutable statics, non-Exception throws,
-      # unbound Dynamic locals, and in-place anonymous typedef mutations.
+      # unbound Dynamic locals, in-place anonymous typedef mutations, and integer-based String indexing/sizing (ADR 0012).
       - run: |
           git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
-              'tools/*.hx' 'app/src/*.hx' ':!*/tests/*' ':!*/examples/*' \
-            | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable,discarded-result,shared-mutable-static,throw-non-exception,unbound-local,no-typedef-mutation --no-server --workspace materia.workspace.toml
+              'tools/*.hx' 'app/src/*.hx' 'app/scripted/*.hx' 'docs/*.hx' ':!*/tests/*' ':!*/examples/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable,discarded-result,shared-mutable-static,throw-non-exception,unbound-local,no-typedef-mutation,integer-text --no-server --workspace materia.workspace.toml
       # Guards non-test, non-example library packages and tools against dead private/internal functions.
       # Standalone executables whose single `entry` does not reach downstream/test/web/live-host callers
       # (app/src, aec/archkit/ifc, machines/flexspline-hobber/machine top-level preview entry, and
@@ -75,7 +75,3 @@ jobs:
               'machines/flexspline-hobber/session/*.hx' 'machines/flexspline-hobber/tools/*.hx' 'tools/*.hx' \
               ':!*/tests/*' ':!*/examples/*' ':!aec/archkit/ifc/*' ':!robotics/robotkit/robotd/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unreachable --no-server --workspace materia.workspace.toml
-      # Guards all non-test, non-example kit, tool, machine, and app sources against integer-based String indexing and sizing (ADR 0012).
-      - run: |
-          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'sim/*.hx' 'tools/*.hx' 'machines/*.hx' 'robotics/*.hx' 'app/*.hx' 'manufacturing/*.hx' ':!*/tests/*' ':!*/examples/*' \
-            | xargs -0 haxeon/scripts/haxeon lint --only integer-text --no-server --workspace materia.workspace.toml
