@@ -7,7 +7,6 @@ import app.editor.ObjectKindRegistry;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.WorkbenchRegistry;
-import archkit.WindowBlueprint;
 import bimkit.BimDocument;
 import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
@@ -22,7 +21,6 @@ import haxeon.ui.editing.EditorDocument;
 import machinekit.assembly.InterferenceCheck;
 import machinekit.assembly.InterferenceCheck.InterferencePair;
 import machinekit.assembly.InterferenceCheck.InterferenceReport;
-import machinekit.component.MachineKitBlueprints;
 import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
@@ -265,6 +263,24 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   /** The files behind a composed document: its complete base, and the variants on top. Saving writes the last one only. */
   public private(set) var variant:Null<DocumentVariant> = null;
+
+  /** Whether the currently open document was loaded from a `DocumentVariant` overlay file. */
+  public var isVariantDocument:Bool {
+    get return variant != null;
+  }
+
+  /** Path of the active variant overlay file on disk, or null when not opened from a variant. */
+  public var variantSourcePath:Null<String> {
+    get return variant?.active?.path;
+  }
+
+  /** Path of the complete base document beneath this variant stack, or null when not opened from a variant. */
+  public var variantBasePath:Null<String> {
+    get {
+      final layers = variant;
+      return layers == null || layers.layers.length == 0 ? null : layers.layers[0].path;
+    }
+  }
 
   /** Reads a design with the files it builds on. Null for a complete document. */
   static function loadVariant(absolute:String):Null<DocumentVariant> {
@@ -587,8 +603,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     resolver:String->Result<String, String>
   }, String> {
     final registry = new ComponentRegistry();
-    _ = try MachineKitBlueprints.registerAll(registry);
-    _ = try registry.register(WindowBlueprint.descriptor());
+    _ = try BlueprintAssemblySession.registerBuiltinBlueprints(registry);
     final projectDir = owner == null ? null : std.fs.Path.of(owner.path).parent()?.toString();
     final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();
     final scanDir = projectDir ?? assemblyDir;
@@ -1166,6 +1181,12 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   public function save(?file:String):Void ProjectPersistence.save(this, file);
+
+  /**
+   * Explicitly export the flattened resolved HXON document to `file` without overwriting the open
+   * variant overlay file or any file it builds on.
+   */
+  public function saveAsResolved(file:String):Void ProjectPersistence.saveAsResolved(this, file);
 
   public function canUndo():Bool {
     final bp = blueprintAssembly;
