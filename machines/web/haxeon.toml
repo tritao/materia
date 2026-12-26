@@ -1,0 +1,16 @@
+version = 1
+entry = "machines.web.ConfiguratorWasm"
+sourceRoots = ["src"]
+rootPackage = "machines.web"
+outputDir = "build"
+
+[package]
+name = "machines-web"
+
+[dependencies]
+componentkit = { workspace = true }
+"haxeon-document" = { workspace = true }
+"haxeon-expression" = { workspace = true }
+"haxeon-schema" = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }

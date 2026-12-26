@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Materia — 20-Machine Wasm-GC Configurator</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="loading" class="loading-banner">Loading Materia Wasm-GC Machine Configurator…</div>
+
+    <div class="layout">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-tag">MATERIA WASM-GC</span>
+          <span id="machine-title" class="machine-heading">Select a machine</span>
+          <span id="machine-category" class="machine-category-pill"></span>
+        </div>
+        <div class="toolbar">
+          <span id="lockfile-badge" class="badge pinned">Pinned</span>
+          <button id="unit-toggle" class="btn" title="Toggle Metric / Imperial display">Units: Metric (mm)</button>
+          <button id="reset-btn" class="btn" title="Reset parameters and joints to defaults">Reset</button>
+          <button id="download-btn" class="btn primary" title="Download current .assembly.hxon">
+            Download .assembly.hxon
+          </button>
+        </div>
+      </header>
+
+      <aside class="sidebar">
+        <div class="sidebar-search">
+          <input id="machine-filter" type="search" placeholder="Filter 20 machines…" />
+        </div>
+        <div id="machine-list" class="machine-list"></div>
+      </aside>
+
+      <main class="viewport-wrap">
+        <canvas id="viewport"></canvas>
+        <div class="viewport-controls">
+          <button class="btn" data-view="fit">Fit</button>
+          <button class="btn" data-view="iso">Iso</button>
+          <button class="btn" data-view="top">Top</button>
+          <button class="btn" data-view="front">Front</button>
+          <button class="btn" data-view="side">Side</button>
+        </div>
+        <div id="viewport-hud" class="viewport-hud">Drag: orbit · Shift+Drag: pan · Scroll: zoom</div>
+      </main>
+
+      <aside class="inspector">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="params">Parameters</button>
+          <button class="tab-btn" data-tab="joints">Joints <span id="joints-count"></span></button>
+          <button class="tab-btn" data-tab="bom">BOM <span id="bom-count"></span></button>
+        </div>
+        <div id="tab-params" class="tab-panel"></div>
+        <div id="tab-joints" class="tab-panel" hidden></div>
+        <div id="tab-bom" class="tab-panel" hidden></div>
+      </aside>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

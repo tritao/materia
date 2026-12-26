@@ -1,0 +1,3 @@
+# Compiled Wasm-GC binary (and any compiler sidecars) are generated on demand by `./build.sh`.
+site/configurator.wasm
+site/configurator.wasm.*

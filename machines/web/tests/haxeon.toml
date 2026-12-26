@@ -1,0 +1,13 @@
+version = 1
+entry = "MachinesWebConfiguratorTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "machines-web-tests"
+
+[dependencies]
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+machines-web = { workspace = true }
+"projectkit.authoring" = { workspace = true }

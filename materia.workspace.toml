@@ -123,6 +123,7 @@ machinekit-transmission = { path = "manufacturing/machinekit/transmission" }
 machinekit-vision = { path = "manufacturing/machinekit/vision" }
 machinekit-welding = { path = "manufacturing/machinekit/welding" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
+machines-web = { path = "machines/web" }
 manufacturingkit = { path = "manufacturing/manufacturingkit" }
 manufacturingkit-testing = { path = "manufacturing/manufacturingkit/tests/support" }
 materia-automation = { path = "robotics/automationkit" }
@@ -667,3 +668,7 @@ name = "workcell-machines"
 path = "machines/tests/workcells/haxeon.integrity.toml"
 name = "workcell-machines-integrity"
 tags = ["cadkit"]
+
+[[projects]]
+path = "machines/web/tests/haxeon.toml"
+name = "machines-web-tests"

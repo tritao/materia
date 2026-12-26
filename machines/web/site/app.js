@@ -1,0 +1,586 @@
+import { loadConfigurator } from "./runtime.js";
+import { PreviewViewport } from "./viewport.js";
+
+const state = {
+  runtime: null,
+  viewport: null,
+  machines: [],
+  activeMachineId: null,
+  snapshot: null,
+  unitSystem: "metric", // "metric" | "imperial"
+  filterText: "",
+  activeTab: "params",
+  fieldErrors: new Map(), // `${target}:${param}` -> string
+  collapsedCards: new Set(),
+};
+
+const IMPERIAL_CONVERSIONS = {
+  length: { suffix: "in", factor: 1 / 25.4, decimals: 3 },
+  mass: { suffix: "lb", factor: 1 / 0.45359237, decimals: 2 },
+  force: { suffix: "lbf", factor: 1 / 4.4482216152605, decimals: 2 },
+  torque: { suffix: "lbf_ft", factor: 1 / 1.3558179483314004, decimals: 2 },
+  pressure: { suffix: "psi", factor: 1 / 6.894757293168361, decimals: 2 },
+};
+
+function formatNumber(n, decimals = 3) {
+  if (typeof n !== "number" || !Number.isFinite(n)) return "";
+  const fixed = n.toFixed(decimals);
+  return fixed.replace(/\.?0+$/, "") || "0";
+}
+
+function formatParamValue(param) {
+  const val = param.value;
+  if (val === null || val === undefined) return "";
+  if (typeof val === "boolean") return val ? "true" : "false";
+  if (typeof val === "string") return val;
+  if (typeof val === "number") {
+    const dim = param.dimension || "";
+    if (state.unitSystem === "imperial" && IMPERIAL_CONVERSIONS[dim]) {
+      const conv = IMPERIAL_CONVERSIONS[dim];
+      return `${formatNumber(val * conv.factor, conv.decimals)}${conv.suffix}`;
+    }
+    return `${formatNumber(val, 3)}${param.unit || ""}`;
+  }
+  return String(val);
+}
+
+function formatJointValue(joint, value) {
+  if (joint.kind === "prismatic" && state.unitSystem === "imperial") {
+    return `${formatNumber(value / 25.4, 3)} in`;
+  }
+  return `${formatNumber(value, 2)} ${joint.unit}`;
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function renderSidebar() {
+  const listEl = document.getElementById("machine-list");
+  const filter = state.filterText.trim().toLowerCase();
+  const byCategory = new Map();
+
+  for (const m of state.machines) {
+    if (
+      filter &&
+      !m.id.toLowerCase().includes(filter) &&
+      !m.title.toLowerCase().includes(filter) &&
+      !m.category.toLowerCase().includes(filter)
+    ) {
+      continue;
+    }
+    if (!byCategory.has(m.category)) byCategory.set(m.category, []);
+    byCategory.get(m.category).push(m);
+  }
+
+  listEl.innerHTML = "";
+  for (const [category, items] of byCategory.entries()) {
+    const header = document.createElement("div");
+    header.className = "category-header";
+    header.textContent = `${category} (${items.length})`;
+    listEl.appendChild(header);
+
+    for (const m of items) {
+      const btn = document.createElement("button");
+      btn.className = `machine-item${m.id === state.activeMachineId ? " active" : ""}`;
+      btn.innerHTML = `
+        <div class="machine-item-top">
+          <span class="machine-item-title">${escapeHtml(m.title)}</span>
+          <span class="dot ${escapeHtml(m.lockfileStatus)}" title="Lockfile: ${escapeHtml(m.lockfileStatus)}"></span>
+        </div>
+        <div class="machine-item-meta">
+          <span>${escapeHtml(m.id)}</span>
+          <span>${m.occurrenceCount} parts</span>
+          ${m.jointCount > 0 ? `<span>${m.jointCount} joint${m.jointCount > 1 ? "s" : ""}</span>` : ""}
+          ${m.hasSubAssemblies ? `<span>sub-asm</span>` : ""}
+        </div>
+      `;
+      btn.addEventListener("click", () => selectMachine(m.id));
+      listEl.appendChild(btn);
+    }
+  }
+}
+
+function renderHeader() {
+  const snap = state.snapshot;
+  if (!snap) return;
+  document.getElementById("machine-title").textContent = snap.machine.title;
+  document.getElementById("machine-category").textContent = snap.machine.category;
+
+  const badge = document.getElementById("lockfile-badge");
+  const lock = snap.lockfile;
+  badge.className = `badge ${lock.status}`;
+  if (lock.clean) {
+    badge.textContent = `Pinned (${lock.pinnedCount}/${lock.totalCount})`;
+    badge.title = "All occurrences match materia.lock.hxon SHA-256 digests";
+  } else if (lock.status === "drifted") {
+    badge.textContent = `Drifted (${lock.driftedCount})`;
+    badge.title = lock.findings.map((f) => f.message).join("\n");
+  } else {
+    badge.textContent = `Broken (${lock.brokenCount})`;
+    badge.title = lock.findings.map((f) => f.message).join("\n");
+  }
+
+  document.getElementById("unit-toggle").textContent =
+    state.unitSystem === "metric" ? "Units: Metric (mm)" : "Units: Imperial (in)";
+
+  document.getElementById("joints-count").textContent = snap.joints.length > 0 ? `(${snap.joints.length})` : "";
+  document.getElementById("bom-count").textContent = `(${snap.bom.length})`;
+
+  const hud = document.getElementById("viewport-hud");
+  const occCount = snap.previewScene.occurrences.length;
+  const primCount = snap.previewScene.primitives.length;
+  hud.textContent = `${occCount} occurrences · ${primCount} solids · Drag: orbit · Shift+Drag: pan · Scroll: zoom`;
+}
+
+function buildParamRow(targetKey, param, onCommit) {
+  const row = document.createElement("div");
+  row.className = "param-row";
+
+  const errKey = `${targetKey}:${param.name}`;
+  const errMsg = state.fieldErrors.get(errKey);
+
+  const header = document.createElement("div");
+  header.className = "param-header";
+  const rangeText =
+    param.min !== null && param.min !== undefined && param.max !== null && param.max !== undefined
+      ? `[${formatNumber(param.min, 1)}..${formatNumber(param.max, 1)}${param.unit || ""}]`
+      : param.unit || param.type;
+  const tagText = param.formula ? `= ${param.expression}` : rangeText;
+  header.innerHTML = `
+    <span class="param-name" title="${escapeHtml(param.description || "")}">${escapeHtml(param.name)}</span>
+    <span class="param-tag">${escapeHtml(tagText)}</span>
+  `;
+  row.appendChild(header);
+
+  const control = document.createElement("div");
+  control.className = "param-control";
+
+  if (param.formula) {
+    const input = document.createElement("input");
+    input.className = "param-input formula";
+    input.value = formatParamValue(param);
+    input.readOnly = true;
+    input.title = `Driven by formula ${param.expression}; edit the top-level Assembly Parameter above`;
+    control.appendChild(input);
+  } else if (param.type === "Bool") {
+    const select = document.createElement("select");
+    select.className = "param-select";
+    select.innerHTML = `<option value="true">true</option><option value="false">false</option>`;
+    select.value = param.value ? "true" : "false";
+    select.addEventListener("change", () => onCommit(select.value));
+    control.appendChild(select);
+  } else if (Array.isArray(param.choices) && param.choices.length > 0) {
+    const select = document.createElement("select");
+    select.className = "param-select";
+    for (const choice of param.choices) {
+      const opt = document.createElement("option");
+      opt.value = choice;
+      opt.textContent = choice;
+      if (choice === String(param.value)) opt.selected = true;
+      select.appendChild(opt);
+    }
+    select.addEventListener("change", () => onCommit(select.value));
+    control.appendChild(select);
+  } else {
+    const input = document.createElement("input");
+    input.className = "param-input";
+    input.type = "text";
+    input.value = formatParamValue(param);
+    input.placeholder = param.unit ? `e.g. 100${param.unit} or 1.5in` : "value";
+    const apply = () => onCommit(input.value);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        apply();
+      }
+    });
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.textContent = "Set";
+    btn.addEventListener("click", apply);
+    control.appendChild(input);
+    control.appendChild(btn);
+  }
+
+  row.appendChild(control);
+  if (errMsg) {
+    const errEl = document.createElement("div");
+    errEl.className = "param-error";
+    errEl.textContent = errMsg;
+    row.appendChild(errEl);
+  }
+  return row;
+}
+
+function makeCollapsibleCard(cardKey, title, subtitle, buildBody, onHoverOcc = null) {
+  const card = document.createElement("div");
+  card.className = "section-card";
+  const collapsed = state.collapsedCards.has(cardKey);
+
+  const header = document.createElement("div");
+  header.className = "section-card-header";
+  header.innerHTML = `
+    <span class="section-card-title">${collapsed ? "▸" : "▾"} ${escapeHtml(title)}</span>
+    <span class="section-card-sub">${escapeHtml(subtitle)}</span>
+  `;
+  header.addEventListener("click", () => {
+    if (state.collapsedCards.has(cardKey)) state.collapsedCards.delete(cardKey);
+    else state.collapsedCards.add(cardKey);
+    renderParamsTab();
+  });
+  if (onHoverOcc) {
+    card.addEventListener("mouseenter", () => state.viewport.setSelectedOccurrence(onHoverOcc));
+    card.addEventListener("mouseleave", () => state.viewport.setSelectedOccurrence(null));
+  }
+  card.appendChild(header);
+
+  if (!collapsed) {
+    const body = document.createElement("div");
+    body.className = "section-card-body";
+    buildBody(body);
+    card.appendChild(body);
+  }
+  return card;
+}
+
+function renderParamsTab() {
+  const panel = document.getElementById("tab-params");
+  panel.innerHTML = "";
+  const snap = state.snapshot;
+  if (!snap) return;
+
+  // 1. Top-level Assembly Parameters
+  if (snap.params.assembly.length > 0) {
+    panel.appendChild(
+      makeCollapsibleCard("assembly", "Assembly Parameters", `${snap.params.assembly.length} top-level`, (body) => {
+        for (const p of snap.params.assembly) {
+          body.appendChild(
+            buildParamRow("assembly", p, (rawText) => commitAssemblyParam(p.name, rawText))
+          );
+        }
+      })
+    );
+  }
+
+  // 2. Shared Variants
+  for (const v of snap.params.variants) {
+    panel.appendChild(
+      makeCollapsibleCard(`var:${v.id}`, `Variant: ${v.label}`, `#${v.id}`, (body) => {
+        for (const p of v.params) {
+          body.appendChild(
+            buildParamRow(v.id, p, (rawText) => commitOccParam(v.id, p.name, rawText))
+          );
+        }
+      })
+    );
+  }
+
+  // 3. Occurrences
+  for (const occ of snap.params.occurrences) {
+    const sub = occ.variantId ? `#${occ.id} (${occ.variantId})` : `#${occ.id}`;
+    panel.appendChild(
+      makeCollapsibleCard(
+        `occ:${occ.id}`,
+        occ.label,
+        sub,
+        (body) => {
+          if (occ.params.length === 0) {
+            const note = document.createElement("div");
+            note.className = "empty-note";
+            note.textContent = "No editable parameters";
+            body.appendChild(note);
+            return;
+          }
+          for (const p of occ.params) {
+            if (!p.visible) continue;
+            body.appendChild(
+              buildParamRow(occ.id, p, (rawText) => commitOccParam(occ.id, p.name, rawText))
+            );
+          }
+        },
+        occ.id
+      )
+    );
+  }
+}
+
+function renderJointsTab() {
+  const panel = document.getElementById("tab-joints");
+  panel.innerHTML = "";
+  const snap = state.snapshot;
+  if (!snap) return;
+
+  if (snap.joints.length === 0) {
+    panel.innerHTML = `<div class="empty-note">This machine has no kinematic mate joints.<br/>Try <strong>picking-station</strong> or <strong>machine-tending</strong> for live FK sliders.</div>`;
+    return;
+  }
+
+  for (const joint of snap.joints) {
+    const card = document.createElement("div");
+    card.className = "joint-card";
+    const min = joint.min !== null && joint.min !== undefined ? joint.min : -180;
+    const max = joint.max !== null && joint.max !== undefined ? joint.max : 180;
+
+    card.innerHTML = `
+      <div class="param-header">
+        <span class="section-card-title">${escapeHtml(joint.label || joint.key)}</span>
+        <span class="mono" data-readout>${escapeHtml(formatJointValue(joint, joint.value))}</span>
+      </div>
+      <div class="section-card-sub">${escapeHtml(joint.kind)} · axis ${escapeHtml(joint.axis)} · ${escapeHtml(joint.from)} → ${escapeHtml(joint.to)}</div>
+      <input class="joint-slider" type="range" min="${min}" max="${max}" step="1" value="${joint.value}" />
+      <div class="param-header">
+        <span class="param-tag">${formatNumber(min, 1)}${escapeHtml(joint.unit)} .. ${formatNumber(max, 1)}${escapeHtml(joint.unit)}</span>
+        <button class="btn" data-home>Home (${formatNumber(joint.home, 1)}${escapeHtml(joint.unit)})</button>
+      </div>
+    `;
+
+    const slider = card.querySelector(".joint-slider");
+    const readout = card.querySelector("[data-readout]");
+    const homeBtn = card.querySelector("[data-home]");
+
+    const applyJoint = (val) => {
+      const next = state.runtime.setJointValue(state.activeMachineId, joint.key, val);
+      if (next.ok) {
+        state.snapshot = next;
+        readout.textContent = formatJointValue(joint, val);
+        state.viewport.setScene(next.previewScene, false);
+        renderHeader();
+      }
+    };
+
+    slider.addEventListener("input", () => applyJoint(parseFloat(slider.value)));
+    homeBtn.addEventListener("click", () => {
+      slider.value = String(joint.home);
+      applyJoint(joint.home);
+    });
+
+    panel.appendChild(card);
+  }
+}
+
+function renderBomTab() {
+  const panel = document.getElementById("tab-bom");
+  panel.innerHTML = "";
+  const snap = state.snapshot;
+  if (!snap) return;
+
+  if (snap.diagnostics.length > 0) {
+    const diagWrap = document.createElement("div");
+    for (const d of snap.diagnostics) {
+      const el = document.createElement("div");
+      el.className = `diag-item ${d.severity}`;
+      el.textContent = `[${d.code}] ${d.message}`;
+      diagWrap.appendChild(el);
+    }
+    panel.appendChild(diagWrap);
+  }
+
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
+  actions.innerHTML = `<span class="section-card-sub">${snap.bom.length} aggregated BOM lines</span>`;
+  const csvBtn = document.createElement("button");
+  csvBtn.className = "btn";
+  csvBtn.textContent = "Export BOM CSV";
+  csvBtn.addEventListener("click", downloadBomCsv);
+  actions.appendChild(csvBtn);
+  panel.appendChild(actions);
+
+  const table = document.createElement("table");
+  table.className = "bom-table";
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Part Number</th>
+        <th>Description</th>
+        <th>Qty</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+  for (const line of snap.bom) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono">${escapeHtml(line.partNumber)}<div class="param-tag">${escapeHtml(line.manufacturer || line.category)}</div></td>
+      <td>${escapeHtml(line.description)}<div class="param-tag">${escapeHtml(line.sources.join(", "))}</div></td>
+      <td class="mono">${formatNumber(line.quantity, 2)} ${escapeHtml(line.unit)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+  panel.appendChild(table);
+}
+
+function refreshCatalogStatuses() {
+  const listRes = state.runtime.listMachines();
+  if (listRes.ok) {
+    state.machines = listRes.machines;
+    renderSidebar();
+  }
+}
+
+function commitOccParam(occId, paramName, rawText) {
+  const errKey = `${occId}:${paramName}`;
+  const res = state.runtime.setParam(state.activeMachineId, occId, paramName, rawText);
+  if (!res.ok) {
+    state.fieldErrors.set(errKey, res.error || "Invalid parameter value");
+    renderParamsTab();
+    return;
+  }
+  state.fieldErrors.delete(errKey);
+  state.snapshot = res;
+  state.viewport.setScene(res.previewScene, false);
+  renderHeader();
+  renderParamsTab();
+  renderJointsTab();
+  renderBomTab();
+  refreshCatalogStatuses();
+}
+
+function commitAssemblyParam(paramName, rawText) {
+  const errKey = `assembly:${paramName}`;
+  const res = state.runtime.setAssemblyParam(state.activeMachineId, paramName, rawText);
+  if (!res.ok) {
+    state.fieldErrors.set(errKey, res.error || "Invalid parameter value");
+    renderParamsTab();
+    return;
+  }
+  state.fieldErrors.delete(errKey);
+  state.snapshot = res;
+  state.viewport.setScene(res.previewScene, false);
+  renderHeader();
+  renderParamsTab();
+  renderJointsTab();
+  renderBomTab();
+  refreshCatalogStatuses();
+}
+
+function selectMachine(machineId) {
+  state.activeMachineId = machineId;
+  state.fieldErrors.clear();
+  state.collapsedCards.clear();
+  const snap = state.runtime.openMachine(machineId);
+  if (!snap.ok) {
+    alert(`Failed to open ${machineId}: ${snap.error}`);
+    return;
+  }
+  state.snapshot = snap;
+  state.viewport.setScene(snap.previewScene, true);
+  renderSidebar();
+  renderHeader();
+  renderParamsTab();
+  renderJointsTab();
+  renderBomTab();
+}
+
+function downloadAssembly() {
+  if (!state.snapshot) return;
+  const blob = new Blob([state.snapshot.assemblySource], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${state.snapshot.machine.id}.assembly.hxon`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadBomCsv() {
+  if (!state.snapshot) return;
+  const rows = [["PartNumber", "Description", "Quantity", "Unit", "Category", "Manufacturer", "Sources"]];
+  for (const l of state.snapshot.bom) {
+    rows.push([
+      l.partNumber,
+      l.description,
+      String(l.quantity),
+      l.unit,
+      l.category,
+      l.manufacturer || "",
+      l.sources.join("; "),
+    ]);
+  }
+  const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n") + "\n";
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${state.snapshot.machine.id}-bom.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function bindUI() {
+  document.getElementById("machine-filter").addEventListener("input", (e) => {
+    state.filterText = e.target.value;
+    renderSidebar();
+  });
+
+  document.getElementById("unit-toggle").addEventListener("click", () => {
+    state.unitSystem = state.unitSystem === "metric" ? "imperial" : "metric";
+    renderHeader();
+    renderParamsTab();
+    renderJointsTab();
+  });
+
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    if (!state.activeMachineId) return;
+    state.fieldErrors.clear();
+    const res = state.runtime.resetMachine(state.activeMachineId);
+    if (res.ok) {
+      state.snapshot = res;
+      state.viewport.setScene(res.previewScene, false);
+      renderHeader();
+      renderParamsTab();
+      renderJointsTab();
+      renderBomTab();
+      refreshCatalogStatuses();
+    }
+  });
+
+  document.getElementById("download-btn").addEventListener("click", downloadAssembly);
+
+  for (const btn of document.querySelectorAll(".tab-btn")) {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      state.activeTab = target;
+      for (const b of document.querySelectorAll(".tab-btn")) {
+        b.classList.toggle("active", b.dataset.tab === target);
+      }
+      document.getElementById("tab-params").hidden = target !== "params";
+      document.getElementById("tab-joints").hidden = target !== "joints";
+      document.getElementById("tab-bom").hidden = target !== "bom";
+    });
+  }
+
+  for (const btn of document.querySelectorAll("[data-view]")) {
+    btn.addEventListener("click", () => {
+      const view = btn.dataset.view;
+      if (view === "fit") state.viewport.fit();
+      else state.viewport.setPresetView(view);
+    });
+  }
+}
+
+async function boot() {
+  const loading = document.getElementById("loading");
+  try {
+    state.viewport = new PreviewViewport(document.getElementById("viewport"));
+    bindUI();
+    state.runtime = await loadConfigurator(fetch("./configurator.wasm"));
+    const listRes = state.runtime.listMachines();
+    if (!listRes.ok) throw new Error(listRes.error || "Failed to list machines");
+    state.machines = listRes.machines;
+    renderSidebar();
+    const initialId = state.machines.find((m) => m.id === "picking-station")?.id || state.machines[0]?.id;
+    if (initialId) selectMachine(initialId);
+    loading.classList.add("hidden");
+  } catch (err) {
+    loading.textContent = `Error loading configurator.wasm: ${err.message} — Run ./machines/web/build.sh first.`;
+    console.error(err);
+  }
+}
+
+boot();

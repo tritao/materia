@@ -1,0 +1,168 @@
+package machines.web;
+
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+import std.text.StringBuilder;
+
+/**
+ * Wasm-GC entry point for the Materia 20-machine pure-data web configurator.
+ *
+ * Follows Materia's scalar Wasm-GC bridge convention (`docs/runtime/`):
+ * the JS host feeds UTF-8/Unicode code points via `char(code)` (a JSON command object),
+ * then calls `dispatch()` (or `listMachines()`), and receives one JSON line on stdout.
+ */
+class ConfiguratorWasm {
+  @:processWide("single-threaded Wasm GC configurator input buffer accumulated across @:expose calls")
+  static var input = new StringBuilder();
+
+  @:processWide("single-threaded Wasm GC configurator session state initialized once on startup")
+  static var instance:Null<MachineConfigurator> = null;
+
+  @:processWide("startup error message if configurator initialization failed")
+  static var initError:Null<String> = null;
+
+  static function main():Void {
+    ensureReady();
+  }
+
+  static function ensureReady():Null<MachineConfigurator> {
+    if (instance != null) return instance;
+    if (initError != null) return null;
+    switch MachineConfigurator.create() {
+      case Ok(cfg):
+        instance = cfg;
+        return cfg;
+      case Err(e):
+        initError = e;
+        return null;
+    }
+  }
+
+  /** Append one Unicode code point to the pending JSON request payload. */
+  @:expose("cfg_char") public static function char(code:Int):Void {
+    input.appendChar(code);
+  }
+
+  /** Clear any buffered input characters. */
+  @:expose("cfg_clear") public static function clear():Void {
+    input = new StringBuilder();
+  }
+
+  /** Print the JSON catalog of all 20 machines and return 0 on success, 1 on error. */
+  @:expose("cfg_list_machines") public static function listMachines():Int {
+    final cfg = ensureReady();
+    if (cfg == null) {
+      printError(initError ?? "Configurator failed to initialize");
+      return 1;
+    }
+    println(Json.print(cfg.listMachines()));
+    return 0;
+  }
+
+  /**
+   * Execute one JSON command buffered via `cfg_char`:
+   * - `{"op": "listMachines"}`
+   * - `{"op": "openMachine", "machineId": "..."}`
+   * - `{"op": "setParam", "machineId": "...", "occId": "...", "paramName": "...", "rawText": "..."}`
+   * - `{"op": "setAssemblyParam", "machineId": "...", "paramName": "...", "rawText": "..."}`
+   * - `{"op": "setJointValue", "machineId": "...", "jointKey": "...", "value": 150}`
+   * - `{"op": "resetMachine", "machineId": "..."}`
+   *
+   * Prints one JSON line to stdout and returns 0 when `ok == true`, else 1.
+   */
+  @:expose("cfg_dispatch") public static function dispatch():Int {
+    final payload = input.toString();
+    input = new StringBuilder();
+    final cfg = ensureReady();
+    if (cfg == null) {
+      printError(initError ?? "Configurator failed to initialize");
+      return 1;
+    }
+    final result = dispatchJson(cfg, payload);
+    println(Json.print(result));
+    return isOk(result) ? 0 : 1;
+  }
+
+  /** Pure-data JSON command dispatcher usable directly from both Wasm-GC and Host tests. */
+  public static function dispatchJson(cfg:MachineConfigurator, payload:String):JsonValue {
+    final parsed = switch Json.parse(payload) {
+      case Ok(v): v;
+      case Err(e): return makeError('Invalid JSON request: $e');
+    };
+    final obj = switch parsed {
+      case Object(o): o;
+      default: return makeError("Expected JSON object request");
+    };
+    final op = getString(obj, "op");
+    if (op == null || op == "") return makeError('Missing "op" field in request');
+
+    return switch op {
+      case "listMachines":
+        cfg.listMachines();
+      case "openMachine":
+        final id = getString(obj, "machineId");
+        id == null ? makeError('Missing "machineId"') : cfg.openMachine(id);
+      case "setParam":
+        final id = getString(obj, "machineId");
+        final occId = getString(obj, "occId");
+        final paramName = getString(obj, "paramName");
+        final rawText = getString(obj, "rawText");
+        if (id == null || occId == null || paramName == null || rawText == null) {
+          makeError('setParam requires "machineId", "occId", "paramName", and "rawText"');
+        } else {
+          cfg.setParam(id, occId, paramName, rawText);
+        }
+      case "setAssemblyParam":
+        final id = getString(obj, "machineId");
+        final paramName = getString(obj, "paramName");
+        final rawText = getString(obj, "rawText");
+        if (id == null || paramName == null || rawText == null) {
+          makeError('setAssemblyParam requires "machineId", "paramName", and "rawText"');
+        } else {
+          cfg.setAssemblyParam(id, paramName, rawText);
+        }
+      case "setJointValue":
+        final id = getString(obj, "machineId");
+        final jointKey = getString(obj, "jointKey");
+        final value = getNumber(obj, "value");
+        if (id == null || jointKey == null || value == null) {
+          makeError('setJointValue requires "machineId", "jointKey", and numeric "value"');
+        } else {
+          cfg.setJointValue(id, jointKey, value);
+        }
+      case "resetMachine":
+        final id = getString(obj, "machineId");
+        id == null ? makeError('Missing "machineId"') : cfg.resetMachine(id);
+      default:
+        makeError('Unknown op "$op"');
+    };
+  }
+
+  static function getString(obj:JsonObject, key:String):Null<String> {
+    return obj.string(key);
+  }
+
+  static function getNumber(obj:JsonObject, key:String):Null<Float> {
+    return obj.number(key);
+  }
+
+  static function isOk(value:JsonValue):Bool {
+    if (value is Object(obj)) {
+      return obj.bool("ok") == true;
+    }
+    return false;
+  }
+
+  static function makeError(message:String):JsonValue {
+    return Object(JsonObject.of([
+      new JsonField("ok", Bool(false)),
+      new JsonField("error", Text(message))
+    ]));
+  }
+
+  static function printError(message:String):Void {
+    println(Json.print(makeError(message)));
+  }
+}
