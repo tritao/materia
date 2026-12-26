@@ -40,7 +40,9 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.equal(warehouse.kind, BuildingBudgetKind.General);
   Expect.that(house1.selfHouseEur > 130000.0);
   near(house1.selfHouseEur, house2.selfHouseEur);
-  Expect.that(warehouse.concreteM3 > 0.0);
+  Expect.that(warehouse.concreteM3 > 140.0);
+  Expect.that(warehouse.steelKg > 5000.0);
+  Expect.that(warehouse.selfHouseEur > 100000.0);
   near(warehouse.footprintM2, 500.0, 1.0);
 
   // Combined totals equal exact sum of the three buildings without duplicating housing cost lines.
@@ -49,16 +51,22 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   final singleCost = new HousingCost(singleMeasures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
   near(budget.totalSelfEur, 2.0 * singleCost.get("self_house") + warehouse.selfHouseEur);
   near(budget.totalHiredEur, 2.0 * singleCost.get("hired_house") + warehouse.hiredHouseEur);
-  near(budget.totalSteelKg, 2.0 * singleMeasures.get("steel_kg"));
+  near(budget.totalSteelKg, 2.0 * singleMeasures.get("steel_kg") + warehouse.steelKg, 0.1);
 
   // Unified QuantityAccount verifies cleanly with per-building prefixes and zero duplicate paths.
   Expect.that(budget.account.verifyComplete().isOk());
   Expect.that(budget.account.byPath("building/house-1/cost/PT04") != null);
   Expect.that(budget.account.byPath("building/house-2/cost/PT04") != null);
   Expect.that(budget.account.byPath("site/earthworks/excavation") != null);
-  Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/schedule/")));
-  // Net steel kg in the unified account equals 2 houses * (net steel + 5% PT04 loss allowance).
+  Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/steel/")));
+  Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/foundations/")));
+  Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/roof/")));
+  Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/lining/")));
+  Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/warehouse-1/openings/")));
+  // Net steel kg in the unified account equals 2 houses * (net steel + 5% PT04 loss allowance),
+  // while warehouse steel is reconciled cleanly on Ordered basis without double-counting.
   near(budget.account.total("kg", QuantityBasis.Net), 2.0 * singleMeasures.get("steel_kg") * 1.05, 0.05);
+  Expect.that(budget.account.total("kg", QuantityBasis.Ordered) > warehouse.steelKg);
 
   // Hired option switches both houses cleanly without mixing self and hired lines.
   final hired = SiteBudget.compute(doc, option: "hired", revision: "S-test").unwrap();
@@ -163,9 +171,10 @@ Site "Office Plot" #office-plot {
   Expect.equal(budget.housingCount, 0);
   final entry = budget.buildings[0];
   Expect.that(entry.wallLining != null);
+  Expect.that(entry.buildingBudget != null);
   Expect.that(entry.wallLiningIncVatEur > 0.0);
-  near(entry.selfHouseEur, entry.wallLiningIncVatEur);
-  near(budget.totalSelfEur, entry.wallLiningIncVatEur);
+  Expect.that(entry.selfHouseEur > entry.wallLiningIncVatEur);
+  near(budget.totalSelfEur, entry.selfHouseEur);
   Expect.that(budget.account.verifyComplete().isOk());
   Expect.that(budget.account.items.exists(i -> i.path.startsWith("building/office-1/lining/")));
 }

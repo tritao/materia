@@ -1,6 +1,8 @@
 package deliverykit;
 
 import archkit.Plan;
+import deliverykit.BuildingBudget.BuildingBudgetConfig;
+import deliverykit.BuildingBudget.BuildingBudgetRates;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.WallLiningBudget.LayerLabourRates;
 import deliverykit.WallLiningBudget.WallLiningConfig;
@@ -204,6 +206,43 @@ class DeliveryCli {
     return Ok();
   }
 
+  static function buildingBudget(args:Array<String>):Result<Void, String> {
+    final positional:Array<String> = [];
+    final opts = new Map<String, String>();
+    var asCsv = false;
+    for (arg in args.slice(1)) {
+      if (arg == "--csv") {
+        asCsv = true;
+      } else if (arg == "--summary") {
+        asCsv = false;
+      } else if (arg.contains("=")) {
+        final pair = arg.split("=");
+        if (pair.length != 2 || !["vat", "date"].contains(pair[0]) || opts.exists(pair[0]))
+          return Err('Unknown or duplicate budget option "$arg"');
+        opts.set(pair[0], pair[1]);
+      } else {
+        positional.push(arg);
+      }
+    }
+    if (positional.length != 1 && positional.length != 2)
+      return Err("Usage: --budget [supplies.hxon] building.hxon [--csv|--summary] [vat=N date=YYYY-MM-DD]");
+
+    final vat = try parseFloat(opts.get("vat") ?? "23", "vat");
+    final dateText = opts.get("date");
+    final date = dateText != null
+      ? try DateTime.parseIso(dateText).mapErr(error -> 'Invalid date "$dateText": $error') : DateTime.now();
+
+    final catalog:Null<SupplyCatalog> = positional.length == 2
+      ? try SupplyCatalog.load(try readText(positional[0]), path -> readText(path), positional[0]) : null;
+    final buildingPath = positional.length == 2 ? positional[1] : positional[0];
+    final plan = try loadHouse(buildingPath);
+    final rates = new BuildingBudgetRates(vatPercent: vat);
+    final cfg = new BuildingBudgetConfig(rates);
+    final budget = try BuildingBudget.compute(plan, cfg, catalog, date);
+    print(asCsv ? budget.csv() : budget.summary());
+    return Ok();
+  }
+
   static function siteBudget(args:Array<String>):Result<Void, String> {
     final positional:Array<String> = [];
     var asCsv = false;
@@ -268,7 +307,7 @@ class DeliveryCli {
     if (args.length > 0 && args[0] == "--check-site") {
       if (args.length != 2) return Err("Usage: --check-site site.hxon");
       final doc = try SiteDocument.load(args[1]);
-      final check = SiteCheck.read(doc.site);
+      final check = SiteCheck.forDocument(doc);
       println(check.report());
       if (check.problems.length > 0) Environment.exit(1);
       return Ok();
@@ -296,6 +335,9 @@ class DeliveryCli {
     }
     if (args.length > 0 && args[0] == "--wall-budget") {
       return wallBudget(args);
+    }
+    if (args.length > 0 && args[0] == "--budget") {
+      return buildingBudget(args);
     }
     if (args.length > 0 && args[0] == "--accounting") {
       if (args.length != 2 && args.length != 3) return Err("Usage: --accounting building.hxon [self|hired]");

@@ -60,7 +60,7 @@ class SitePackage {
   public static function build(doc:SiteDocument, option:String = "self",
       revision:String = ""):Result<SitePackageResult, String> {
     final rev = revision.trim() != "" ? revision.trim() : computeRevision(doc);
-    final siteCheck = SiteCheck.read(doc.site);
+    final siteCheck = SiteCheck.forDocument(doc);
     final buildingChecks:Array<BuildingCheckSummary> = [];
 
     for (placed in doc.site.buildings) {

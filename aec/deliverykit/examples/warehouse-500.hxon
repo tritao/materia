@@ -1,104 +1,340 @@
 Building "Warehouse 500" #w1 {
   exterior = "wa1"
-  material "Insulated wall panel" #wm1 { color = "#D8D6CF" density = 650 }
-  material "Roof panel" #wm2 { color = "#4A5258" density = 150 }
-  material "Zinc rainwater" #wm3 { color = "#5C646B" density = 7850 }
-  assembly "Industrial wall 250" #wa1 {
-    layer "Insulated panel" #wl1 { thickness = 250mm material = "wm1" }
+
+  // Generic industrial construction materials (no vendor-specific pricing).
+  material "Insulated wall cladding PIR 80" #wm1 { color = "#D8D6CF" density = 125 }
+  material "Insulated roof panel PIR 100" #wm2 { color = "#4A5258" density = 130 }
+  material "Galvanised rainwater steel" #wm3 { color = "#5C646B" density = 7850 }
+  material "Gypsum board" #wm_gyp { color = "#F3F0E9" density = 800 }
+  material "Moisture gypsum board" #wm_gyp_mr { color = "#DCE8DD" density = 840 }
+  material "Mineral wool insulation" #wm_wool { color = "#D2B779" density = 40 }
+  material "Epoxy industrial floor screed" #wm_epoxy { color = "#8E9398" density = 2100 }
+  material "Commercial vinyl floor" #wm_vinyl { color = "#B5AEA2" density = 1400 }
+  material "Porcelain floor tile" #wm_tile { color = "#C8C2B8" density = 2300 }
+  material "Raft waterproofing" #wm_dpm { color = "#2F3437" density = 1100 }
+  material "XPS edge insulation" #wm_xps { color = "#C9DCE8" density = 33 }
+  material "Plinth render" #wm_plinth { color = "#8C8A84" density = 1600 }
+  material "Anodised steel frames" #wm_frame { color = "#3B4248" density = 7850 }
+  material "Insulated door panel" #wm_door { color = "#525B63" density = 140 }
+  material "Clear industrial glazing" #wm_glass { color = "#A7CFDB" density = 833 }
+  material "Frosted privacy glazing" #wm_frost { color = "#D2E4E7" density = 833 }
+
+  // Structural steel wall assemblies & interior utility core partitions.
+  assembly "Industrial insulated steel wall 245" #wa1 {
+    steelAssembly = "Custom"
+    steelCore = 153mm
+    steelPreset = "FERMAC-LSF04"
+    steelTrack = "FERMAC-LSF03"
+    studSpacing = 600mm
+    layer "Interior liner" #wl1 { face = "interior" thickness = 12.5mm material = "wm_gyp" }
+    layer "Insulated cladding panel" #wl2 { face = "exterior" thickness = 80mm material = "wm1" }
+    layer "Wall mineral wool" #wl3 { face = "cavity" thickness = 140mm material = "wm_wool" }
+    layer "Opening return" #wl4 { face = "opening" thickness = 12mm material = "wm1" }
   }
-  assembly "Warehouse roof cover" #wa2 {
-    layer "Roof sandwich panel" #wl2 { thickness = 100mm material = "wm2" }
+  assembly "Core steel partition 118" #wa_int {
+    steelAssembly = "Custom"
+    steelCore = 93mm
+    steelPreset = "FERMAC-LSF02"
+    steelTrack = "FERMAC-LSF01"
+    studSpacing = 600mm
+    layer "Core side lining" #wli1 { face = "interior" thickness = 12.5mm material = "wm_gyp" }
+    layer "Opposite lining" #wli2 { face = "exterior" thickness = 12.5mm material = "wm_gyp" }
+    layer "Acoustic wool" #wli3 { face = "cavity" thickness = 80mm material = "wm_wool" }
+    layer "Door lining" #wli4 { face = "opening" thickness = 12.5mm material = "wm_gyp" }
   }
-  doorType "Loading gate" #wd1 {
+  assembly "Warehouse PIR roof cover 100" #wa2 {
+    layer "PIR roof sandwich panel" #wlr1 { thickness = 100mm material = "wm2" }
+  }
+  assembly "Industrial raft edge" #wa_raft {
+    layer "Waterproofing" #wre1 { thickness = 2mm material = "wm_dpm" }
+    layer "Edge insulation" #wre2 { thickness = 60mm material = "wm_xps" }
+    layer "Plinth coat" #wre3 { thickness = 6mm material = "wm_plinth" }
+  }
+
+  // Room interior wall finishes (office & WC utility core), floor finishes, and suspended ceilings.
+  assembly "Office gypsum wall finish" #wwf_office {
+    layer "Gypsum board 13mm" #wwfl1 { thickness = 13mm material = "wm_gyp" }
+  }
+  assembly "WC moisture wall finish" #wwf_wc {
+    layer "Moisture gypsum board 13mm" #wwfl2 { thickness = 13mm material = "wm_gyp_mr" }
+  }
+  assembly "Industrial epoxy screed" #wff_hall {
+    layer "Floor vapour barrier" #wffl0 { thickness = 2mm material = "wm_dpm" }
+    layer "Epoxy industrial finish" #wffl1 { thickness = 65mm material = "wm_epoxy" }
+  }
+  assembly "Office commercial floor" #wff_office {
+    layer "Office floor insulation" #wffl2a { thickness = 25mm material = "wm_xps" }
+    layer "Levelling screed" #wffl2 { thickness = 37mm material = "wm_epoxy" }
+    layer "Commercial vinyl" #wffl3 { thickness = 5mm material = "wm_vinyl" }
+  }
+  assembly "WC porcelain floor" #wff_wc {
+    layer "WC floor insulation" #wffl4a { thickness = 20mm material = "wm_xps" }
+    layer "Levelling screed" #wffl4 { thickness = 37mm material = "wm_epoxy" }
+    layer "Porcelain tile" #wffl5 { thickness = 10mm material = "wm_tile" }
+  }
+  assembly "Utility core suspended ceiling" #wca_core {
+    layer "Ceiling gypsum board" #wcal1 { thickness = 13mm material = "wm_gyp" }
+    layer "Acoustic blanket" #wcal2 { thickness = 60mm material = "wm_wool" }
+  }
+
+  // Industrial roller/sectional doors, personnel doors, and clerestory/office windows.
+  doorType "Industrial sectional door" #wd1 {
     width = 4000mm
     height = 4200mm
     operation = "sliding"
     frameWidth = 80mm
-    frameDepth = 140mm
+    frameDepth = 150mm
     frameFinish = "black"
+    frameMaterial = "wm_frame"
+    panelMaterial = "wm_door"
+    panelThickness = 40mm
   }
-  doorType "Personnel door" #wd2 {
+  doorType "Personnel entrance door" #wd2 {
     width = 1000mm
     height = 2100mm
     frameWidth = 55mm
     frameDepth = 100mm
     frameFinish = "black"
+    frameMaterial = "wm_frame"
+    panelMaterial = "wm_door"
+    panelThickness = 40mm
+  }
+  doorType "Core interior door" #wd3 {
+    width = 900mm
+    height = 2100mm
+    frameWidth = 45mm
+    frameDepth = 90mm
+    frameFinish = "white"
+    frameMaterial = "wm_gyp"
+    panelMaterial = "wm_gyp"
+    panelThickness = 40mm
   }
   windowType "High clerestory" #ww1 {
     width = 2400mm
     height = 1000mm
-    sill = 3600mm
+    sill = 4200mm
     operation = "fixed"
     frameWidth = 55mm
     frameDepth = 80mm
     frameFinish = "black"
+    frameMaterial = "wm_frame"
+    panelMaterial = "wm_glass"
+    panelThickness = 24mm
   }
+  windowType "Office window" #ww2 {
+    width = 1800mm
+    height = 1200mm
+    sill = 1000mm
+    operation = "tilt-and-turn"
+    frameWidth = 55mm
+    frameDepth = 80mm
+    frameFinish = "black"
+    frameMaterial = "wm_frame"
+    panelMaterial = "wm_glass"
+    panelThickness = 24mm
+  }
+  windowType "WC privacy window" #ww3 {
+    width = 600mm
+    height = 600mm
+    sill = 1650mm
+    operation = "tilt-and-turn"
+    frameWidth = 55mm
+    frameDepth = 80mm
+    frameFinish = "black"
+    frameMaterial = "wm_frame"
+    panelMaterial = "wm_frost"
+    panelThickness = 24mm
+  }
+
+  // 25.0m x 20.0m (500 m²) single-storey industrial building on thickened reinforced raft.
   level "Ground" #w10 {
     elevation = 0mm
     height = 6000mm
-    slab = 250mm
-    stripWidth = 800mm
-    stripDepth = 450mm
-    padFootings = true
-    space "Warehouse Hall" #ws1 { use = "industrial" width = 25000mm depth = 20000mm }
+    raftThickness = 250mm
+    raftProjection = 100mm
+    raftEdgeWidth = 600mm
+    raftEdgeDrop = 450mm
+    raftEdgeAssembly = "wa_raft"
+    raftExposure = 150mm
+
+    // Main open storage / workshop bay: 340 m² + 120 m² = 460 m² connected via open boundary.
+    space "Warehouse Bay West" #ws1 {
+      use = "industrial"
+      x = 0mm
+      y = 0mm
+      width = 17000mm
+      depth = 20000mm
+      floorFinish = "wff_hall"
+    }
+    space "Warehouse Bay East" #ws4 {
+      use = "industrial"
+      x = 17000mm
+      y = 5000mm
+      width = 8000mm
+      depth = 15000mm
+      floorFinish = "wff_hall"
+    }
+
+    // Corner office & WC utility core: 25 m² + 15 m² = 40 m² with interior wall linings & ceilings.
+    space "Site Office" #ws2 {
+      use = "office"
+      x = 17000mm
+      y = 0mm
+      width = 5000mm
+      depth = 5000mm
+      floorFinish = "wff_office"
+      wallFinish = "wwf_office"
+      ceilingAssembly = "wca_core"
+      ceilingHeight = 2800mm
+    }
+    space "WC & Utility" #ws3 {
+      use = "bath"
+      x = 22000mm
+      y = 0mm
+      width = 3000mm
+      depth = 5000mm
+      floorFinish = "wff_wc"
+      wallFinish = "wwf_wc"
+      ceilingAssembly = "wca_core"
+      ceilingHeight = 2800mm
+      furniture "WC Pan" #wfix_wc {
+        x = 1800mm
+        y = 3800mm
+        width = 700mm
+        depth = 680mm
+        role = "wc"
+      }
+      furniture "Hand Basin" #wfix_basin {
+        x = 600mm
+        y = 3900mm
+        width = 550mm
+        depth = 450mm
+        role = "basin"
+      }
+      furniture "Water Heater" #wfix_wh {
+        x = 2100mm
+        y = 600mm
+        width = 550mm
+        depth = 550mm
+        role = "water-heater"
+      }
+    }
   }
-  wall "South facade" #wb1 {
-    owner = "ws1"
-    face = "south"
-    assembly = "wa1"
-    door "Loading bay" #wdoor1 { along = 10500mm type = "wd1" mark = "G01" }
-    door "Staff entry" #wdoor2 { along = 2500mm type = "wd2" mark = "D01" }
-  }
-  wall "North facade" #wb2 {
-    owner = "ws1"
-    face = "north"
-    assembly = "wa1"
-    window "North light 1" #wwin1 { along = 5000mm type = "ww1" mark = "W01" }
-    window "North light 2" #wwin2 { along = 17600mm type = "ww1" mark = "W02" }
-  }
-  wall "West facade" #wb3 {
+
+  // Exterior steel walls anchored to raft; gable walls follow roof slope.
+  wall "West Loading Apron" #wb_west {
     owner = "ws1"
     face = "west"
     assembly = "wa1"
-    window "West light" #wwin3 { along = 8800mm type = "ww1" mark = "W03" }
+    steelBase = "raft"
+    steelRoofHead = true
+    door "Loading Gate 1" #wdoor_g1 { along = 3500mm type = "wd1" mark = "G01" }
+    door "Loading Gate 2" #wdoor_g2 { along = 12500mm type = "wd1" mark = "G02" }
   }
-  wall "East facade" #wb4 {
+  wall "South Hall Facade" #wb_south_hall {
     owner = "ws1"
+    face = "south"
+    assembly = "wa1"
+    steelBase = "raft"
+    window "South Clerestory 1" #wwin1 { along = 4000mm type = "ww1" mark = "W01" }
+    window "South Clerestory 2" #wwin2 { along = 10600mm type = "ww1" mark = "W02" }
+  }
+  wall "South Office Facade" #wb_south_off {
+    owner = "ws2"
+    face = "south"
+    assembly = "wa1"
+    steelBase = "raft"
+    door "Personnel Entry" #wdoor_staff { along = 600mm type = "wd2" mark = "D01" }
+    window "Office Window" #wwin_off { along = 2400mm type = "ww2" mark = "W08" }
+  }
+  wall "South WC Facade" #wb_south_wc {
+    owner = "ws3"
+    face = "south"
+    assembly = "wa1"
+    steelBase = "raft"
+    window "WC Privacy" #wwin_wc { along = 1200mm type = "ww3" mark = "W09" }
+  }
+  wall "East WC Facade" #wb_east_wc {
+    owner = "ws3"
     face = "east"
     assembly = "wa1"
-    window "East light" #wwin4 { along = 8800mm type = "ww1" mark = "W04" }
+    steelBase = "raft"
+    steelRoofHead = true
   }
-  column "Interior Column 1" #wc1 {
-    base = "w10"
-    top = "w10"
-    x = 8000mm
-    y = 10000mm
-    width = 300mm
-    depth = 300mm
-    pad = "yes"
-    padWidth = 1400mm
-    padDepth = 1400mm
-    padThickness = 500mm
+  wall "East Hall Facade" #wb_east_hall {
+    owner = "ws4"
+    face = "east"
+    assembly = "wa1"
+    steelBase = "raft"
+    steelRoofHead = true
+    window "East Clerestory 1" #wwin6 { along = 3200mm type = "ww1" mark = "W06" }
+    window "East Clerestory 2" #wwin7 { along = 9400mm type = "ww1" mark = "W07" }
   }
-  column "Interior Column 2" #wc2 {
-    base = "w10"
-    top = "w10"
-    x = 17000mm
-    y = 10000mm
-    width = 300mm
-    depth = 300mm
-    pad = "yes"
-    padWidth = 1400mm
-    padDepth = 1400mm
-    padThickness = 500mm
+  wall "North West Bay" #wb_north_w {
+    owner = "ws1"
+    face = "north"
+    assembly = "wa1"
+    steelBase = "raft"
+    window "North Clerestory 1" #wwin3 { along = 4200mm type = "ww1" mark = "W03" }
+    window "North Clerestory 2" #wwin4 { along = 11000mm type = "ww1" mark = "W04" }
   }
+  wall "North East Bay" #wb_north_e {
+    owner = "ws4"
+    face = "north"
+    assembly = "wa1"
+    steelBase = "raft"
+    window "North Clerestory 3" #wwin5 { along = 2800mm type = "ww1" mark = "W05" }
+  }
+
+  // Open division inside warehouse hall + steel partitions enclosing Office & WC utility core.
+  wall "Open Bay Division" #wb_bay_open {
+    owner = "ws1"
+    face = "east"
+    neighbor = "ws4"
+    open = true
+  }
+  wall "Office West Partition" #wb_off_w {
+    owner = "ws1"
+    face = "east"
+    neighbor = "ws2"
+    assembly = "wa_int"
+    steelBase = "raft"
+  }
+  wall "Office North Partition" #wb_off_n {
+    owner = "ws2"
+    face = "north"
+    neighbor = "ws4"
+    assembly = "wa_int"
+    steelBase = "raft"
+    door "Office to Hall Door" #wdoor_int1 { along = 2000mm type = "wd3" mark = "D02" }
+  }
+  wall "WC North Partition" #wb_wc_n {
+    owner = "ws3"
+    face = "north"
+    neighbor = "ws4"
+    assembly = "wa_int"
+    steelBase = "raft"
+  }
+  wall "Office WC Partition" #wb_off_wc {
+    owner = "ws2"
+    face = "east"
+    neighbor = "ws3"
+    assembly = "wa_int"
+    steelBase = "raft"
+    door "WC Door" #wdoor_int2 { along = 1800mm type = "wd3" mark = "D03" }
+  }
+
+  // Framed steel roof with 100mm PIR insulated sandwich-panel cover, gutters, and downpipes.
   roof "Warehouse Gable" #wr1 {
     level = "w10"
     form = "gable"
     ridge = "x"
     pitch = 15
-    assembly = "wa2"
+    thickness = 300mm
     overhang = 400mm
+    cassettePattern = "WARREN"
+    cassetteSpacing = 1200mm
+    cassetteCover = "wa2"
     gutter = "rectangular"
     gutterWidth = 150mm
     gutterDepth = 100mm
@@ -108,5 +344,237 @@ Building "Warehouse 500" #w1 {
     downpipeInset = 400mm
     downpipeGap = 100mm
     downpipeMaterial = "wm3"
+  }
+
+  // Electrical circuits: 3-phase power, workshop/office sockets, and high-bay/core lighting.
+  circuit "Warehouse high-bay LED lighting" #wcirc_l1 {
+    code = "L01"
+    type = "lighting"
+    group = "A"
+    load = 8
+  }
+  circuit "Office and WC lighting" #wcirc_l2 {
+    code = "L02"
+    type = "lighting"
+    group = "A"
+    load = 4
+  }
+  circuit "3-phase workshop machinery power" #wcirc_3p1 {
+    code = "3P1"
+    type = "appliance"
+    group = "B"
+    load = 16
+  }
+  circuit "3-phase loading doors and compressor" #wcirc_3p2 {
+    code = "3P2"
+    type = "appliance"
+    group = "B"
+    load = 16
+  }
+  circuit "Office and utility sockets" #wcirc_s1 {
+    code = "S01"
+    type = "sockets"
+    group = "A"
+    load = 12
+  }
+
+  // Distribution board, overhead cable-tray junctions, and leaf electrical terminals.
+  servicePoint "Main 3-phase distribution board" #wsp_db {
+    device = "board"
+    wall = "wb_off_n"
+    along = 800mm
+    offset = 80mm
+    height = 1600mm
+  }
+  servicePoint "Hall cable-tray junction east" #wsp_j1 {
+    space = "ws4"
+    x = 4000mm
+    y = 8000mm
+    height = 5500mm
+  }
+  servicePoint "Hall cable-tray junction west-north" #wsp_j2 {
+    space = "ws1"
+    x = 5500mm
+    y = 14000mm
+    height = 5500mm
+  }
+  servicePoint "Core ceiling junction" #wsp_j3 {
+    space = "ws2"
+    x = 2500mm
+    y = 2500mm
+    height = 2750mm
+  }
+  servicePoint "High-bay light west-south" #wsp_hl1 {
+    device = "light"
+    circuit = "L01"
+    space = "ws1"
+    x = 5500mm
+    y = 6500mm
+    height = 5400mm
+  }
+  servicePoint "High-bay light west-north" #wsp_hl2 {
+    device = "light"
+    circuit = "L01"
+    space = "ws1"
+    x = 5500mm
+    y = 14000mm
+    height = 5400mm
+  }
+  servicePoint "High-bay light east-north" #wsp_hl3 {
+    device = "light"
+    circuit = "L01"
+    space = "ws4"
+    x = 4000mm
+    y = 8000mm
+    height = 5400mm
+  }
+  servicePoint "Office ceiling light" #wsp_ol1 {
+    device = "light"
+    circuit = "L02"
+    space = "ws2"
+    x = 2500mm
+    y = 2500mm
+    height = 2650mm
+  }
+  servicePoint "WC ceiling light" #wsp_wl1 {
+    device = "light"
+    circuit = "L02"
+    space = "ws3"
+    x = 1500mm
+    y = 2500mm
+    height = 2650mm
+  }
+  servicePoint "3-phase machine outlet north" #wsp_3p1 {
+    device = "appliance"
+    circuit = "3P1"
+    wall = "wb_north_w"
+    along = 8000mm
+    offset = -120mm
+    height = 1200mm
+  }
+  servicePoint "3-phase gate power west" #wsp_3p2 {
+    device = "appliance"
+    circuit = "3P2"
+    wall = "wb_west"
+    along = 8200mm
+    offset = -120mm
+    height = 1400mm
+  }
+  servicePoint "Office desk socket" #wsp_sock1 {
+    device = "socket"
+    circuit = "S01"
+    wall = "wb_south_off"
+    along = 3200mm
+    offset = -120mm
+    height = 350mm
+  }
+  serviceRun "Hall main cable tray" #wsr_trunk {
+    system = "electrical"
+    diameter = 32mm
+    path = ["wsp_db", "wsp_j1", "wsp_j2"]
+  }
+  serviceRun "High-bay light east drop" #wsr_hl3 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["wsp_j1", "wsp_hl3"]
+  }
+  serviceRun "High-bay light west-north drop" #wsr_hl2 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["wsp_j2", "wsp_hl2"]
+  }
+  serviceRun "High-bay light west-south branch" #wsr_hl1 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["wsp_j2", "wsp_hl1"]
+  }
+  serviceRun "Core lighting trunk" #wsr_core {
+    system = "electrical"
+    diameter = 20mm
+    path = ["wsp_db", "wsp_j3"]
+  }
+  serviceRun "Office light drop" #wsr_ol1 {
+    system = "electrical"
+    diameter = 16mm
+    path = ["wsp_j3", "wsp_ol1"]
+  }
+  serviceRun "WC light branch" #wsr_wl1 {
+    system = "electrical"
+    diameter = 16mm
+    path = ["wsp_j3", "wsp_wl1"]
+  }
+  serviceRun "3-phase machine power branch" #wsr_3p1 {
+    system = "electrical"
+    diameter = 32mm
+    path = ["wsp_j1", "wsp_3p1"]
+  }
+  serviceRun "3-phase loading gate branch" #wsr_3p2 {
+    system = "electrical"
+    diameter = 25mm
+    path = ["wsp_j2", "wsp_3p2"]
+  }
+  serviceRun "Office socket run" #wsr_s1 {
+    system = "electrical"
+    diameter = 20mm
+    path = ["wsp_db", "wsp_sock1"]
+  }
+
+  // Cold water supply & waste drainage for the WC & utility core.
+  servicePoint "Mains water entry" #wsp_cw0 {
+    wall = "wb_south_wc"
+    along = 2200mm
+    offset = -150mm
+    height = 550mm
+  }
+  servicePoint "Water heater cold" #wsp_cw_wh {
+    level = "w10"
+    fixture = "wfix_wh"
+    x = 0mm
+    y = 0mm
+    z = 800mm
+  }
+  servicePoint "WC cistern cold" #wsp_cw_wc {
+    level = "w10"
+    fixture = "wfix_wc"
+    x = 0mm
+    y = 0mm
+    z = 550mm
+  }
+  servicePoint "Basin cold" #wsp_cw_basin {
+    level = "w10"
+    fixture = "wfix_basin"
+    x = 0mm
+    y = 0mm
+    z = 550mm
+  }
+  serviceRun "Utility cold water" #wsr_cw {
+    system = "cold"
+    diameter = 20mm
+    path = ["wsp_cw0", "wsp_cw_wh", "wsp_cw_wc", "wsp_cw_basin"]
+  }
+  servicePoint "WC soil outlet" #wsp_wst_wc {
+    level = "w10"
+    fixture = "wfix_wc"
+    x = 0mm
+    y = 0mm
+    z = 120mm
+  }
+  servicePoint "Basin waste outlet" #wsp_wst_basin {
+    level = "w10"
+    fixture = "wfix_basin"
+    x = 0mm
+    y = 0mm
+    z = 350mm
+  }
+  servicePoint "Foul sewer stub" #wsp_wst_out {
+    wall = "wb_east_wc"
+    along = 4000mm
+    offset = 250mm
+    height = 100mm
+  }
+  serviceRun "WC foul waste" #wsr_wst {
+    system = "waste"
+    diameter = 110mm
+    path = ["wsp_wst_basin", "wsp_wst_wc", "wsp_wst_out"]
   }
 }

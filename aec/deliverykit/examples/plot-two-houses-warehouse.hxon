@@ -96,4 +96,17 @@ Site "Mixed Residential & Warehouse Plot" #estate-1 {
     elevation = 1100mm
     rotation = 0
   }
+
+  // 4.0m heavy truck lane entering from the north street between the two front houses
+  // and opening into a 9.0m radius turning apron directly serving the west loading doors.
+  access "Heavy Truck Access Drive" #truck-access {
+    width = 4000mm
+    minWidth = 3500mm
+    turningRadius = 9000mm
+    target = "warehouse-1"
+    point "North Street Gate" #ap0 { x = 19400mm y = 49500mm }
+    point "Between Front Houses" #ap1 { x = 19400mm y = 32000mm }
+    point "South Yard Bend" #ap2 { x = 19400mm y = 18000mm }
+    point "Warehouse Loading Apron" #ap3 { x = 26000mm y = 18000mm }
+  }
 }

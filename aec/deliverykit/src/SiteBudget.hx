@@ -2,8 +2,8 @@ package deliverykit;
 
 import archkit.Plan;
 import archkit.QuantityExport;
-import bimkit.core.QuantitySchedule;
 import bimkit.core.Site;
+import deliverykit.BuildingBudget.BuildingBudgetConfig;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.WallLiningBudget.WallLiningConfig;
 import std.collections.ReadonlyArray;
@@ -22,7 +22,7 @@ import supplykit.SupplyPlan;
 enum BuildingBudgetKind:String {
   /** Residential building priced with the Pataias housing catalogue and HousingAccounting. */
   Housing = "housing";
-  /** Non-housing building rolled up from wall-lining budgets (when present) and QuantitySchedule quantities. */
+  /** General or industrial building priced via generalized materials + waste + labour BuildingBudget. */
   General = "general";
 }
 
@@ -41,6 +41,7 @@ struct BuildingBudgetEntry {
   public final steelKg:Float;
   public final concreteM3:Float;
   public final note:String;
+  public final buildingBudget:Null<BuildingBudget> = null;
 }
 
 /** Site-wide earthworks summary measured once across all placed buildings and grading platforms. */
@@ -105,11 +106,13 @@ class SiteBudget {
   /** Compute a site-wide budget and unified reconciled QuantityAccount for a loaded SiteDocument. */
   public static function compute(doc:SiteDocument, ?prices:HousingPrices, option:String = "self",
       ?wallConfig:WallLiningConfig, ?catalog:SupplyCatalog, ?date:DateTime,
-      revision:String = ""):Result<SiteBudget, String> {
+      revision:String = "", ?buildingConfig:BuildingBudgetConfig):Result<SiteBudget, String> {
     if (option != "self" && option != "hired")
       return Err('Unknown assembly option "$option" (expected "self" or "hired")');
     final resolvedPrices = prices ?? try HousingPrices.parse(HousingPrices.defaults());
     final resolvedWallCfg = wallConfig ?? new WallLiningConfig();
+    final resolvedBuildingCfg = buildingConfig
+      ?? new BuildingBudgetConfig(null, resolvedWallCfg, 0.0, revision, option);
     final resolvedDate = date ?? DateTime.now();
     final site = doc.site;
     final account = new QuantityAccount(revision, option);
@@ -130,11 +133,11 @@ class SiteBudget {
       if (plan == null) return Err('Missing loaded plan for placed building #${placed.id}');
       final footprint = placed.footprintAreaM2();
       final floor = placed.building.areaM2();
-      final lining = tryWallLining(plan, resolvedWallCfg, catalog, resolvedDate);
-      final liningTotal = lining?.grandTotalIncVat ?? 0.0;
 
       switch HousingMeasures.read(plan) {
         case Ok(measures):
+          final lining = tryWallLining(plan, resolvedWallCfg, catalog, resolvedDate);
+          final liningTotal = lining?.grandTotalIncVat ?? 0.0;
           final cost = new HousingCost(measures, resolvedPrices);
           final buildingAccount = try HousingAccounting.read(plan, cost, option:, revision:);
           try mergeScoped(account, buildingAccount, placed.id);
@@ -146,32 +149,31 @@ class SiteBudget {
             lining, selfEur, hiredEur, liningTotal, steelKg, concreteM3, "Pataias housing catalogue"));
           totalSelf = HousingCost.money(totalSelf + selfEur);
           totalHired = HousingCost.money(totalHired + hiredEur);
+          totalWallLining = HousingCost.money(totalWallLining + liningTotal);
           totalSteel += steelKg;
           totalConcrete += concreteM3;
           housingCount++;
         case Err(_):
-          final concreteM3 = foundationConcreteM3(plan);
-          final linedMaterials:Map<String, Bool> = [];
-          if (lining != null && lining.byRoom.length > 0) {
-            try mergeScoped(account, lining.account, placed.id);
-            for (m in lining.byMaterial) linedMaterials.set(m.material.toLowerCase(), true);
-          }
-          try addScheduleQuantities(account, placed.id, plan, linedMaterials);
-          final selfEur = liningTotal;
-          final note = lining != null && lining.byRoom.length > 0
-            ? "General building (wall linings + schedule quantities)"
-            : "General building (schedule quantities only)";
+          final generalBudget = try BuildingBudget.compute(plan, resolvedBuildingCfg, catalog, resolvedDate, revision);
+          try mergeScoped(account, generalBudget.account, placed.id);
+          final lining = generalBudget.wallLining;
+          final liningTotal = lining?.grandTotalIncVat ?? 0.0;
+          final totalEur = generalBudget.grandTotalIncVat;
+          final steelKg = generalBudget.totalSteelKg;
+          final concreteM3 = generalBudget.totalConcreteM3;
+          final note = 'General building (${generalBudget.byCategory.length} categories, materials + labour)';
           entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), General, footprint, floor, null,
-            lining, selfEur, selfEur, liningTotal, 0.0, concreteM3, note));
-          totalSelf = HousingCost.money(totalSelf + selfEur);
-          totalHired = HousingCost.money(totalHired + selfEur);
+            lining, totalEur, totalEur, liningTotal, steelKg, concreteM3, note, generalBudget));
+          totalSelf = HousingCost.money(totalSelf + totalEur);
+          totalHired = HousingCost.money(totalHired + totalEur);
+          totalWallLining = HousingCost.money(totalWallLining + liningTotal);
+          totalSteel += steelKg;
           totalConcrete += concreteM3;
           generalCount++;
       }
 
       totalFootprint += footprint;
       totalFloor += floor;
-      totalWallLining = HousingCost.money(totalWallLining + liningTotal);
     }
 
     final earthworks = summariseEarthworks(site);
@@ -188,17 +190,6 @@ class SiteBudget {
       case Ok(budget): budget.byRoom.length > 0 ? budget : null;
       case Err(_): null;
     };
-  }
-
-  static function foundationConcreteM3(plan:Plan):Float {
-    var volume = 0.0;
-    final b = plan.building;
-    final raft = b.raft;
-    if (raft != null) volume += raft.volume() / 1e9;
-    final strip = b.foundation;
-    if (strip != null) volume += strip.volume() / 1e9;
-    for (pad in b.pads) for (part in pad.parts) volume += part.volume() / 1e9;
-    return volume;
   }
 
   static function mergeScoped(target:QuantityAccount, source:QuantityAccount, buildingId:String):Result<Void, String> {
@@ -227,32 +218,6 @@ class SiteBudget {
         linePrefix + entry.appliesTo;
       };
       try target.add(new AccountedItem(path, entry.item, entry.quantity, status, entry.lossAllowance, appliesTo));
-    }
-    return Ok();
-  }
-
-  static function addScheduleQuantities(account:QuantityAccount, buildingId:String, plan:Plan,
-      linedMaterials:Map<String, Bool>):Result<Void, String> {
-    final summary = new QuantitySchedule(plan.building).summarize();
-    final usedSlugs:Map<String, Int> = [];
-    for (row in summary.rows) {
-      if (linedMaterials.exists(row.name.toLowerCase())) continue;
-      final baseSlug = slug(row.key == "" ? row.name : row.key);
-      final count = (usedSlugs.get(baseSlug) ?? 0) + 1;
-      usedSlugs.set(baseSlug, count);
-      final uniqueSlug = count == 1 ? baseSlug : '$baseSlug-$count';
-      final pathBase = 'building/$buildingId/schedule/$uniqueSlug';
-      final line = '$buildingId:schedule';
-      if (row.volumeM3 > 1e-9) {
-        try account.add(new AccountedItem('$pathBase/volume', row.name,
-          new MeasuredQuantity(row.volumeM3, "m³", QuantityBasis.Net), SupplyStatus.Supplied(line)));
-      } else if (row.netLayerM2 > 1e-9) {
-        try account.add(new AccountedItem('$pathBase/area', row.name,
-          new MeasuredQuantity(row.netLayerM2, "m²", QuantityBasis.Net), SupplyStatus.Supplied(line)));
-      } else if (row.lengthM > 1e-9) {
-        try account.add(new AccountedItem('$pathBase/length', row.name,
-          new MeasuredQuantity(row.lengthM, "m", QuantityBasis.Net), SupplyStatus.Supplied(line)));
-      }
     }
     return Ok();
   }
