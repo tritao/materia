@@ -1,0 +1,16 @@
+version = 1
+entry = "ServoBlueprintTests"
+sources = ["src/ServoBlueprintTests.hx", "../../haxe/src/machinekit/component/ServoBlueprint.hx"]
+sourceRoots = ["src", "../../haxe/src"]
+outputDir = "build"
+
+[package]
+name = "machinekit-blueprint-tests"
+
+[dependencies]
+"componentkit" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120
