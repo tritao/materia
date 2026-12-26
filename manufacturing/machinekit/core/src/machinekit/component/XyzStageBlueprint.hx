@@ -62,7 +62,10 @@ class XyzStageBlueprint {
   public static function descriptor(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor {
     final ver = version ?? DEFAULT_VERSION;
     final delta = frameMarginDeltaMm ?? 0.0;
-    final inputs = StructDescriptor.inputsFrom(typeInfo<XyzStageBlueprintParams>()).unwrap();
+    final inputs = switch StructDescriptor.inputsFrom(typeInfo<XyzStageBlueprintParams>()) {
+      case Ok(specs): specs;
+      case Err(error): throw new Exception('Invalid XyzStageBlueprintParams: $error');
+    };
     return new ComponentDescriptor(ID, LABEL, ver, Assembly, inputs, [], (resolved, host) -> build(ver, delta,
       resolved, host), (resolved, host) -> describe(resolved, host));
   }

@@ -555,3 +555,21 @@ name = "machinekit-enclosure"
 [[projects]]
 path = "manufacturing/machinekit/tests/actuator/haxeon.toml"
 name = "machinekit-actuator"
+
+[[projects]]
+path = "core/componentkit/tests/gate/haxeon.toml"
+name = "componentkit-prototype-gate"
+tags = ["cadkit"]
+
+[[projects]]
+path = "manufacturing/machinekit/authoring/tests/haxeon.toml"
+name = "machinekit-blueprints"
+
+[[projects]]
+path = "manufacturing/machinekit/authoring/tests/welder/haxeon.toml"
+name = "machinekit-gantry-welder-split"
+
+[[projects]]
+path = "manufacturing/machinekit/authoring/tests/adapter/haxeon.toml"
+name = "machinekit-recipe-adapter"
+tags = ["cadkit"]

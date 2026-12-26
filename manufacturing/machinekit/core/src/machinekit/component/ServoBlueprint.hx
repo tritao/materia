@@ -80,7 +80,10 @@ class ServoBlueprint {
   public static function descriptor(?version:String, ?lengthDeltaMm:Float):ComponentDescriptor {
     final ver = version ?? DEFAULT_VERSION;
     final delta = lengthDeltaMm ?? 0.0;
-    final inputs = StructDescriptor.inputsFrom(typeInfo<ServoBlueprintParams>()).unwrap();
+    final inputs = switch StructDescriptor.inputsFrom(typeInfo<ServoBlueprintParams>()) {
+      case Ok(specs): specs;
+      case Err(error): throw new Exception('Invalid ServoBlueprintParams: $error');
+    };
     return new ComponentDescriptor(ID, LABEL, ver, Code, inputs, [], (resolved, host) -> build(ver, delta, resolved,
       host), (resolved, host) -> describe(resolved, host));
   }
