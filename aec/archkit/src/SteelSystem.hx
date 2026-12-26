@@ -32,7 +32,7 @@ class SteelSystem {
   }
 
   public function inherit(w:Wall, block:Null<Block>):Wall {
-    function own(name:String):Bool return block?.field(name) != null;
+    function own(name:String):Bool return block != null && (block.field(name) != null || block.inherited(name) != null);
     final f = w.fastening ?? WallFastening.defaults;
     final b = w.bracing ?? WallBracing.defaults;
     final rule = new WallFastening(own("steelRivet") ? f.rivet : fastening.rivet,

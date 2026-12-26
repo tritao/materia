@@ -17,19 +17,15 @@ class Authoring {
 
   static function quote(s:String):String return Json.print(Text(s));
 
-  // Reserve IDs for the whole batch before HXON binds any of its new blocks.
-  public static function allocator(plan:Plan):Void->String return reserve(plan.binding.document);
+  // Reserve monotonic, never-reused IDs for the whole batch before HXON binds any new blocks.
+  public static function allocator(plan:Plan):Void->String
+    return IdAllocator.reserve(plan.binding.document, plan.idHighWater);
 
-  internal static function reserve(document:std.document.Document):Void->String {
-    var serial = 1;
-    return () -> {
-      while (document.byId("a" + serial) != null) serial++;
-      return "a" + serial++;
-    };
-  }
+  internal static function reserve(document:std.document.Document, minSerial:Int = 0):Void->String
+    return IdAllocator.reserve(document, minSerial);
 
   static function apply(plan:Plan, changes:Array<StructureEdit>):Result<Plan, String>
-    return OpeningMarks.preserve(plan, try Plan.resolve(try plan.binding.restructure(changes)));
+    return OpeningMarks.preserve(plan, try Plan.resolve(try plan.binding.restructure(changes), plan.idHighWater));
 
   public static function polygonRoom(plan:Plan, level:String, points:Array<{x:Int, y:Int}>):Result<Plan, String> {
     final parent = plan.binding.document.byId(level);
@@ -55,10 +51,27 @@ class Authoring {
     return text;
   }
 
-  static function finishOf(plan:Plan, room:String):String {
+  static function finishOf(plan:Plan, room:String, sameLevel:Bool = false):String {
+    final block = plan.binding.document.byId(room);
+    function keep(name:String):Bool {
+      if (block == null) return true;
+      if (block.field(name) != null) return true;
+      if (sameLevel) return false;
+      final scope = block.inheritedFrom(name);
+      if (scope == null) return false;
+      // Preserve defaults scoped to a level when duplicating onto another level.
+      final doc = plan.binding.document;
+      if (doc.roots.length > 0 && doc.roots[0].defaults.contains(scope)) return false;
+      if (doc.files[0].defaultBlocks().contains(scope)) return false;
+      return true;
+    }
     for (level in plan.binding.value.level) for (s in level.space) if (s.header.id == room)
-      return finishText(s.floorFinish, s.ceilingAssembly, s.ceilingHeight.amount, s.skirtingAssembly,
-      s.skirtingHeight.amount, s.wallFinish);
+      return finishText(keep("floorFinish") ? s.floorFinish : null,
+      keep("ceilingAssembly") ? s.ceilingAssembly : null,
+      keep("ceilingHeight") ? s.ceilingHeight.amount : 0.0,
+      keep("skirtingAssembly") ? s.skirtingAssembly : null,
+      keep("skirtingHeight") ? s.skirtingHeight.amount : 100.0,
+      keep("wallFinish") ? s.wallFinish : null);
     return "";
   }
 
@@ -355,8 +368,9 @@ class Authoring {
       default: return Err("Edit the formula in Source");
     }
     if (scalar.match(Text("")) && Plan.refers(block.kind, name)) {
-      final next = try Plan.setText(plan.binding.document, block, name, "");
-      return next == plan.binding.document ? Ok(plan) : plan.edited(try Plan.bindSource(next.source));
+      final hasDefault = plan.binding.fieldProvenance(block, name) != null;
+      final next = try Plan.setText(plan.binding.document, block, name, "", hasDefault);
+      return next == plan.binding.document ? Ok(plan) : plan.edited(try plan.binding.rebind(next));
     }
     if (field != null) {
       return plan.edited(try plan.binding.edit([{field: field, value: scalar}]));
@@ -375,10 +389,18 @@ class Authoring {
    * offsets count bytes, not characters.
    */
   static function insertField(plan:Plan, block:std.document.Block, name:String, value:String):Result<Plan, String> {
+    if (block.file != plan.binding.document.files[0]) {
+      final doc = switch plan.binding.document.setField(block, name, value) {
+        case Ok(next): next;
+        case Err(problem): return Err(problem.describe(plan.binding.document.source));
+      };
+      return plan.edited(try plan.binding.rebind(doc));
+    }
     final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
     final count = block.fields.length;
     final at = count > 0 ? block.fields[count - 1].end : bodyStart(bytes, block.start);
-    return Plan.load(bytes.getString(0, at) + ' $name = $value' + bytes.getString(at, bytes.length - at));
+    final nextSource = bytes.getString(0, at) + ' $name = $value' + bytes.getString(at, bytes.length - at);
+    return Plan.resolve(try plan.binding.rebindSource(nextSource), plan.idHighWater);
   }
 
   /** The offset after the opening brace of the block at `start`. A brace inside a quoted label does not count. */
@@ -482,8 +504,8 @@ class Authoring {
       if (parent == null) return Err("Missing storey");
       final key = allocator(plan)();
       final text = spaceText(key, new RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
-        vertical ? high - at : s.width, vertical ? s.depth : high - at, finishOf(plan, s.id));
-      final next = try Plan.resolve(try binding.restructure([Insert(parent, text)]));
+        vertical ? high - at : s.width, vertical ? s.depth : high - at, finishOf(plan, s.id, true));
+      final next = try Plan.resolve(try binding.restructure([Insert(parent, text)]), plan.idHighWater);
       return preserveOutline(plan, next);
     }
     return Err("Select a room to split");
@@ -540,7 +562,8 @@ class Authoring {
       final field = binding.document.byId(a.id)?.field(w.vertical ? "width" : "depth");
       if (field == null) return Err("Missing room dimension");
       final size = w.vertical ? a.width * 1.0 + b.width : a.depth * 1.0 + b.depth;
-      final next = try Plan.resolve(try binding.edit([{field: field, value: Number(size, "length")}]));
+      final next = try Plan.resolve(try binding.edit([{field: field, value: Number(size, "length")}]),
+        plan.idHighWater);
       return preserveOutline(plan, next);
     }
     return Err("Select an interior wall to merge rooms");

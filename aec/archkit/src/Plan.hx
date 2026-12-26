@@ -9,7 +9,11 @@ import archkit.BuildingInput.LevelInput;
 import archkit.BuildingInput.SpaceInput;
 import std.document.Block;
 import std.document.Document;
+import std.document.ImportResolver;
 import std.expression.Context;
+import std.expression.Expression;
+import std.fs.Files;
+import std.fs.Path;
 import std.json.Json;
 import std.schema.Binding;
 import std.schema.BlockHeader;
@@ -123,6 +127,7 @@ class Plan {
 
   public final building:Building;
   public final binding:Binding<BuildingInput>;
+  public final idHighWater:Int;
   public var levels:Array<Storey> {
     get return building.storeys;
   }
@@ -133,9 +138,10 @@ class Plan {
     get return building.label;
   }
 
-  function new(building:Building, binding:Binding<BuildingInput>) {
+  function new(building:Building, binding:Binding<BuildingInput>, minIdSerial:Int = 0) {
     this.building = building;
     this.binding = binding;
+    idHighWater = IdAllocator.maxSerial(binding.document).max(minIdSerial);
     marks = new OpeningMarks(building, binding.value);
     for (input in binding.value.level) {
       for (s in input.space) roomNumbers.set(s.header.id ?? "", s.number.trim());
@@ -175,22 +181,76 @@ class Plan {
     return Schema.referenceKind((OpeningTypes.schema()).fieldRule(kind, name)?.type ?? "") != null;
 
   /** Write a text field. An empty text clears a reference, also one that a scope or the base of a variant supplies. */
-  internal static function setText(doc:Document, block:Block, name:String, value:String):Result<Document, String> {
+  internal static function setText(doc:Document, block:Block, name:String, value:String,
+      hasDefault:Bool = false):Result<Document, String> {
     if (value != "" || !refers(block.kind, name))
       return doc.setField(block, name, Json.print(Text(value))).mapErr(problem -> problem.message);
-    if (block.field(name) == null && block.inherited(name) == null) return Ok(doc);
+    if (block.field(name) == null && block.inherited(name) == null && !hasDefault) return Ok(doc);
     return doc.setField(block, name, "null").mapErr(problem -> problem.message);
   }
 
   public static function load(source:String):Result<Plan, String> return resolve(try bindSource(source));
 
-  internal static function bindSource(source:String):Result<Binding<BuildingInput>, String> {
-    final schema = try contract;
+  /** Load an HXON building source along with any `import`ed kit files supplied by `resolve`. */
+  public static function loadWithImports(source:String, @:escaping resolveImport:ImportResolver,
+      sourcePath:String = ""):Result<Plan, String>
+    return resolve(try bindWithImports(source, resolveImport, sourcePath));
+
+  /** Load an HXON building file from disk, resolving relative `import` directives against its directory. */
+  public static function loadFile(path:String):Result<Plan, String> {
+    final normalized = path.replace("\\", "/");
+    final text = try Files.readText(Path.of(normalized)).mapErr(e -> 'Cannot read "$path": $e');
+    return loadWithImports(text, target -> Files.readText(Path.of(target)).mapErr(e -> '$e'), normalized);
+  }
+
+  static function expressionContext():Context {
     final ctx = new Context();
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});
-    return Hxon.bind<BuildingInput>(source, schema, ctx, path);
+    ctx.units.set("deg", {factor: 1.0, dimension: "angle"});
+    ctx.units.set("rad", {factor: 180.0 / Math.PI, dimension: "angle"});
+    return ctx;
+  }
+
+  static function importedDefaults(doc:Document):Map<String, Map<String, Expression>> {
+    final defaults:Map<String, Map<String, Expression>> = [];
+    for (i in 1...doc.files.length) {
+      for (rule in doc.files[i].defaultBlocks()) {
+        var fields = defaults.get(rule.kind);
+        if (fields == null) {
+          fields = [];
+          defaults.set(rule.kind, fields);
+        }
+        // Directly imported files (earlier index) take precedence over transitive dependencies.
+        for (field in rule.fields) if (!fields.exists(field.name)) fields.set(field.name, field.expression);
+      }
+    }
+    return defaults;
+  }
+
+  internal static function bindDocument(doc:Document):Result<Binding<BuildingInput>, String> {
+    final base = try contract;
+    final kitDefaults = importedDefaults(doc);
+    final schema = kitDefaults.keys().hasNext() ? OpeningTypes.contractWithDefaults(base, kitDefaults) : base;
+    return Hxon.bindDocument<BuildingInput>(doc, schema, expressionContext(), path);
+  }
+
+  internal static function bindSource(source:String):Result<Binding<BuildingInput>, String> {
+    final doc = switch Document.parse(source) {
+      case Ok(parsed): parsed;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    return bindDocument(doc);
+  }
+
+  internal static function bindWithImports(source:String, @:escaping resolveImport:ImportResolver,
+      sourcePath:String = ""):Result<Binding<BuildingInput>, String> {
+    final doc = switch Document.parseWithImports(source, resolveImport, sourcePath) {
+      case Ok(parsed): parsed;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    return bindDocument(doc);
   }
 
   public static function identity(header:BlockHeader):Result<String, String> {
@@ -284,21 +344,22 @@ class Plan {
       input.latticePattern, depth, pitch, foundation, input.room, input.partition, spaces, boundaries));
   }
 
-  public static function resolve(binding:Binding<BuildingInput>):Result<Plan, String>
-    return PlanTransaction.validate(try provisional(binding));
+  public static function resolve(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>
+    return PlanTransaction.validate(try provisional(binding, minIdSerial));
 
   /** Only for intermediate geometry inside an atomic dimension edit. */
-  internal static function provisional(binding:Binding<BuildingInput>):Result<Plan, String>
-    return Ok(new Plan(try structure(binding), binding));
+  internal static function provisional(binding:Binding<BuildingInput>, minIdSerial:Int = 0):Result<Plan, String>
+    return Ok(new Plan(try structure(binding), binding, minIdSerial));
 
   // Reuse the validated structure when no source correction is needed.
   // After a write, resolve again so expressions see the corrected offsets.
   function proposed(next:Binding<BuildingInput>):Result<Plan, String> {
-    if (!OpeningConstraints.active(this) && !OpeningAlignment.active(next.value)) return provisional(next);
+    if (!OpeningConstraints.active(this) && !OpeningAlignment.active(next.value))
+      return provisional(next, idHighWater);
     final solver = new OpeningConstraints(this, next);
     final building = try structure(next, null, null, solver);
     final corrected = try solver.apply();
-    return corrected == next ? Ok(new Plan(building, next)) : provisional(corrected);
+    return corrected == next ? Ok(new Plan(building, next, idHighWater)) : provisional(corrected, idHighWater);
   }
 
   internal function prepareWallEdit(next:Binding<BuildingInput>, level:String):Result<Binding<BuildingInput>, String> {
@@ -313,8 +374,8 @@ class Plan {
     if (OpeningConstraints.active(this)) return proposed(try binding.edit(changes));
     final reuse = new SpaceProjection(this);
     final next = try binding.editProjected(changes, reuse.project);
-    if (!reuse.applied) return provisional(next);
-    final candidate = new Plan(try structure(next, null, reuse), next);
+    if (!reuse.applied) return provisional(next, idHighWater);
+    final candidate = new Plan(try structure(next, null, reuse), next, idHighWater);
     for (storey in reuse.unchanged) for (room in storey.spaces) {
       final cached = roomMeasures.get(room.id);
       if (cached != null) candidate.roomMeasures.set(room.id, cached);
@@ -377,7 +438,7 @@ class Plan {
         length ? Math.round(wall.length()) + "mm" : '${new PolygonAngle(room,wall).shown()}')
         : field == null ? Ok(doc) : doc.removeField(field);
       return switch change {
-        case Ok(next): Plan.load(next.source);
+        case Ok(next): Plan.resolve(try binding.rebind(next), idHighWater);
         case Err(_): Err('Cannot change dimension lock on #$key');
       };
     }

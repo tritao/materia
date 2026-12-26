@@ -1,0 +1,188 @@
+// Casa Pátio LGS construction kit: materials, wall/floor/roof/skirting assemblies,
+// opening types, and project defaults. Import into a Building file via:
+//   import "kits/casa-patio-lgs.hxon"
+
+material "Gypsum" #cc1 { color = "#F3F0E9" density = 800 }
+material "Mineral wool" #cc2 { color = "#D2B779" density = 40 }
+material "Exterior board" #cc3 { color = "#C7C4BC" density = 1100 }
+material "EPS" #cc4 { color = "#F5F5EF" density = 20 }
+material "Render" #cc5 { color = "#F3EFE4" density = 1600 }
+material "Sand porcelain" #fa1 { color = "#C6B9A5" density = 2300 }
+material "Graphite metal" #dc1 { color = "#41484D" density = 7850 }
+material "Roof deck" #dc2 { color = "#BFA384" density = 600 }
+material "Roof underlay" #dc3 { color = "#596465" density = 250 }
+material "Soffit board" #dc4 { color = "#E8E4DA" density = 1100 }
+material "Graphite fascia board" #dc5 { color = "#41484D" density = 650 }
+material "Guttering" #dc6 { color = "#41484D" density = 7850 }
+material "Downpipes" #dc7 { color = "#41484D" density = 7850 }
+material "Alaço C5-1000 PIR 80" #dc8 { color = "#41484D" density = 150 }
+material "Damp proof membrane" #ac1 { color = "#41484D" density = 950 }
+material "Floor insulation" #ac2 { color = "#BCD3D7" density = 32 }
+material "Screed" #ac3 { color = "#BEB9AE" density = 2000 }
+material "Tile adhesive" #ac4 { color = "#D9D4C9" density = 1500 }
+material "Cable skirting" #ac5 { color = "#F2F2EF" density = 350 }
+material "Raft waterproofing" #dd5 { color = "#2F3437" density = 1100 }
+material "XPS" #dd6 { color = "#C9DCE8" density = 33 }
+material "Plinth coat" #dd7 { color = "#8C8A84" density = 1600 }
+material "Graphite frames" #bc1 { color = "#41484D" density = 2700 }
+material "Clear double glazing" #bc2 { color = "#A7CFDB" density = 833 }
+material "Privacy double glazing" #bc3 { color = "#D2E4E7" density = 833 }
+material "Ochre entry panel" #bc4 { color = "#A65B36" density = 500 }
+material "Warm white leaf" #bc5 { color = "#F3F0E9" density = 500 }
+
+assembly "Interior 93" #c1 {
+  steelAssembly = "Custom"
+  steelCore = 93mm
+  steelPreset = "FERMAC-LSF02"
+  steelTrack = "FERMAC-LSF01"
+  studSpacing = 600mm
+  layer "Room lining" #ca1 { face = "interior" thickness = 12.5mm material = #cc1 }
+  layer "Opposite lining" #ca2 { face = "exterior" thickness = 12.5mm material = #cc1 }
+  layer "Partition fill" #ca3 { face = "cavity" thickness = 80mm material = #cc2 }
+  layer "Door lining" #ca4 { face = "opening" thickness = 12.5mm material = #cc1 }
+}
+
+assembly "Exterior 153" #c2 {
+  steelAssembly = "Custom"
+  steelCore = 153mm
+  steelPreset = "FERMAC-LSF04"
+  steelTrack = "FERMAC-LSF03"
+  studSpacing = 600mm
+  layer "Room lining" #cb1 { face = "interior" thickness = 12.5mm material = #cc1 }
+  layer "Sheathing" #cb2 { face = "exterior" thickness = 12mm material = #cc3 }
+  layer "Continuous insulation" #cb3 { face = "exterior" thickness = 80mm material = #cc4 }
+  layer "Facade finish" #cb4 { face = "exterior" thickness = 6mm material = #cc5 }
+  layer "Wall fill" #cb5 { face = "cavity" thickness = 140mm material = #cc2 }
+  layer "Opening returns" #cb6 { face = "opening" thickness = 12mm material = #cc3 }
+}
+
+assembly "Terrace paving" #fa2 {
+  layer "Bedding" #fa3 { thickness = 30mm }
+  layer "Outdoor tile" #fa4 { thickness = 20mm material = #fa1 }
+}
+
+assembly "C5 insulated panel" #da1 {
+  layer "Panel" #da4 { thickness = 80mm material = #dc8 }
+}
+
+assembly "Insulated ceiling" #da5 {
+  layer "Ceiling board" #da6 { thickness = 13mm material = #cc1 }
+  layer "Loft insulation" #da7 { thickness = 45mm material = #cc2 }
+}
+
+assembly "Roof rim" #de6 {
+  layer "Airtight board" #de7 { thickness = 12mm material = #cc3 }
+  layer "Rim insulation" #de8 { thickness = 80mm material = #cc4 }
+}
+
+assembly "Raft edge" #dd1 {
+  layer "Waterproofing" #dd2 { thickness = 2mm material = #dd5 }
+  layer "Edge insulation" #dd3 { thickness = 60mm material = #dd6 }
+  layer "Plinth coat" #dd4 { thickness = 6mm material = #dd7 }
+}
+
+assembly "Ground floor" #aa1 {
+  layer "Damp proof membrane" #aa2 { thickness = 1mm material = #ac1 }
+  layer "Floor insulation" #aa3 { thickness = 80mm material = #ac2 }
+  layer "Screed" #aa4 { thickness = 55mm material = #ac3 }
+  layer "Tile adhesive" #aa5 { thickness = 4mm material = #ac4 }
+  layer "Porcelain" #aa6 { thickness = 10mm material = #fa1 }
+}
+
+assembly "Cable skirting" #aa9 {
+  layer "Hollow skirting" #aa10 { thickness = 20mm material = #ac5 }
+}
+
+assembly "Tile skirting" #aa7 {
+  layer "Porcelain" #aa8 { thickness = 10mm material = #fa1 }
+}
+
+doorType "Entry" #de1 {
+  width = 1000mm
+  height = 2100mm
+  frameWidth = 55mm
+  frameDepth = 90mm
+  frameFinish = "black"
+  frameMaterial = "bc1"
+  panelMaterial = "bc4"
+  panelThickness = 40mm
+  threshold = "flush"
+  thresholdThickness = 16mm
+  shadeProjection = 600mm
+}
+
+doorType "Terrace" #de2 {
+  width = 1800mm
+  height = 2100mm
+  operation = "sliding"
+  frameWidth = 55mm
+  frameDepth = 120mm
+  frameFinish = "black"
+  frameMaterial = "bc1"
+  panelMaterial = "bc2"
+  panelThickness = 24mm
+  threshold = "flush"
+  thresholdThickness = 16mm
+  shadeProjection = 600mm
+}
+
+doorType "Internal" #de3 {
+  width = 900mm
+  height = 2100mm
+  frameWidth = 45mm
+  frameDepth = 90mm
+  frameFinish = "white"
+  frameMaterial = "bc5"
+  panelMaterial = "bc5"
+  panelThickness = 40mm
+}
+
+windowType "Standard" #fe1 {
+  width = 1200mm
+  height = 1200mm
+  sill = 1050mm
+  operation = "tilt-and-turn"
+  frameWidth = 55mm
+  frameDepth = 80mm
+  frameFinish = "black"
+  frameMaterial = "bc1"
+  panelMaterial = "bc2"
+  panelThickness = 24mm
+  sillThickness = 20mm
+  sillProjection = 40mm
+  trimMaterial = "bc1"
+}
+
+windowType "Privacy" #fe2 {
+  width = 600mm
+  height = 600mm
+  sill = 1650mm
+  operation = "tilt-and-turn"
+  frameWidth = 55mm
+  frameDepth = 80mm
+  frameFinish = "black"
+  frameMaterial = "bc1"
+  panelMaterial = "bc3"
+  panelThickness = 24mm
+  sillThickness = 20mm
+  sillProjection = 40mm
+  trimMaterial = "bc1"
+}
+
+defaults space {
+  floorFinish = #aa1
+  skirtingAssembly = #aa9
+  skirtingHeight = 80mm
+  ceilingAssembly = #da5
+  ceilingHeight = 2650mm
+}
+
+defaults wall {
+  steelRoofHead = true
+  steelBase = "raft"
+}
+
+defaults window {
+  fitted = "workshop"
+  installationGap = 10mm
+}
