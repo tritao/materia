@@ -34,6 +34,26 @@ haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check-all \
 
 It also fails when a version cannot be read, says why and still checks the others. A new version is included if its file name starts with `housing-t2-m3`, `housing-t1` or `housing-t3`.
 
+### Canonical clean authoring style
+
+New houses and studies should follow the clean HXON authoring style demonstrated in the canonical Casa Pátio T1, T2 and T3 files (full architectural, structural steel, raft, roof-panel, budget, and Portuguese-code parity with the legacy M3 files at ~8–11× fewer lines):
+
+| File | Scope | Authoring highlights |
+| --- | --- | --- |
+| [housing-t1-clean.hxon](examples/housing-t1-clean.hxon) | T1 (7.2 × 8.4 m, 56 m² usable) | Imports shared `casa-patio-lgs.hxon` kit, native `#id` refs & `#id.field` expressions, face-hosted openings, ADR-006 components, declarative `mepCircuit` / `mepPipe` |
+| [housing-t2-clean.hxon](examples/housing-t2-clean.hxon) | T2 (10.8 × 8.4 m, 85 m² usable) | Composes `casa-patio-lgs.hxon` + [kits/casa-patio-t2-plan.hxon](examples/kits/casa-patio-t2-plan.hxon) with Warren lattice gable roof |
+| [housing-t2-clean-z-roof.hxon](examples/housing-t2-clean-z-roof.hxon) | T2 · Z purlin roof | Replaces lattice cassettes with Z150-2.0 purlins on 2 × IPE160 girders; declarative MEP auto-hops girders with 0 manual bridge waypoints |
+| [housing-t2-clean-workshop.hxon](examples/housing-t2-clean-workshop.hxon) | T2 · Workshop panels & Z roof | Adds 5 lorry-safe `panelBreak` splits (23 shop panels) on top of the shared T2 plan and Z-purlin roof |
+| [housing-t3-clean.hxon](examples/housing-t3-clean.hxon) | T3 (12.3 × 8.4 m, 96 m² usable) | Standalone T3 with second WC (RGEU art. 68), Bedroom 3 off Living, and 3 × `1200×1400` bedroom windows |
+
+Verify all canonical clean houses and variants with:
+
+```sh
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --check-all \
+  housing-t1-clean.hxon housing-t2-clean.hxon housing-t3-clean.hxon \
+  housing-t2-clean-z-roof.hxon housing-t2-clean-workshop.hxon
+```
+
 ## Change a room
 
 One number is enough. Each room starts where its neighbour ends, and the living room is as wide as the three rooms behind it. Walls, services, the kitchen run, the bedroom furniture and the beams of the [Z purlin roof](HOUSING-M3-Z-ROOF.md) follow.
