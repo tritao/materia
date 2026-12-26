@@ -1297,12 +1297,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     designProject = null;
     variant = null;
     mechanical = null;
-    blueprintAssembly = null;
-    blueprintGeometryCache?.clear();
-    blueprintGeometryCache = null;
-    blueprintSyncedRevision = -1;
-    blueprintSyncedParameterPreviewRevision = -1;
-    blueprintSimModel = null;
+    resetBlueprintState(false);
     savedSource = null;
     pendingRefresh = [];
     recipeDraft = null;
@@ -1478,13 +1473,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     site = null;
     scene.part?.close();
     mechanical?.close();
-    blueprintAssembly?.close();
-    blueprintAssembly = null;
-    blueprintGeometryCache?.clear();
-    blueprintGeometryCache = null;
-    blueprintSyncedRevision = -1;
-    blueprintSyncedParameterPreviewRevision = -1;
-    blueprintSimModel = null;
+    resetBlueprintState(true);
     sharedBlueprintCache.dispose();
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
@@ -1495,6 +1484,16 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       MachineKitRecipes.forget(recipe);
       recipe.close();
     }
+  }
+
+  function resetBlueprintState(closeSession:Bool):Void {
+    if (closeSession) blueprintAssembly?.close();
+    blueprintAssembly = null;
+    blueprintGeometryCache?.clear();
+    blueprintGeometryCache = null;
+    blueprintSyncedRevision = -1;
+    blueprintSyncedParameterPreviewRevision = -1;
+    blueprintSimModel = null;
   }
 
   internal static function decodeRecipe(text:Null<String>):Null<cadkit.parametric.Document> {

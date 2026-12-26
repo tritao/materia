@@ -173,12 +173,46 @@ class ComponentProjectDiscovery {
   }
 
   /**
+   * Discover and register a complete project context for `rootDir`:
+   * 1. Local `.part.hxon` files beneath `rootDir`.
+   * 2. Transitive sibling projects under `Path.of(rootDir).parent()` referenced by `use`
+   *    declarations in `assemblySource` or any local `.assembly.hxon` sub-assembly.
+   * 3. Local `.assembly.hxon` sub-assemblies beneath `rootDir` (excluding `excludeAssemblyPath`),
+   *    resolved in a fixpoint pass once both local parts and referenced siblings are registered.
+   */
+  public static function registerProjectContext(registry:ComponentRegistry, rootDir:String,
+      ?assemblySource:String, ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String> {
+    final registered:Array<String> = [];
+    final partIds = try registerScopedParts(registry, rootDir, version);
+    for (id in partIds) registered.push(id);
+
+    final localAssemblies = try loadScopedAssemblyCandidates(registry, rootDir, excludeAssemblyPath, version);
+    final siblingSeeds:Array<String> = [];
+    if (assemblySource != null && assemblySource.trim() != "") siblingSeeds.push(assemblySource);
+    for (item in localAssemblies) siblingSeeds.push(item.text);
+
+    if (siblingSeeds.length > 0) {
+      final siblingIds = try registerReferencedSiblingsForSources(registry, rootDir, siblingSeeds, version);
+      for (id in siblingIds) registered.push(id);
+    }
+
+    final asmIds = try registerLoadedAssemblyCandidates(registry, localAssemblies, version);
+    for (id in asmIds) registered.push(id);
+    return Ok(registered);
+  }
+
+  /**
    * Inspect `use` declarations in `assemblySource` and auto-register any unresolved sibling
    * projects under `Path.of(rootDir).parent()` whose IDs match `<parent>.<sibling>` or
    * `<parent>.<sibling>.<item>` (for example `machines.robot-arm` from `../robot-arm/`).
    */
   public static function registerReferencedSiblings(registry:ComponentRegistry, rootDir:String,
       assemblySource:String, version:String = "1.0.0"):Result<Array<String>, String> {
+    return registerReferencedSiblingsForSources(registry, rootDir, [assemblySource], version);
+  }
+
+  static function registerReferencedSiblingsForSources(registry:ComponentRegistry, rootDir:String,
+      seedSources:Array<String>, version:String):Result<Array<String>, String> {
     final rootPath = Path.of(rootDir);
     final ownFolder = rootPath.name();
     final parentPath = rootPath.parent();
@@ -191,7 +225,7 @@ class ComponentProjectDiscovery {
     if (ownFolder != "") visited.set(ownFolder, true);
 
     final siblingDirs:Array<String> = [];
-    final pendingSources:Array<String> = [assemblySource];
+    final pendingSources:Array<String> = seedSources.copy();
     final maxSiblings = MAX_SUBASSEMBLY_DEPTH;
 
     while (pendingSources.length > 0 && siblingDirs.length < maxSiblings) {
@@ -310,6 +344,15 @@ class ComponentProjectDiscovery {
 
   static function registerScopedAssemblies(registry:ComponentRegistry, directory:String,
       excludeAssemblyPath:Null<String>, version:String):Result<Array<String>, String> {
+    final candidates = try loadScopedAssemblyCandidates(registry, directory, excludeAssemblyPath, version);
+    return registerLoadedAssemblyCandidates(registry, candidates, version);
+  }
+
+  static function loadScopedAssemblyCandidates(registry:ComponentRegistry, directory:String,
+      excludeAssemblyPath:Null<String>, version:String):Result<Array<{
+        ids:Array<String>,
+        text:String
+      }>, String> {
     final found:Array<{id:String, filePath:String}> = [];
     _ = try collectFilesWithSuffix(directory, "", "", ".assembly.hxon", found);
     found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -339,7 +382,11 @@ class ComponentProjectDiscovery {
       if (!isBlueprintAssembly(text)) continue;
       candidates.push({ids: ids, text: text});
     }
+    return Ok(candidates);
+  }
 
+  static function registerLoadedAssemblyCandidates(registry:ComponentRegistry,
+      candidates:Array<{ids:Array<String>, text:String}>, version:String):Result<Array<String>, String> {
     final registered:Array<String> = [];
     var progress = true;
     var pass = 0;

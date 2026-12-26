@@ -103,12 +103,58 @@ class BlueprintAssemblyExporter {
     return slugFor(session) + suffix;
   }
 
+  /** Canonical file suffix for each `BlueprintExportKind` (bundle picker uses `.step` as anchor). */
+  public static function defaultSuffix(kind:BlueprintExportKind):String {
+    return switch kind {
+      case Step: ".step";
+      case Stl: ".stl";
+      case BomJson: ".bom.json";
+      case BomCsv: ".bom.csv";
+      case Mjcf: ".mjcf.xml";
+      case Bundle: ".step";
+    };
+  }
+
   /** Default sibling export directory (`<assemblyDir>/exports`) when the assembly has an on-disk path. */
   public static function defaultExportDir(session:BlueprintAssemblySession):Null<String> {
     final filePath = session.path;
     if (filePath == null || filePath.trim() == "") return null;
     final parent = Path.of(filePath).parent();
     return parent == null ? null : parent.join("exports").toString();
+  }
+
+  /** Dispatch any `BlueprintExportKind` to `pathOrDir` through `session` (updating `lastExportStatus`). */
+  public static function exportSessionKind(session:BlueprintAssemblySession, kind:BlueprintExportKind,
+      pathOrDir:String, ?precompiledSimModel:AssemblySimModel):Result<String, String> {
+    return switch kind {
+      case Bundle:
+        switch session.exportProductionBundle(pathOrDir, null, precompiledSimModel) {
+          case Ok(bundle): Ok('Exported production bundle (${bundle.slug}): ${bundle.outputDir}');
+          case Err(reason): Err("Production bundle export failed: " + reason);
+        }
+      case Step | Stl | BomJson | BomCsv | Mjcf:
+        final result = switch kind {
+          case Step: session.exportStep(pathOrDir);
+          case Stl: session.exportStl(pathOrDir);
+          case BomJson: session.exportBomJson(pathOrDir);
+          case BomCsv: session.exportBomCsv(pathOrDir);
+          case Mjcf: session.exportMjcf(pathOrDir, precompiledSimModel);
+          case Bundle: Err("Unexpected bundle dispatch");
+        };
+        switch result {
+          case Ok(summary): Ok('Exported ${summary.format.toUpperCase()}: ${summary.outputPath}');
+          case Err(reason): Err("Export failed: " + reason);
+        }
+    };
+  }
+
+  /** Dispatch any `BlueprintExportKind` into `dir` using `suggestedFileName` + `defaultSuffix`. */
+  public static function exportSessionToDir(session:BlueprintAssemblySession, kind:BlueprintExportKind, dir:String,
+      ?precompiledSimModel:AssemblySimModel):Result<String, String> {
+    final target = kind == Bundle
+      ? dir
+      : Path.of(dir).join(suggestedFileName(session, defaultSuffix(kind))).toString();
+    return exportSessionKind(session, kind, target, precompiledSimModel);
   }
 
   /**

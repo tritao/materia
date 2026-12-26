@@ -3605,6 +3605,13 @@
        "doc": "Composes one or more projected views onto a full DrawingKit Sheet with title block and optional BOM Table."
       },
       {
+       "name": "toSheetWithScale",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<{scale:Float, sheet:Sheet}, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and also returns the exact resolved model-to-paper scale factor."
+      },
+      {
        "name": "singleViewSheet",
        "kind": "method",
        "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148, ?options:MechanicalSheetOptions):Result<Sheet, String>",
@@ -14691,6 +14698,13 @@
        "signature": "(registry:ComponentRegistry, directory:String, ?excludeAssemblyPath:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
        "static": true,
        "doc": "Discover and register all local `.part.hxon` files and `.assembly.hxon` sub-assemblies beneath\n`directory` under their relative slash path (`parts/<stem>`) and dotted project aliases\n(`project.<folder>.<stem>`, `<parent>.<folder>.<stem>`, and `<parent>.<folder>` for root\n`<folder>.assembly.hxon`). Skips `excludeAssemblyPath` when given."
+      },
+      {
+       "name": "registerProjectContext",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, rootDir:String, ?assemblySource:String, ?excludeAssemblyPath:String, version:String = \"1.0.0\"):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Discover and register a complete project context for `rootDir`:\n1. Local `.part.hxon` files beneath `rootDir`.\n2. Transitive sibling projects under `Path.of(rootDir).parent()` referenced by `use`\ndeclarations in `assemblySource` or any local `.assembly.hxon` sub-assembly.\n3. Local `.assembly.hxon` sub-assemblies beneath `rootDir` (excluding `excludeAssemblyPath`),\nresolved in a fixpoint pass once both local parts and referenced siblings are registered."
       },
       {
        "name": "registerReferencedSiblings",

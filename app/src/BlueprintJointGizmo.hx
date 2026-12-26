@@ -302,20 +302,14 @@ class BlueprintJointGizmo {
 
   function resolveWorldJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String,
       childOcc:ResolvedOccurrence, toPortName:String):BlueprintPose {
-    final fromLocal = resolvePortLocalPose(parentOcc, fromPortName);
-    if (fromLocal != null) return parentOcc.pose.compose(fromLocal);
-    final toLocal = resolvePortLocalPose(childOcc, toPortName);
-    if (toLocal != null) return childOcc.pose.compose(toLocal);
+    final fromWorld = session.resolvePortWorldPose(parentOcc, fromPortName);
+    if (fromWorld != null) return fromWorld;
+    final toWorld = session.resolvePortWorldPose(childOcc, toPortName);
+    if (toWorld != null) return toWorld;
     return new BlueprintPose(childOcc.pose.ox, childOcc.pose.oy, childOcc.pose.oz,
       parentOcc.pose.xx, parentOcc.pose.xy, parentOcc.pose.xz,
       parentOcc.pose.yx, parentOcc.pose.yy, parentOcc.pose.yz,
       parentOcc.pose.zx, parentOcc.pose.zy, parentOcc.pose.zz);
-  }
-
-  function resolvePortLocalPose(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose> {
-    final port = occ.blueprint?.port(portName);
-    if (port != null) if (port.anchor is DatumFrame(pose)) return pose;
-    return session.compiled(occ.id)?.port(portName)?.pose;
   }
 
   function currentPreviewValue(jointKey:String):Null<Float> {

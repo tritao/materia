@@ -393,15 +393,14 @@ class BlueprintPortSnapTool {
     final seen = new Map<String, Bool>();
 
     for (port in bp.ports) {
-      final resolvedLocal:Null<{pose:BlueprintPose, topology:Bool}> = switch port.anchor {
-        case DatumFrame(pose): {pose: pose, topology: false};
-        case TopologyAnchor(_):
-          final compPort = compiled?.port(port.name);
-          compPort == null ? null : {pose: compPort.pose, topology: true};
+      final localPose = session.resolvePortLocalPose(occ, port.name);
+      if (localPose == null) continue;
+      final isTopology = switch port.anchor {
+        case DatumFrame(_): false;
+        case TopologyAnchor(_): true;
       };
-      if (resolvedLocal == null) continue;
       seen.set(port.name, true);
-      out.push(buildMarker(occ, port.name, port.kind, resolvedLocal.pose, resolvedLocal.topology));
+      out.push(buildMarker(occ, port.name, port.kind, localPose, isTopology));
     }
 
     if (compiled != null) {

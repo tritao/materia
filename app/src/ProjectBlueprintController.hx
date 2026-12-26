@@ -7,6 +7,7 @@ import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyFrames;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
+import projectkit.authoring.ComponentProjectDiscovery;
 
 /**
  * Blueprint assembly session lifecycle, registry/asset setup, and live 3D scene projection
@@ -167,10 +168,7 @@ class ProjectBlueprintController {
     final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();
     final scanDir = projectDir ?? assemblyDir;
     if (scanDir != null) {
-      _ = try BlueprintAssemblySession.registerProjectTree(registry, scanDir, absolute);
-      if (assemblySource != null) {
-        _ = try BlueprintAssemblySession.registerReferencedSiblings(registry, scanDir, assemblySource);
-      }
+      _ = try ComponentProjectDiscovery.registerProjectContext(registry, scanDir, assemblySource, absolute);
     }
     return Ok({registry: registry, resolver: blueprintAssetResolver(scanDir, assemblyDir)});
   }

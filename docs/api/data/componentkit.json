@@ -377,6 +377,12 @@
        "doc": "Construct a pose from translation (mm) and intrinsic Z-Y-X Euler angles in degrees (yaw, pitch, roll)."
       },
       {
+       "name": "toEulerDeg",
+       "kind": "method",
+       "signature": "():{pitch:Float, roll:Float, yaw:Float}",
+       "doc": "Extract intrinsic Z-Y-X Euler angles in degrees (`yaw`, `pitch`, `roll`) matching `fromEulerDeg`."
+      },
+      {
        "name": "rotationAroundAxisDeg",
        "kind": "method",
        "signature": "(px:Float, py:Float, pz:Float, ux:Float, uy:Float, uz:Float, angleDeg:Float):BlueprintPose",

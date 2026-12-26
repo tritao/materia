@@ -8410,6 +8410,13 @@
        "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String>",
        "static": true,
        "doc": "Sweeps every kinematic `mate` (`prismatic` / `revolute` with finite `[min, max]` limits) across\n`samplesPerJoint` positions (including `min`, `home`/midpoint, and `max`), evaluates shifted poses via\n`EvaluatedAssembly.withJointValues`, checks interference against all other occurrences at each sample\n(skipping fixed-mate contact complaints on moving joints), and deterministically frees EVERY OCCT handle."
+      },
+      {
+       "name": "checkSweepCompiled",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOccurrence:Map<String, CompiledBlueprint>, samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String>",
+       "static": true,
+       "doc": "Sweeps every kinematic `mate` against caller-owned `CompiledBlueprint`s without recompiling any OCCT\nsolid. Caller-owned `CompiledBlueprint`s are borrowed and never closed; every temporary posed OCCT\nshape created during sampling is deterministically closed before returning."
       }
      ]
     },

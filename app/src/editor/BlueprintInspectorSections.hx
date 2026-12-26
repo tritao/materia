@@ -303,20 +303,7 @@ class BlueprintInspectorSections {
       }
       final dir = defaultDir;
       if (dir == null) return;
-      final base = std.fs.Path.of(dir);
-      switch kind {
-        case Step: _ =
-          session.exportStep(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".step")).toString());
-        case Stl: _ =
-          session.exportStl(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".stl")).toString());
-        case BomJson: _ = session.exportBomJson(base.join(BlueprintAssemblyExporter.suggestedFileName(session,
-          ".bom.json")).toString());
-        case BomCsv: _ =
-          session.exportBomCsv(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".bom.csv")).toString());
-        case Mjcf: _ =
-          session.exportMjcf(base.join(BlueprintAssemblyExporter.suggestedFileName(session, ".mjcf.xml")).toString());
-        case Bundle: _ = session.exportProductionBundle(dir);
-      }
+      _ = BlueprintAssemblyExporter.exportSessionToDir(session, kind, dir);
     }
 
     final status = session.lastExportStatus;

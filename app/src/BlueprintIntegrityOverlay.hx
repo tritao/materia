@@ -3,10 +3,8 @@ package app;
 import app.SceneCollision.SceneCollisionPair;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
 import cadkit.parametric.BlueprintIntegrity.BlueprintMateContact;
-import componentkit.Blueprint.BlueprintPose;
 import projectkit.authoring.ComponentAssembly.AssemblyMate;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
-import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 
 /** Category of a 3D physical integrity issue highlighted on an occurrence. */
 enum IntegrityIssueKind {
@@ -285,17 +283,9 @@ class BlueprintIntegrityOverlay {
     final portName = pair.after.trim();
     final occ = assembly.occurrence(occId);
     if (occ == null) return null;
-    final localPose = resolveLocalPortPose(session, occ, portName);
-    final worldPose = localPose == null ? occ.pose : occ.pose.compose(localPose);
+    final worldPose = session.resolvePortWorldPose(occ, portName) ?? occ.pose;
     final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
     return [worldPose.ox * scale, worldPose.oy * scale, worldPose.oz * scale];
-  }
-
-  static function resolveLocalPortPose(session:BlueprintAssemblySession, occ:ResolvedOccurrence,
-      portName:String):Null<BlueprintPose> {
-    final port = occ.blueprint?.port(portName);
-    if (port != null) if (port.anchor is DatumFrame(pose)) return pose;
-    return session.compiled(occ.id)?.port(portName)?.pose;
   }
 
   static function findMate(assembly:EvaluatedAssembly, contact:BlueprintMateContact):Null<AssemblyMate> {

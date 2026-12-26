@@ -11,8 +11,10 @@ import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import cadkit.parametric.BlueprintIntegrity;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import cadkit.parametric.BlueprintIntegrity.BlueprintIntegrityReport;
+import cadkit.parametric.BlueprintIntegrity.BlueprintSweepReport;
 import cadkit.parametric.CompiledBlueprintCache;
 import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import haxeon.ui.editing.EditHistory;
@@ -264,7 +266,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    */
   public static function discoverRegistry(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String,
       ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String>
-    return BlueprintRegistryDiscovery.createRegistry(descriptors, partsDirectory, partSources, idPrefix);
+    return ComponentProjectDiscovery.createRegistry(descriptors, partsDirectory, partSources, idPrefix);
 
   /**
    * Recursively discover all `.part.hxon` files (and sibling ADR-006 `.assembly.hxon` sub-assemblies)
@@ -273,7 +275,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    */
   public static function registerProjectParts(registry:ComponentRegistry, partsDirectory:String,
       ?idPrefix:String):Result<Array<String>, String>
-    return BlueprintRegistryDiscovery.registerProjectParts(registry, partsDirectory, idPrefix);
+    return ComponentProjectDiscovery.registerProjectParts(registry, partsDirectory, idPrefix);
 
   /**
    * Recursively discover all ADR-006 `.assembly.hxon` files beneath `assembliesDirectory`, wrap each
@@ -282,7 +284,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    */
   public static function registerProjectAssemblies(registry:ComponentRegistry, assembliesDirectory:String,
       ?idPrefix:String, version:String = "1.0.0"):Result<Array<String>, String>
-    return BlueprintRegistryDiscovery.registerProjectAssemblies(registry, assembliesDirectory, idPrefix, version);
+    return ComponentProjectDiscovery.registerProjectAssemblies(registry, assembliesDirectory, idPrefix, version);
 
   /**
    * Discover and register all local `.part.hxon` files and ADR-006 `.assembly.hxon` sub-assemblies
@@ -292,7 +294,16 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    */
   public static function registerProjectTree(registry:ComponentRegistry, directory:String,
       ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String>
-    return BlueprintRegistryDiscovery.registerProjectTree(registry, directory, excludeAssemblyPath, version);
+    return ComponentProjectDiscovery.registerProjectTree(registry, directory, excludeAssemblyPath, version);
+
+  /**
+   * Discover and register a complete project context beneath `rootDir` (local parts, transitive
+   * cross-project siblings referenced by root or local sub-assemblies, and local sub-assemblies).
+   */
+  public static function registerProjectContext(registry:ComponentRegistry, rootDir:String,
+      ?assemblySource:String, ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String>
+    return ComponentProjectDiscovery.registerProjectContext(registry, rootDir, assemblySource, excludeAssemblyPath,
+      version);
 
   /**
    * Inspect `use` declarations in `assemblySource` and auto-register any unresolved sibling
@@ -301,11 +312,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    */
   public static function registerReferencedSiblings(registry:ComponentRegistry, rootDir:String,
       assemblySource:String, version:String = "1.0.0"):Result<Array<String>, String>
-    return BlueprintRegistryDiscovery.registerReferencedSiblings(registry, rootDir, assemblySource, version);
+    return ComponentProjectDiscovery.registerReferencedSiblings(registry, rootDir, assemblySource, version);
 
   /** Directories of any existing cross-machine sibling projects referenced by `use` declarations. */
   public static function referencedSiblingDirs(rootDir:String, assemblySource:String):Array<String>
-    return BlueprintRegistryDiscovery.referencedSiblingDirs(rootDir, assemblySource);
+    return ComponentProjectDiscovery.referencedSiblingDirs(rootDir, assemblySource);
 
   /** Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`. */
   public function open(source:String, registry:ComponentRegistry,
@@ -1492,35 +1503,46 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return Ok(planned.transition);
   }
 
+  /** Resolve an occurrence's local port pose (`DatumFrame` first, falling back to compiled `TopologyAnchor` ports). */
+  public function resolvePortLocalPose(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose> {
+    final port = occ.blueprint?.port(portName);
+    if (port != null) if (port.anchor is DatumFrame(pose)) return pose;
+    return compiled(occ.id)?.port(portName)?.pose;
+  }
+
+  /** Resolve an occurrence's world-space port pose (`occ.pose * localPose`), or null if unresolved. */
+  public function resolvePortWorldPose(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose> {
+    final local = resolvePortLocalPose(occ, portName);
+    return local == null ? null : occ.pose.compose(local);
+  }
+
+  /** Collect all resolved local port poses for `occ` (compiled `TopologyAnchor` ports overlaid with live `DatumFrame` ports). */
+  public function resolvePortPosesForOccurrence(occ:ResolvedOccurrence):Map<String, BlueprintPose> {
+    final out = new Map<String, BlueprintPose>();
+    final comp = compiled(occ.id);
+    if (comp != null) {
+      for (portName => resolvedPort in comp.ports) {
+        out.set(portName, resolvedPort.pose);
+      }
+    }
+    final bp = occ.blueprint;
+    if (bp != null) {
+      for (bpPort in bp.ports) {
+        if (bpPort.anchor is DatumFrame(pose)) {
+          out.set(bpPort.name, pose);
+        }
+      }
+    }
+    return out;
+  }
+
   /** Run on-demand `BlueprintIntegrity` checks (rest overlaps + fixed-mate contacts) for the active revision. */
   public function runIntegrityCheck(?options:BlueprintIntegrityOptions):Result<BlueprintIntegrityReport, String> {
     if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
     final current = authoredAssembly ?? assembly;
     if (closed || current == null) return Err("No open blueprint assembly");
-    final opts:BlueprintIntegrityOptions = if (options == null) {
-      {assetResolver: assetResolver, cache: blueprintCache};
-    } else if ((options.assetResolver == null && assetResolver != null) || options.cache == null) {
-      {
-        contactTolerance: options.contactTolerance,
-        overlapLimit: options.overlapLimit,
-        meshOverlapLimit: options.meshOverlapLimit,
-        floorZ: options.floorZ,
-        allowedInterfaces: options.allowedInterfaces,
-        assetResolver: options.assetResolver ?? assetResolver,
-        maxDepth: options.maxDepth,
-        cache: options.cache ?? blueprintCache
-      };
-    } else {
-      options;
-    };
-    var allCompiled = true;
-    for (occ in current.resolved) {
-      if (!compiledById.exists(occ.id)) {
-        allCompiled = false;
-        break;
-      }
-    }
-    final report = allCompiled
+    final opts = resolveIntegrityOptions(options);
+    final report = allOccurrencesCompiled(current)
       ? BlueprintIntegrity.checkCompiled(current, compiledById, opts)
       : BlueprintIntegrity.check(current, registry, opts);
     integrityState = {revision: revision, report: report};
@@ -1530,6 +1552,46 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     authoringToolRevision++;
     notifyIntegrityOverlayChanged();
     return Ok(report);
+  }
+
+  /**
+   * Run an on-demand `BlueprintIntegrity` kinematic sweep across all limited kinematic mates,
+   * reusing the session's already-compiled OCCT solids via `BlueprintIntegrity.checkSweepCompiled`
+   * when available so no redundant OCCT compilations occur.
+   */
+  public function runIntegritySweep(?samplesPerJoint:Int = 3,
+      ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String> {
+    if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final opts = resolveIntegrityOptions(options);
+    return allOccurrencesCompiled(current)
+      ? BlueprintIntegrity.checkSweepCompiled(current, registry, compiledById, samplesPerJoint, opts)
+      : BlueprintIntegrity.checkSweep(current, registry, samplesPerJoint, opts);
+  }
+
+  function resolveIntegrityOptions(options:Null<BlueprintIntegrityOptions>):BlueprintIntegrityOptions {
+    if (options == null) return {assetResolver: assetResolver, cache: blueprintCache};
+    if ((options.assetResolver == null && assetResolver != null) || options.cache == null) {
+      return {
+        contactTolerance: options.contactTolerance,
+        overlapLimit: options.overlapLimit,
+        meshOverlapLimit: options.meshOverlapLimit,
+        floorZ: options.floorZ,
+        allowedInterfaces: options.allowedInterfaces,
+        assetResolver: options.assetResolver ?? assetResolver,
+        maxDepth: options.maxDepth,
+        cache: options.cache ?? blueprintCache
+      };
+    }
+    return options;
+  }
+
+  function allOccurrencesCompiled(current:EvaluatedAssembly):Bool {
+    for (occ in current.resolved) {
+      if (!compiledById.exists(occ.id)) return false;
+    }
+    return true;
   }
 
   /** Last integrity report for the current accepted revision, or null if unchecked or stale after an edit. */

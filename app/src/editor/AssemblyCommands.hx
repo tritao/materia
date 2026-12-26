@@ -134,44 +134,18 @@ class AssemblyCommands {
       case Mjcf: "Export assembly MuJoCo MJCF";
       case Bundle: "Export production bundle (choose folder via target file)";
     };
-    final suffix = switch kind {
-      case Step: ".step";
-      case Stl: ".stl";
-      case BomJson: ".bom.json";
-      case BomCsv: ".bom.csv";
-      case Mjcf: ".mjcf.xml";
-      case Bundle: ".step";
-    };
+    final suffix = BlueprintAssemblyExporter.defaultSuffix(kind);
 
     function runToPath(chosenPath:String):Void {
       final reusableSimModel = (!bp.fastPreviewActive && !bp.hasDirtyJointPreview())
         ? host.session.blueprintSimModel : null;
-      switch kind {
-        case Bundle:
-          final dir = Path.of(chosenPath).parent()?.toString() ?? chosenPath;
-          switch bp.exportProductionBundle(dir, null, reusableSimModel) {
-            case Ok(bundle):
-              host.clearFailure();
-              host.log('Exported production bundle (${bundle.slug}): ${bundle.outputDir}');
-            case Err(reason):
-              host.reportFailure("Production bundle export failed: " + reason);
-          }
-        case Step | Stl | BomJson | BomCsv | Mjcf:
-          final result = switch kind {
-            case Step: bp.exportStep(chosenPath);
-            case Stl: bp.exportStl(chosenPath);
-            case BomJson: bp.exportBomJson(chosenPath);
-            case BomCsv: bp.exportBomCsv(chosenPath);
-            case Mjcf: bp.exportMjcf(chosenPath, reusableSimModel);
-            case Bundle: Err("Unexpected bundle dispatch");
-          };
-          switch result {
-            case Ok(summary):
-              host.clearFailure();
-              host.log('Exported ${summary.format.toUpperCase()}: ${summary.outputPath}');
-            case Err(reason):
-              host.reportFailure("Export failed: " + reason);
-          }
+      final target = kind == Bundle ? (Path.of(chosenPath).parent()?.toString() ?? chosenPath) : chosenPath;
+      switch BlueprintAssemblyExporter.exportSessionKind(bp, kind, target, reusableSimModel) {
+        case Ok(message):
+          host.clearFailure();
+          host.log(message);
+        case Err(reason):
+          host.reportFailure(reason);
       }
       host.invalidateView();
     }

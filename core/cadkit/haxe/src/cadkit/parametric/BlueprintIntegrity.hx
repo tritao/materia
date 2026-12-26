@@ -196,35 +196,15 @@ class BlueprintIntegrity {
   public static function check(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport {
     final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
-    final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
     final diagnostics = new BlueprintIntegrityDiagnostics();
     final cache = opts.cache ?? new CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
-    final compiledByOcc = new Map<String, CompiledBlueprint>();
-    final compileFailed = new Map<String, Bool>();
     defer {
       if (ownsCache) cache.close();
     }
 
-    for (occ in assembly.resolved) {
-      final bp = occ.blueprint;
-      if (bp == null) {
-        compileFailed.set(occ.id, true);
-        diagnostics.error("integrity.blueprint.missing", occ.id,
-          'Occurrence "${occ.id}" (${occ.componentId}) has no evaluated blueprint');
-        continue;
-      }
-      switch cache.getOrCompile(bp, opts.assetResolver, registry, maxDepth) {
-        case Ok(cached):
-          compiledByOcc.set(occ.id, cached.borrowCompiled());
-        case Err(reason):
-          compileFailed.set(occ.id, true);
-          diagnostics.error("integrity.blueprint.compile", occ.id,
-            'Occurrence "${occ.id}" (${occ.componentId}) failed to compile: $reason');
-      }
-    }
-
-    return runChecks(assembly, compiledByOcc, opts, diagnostics, compileFailed);
+    final compiled = compileOccurrences(assembly, registry, opts, cache, diagnostics);
+    return runChecks(assembly, compiled.compiledByOcc, opts, diagnostics, compiled.compileFailed);
   }
 
   /**
@@ -252,26 +232,45 @@ class BlueprintIntegrity {
     if (count < 1) return Err('samplesPerJoint must be >= 1 (got $count)');
 
     final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
-    final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
     final sweepDiagnostics = new BlueprintIntegrityDiagnostics();
     final cache = opts.cache ?? new CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
-    final compiledByOcc = new Map<String, CompiledBlueprint>();
-    final compileFailed = new Map<String, Bool>();
     defer {
       if (ownsCache) cache.close();
     }
 
-    for (unresolved in assembly.unresolved) {
-      sweepDiagnostics.error("integrity.blueprint.unresolved", unresolved.id,
-        'Unresolved occurrence "${unresolved.id}" (${unresolved.alias}): ${unresolved.diagnostic.message}');
-    }
+    final compiled = compileOccurrences(assembly, registry, opts, cache, sweepDiagnostics);
+    return runSweep(assembly, registry, compiled.compiledByOcc, count, opts, sweepDiagnostics, compiled.compileFailed);
+  }
 
+  /**
+   * Sweeps every kinematic `mate` against caller-owned `CompiledBlueprint`s without recompiling any OCCT
+   * solid. Caller-owned `CompiledBlueprint`s are borrowed and never closed; every temporary posed OCCT
+   * shape created during sampling is deterministically closed before returning.
+   */
+  public static function checkSweepCompiled(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      compiledByOccurrence:Map<String, CompiledBlueprint>, ?samplesPerJoint:Int = 3,
+      ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String> {
+    final count = samplesPerJoint ?? 3;
+    if (count < 1) return Err('samplesPerJoint must be >= 1 (got $count)');
+    final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
+    return runSweep(assembly, registry, compiledByOccurrence, count, opts, new BlueprintIntegrityDiagnostics(),
+      new Map<String, Bool>());
+  }
+
+  static function compileOccurrences(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      opts:BlueprintIntegrityOptions, cache:CompiledBlueprintCache, diagnostics:BlueprintIntegrityDiagnostics):{
+        compiledByOcc:Map<String, CompiledBlueprint>,
+        compileFailed:Map<String, Bool>
+      } {
+    final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
+    final compiledByOcc = new Map<String, CompiledBlueprint>();
+    final compileFailed = new Map<String, Bool>();
     for (occ in assembly.resolved) {
       final bp = occ.blueprint;
       if (bp == null) {
         compileFailed.set(occ.id, true);
-        sweepDiagnostics.error("integrity.blueprint.missing", occ.id,
+        diagnostics.error("integrity.blueprint.missing", occ.id,
           'Occurrence "${occ.id}" (${occ.componentId}) has no evaluated blueprint');
         continue;
       }
@@ -280,9 +279,20 @@ class BlueprintIntegrity {
           compiledByOcc.set(occ.id, cached.borrowCompiled());
         case Err(reason):
           compileFailed.set(occ.id, true);
-          sweepDiagnostics.error("integrity.blueprint.compile", occ.id,
+          diagnostics.error("integrity.blueprint.compile", occ.id,
             'Occurrence "${occ.id}" (${occ.componentId}) failed to compile: $reason');
       }
+    }
+    return {compiledByOcc: compiledByOcc, compileFailed: compileFailed};
+  }
+
+  static function runSweep(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      compiledByOcc:Map<String, CompiledBlueprint>, count:Int, opts:BlueprintIntegrityOptions,
+      sweepDiagnostics:BlueprintIntegrityDiagnostics,
+      compileFailed:Map<String, Bool>):Result<BlueprintSweepReport, String> {
+    for (unresolved in assembly.unresolved) {
+      sweepDiagnostics.error("integrity.blueprint.unresolved", unresolved.id,
+        'Unresolved occurrence "${unresolved.id}" (${unresolved.alias}): ${unresolved.diagnostic.message}');
     }
 
     final samples:Array<BlueprintSweepSample> = [];

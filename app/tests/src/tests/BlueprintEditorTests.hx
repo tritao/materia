@@ -3216,6 +3216,28 @@ assembly "Locked Drive Cell" {
         near(settled.toMm(), 125.0, "MuJoCo prismatic j_tote_shuttle converged to 125mm", 2.0);
       }
 
+      // Verify zero-recompile kinematic sweep (`runIntegritySweep` -> `BlueprintIntegrity.checkSweepCompiled`)
+      // and unified port-frame resolution (`resolvePortLocalPose` / `resolvePortWorldPose`).
+      final sweepMissesBefore = docSession.sharedBlueprintCache.misses;
+      final sweepReport = bp.runIntegritySweep(3).unwrap();
+      final directSweep = BlueprintIntegrity.checkSweep(bp.assembly ?? throw new Exception("Missing assembly"),
+        bp.registry, 3, {cache: docSession.sharedBlueprintCache}).unwrap();
+      check(sweepReport.jointsSwept == 1 && sweepReport.samplesChecked == 3
+        && sweepReport.collisionSamples.length == directSweep.collisionSamples.length,
+        'runIntegritySweep matches BlueprintIntegrity.checkSweep (joints=${sweepReport.jointsSwept}, '
+        + 'samples=${sweepReport.samplesChecked}, collisions=${sweepReport.collisionSamples.length})');
+      check(docSession.sharedBlueprintCache.misses == sweepMissesBefore,
+        'runIntegritySweep reused session solids with 0 extra OCCT cache misses');
+      final shuttleOcc = bp.assembly?.occurrence("tote_shuttle") ?? throw new Exception("Missing tote_shuttle");
+      final shuttlePorts = bp.resolvePortPosesForOccurrence(shuttleOcc);
+      check(shuttlePorts.keys().hasNext(), "resolvePortPosesForOccurrence returned resolved ports for tote_shuttle");
+      for (portName => localPose in shuttlePorts) {
+        final directLocal = bp.resolvePortLocalPose(shuttleOcc, portName);
+        final directWorld = bp.resolvePortWorldPose(shuttleOcc, portName);
+        check(directLocal != null && directWorld != null && directLocal.positionError(localPose) < 1e-6,
+          'resolvePortLocalPose/WorldPose match resolvePortPosesForOccurrence for tote_shuttle.$portName');
+      }
+
       // 5. Production Bundle Export (all 5 artifacts in one call)
       final bundleDir = Path.of(outDir).join("bundle").toString();
       final bundle = bp.exportProductionBundle(bundleDir, 0.25).unwrap();
@@ -3241,6 +3263,14 @@ assembly "Locked Drive Cell" {
         "BlueprintInspectorPanel renders all Production Export buttons");
       check(hasText(targetLabels, "Exported 5 production files"),
         "BlueprintInspectorPanel renders lastExportStatus feedback");
+
+      // 7. Shared exportSessionToDir dispatch updates lastExportStatus and writes expected file
+      final dirDispatchDir = Path.of(outDir).join("dispatch").toString();
+      final dispatchMsg = BlueprintAssemblyExporter.exportSessionToDir(bp, BomCsv, dirDispatchDir).unwrap();
+      check(dispatchMsg.contains("Exported BOM-CSV:")
+        && Files.metadata(Path.of(dirDispatchDir).join(BlueprintAssemblyExporter.suggestedFileName(bp,
+        BlueprintAssemblyExporter.defaultSuffix(BomCsv))).toString()).isOk(),
+        'exportSessionToDir wrote expected BOM CSV via defaultSuffix (msg="$dispatchMsg")');
       final ui = new UiContext(null, TestPaths.hostFonts());
       final overviewRoot = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(bp, ctx)),
         new LayoutFrame(420, 1600));

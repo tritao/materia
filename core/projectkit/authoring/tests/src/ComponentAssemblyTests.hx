@@ -8,7 +8,11 @@ import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblySchemaInput;
 import projectkit.authoring.ComponentLockfile;
+import projectkit.authoring.ComponentProjectDiscovery;
 import std.expression.Value;
+import std.fs.Files;
+import std.fs.Path;
+import std.fs.TempDir;
 import std.schema.Hxon;
 import std.schema.Schema;
 import std.test.Expect;
@@ -2463,4 +2467,66 @@ assembly "Kin" {
   Expect.that(ComponentAssembly.open('assembly "Bad" { component "A" #c1 { of = "s" yaw = 10mm } }', reg).isErr());
   Expect.that(ComponentAssembly.open('assembly "Bad" { bomItem "B" { partNumber = "P1" quantity = "two" } }', reg)
     .isErr());
+}
+
+@:test function projectContextRegistersSubAssemblyDependingOnSiblingProject():Void {
+  scoped var root = TempDir.create("project-context-sibling").unwrap();
+
+  final projectsDir = Path.of(root.path).join("projects").toString();
+  final siblingDir = Path.of(projectsDir).join("robot-arm").toString();
+  final siblingPartsDir = Path.of(siblingDir).join("parts").toString();
+  final consumerDir = Path.of(projectsDir).join("pick-cell").toString();
+  final consumerSubDir = Path.of(consumerDir).join("sub").toString();
+  Files.createDirectory(projectsDir).unwrap();
+  Files.createDirectory(siblingDir).unwrap();
+  Files.createDirectory(siblingPartsDir).unwrap();
+  Files.createDirectory(consumerDir).unwrap();
+  Files.createDirectory(consumerSubDir).unwrap();
+
+  final partSource =
+    'part "Arm Base" #ab01 {
+  block "Body" #k1 { x = 100mm y = 100mm z = 20mm }
+  port "mount" #pt1 {
+    kind = "cadkit.frame"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+}';
+  final siblingAsm =
+    'assembly "Robot Arm" #arm {
+  length_unit = "mm"
+  use "base_part" { component = "parts/arm_base" version = "1.0.0" }
+  component "Base" #b1 { of = "base_part" x = 0mm y = 0mm z = 0mm }
+  port "mount" { target = "b1.mount" }
+}';
+  final localSubAsm =
+    'assembly "Arm Station" #station {
+  length_unit = "mm"
+  use "arm" { component = "projects.robot-arm" version = "1.0.0" }
+  component "Robot" #r1 { of = "arm" x = 0mm y = 0mm z = 0mm }
+  port "mount" { target = "r1.mount" }
+}';
+  final consumerAsm =
+    'assembly "Pick Cell" #cell {
+  length_unit = "mm"
+  use "station" { component = "project.pick-cell.station" version = "1.0.0" }
+  component "Station" #st1 { of = "station" x = 0mm y = 0mm z = 0mm }
+}';
+
+  final consumerPath = Path.of(consumerDir).join("pick-cell.assembly.hxon").toString();
+  Files.writeText(Path.of(siblingPartsDir).join("arm_base.part.hxon").toString(), partSource).unwrap();
+  Files.writeText(Path.of(siblingDir).join("robot-arm.assembly.hxon").toString(), siblingAsm).unwrap();
+  Files.writeText(Path.of(consumerSubDir).join("station.assembly.hxon").toString(), localSubAsm).unwrap();
+  Files.writeText(consumerPath, consumerAsm).unwrap();
+
+  final registry = new ComponentRegistry();
+  ComponentProjectDiscovery.registerProjectContext(registry, consumerDir, consumerAsm, consumerPath).unwrap();
+  Expect.that(registry.has("projects.robot-arm"), "sibling machine registered transitively from local sub-assembly");
+  Expect.that(registry.has("project.pick-cell.station"), "local sub-assembly resolved after sibling registration");
+
+  final evaluated = ComponentAssembly.open(consumerAsm, registry).unwrap();
+  Expect.that(!evaluated.hasErrors() && evaluated.unresolved.length == 0 && evaluated.resolved.length == 1,
+    "consumer assembly evaluates cleanly with 0 unresolved occurrences");
 }

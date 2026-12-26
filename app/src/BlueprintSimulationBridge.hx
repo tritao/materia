@@ -217,19 +217,8 @@ class BlueprintSimulationBridge {
         }
         cachedByOccId.set(occ.id, cached);
         compiledBoundsByOccId.set(occ.id, cached.proxyBox);
-        final fallbackCompiled = session.compiled(occ.id);
-        if (fallbackCompiled != null) {
-          for (portName => resolvedPort in fallbackCompiled.ports) {
-            resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
-          }
-        }
-        final bp = occ.blueprint;
-        if (bp != null) {
-          for (bpPort in bp.ports) {
-            if (bpPort.anchor is DatumFrame(pose)) {
-              resolvedPortPoses.set('${occ.id}.${bpPort.name}', pose);
-            }
-          }
+        for (portName => portPose in session.resolvePortPosesForOccurrence(occ)) {
+          resolvedPortPoses.set('${occ.id}.$portName', portPose);
         }
       } else if (compiled != null) {
         final cacheKey = "occt:" + compiled.blueprintHash;
@@ -241,8 +230,8 @@ class BlueprintSimulationBridge {
         }
         cachedByOccId.set(occ.id, cached);
         compiledBoundsByOccId.set(occ.id, cached.proxyBox);
-        for (portName => resolvedPort in compiled.ports) {
-          resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
+        for (portName => portPose in session.resolvePortPosesForOccurrence(occ)) {
+          resolvedPortPoses.set('${occ.id}.$portName', portPose);
         }
       }
     }

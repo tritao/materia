@@ -32,15 +32,8 @@ class BlueprintBom {
     final parent = Path.of(resolved).parent();
     if (parent != null) {
       final rootDir = parent.toString();
-      if (ComponentProjectDiscovery.registerProjectTree(registry, rootDir, resolved) is Err(error)) {
-        throw 'Failed to register local parts for "$resolved": $error';
-      }
-      if (ComponentProjectDiscovery.registerReferencedSiblings(registry, rootDir, source) is Err(error)) {
-        throw 'Failed to register sibling projects for "$resolved": $error';
-      }
-      // Re-run local sub-assemblies in case one depended on a sibling machine (e.g. machines.robot-arm).
-      if (ComponentProjectDiscovery.registerProjectTree(registry, rootDir, resolved) is Err(error)) {
-        throw 'Failed to resolve local sub-assemblies for "$resolved": $error';
+      if (ComponentProjectDiscovery.registerProjectContext(registry, rootDir, source, resolved) is Err(error)) {
+        throw 'Failed to register project context for "$resolved": $error';
       }
     }
     final evaluated = switch ComponentAssembly.open(source, registry) {
