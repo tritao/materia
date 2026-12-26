@@ -20,13 +20,29 @@ using ck::World;
 
 namespace {
 
-ck::Handles<World> worlds;
-ck::Handles<ck::Decomposition> decompositions;
+// Process-lifetime singletons avoid static-destruction order hazards if the
+// host VM exits with live handles or while another shared library tears down.
+ck::Handles<World> &world_handles() {
+    static auto *const instance = new ck::Handles<World>();
+    return *instance;
+}
+
+ck::Handles<ck::Decomposition> &decomposition_handles() {
+    static auto *const instance = new ck::Handles<ck::Decomposition>();
+    return *instance;
+}
 
 // Only the validated, immutable vertex backing is shared. Each PointConvex keeps
 // its own swept-sphere radius/AABB, so inflation in another world is independent.
-std::mutex convex_cache_mutex;
-std::unordered_map<std::string, std::weak_ptr<std::vector<coal::Vec3s>>> convex_points;
+struct ConvexPointCache {
+    std::mutex mutex;
+    std::unordered_map<std::string, std::weak_ptr<std::vector<coal::Vec3s>>> points;
+};
+
+ConvexPointCache &convex_point_cache() {
+    static auto *const instance = new ConvexPointCache();
+    return *instance;
+}
 
 bool finite(const double *values, uint32_t count) {
     for (uint32_t i = 0; i < count; ++i)
@@ -51,7 +67,7 @@ bool read_offset(const double *offset, uint32_t count, double *out) {
 /** Runs `body` with the world's handle checked, mapping exceptions to results. */
 template <typename F>
 ck_result with_world(ck_world_handle handle, F body) {
-    World *world = worlds.find(handle.id);
+    World *world = world_handles().find(handle.id);
     if (!world) return CK_ERROR_INVALID_HANDLE;
     try {
         return body(*world);
@@ -173,7 +189,7 @@ CK_API ck_result CK_CALL ck_world_create(ck_world_handle *out_world) {
     if (!out_world) return CK_ERROR_INVALID_ARGUMENT;
     out_world->id = 0;
     try {
-        const uint32_t handle = worlds.store(std::make_unique<World>());
+        const uint32_t handle = world_handles().store(std::make_unique<World>());
         if (!handle) return CK_ERROR_OUT_OF_MEMORY;
         out_world->id = handle;
         return CK_OK;
@@ -184,7 +200,7 @@ CK_API ck_result CK_CALL ck_world_create(ck_world_handle *out_world) {
     }
 }
 
-CK_API void CK_CALL ck_world_destroy(ck_world_handle world) { worlds.release(world.id); }
+CK_API void CK_CALL ck_world_destroy(ck_world_handle world) { world_handles().release(world.id); }
 
 CK_API ck_result CK_CALL ck_add_body(ck_world_handle handle, int32_t group, uint32_t *out_body) {
     if (!out_body) return CK_ERROR_INVALID_ARGUMENT;
@@ -264,13 +280,14 @@ CK_API ck_result CK_CALL ck_add_convex(ck_world_handle world, int32_t body, cons
                         [&]() -> std::shared_ptr<coal::CollisionGeometry> {
         if (!points || point_count < 12 || point_count % 3 != 0 || !finite(points, point_count)) return nullptr;
         // Bound both retained key bytes and entries; large exceptional hulls skip interning.
-        std::unique_lock<std::mutex> lock(convex_cache_mutex, std::defer_lock);
+        auto &cache = convex_point_cache();
+        std::unique_lock<std::mutex> lock(cache.mutex, std::defer_lock);
         std::string key;
         if (point_count <= 12288) {
             key.assign(reinterpret_cast<const char *>(points), size_t(point_count) * sizeof(double));
             lock.lock();
-            auto found = convex_points.find(key);
-            if (found != convex_points.end())
+            auto found = cache.points.find(key);
+            if (found != cache.points.end())
                 if (auto shared = found->second.lock()) return std::make_shared<ck::PointConvex>(std::move(shared));
         }
         auto vertices = std::make_shared<std::vector<coal::Vec3s>>();
@@ -278,12 +295,12 @@ CK_API ck_result CK_CALL ck_add_convex(ck_world_handle world, int32_t body, cons
         for (uint32_t i = 0; i < point_count; i += 3) vertices->emplace_back(points[i], points[i + 1], points[i + 2]);
         if (!spans_volume(*vertices)) return nullptr;
         if (lock.owns_lock()) {
-            if (convex_points.size() >= 1024) {
-                for (auto it = convex_points.begin(); it != convex_points.end(); )
-                    if (it->second.expired()) it = convex_points.erase(it); else ++it;
-                if (convex_points.size() >= 1024) convex_points.clear();
+            if (cache.points.size() >= 1024) {
+                for (auto it = cache.points.begin(); it != cache.points.end(); )
+                    if (it->second.expired()) it = cache.points.erase(it); else ++it;
+                if (cache.points.size() >= 1024) cache.points.clear();
             }
-            convex_points[key] = vertices;
+            cache.points[key] = vertices;
         }
         return std::make_shared<ck::PointConvex>(std::move(vertices));
     });
@@ -592,7 +609,7 @@ CK_API ck_result CK_CALL ck_decompose(const double *vertices, uint32_t vertex_co
         options.max_piece_vertices = max_piece_vertices;
         options.sample_spacing = sample_spacing;
         if (!ck::decompose(vertices, vertex_count, indices, index_count, options, *result)) return CK_ERROR_INTERNAL;
-        const uint32_t handle = decompositions.store(std::move(result));
+        const uint32_t handle = decomposition_handles().store(std::move(result));
         if (!handle) return CK_ERROR_OUT_OF_MEMORY;
         out_decomposition->id = handle;
         return CK_OK;
@@ -604,13 +621,13 @@ CK_API ck_result CK_CALL ck_decompose(const double *vertices, uint32_t vertex_co
 }
 
 CK_API void CK_CALL ck_decomposition_destroy(ck_decomposition_handle decomposition) {
-    decompositions.release(decomposition.id);
+    decomposition_handles().release(decomposition.id);
 }
 
 CK_API ck_result CK_CALL ck_decomposition_info(ck_decomposition_handle handle, uint32_t *out_pieces,
                                                double *out_values, uint32_t value_capacity) {
     if (!out_pieces || !out_values || value_capacity < 3) return CK_ERROR_INVALID_ARGUMENT;
-    const ck::Decomposition *decomposition = decompositions.find(handle.id);
+    const ck::Decomposition *decomposition = decomposition_handles().find(handle.id);
     if (!decomposition) return CK_ERROR_INVALID_HANDLE;
     *out_pieces = uint32_t(decomposition->pieces.size());
     out_values[0] = decomposition->measured;
@@ -623,7 +640,7 @@ CK_API ck_result CK_CALL ck_decomposition_piece(ck_decomposition_handle handle, 
                                                 uint32_t point_capacity, uint32_t *out_count) {
     if (!out_count || (point_capacity && !out_points)) return CK_ERROR_INVALID_ARGUMENT;
     *out_count = 0;
-    const ck::Decomposition *decomposition = decompositions.find(handle.id);
+    const ck::Decomposition *decomposition = decomposition_handles().find(handle.id);
     if (!decomposition) return CK_ERROR_INVALID_HANDLE;
     if (piece >= decomposition->pieces.size()) return CK_ERROR_INVALID_ARGUMENT;
     const std::vector<double> &points = decomposition->pieces[piece];

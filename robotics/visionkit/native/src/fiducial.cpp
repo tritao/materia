@@ -97,9 +97,16 @@ bool valid_square(const vk_point3 *p) {
 struct Detector { cv::aruco::ArucoDetector native; explicit Detector(
     const cv::aruco::Dictionary &d, const cv::aruco::DetectorParameters &p)
     : native(d, p) {} };
-std::mutex detector_mutex;
-std::unordered_map<uint32_t, std::shared_ptr<Detector>> detectors;
-uint32_t next_detector = 1;
+struct DetectorTable {
+    std::mutex mutex;
+    std::unordered_map<uint32_t, std::shared_ptr<Detector>> entries;
+    uint32_t next = 1;
+};
+// Immortal table prevents static-destruction order hazards if the host exits with live detectors.
+DetectorTable &detector_table() {
+    static auto *const instance = new DetectorTable();
+    return *instance;
+}
 }
 
 extern "C" VK_API vk_result vk_solve_pnp(const vk_camera_model *model,
@@ -199,10 +206,11 @@ extern "C" VK_API vk_result vk_marker_detector_create(uint32_t dictionary,
         }
         auto detector = std::make_shared<Detector>(
             cv::aruco::getPredefinedDictionary(code), native_params);
-        std::lock_guard<std::mutex> lock(detector_mutex);
-        if (!next_detector) return VK_ERROR_OUT_OF_MEMORY;
-        const uint32_t id = next_detector++;
-        detectors.emplace(id, std::move(detector));
+        auto &table = detector_table();
+        std::lock_guard<std::mutex> lock(table.mutex);
+        if (!table.next) return VK_ERROR_OUT_OF_MEMORY;
+        const uint32_t id = table.next++;
+        table.entries.emplace(id, std::move(detector));
         *out_detector = id;
         return VK_OK;
     } catch (const std::bad_alloc &) { return VK_ERROR_OUT_OF_MEMORY;
@@ -212,8 +220,9 @@ extern "C" VK_API vk_result vk_marker_detector_create(uint32_t dictionary,
 
 extern "C" VK_API void vk_marker_detector_destroy(vk_marker_detector detector) {
     try {
-        std::lock_guard<std::mutex> lock(detector_mutex);
-        detectors.erase(detector);
+        auto &table = detector_table();
+        std::lock_guard<std::mutex> lock(table.mutex);
+        table.entries.erase(detector);
     } catch (...) {}
 }
 
@@ -222,9 +231,10 @@ extern "C" VK_API vk_result vk_marker_detect(vk_marker_detector detector,
     vk_marker_observation *out_markers, uint32_t capacity, uint32_t *out_count) {
     std::shared_ptr<Detector> native;
     try {
-        std::lock_guard<std::mutex> lock(detector_mutex);
-        const auto it = detectors.find(detector);
-        if (it == detectors.end()) return VK_ERROR_INVALID_HANDLE;
+        auto &table = detector_table();
+        std::lock_guard<std::mutex> lock(table.mutex);
+        const auto it = table.entries.find(detector);
+        if (it == table.entries.end()) return VK_ERROR_INVALID_HANDLE;
         native = it->second;
     } catch (...) { return VK_ERROR_BACKEND; }
     if (!valid_model(model) || !image || image->struct_size < sizeof(*image) ||

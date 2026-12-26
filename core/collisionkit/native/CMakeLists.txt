@@ -68,6 +68,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     add_executable(ck_decomposition tests/cpp/decomposition.cpp)
     target_link_libraries(ck_decomposition PRIVATE collisionkit_core)
     add_test(NAME ck_decomposition COMMAND ck_decomposition)
+    add_executable(ck_exit_with_live_world tests/cpp/exit_with_live_world.cpp)
+    target_link_libraries(ck_exit_with_live_world PRIVATE collisionkit_core)
+    add_test(NAME ck_exit_with_live_world COMMAND ck_exit_with_live_world)
     # The policy is internal C++, so tests exercise World directly without
     # adding benchmark controls to the public C ABI.
     add_library(ck_world_test_support STATIC src/world.cpp)
@@ -84,6 +87,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
             ck_coal_smoke
             ck_collision_world
             ck_decomposition
+            ck_exit_with_live_world
             ck_world_test_support
             ck_broadphase
             ck_broadphase_benchmark)

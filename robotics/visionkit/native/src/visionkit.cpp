@@ -11,9 +11,16 @@
 
 namespace {
 struct Map { uint32_t width, height; cv::Mat x, y; };
-std::mutex maps_mutex;
-std::unordered_map<uint32_t, std::shared_ptr<Map>> maps;
-uint32_t next_map = 1;
+struct MapTable {
+    std::mutex mutex;
+    std::unordered_map<uint32_t, std::shared_ptr<Map>> entries;
+    uint32_t next = 1;
+};
+// Immortal table prevents static-destruction order hazards if the host exits with live handles.
+MapTable &map_table() {
+    static auto *const instance = new MapTable();
+    return *instance;
+}
 bool vk_finite(double x) { return std::isfinite(x); }
 bool monotonic_distortion(const vk_camera_model &m, double x, double y) {
     if (m.distortion_model == VK_DISTORTION_NONE) return true;
@@ -181,10 +188,11 @@ extern "C" VK_API vk_result vk_undistort_map_create(const vk_camera_model *model
         rectified.cy = new_k.at<double>(1, 2);
         rectified.k1 = rectified.k2 = rectified.p1 = rectified.p2 = rectified.k3 = 0;
         if (!valid_model(&rectified)) return VK_ERROR_BACKEND;
-        std::lock_guard<std::mutex> lock(maps_mutex);
-        if (!next_map) return VK_ERROR_OUT_OF_MEMORY;
-        const uint32_t id = next_map++;
-        maps.emplace(id, std::move(mapping));
+        auto &table = map_table();
+        std::lock_guard<std::mutex> lock(table.mutex);
+        if (!table.next) return VK_ERROR_OUT_OF_MEMORY;
+        const uint32_t id = table.next++;
+        table.entries.emplace(id, std::move(mapping));
         *out_rectified = rectified;
         *out_map = id;
         return VK_OK;
@@ -195,8 +203,9 @@ extern "C" VK_API vk_result vk_undistort_map_create(const vk_camera_model *model
 
 extern "C" VK_API void vk_undistort_map_destroy(vk_undistort_map map) {
     try {
-        std::lock_guard<std::mutex> lock(maps_mutex);
-        maps.erase(map);
+        auto &table = map_table();
+        std::lock_guard<std::mutex> lock(table.mutex);
+        table.entries.erase(map);
     } catch (...) {}
 }
 
@@ -204,9 +213,10 @@ extern "C" VK_API vk_result vk_undistort_image(vk_undistort_map map,
         const vk_image_view *src, const vk_image_view *dst) {
     std::shared_ptr<Map> mapping;
     try {
-        std::lock_guard<std::mutex> lock(maps_mutex);
-        const auto it = maps.find(map);
-        if (it == maps.end()) return VK_ERROR_INVALID_HANDLE;
+        auto &table = map_table();
+        std::lock_guard<std::mutex> lock(table.mutex);
+        const auto it = table.entries.find(map);
+        if (it == table.entries.end()) return VK_ERROR_INVALID_HANDLE;
         mapping = it->second;
     } catch (...) { return VK_ERROR_BACKEND; }
     if (!valid_image(src, mapping->width, mapping->height) ||

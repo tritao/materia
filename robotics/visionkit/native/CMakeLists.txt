@@ -47,6 +47,9 @@ if(VK_BUILD_TESTS)
     add_executable(visionkit_smoke tests/smoke.cpp)
     target_link_libraries(visionkit_smoke PRIVATE VisionKit::core)
     add_test(NAME visionkit_smoke COMMAND visionkit_smoke)
+    add_executable(visionkit_exit_with_live_handles tests/exit_with_live_handles.cpp)
+    target_link_libraries(visionkit_exit_with_live_handles PRIVATE VisionKit::core)
+    add_test(NAME visionkit_exit_with_live_handles COMMAND visionkit_exit_with_live_handles)
     add_executable(visionkit_camera_tests tests/camera.cpp)
     target_link_libraries(visionkit_camera_tests PRIVATE VisionKit::core)
     add_test(NAME visionkit_camera COMMAND visionkit_camera_tests)
@@ -72,6 +75,7 @@ if(VK_BUILD_TESTS)
     endif()
     foreach(_vk_test_target IN ITEMS
             visionkit_smoke
+            visionkit_exit_with_live_handles
             visionkit_calibration_tests
             visionkit_camera_tests
             visionkit_fiducial_tests
@@ -79,6 +83,7 @@ if(VK_BUILD_TESTS)
         materia_target_warnings(${_vk_test_target} FRAME_LIMIT 0)
     endforeach()
     foreach(_vk_assert_target IN ITEMS
+            visionkit_exit_with_live_handles
             visionkit_calibration_tests
             visionkit_camera_tests
             visionkit_fiducial_tests
