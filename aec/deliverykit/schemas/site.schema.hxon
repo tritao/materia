@@ -1,6 +1,6 @@
 schema "Site" {
   block "Site" {
-    children = ["terrain", "building"]
+    children = ["terrain", "building", "access"]
     field "label" { type = "String" default = "" }
     field "title" { type = "String" default = "" }
     field "excavationClearance" {
@@ -101,5 +101,47 @@ schema "Site" {
     }
     field "label" { type = "String" default = "" }
     field "excavationClearance" { type = "quantity:length" required = false }
+  }
+  block "access" {
+    children = ["point"]
+    field "width" {
+      type = "quantity:length"
+      default = 4000mm
+      description = "Clear driveable corridor width along the truck access centreline."
+    }
+    field "minWidth" {
+      type = "quantity:length"
+      default = 3500mm
+      description = "Minimum permissible clear corridor width for truck access."
+    }
+    field "turningRadius" {
+      type = "quantity:length"
+      default = 9000mm
+      description = "Required clear turning apron radius at the loading zone terminus."
+    }
+    field "target" {
+      type = "String"
+      default = ""
+      description = "Optional placed building ID served by this access route."
+    }
+    field "apronX" {
+      type = "quantity:length"
+      required = false
+      description = "Optional explicit turning apron centre X coordinate (defaults to last route point)."
+    }
+    field "apronY" {
+      type = "quantity:length"
+      required = false
+      description = "Optional explicit turning apron centre Y coordinate (defaults to last route point)."
+    }
+    field "path" {
+      type = "String"
+      default = ""
+      description = "Optional semicolon-separated x,y waypoints in metres (or explicit mm/m units) when point child blocks are omitted."
+    }
+  }
+  block "point" {
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
   }
 }

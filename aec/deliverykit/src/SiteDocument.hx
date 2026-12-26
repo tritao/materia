@@ -125,6 +125,24 @@ struct SiteBuildingInput {
   public final excavationClearance:Null<Quantity>;
 }
 
+struct SiteAccessPointInput {
+  public final header:BlockHeader;
+  public final x:Quantity;
+  public final y:Quantity;
+}
+
+struct SiteAccessInput {
+  public final header:BlockHeader;
+  public final width:Quantity;
+  public final minWidth:Quantity;
+  public final turningRadius:Quantity;
+  public final target:String;
+  public final apronX:Null<Quantity>;
+  public final apronY:Null<Quantity>;
+  public final path:String;
+  public final point:Array<SiteAccessPointInput>;
+}
+
 struct SiteInput {
   public final header:BlockHeader;
   public final label:String;
@@ -134,6 +152,28 @@ struct SiteInput {
   public final minBuildingSeparation:Quantity;
   public final terrain:Array<SiteTerrainInput>;
   public final building:Array<SiteBuildingInput>;
+  public final access:Array<SiteAccessInput>;
+}
+
+/** One centreline waypoint along a site vehicle/truck access drive (mm in site coordinates). */
+struct SiteAccessPoint {
+  public final id:String;
+  public final label:String;
+  public final x:Float;
+  public final y:Float;
+}
+
+/** Authored vehicle/truck access corridor and turning apron in site coordinates (mm). */
+struct SiteAccessRoute {
+  public final id:String;
+  public final label:String;
+  public final widthMm:Float;
+  public final minWidthMm:Float;
+  public final turningRadiusMm:Float;
+  public final targetBuildingId:String;
+  public final apronX:Float;
+  public final apronY:Float;
+  public final points:Array<SiteAccessPoint>;
 }
 
 /** Authored multi-building site document resolved into a validated bimkit.core.Site. */
@@ -144,12 +184,15 @@ class SiteDocument {
   public final input:SiteInput;
   public final sourcePath:String;
   public final plans:Map<String, Plan>;
+  public final accessRoutes:Array<SiteAccessRoute>;
 
-  function new(site:Site, input:SiteInput, sourcePath:String, plans:Map<String, Plan>) {
+  function new(site:Site, input:SiteInput, sourcePath:String, plans:Map<String, Plan>,
+      accessRoutes:Array<SiteAccessRoute>) {
     this.site = site;
     this.input = input;
     this.sourcePath = sourcePath;
     this.plans = plans;
+    this.accessRoutes = accessRoutes;
   }
 
   public static function schema():Result<Schema, String> return contract;
@@ -221,7 +264,97 @@ class SiteDocument {
     final defaultClearance = input.excavationClearance?.amount;
     final site = try Site.create(siteId, siteLabel, terrain, placed, null, benchmarks, platforms, null, null,
       defaultClearance, input.earthworkStage, drains, input.minBuildingSeparation.amount);
-    return Ok(new SiteDocument(site, input, sourcePath, plans));
+    final accessRoutes = try buildAccessRoutes(input, plans);
+    return Ok(new SiteDocument(site, input, sourcePath, plans, accessRoutes));
+  }
+
+  static function buildAccessRoutes(input:SiteInput, plans:Map<String, Plan>):Result<Array<SiteAccessRoute>, String> {
+    final routes:Array<SiteAccessRoute> = [];
+    final seenIds:Map<String, Bool> = [];
+    for (i in 0...input.access.length) {
+      final entry = input.access[i];
+      final id = blockId(entry.header, 'access-${i + 1}');
+      if (seenIds.exists(id)) return Err('Duplicate access route ID #$id');
+      seenIds.set(id, true);
+      final labelRaw = headerLabel(entry.header);
+      final label = labelRaw == "" ? id : labelRaw;
+      final widthMm = entry.width.amount;
+      final minWidthMm = entry.minWidth.amount;
+      final turningRadiusMm = entry.turningRadius.amount;
+      if (!widthMm.isFinite() || widthMm <= 0) return Err('Access route #$id requires positive width');
+      if (!minWidthMm.isFinite() || minWidthMm <= 0) return Err('Access route #$id requires positive minWidth');
+      if (!turningRadiusMm.isFinite() || turningRadiusMm < 0)
+        return Err('Access route #$id turningRadius cannot be negative');
+
+      final target = entry.target.trim();
+      if (target != "" && !plans.exists(target))
+        return Err('Access route #$id references unknown target building #$target');
+
+      final points:Array<SiteAccessPoint> = [];
+      if (entry.point.length > 0) {
+        for (j in 0...entry.point.length) {
+          final pt = entry.point[j];
+          final ptId = blockId(pt.header, '$id-pt-${j + 1}');
+          final ptLabel = headerLabel(pt.header);
+          final x = pt.x.amount;
+          final y = pt.y.amount;
+          if (!x.isFinite() || !y.isFinite()) return Err('Invalid coordinates on access point #$ptId');
+          points.push(new SiteAccessPoint(ptId, ptLabel == "" ? ptId : ptLabel, x, y));
+        }
+      } else if (entry.path.trim() != "") {
+        final parsed = try parsePathPoints(id, entry.path);
+        for (pt in parsed) points.push(pt);
+      }
+
+      if (points.length < 2)
+        return Err('Access route #$id requires at least two waypoints via point blocks or path');
+      final last = points[points.length - 1];
+      final apronX = entry.apronX?.amount ?? last.x;
+      final apronY = entry.apronY?.amount ?? last.y;
+      if (!apronX.isFinite() || !apronY.isFinite())
+        return Err('Invalid apron coordinates on access route #$id');
+      routes.push(new SiteAccessRoute(id, label, widthMm, minWidthMm, turningRadiusMm, target, apronX, apronY,
+        points));
+    }
+    return Ok(routes);
+  }
+
+  static function parsePathPoints(routeId:String, text:String):Result<Array<SiteAccessPoint>, String> {
+    final result:Array<SiteAccessPoint> = [];
+    final tokens = text.split(";");
+    var idx = 0;
+    for (raw in tokens) {
+      final clean = raw.trim();
+      if (clean == "") continue;
+      final coords = clean.split(",");
+      if (coords.length != 2)
+        return Err('Access route #$routeId path segment "$clean" must be "x,y"');
+      final x = try parseCoordMm(coords[0], routeId);
+      final y = try parseCoordMm(coords[1], routeId);
+      idx++;
+      result.push(new SiteAccessPoint('$routeId-pt-$idx', 'Point $idx', x, y));
+    }
+    return Ok(result);
+  }
+
+  static function parseCoordMm(raw:String, routeId:String):Result<Float, String> {
+    final s = raw.trim();
+    final factor = if (s.endsWith("mm")) 1.0 else if (s.endsWith("cm")) 10.0 else if (s.endsWith("m")) 1000.0
+      else 1000.0;
+    final numText = if (s.endsWith("mm")) {
+      final cut = s.findLast("mm");
+      cut == null ? s : s.slice(s.startIndex(), cut);
+    } else if (s.endsWith("cm")) {
+      final cut = s.findLast("cm");
+      cut == null ? s : s.slice(s.startIndex(), cut);
+    } else if (s.endsWith("m")) {
+      final cut = s.findLast("m");
+      cut == null ? s : s.slice(s.startIndex(), cut);
+    } else s;
+    final parsed = try Float.parse(numText.trim())
+      .mapErr(error -> 'Invalid coordinate "$raw" on access route #$routeId: $error');
+    if (!parsed.isFinite()) return Err('Non-finite coordinate "$raw" on access route #$routeId');
+    return Ok(parsed * factor);
   }
 
   static function buildTerrain(input:SiteTerrainInput):Result<Terrain, String> {
