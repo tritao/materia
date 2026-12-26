@@ -32,6 +32,25 @@ Use distinct, slash-separated paths relative to the manifest directory. Absolute
 
 An assembly can reference a part in the same manifest with `linkedPart "Left lug" #c1 { document = "b1" }`. The literal ID identifies the manifest link. Each occurrence has a separate local ID. ProjectKit rejects missing links and targets of the wrong kind before publishing a manifest edit. `ProjectFiles.reopen` reads only the selected design and its direct part dependencies through the bounded project directory. The assembly's `LinkedDocument.parts` map holds the saved HXON source for each referenced part.
 
+## Part families
+
+A part link can declare the family it publishes. Each `input` maps a public length name to the hex ID of a `param` block in the part, and `base = true` asks for the fixed base connector.
+
+```hcl
+document "Plate" #c1 {
+  kind = "part"
+  source = "plate.part.hxon"
+  family {
+    base = true
+    input "thickness" { param = "a1" }
+  }
+}
+```
+
+The reader exposes it as `ProjectLink.family`. Only parts can declare one, and each link at most one. Input names are identifiers other than `type` and `material`, and no two may bind the same parameter. This is a declaration: ProjectKit does not evaluate the parameter or register a component.
+
+`PublishFamily(id, {inputs: ["thickness" => "a1"], base: true})` adds the block with `ProjectFiles.edit`, keeping the rest of the manifest as written. It rejects a link that already has a family and an ID that is not a `param` block of the part. Opening a project does not repeat that last check, so a later edit to the part cannot stop the project from loading; the consuming kit must check again.
+
 ## API
 
 ```haxe

@@ -13193,6 +13193,12 @@
        "signature": "(label:String, source:String, template:String)"
       },
       {
+       "name": "PublishFamily",
+       "kind": "case",
+       "signature": "(id:String, family:ProjectFamily)",
+       "doc": "Declare the family of a linked part. A link can declare only one."
+      },
+      {
        "name": "RenameLink",
        "kind": "case",
        "signature": "(id:String, label:String)"
@@ -13240,6 +13246,24 @@
        "signature": ":Bool"
       }
      ]
+    },
+    {
+     "name": "ProjectFamily",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Map<String, String>"
+      }
+     ],
+     "doc": "A declaration only. The consuming kit reads the parameters and builds the family."
     },
     {
      "name": "ProjectFiles",
@@ -13357,6 +13381,12 @@
      "kind": "typedef",
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
      "fields": [
+      {
+       "name": "family",
+       "kind": "var",
+       "signature": ":ProjectFamily",
+       "optional": true
+      },
       {
        "name": "id",
        "kind": "var",

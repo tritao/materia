@@ -20,8 +20,18 @@ schema "project" {
   }
   block "document" {
     labels = 1
+    children = ["family"]
     field "kind" { type = "String" values = ["building", "assembly", "part"] }
     field "source" { type = "String" }
+  }
+  block "family" {
+    labels = 0
+    children = ["input"]
+    field "base" { type = "Bool" default = false }
+  }
+  block "input" {
+    labels = 1
+    field "param" { type = "String" description = "The hex ID of a param block in the part." }
   }
   block "entrypoint" {
     labels = 1

@@ -2,6 +2,7 @@ package projectkit.authoring;
 
 import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectEntry;
+import projectkit.authoring.ProjectModel.ProjectFamily;
 import projectkit.authoring.ProjectModel.ProjectGenerator;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import projectkit.authoring.ProjectModel.ProjectUiExtension;
@@ -23,6 +24,9 @@ class ProjectReader {
     return id.startsWith(PROJECT_PART) ? id.substr(PROJECT_PART.length) : null;
   }
 
+  static final inputName = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");
+  static final paramId = ProjectModel.pattern("[a-fA-F0-9]+");
+
   static final schema = switch Schema.parse(Embed.text("../project.schema.hxon")) {
     case Ok(parsed): parsed;
     case Err(error): throw new Exception('Invalid project.schema.hxon: $error');
@@ -41,7 +45,11 @@ class ProjectReader {
   public static function fromDocument(doc:Document):Result<ProjectModel, String> {
     if (doc.roots.length != 1 || doc.roots[0].kind != "project") return Err("Expected one project block");
     final project = doc.roots[0];
-    for (block in [project].concat(project.children)) {
+    final blocks = [project];
+    var next = 0;
+    while (next < blocks.length) {
+      final block = blocks[next++];
+      for (child in block.children) blocks.push(child);
       for (label in block.labels) if (label.trim() == "") return Err('Empty label at byte ${block.start}');
       for (field in block.fields) switch field.expression {
         case Text(_), Reference(_), Boolean(_), Decimal(_, ""):
@@ -79,11 +87,32 @@ class ProjectReader {
         return Err('Document #$id has an invalid $kind filename: $source');
       if (paths.exists(source)) return Err('Duplicate source "$source" for #${paths.get(source)} and #$id');
       paths.set(source, id);
-      documents.push({id: id, label: block.labels[0], source: source, kind: linkKind});
+      final declared = block.children.filter(child -> child.kind == "family");
+      if (declared.length > 1) return Err('Document #$id has a duplicate family');
+      if (declared.length == 1 && linkKind != Part) return Err('Document #$id: only a part can declare a family');
+      final declaredFamily:Null<ProjectFamily> = declared.length == 0 ? null
+        : try family(declared[0]).mapErr(e -> 'Document #$id family: $e');
+      documents.push({id: id, label: block.labels[0], source: source, kind: linkKind, family: declaredFamily});
     }
     final root = documents.find(link -> link.id == rootId);
     if (root == null) return Err('Unknown root document "$rootId"');
     return Ok(new ProjectModel(project.labels[0], Documents(root, documents)));
+  }
+
+  static function family(block:Block):Result<ProjectFamily, String> {
+    final inputs:Map<String, String> = [], bound:Map<String, String> = [];
+    for (input in block.children) {
+      final name = input.labels[0];
+      if (!inputName.matchesWhole(name) || name == "type" || name == "material") return Err('Invalid input "$name"');
+      if (inputs.exists(name)) return Err('Duplicate input "$name"');
+      final param = try literal(input, "param");
+      if (!paramId.matchesWhole(param)) return Err('Invalid parameter ID "$param" for input "$name"');
+      if (bound.exists(param)) return Err('Duplicate binding for #$param');
+      inputs.set(name, param);
+      bound.set(param, name);
+    }
+    final base = block.field("base") ?? block.inherited("base");
+    return Ok({inputs: inputs, base: base != null && base.expression.match(Boolean(true))});
   }
 
   internal static function checkSource(source:String):Result<Void, String> {
@@ -97,7 +126,7 @@ class ProjectReader {
 
   internal static function path(block:Block):String {
     return switch block.kind {
-      case "project", "uiExtension": block.kind;
+      case "project", "uiExtension", "family": block.kind;
       case "document": "document.id_" + (block.id ?? "missing_" + block.start);
       default: block.kind + "." + block.labels[0];
     };

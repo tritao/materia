@@ -15,7 +15,7 @@ class ProjectModel {
   static final validId = pattern("[A-Za-z0-9_][A-Za-z0-9_-]*");
   static final identifier = pattern("[A-Za-z_][A-Za-z0-9_]*");
 
-  static function pattern(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
+  internal static function pattern(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
     case Ok(regex): regex;
     case Err(error): throw new Exception('Invalid pattern "$source": $error');
   };
@@ -65,6 +65,16 @@ typedef ProjectLink = {
   final label:String;
   final kind:DocumentKind;
   final source:String;
+  /** Declared by a part that is published as a family, otherwise absent. */
+  final ?family:ProjectFamily;
+}
+
+/** A declaration only. The consuming kit reads the parameters and builds the family. */
+typedef ProjectFamily = {
+  /** Public length name to the hex ID of a `param` block in the part. */
+  final inputs:Map<String, String>;
+  /** Whether the family offers the fixed base connector. */
+  final base:Bool;
 }
 
 typedef ProjectGenerator = {

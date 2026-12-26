@@ -297,3 +297,67 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Files.writeText(temp.path.join("frame.hxon"), assembly.replace("project:" + id, "project:" + frame)).unwrap();
   rejects(ProjectFiles.open(path), "expected a part");
 }
+
+@:test function publishPartFamily():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("Studio.project.hxon");
+  final part = temp.path.join("plate.part.hxon");
+  final text = 'part "Plate" { param "Thickness" #a1 { value = 5mm } param "Width" #b2 { value = 9mm } }';
+  final created = ProjectFiles.create(path, "Studio", "Plate", "plate.part.hxon", text).unwrap();
+  final id = created.documents[0].link.id;
+  Expect.that(created.documents[0].link.family == null);
+  final original = "// Studio designs\n" + created.source;
+  Files.writeText(path, original).unwrap();
+  function publish(inputs:Map<String, String>) return ProjectFiles.edit(path, original,
+    PublishFamily(id, {inputs: inputs, base: false}));
+  rejects(publish(["thickness" => "ff"]), "Unknown part parameter");
+  rejects(publish(["thickness" => "zz"]), "Unknown part parameter");
+  rejects(publish(["bad name" => "a1"]), "Invalid input");
+  rejects(publish(["material" => "a1"]), "Invalid input");
+  rejects(publish(["" => "a1"]), "Empty label");
+  rejects(publish(["thickness" => "a1", "depth" => "a1"]), "Duplicate binding");
+  rejects(ProjectFiles.edit(path, original, PublishFamily("ff", {inputs: [], base: true})), "Unknown project document");
+  Expect.equal(Files.readText(path).unwrap(), original);
+  final published = ProjectFiles.edit(path, original,
+    PublishFamily(id, {inputs: ["width" => "b2", "thickness" => "a1"], base: true})).unwrap();
+  Expect.that(published.source.startsWith("// Studio designs"));
+  Expect.equal(Files.readText(part).unwrap(), text);
+  final family = ProjectFiles.open(path).unwrap().documents[0].link.family;
+  if (family == null) throw new Exception("Expected a family");
+  Expect.that(family.base);
+  Expect.equal(family.inputs.get("thickness") ?? "", "a1");
+  Expect.equal(family.inputs.get("width") ?? "", "b2");
+  rejects(ProjectFiles.edit(path, published.source, PublishFamily(id, {inputs: [], base: false})), "already declares");
+  rejects(ProjectFiles.edit(path, original, PublishFamily(id, {inputs: [], base: false})), "manifest changed");
+  final renamed = ProjectFiles.edit(path, published.source, RenameLink(id, "Base plate")).unwrap();
+  Expect.that(renamed.documents[0].link.family?.base == true);
+  Files.writeText(part, 'part "Plate" {}').unwrap();
+  Expect.that(ProjectFiles.open(path).isOk());
+}
+
+@:test function familyDeclarations():Void {
+  function manifest(body:String, ?kind:String = "part"):String {
+    final source = kind == "part" ? "a.part.hxon" : "a.hxon";
+    return 'project "P" { version = 1 root = #c1 document "A" #c1 { kind = "$kind" source = "$source" $body } '
+      + 'document "B" #c2 { kind = "part" source = "b.part.hxon" family {} } }';
+  }
+  switch ProjectReader.parseHxon(manifest('family { input "t" { param = "a1" } }')).unwrap().content {
+    case Documents(root, links):
+      final declared = root.family;
+      if (declared == null) throw new Exception("Expected a family");
+      Expect.that(!declared.base && declared.inputs.get("t") == "a1");
+      Expect.that(links[1].family?.base == false);
+    case Generator(_): throw new Exception("Expected documents");
+  }
+  rejects(ProjectReader.parseHxon(manifest('family {}', "assembly")), "only a part");
+  rejects(ProjectReader.parseHxon(manifest('family {} family {}')), "duplicate family");
+  rejects(ProjectReader.parseHxon(manifest('family { input "t" { param = "a1" } input "t" { param = "a2" } }')),
+    "Duplicate input");
+  rejects(ProjectReader.parseHxon(manifest('family { input "t" { param = "a1" } input "u" { param = "a1" } }')),
+    "Duplicate binding");
+  rejects(ProjectReader.parseHxon(manifest('family { input "1t" { param = "a1" } }')), "Invalid input");
+  rejects(ProjectReader.parseHxon(manifest('family { input "t" { param = "xy" } }')), "Invalid parameter ID");
+  rejects(ProjectReader.parseHxon(manifest('family { input "t" {} }')), "param");
+  rejects(ProjectReader.parseHxon(manifest('family { base = run() }')), "literal");
+  rejects(ProjectReader.parseHxon(manifest('input "t" { param = "a1" }')), "Unexpected input");
+}
