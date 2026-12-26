@@ -183,6 +183,15 @@ legacy-property = [
 object-initializer = [
   "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
 ]
+# Private/internal library helpers called from tests via @:privateAccess, cross-manifest @:allow, or example subclasses.
+unreachable = [
+  "core/projectkit/src/materia/project/SceneArtifact.hx",
+  "core/projectkit/src/materia/project/SceneArtifactCodec.hx",
+  "core/scenekit/scene/bindings/haxe/nativekit/scene/PickResult.hx",
+  "core/scenekit/scene_render/bindings/haxe/nativekit/scene/SceneRenderer.hx",
+  "manufacturing/machinekit/haxe/src/machinekit/milling/MillFrame.hx",
+  "robotics/processkit/session/haxe/processkit/session/MissionPlayer.hx",
+]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"
