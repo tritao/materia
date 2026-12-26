@@ -696,6 +696,145 @@ jobs:
         if: always()
         run: ccache --show-stats
 
+  # Lightweight ThreadSanitizer pass over the fast concurrent native suites (no OCCT/OpenCV/GPU drivers).
+  native-tsan:
+    name: Fast native C++ CTest suites (TSan)
+    runs-on: ubuntu-latest
+    env:
+      TSAN_FLAGS: "-fsanitize=thread -fno-omit-frame-pointer"
+      TSAN_LINK_FLAGS: "-fsanitize=thread"
+      TSAN_OPTIONS: "halt_on_error=1:second_deadlock_stack=1"
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "1G"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache ccache (TSan)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-tsan-${{ hashFiles('.github/workflows/checks.yml', 'cmake/MateriaWarnings.cmake', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-tsan-
+      - name: Check out native submodules (TSan)
+        run: |
+          set -euo pipefail
+          git submodule update --init --depth 1 \
+            core/collisionkit/native/vendor/coal \
+            core/collisionkit/native/vendor/v-hacd \
+            robotics/robotkit/vendor/mcap \
+            robotics/robotkit/vendor/lz4 \
+            robotics/motionkit/native/vendor/ruckig \
+            robotics/motionkit/native/vendor/eigen \
+            robotics/motionkit/native/vendor/toppra \
+            robotics/motionkit/native/vendor/eaik \
+            core/kinematicskit/native/vendor/proxsuite \
+            haxeon
+          git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
+          git -C haxeon submodule update --init --depth 1 vendor/nativekit
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
+      - name: Install build tools and native dependencies
+        run: |
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev pkg-config libgtk-3-dev zlib1g-dev
+          CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
+      # On Ubuntu 24.04 kernels with high ASLR entropy, TSan can abort on startup with
+      # "FATAL: ThreadSanitizer: unexpected memory mapping"; setarch -R disables ASLR for the test run.
+      - name: Build and test trajectorykit (TSan)
+        run: |
+          cmake -S robotics/trajectorykit/native -B build/ci-tsan/trajectorykit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$TSAN_FLAGS" -DCMAKE_C_FLAGS="$TSAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON
+          cmake --build build/ci-tsan/trajectorykit --parallel "$(nproc)"
+          setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/trajectorykit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test stockkit (TSan)
+        run: |
+          cmake -S manufacturing/stockkit/native -B build/ci-tsan/stockkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$TSAN_FLAGS" -DCMAKE_C_FLAGS="$TSAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON
+          cmake --build build/ci-tsan/stockkit --parallel "$(nproc)"
+          setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/stockkit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test collisionkit (TSan)
+        run: |
+          cmake -S core/collisionkit/native -B build/ci-tsan/collisionkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$TSAN_FLAGS" -DCMAKE_C_FLAGS="$TSAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON
+          cmake --build build/ci-tsan/collisionkit --parallel "$(nproc)"
+          setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/collisionkit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test kinematicskit (TSan)
+        run: |
+          cmake -S core/kinematicskit/native -B build/ci-tsan/kinematicskit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$TSAN_FLAGS" -DCMAKE_C_FLAGS="$TSAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON
+          cmake --build build/ci-tsan/kinematicskit --parallel "$(nproc)"
+          setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/kinematicskit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test motionkit (TSan)
+        run: |
+          cmake -S robotics/motionkit/native -B build/ci-tsan/motionkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$TSAN_FLAGS" -DCMAKE_C_FLAGS="$TSAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON
+          cmake --build build/ci-tsan/motionkit --parallel "$(nproc)"
+          setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/motionkit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test robotkit runtime (TSan)
+        run: |
+          # GCC's middle-end -Warray-bounds reports a false positive when inlining vendored mcap/crc32.hpp under TSan
+          # even though mcap is a SYSTEM include directory; keep -Werror active for all other warnings.
+          cmake -S robotics/robotkit -B build/ci-tsan/robotkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$TSAN_FLAGS -Wno-array-bounds" -DCMAKE_C_FLAGS="$TSAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DRK_BUILD_TESTS=ON
+          cmake --build build/ci-tsan/robotkit --parallel "$(nproc)"
+          setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
+      - name: Build and test scenekit CPU and concurrency suites (TSan)
+        run: |
+          cmake -S core/scenekit -B build/ci-tsan/scenekit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$TSAN_FLAGS" -DCMAKE_C_FLAGS="$TSAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$TSAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON -DNK_BUILD_EXAMPLES=OFF
+          cmake --build build/ci-tsan/scenekit --parallel "$(nproc)" --target \
+            scene/all nativekit_scene_render_lod_tests nativekit_scene_render_benchmark \
+            nativekit_scene_render_tests nativekit_scene_render_c_api_tests \
+            nativekit_scene_interaction_tests
+          setarch "$(uname -m)" -R ctest --test-dir build/ci-tsan/scenekit --output-on-failure --parallel "$(nproc)" \
+            -L '^scene$' -LE '^graphics$'
+      - name: Show ccache statistics
+        if: always()
+        run: ccache --show-stats
+
   # Its own job, so that CadKit is tested whatever happens to the other kits and only it waits for OCCT.
   cadkit-ctest:
     name: CadKit C++ CTest suite (Release, ASan + UBSan)
