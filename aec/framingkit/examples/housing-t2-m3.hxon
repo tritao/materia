@@ -139,6 +139,22 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     sillProjection = 40mm
     trimMaterial = "bc1"
   }
+  // One size taller, so a bedroom can grow and still get the daylight the law asks for.
+  windowType "Bedroom" #fe3 {
+    width = 1200mm
+    height = 1400mm
+    sill = 850mm
+    operation = "tilt-and-turn"
+    frameWidth = 55mm
+    frameDepth = 80mm
+    frameFinish = "black"
+    frameMaterial = "bc1"
+    panelMaterial = "bc2"
+    panelThickness = 24mm
+    sillThickness = 20mm
+    sillProjection = 40mm
+    trimMaterial = "bc1"
+  }
   windowType "Privacy" #fe2 {
     width = 600mm
     height = 600mm
@@ -539,7 +555,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     steelBase = "raft"
     window "Bedroom 1 window" #e5 {
       along = 1200mm
-      type = "fe1"
+      type = "fe3"
       mark = "W03"
       installationGap = 10mm
       bracketPitch = 600mm
@@ -571,7 +587,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     steelBase = "raft"
     window "Bedroom 2 window" #e6 {
       along = 1200mm
-      type = "fe1"
+      type = "fe3"
       mark = "W05"
       installationGap = 10mm
       bracketPitch = 600mm

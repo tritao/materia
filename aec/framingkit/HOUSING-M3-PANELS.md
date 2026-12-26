@@ -99,8 +99,8 @@ The posts and rails are C90 sections in one 41 mm layer on the room side. The pi
 
 | House, budget figures | M3 | Panels only | Panels and Z roof |
 | --- | ---: | ---: | ---: |
-| Self-assembled frame | €132,858 | €133,229 | **€131,099** |
-| Hired crew | €135,995 | €136,484 | **€130,590** |
+| Self-assembled frame | €133,012 | €133,383 | **€131,253** |
+| Hired crew | €136,148 | €136,638 | **€130,743** |
 
 [All cost lines](examples/housing-m3-workshop-costs.csv) are budget rates. They do not include the workshop, the water frames, the hatch, racks or lifting. The roof beams still need their connections and an engineer's check.
 

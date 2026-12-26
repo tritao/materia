@@ -24,9 +24,9 @@ import std.test.Expect;
   final m = HousingMeasures.read(after).unwrap();
   final cost = new HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
   Expect.equal(cost.get("services_package"), 24200.09);
-  Expect.equal(cost.get("self_house"), 132842.87);
+  Expect.equal(cost.get("self_house"), 133012.16);
   final delta = m.get("steel_kg") - HousingMeasures.read(before).unwrap().get("steel_kg");
-  Expect.that(Math.abs(delta - 1.975287) < 0.00001);
+  Expect.that(Math.abs(delta + 0.530434) < 0.00001);
 }
 
 @:test function m3PowersEveryRoomAndFan():Void {

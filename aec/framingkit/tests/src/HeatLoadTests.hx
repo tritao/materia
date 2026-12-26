@@ -23,9 +23,9 @@ function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - e
   // Lining 0.05, bridged wool 1.295, sheathing 0.034, EPS 2.105, render 0.0075 and films 0.17.
   final wallR = HeatResistance.wall(wall.assembly).unwrap();
   Expect.that(Math.abs(wallR - 3.662) < 0.001, '$wallR');
-  // The outside walls are 7.8 × 3 m with one 1.2 m square window, and the night is 18 °C colder.
-  near(bedroom.walls, (23.4 - 1.44) / wallR * 18);
-  near(bedroom.openings, 1.44 * 1.5 * 18);
+  // The outside walls are 7.8 × 3 m with one window, 1.2 m wide and 1.4 m high, and the night is 18 °C colder.
+  near(bedroom.walls, (23.4 - 1.68) / wallR * 18);
+  near(bedroom.openings, 1.68 * 1.5 * 18);
   near(bedroom.air, 0.34 * (0.2 * 45.36 + 30) * 18);
   near(bedroom.heating() - bedroom.loss(), 20 * 15.12);
   // The hall has no outside wall.

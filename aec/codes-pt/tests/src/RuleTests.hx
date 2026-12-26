@@ -3,6 +3,7 @@ import archkit.FloorMeasure.FloorSpan;
 import archkit.Plan;
 import codes.pt.ClearFloor;
 import codes.pt.Rule.RuleResult;
+import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
 final source = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
@@ -53,6 +54,18 @@ function rows(text:String, rule:String):Array<RuleResult>
   Expect.that(start > 0 && end > start);
   final dark = source.substring(0, start) + source.substring(end);
   Expect.equal(rows(dark, "Forma do compartimento").filter(r -> r.subject == "Living + kitchen")[0].status, Review);
+}
+
+@:test function threeBedroomsNeedASecondBathroom():Void {
+  final change = Embed.text("../../../framingkit/examples/housing-t3.hxon");
+  final larger = DocumentVariant.compose(change, source).unwrap(), rule = "Instalações sanitárias separadas";
+  Expect.equal(rows(source, rule).length, 0);
+  Expect.equal(rows(larger, rule)[0].status, Pass);
+  Expect.equal(rows(larger.replace('ceilingHeight = 2650mm\n      use = "bath"',
+    'ceilingHeight = 2650mm\n      use = "storage"'), rule)[0].status, Fail);
+  // The second one may be too small for a wheelchair while the first is not.
+  Expect.equal([for (r in rows(larger, "Rotação de 360° na instalação")) '${r.subject}: ${r.status}'].join(", "),
+    "Bathroom: CUMPRE");
 }
 
 @:test function circlesNeedOpenFloor():Void {

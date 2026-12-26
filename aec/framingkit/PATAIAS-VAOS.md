@@ -12,7 +12,8 @@ Anexamos a planta A101, os alçados A201, a folha de vãos A501, o mapa `opening
 |---|---:|---|---|
 | D01 | 1 | 1000 × 2100 | Porta de entrada com painel opaco ocre. Passagem útil mínima de 770 mm com a folha aberta |
 | D02 | 1 | 1800 × 2100 | Porta de correr para o terraço, duas folhas com vidro duplo |
-| W01, W02, W03, W05 e W06 | 5 | 1200 × 1200 | Janelas oscilo-batentes com vidro duplo transparente |
+| W01, W02 e W06 | 3 | 1200 × 1200 | Janelas oscilo-batentes com vidro duplo transparente |
+| W03 e W05 | 2 | 1200 × 1400 | Janelas oscilo-batentes com vidro duplo transparente, quartos |
 | W04 | 1 | 600 × 600 | Janela oscilo-batente com vidro duplo translúcido, casa de banho |
 | D03 a D06 | 4 | 900 × 2100 | Portas interiores brancas, de uma folha. Lote separado |
 

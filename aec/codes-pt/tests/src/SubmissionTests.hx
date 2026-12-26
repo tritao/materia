@@ -2,6 +2,7 @@ import archkit.Plan;
 import codes.pt.Specialty;
 import codes.pt.Submission;
 import codes.pt.SubmissionDetails;
+import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
 final submitted = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
@@ -30,6 +31,11 @@ function state(pack:Submission, folder:String, name:String):String {
   Expect.equal(sheets, Plan.load(submitted).unwrap().binding.value.sheet.length);
   pack.checklist().unwrap();
   Expect.equal(pack.untranslated().join("; "), "");
+  final change = Embed.text("../../../framingkit/examples/housing-t3.hxon");
+  final larger = submission(DocumentVariant.compose(change, submitted).unwrap(), "");
+  for (s in Specialty.all) larger.drawings(s).unwrap();
+  larger.checklist().unwrap();
+  Expect.equal(larger.untranslated().join("; "), "");
 }
 
 @:test function draftsKeepBlanksAndNames():Void {

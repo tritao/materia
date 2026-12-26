@@ -9,12 +9,17 @@ Bathroom frame, seen from the room	Estrutura da instalação sanitária, vista d
 Bathroom socket and heater	Tomada e aquecedor da inst. sanitária
 Bed 1	Cama 1
 Bed 2	Cama 2
+Bedroom	Quarto
 Bedroom 1	Quarto 1
 Bedroom 1 door	Porta do quarto 1
 Bedroom 1 window	Janela do quarto 1
 Bedroom 2	Quarto 2
 Bedroom 2 door	Porta do quarto 2
 Bedroom 2 window	Janela do quarto 2
+Bedroom 3	Quarto 3
+Bedroom 3 door	Porta do quarto 3
+Bedroom 3 sockets	Tomadas do quarto 3
+Bedroom 3 window	Janela do quarto 3
 Bedroom and wet room lights	Iluminação de quartos e zonas húmidas
 Bedroom air conditioning	Ar condicionado dos quartos
 Bedroom sockets	Tomadas dos quartos
@@ -166,6 +171,8 @@ Voltage drop (%)	Queda de tensão (%)
 Volume (m³)	Volume (m³)
 W01   Living window and shade	W01   Janela da sala e pala
 WC	Sanita
+WC door	Porta da instalação sanitária
+WC window	Janela da instalação sanitária
 Wall ID	Parede
 Wardrobe	Roupeiro
 Washer	Máquina de lavar roupa

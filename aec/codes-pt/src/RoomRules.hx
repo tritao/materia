@@ -43,6 +43,7 @@ class RoomRules {
     final rules = new RoomRules(plan);
     rules.areas();
     for (level in plan.levels) for (room in level.spaces) rules.room(level, room);
+    rules.accessibleBath();
     for (level in plan.levels) for (wall in level.walls) for (o in wall.openings) if (o.kind == "door") rules.door(o);
     return rules.result;
   }
@@ -55,7 +56,7 @@ class RoomRules {
   static function mm(value:Float):String return RuleResult.number(value, 0) + " mm";
 
   function areas():Void {
-    var gross = 0.0, living = 0.0, cooking = 0.0, bathrooms = 0.0;
+    var gross = 0.0, living = 0.0, cooking = 0.0, bathrooms = 0.0, bathSpaces = 0;
     final bedrooms:Array<{label:String, area:Float}> = [];
     for (level in plan.levels) for (room in level.spaces) {
       gross += room.areaM2();
@@ -64,7 +65,9 @@ class RoomRules {
         case "bedroom": bedrooms.push({label: room.label, area: area});
         case "living": living += area;
         case "kitchen": cooking += area;
-        case "bath": bathrooms += area;
+        case "bath":
+          bathrooms += area;
+          bathSpaces++;
         default:
       }
     }
@@ -86,6 +89,10 @@ class RoomRules {
       'pelo menos ${m2(least)}', living + cooking >= least);
     add(LegalText.rgeu, "68", "Área das instalações sanitárias", name, m2(bathrooms),
       'pelo menos ${m2(home.bathrooms)}', bathrooms >= home.bathrooms);
+    if (bedrooms.length >= 3)
+      add(LegalText.rgeu, "68", "Instalações sanitárias separadas", name,
+        bathSpaces == 1 ? "1 espaço" : '$bathSpaces espaços', "pelo menos 2 espaços com acesso independente",
+        bathSpaces >= 2);
     // The rooms reach the wall grid only, so the true gross area is a little larger.
     add(LegalText.rgeu, "67", "Área bruta", name, m2(gross), 'pelo menos ${m2(home.gross)}', gross >= home.gross);
   }
@@ -103,16 +110,28 @@ class RoomRules {
     if (room.use == "hall")
       add(LegalText.access, "3.3.2", "Largura do corredor", room.label, empty.holds(1100) ? "1100 mm livres"
         : "menos de 1100 mm", "pelo menos 1100 mm", empty.holds(1100), Review);
-    final furnished = new ClearFloor(floor.parts, [for (f in room.furniture) block(f)]);
+    final furnished = furnished(level, room);
     function turn(rule:String, article:String, near:Null<FloorSpan>):Void {
       final fits = furnished.holds(turning, near, turning);
       add(LegalText.access, article, rule, room.label, fits ? "cabe" : "não encontrado", "círculo de 1500 mm livre",
         fits, Review);
     }
-    if (room.use == "bath") turn("Rotação de 360° na instalação sanitária", "3.3.4 e 2.9.19", null);
     for (f in room.furniture) if (f.role == "sink") turn("Rotação de 360° na cozinha", "3.3.3", block(f));
     for (wall in level.walls) if (wall.owner == room.id && wall.neighbor == "") for (o in wall.openings)
       if (o.kind == "door" && !o.sliding()) turn("Rotação de 360° na entrada", "3.3.1", doorway(wall, o));
+  }
+
+  function furnished(level:Storey, room:Space):ClearFloor
+    return new ClearFloor(plan.roomMeasure(level, room).parts, [for (f in room.furniture) block(f)]);
+
+  /** One bathroom a wheelchair can turn in is enough for the home, so a small second one is allowed. */
+  function accessibleBath():Void {
+    final baths = [for (level in plan.levels) for (room in level.spaces) if (room.use == "bath")
+      {room: room, fits: furnished(level, room).holds(turning)}];
+    final good = baths.find(b -> b.fits);
+    for (b in good == null ? baths : [good])
+      add(LegalText.access, "3.3.4 e 2.9.19", "Rotação de 360° na instalação sanitária", b.room.label,
+        b.fits ? "cabe" : "não encontrado", "círculo de 1500 mm livre", b.fits, Review);
   }
 
   /** A basin with knee space may cover 200 mm of the circle and a raised toilet 100 mm, by 2.9.19. */

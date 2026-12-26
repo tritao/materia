@@ -20,7 +20,6 @@ import framingkit.SteelFraming;
 import framingkit.SteelFraming.CutMember;
 import framingkit.SteelReconciliation;
 import framingkit.SteelReconciliation.SteelLine;
-import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
 function specimen(id:String, length:Float, station:Float, flip:Bool = false, axis:Float = 1):ShopPart {
@@ -90,35 +89,13 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
   Expect.equal(SteelFraming.machiningSchedule(plan.building, frame), original);
 }
 
-function m3(zRoof:Bool, ?roofOverride:String):Plan {
-  final base = Embed.text("../../examples/housing-t2-m3.hxon");
-  if (!zRoof) return Plan.load(base).unwrap();
-  final files = [
-    "housing-t2-m3.hxon" => base,
-    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon"),
-    "z-roof.hxon" => roofOverride ?? Embed.text("../../examples/housing-t2-m3-z-roof.hxon")
-  ];
-  final variant = DocumentVariant.load("z-roof.hxon", path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception("Expected Z roof variant");
-  return Plan.load(variant.source).unwrap();
-}
+function m3(zRoof:Bool):Plan
+  return Plan.load(HouseFiles.source(zRoof ? "housing-t2-m3-z-roof.hxon" : "housing-t2-m3.hxon")).unwrap();
 
 @:test function roofScheduleKeepsEachRoofWithOneHeader():Void {
   final first = new ResolvedFraming(m3(true).building).purlins[0];
-  final renamed = Embed.text("../../examples/housing-t2-m3.hxon").replace("#f9 ", "#f900 ");
-  final files = [
-    "housing-t2-m3.hxon" => renamed,
-    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon").replace('set "f9"', 'set "f900"')
-      .replace('add "f9"', 'add "f900"'),
-    "z-roof.hxon" => Embed.text("../../examples/housing-t2-m3-z-roof.hxon")
-  ];
-  final variant = DocumentVariant.load("z-roof.hxon", path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception("Expected renamed Z roof variant");
-  final second = new ResolvedFraming(Plan.load(variant.source).unwrap().building).purlins[0];
+  final source = HouseFiles.source("housing-t2-m3-z-roof.hxon").replace("#f9 ", "#f900 ");
+  final second = new ResolvedFraming(Plan.load(source).unwrap().building).purlins[0];
   Expect.that(first.roof.spec.id != second.roof.spec.id);
   final rows = second.report().split("\n").slice(1).join("\n");
   Expect.equal(PurlinRoof.schedule([first, second]), first.report() + rows);
