@@ -11,3 +11,5 @@ name = "machinekit-eoat-example"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }

@@ -368,7 +368,7 @@ class AssemblyPreview {
     }
     var chains:Array<materia.project.SceneArtifact.SceneArtifactCableChainVisual> = [];
     for (entry in assembly.components()) {
-      final routed = entry.component as? machinekit.gantry.GantryCableChain;
+      final routed = entry.component as? machinekit.motion.RoutedCableChain;
       if (routed == null) continue;
       var chain = routed.chain;
       var parent = entry.id.splitOnceLast("/")?.before, prefix = parent == null ? "" : parent + "/";

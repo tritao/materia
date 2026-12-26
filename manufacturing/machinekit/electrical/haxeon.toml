@@ -9,3 +9,4 @@ name = "machinekit-electrical"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-document = { workspace = true }

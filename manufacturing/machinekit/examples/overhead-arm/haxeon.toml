@@ -14,3 +14,5 @@ machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 projectkit = { workspace = true }
+machinekit-gantry = { workspace = true }
+machinekit-robotics = { workspace = true }

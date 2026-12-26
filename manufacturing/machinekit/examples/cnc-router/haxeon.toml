@@ -16,3 +16,4 @@ machinekit = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 toolpathkit = { workspace = true }
+machinekit-gantry = { workspace = true }

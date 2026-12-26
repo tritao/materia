@@ -11,3 +11,4 @@ name = "machinekit-dh-gripper-example"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-robotics = { workspace = true }

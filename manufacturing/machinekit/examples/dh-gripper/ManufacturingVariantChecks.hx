@@ -11,6 +11,7 @@ class ManufacturingVariantChecks {
   }
   static function near(a:Float, b:Float):Void check(Math.abs(a - b) < 0.000001, "Interface coordinates differ");
   public static function main():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var family = OffsetGripperFinger.family(), registry = new ComponentRegistry();
     registry.registerFamily(family);
     check(registry.familyForType(family.recipe.id) == family, "Family discoverability");

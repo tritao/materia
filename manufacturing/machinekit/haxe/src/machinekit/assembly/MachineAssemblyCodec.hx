@@ -222,7 +222,7 @@ class MachineAssemblyCodec {
       if (candidates != null) for (candidate in candidates) if (sameConnectors(candidate.connectors,
         connectors) && sameHulls(candidate.collisionHulls, collisionHulls)) definition = candidate;
       if (definition == null) {
-        var flange = machinekit.robotics.RobotFlangeFacet.of(member.component);
+        var flange = machinekit.component.RobotFlangeFacet.of(member.component);
         definition = {
           id: id,
           connectors: connectors,

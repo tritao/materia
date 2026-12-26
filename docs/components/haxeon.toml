@@ -19,6 +19,11 @@ machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
 machinekit-tooling = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-cover = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }
+machinekit-vision = { workspace = true }
 
 [format]
 indent = "spaces"

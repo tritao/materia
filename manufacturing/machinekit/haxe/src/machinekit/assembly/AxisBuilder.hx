@@ -62,7 +62,7 @@ typedef TwoPulleyAxis = {
 };
 
 /** Shared member placement and rail travel for assemblies built from linear axes. */
-class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.CoverMembers {
+class AxisBuilder extends MachineAssembly {
   /** Poses with all axes at zero; these determine the mate connectors. */
   public final zeroPoses = new Map<String, AssemblyFrame>();
   /** Room beyond travel before each guide block reaches its rail's end. */
@@ -684,7 +684,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     if (!Math.isFinite(room) || room <= 4 * repeatability)
       throw 'Home switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
     var trigger = "homeTrigger" + suffix;
-    var flag = new machinekit.gantry.GantryParts.GantryPlate(drawingNamespace + "-HOME-" + suffix.toUpperCase(),
+    var flag = new machinekit.structural.MachinedPlate(drawingNamespace + "-HOME-" + suffix.toUpperCase(),
       "Home flag " + suffix, size[0], size[1], size[2]);
     if (inductive) flag.setMaterial("steel");
     attach(trigger, flag, AssemblyFrames.translation(point[0], point[1], point[2] - size[2] / 2), moving);
@@ -763,13 +763,13 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var trigger = "switchFlag" + suffix, tripFace = side < 0 ? "tripLow" : "tripHigh";
     var flagPose = AssemblyFrames.translation(point[0], point[1], point[2] - size[2] / 2);
     if (!hasMember(trigger)) {
-      var flag = new machinekit.gantry.GantryParts.GantryPlate(drawingNamespace + "-SW-" + suffix.toUpperCase(),
+      var flag = new machinekit.structural.MachinedPlate(drawingNamespace + "-SW-" + suffix.toUpperCase(),
         "Switch flag " + suffix, size[0], size[1], size[2]);
       if (inductive) flag.setMaterial("steel");
       attach(trigger, flag, flagPose, moving);
     } else {
       var placed = zeroPose(trigger);
-      if (!(component(trigger) is machinekit.gantry.GantryParts.GantryPlate)
+      if (!(component(trigger) is machinekit.structural.MachinedPlate)
         || Math.abs(placed.x - flagPose.x) + Math.abs(placed.y - flagPose.y) + Math.abs(placed.z - flagPose.z) > 1e-9)
         throw 'Switch flag $trigger is already placed elsewhere: switches sharing a flag give its same place and size';
     }

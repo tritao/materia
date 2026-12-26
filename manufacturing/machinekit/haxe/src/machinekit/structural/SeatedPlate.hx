@@ -103,7 +103,7 @@ class SeatedPlate extends MachineComponent {
     var inputs = [drawingNumber, materialSpec(), number(length), number(width), number(thickness)];
     for (seat in seats) {
       inputs.push(seat.name);
-      inputs.push(machinekit.gantry.GantryParts.GantryPlate.frameKey(seat.frame));
+      inputs.push(MachinedPlate.frameKey(seat.frame));
       for (hole in seat.holes) for (value in [hole.x, hole.y, hole.diameter]) inputs.push(number(value));
     }
     for (slot in slots) for (value in [slot.x, slot.y, slot.length, slot.width]) inputs.push(number(value));

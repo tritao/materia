@@ -92,9 +92,9 @@ class LinearRackMount {
     var tube = builder.component(tubeId) as? RectTubeMember
       ?? throw new Exception("Rack cleats require an explicit RHS host");
     var tubeDrilling = tube.drilling.copy(), padDrilling:Array<InsertHole> = [];
-    var pad:Null<machinekit.gantry.GantryParts.GantryPlate> = null;
+    var pad:Null<MachinedPlate> = null;
     if (host != tubeId) {
-      var hostPad = builder.component(host) as? machinekit.gantry.GantryParts.GantryPlate
+      var hostPad = builder.component(host) as? MachinedPlate
         ?? throw new Exception("Rack pad must be explicit plate stock");
       pad = hostPad;
       if (hostPad is MountDrilledPlate) padDrilling = hostPad.holes();
@@ -134,7 +134,7 @@ class LinearRackMount {
       // rail datum. Frame tubes are not lengthened to accommodate racks.
       var depth = 5 * Math.ceil(Math.max(pad.depth, 2 * (Math.max(Math.abs(p0.y), Math.abs(p1.y)) + 2)) / 5);
       if (depth > pad.depth) {
-        var widened = new machinekit.gantry.GantryParts.GantryPlate(pad.drawingNumber,
+        var widened = new MachinedPlate(pad.drawingNumber,
           "extended rail/rack datum pad",
           pad.width,
           depth,

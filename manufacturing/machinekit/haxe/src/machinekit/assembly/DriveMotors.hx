@@ -119,7 +119,7 @@ class DriveMotors {
       var gear = part.reducerSpec();
       if (gear == null) throw 'Motor "${record.actuator}": "$gearbox" is not a gearbox part';
       var housing = flat.member(record.motor);
-      final pocket = housing as? machinekit.robotics.GearedArmJoint;
+      final pocket = machinekit.component.GearboxPocketFacet.of(housing);
       if (pocket != null) {
         if (gear.diameter >= pocket.pocketDiameter || gear.length + 0.5
           >= pocket.pocketLength) throw 'Gearbox "$gearbox" does not fit motor housing "${record.motor}"';

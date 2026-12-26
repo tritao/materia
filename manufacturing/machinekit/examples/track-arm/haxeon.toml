@@ -16,3 +16,4 @@ machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-welding = { workspace = true }
 projectkit = { workspace = true }
+machinekit-gantry = { workspace = true }

@@ -76,6 +76,7 @@ class WayCoverTests {
   public static function main():Void run();
 
   public static function run():Void {
+    machinekit.cover.CoverComponents.registerDefault();
     plans();
     var sound = axis("BELLOWS-PU-6x8", 120, 300);
     var report = AssemblyIntegrity.check(sound.builder, {runningGap: 1.0});

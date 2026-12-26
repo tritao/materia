@@ -54,6 +54,7 @@ class PowerSupplyTests {
     check(failed, message);
   }
   public static function run():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     var nominal = NemaStepper.frame(23).usableSpeed(24);
     var fallback = fixture(24);
     near(rate(fallback), nominal, "An unmodelled supply uses the driver's stated voltage");

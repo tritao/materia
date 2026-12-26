@@ -10,3 +10,4 @@ name = "app-usability-tests"
 app = { workspace = true }
 machinekit-extrusion = { workspace = true }
 machinekit-tooling = { workspace = true }
+machinekit-robotics = { workspace = true }

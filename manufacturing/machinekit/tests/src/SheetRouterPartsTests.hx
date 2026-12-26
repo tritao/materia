@@ -80,6 +80,7 @@ class SheetRouterPartsTests {
       check(part.designation == copy.designation, 'direct constructor identity ' + part.designation);
     }
     var registry = machinekit.routing.RoutingComponents.registry();
+    machinekit.control.ControlComponents.register(registry);
     for (type in types) {
       check(registry.has(type.id), 'registered ' + type.id);
       var p = type.create(), q = registry.byId(type.id).create(p.values());

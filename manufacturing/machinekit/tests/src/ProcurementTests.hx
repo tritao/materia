@@ -79,7 +79,8 @@ class ProcurementTests {
     var saved = new machinekit.assembly.MachineAssembly();
     saved.addComponent("cabinet", machinekit.control.ControlCabinet.recipeType().create());
     saved.addBomItem(assumed.bom);
-    var restored = machinekit.assembly.MachineAssembly.decode(saved.encode());
+    var restored = machinekit.assembly.MachineAssembly.decode(saved.encode(),
+      machinekit.control.ControlComponents.registry());
     var restoredLines =
       [for (item in restored.billOfMaterials().lines()) if (item.partNumber == assumed.bom.partNumber) item];
     if (restoredLines.length != 1 || restoredLines[0].procurement == null
@@ -89,6 +90,8 @@ class ProcurementTests {
       throw "Assembly serialization must preserve explicit procurement requirements";
     var assumedRecipes = 0;
     var catalogRegistry = machinekit.component.MachineKitComponents.standard();
+    machinekit.control.ControlComponents.register(catalogRegistry);
+    machinekit.cover.CoverComponents.register(catalogRegistry);
     machinekit.enclosure.EnclosureComponents.register(catalogRegistry);
     machinekit.extrusion.ExtrusionComponents.register(catalogRegistry);
     machinekit.foam.FoamComponents.register(catalogRegistry);
@@ -97,10 +100,13 @@ class ProcurementTests {
     machinekit.hydraulic.HydraulicComponents.register(catalogRegistry);
     machinekit.milling.MillingComponents.register(catalogRegistry);
     machinekit.pendant.PendantComponents.register(catalogRegistry);
+    machinekit.pneumatic.PneumaticComponents.register(catalogRegistry);
     machinekit.pressbrake.PressBrakeComponents.register(catalogRegistry);
-    machinekit.tooling.ToolingComponents.register(catalogRegistry);
     machinekit.printing.PrintingComponents.register(catalogRegistry);
+    machinekit.robotics.RoboticsComponents.register(catalogRegistry);
     machinekit.routing.RoutingComponents.register(catalogRegistry);
+    machinekit.tooling.ToolingComponents.register(catalogRegistry);
+    machinekit.vision.VisionComponents.register(catalogRegistry);
     for (recipe in catalogRegistry.all()) {
       var candidate:MachineComponent;
       try candidate = recipe.create() catch (_:Exception) continue;

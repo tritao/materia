@@ -2,11 +2,10 @@ package machinekit.structural;
 
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.gantry.GantryParts.GantryPlate;
 
 /** Machined host plate. Thin pads remain clearance-only; thick-host taps require
  * their explicit material/engagement policy, never a C45 insert assumption. */
-class MountDrilledPlate extends GantryPlate {
+class MountDrilledPlate extends MachinedPlate {
   static final recipe = new machinekit.cache.Once<ComponentType>();
   final drilling:Array<materia.casting.InsertHole>;
   final partId:String;

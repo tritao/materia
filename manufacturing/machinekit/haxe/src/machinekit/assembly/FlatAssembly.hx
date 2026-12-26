@@ -65,7 +65,7 @@ class FlatAssembly {
   public function addMember(id:String, component:MachineComponent, pose:AssemblyFrame, includePath:String = ""):Void {
     members.push({id: id, component: component});
     memberById.set(id, component);
-    var flange = machinekit.robotics.RobotFlangeFacet.of(component);
+    var flange = machinekit.component.RobotFlangeFacet.of(component);
     var collision = machinekit.component.CollisionHullFacet.of(component);
     var entry:AssemblyComponentDefinition = {
       id: id,

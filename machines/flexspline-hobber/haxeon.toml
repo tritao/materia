@@ -71,3 +71,6 @@ projectkit = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-cover = { workspace = true }
+machinekit-document = { workspace = true }

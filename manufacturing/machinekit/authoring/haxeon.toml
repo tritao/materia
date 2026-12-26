@@ -12,3 +12,4 @@ name = "machinekit.authoring"
 "cadkit" = { workspace = true }
 "projectkit" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
+machinekit-document = { workspace = true }

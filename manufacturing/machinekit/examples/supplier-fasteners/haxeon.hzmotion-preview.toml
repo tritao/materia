@@ -8,3 +8,5 @@ name = "machinekit-hzmotion-preview"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-document = { workspace = true }
+machinekit-screwdriving = { workspace = true }

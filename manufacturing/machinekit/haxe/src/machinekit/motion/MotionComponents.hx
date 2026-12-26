@@ -14,7 +14,7 @@ class MotionComponents {
     registry.register(CableChain.recipeType());
     registry.register(CableChainFold.recipeType());
     registry.register(CableChainTrough.recipeType());
-    registry.register(machinekit.gantry.GantryCableChain.recipeType());
+    registry.register(RoutedCableChain.recipeType());
     registry.register(BrakeServo.recipeType());
 
     registry.register(LinearBearing.recipeType());

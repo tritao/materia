@@ -12,3 +12,4 @@ machinekit-electrical = { workspace = true }
 machinekit-hmi = { workspace = true }
 machinekit-operator = { workspace = true }
 projectkit = { workspace = true }
+machinekit-document = { workspace = true }

@@ -17,16 +17,6 @@ class ComponentClassification {
     file(registry, "machinekit.assembly.motor-plate", "Mounts and couplings", ComponentKind.Generic);
     file(registry, "machinekit.assembly.screw-axis-coupling", "Mounts and couplings", ComponentKind.Generic);
     file(registry, "machinekit.transmission.gear-rack-run", "Racks and pinions", ComponentKind.MachinePart);
-    // control
-    file(registry, "machinekit.control.cnc-controller", "Controllers and cabinets", ComponentKind.Generic);
-    file(registry, "machinekit.control.control-cabinet", "Controllers and cabinets", ComponentKind.Generic);
-    file(registry, "machinekit.control.press-brake-controller", "Controllers and cabinets", ComponentKind.Generic);
-    file(registry, "machinekit.control.robot-controller", "Controllers and cabinets", ComponentKind.Generic);
-    file(registry, "machinekit.control.safety-relay", "Safety", ComponentKind.Generic);
-    file(registry, "machinekit.control.digital-sensor", "Sensors and inputs", ComponentKind.Generic);
-    file(registry, "machinekit.control.thermistor-input", "Sensors and inputs", ComponentKind.Generic);
-    // cover
-    file(registry, "machinekit.cover.way-cover-mount", "Cover mounts", ComponentKind.MachinePart);
     file(registry, "machinekit.motion.spindle-bearing", "Bearings", ComponentKind.Supplier);
     file(registry, "machinekit.standard.panel-hole-plug", "Covers", ComponentKind.Generic);
     // motion
@@ -80,48 +70,14 @@ class ComponentClassification {
     // fluid
     file(registry, "machinekit.fluid.manifold", "Manifolds and rods", ComponentKind.Generic);
     file(registry, "machinekit.fluid.cylinder-rod", "Manifolds and rods", ComponentKind.Generic);
-    // pneumatic
-    file(registry, "machinekit.pneumatic.air-supply", "Air supply and valves", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.pressure-regulator", "Air supply and valves", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.solenoid-valve", "Air supply and valves", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.vacuum-control-valve", "Air supply and valves", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.cylinder", "Cylinders", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.suction-cup", "Vacuum", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.vacuum-generator", "Vacuum", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.vacuum-pressure-sensor", "Vacuum", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.routed-hose", "Hoses and fittings", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.push-in-fitting", "Hoses and fittings", ComponentKind.Supplier);
     // power
     file(registry, "machinekit.power.vfd", "Spindle drives", ComponentKind.Generic);
     file(registry, "machinekit.power.brake-resistor", "Spindle drives", ComponentKind.Generic);
     file(registry, "machinekit.power.three-phase-rectifier", "Spindle drives", ComponentKind.Generic);
     file(registry, "machinekit.power.three-phase-dc-supply", "Drives and power", ComponentKind.Generic);
-    file(registry, "machinekit.control.biss-master", "Drives and power", ComponentKind.Generic);
     file(registry, "machinekit.power.contactor", "Switching and protection", ComponentKind.Generic);
     file(registry, "machinekit.power.circuit-breaker", "Switching and protection", ComponentKind.Generic);
     file(registry, "machinekit.power.power-switch", "Switching and protection", ComponentKind.Generic);
-    // robotics
-    file(registry, "machinekit.robotics.arm-joint", "Arm modules", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.geared-arm-joint", "Arm modules", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.cobot-joint", "Arm modules", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.arm-link", "Arm modules", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.arm-wrist-fork", "Arm modules", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.pedestal", "Arm modules", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.robot-flange", "Flanges and adapters", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.end-effector-plate", "Flanges and adapters", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.frame-bar", "Flanges and adapters", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.fairino-dual-tool-adapter", "Flanges and adapters", ComponentKind.Supplier);
-    file(registry, "machinekit.robotics.parallel-gripper-body", "Grippers", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.parallel-gripper-jaw", "Grippers", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.parallel-gripper-finger", "Grippers", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.offset-gripper-finger", "Grippers", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.tool-changer-master", "Tool changers", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.tool-changer-tool", "Tool changers", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.tool-service-module", "Tool changers", ComponentKind.Generic);
-    file(registry, "machinekit.robotics.bayonet-changer-master", "Tool changers", ComponentKind.Supplier);
-    file(registry, "machinekit.robotics.bayonet-changer-tool", "Tool changers", ComponentKind.Supplier);
-    // cover
-    file(registry, "machinekit.cover.way-cover-section", "Way covers", ComponentKind.Generic);
     // standard
     file(registry, "machinekit.standard.socket-head-cap-screw", "Fasteners", ComponentKind.Generic);
     file(registry, "machinekit.standard.hex-bolt", "Fasteners", ComponentKind.Generic);
@@ -164,11 +120,6 @@ class ComponentClassification {
     file(registry, "machinekit.transmission.preloaded-pinion-mount", "Gears and racks", ComponentKind.Generic);
     file(registry, "machinekit.transmission.sprocket", "Chains and sprockets", ComponentKind.Generic);
     file(registry, "machinekit.transmission.generic-sprocket", "Chains and sprockets", ComponentKind.Generic);
-    // vision
-    file(registry, "machinekit.vision.fiducial-marker", "Vision and calibration", ComponentKind.Generic);
-    file(registry, "machinekit.vision.calibration-board", "Vision and calibration", ComponentKind.Generic);
-    file(registry, "machinekit.vision.depth-camera", "Vision and calibration", ComponentKind.Generic);
-    file(registry, "machinekit.vision.camera-bracket", "Vision and calibration", ComponentKind.MachinePart);
   }
 
   static function file(registry:ComponentRegistry,

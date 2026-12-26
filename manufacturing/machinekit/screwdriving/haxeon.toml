@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.screwdriving"
+
+[package]
+name = "machinekit-screwdriving"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }
+projectkit = { workspace = true }

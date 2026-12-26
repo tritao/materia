@@ -9,3 +9,4 @@ name = "machinekit-routing"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+machinekit-pneumatic = { workspace = true }

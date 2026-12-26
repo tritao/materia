@@ -10,3 +10,5 @@ name = "machinekit-supplier-fasteners"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 materia-sourcing = { workspace = true }
+machinekit-document = { workspace = true }
+machinekit-screwdriving = { workspace = true }

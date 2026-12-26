@@ -86,3 +86,11 @@ manufacturingkit-testing = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 toolpathkit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-cover = { workspace = true }
+machinekit-document = { workspace = true }
+machinekit-gantry = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }
+machinekit-screwdriving = { workspace = true }
+machinekit-vision = { workspace = true }

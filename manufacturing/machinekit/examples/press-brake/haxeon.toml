@@ -81,3 +81,6 @@ projectkit = { workspace = true }
 robotkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 toolpathkit = { workspace = true }
+machinekit-control = { workspace = true }
+machinekit-pneumatic = { workspace = true }
+machinekit-robotics = { workspace = true }

@@ -241,6 +241,7 @@ class MotorPlateAuthoring {
   }
 
   public static function main():Void {
+    machinekit.robotics.RoboticsComponents.registerDefault();
     additionalContracts();
     plateStack();
     MotorMountAuthoring.run();

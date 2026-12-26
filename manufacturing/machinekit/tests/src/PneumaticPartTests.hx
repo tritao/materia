@@ -15,6 +15,7 @@ import materia.assembly.AssemblyFrames;
 /** Cylinder areas, valve state and air-service reconstruction before runtime integration. */
 class PneumaticPartTests {
   public static function run():Void {
+    machinekit.pneumatic.PneumaticComponents.registerDefault();
     var door = new PneumaticCylinder("ISO6432", 25, 460, 300);
     var vise = new PneumaticCylinder("ISO15552", 32, 6, 30);
     close(door.extendForce(600000), 294.524311274, "25 mm advance force");
@@ -139,6 +140,7 @@ class PneumaticPartTests {
     close(drive.maxEffort, door.extendForce(600000), "bound cylinder effort");
     close(drive.maxRate, 300, "bound cylinder speed");
     var millingRegistry = machinekit.milling.MillingComponents.registry();
+    machinekit.pneumatic.PneumaticComponents.register(millingRegistry);
     MachineAssemblyDescriptionTests.roundTrip(bound, "bound cylinder", false, millingRegistry);
     bound.addSwitch("door-open", "door-guide", {lower: 450, upper: 460, velocity: null, effort: null});
     var document = new Document();

@@ -8,3 +8,4 @@ name = "machinekit-authoring-scale"
 [dependencies]
 "machinekit" = { workspace = true }
 "machinekit.authoring" = { workspace = true }
+machinekit-document = { workspace = true }

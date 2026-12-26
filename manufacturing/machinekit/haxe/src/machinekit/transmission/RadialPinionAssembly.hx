@@ -5,7 +5,6 @@ import machinekit.component.*;
 import machinekit.structural.*;
 import machinekit.standard.*;
 import machinekit.motion.SteppedShaft;
-import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster;
 import machinekit.transmission.PinionPreloadHardware.PinionDiscSpringPack;
 import machinekit.transmission.PinionPreloadHardware.PinionSpringCup;
@@ -141,8 +140,8 @@ class RadialPinionAssembly {
     }
     // Transfer-drilled host holes at the declared mounting face. Preserve
     // existing drilling and material, including the aluminium X carriage.
-    var host = builder.component(hostId) as? GantryPlate
-      ?? throw new Exception('Expected GantryPlate for "$hostId"');
+    var host = builder.component(hostId) as? MachinedPlate
+      ?? throw new Exception('Expected MachinedPlate for "$hostId"');
     var drilling:Array<InsertHole> = [];
     if (host is MountDrilledPlate) drilling = host.holes();
     var washer = FlatWasher.metric("M8");

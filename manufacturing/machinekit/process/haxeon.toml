@@ -20,3 +20,4 @@ robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
+machinekit-screwdriving = { workspace = true }

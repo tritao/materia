@@ -93,7 +93,7 @@ class BatteryCharger extends MachineComponent {
       number(dockPositionToleranceMm),
       number(dockHeadingToleranceRad)
     ];
-    inputs.push(machinekit.gantry.GantryParts.GantryPlate.frameKey(dockApproach));
+    inputs.push(machinekit.structural.MachinedPlate.frameKey(dockApproach));
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

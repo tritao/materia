@@ -8,3 +8,5 @@ name = "machinekit-authoring-tests"
 [dependencies]
 "machinekit" = { workspace = true }
 "machinekit.authoring" = { workspace = true }
+machinekit-document = { workspace = true }
+machinekit-robotics = { workspace = true }
