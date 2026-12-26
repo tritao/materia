@@ -144,10 +144,11 @@ schema "part" {
   block "constrained" {
     labels = 1
     children = [
-      "projectEdge", "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
+      "projectEdge", "point", "line", "arc", "circle", "ellipse", "ellipseArc", "spline", "conic",
+      "fixed", "horizontal", "vertical",
       "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn",
       "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength",
-      "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated", "pattern"
+      "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated", "g1", "g2", "pattern"
     ]
     field "open_path" { type = "Bool" default = false }
     field "support" { type = "reference" required = false }
@@ -200,6 +201,49 @@ schema "part" {
     field "construction" { type = "Bool" default = false }
     field "center" { type = "String" }
     field "radius" { type = "quantity:length" }
+  }
+  block "ellipse" {
+    labels = 0
+    field "construction" { type = "Bool" default = false }
+    field "center" { type = "String" }
+    field "major_end" { type = "String" }
+    field "minor_radius" { type = "quantity:length" }
+  }
+  block "ellipseArc" {
+    labels = 0
+    field "construction" { type = "Bool" default = false }
+    field "center" { type = "String" }
+    field "major_end" { type = "String" }
+    field "minor_radius" { type = "quantity:length" }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "clockwise" { type = "Bool" default = false }
+  }
+  block "spline" {
+    labels = 0
+    field "construction" { type = "Bool" default = false }
+    field "controls" { type = "List<String>" }
+    field "degree" { type = "Int" default = 3 }
+  }
+  block "conic" {
+    labels = 0
+    field "construction" { type = "Bool" default = false }
+    field "start" { type = "String" }
+    field "apex" { type = "String" }
+    field "end" { type = "String" }
+    field "rho" { type = "Float" }
+  }
+  block "g1" {
+    labels = 0
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
+    field "joint" { type = "String" }
+  }
+  block "g2" {
+    labels = 0
+    field "first" { type = "reference" }
+    field "second" { type = "reference" }
+    field "joint" { type = "String" }
   }
   block "midpoint" {
     labels = 0

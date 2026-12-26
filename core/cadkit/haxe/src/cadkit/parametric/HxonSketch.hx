@@ -26,11 +26,23 @@ class HxonSketch {
     return header.id ?? throw new ParametricError('Missing persistent ID on sketch item ${header.kind}');
   }
 
+  /** Convert millimetres into this part's model coordinate units. */
+  public static function toModel(mm:Float, units:String):Float
+    return mm / spatialkit.LengthUnit.millimetresPerUnit(units);
+
+  /** Convert a model-unit scalar back into millimetres. */
+  public static function toMm(modelValue:Float, units:String):Float
+    return modelValue * spatialkit.LengthUnit.millimetresPerUnit(units);
+
+  /** Scale a model-coordinate sketch plane into millimetre world space for `SketchSpace`. */
+  public static function worldPlaneMm(plane:Plane, units:String):Plane
+    return new Plane(plane.origin.scale(spatialkit.LengthUnit.millimetresPerUnit(units)), plane.xDirection,
+      plane.normal);
+
   public static function build(data:HxonPartConstrained, plane:Plane, units:String,
       projections:Array<{key:String, source:Feature, recipe:SelectionRecipe}>,
       ?attachment:{source:Feature, recipe:SelectionRecipe, x:cadkit.modeling.Vector},
       ?owner:std.document.Block):ConstrainedSketchFeature {
-    final mmPerUnit = spatialkit.LengthUnit.millimetresPerUnit(units);
     // SketchProfile scales its local coordinates to mm. DocumentHxon already
     // normalizes all geometry (including the plane and extrusion) to model
     // coordinates, so the profile must have a scale of one here.
@@ -49,7 +61,7 @@ class HxonSketch {
       externals.push(external);
     }
     for (p in data.point)
-      sketch.addPoint(new SketchPoint(id(p.header), p.x.value / mmPerUnit, p.y.value / mmPerUnit));
+      sketch.addPoint(new SketchPoint(id(p.header), toModel(p.x.value, units), toModel(p.y.value, units)));
     // Generated bindings group children by kind. Path direction depends on the first defining entity.
     final ordered = data.open_path && owner != null;
     final curves = new Map<String, SketchEntity>();
@@ -62,7 +74,17 @@ class HxonSketch {
     for (a in data.arc)
       add(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise, a.construction));
     for (c in data.circle)
-      add(SketchEntity.circle(id(c.header), c.center, c.radius.value / mmPerUnit, c.construction));
+      add(SketchEntity.circle(id(c.header), c.center, toModel(c.radius.value, units), c.construction));
+    for (e in data.ellipse)
+      add(SketchEntity.ellipse(id(e.header), e.center, e.major_end, toModel(e.minor_radius.value, units),
+        e.construction));
+    for (ea in data.ellipseArc)
+      add(SketchEntity.ellipseArc(id(ea.header), ea.center, ea.major_end, toModel(ea.minor_radius.value, units),
+        ea.start, ea.end, ea.clockwise, ea.construction));
+    for (sp in data.spline)
+      add(SketchEntity.spline(id(sp.header), sp.controls.copy(), sp.degree, sp.construction));
+    for (cn in data.conic)
+      add(SketchEntity.conic(id(cn.header), cn.start, cn.apex, cn.end, cn.rho, cn.construction));
     if (ordered && owner != null) for (child in owner.children) {
       final key = child.id;
       if (key == null) continue;
@@ -77,25 +99,25 @@ class HxonSketch {
     for (c in data.vertical) sketch.addConstraint(SketchConstraint.vertical(id(c.header), c.line));
     for (c in data.distance)
       sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end,
-        c.length.value / mmPerUnit).asReference(c.reference));
+        toModel(c.length.value, units)).asReference(c.reference));
     for (c in data.radius)
       sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity,
-        c.length.value / mmPerUnit).asReference(c.reference));
+        toModel(c.length.value, units)).asReference(c.reference));
     for (c in data.horizontalDistance)
       sketch.addConstraint(SketchConstraint.horizontalDistance(id(c.header), c.start, c.end,
-        c.length.value / mmPerUnit).asReference(c.reference));
+        toModel(c.length.value, units)).asReference(c.reference));
     for (c in data.verticalDistance)
       sketch.addConstraint(SketchConstraint.verticalDistance(id(c.header), c.start, c.end,
-        c.length.value / mmPerUnit).asReference(c.reference));
+        toModel(c.length.value, units)).asReference(c.reference));
     for (c in data.lineDistance)
       sketch.addConstraint(SketchConstraint.lineDistance(id(c.header), c.point, c.line,
-        c.length.value / mmPerUnit).asReference(c.reference));
+        toModel(c.length.value, units)).asReference(c.reference));
     for (c in data.diameter)
       sketch.addConstraint(SketchConstraint.diameter(id(c.header), c.entity,
-        c.length.value / mmPerUnit).asReference(c.reference));
+        toModel(c.length.value, units)).asReference(c.reference));
     for (c in data.arcLength)
       sketch.addConstraint(SketchConstraint.arcLength(id(c.header), c.entity,
-        c.length.value / mmPerUnit).asReference(c.reference));
+        toModel(c.length.value, units)).asReference(c.reference));
     for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second,
       c.angle.value).asReference(c.reference));
     for (c in data.collinear) sketch.addConstraint(SketchConstraint.collinear(id(c.header), c.first, c.second));
@@ -112,6 +134,8 @@ class HxonSketch {
     for (c in data.equal) sketch.addConstraint(SketchConstraint.equal(id(c.header), c.first, c.second));
     for (c in data.tangent) sketch.addConstraint(SketchConstraint.tangent(id(c.header), c.first, c.second));
     for (c in data.coincident) sketch.addConstraint(SketchConstraint.coincident(id(c.header), c.first, c.second));
+    for (c in data.g1) sketch.addConstraint(SketchConstraint.g1(id(c.header), c.first, c.second, c.joint));
+    for (c in data.g2) sketch.addConstraint(SketchConstraint.g2(id(c.header), c.first, c.second, c.joint));
     for (p in data.pattern)
       sketch.addPattern(new cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
     final feature = attachment == null ? new ConstrainedSketchFeature(sketch, openPath: data.open_path)

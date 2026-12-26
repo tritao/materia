@@ -77,10 +77,31 @@ class SketchSession {
   public function commitDrag():Bool {
     var dragged = solution;
     if (dragged == null) return solveDraft();
+    var before = lastValidSolution;
+    var external = new Map<String, Bool>();
+    for (c in authored.constraints())
+      if (c.kind == "fixed" && c.id.startsWith("ext.")) external.set(c.first, true);
     var candidate = authored.copy();
     for (point in authored.points()) {
+      if (external.exists(point.id)) continue;
       var at = dragged.point(point.id);
-      candidate.replacePoint(new SketchPoint(point.id, at[0], at[1]));
+      if (before != null) {
+        var prev = before.point(point.id);
+        var dx = Math.abs(at[0] - prev[0]) > 1e-7;
+        var dy = Math.abs(at[1] - prev[1]) > 1e-7;
+        if (!dx && !dy) continue;
+        candidate.replacePoint(new SketchPoint(point.id, dx ? at[0] : point.x, dy ? at[1] : point.y));
+      } else {
+        candidate.replacePoint(new SketchPoint(point.id, at[0], at[1]));
+      }
+    }
+    for (entity in authored.entities()) {
+      if (entity.kind == "circle" || entity.kind == "ellipse" || entity.kind == "ellipseArc"
+        || entity.kind == "conic") {
+        var r = dragged.radius(entity.id);
+        var prevR = before == null ? entity.radius : before.radius(entity.id);
+        if (Math.abs(r - prevR) > 1e-7) candidate.replaceEntity(entity.withRadius(r));
+      }
     }
     authored = candidate;
     // Seed the solve from the dragged pose: seeded from the one before the drag, a sketch with freedom would settle back there.

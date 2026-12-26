@@ -516,9 +516,8 @@ class DocumentHxon implements std.Disposable {
   public function edit(changes:Array<{field:Field, value:Value}>):Result<DocumentHxon, String> {
     var projection:Null<ProjectionResult> = null;
     final nextHxon = try hxon.editProjected(changes, evaluator -> {
-      final result = DocumentHxonProjection.projectIncremental(binding.value, entriesByPath, hasProjections, evaluator);
-      projection = result;
-      return result.projected;
+      projection = DocumentHxonProjection.analyzeIncremental(entriesByPath, hasProjections, evaluator);
+      return null;
     });
 
     final proj = projection;

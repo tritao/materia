@@ -3,7 +3,6 @@ package cadkit.parametric;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
-import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.document.Field;
@@ -48,20 +47,38 @@ class HxonSketchPatch {
       case Decimal(_, _), Negative(Decimal(_, _)):
       default: return Err('Edit the expression for #$id.radius before trimming');
     }
-    final first = switch document.setField(block, "start", '"$start"', "radius") {
+    final first = switch document.setField(block, "start", HxonBlockWriter.quote(start), "radius") {
       case Ok(next): next;
       case Err(problem): return Err(problem.describe(document.source));
     };
     final circle = first.byId(id) ?? throw new ParametricError('Missing circle #$id');
-    final second = switch first.setField(circle, "end", '"$end"') {
+    final second = switch first.setField(circle, "end", HxonBlockWriter.quote(end)) {
       case Ok(next): next;
       case Err(problem): return Err(problem.describe(first.source));
     };
-    // std.document has field edits but no block-kind edit. Its spans use UTF-8 bytes.
-    final bytes = Bytes.ofString(second.source);
-    final offset = circle.start;
-    if (bytes.getString(offset, 6) != "circle") return Err('Invalid circle span for #$id');
-    return Ok(bytes.getString(0, offset) + "arc" + bytes.getString(offset + 6, bytes.length - offset - 6));
+    return HxonBlockWriter.retypeBlock(second, id, "circle", "arc");
+  }
+
+  /** A trimmed ellipse keeps its ID, center, major_end, minor_radius, construction flag and comments. */
+  static function trimmedEllipse(document:Document, id:String, start:String, end:String,
+      clockwise:Bool):Result<String, String> {
+    final block = document.byId(id);
+    if (block == null || block.kind != "ellipse") return Err('Missing ellipse #$id');
+    final first = switch document.setField(block, "start", HxonBlockWriter.quote(start)) {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(document.source));
+    };
+    final secondBlock = first.byId(id) ?? throw new ParametricError('Missing ellipse #$id');
+    final second = switch first.setField(secondBlock, "end", HxonBlockWriter.quote(end)) {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(first.source));
+    };
+    final thirdBlock = second.byId(id) ?? throw new ParametricError('Missing ellipse #$id');
+    final third = clockwise ? switch second.setField(thirdBlock, "clockwise", "true") {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(second.source));
+    } : second;
+    return HxonBlockWriter.retypeBlock(third, id, "ellipse", "ellipseArc");
   }
 
   function write(part:DocumentHxon, sketchId:String, base:ConstrainedSketch,
@@ -74,8 +91,10 @@ class HxonSketchPatch {
     final structure:Array<StructureEdit> = [];
     final changes:Array<{id:String, name:String, value:Value}> = [];
     final arcs:Array<{id:String, start:String, end:String}> = [];
+    final ellipseArcs:Array<{id:String, start:String, end:String, clockwise:Bool}> = [];
     final toggles:Array<{id:String, construction:Bool}> = [];
-    final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
+    final resized:Array<{id:String, name:String, text:String}> = [];
+    final unit = part.part.length_unit;
     final feature = part.featureByBlockId(sketchId);
     final externals = feature is ConstrainedSketchFeature ? feature.externals() : [];
     final original = projections.length == 0 ? base : base.copy();
@@ -116,15 +135,16 @@ class HxonSketchPatch {
       return id;
     }
     function add(text:String):Void structure.push(Insert(target, text));
-    function length(value:Float):String return '${value * mm}mm';
+    function mmOf(value:Float):Float return HxonSketch.toMm(value, unit);
     function change(id:String, name:String, amount:Float):Void changes.push({
       id: id, name: name,
-      value: name == "angle" ? std.expression.Units.angle(amount) : std.expression.Units.lengthMm(amount * mm)
+      value: name == "angle" ? std.expression.Units.angle(amount) : std.expression.Units.lengthMm(mmOf(amount))
     });
     for (p in candidate.points()) {
       final old = points.get(p.id);
       final id = assign(p.id, old != null);
-      if (old == null) add('point #$id { x = ${length(p.x)} y = ${length(p.y)} }');
+      if (old == null) add(HxonBlockWriter.block("point", null, id).lengthMm("x", mmOf(p.x)).lengthMm("y",
+        mmOf(p.y)).build());
       else {
         if (p.x != old.x) change(id, "x", p.x);
         if (p.y != old.y) change(id, "y", p.y);
@@ -137,6 +157,24 @@ class HxonSketchPatch {
         if (old == e) continue;
         if (old.kind == "circle" && e.kind == "arc" && old.first == e.first && !e.clockwise) {
           arcs.push({id: id, start: ref(e.second), end: ref(e.third)});
+        } else if (old.kind == "ellipse" && e.kind == "ellipseArc" && old.first == e.first
+          && old.second == e.second) {
+          if (old.radius != e.radius) change(id, "minor_radius", e.radius);
+          ellipseArcs.push({id: id, start: ref(e.third), end: ref(e.fourth), clockwise: e.clockwise});
+        } else if (old.kind == "spline" && e.kind == "spline" && old.degree == e.degree) {
+          final nextCtrls = "[" + [for (pt in e.controls) '"' + ref(pt) + '"'].join(", ") + "]";
+          resized.push({id: id, name: "controls", text: nextCtrls});
+        } else if (old.kind == "ellipse" && e.kind == "ellipse" && old.first == e.first && old.second == e.second) {
+          if (old.radius != e.radius) change(id, "minor_radius", e.radius);
+        } else if (old.kind == "ellipseArc" && e.kind == "ellipseArc" && old.first == e.first
+          && old.second == e.second && old.clockwise == e.clockwise) {
+          if (old.radius != e.radius) change(id, "minor_radius", e.radius);
+          if (old.third != e.third) changes.push({id: id, name: "start", value: Value.Text(ref(e.third))});
+          if (old.fourth != e.fourth) changes.push({id: id, name: "end", value: Value.Text(ref(e.fourth))});
+        } else if (old.kind == "conic" && e.kind == "conic" && old.second == e.second) {
+          if (old.first != e.first) changes.push({id: id, name: "start", value: Value.Text(ref(e.first))});
+          if (old.third != e.third) changes.push({id: id, name: "end", value: Value.Text(ref(e.third))});
+          if (old.radius != e.radius) changes.push({id: id, name: "rho", value: Value.Number(e.radius, "")});
         } else {
           if (old.radius != e.radius && e.kind == "circle") change(id, "radius", e.radius);
           if (old.kind != e.kind || (old.radius != e.radius && e.kind != "circle") || old.clockwise != e.clockwise
@@ -150,16 +188,31 @@ class HxonSketchPatch {
         if (old.construction != e.construction) toggles.push({id: id, construction: e.construction});
         continue;
       }
-      final construction = e.construction ? " construction = true" : "";
-      switch e.kind {
+      final writer = switch e.kind {
         case "line":
-          add('line #$id { start = "${ref(e.first)}" end = "${ref(e.second)}"$construction }');
+          HxonBlockWriter.block("line", null, id).ref("start", ref(e.first)).ref("end", ref(e.second));
         case "arc":
-          add('arc #$id { center = "${ref(e.first)}" start = "${ref(e.second)}" end = "${ref(e.third)}" clockwise = ${e.clockwise}$construction }');
+          HxonBlockWriter.block("arc", null, id).ref("center", ref(e.first)).ref("start", ref(e.second))
+            .ref("end", ref(e.third)).bool("clockwise", e.clockwise);
         case "circle":
-          add('circle #$id { center = "${ref(e.first)}" radius = ${length(e.radius)}$construction }');
+          HxonBlockWriter.block("circle", null, id).ref("center", ref(e.first)).lengthMm("radius", mmOf(e.radius));
+        case "ellipse":
+          HxonBlockWriter.block("ellipse", null, id).ref("center", ref(e.first)).ref("major_end", ref(e.second))
+            .lengthMm("minor_radius", mmOf(e.radius));
+        case "ellipseArc":
+          HxonBlockWriter.block("ellipseArc", null, id).ref("center", ref(e.first)).ref("major_end", ref(e.second))
+            .lengthMm("minor_radius", mmOf(e.radius)).ref("start", ref(e.third)).ref("end", ref(e.fourth))
+            .bool("clockwise", e.clockwise);
+        case "spline":
+          HxonBlockWriter.block("spline", null, id)
+            .listStrings("controls", [for (pt in e.controls) ref(pt)]).int("degree", e.degree);
+        case "conic":
+          HxonBlockWriter.block("conic", null, id).ref("start", ref(e.first)).ref("apex", ref(e.second))
+            .ref("end", ref(e.third)).float("rho", e.radius);
         default: return Err("Unsupported entity " + e.kind);
-      }
+      };
+      if (e.construction) writer.bool("construction", true);
+      add(writer.build());
     }
     for (c in candidate.constraints()) {
       final old = constraints.get(c.id);
@@ -180,42 +233,52 @@ class HxonSketchPatch {
         continue;
       }
       final first = ref(c.first);
-      final reference = c.reference ? " reference = true" : "";
-      switch c.kind {
-        case "fixed": add('fixed #$id { point = "$first" }');
-        case "horizontal", "vertical": add('${c.kind} #$id { line = "$first" }');
-        case "midpoint", "pointOn":
-          final field = c.kind == "midpoint" ? "line" : "entity";
-          add('${c.kind} #$id { point = "$first" $field = "${ref(c.second)}" }');
+      final cw = switch c.kind {
+        case "fixed": HxonBlockWriter.block("fixed", null, id).ref("point", first);
+        case "horizontal", "vertical": HxonBlockWriter.block(c.kind, null, id).ref("line", first);
+        case "midpoint": HxonBlockWriter.block("midpoint", null, id).ref("point", first).ref("line", ref(c.second));
+        case "pointOn": HxonBlockWriter.block("pointOn", null, id).ref("point", first).ref("entity", ref(c.second));
         case "angle":
-          add('angle "Angle $id" #$id { first = "$first" second = "${ref(c.second)}" angle = ${c.value * 180 / Math.PI}deg$reference }');
+          HxonBlockWriter.block("angle", 'Angle $id', id).ref("first", first).ref("second", ref(c.second))
+            .angleDeg("angle", c.value * 180 / Math.PI);
         case "translated":
-          add('translated #$id { point = "$first" source = "${ref(c.second)}" vector = "${ref(c.third)}" }');
+          HxonBlockWriter.block("translated", null, id).ref("point", first).ref("source", ref(c.second))
+            .ref("vector", ref(c.third));
         case "rotated":
-          add('rotated #$id { point = "$first" source = "${ref(c.second)}" center = "${ref(c.third)}" angle = ${c.value * 180 / Math.PI}deg }');
+          HxonBlockWriter.block("rotated", null, id).ref("point", first).ref("source", ref(c.second))
+            .ref("center", ref(c.third)).angleDeg("angle", c.value * 180 / Math.PI);
         case "pointSymmetric":
-          add('pointSymmetric #$id { first = "$first" second = "${ref(c.second)}" center = "${ref(c.third)}" }');
+          HxonBlockWriter.block("pointSymmetric", null, id).ref("first", first).ref("second", ref(c.second))
+            .ref("center", ref(c.third));
         case "symmetric":
-          add('symmetric #$id { first = "$first" second = "${ref(c.second)}" axis = "${ref(c.third)}" }');
+          HxonBlockWriter.block("symmetric", null, id).ref("first", first).ref("second", ref(c.second))
+            .ref("axis", ref(c.third));
+        case "g1", "g2":
+          HxonBlockWriter.block(c.kind, null, id).ref("first", first).ref("second", ref(c.second))
+            .ref("joint", ref(c.third));
         case "collinear", "concentric", "parallel", "perpendicular", "equal", "tangent", "coincident":
-          add('${c.kind} #$id { first = "$first" second = "${ref(c.second)}" }');
+          HxonBlockWriter.block(c.kind, null, id).ref("first", first).ref("second", ref(c.second));
         case "radius", "diameter", "arcLength":
           final label = c.kind == "radius" ? "Radius" : c.kind == "diameter" ? "Diameter" : "Arc length";
-          add('${c.kind} "$label $id" #$id { entity = "$first" length = ${length(c.value)}$reference }');
+          HxonBlockWriter.block(c.kind, '$label $id', id).ref("entity", first).lengthMm("length", mmOf(c.value));
         case "horizontalDistance", "verticalDistance":
           final label = c.kind == "horizontalDistance" ? "Horizontal" : "Vertical";
-          add('${c.kind} "$label $id" #$id { start = "$first" end = "${ref(c.second)}" length = ${length(c.value)}$reference }');
+          HxonBlockWriter.block(c.kind, '$label $id', id).ref("start", first).ref("end", ref(c.second))
+            .lengthMm("length", mmOf(c.value));
         case "lineDistance":
-          add('lineDistance "Offset $id" #$id { point = "$first" line = "${ref(c.second)}" length = ${length(c.value)}$reference }');
+          HxonBlockWriter.block("lineDistance", 'Offset $id', id).ref("point", first).ref("line", ref(c.second))
+            .lengthMm("length", mmOf(c.value));
         case "distance":
           final second = c.second ?? throw new ParametricError("Missing distance endpoint");
           final label = Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7 ? "Height"
             : Math.abs(solved.y(c.first) - solved.y(second)) < 1e-7 ? "Width" : "Length";
-          add('distance "$label $id" #$id { start = "$first" end = "${ref(second)}" length = ${length(c.value)}$reference }');
+          HxonBlockWriter.block("distance", '$label $id', id).ref("start", first).ref("end", ref(second))
+            .lengthMm("length", mmOf(c.value));
         default: return Err("Unsupported constraint " + c.kind);
-      }
+      };
+      if (c.reference) cw.bool("reference", true);
+      add(cw.build());
     }
-    final resized:Array<{id:String, name:String, text:String}> = [];
     function references(items:ReadonlyArray<String>):String
       return "[" + [for (item in items) '"' + ref(item) + '"'].join(", ") + "]";
     final patterns = [for (p in original.patterns()) p.id => p];
@@ -242,7 +305,7 @@ class HxonSketchPatch {
         && (points.exists(id) || edges.exists(id) || constraints.exists(id) || patterns.exists(id))) {
         for (field in child.fields) switch field.expression {
           case Boolean(_), Text(_), Reference(_), Decimal(_, _), Negative(Decimal(_, _)):
-          case Items(values) if (child.kind == "pattern"):
+          case Items(values) if (child.kind == "pattern" || child.kind == "spline"):
             for (value in values) switch value {
               case Text(_), Reference(_):
               default: return Err('Edit the pattern membership expression for #$id');
@@ -278,6 +341,10 @@ class HxonSketchPatch {
       final next = try trimmedCircle(staged.document, arc.id, arc.start, arc.end);
       staged = try staged.rebindSource(next, false);
     }
+    for (ea in ellipseArcs) {
+      final next = try trimmedEllipse(staged.document, ea.id, ea.start, ea.end, ea.clockwise);
+      staged = try staged.rebindSource(next, false);
+    }
     for (toggle in toggles) {
       final field = staged.blockById(toggle.id)?.field("construction");
       if (field == null) {
@@ -306,8 +373,8 @@ class HxonSketchPatch {
       if (Math.abs(actual.x(id) - solved.x(p.id)) > 1e-5
         || Math.abs(actual.y(id) - solved.y(p.id)) > 1e-5) return false;
     }
-    for (e in candidate.entities()) if (e.kind == "circle"
-      && Math.abs(actual.radius(ref(e.id)) - solved.radius(e.id)) > 1e-5) return false;
+    for (e in candidate.entities()) if ((e.kind == "circle" || e.kind == "ellipse" || e.kind == "ellipseArc"
+      || e.kind == "conic") && Math.abs(actual.radius(ref(e.id)) - solved.radius(e.id)) > 1e-5) return false;
     return true;
   }
 }

@@ -56,7 +56,7 @@ class SelectTool implements SketchTool {
       return;
     moved = true;
     var id = pressedId;
-    if (editor.dragOnSelect && pressed == "point" && id != null) {
+    if (editor.dragOnSelect && pressed == "point" && id != null && !isExternalPoint(editor, id)) {
       // Dragging a point selects it, so it is clear what is moving.
       if (!editor.selection.hasPoint(id))
         editor.selection.selectPoint(id, event.shift);
@@ -64,6 +64,12 @@ class SelectTool implements SketchTool {
       targets.set(id, [event.x, event.y]);
       editor.dragTo(targets);
     }
+  }
+
+  static function isExternalPoint(editor:SketchEditor, id:String):Bool {
+    for (c in editor.peek().viewConstraints())
+      if (c.kind == "fixed" && c.first == id && c.id.startsWith("ext.")) return true;
+    return false;
   }
 
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {

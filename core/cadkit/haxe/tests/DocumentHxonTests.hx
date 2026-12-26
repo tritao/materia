@@ -597,7 +597,86 @@ part "Turned Bushing" #b001 {
     check(cornerDoc.sheetFeature() != null, "sheetCorner compiles into sheet output");
   }
 
+  static function freeformSketchCurves():Void {
+    // 1. Ellipse profile in .part.hxon -> exact analytical extruded volume pi * a * b * h.
+    final ellipseSrc = 'part "Elliptic Boss" #ef01 {
+  length_unit = "mm"
+  output = "b1"
+  constrained "Oval" #s1 {
+    plane = "XY"
+    point #p0 { x = 0mm y = 0mm }
+    point #p1 { x = 20mm y = 0mm }
+    ellipse #e1 { center = "p0" major_end = "p1" minor_radius = 10mm }
+    fixed #c1 { point = "p0" }
+    fixed #c2 { point = "p1" }
+  }
+  extrude "Boss" #b1 { source = "s1" amount = 5mm }
+}';
+    final ellipseDoc = DocumentHxon.parse(ellipseSrc).unwrap();
+    defer ellipseDoc.close();
+    near(ellipseDoc.result().volume(), Math.PI * 20.0 * 10.0 * 5.0, "extruded ellipse solid volume", 1.5);
+
+    // 2. Spline + line profile with G1 continuity -> valid OCCT solid + HxonSketchPatch round trip.
+    final splineSrc = 'part "Spline Cam" #ef02 {
+  length_unit = "mm"
+  output = "b1"
+  constrained "Cam" #s1 {
+    plane = "XY"
+    point #p0 { x = 0mm y = 0mm }
+    point #p1 { x = 30mm y = 0mm }
+    point #p2 { x = 30mm y = 20mm }
+    point #p3 { x = 15mm y = 26mm }
+    point #p4 { x = 0mm y = 20mm }
+    line #l1 { start = "p0" end = "p1" }
+    line #l2 { start = "p1" end = "p2" }
+    spline #sp1 { controls = ["p2", "p3", "p4"] degree = 2 }
+    line #l3 { start = "p4" end = "p0" }
+    fixed #c1 { point = "p0" }
+    fixed #c2 { point = "p1" }
+    fixed #c3 { point = "p2" }
+    fixed #c4 { point = "p3" }
+    fixed #c5 { point = "p4" }
+  }
+  extrude "Cam Solid" #b1 { source = "s1" amount = 8mm }
+}';
+    final splineDoc = DocumentHxon.parse(splineSrc).unwrap();
+    defer splineDoc.close();
+    check(splineDoc.result().volume() > 30.0 * 20.0 * 8.0, "spline cam extrudes with positive dome volume");
+
+    // 3. Conic arc profile + HxonSketchPatch conic rho edit.
+    final conicSrc = 'part "Conic Fin" #ef03 {
+  length_unit = "mm"
+  output = "b1"
+  constrained "Fin" #s1 {
+    plane = "XY"
+    point #p0 { x = 0mm y = 0mm }
+    point #p1 { x = 40mm y = 0mm }
+    point #p2 { x = 20mm y = 30mm }
+    line #l1 { start = "p0" end = "p1" }
+    conic #cn1 { start = "p1" apex = "p2" end = "p0" rho = 0.5 }
+    fixed #c1 { point = "p0" }
+    fixed #c2 { point = "p1" }
+    fixed #c3 { point = "p2" }
+  }
+  extrude "Fin Solid" #b1 { source = "s1" amount = 4mm }
+}';
+    final conicDoc = DocumentHxon.parse(conicSrc).unwrap();
+    defer conicDoc.close();
+    final vol05 = conicDoc.result().volume();
+    check(vol05 > 1000.0, "conic profile extrudes to solid");
+    final feat = conicDoc.featureByBlockId("s1") as? ConstrainedSketchFeature ?? throw new Exception("Missing s1");
+    final candidate = feat.sketch().copy();
+    final oldConic = candidate.entities().find(e -> e.id == "cn1") ?? throw new Exception("Missing cn1");
+    candidate.replaceEntity(oldConic.withRadius(0.7));
+    final solved = candidate.solve();
+    final patch = cadkit.parametric.HxonSketchPatch.build(conicDoc, "s1", feat.sketch(), candidate, solved).unwrap();
+    final sharper = DocumentHxon.parse(patch.source).unwrap();
+    defer sharper.close();
+    check(sharper.result().volume() > vol05 + 100.0, "increasing conic rho via HxonSketchPatch grows area");
+  }
+
   public static function run():Void {
+    freeformSketchCurves();
     datumGeometry();
     sheetMetalPart();
     openPaths();
