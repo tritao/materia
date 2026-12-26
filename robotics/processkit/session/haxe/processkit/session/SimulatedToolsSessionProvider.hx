@@ -3,18 +3,46 @@ package processkit.session;
 import processkit.simulation.SimulatedScrewdriver;
 import processkit.simulation.SimulatedWelder;
 
+private final class DriversSlot {
+  public final value:Map<String, SimulatedScrewdriver>;
+
+  public function new(value:Map<String, SimulatedScrewdriver>) this.value = value;
+}
+
+private final class WeldersSlot {
+  public final value:Map<String, SimulatedWelder>;
+
+  public function new(value:Map<String, SimulatedWelder>) this.value = value;
+}
+
+private final class SuctionPayloadsSlot {
+  public final value:Map<String, robotkit.simulation.SimulatedSuctionPayload>;
+
+  public function new(value:Map<String, robotkit.simulation.SimulatedSuctionPayload>) this.value = value;
+}
+
+private final class ToolRobotsSlot {
+  public final value:Map<String, {robot:AssemblyRobot, index:Int}>;
+
+  public function new(value:Map<String, {robot:AssemblyRobot, index:Int}>) this.value = value;
+}
+
 /** Mounts the project's tools on the robots that carry them, in the environment's tool registry. */
 class SimulatedToolsSessionProvider implements SessionProvider {
   public static inline final ID = "tools";
   /** Each mounted screwdriver and welder by its tool channel, for the programs that drive them. */
-  public static final DRIVERS = new SessionKey<Map<String, SimulatedScrewdriver>>("tools.drivers");
-  public static final WELDERS = new SessionKey<Map<String, SimulatedWelder>>("tools.welders");
+  public static final DRIVERS = new SessionKey<Map<String, SimulatedScrewdriver>>("tools.drivers",
+    raw -> (raw as? DriversSlot)?.value, value -> new DriversSlot(value));
+  public static final WELDERS = new SessionKey<Map<String, SimulatedWelder>>("tools.welders",
+    raw -> (raw as? WeldersSlot)?.value, value -> new WeldersSlot(value));
   /** Custom suction payloads by scene id (e.g. physical sheet stock), overriding rigid bodies. */
   public static final SUCTION_PAYLOADS =
-    new SessionKey<Map<String, robotkit.simulation.SimulatedSuctionPayload>>("tools.suctionPayloads");
+    new SessionKey<Map<String, robotkit.simulation.SimulatedSuctionPayload>>("tools.suctionPayloads",
+    raw -> (raw as? SuctionPayloadsSlot)?.value, value -> new SuctionPayloadsSlot(value));
   /** Independent mounted CAD tool runtimes by tool channel, overriding controller lookup. */
   public static final TOOL_ROBOTS =
-    new SessionKey<Map<String, {robot:AssemblyRobot, index:Int}>>("tools.toolRobots");
+    new SessionKey<Map<String, {robot:AssemblyRobot, index:Int}>>("tools.toolRobots",
+    raw -> (raw as? ToolRobotsSlot)?.value, value -> new ToolRobotsSlot(value));
 
   public function new() {}
 

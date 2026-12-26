@@ -33,9 +33,12 @@ class ProductionCastGuardrailTests(unittest.TestCase):
             target.write_text(text, encoding='utf-8')
 
     def test_real_repo_passes_and_cli_exits_zero(self) -> None:
+        self.assertEqual(MOD.ALLOWED, {})
+        self.assertEqual(MOD.counts(), {})
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(MOD.main(), 0)
+        self.assertIn('0 in 0 files (ceiling 0)', buf.getvalue())
         proc = subprocess.run(
             [sys.executable, '-B', str(SCRIPT)],
             cwd=TOOLS_DIR.parent,

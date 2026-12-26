@@ -24,7 +24,7 @@ private class PendingWire {
 /** Runs the project's hot-wire cutting job on the controller that owns it, once its stock bodies exist. */
 class WireCutSessionProvider implements SessionProvider {
   public static inline final ID = "wire-cutting";
-  static final PENDING = new SessionKey<PendingWire>("wire-cutting.pending");
+  static final PENDING = new SessionKey<PendingWire>("wire-cutting.pending", raw -> raw as? PendingWire);
 
   public function new() {}
 

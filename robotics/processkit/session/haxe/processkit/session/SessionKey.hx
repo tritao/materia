@@ -6,6 +6,16 @@ package processkit.session;
  */
 class SessionKey<T> {
   public final name:String;
+  final pack:(escaping value:T) -> Any;
+  final unpack:Any->Null<T>;
 
-  public function new(name:String) this.name = name;
+  public function new(name:String, escaping unpack:Any->Null<T>, escaping ?pack:(escaping value:T) -> Any) {
+    this.name = name;
+    this.unpack = unpack;
+    this.pack = pack ?? (value -> value);
+  }
+
+  internal function encode(escaping value:T):Any return pack(value);
+
+  @:borrowed internal function decode(raw:Any):Null<T> return unpack(raw);
 }

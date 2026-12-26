@@ -17,6 +17,26 @@ typedef MissionPowerFactory = (energy:SceneArtifactMobileEnergy, mobileBase:Scen
   robot:AssemblyRobot,
   robotIndex:Int, welder:SimulatedWelder) -> MissionPowerMember;
 
+private final class MissionCellServicesSlot {
+  public final value:MissionCellServices;
+
+  public function new(value:MissionCellServices) this.value = value;
+}
+
+private final class MissionPowerFactorySlot {
+  public final value:MissionPowerFactory;
+
+  public function new(escaping value:MissionPowerFactory) this.value = value;
+
+  public static function wrap(escaping value:MissionPowerFactory):Any return new MissionPowerFactorySlot(value);
+}
+
+private final class PartCarriersSlot {
+  public final value:Map<String, SimulationAssemblyParts.SimulationPartCarrier>;
+
+  public function new(value:Map<String, SimulationAssemblyParts.SimulationPartCarrier>) this.value = value;
+}
+
 /**
  * Runs one program per robot controller, with the screw feeders, blow feeds and battery it needs, and lays the weld
  * metal of the one program that welds.
@@ -26,16 +46,21 @@ class MissionSessionProvider implements SessionProvider {
   public static inline final BEADS_ID = "weld-beads";
   public static inline final POWER_ID = "mobile-power";
   /** The cell services the application supplies to its missions. */
-  public static final SERVICES = new SessionKey<MissionCellServices>("missions.services");
+  public static final SERVICES = new SessionKey<MissionCellServices>("missions.services",
+    raw -> (raw as? MissionCellServicesSlot)?.value, value -> new MissionCellServicesSlot(value));
   /** How the application models a mobile robot's battery. */
-  public static final POWER = new SessionKey<MissionPowerFactory>("missions.power");
+  public static final POWER = new SessionKey<MissionPowerFactory>("missions.power",
+    raw -> (raw as? MissionPowerFactorySlot)?.value, MissionPowerFactorySlot.wrap);
   /** Rendered laser profiler host, when a CAD laser profiler is mounted on the cell. */
-  public static final LASER_HOST = new SessionKey<MissionLaserHost>("missions.laserHost");
+  public static final LASER_HOST = new SessionKey<MissionLaserHost>("missions.laserHost",
+    raw -> raw as? MissionLaserHost);
   /** Press-brake bending and sheet regrip adapter, when physical sheet stocks are present. */
-  public static final BENDING = new SessionKey<MissionBending.MissionBendingAdapter>("missions.bending");
+  public static final BENDING = new SessionKey<MissionBending.MissionBendingAdapter>("missions.bending",
+    raw -> raw as? MissionBending.MissionBendingAdapter);
   /** Custom part carriers by scene id (e.g. physical sheet stocks), overriding rigid objects. */
   public static final PART_CARRIERS =
-    new SessionKey<Map<String, SimulationAssemblyParts.SimulationPartCarrier>>("missions.partCarriers");
+    new SessionKey<Map<String, SimulationAssemblyParts.SimulationPartCarrier>>("missions.partCarriers",
+    raw -> (raw as? PartCarriersSlot)?.value, value -> new PartCarriersSlot(value));
 
   public function new() {}
 

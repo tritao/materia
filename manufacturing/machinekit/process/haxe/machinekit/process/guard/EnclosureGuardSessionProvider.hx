@@ -12,7 +12,8 @@ import processkit.session.SessionProvider;
 class EnclosureGuardSessionProvider implements SessionProvider {
   public static inline final ID = "enclosure-guard";
   /** The process the guard stops while its door is open; a provider of such a process puts it here. */
-  public static final GUARDED = new SessionKey<GuardedProcess>("enclosure-guard.guarded");
+  public static final GUARDED = new SessionKey<GuardedProcess>("enclosure-guard.guarded",
+    raw -> raw as? GuardedProcess);
 
   public function new() {}
 

@@ -21,10 +21,7 @@ COMMENTS_AND_STRINGS = re.compile(
     r"|'(?:\\.|[^'\\])*'"
 )
 CAST_CALL = re.compile(r'(?<!\.)\bcast\s*\(')
-ALLOWED = {
-    # Sole justified type-erased generic lookup over Map<String, Any> keyed by SessionKey<T>.
-    'robotics/processkit/session/haxe/processkit/session/SessionBuild.hx': 1,
-}
+ALLOWED: dict[str, int] = {}
 
 
 def strip_comments_and_strings(source: str) -> str:

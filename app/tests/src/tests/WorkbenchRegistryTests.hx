@@ -1,5 +1,6 @@
 package tests;
 
+import app.AppSessionProviders;
 import app.ApplicationSimulation;
 import app.ArchitectureGeometry;
 import app.ArchitectureSession;
@@ -37,6 +38,7 @@ import haxeon.ui.widgets.text.Text;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuild;
 import processkit.session.SessionController;
+import processkit.session.SessionKey;
 import processkit.session.SessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
 import robotkit.world.RobotWorld;
@@ -176,6 +178,7 @@ class WorkbenchRegistryTests {
     bench.setActive(true);
     _ = simulation.rebuild(session.sensors, scene, session);
     check(recorder.phases == "environment,session,", 'The active workbench missed a phase: ${recorder.phases}');
+    check(recorder.typedKeysVerified, "Typed SessionKey round-trip or type-mismatch guard failed");
   }
 
   static function building(host:WorkbenchHost):Void {
@@ -424,17 +427,45 @@ private class StubArchitectureWorkbench implements ArchitectureWorkbench {
   public function objectKindProviders():Array<ObjectKindProvider> return [kind];
 }
 
-/** Writes down the phases it is asked in. */
+private final class RecordedTagsSlot {
+  public final value:Array<String>;
+
+  public function new(value:Array<String>) this.value = value;
+}
+
+private final class WrongTypeSlot {
+  public final value:Int;
+
+  public function new(value:Int) this.value = value;
+}
+
+/** Writes down the phases it is asked in, and verifies typed `SessionKey` round-trips on `SessionBuild`. */
 private class RecordingProvider implements SessionProvider {
+  static final TAGS = new SessionKey<Array<String>>("recorder.tags", raw -> (raw as? RecordedTagsSlot)?.value,
+    value -> new RecordedTagsSlot(value));
+  static final WRONG_TYPE = new SessionKey<Int>("recorder.tags", raw -> (raw as? WrongTypeSlot)?.value,
+    value -> new WrongTypeSlot(value));
   public var phases = "";
+  public var typedKeysVerified = false;
 
   public function new() {}
   public function id():String return "recorder";
   public function channels(build:SessionBuild, controller:SessionController):Void phases += "channels,";
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void
     phases += "controller,";
-  public function environmentBuilt(build:SessionBuild):Void phases += "environment,";
-  public function sessionBuilt(build:SessionBuild):Void phases += "session,";
+  public function environmentBuilt(build:SessionBuild):Void {
+    phases += "environment,";
+    build.put(TAGS, ["env"]);
+  }
+  public function sessionBuilt(build:SessionBuild):Void {
+    phases += "session,";
+    final tags = build.get(TAGS);
+    final wrong = build.get(WRONG_TYPE);
+    final scene = build.get(AppSessionProviders.SCENE);
+    final doc = build.get(AppSessionProviders.DOCUMENT);
+    typedKeysVerified = tags != null && tags.length == 1 && tags[0] == "env" && wrong == null
+      && scene != null && doc != null;
+  }
 }
 
 private class StubKind implements ObjectKindProvider {

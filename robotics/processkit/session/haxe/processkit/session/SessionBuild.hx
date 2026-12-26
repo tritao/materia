@@ -173,8 +173,11 @@ class SessionBuild {
   }
 
   /** Shares `value` under `key` with later providers. */
-  public function put<T>(key:SessionKey<T>, value:T):Void values.set(key.name, value);
+  public function put<T>(key:SessionKey<T>, escaping value:T):Void values.set(key.name, key.encode(value));
 
   /** The value shared under `key`, or null. */
-  @:borrowed public function get<T>(key:SessionKey<T>):Null<T> return cast(values.get(key.name), Null<T>);
+  @:borrowed public function get<T>(key:SessionKey<T>):Null<T> {
+    var raw = values.get(key.name);
+    return raw == null ? null : key.decode(raw);
+  }
 }

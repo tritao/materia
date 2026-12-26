@@ -16,11 +16,18 @@ import processkit.session.SimulatedToolsSessionProvider;
 import processkit.session.SimulationAssemblyParts.SimulationPartCarrier;
 import robotkit.simulation.SimulatedSuctionPayload;
 
+private final class SheetStocksSlot {
+  public final value:Array<SimulatedSheetStock>;
+
+  public function new(value:Array<SimulatedSheetStock>) this.value = value;
+}
+
 /** Publishes physical sheet-metal stock bodies, suction payloads, part carriers, and press-bending adapters. */
 class SheetStockSessionProvider implements SessionProvider {
   public static inline final ID = "sheet-stocks";
   /** Physical sheet stocks constructed during environment build before tool and mission assembly. */
-  public static final STOCKS = new SessionKey<Array<SimulatedSheetStock>>("sheets.stocks");
+  public static final STOCKS = new SessionKey<Array<SimulatedSheetStock>>("sheets.stocks",
+    raw -> (raw as? SheetStocksSlot)?.value, value -> new SheetStocksSlot(value));
 
   public function new() {}
 

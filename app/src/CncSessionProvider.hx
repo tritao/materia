@@ -29,7 +29,7 @@ private class PendingCnc {
 /** Runs the project's generated CNC job on the controller that owns it, once the stock it cuts exists. */
 class CncSessionProvider implements SessionProvider {
   public static inline final ID = "cnc";
-  static final PENDING = new SessionKey<PendingCnc>("cnc.pending");
+  static final PENDING = new SessionKey<PendingCnc>("cnc.pending", raw -> raw as? PendingCnc);
 
   public function new() {}
 

@@ -5,23 +5,43 @@ import processkit.session.MissionSessionProvider;
 import processkit.session.SessionBuild;
 import processkit.session.SessionKey;
 
+private final class LaserRendererSlot {
+  public final value:Void->nativekit.scene.SceneRenderer;
+
+  public function new(escaping value:Void->nativekit.scene.SceneRenderer) this.value = value;
+
+  public static function wrap(escaping value:Void->nativekit.scene
+    .SceneRenderer):Any return new LaserRendererSlot(value);
+}
+
+private final class PlantPosesSlot {
+  public final value:Void->Array<SimulationPoseVisual>;
+
+  public function new(escaping value:Void->Array<SimulationPoseVisual>) this.value = value;
+
+  public static function wrap(escaping value:Void->Array<SimulationPoseVisual>):Any return new PlantPosesSlot(value);
+}
+
 /** What the application supplies to the session providers of its workbenches (`BuiltinWorkbenches`). */
 class AppSessionProviders {
   /** The editor scene the session is built from. */
-  public static final SCENE = new SessionKey<EditorScene>("app.scene");
+  public static final SCENE = new SessionKey<EditorScene>("app.scene", raw -> raw as? EditorScene);
   /** The document session the session simulates. */
-  public static final DOCUMENT = new SessionKey<ProjectDocumentSession>("app.document");
+  public static final DOCUMENT = new SessionKey<ProjectDocumentSession>("app.document",
+    raw -> raw as? ProjectDocumentSession);
   /** Factory for a scene depth renderer bound to the host's GPU device. */
-  public static final LASER_RENDERER = new SessionKey<Void->nativekit.scene.SceneRenderer>("app.laserRenderer");
+  public static final LASER_RENDERER = new SessionKey<Void->nativekit.scene.SceneRenderer>("app.laserRenderer",
+    raw -> (raw as? LaserRendererSlot)?.value, LaserRendererSlot.wrap);
   /** Live poses of the simulation's assembly parts and free objects. */
-  public static final PLANT_POSES = new SessionKey<Void->Array<SimulationPoseVisual>>("app.plantPoses");
+  public static final PLANT_POSES = new SessionKey<Void->Array<SimulationPoseVisual>>("app.plantPoses",
+    raw -> (raw as? PlantPosesSlot)?.value, PlantPosesSlot.wrap);
 
   /** Shares what the application supplies to its providers with a build before they are asked. */
   public static function prepare(build:SessionBuild,
       scene:EditorScene,
       document:Null<ProjectDocumentSession>,
-      ?laserRendererFactory:Void->nativekit.scene.SceneRenderer,
-      ?plantPoses:Void->Array<SimulationPoseVisual>):Void {
+      escaping ?laserRendererFactory:Void->nativekit.scene.SceneRenderer,
+      escaping ?plantPoses:Void->Array<SimulationPoseVisual>):Void {
     build.put(SCENE, scene);
     if (document != null) build.put(DOCUMENT, document);
     if (laserRendererFactory != null) build.put(LASER_RENDERER, laserRendererFactory);

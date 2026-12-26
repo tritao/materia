@@ -13824,7 +13824,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String)"
+       "signature": "(name:String, unpack:(Any) -> Null<T>, ?pack:(T) -> Any)"
       }
      ]
     },
