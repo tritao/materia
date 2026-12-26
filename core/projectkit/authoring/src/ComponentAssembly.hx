@@ -442,6 +442,75 @@ class EvaluatedAssembly {
     }
     return new Blueprint(componentId, version, SubAssembly(children), promoted, facets ?? [], diagnostics);
   }
+
+  /** Losslessly add a `component` occurrence referencing an existing `use` alias. */
+  public function addComponent(id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>,
+      ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0,
+      roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String> {
+    return ComponentAssembly.addComponent(source, id, alias, variantName, inputs, label, x, y, z, yaw, pitch, roll,
+      host);
+  }
+
+  /**
+   * Losslessly remove component `#id`. When `pruneReferences` is true (default), also removes mates,
+   * connections, promoted ports, and occurrence-scoped `bomItem`s referencing `#id` in one transaction.
+   */
+  public function removeComponent(id:String, pruneReferences:Bool = true):Result<String, String> {
+    return ComponentAssembly.removeComponent(source, id, pruneReferences);
+  }
+
+  /** Losslessly update the pose fields (`x`, `y`, `z`, and optional rotation) of component `#occurrenceId`. */
+  public function setPose(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float,
+      ?roll:Float):Result<String, String> {
+    return ComponentAssembly.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll);
+  }
+
+  /** Losslessly add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`. */
+  public function addMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      kind:String = "fixed", ?label:String, ?id:String):Result<String, String> {
+    return ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label, id)
+      .map(result -> result.source);
+  }
+
+  /** Losslessly remove the `mate` block at 0-based `index`. */
+  public function removeMate(index:Int):Result<String, String> {
+    return ComponentAssembly.removeMate(source, index);
+  }
+
+  /** Losslessly remove a `mate` block by its `#id`. */
+  public function removeMateById(id:String):Result<String, String> {
+    return ComponentAssembly.removeMateById(source, id);
+  }
+
+  /** Losslessly remove the first `mate` block matching `(fromInstance.fromPort, toInstance.toPort)`. */
+  public function removeMateByEndpoints(fromInstance:String, fromPort:String, toInstance:String,
+      toPort:String):Result<String, String> {
+    return ComponentAssembly.removeMateByEndpoints(source, fromInstance, fromPort, toInstance, toPort);
+  }
+
+  /** Losslessly add a `connection` block routing a service between two occurrence ports. */
+  public function addConnection(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      kind:String, ?length:String, ?spec:String, ?label:String):Result<String, String> {
+    return ComponentAssembly.addConnectionBetween(source, id, fromInstance, fromPort, toInstance, toPort, kind,
+      length, spec, label).map(result -> result.source);
+  }
+
+  /** Losslessly remove the `connection` block with `#id` (or matching label). */
+  public function removeConnection(id:String):Result<String, String> {
+    return ComponentAssembly.removeConnection(source, id);
+  }
+
+  /** Losslessly add a parts-list-only `bomItem` block (`sku` stored as `partNumber`). */
+  public function addBomItem(id:String, sku:String, qty:Float, unit:String = "ea", ?description:String,
+      category:String = "consumable", ?manufacturer:String, ?forOccurrence:String):Result<String, String> {
+    return ComponentAssembly.addBomItem(source, description ?? sku, sku, qty, unit, category, manufacturer,
+      forOccurrence, id).map(result -> result.source);
+  }
+
+  /** Losslessly remove the `bomItem` block with `#id` (or matching label). */
+  public function removeBomItem(id:String):Result<String, String> {
+    return ComponentAssembly.removeBomItem(source, id);
+  }
 }
 
 /**
@@ -961,6 +1030,356 @@ class ComponentAssembly {
     };
     _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
     return Ok({id: occId, alias: alias, source: nextDoc.source});
+  }
+
+  /**
+   * Losslessly add a `component` occurrence referencing an already-declared `use` alias,
+   * preserving surrounding formatting and comments.
+   */
+  public static function addComponent(source:String, id:String, alias:String, ?variantName:String,
+      ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0,
+      pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String> {
+    if (!isValidBlockId(id)) return Err('Invalid component ID "$id"');
+    final cleanAlias = alias.trim();
+    if (cleanAlias == "") return Err("Component alias must not be empty");
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)
+      || !Math.isFinite(yaw) || !Math.isFinite(pitch) || !Math.isFinite(roll))
+      return Err("Component pose coordinates must be finite numbers");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+    if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+
+    var hasUse = false;
+    for (child in root.children) {
+      if (child.kind == "use" && child.labels.length == 1 && child.labels[0] == cleanAlias) {
+        hasUse = true;
+        break;
+      }
+    }
+    if (!hasUse) return Err('Unknown use alias "$cleanAlias"');
+
+    var resolvedVariantId:Null<String> = null;
+    if (variantName != null && variantName.trim() != "") {
+      final needle = variantName.trim();
+      var vBlock = doc.byId(needle);
+      if (vBlock == null || vBlock.kind != "variant") {
+        vBlock = null;
+        for (child in root.children) {
+          if (child.kind == "variant" && child.labels.length == 1 && child.labels[0] == needle) {
+            vBlock = child;
+            break;
+          }
+        }
+      }
+      if (vBlock == null || vBlock.kind != "variant" || vBlock.id == null)
+        return Err('Unknown variant "$needle"');
+      final vAlias = literalStringField(vBlock, "of");
+      if (vAlias != cleanAlias)
+        return Err('Variant #${vBlock.id} is for "$vAlias", not "$cleanAlias"');
+      resolvedVariantId = vBlock.id;
+    }
+
+    final displayLabel = (label != null && label.trim() != "") ? label.trim() : id;
+    final compBuf = new StringBuilder();
+    compBuf.append('component ${Json.print(Text(displayLabel))} #$id {\n');
+    compBuf.append('  of = ${Json.print(Text(cleanAlias))}\n');
+    if (resolvedVariantId != null)
+      compBuf.append('  variant = ${Json.print(Text(resolvedVariantId))}\n');
+    if (x != 0.0) compBuf.append('  x = ${formatNumber(x)}mm\n');
+    if (y != 0.0) compBuf.append('  y = ${formatNumber(y)}mm\n');
+    if (z != 0.0) compBuf.append('  z = ${formatNumber(z)}mm\n');
+    if (yaw != 0.0) compBuf.append('  yaw = ${formatNumber(yaw)}deg\n');
+    if (pitch != 0.0) compBuf.append('  pitch = ${formatNumber(pitch)}deg\n');
+    if (roll != 0.0) compBuf.append('  roll = ${formatNumber(roll)}deg\n');
+    if (inputs != null) {
+      for (key in sortedKeys(inputs)) {
+        final v = inputs.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  set ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    if (host != null) {
+      for (key in sortedKeys(host)) {
+        final v = host.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  host ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    compBuf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, compBuf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /**
+   * Losslessly remove component `#id` from `source`.
+   * When `pruneReferences` is true (default), also removes any `mate`, `connection`, promoted `port`,
+   * and occurrence-scoped `bomItem` blocks that reference `#id` in one atomic transaction so no
+   * dangling references remain. Set `pruneReferences = false` to remove only the component block.
+   */
+  public static function removeComponent(source:String, id:String, pruneReferences:Bool = true):Result<String, String> {
+    if (id.trim() == "") return Err("Component ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+    final target = doc.byId(id);
+    if (target == null || target.kind != "component")
+      return Err('Unknown component #$id');
+
+    final edits:Array<StructureEdit> = [Delete(target)];
+    if (pruneReferences) {
+      for (child in root.children) {
+        final shouldPrune = switch child.kind {
+          case "mate", "connection":
+            referencesOccurrence(child, "from", id) || referencesOccurrence(child, "to", id);
+          case "bomItem":
+            literalStringField(child, "forOccurrence") == id;
+          case "port":
+            referencesOccurrence(child, "target", id);
+          default:
+            false;
+        };
+        if (shouldPrune) edits.push(Delete(child));
+      }
+    }
+
+    final nextDoc = switch doc.restructure(edits, blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /**
+   * Losslessly update the pose fields (`x`, `y`, `z`, and optional `yaw`/`pitch`/`roll`) on component `#occurrenceId`.
+   */
+  public static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float,
+      ?pitch:Float, ?roll:Float):Result<String, String> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z))
+      return Err("Component position must be finite numbers");
+    if ((yaw != null && !Math.isFinite(yaw)) || (pitch != null && !Math.isFinite(pitch))
+      || (roll != null && !Math.isFinite(roll)))
+      return Err("Component rotation must be finite numbers");
+
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+
+    function updateField(fieldName:String, textValue:String):Result<Void, String> {
+      final blk = doc.byId(occurrenceId);
+      if (blk == null || blk.kind != "component") return Err('Unknown component #$occurrenceId');
+      final existing = blk.field(fieldName);
+      if (existing != null && !isLiteral(existing.expression))
+        return Err('Cannot overwrite formula for "$fieldName" on #$occurrenceId; edit the expression in HXON');
+      doc = switch doc.setField(blk, fieldName, textValue) {
+        case Ok(next): next;
+        case Err(problem): return Err(problem.describe(doc.source));
+      };
+      return Ok();
+    }
+
+    _ = try updateField("x", '${formatNumber(x)}mm');
+    _ = try updateField("y", '${formatNumber(y)}mm');
+    _ = try updateField("z", '${formatNumber(z)}mm');
+    if (yaw != null) _ = try updateField("yaw", '${formatNumber(yaw)}deg');
+    if (pitch != null) _ = try updateField("pitch", '${formatNumber(pitch)}deg');
+    if (roll != null) _ = try updateField("roll", '${formatNumber(roll)}deg');
+
+    _ = try parsedSchema.validate(doc, context(), blockPaths());
+    return Ok(doc.source);
+  }
+
+  /**
+   * Losslessly insert a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`.
+   */
+  public static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
+      toPort:String, kind:String = "fixed", ?label:String, ?id:String):Result<{
+        id:String,
+        source:String
+      }, String> {
+    final fromRef = try formatPortRef(fromInstance, fromPort, "from");
+    final toRef = try formatPortRef(toInstance, toPort, "to");
+    final cleanKind = kind.trim();
+    if (cleanKind == "") return Err("Mate kind must not be empty");
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final mateId = if (id != null) {
+      if (!isValidBlockId(id)) return Err('Invalid mate ID "$id"');
+      if (doc.byId(id) != null) return Err('Duplicate block ID #$id');
+      id;
+    } else {
+      freshId(doc, "m");
+    };
+
+    final buf = new StringBuilder();
+    if (label != null && label.trim() != "") {
+      buf.append('mate ${Json.print(Text(label.trim()))} #$mateId {\n');
+    } else {
+      buf.append('mate #$mateId {\n');
+    }
+    buf.append('  from = ${Json.print(Text(fromRef))}\n');
+    buf.append('  to = ${Json.print(Text(toRef))}\n');
+    buf.append('  kind = ${Json.print(Text(cleanKind))}\n');
+    buf.append('}');
+
+    final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok({id: mateId, source: nextDoc.source});
+  }
+
+  /** Losslessly remove the `mate` block at 0-based `index` (matching `EvaluatedAssembly.mates[index]`). */
+  public static function removeMate(source:String, index:Int):Result<String, String> {
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final mates = [for (child in doc.roots[0].children) if (child.kind == "mate") child];
+    if (index < 0 || index >= mates.length)
+      return Err('Mate index $index out of range (0..${mates.length})');
+    final nextDoc = switch doc.restructure([Delete(mates[index])], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /** Losslessly remove the `mate` block with `#id`. */
+  public static function removeMateById(source:String, id:String):Result<String, String> {
+    if (id.trim() == "") return Err("Mate ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = doc.byId(id);
+    if (target == null || target.kind != "mate") return Err('Unknown mate #$id');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /** Losslessly remove the first `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`. */
+  public static function removeMateByEndpoints(source:String, fromInstance:String, fromPort:String,
+      toInstance:String, toPort:String):Result<String, String> {
+    final fromRef = try formatPortRef(fromInstance, fromPort, "from");
+    final toRef = try formatPortRef(toInstance, toPort, "to");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    var target:Null<Block> = null;
+    for (child in doc.roots[0].children) {
+      if (child.kind != "mate") continue;
+      if (literalStringField(child, "from") == fromRef && literalStringField(child, "to") == toRef) {
+        target = child;
+        break;
+      }
+    }
+    if (target == null) return Err('No mate found from "$fromRef" to "$toRef"');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /**
+   * Losslessly add a `connection` block by explicit `(id, fromInstance, fromPort, toInstance, toPort, kind, ?length)`.
+   * Accepts physical length strings like `"3000mm"`, `"2.5m"`, `"12in"`, or plain numbers in mm.
+   */
+  public static function addConnectionBetween(source:String, id:String, fromInstance:String, fromPort:String,
+      toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<{
+        id:String,
+        source:String
+      }, String> {
+    final fromRef = try formatPortRef(fromInstance, fromPort, "from");
+    final toRef = try formatPortRef(toInstance, toPort, "to");
+    final parsedLength:Null<Float> = if (length != null && length.trim() != "") {
+      try parseLengthMm(length);
+    } else null;
+    final displayLabel = (label != null && label.trim() != "") ? label.trim() : id;
+    return addConnection(source, displayLabel, kind, fromRef, toRef, spec, parsedLength, id);
+  }
+
+  /** Losslessly remove a `connection` block by `#id` (or matching label when un-ID'd). */
+  public static function removeConnection(source:String, id:String):Result<String, String> {
+    if (id.trim() == "") return Err("Connection ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = findTopLevelByIdOrLabel(doc, "connection", id);
+    if (target == null) return Err('Unknown connection #$id');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /** Losslessly remove a `bomItem` block by `#id` (or matching label when un-ID'd). */
+  public static function removeBomItem(source:String, id:String):Result<String, String> {
+    if (id.trim() == "") return Err("BOM item ID must not be empty");
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = findTopLevelByIdOrLabel(doc, "bomItem", id);
+    if (target == null) return Err('Unknown bomItem #$id');
+    final nextDoc = switch doc.restructure([Delete(target)], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /** Parse a positive length quantity string (`"3000mm"`, `"2.5m"`, `"15cm"`, `"12in"`, `"2ft"`, or `"500"`) into mm. */
+  public static function parseLengthMm(text:String):Result<Float, String> {
+    final trimmed = text.trim();
+    if (trimmed == "") return Err("Length must not be empty");
+    var suffixStart = trimmed.length;
+    while (suffixStart > 0) {
+      final c = trimmed.charCodeAt(suffixStart - 1) ?? 0;
+      final isLetter = (c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code);
+      if (!isLetter) break;
+      suffixStart--;
+    }
+    final numPart = trimmed.substr(0, suffixStart).trim();
+    final unitPart = trimmed.substr(suffixStart).trim();
+    final numeric = switch Float.parse(numPart) {
+      case Ok(n) if (Math.isFinite(n)): n;
+      default: return Err('Invalid length "$text"');
+    };
+    final factor = switch unitPart {
+      case "", "mm": 1.0;
+      case "cm": 10.0;
+      case "m": 1000.0;
+      case "in": 25.4;
+      case "ft": 304.8;
+      default: return Err('Unsupported length unit "$unitPart" in "$text"');
+    };
+    final mm = numeric * factor;
+    if (!Math.isFinite(mm) || mm <= 0.0) return Err('Length "$text" must be positive');
+    return Ok(mm);
   }
 
   /**
@@ -1550,6 +1969,33 @@ class ComponentAssembly {
     final portName = ref.substr(dot + 1).trim();
     if (occId == "" || portName == "" || portName.contains(".")) return null;
     return {occId: occId, portName: portName};
+  }
+
+  static function formatPortRef(instanceId:String, portName:String, role:String):Result<String, String> {
+    final inst = instanceId.trim();
+    final port = portName.trim();
+    if (inst == "" || inst.contains("."))
+      return Err('Invalid $role instance "$instanceId"');
+    if (port == "" || port.contains("."))
+      return Err('Invalid $role port "$portName"');
+    return Ok('$inst.$port');
+  }
+
+  static function referencesOccurrence(block:Block, fieldName:String, occurrenceId:String):Bool {
+    final raw = literalStringField(block, fieldName);
+    if (raw == null) return false;
+    final parsed = splitPortRef(raw);
+    return parsed != null && parsed.occId == occurrenceId;
+  }
+
+  static function findTopLevelByIdOrLabel(doc:Document, kind:String, id:String):Null<Block> {
+    final byId = doc.byId(id);
+    if (byId != null && byId.kind == kind) return byId;
+    if (doc.roots.length != 1) return null;
+    for (child in doc.roots[0].children) {
+      if (child.kind == kind && child.id == null && child.labels.length == 1 && child.labels[0] == id) return child;
+    }
+    return null;
   }
 
   static function resolveOptionalString(model:Evaluator, block:Block, prefix:String, key:String):Null<String> {

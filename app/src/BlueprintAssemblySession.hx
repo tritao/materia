@@ -6,6 +6,9 @@ import cadkit.parametric.PartComponent;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
+import machinekit.assembly.BlueprintIntegrityBridge;
+import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityOptions;
+import machinekit.assembly.BlueprintIntegrityBridge.BlueprintIntegrityReport;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.AssemblyVariant;
@@ -13,15 +16,27 @@ import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import projectkit.authoring.ComponentAssembly.UnresolvedOccurrence;
+import projectkit.authoring.ComponentLockfile;
+import projectkit.authoring.ComponentLockfile.LockDriftKind;
+import projectkit.authoring.ComponentLockfile.LockTransition;
+import projectkit.authoring.ComponentLockfile.LockVerification;
 import std.Observable;
 import std.expression.Value;
 import std.fs.EntryKind;
 import std.fs.Files;
 import std.fs.Path;
 
+typedef LockfileVerification = LockVerification;
+
 private typedef CompiledRevision = {
   final assembly:EvaluatedAssembly;
   final compiled:Map<String, CompiledBlueprint>;
+}
+
+private typedef SessionSnapshot = {
+  final source:String;
+  final lockfileSource:Null<String>;
+  final previousLockfileSource:Null<String>;
 }
 
 /**
@@ -67,9 +82,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   public private(set) var source:String = "";
   public private(set) var path:Null<String>;
+  public private(set) var lockfilePath:Null<String> = null;
+  public private(set) var lockfileSource:Null<String> = null;
+  public private(set) var lockfileError:Null<String> = null;
   public private(set) var assembly:Null<EvaluatedAssembly>;
   public private(set) var registry:ComponentRegistry;
   public private(set) var revision:Int = 0;
+  public private(set) var integrityRevision:Int = 0;
   public private(set) var lastError:Null<String>;
   public private(set) var closed:Bool = false;
 
@@ -78,9 +97,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   @:unobservable var assetResolver:Null<String->Result<String, String>>;
   @:unobservable var compiledById:Map<String, CompiledBlueprint> = new Map();
-  @:unobservable var undoStack:Array<String> = [];
-  @:unobservable var redoStack:Array<String> = [];
+  @:unobservable var undoStack:Array<SessionSnapshot> = [];
+  @:unobservable var redoStack:Array<SessionSnapshot> = [];
   @:unobservable var savedSource:Null<String>;
+  @:unobservable var savedLockfileSource:Null<String> = null;
+  @:unobservable var previousLockfileSource:Null<String> = null;
+  @:unobservable var cachedLockVerification:Null<LockVerification> = null;
+  @:unobservable var integrityState:Null<{revision:Int, report:BlueprintIntegrityReport}> = null;
 
   public var canUndo:Bool {
     get {
@@ -110,10 +133,17 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
   }
 
+  public var isLockfileDirty:Bool {
+    get {
+      _ = revision;
+      return assembly != null && lockfileSource != savedLockfileSource;
+    }
+  }
+
   public var isDirty:Bool {
     get {
       _ = revision;
-      return assembly != null && savedSource != null && source != savedSource;
+      return assembly != null && ((savedSource != null && source != savedSource) || isLockfileDirty);
     }
   }
 
@@ -223,7 +253,14 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.assetResolver = resolver;
     this.source = source;
     this.path = null;
+    this.lockfilePath = null;
+    this.lockfileSource = null;
+    this.lockfileError = null;
     this.savedSource = source;
+    this.savedLockfileSource = null;
+    this.previousLockfileSource = null;
+    this.cachedLockVerification = null;
+    this.integrityState = null;
     this.assembly = built.assembly;
     this.compiledById = built.compiled;
     this.undoStack = [];
@@ -231,23 +268,104 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     this.lastError = null;
     this.closed = false;
     this.revision++;
+    this.integrityRevision++;
     disposeMap(previous);
     notifyChanged();
     return Ok(built.assembly);
   }
 
-  /** Associate an opened in-memory assembly with its path on disk without re-reading the file. */
-  public function attachPath(filePath:Null<String>):Void {
+  /** Conventional sibling lockfile path (`materia.lock.hxon`) beside an assembly or project file. */
+  public static function siblingLockfilePath(filePath:String):String {
+    final parent = Path.of(filePath).parent();
+    return parent == null ? "materia.lock.hxon" : parent.join("materia.lock.hxon").toString();
+  }
+
+  /** Associate an opened in-memory assembly with its path on disk without re-reading the assembly file. */
+  public function attachPath(filePath:Null<String>, ?extraLockSearchPaths:Array<String>):Void {
     this.path = filePath;
     this.savedSource = source;
+    if (filePath == null) {
+      this.lockfilePath = null;
+      this.savedLockfileSource = lockfileSource;
+    } else {
+      final candidates = [filePath];
+      if (extraLockSearchPaths != null) {
+        for (extra in extraLockSearchPaths) candidates.push(extra);
+      }
+      _ = detectSiblingLockfile(candidates);
+    }
     this.revision++;
+  }
+
+  /**
+   * Auto-detect a sibling `materia.lock.hxon` beside the assembly (or any fallback path such as
+   * the enclosing `.project.hxon`). Attaches the lockfile cleanly when found, or records the default
+   * target path so a subsequent `captureLockfile()` + `save()` persists beside the assembly.
+   */
+  public function detectSiblingLockfile(?searchPaths:Array<String>):Bool {
+    final basePaths = searchPaths ?? (path == null ? [] : [path]);
+    if (basePaths.length == 0) return false;
+    final defaultTarget = siblingLockfilePath(basePaths[0]);
+    for (candidateOwner in basePaths) {
+      if (candidateOwner == null || candidateOwner.trim() == "") continue;
+      final candidate = siblingLockfilePath(candidateOwner);
+      if (Files.metadata(candidate).isOk()) {
+        switch Files.readText(candidate) {
+          case Ok(content):
+            this.lockfilePath = candidate;
+            this.lockfileSource = content;
+            this.savedLockfileSource = content;
+            this.previousLockfileSource = null;
+            refreshLockfileCache();
+            return true;
+          case Err(error):
+            this.lockfilePath = candidate;
+            this.lockfileSource = null;
+            this.savedLockfileSource = null;
+            this.cachedLockVerification = null;
+            this.lockfileError = 'Could not read "$candidate": ${error.describe()}';
+            return false;
+        }
+      }
+    }
+    this.lockfilePath = defaultTarget;
+    this.lockfileSource = null;
+    this.savedLockfileSource = null;
+    this.previousLockfileSource = null;
+    this.cachedLockVerification = null;
+    this.lockfileError = null;
+    return false;
+  }
+
+  /** Attach (or clear when `lockSource == null`) an in-memory lockfile string for verification and transitions. */
+  public function attachLockfile(lockSource:Null<String>, ?lockPath:String, markClean:Bool = true):Void {
+    this.lockfileSource = lockSource;
+    if (lockPath != null) this.lockfilePath = lockPath;
+    if (markClean) this.savedLockfileSource = lockSource;
+    this.previousLockfileSource = null;
+    refreshLockfileCache();
+    this.revision++;
+    notifyChanged();
   }
 
   /** Record that the current source has been written to `savedPath` (e.g. via `ProjectPersistence.save`). */
   public function markSaved(savedPath:String):Void {
     this.path = savedPath;
     this.savedSource = source;
-    this.lastError = null;
+    final lockContent = lockfileSource;
+    if (lockContent != null && lockContent != savedLockfileSource) {
+      final lockDest = lockfilePath ?? siblingLockfilePath(savedPath);
+      switch Files.writeText(lockDest, lockContent) {
+        case Ok(_):
+          this.lockfilePath = lockDest;
+          this.savedLockfileSource = lockContent;
+          this.lastError = null;
+        case Err(error):
+          this.lastError = 'Could not save lockfile "$lockDest": ${error.describe()}';
+      }
+    } else {
+      this.lastError = null;
+    }
     this.revision++;
   }
 
@@ -264,11 +382,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final opened = try open(text, registry, assetResolver);
     this.path = filePath;
     this.savedSource = text;
+    _ = detectSiblingLockfile([filePath]);
     this.revision++;
     return Ok(opened);
   }
 
-  /** Write the current accepted assembly source snapshot to disk. */
+  /** Write the current accepted assembly source snapshot (and any dirty lockfile) to disk. */
   public function save(?targetPath:String):Result<String, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final destination = targetPath ?? path;
@@ -277,6 +396,19 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       case Ok(_):
         this.path = destination;
         this.savedSource = source;
+        final lockContent = lockfileSource;
+        if (lockContent != null && lockContent != savedLockfileSource) {
+          final lockDest = lockfilePath ?? siblingLockfilePath(destination);
+          switch Files.writeText(lockDest, lockContent) {
+            case Ok(_):
+              this.lockfilePath = lockDest;
+              this.savedLockfileSource = lockContent;
+            case Err(error):
+              final reason = 'Could not save lockfile "$lockDest": ${error.describe()}';
+              lastError = reason;
+              return Err(reason);
+          }
+        }
         this.lastError = null;
         this.revision++;
         return Ok(destination);
@@ -285,6 +417,34 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         lastError = reason;
         return Err(reason);
     }
+  }
+
+  /** Explicitly save the current lockfile to `targetPath` (or the sibling `materia.lock.hxon`). */
+  public function saveLockfile(?targetPath:String):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final content = lockfileSource;
+    if (content == null) return Err("No lockfile captured to save");
+    final fallbackPath:Null<String> = path == null ? null : siblingLockfilePath(path);
+    final destination:Null<String> = targetPath ?? lockfilePath ?? fallbackPath;
+    if (destination == null || destination.trim() == "") return Err("No lockfile path specified for save");
+    switch Files.writeText(destination, content) {
+      case Ok(_):
+        this.lockfilePath = destination;
+        this.savedLockfileSource = content;
+        this.lastError = null;
+        this.revision++;
+        return Ok(destination);
+      case Err(error):
+        final reason = 'Could not save lockfile "$destination": ${error.describe()}';
+        lastError = reason;
+        return Err(reason);
+    }
+  }
+
+  /** Current evaluated ADR-006 assembly, or null when closed/unopened. */
+  public function evaluated():Null<EvaluatedAssembly> {
+    _ = revision;
+    return assembly;
   }
 
   /** Insert any component kind (`HxonPart`, `PinnedAsset`, `Code`, `Assembly`) as one undo step. */
@@ -299,6 +459,153 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     };
     _ = try commitCandidate(inserted.source);
     return Ok(inserted.id);
+  }
+
+  /** Add a `component` occurrence referencing an existing `use` alias as one undo step. */
+  public function addComponent(id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>,
+      ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0,
+      roll:Float = 0.0, ?host:Map<String, Value>):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.addComponent(source, id, alias, variantName, inputs, label, x, y, z,
+      yaw, pitch, roll, host) {
+        case Ok(next): next;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    return commitCandidate(candidate);
+  }
+
+  /** Remove component `#id` (and optionally its dangling mates/connections/ports/bomItems) as one undo step. */
+  public function removeComponent(id:String, pruneReferences:Bool = true):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.removeComponent(source, id, pruneReferences) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
+  }
+
+  /** Update an occurrence's pose (`x`, `y`, `z`, optional rotation) as one undo step. */
+  public function setPose(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float,
+      ?roll:Float):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.setPose(source, occurrenceId, x, y, z, yaw, pitch, roll) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
+  }
+
+  /** Add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step. */
+  public function addMate(fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      kind:String = "fixed", ?label:String, ?id:String):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final added = switch ComponentAssembly.addMate(source, fromInstance, fromPort, toInstance, toPort, kind, label,
+      id) {
+        case Ok(result): result;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    _ = try commitCandidate(added.source);
+    return Ok(added.id);
+  }
+
+  /** Remove the `mate` block at 0-based `index` as one undo step. */
+  public function removeMate(index:Int):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.removeMate(source, index) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
+  }
+
+  /** Remove the `mate` block with `#id` as one undo step. */
+  public function removeMateById(id:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.removeMateById(source, id) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
+  }
+
+  /** Remove the first `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort` as one undo step. */
+  public function removeMateByEndpoints(fromInstance:String, fromPort:String, toInstance:String,
+      toPort:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.removeMateByEndpoints(source, fromInstance, fromPort, toInstance,
+      toPort) {
+        case Ok(next): next;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    return commitCandidate(candidate);
+  }
+
+  /** Add a `connection` block routing a service between two occurrence ports as one undo step. */
+  public function addConnection(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String,
+      kind:String, ?length:String, ?spec:String, ?label:String):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final added = switch ComponentAssembly.addConnectionBetween(source, id, fromInstance, fromPort, toInstance,
+      toPort, kind, length, spec, label) {
+        case Ok(result): result;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    _ = try commitCandidate(added.source);
+    return Ok(added.id);
+  }
+
+  /** Remove the `connection` block with `#id` as one undo step. */
+  public function removeConnection(id:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.removeConnection(source, id) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
+  }
+
+  /** Add a parts-list-only `bomItem` block (`sku` stored as `partNumber`) as one undo step. */
+  public function addBomItem(id:String, sku:String, qty:Float, unit:String = "ea", ?description:String,
+      category:String = "consumable", ?manufacturer:String, ?forOccurrence:String):Result<String, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final added = switch ComponentAssembly.addBomItem(source, description ?? sku, sku, qty, unit, category,
+      manufacturer, forOccurrence, id) {
+        case Ok(result): result;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+    _ = try commitCandidate(added.source);
+    return Ok(added.id);
+  }
+
+  /** Remove the `bomItem` block with `#id` as one undo step. */
+  public function removeBomItem(id:String):Result<Bool, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final candidate = switch ComponentAssembly.removeBomItem(source, id) {
+      case Ok(next): next;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    return commitCandidate(candidate);
   }
 
   /**
@@ -357,12 +664,309 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return ComponentAssembly.inspectParam(current, targetId, paramName);
   }
 
-  /** Undo the previous accepted edit, restoring exact source, blueprint hashes, and compiled solids. */
+  /** Current `ComponentLockfile.verify` result against the attached lockfile, or null if none is attached. */
+  public function lockfileStatus():Null<LockfileVerification> {
+    _ = revision;
+    return closed || assembly == null ? null : cachedLockVerification;
+  }
+
+  /** Whether a lockfile rollback action is currently meaningful (either post-upgrade or drifted version). */
+  public function canRollbackLockfile():Bool {
+    _ = revision;
+    if (closed || assembly == null) return false;
+    if (previousLockfileSource != null) return true;
+    final status = cachedLockVerification;
+    return status != null && !status.clean && status.findingsOf(VersionMismatch).length > 0;
+  }
+
+  /** Deterministically capture a canonical `.lock.hxon` for the current evaluated assembly as one undo step. */
+  public function captureLockfile():Result<String, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final captured = switch ComponentLockfile.capture(current) {
+      case Ok(text): text;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    undoStack.push(currentSnapshot());
+    redoStack = [];
+    if (lockfileSource != null && lockfileSource != captured) previousLockfileSource = lockfileSource;
+    lockfileSource = captured;
+    refreshLockfileCache();
+    lastError = null;
+    revision++;
+    notifyChanged();
+    return Ok(captured);
+  }
+
+  /**
+   * Explicitly upgrade a component (or all drifted packages/hashes when `componentId == null`) and
+   * re-pin the lockfile as one undoable, saveable session transition.
+   */
+  public function upgradeLockfile(?componentId:String, ?targetVersion:String):Result<LockTransition, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final currentLock = lockfileSource;
+    if (currentLock == null) {
+      final reason = "No lockfile attached; capture a lockfile first";
+      lastError = reason;
+      return Err(reason);
+    }
+
+    if (componentId != null && componentId.trim() != "") {
+      final cleanId = componentId.trim();
+      final resolvedTargetVer = if (targetVersion != null && targetVersion.trim() != "") {
+        targetVersion.trim();
+      } else {
+        switch registry.resolve(cleanId) {
+          case Ok(desc): desc.version;
+          case Err(reason):
+            lastError = reason;
+            return Err(reason);
+        }
+      };
+      final transition = switch ComponentLockfile.upgrade(source, currentLock, registry, cleanId, resolvedTargetVer) {
+        case Ok(tr): tr;
+        case Err(reason):
+          lastError = reason;
+          return Err(reason);
+      };
+      _ = try commitTransition(transition.assemblySource, transition.lockSource, currentLock);
+      return Ok(transition);
+    }
+
+    final status = cachedLockVerification;
+    if (status != null && status.clean) {
+      final unchanged = [for (occ in current.resolved) occ.id];
+      unchanged.sort((a, b) -> std.Comparison.compare(a, b));
+      return Ok(new LockTransition(source, currentLock, "", "", [], unchanged));
+    }
+
+    final prevLockData = switch ComponentLockfile.parse(currentLock) {
+      case Ok(parsed): parsed;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+
+    var workingSource = source;
+    var workingLock = currentLock;
+    var previousVersion = "";
+    var nextVersion = "";
+
+    // Upgrade any version-mismatched components via ComponentLockfile.upgrade first.
+    if (status != null) {
+      final upgradedComponents = new Map<String, Bool>();
+      for (finding in status.findingsOf(VersionMismatch)) {
+        final cid = finding.componentId;
+        if (cid == null || cid.trim() == "" || upgradedComponents.exists(cid)) continue;
+        final resolvedVer = switch registry.resolve(cid) {
+          case Ok(desc): desc.version;
+          case Err(_): null;
+        };
+        if (resolvedVer == null) continue;
+        switch ComponentLockfile.upgrade(workingSource, workingLock, registry, cid, resolvedVer) {
+          case Ok(tr):
+            workingSource = tr.assemblySource;
+            workingLock = tr.lockSource;
+            if (previousVersion == "") previousVersion = tr.previousVersion;
+            nextVersion = tr.targetVersion;
+            upgradedComponents.set(cid, true);
+          case Err(reason):
+            lastError = reason;
+            return Err(reason);
+        }
+      }
+    }
+
+    final built = switch evaluateAndCompile(workingSource, registry, assetResolver) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final capturedLock = switch ComponentLockfile.capture(built.assembly) {
+      case Ok(text): text;
+      case Err(reason):
+        disposeMap(built.compiled);
+        lastError = reason;
+        return Err(reason);
+    };
+
+    final changed:Array<String> = [];
+    final unchanged:Array<String> = [];
+    final sortedResolved = [for (o in built.assembly.resolved) o];
+    sortedResolved.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    for (occ in sortedResolved) {
+      final prev = prevLockData.occurrence(occ.id);
+      if (prev != null && prev.componentId == occ.componentId && prev.version == occ.version
+        && prev.blueprintSha256 == occ.hash) {
+        unchanged.push(occ.id);
+      } else {
+        changed.push(occ.id);
+      }
+    }
+
+    final oldCompiled = compiledById;
+    undoStack.push(currentSnapshot());
+    redoStack = [];
+    previousLockfileSource = currentLock;
+    source = workingSource;
+    lockfileSource = capturedLock;
+    assembly = built.assembly;
+    compiledById = built.compiled;
+    refreshLockfileCache();
+    lastError = null;
+    revision++;
+    disposeMap(oldCompiled);
+    notifyChanged();
+    return Ok(new LockTransition(workingSource, capturedLock, previousVersion, nextVersion, changed, unchanged));
+  }
+
+  /**
+   * Explicitly roll back a component (or drifted/upgraded components) to a prior pinned lockfile,
+   * verifying exact `blueprintSha256` reproduction as one undoable, saveable session transition.
+   */
+  public function rollbackLockfile(?componentId:String, ?targetLockSource:String):Result<LockTransition, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+
+    final verification = cachedLockVerification;
+    final currentDrifted = verification != null && !verification.clean;
+    final hasVersionDrift = verification != null && !verification.clean
+      && verification.findingsOf(VersionMismatch).length > 0;
+    final baseLock:Null<String> = if (targetLockSource != null) {
+      targetLockSource;
+    } else if (hasVersionDrift && lockfileSource != null) {
+      lockfileSource;
+    } else if (previousLockfileSource != null) {
+      previousLockfileSource;
+    } else if (currentDrifted && lockfileSource != null) {
+      lockfileSource;
+    } else {
+      null;
+    };
+
+    if (baseLock == null) {
+      final reason = "No previous lockfile available for rollback";
+      lastError = reason;
+      return Err(reason);
+    }
+
+    final parsedBase = switch ComponentLockfile.parse(baseLock) {
+      case Ok(data): data;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+
+    final targetComponents:Array<String> = [];
+    if (componentId != null && componentId.trim() != "") {
+      targetComponents.push(componentId.trim());
+    } else {
+      final seen = new Map<String, Bool>();
+      for (u in current.uses) {
+        final cid = u.descriptor?.id ?? u.componentId;
+        final locked = parsedBase.packageForUse(u.alias, cid);
+        final currentVer = u.descriptor?.version ?? u.version ?? "";
+        if (locked != null && locked.version != currentVer && !seen.exists(cid)) {
+          seen.set(cid, true);
+          targetComponents.push(cid);
+        }
+      }
+      if (targetComponents.length == 0) {
+        for (u in current.uses) {
+          final cid = u.descriptor?.id ?? u.componentId;
+          if (parsedBase.packageForUse(u.alias, cid) != null && !seen.exists(cid)) {
+            seen.set(cid, true);
+            targetComponents.push(cid);
+          }
+        }
+      }
+    }
+
+    if (targetComponents.length == 0) {
+      final reason = "No locked component packages found to roll back";
+      lastError = reason;
+      return Err(reason);
+    }
+
+    // If multiple components drifted, restore earlier version pins before verifying the final rollback.
+    var workingSource = source;
+    if (targetComponents.length > 1) {
+      for (i in 0...targetComponents.length - 1) {
+        final cid = targetComponents[i];
+        final pkg = parsedBase.packageForComponent(cid);
+        if (pkg == null) continue;
+        switch ComponentLockfile.upgrade(workingSource, baseLock, registry, cid, pkg.version) {
+          case Ok(step): workingSource = step.assemblySource;
+          case Err(reason):
+            lastError = reason;
+            return Err(reason);
+        }
+      }
+    }
+
+    final finalCid = targetComponents[targetComponents.length - 1];
+    final transition = switch ComponentLockfile.rollback(workingSource, baseLock, registry, finalCid) {
+      case Ok(tr): tr;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+
+    final nextPrev = (baseLock == previousLockfileSource) ? null : previousLockfileSource;
+    _ = try commitTransition(transition.assemblySource, transition.lockSource, nextPrev);
+    return Ok(transition);
+  }
+
+  /** Run on-demand `BlueprintIntegrityBridge.check` (rest overlaps + fixed-mate contacts) for the active revision. */
+  public function runIntegrityCheck(?options:BlueprintIntegrityOptions):Result<BlueprintIntegrityReport, String> {
+    final current = assembly;
+    if (closed || current == null) return Err("No open blueprint assembly");
+    final opts:BlueprintIntegrityOptions = if (options == null) {
+      assetResolver == null ? {} : {assetResolver: assetResolver};
+    } else if (options.assetResolver == null && assetResolver != null) {
+      {
+        contactTolerance: options.contactTolerance,
+        overlapLimit: options.overlapLimit,
+        meshOverlapLimit: options.meshOverlapLimit,
+        floorZ: options.floorZ,
+        allowedInterfaces: options.allowedInterfaces,
+        assetResolver: assetResolver,
+        maxDepth: options.maxDepth
+      };
+    } else {
+      options;
+    };
+    final report = BlueprintIntegrityBridge.check(current, registry, opts);
+    integrityState = {revision: revision, report: report};
+    integrityRevision++;
+    return Ok(report);
+  }
+
+  /** Last integrity report for the current accepted revision, or null if unchecked or stale after an edit. */
+  public function lastIntegrityReport():Null<BlueprintIntegrityReport> {
+    _ = revision;
+    _ = integrityRevision;
+    final held = integrityState;
+    return (held == null || closed || assembly == null || held.revision != revision) ? null : held.report;
+  }
+
+  /** Discard any cached integrity report without modifying the assembly. */
+  public function clearIntegrityReport():Void {
+    if (integrityState == null) return;
+    integrityState = null;
+    integrityRevision++;
+  }
+
+  /** Undo the previous accepted edit, restoring exact source, lockfile, blueprint hashes, and compiled solids. */
   public function undo():Result<Bool, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     if (undoStack.length == 0) return Ok(false);
-    final previousSource = undoStack[undoStack.length - 1];
-    final built = switch evaluateAndCompile(previousSource, registry, assetResolver) {
+    final previous = undoStack[undoStack.length - 1];
+    final built = switch evaluateAndCompile(previous.source, registry, assetResolver) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -370,10 +974,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     };
     final oldCompiled = compiledById;
     undoStack.pop();
-    redoStack.push(source);
-    source = previousSource;
+    redoStack.push(currentSnapshot());
+    source = previous.source;
+    lockfileSource = previous.lockfileSource;
+    previousLockfileSource = previous.previousLockfileSource;
     assembly = built.assembly;
     compiledById = built.compiled;
+    refreshLockfileCache();
     lastError = null;
     revision++;
     disposeMap(oldCompiled);
@@ -381,12 +988,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return Ok(true);
   }
 
-  /** Redo the most recently undone edit, restoring exact source, blueprint hashes, and compiled solids. */
+  /** Redo the most recently undone edit, restoring exact source, lockfile, blueprint hashes, and compiled solids. */
   public function redo():Result<Bool, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     if (redoStack.length == 0) return Ok(false);
-    final nextSource = redoStack[redoStack.length - 1];
-    final built = switch evaluateAndCompile(nextSource, registry, assetResolver) {
+    final next = redoStack[redoStack.length - 1];
+    final built = switch evaluateAndCompile(next.source, registry, assetResolver) {
       case Ok(v): v;
       case Err(reason):
         lastError = reason;
@@ -394,10 +1001,13 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     };
     final oldCompiled = compiledById;
     redoStack.pop();
-    undoStack.push(source);
-    source = nextSource;
+    undoStack.push(currentSnapshot());
+    source = next.source;
+    lockfileSource = next.lockfileSource;
+    previousLockfileSource = next.previousLockfileSource;
     assembly = built.assembly;
     compiledById = built.compiled;
+    refreshLockfileCache();
     lastError = null;
     revision++;
     disposeMap(oldCompiled);
@@ -425,6 +1035,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     assetResolver = resolver;
     assembly = built.assembly;
     compiledById = built.compiled;
+    refreshLockfileCache();
     lastError = null;
     revision++;
     disposeMap(oldCompiled);
@@ -466,12 +1077,69 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     undoStack = [];
     redoStack = [];
     assembly = null;
+    lockfileSource = null;
+    savedLockfileSource = null;
+    previousLockfileSource = null;
+    cachedLockVerification = null;
+    lockfileError = null;
+    integrityState = null;
     lastError = null;
     closed = true;
     revision++;
+    integrityRevision++;
   }
 
   public function dispose():Void close();
+
+  function currentSnapshot():SessionSnapshot {
+    return {
+      source: source,
+      lockfileSource: lockfileSource,
+      previousLockfileSource: previousLockfileSource
+    };
+  }
+
+  function refreshLockfileCache():Void {
+    final current = assembly;
+    final content = lockfileSource;
+    if (current == null || content == null) {
+      cachedLockVerification = null;
+      lockfileError = null;
+      return;
+    }
+    switch ComponentLockfile.verify(current, content) {
+      case Ok(verification):
+        cachedLockVerification = verification;
+        lockfileError = null;
+      case Err(reason):
+        cachedLockVerification = null;
+        lockfileError = reason;
+    }
+  }
+
+  function commitTransition(candidateSource:String, nextLockSource:Null<String>,
+      nextPreviousLock:Null<String>):Result<Bool, String> {
+    final built = switch evaluateAndCompile(candidateSource, registry, assetResolver) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final oldCompiled = compiledById;
+    undoStack.push(currentSnapshot());
+    redoStack = [];
+    source = candidateSource;
+    lockfileSource = nextLockSource;
+    previousLockfileSource = nextPreviousLock;
+    assembly = built.assembly;
+    compiledById = built.compiled;
+    refreshLockfileCache();
+    lastError = null;
+    revision++;
+    disposeMap(oldCompiled);
+    notifyChanged();
+    return Ok(true);
+  }
 
   function notifyChanged():Void {
     final cb = onChanged;
@@ -490,11 +1158,12 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         return Err(reason);
     };
     final oldCompiled = compiledById;
-    undoStack.push(source);
+    undoStack.push(currentSnapshot());
     redoStack = [];
     source = candidateSource;
     assembly = built.assembly;
     compiledById = built.compiled;
+    refreshLockfileCache();
     lastError = null;
     revision++;
     disposeMap(oldCompiled);

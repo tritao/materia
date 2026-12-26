@@ -844,10 +844,386 @@ assembly "Live Workcell" {
       "editor.redo restored 30mm lug in editor 3D scene", 0.0005);
   }
 
+  static function renderOverviewLabels(session:BlueprintAssemblySession, ?onRetry:Void->Void):Array<String> {
+    final collected:Array<String> = [];
+    final ui = new UiContext(null, TestPaths.hostFonts());
+    final frame = new LayoutFrame(420, 2200);
+    final root = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(session, ctx, true,
+      onRetry)), frame);
+    root.walk(node -> {
+      final txt = node.text;
+      if (txt != null && txt != "") collected.push(txt);
+      final label = node.semantics?.label;
+      if (label != null && label != "" && !collected.contains(label)) collected.push(label);
+    });
+    return collected;
+  }
+
+  static function structuralEditsLiveSceneAndUndoRedo():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+    Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
+
+    final initialSource =
+      '// Structural undo/redo live scene test
+assembly "Structural Live Cell" {
+  length_unit = "mm"
+  use "lug" { component = "parts/pivot-lug" }
+  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }
+  use "stage" { component = "${XyzStageBlueprint.ID}" version = "${XyzStageBlueprint.DEFAULT_VERSION}" }
+
+  variant "DrivePreset" #v1 {
+    of = "servo"
+    set "power" { value = 400W }
+  }
+
+  component "Base Lug" #lug1 {
+    of = "lug"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+
+  component "Stage A" #stage1 {
+    of = "stage"
+    x = -600mm
+    y = 0mm
+    z = 0mm
+  }
+
+  component "Stage B" #stage2 {
+    of = "stage"
+    x = 600mm
+    y = 0mm
+    z = 0mm
+  }
+}
+';
+    final assemblyPath = Path.of(dir).join("structural-live.assembly.hxon").toString();
+    Files.writeText(assemblyPath, initialSource).unwrap();
+
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(assemblyPath);
+
+    final bp = session.blueprintAssembly
+      ?? throw new Exception("Expected blueprintAssembly on ProjectDocumentSession");
+    check(session.scene.object(BlueprintScene.objectId("lug2")) == null, "lug2 absent before addComponent");
+    check(!session.isDirty(), "starts clean");
+
+    // 1. addComponent -> live 3D scene object added immediately; undo removes it; redo restores it!
+    check(bp.addComponent("lug2", "lug", null, ["thickness" => Units.lengthMm(16.0)], "Upper Lug", 0.0, 0.0,
+      12.0).unwrap(), "addComponent lug2 succeeded");
+    check(session.isDirty() && session.canUndo(), "session dirty and undoable after addComponent");
+    final lug2Obj = session.scene.object(BlueprintScene.objectId("lug2"))
+      ?? throw new Exception("addComponent did not add live 3D scene object blueprint:lug2");
+    near(lug2Obj.depth, 0.016, "added lug2 live scene depth is 16mm", 0.0005);
+
+    check(session.undo(), "undo addComponent");
+    check(session.scene.object(BlueprintScene.objectId("lug2")) == null,
+      "undo removed blueprint:lug2 from live 3D scene");
+    check(!session.isDirty(), "undo restored clean state");
+
+    check(session.redo(), "redo addComponent");
+    check(session.scene.object(BlueprintScene.objectId("lug2")) != null,
+      "redo restored blueprint:lug2 in live 3D scene");
+    check(session.isDirty(), "redo restored dirty state");
+
+    // Also add a variant-linked component
+    check(bp.addComponent("srv1", "servo", "v1", null, "Axis Servo", 300.0, 0.0, 0.0).unwrap(),
+      "addComponent srv1 with variant #v1");
+    check(session.scene.object(BlueprintScene.objectId("srv1")) != null, "srv1 added to live 3D scene");
+    check(bp.occurrence("srv1")?.variantId == "v1", "srv1 linked to variant #v1");
+
+    function evalNow():projectkit.authoring.ComponentAssembly.EvaluatedAssembly
+      return bp.evaluated() ?? throw new Exception("Expected evaluated assembly");
+
+    // 2. addMate + undo/redo
+    final mateId = bp.addMate("lug1", "top_face", "lug2", "base", "fixed", "Stack Mate", "m_stack").unwrap();
+    check(mateId == "m_stack", "addMate returned #m_stack");
+    check(evalNow().mates.length == 1, "evaluated assembly has 1 mate");
+    check(session.undo(), "undo addMate");
+    check(evalNow().mates.length == 0, "undo removed mate");
+    check(session.redo(), "redo addMate");
+    check(evalNow().mates.length == 1, "redo restored mate");
+
+    // 3. addConnection + undo/redo
+    final connId = bp.addConnection("pwr1", "stage1", "power_in", "stage2", "power_in", "electrical.power", "2.5m",
+      "4x2.5mm2 shielded", "Stage Power Bus").unwrap();
+    check(connId == "pwr1", "addConnection returned #pwr1");
+    check(evalNow().connections.length == 1, "evaluated assembly has 1 connection");
+    near(evalNow().connections[0].length ?? 0.0, 2500.0, "connection length parsed 2.5m -> 2500mm", 0.01);
+    check(session.undo(), "undo addConnection");
+    check(evalNow().connections.length == 0, "undo removed connection");
+    check(session.redo(), "redo addConnection");
+    check(evalNow().connections.length == 1, "redo restored connection");
+
+    // 4. addBomItem + undo/redo
+    final bomId = bp.addBomItem("lube1", "GREASE-EP2-400G", 2.0, "tube", "EP2 Bearing Grease", "consumable",
+      "SKF", "lug2").unwrap();
+    check(bomId == "lube1", "addBomItem returned #lube1");
+    check(evalNow().bomItems.length == 1, "evaluated assembly has 1 bomItem");
+    check(session.undo(), "undo addBomItem");
+    check(evalNow().bomItems.length == 0, "undo removed bomItem");
+    check(session.redo(), "redo addBomItem");
+    check(evalNow().bomItems.length == 1, "redo restored bomItem");
+
+    // 5. removeComponent prunes dangling mate & bomItem AND removes live 3D object; undo restores all!
+    check(bp.removeComponent("lug2").unwrap(), "removeComponent lug2 succeeded");
+    check(session.scene.object(BlueprintScene.objectId("lug2")) == null, "removeComponent removed lug2 from 3D scene");
+    check(evalNow().mates.length == 0 && evalNow().bomItems.length == 0,
+      "removeComponent pruned dangling mate and occurrence-scoped bomItem");
+    check(session.undo(), "undo removeComponent");
+    check(session.scene.object(BlueprintScene.objectId("lug2")) != null, "undo restored lug2 in 3D scene");
+    check(evalNow().mates.length == 1 && evalNow().bomItems.length == 1,
+      "undo restored pruned mate and bomItem");
+
+    // 6. Explicit removeMate / removeConnection / removeBomItem + save preserves header comment
+    check(bp.removeMate(0).unwrap(), "removeMate(0) succeeded");
+    check(bp.removeConnection("pwr1").unwrap(), "removeConnection succeeded");
+    check(bp.removeBomItem("lube1").unwrap(), "removeBomItem succeeded");
+    check(evalNow().mates.length == 0 && evalNow().connections.length == 0
+      && evalNow().bomItems.length == 0, "all structural blocks removed cleanly");
+
+    session.save();
+    final savedText = Files.readText(assemblyPath).unwrap();
+    check(savedText.startsWith("// Structural undo/redo live scene test"), "comments preserved on save");
+  }
+
+  static function lockfileCaptureDriftUpgradeRollbackAndBomPanel():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final assemblyPath = Path.of(dir).join("locked-cell.assembly.hxon").toString();
+    final lockPath = Path.of(dir).join("materia.lock.hxon").toString();
+
+    final reg = new ComponentRegistry();
+    reg.register(ServoBlueprint.descriptor("1.0.0", 0.0)).unwrap();
+    reg.register(ServoBlueprint.descriptor("2.0.0", 12.0)).unwrap();
+    reg.register(XyzStageBlueprint.descriptor()).unwrap();
+
+    final source =
+      '// Lockfile UX test assembly
+assembly "Locked Drive Cell" {
+  length_unit = "mm"
+  use "servo" { component = "${ServoBlueprint.ID}" version = "1.0.0" }
+  use "stage" { component = "${XyzStageBlueprint.ID}" version = "${XyzStageBlueprint.DEFAULT_VERSION}" }
+
+  component "Drive A" #srv1 {
+    of = "servo"
+    set "power" { value = 400W }
+  }
+
+  component "Stage A" #stage1 {
+    of = "stage"
+    x = 400mm
+  }
+
+  component "Stage B" #stage2 {
+    of = "stage"
+    x = 1200mm
+  }
+
+  connection "Power Bus" #pwr1 {
+    kind = "electrical.power"
+    from = "stage1.power_in"
+    to = "stage2.power_in"
+    spec = "4x2.5mm2"
+    length = 2500mm
+  }
+
+  bomItem "Contact Grease" #bom1 {
+    partNumber = "CONS-GREASE-01"
+    quantity = 3
+    unit = "tube"
+    category = "consumable"
+    manufacturer = "SKF"
+  }
+}
+';
+    Files.writeText(assemblyPath, source).unwrap();
+
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+    session.openFile(assemblyPath, reg).unwrap();
+
+    // 1. No sibling materia.lock.hxon initially -> Missing badge + Capture Lockfile button + BOM rows in panel!
+    check(session.lockfileStatus() == null && session.lockfileSource == null, "starts without lockfile");
+    final missingLabels = renderPanelLabels(session, "srv1");
+    check(hasText(missingLabels, "Lockfile") && hasText(missingLabels, "Missing"),
+      "panel renders Missing lockfile badge");
+    check(hasText(missingLabels, "Capture Lockfile"), "panel renders Capture Lockfile button");
+    check(hasText(missingLabels, "Bill of Materials"), "panel renders BOM heading");
+    check(hasText(missingLabels, "MK-SRV-60-400W-IP65-NB"), "panel renders resolved component purchasing BOM row");
+    check(hasText(missingLabels, "CONS-GREASE-01") && hasText(missingLabels, "3 tube"),
+      "panel renders consumable bomItem row");
+    check(hasText(missingLabels, "Power Bus") && hasText(missingLabels, "2500 mm"),
+      "panel renders connection row in BOM section");
+
+    // 2. Capture lockfile -> Pinned status, dirty until saved -> save writes sibling materia.lock.hxon!
+    final capturedV1 = session.captureLockfile().unwrap();
+    check(session.isDirty && session.isLockfileDirty, "captureLockfile marks session dirty");
+    final pinnedStatus = session.lockfileStatus() ?? throw new Exception("Expected LockVerification after capture");
+    check(pinnedStatus.clean, "captured lockfile verifies clean");
+    final pinnedLabels = renderPanelLabels(session, "srv1");
+    check(hasText(pinnedLabels, "Pinned"), "panel renders Pinned lockfile badge");
+
+    session.save().unwrap();
+    check(!session.isDirty && !session.isLockfileDirty, "save cleared lockfile dirty flag");
+    check(Files.metadata(lockPath).isOk(), "save persisted sibling materia.lock.hxon");
+    final srv1V1Hash = session.compiled("srv1")?.blueprintHash ?? "";
+
+    // 3. Reopen in a fresh session -> auto-detects sibling materia.lock.hxon cleanly!
+    final reopened = new BlueprintAssemblySession();
+    defer reopened.dispose();
+    reopened.openFile(assemblyPath, reg).unwrap();
+    check(reopened.lockfilePath == lockPath && reopened.lockfileSource != null && !reopened.isDirty,
+      "openFile auto-detected sibling materia.lock.hxon");
+    check(reopened.lockfileStatus()?.clean == true, "auto-detected lockfile verified clean");
+
+    // Also verify ProjectDocumentSession auto-detects sibling materia.lock.hxon when opening `.assembly.hxon`!
+    final docSession = new ProjectDocumentSession(null, false);
+    defer docSession.dispose();
+    docSession.open(assemblyPath);
+    final docBp = docSession.blueprintAssembly ?? throw new Exception("Expected docSession.blueprintAssembly");
+    check(docBp.lockfilePath == lockPath && docBp.lockfileStatus()?.clean == true,
+      "ProjectDocumentSession auto-detected and verified sibling materia.lock.hxon");
+
+    // 4. Drift detection: edit srv1 power -> BlueprintDrift detected -> Drifted badge + Upgrade button in panel!
+    check(reopened.setInput("srv1", "power", Number(600.0, "power")).unwrap(), "edit srv1 power to induce drift");
+    final driftedStatus = reopened.lockfileStatus() ?? throw new Exception("Expected drifted LockVerification");
+    check(!driftedStatus.clean && driftedStatus.findings.length >= 1, "power edit produced lockfile drift");
+    final driftedLabels = renderPanelLabels(reopened, "srv1");
+    check(hasText(driftedLabels, "Drifted") && hasText(driftedLabels, "Upgrade"),
+      "panel renders Drifted badge and Upgrade button");
+
+    // Undo power edit restores clean Pinned status!
+    check(reopened.undo().unwrap(), "undo power edit");
+    check(reopened.lockfileStatus()?.clean == true, "undo restored Pinned lockfile status");
+
+    // 5. Explicit version upgrade (1.0.0 -> 2.0.0) + rollback (2.0.0 -> 1.0.0) + undo/redo!
+    final upgradeTr = reopened.upgradeLockfile(ServoBlueprint.ID, "2.0.0").unwrap();
+    check(upgradeTr.previousVersion == "1.0.0" && upgradeTr.targetVersion == "2.0.0", "upgraded servo 1.0.0 -> 2.0.0");
+    check(reopened.occurrence("srv1")?.version == "2.0.0", "occurrence srv1 now at 2.0.0");
+    check(reopened.lockfileStatus()?.clean == true && reopened.canRollbackLockfile(),
+      "post-upgrade lockfile is clean and rollback-capable");
+    final upgradedHash = reopened.compiled("srv1")?.blueprintHash ?? "";
+    check(upgradedHash != srv1V1Hash, "2.0.0 servo changed blueprint hash");
+
+    final postUpgradeLabels = renderOverviewLabels(reopened);
+    check(hasText(postUpgradeLabels, "Pinned") && hasText(postUpgradeLabels, "Rollback"),
+      "overview panel shows Pinned badge and Rollback button after upgrade");
+
+    // Rollback reproduces exact v1.0.0 digests and restores lockfile!
+    final rollbackTr = reopened.rollbackLockfile(ServoBlueprint.ID).unwrap();
+    check(rollbackTr.targetVersion == "1.0.0", "rolled back servo to 1.0.0");
+    check(reopened.occurrence("srv1")?.version == "1.0.0", "occurrence srv1 restored to 1.0.0");
+    check((reopened.compiled("srv1")?.blueprintHash ?? "") == srv1V1Hash,
+      "rollback reproduced exact v1.0.0 blueprint hash");
+    check(reopened.lockfileStatus()?.clean == true && reopened.lockfileSource == capturedV1,
+      "rollback restored clean v1 lockfile");
+
+    // Undo rollback returns to 2.0.0; undo upgrade returns to 1.0.0 cleanly!
+    check(reopened.undo().unwrap(), "undo rollback");
+    check(reopened.occurrence("srv1")?.version == "2.0.0" && reopened.lockfileStatus()?.clean == true,
+      "undo rollback restored 2.0.0");
+    check(reopened.undo().unwrap(), "undo upgrade");
+    check(reopened.occurrence("srv1")?.version == "1.0.0" && reopened.lockfileStatus()?.clean == true,
+      "undo upgrade restored 1.0.0");
+  }
+
+  static function integrityBridgeValidOverlapGapAndPanel():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+    Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
+
+    final reg = BlueprintAssemblySession.discoverRegistry([], partsDir, null, "parts").unwrap();
+
+    // Two 12mm thick lugs stacked flush at z=0 and z=12mm with a fixed mate -> zero overlap, touching cleanly!
+    final source =
+      'assembly "Mated Lugs" {
+  length_unit = "mm"
+  use "lug" { component = "parts/pivot-lug" }
+
+  component "Lower Lug" #lug1 {
+    of = "lug"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+
+  component "Upper Lug" #lug2 {
+    of = "lug"
+    x = 0mm
+    y = 0mm
+    z = 12mm
+  }
+
+  mate "Stack" #m1 {
+    from = "lug1.top_face"
+    to = "lug2.base"
+    kind = "fixed"
+  }
+}
+';
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+    session.open(source, reg).unwrap();
+
+    // Before running check -> Not Checked + Check Integrity trigger in panel
+    check(session.lastIntegrityReport() == null, "integrity report starts null");
+    final uncheckedLabels = renderPanelLabels(session, "lug1");
+    check(hasText(uncheckedLabels, "Physical Integrity") && hasText(uncheckedLabels, "Not Checked")
+      && hasText(uncheckedLabels, "Check Integrity"),
+      "panel renders Physical Integrity section with Not Checked badge and Check Integrity button");
+
+    // 1. Valid mated assembly -> Pass, 0 overlaps, 1 touching mate contact!
+    final passReport = session.runIntegrityCheck().unwrap();
+    check(passReport.isOk(), "valid mated lugs passed integrity check");
+    check(passReport.occurrencesChecked == 2 && passReport.overlaps.length == 0
+      && passReport.mateContacts.length == 1 && passReport.mateContacts[0].touching,
+      "valid mated lugs report 2 checked, 0 overlaps, 1 touching mate");
+    check(session.lastIntegrityReport() == passReport, "lastIntegrityReport caches active report");
+
+    final passLabels = renderPanelLabels(session, "lug1");
+    check(hasText(passLabels, "Pass") && hasText(passLabels, "0 overlaps"),
+      "panel renders Pass badge and 0 overlaps summary");
+
+    // 2. Shift lug2 down into collision (z = 4mm overlaps lug1 z = 0..12mm) -> invalidates old report, detects overlap!
+    check(session.setPose("lug2", 0.0, 0.0, 4.0).unwrap(), "shifted lug2 into collision");
+    check(session.lastIntegrityReport() == null, "edit invalidated stale integrity report");
+
+    final overlapReport = session.runIntegrityCheck().unwrap();
+    check(!overlapReport.isOk(), "overlapping lugs failed integrity check");
+    check(overlapReport.overlaps.length == 1 && overlapReport.overlaps[0].volume > 1000.0,
+      "detected substantial overlap volume between lug1 and lug2");
+
+    final failLabels = renderPanelLabels(session, "lug1");
+    check(hasText(failLabels, "Fail") && hasText(failLabels, "Overlap: lug1 / lug2")
+      && hasText(failLabels, "integrity.overlap"),
+      "panel renders Fail badge and overlap diagnostic");
+
+    // 3. Shift lug2 upward to z = 30mm (18mm gap on fixed mate) -> detects floating mate gap!
+    check(session.setPose("lug2", 0.0, 0.0, 30.0).unwrap(), "lifted lug2 off fixed mate");
+    final gapReport = session.runIntegrityCheck().unwrap();
+    check(!gapReport.isOk() && gapReport.overlaps.length == 0
+      && gapReport.errors().exists(d -> d.code == "integrity.support.gap"),
+      "detected floating fixed mate gap");
+    final gapLabels = renderOverviewLabels(session);
+    check(hasText(gapLabels, "Fail") && hasText(gapLabels, "integrity.support.gap"),
+      "overview panel renders floating mate gap diagnostic");
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
     missingPackageEditAndRetryRecovery();
     liveProjectDocumentSessionAndInspector();
+    structuralEditsLiveSceneAndUndoRedo();
+    lockfileCaptureDriftUpgradeRollbackAndBomPanel();
+    integrityBridgeValidOverlapGapAndPanel();
   }
 }

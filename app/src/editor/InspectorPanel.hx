@@ -41,17 +41,9 @@ import spatialkit.Radians;
         _ = app.session.retryBlueprintRegistry();
       });
     }
-    final assembly = blueprint.assembly;
-    final name = assembly == null ? "Blueprint assembly" : assembly.name;
-    final count = assembly == null ? 0 : (assembly.resolved.length + assembly.unresolved.length);
-    final unresolvedCount = assembly == null ? 0 : assembly.unresolved.length;
-    final summary = unresolvedCount > 0 ? '$count components · $unresolvedCount unresolved' : '$count components';
-    final rows:Array<Keyed> = [
-      new Keyed("heading", app.sectionHeading(name)),
-      new Keyed("blueprint-summary", new Text(summary)),
-      new Keyed("blueprint-hint", new Text("Select a component or variant to inspect its parameters."))
-    ];
-    return scrollingRows(rows, style);
+    return BlueprintInspectorPanel.buildAssemblyOverview(blueprint, context, enabled, () -> {
+      _ = app.session.retryBlueprintRegistry();
+    });
   }
 
   static function buildPartSection(app:ReferenceEditorApp, part:app.HxonPartProject, context:BuildContext,

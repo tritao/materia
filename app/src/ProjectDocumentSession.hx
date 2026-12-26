@@ -526,7 +526,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       if (bpSession.open(source, built.registry, built.resolver) is Err(reason)) {
         throw new Exception(reason);
       }
-      if (absolute != null) bpSession.attachPath(absolute);
+      if (absolute != null) bpSession.attachPath(absolute, owner == null ? null : [owner.path]);
       final ownerDoc = createDocument();
       blueprintSceneRevision = generation + 1;
       final data = BlueprintScene.prepare(bpSession, blueprintSceneRevision);

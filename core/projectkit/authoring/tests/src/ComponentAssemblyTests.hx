@@ -747,3 +747,146 @@ function welderHeadDescriptor():ComponentDescriptor {
     Expect.equal(tipLine.sources.length, 2);
   }
 }
+
+@:test function structuralEditingRoundTripAndCommentPreservation():Void {
+  final reg = fullRegistry();
+  reg.register(gasSupplyDescriptor()).unwrap();
+  reg.register(welderHeadDescriptor()).unwrap();
+
+  final initial =
+    '// Preserve top comment\nassembly "Structural Cell" {\n  length_unit = "mm"\n'
+    + '  // Keep use declarations\n'
+    + '  use "servo" { component = "acme.servo" version = "1.0" }\n'
+    + '  use "lug" { component = "acme.lug" version = "1.0" }\n'
+    + '  use "gas" { component = "acme.gas-cylinder" version = "1.0" }\n'
+    + '  use "head" { component = "acme.welder-head" version = "1.0" }\n'
+    + '  variant "HeavyDrive" #v1 {\n'
+    + '    of = "servo"\n'
+    + '    set "power" { value = 750W }\n'
+    + '  }\n'
+    + '}\n';
+
+  var eval = ComponentAssembly.open(initial, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.resolved.length, 0);
+
+  // 1. addComponent (with variant by label or ID + inputs + pose)
+  var src = eval.addComponent("c1", "servo", "HeavyDrive", ["shaft" => Number(18.0, "length")], "Main Servo").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.resolved.length, 1);
+  Expect.equal(eval.occurrence("c1")?.variantId ?? "", "v1");
+  Expect.that(eval.occurrence("c1")?.resolvedInputs?.get("power")?.match(Number(750.0, "power")) == true);
+  Expect.that(eval.occurrence("c1")?.resolvedInputs?.get("shaft")?.match(Number(18.0, "length")) == true);
+
+  // Reject unknown alias or duplicate component ID
+  Expect.that(eval.addComponent("c1", "servo").isErr());
+  Expect.that(eval.addComponent("c_bad", "unknown_alias").isErr());
+  Expect.that(eval.addComponent("c_bad", "lug", "v1").isErr()); // variant mismatch
+
+  // Add second component, gas supply, and welder head
+  src = eval.addComponent("c2", "lug", null, ["width" => Number(48.0, "length")], "Bracket", 120.0, 0.0, 0.0).unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  src = eval.addComponent("g1", "gas", null, null, "Gas Bottle", 0.0, 300.0, 0.0).unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  src = eval.addComponent("h1", "head", null, null, "Torch Head", 200.0, 0.0, 0.0).unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.equal(eval.resolved.length, 4);
+
+  // 2. setPose updates occurrence coordinates losslessly
+  src = eval.setPose("c2", 150.0, 25.0, 10.0, 90.0).unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  final c2Pose = eval.occurrence("c2")?.pose;
+  Expect.that(c2Pose != null && Math.abs(c2Pose.ox - 150.0) < 1e-6 && Math.abs(c2Pose.oy - 25.0) < 1e-6
+    && Math.abs(c2Pose.oz - 10.0) < 1e-6);
+
+  // 3. addMate + removeMate (by index and by endpoints)
+  src = eval.addMate("c1", "flange", "c2", "base", "fixed", "Servo Mount", "m1").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  src = eval.addMate("c1", "shaft", "c2", "bore", "coaxial", "Shaft Align", "m2").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.mates.length, 2);
+  Expect.equal(eval.mates[0].from, "c1.flange");
+  Expect.equal(eval.mates[0].to, "c2.base");
+  Expect.equal(eval.mates[0].kind, "fixed");
+  Expect.equal(eval.mates[1].kind, "coaxial");
+
+  // Remove mate by index (index 0) and verify mate 1 remains
+  src = eval.removeMate(0).unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.equal(eval.mates.length, 1);
+  Expect.equal(eval.mates[0].id ?? "", "m2");
+  Expect.that(eval.removeMate(5).isErr());
+
+  // Re-add m1 and remove m2 by endpoints
+  src = eval.addMate("c1", "flange", "c2", "base", "fixed", "Servo Mount", "m1").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  src = eval.removeMateByEndpoints("c1", "shaft", "c2", "bore").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.equal(eval.mates.length, 1);
+  Expect.equal(eval.mates[0].id ?? "", "m1");
+
+  // 4. addConnection (with physical unit length string) + removeConnection
+  src = eval.addConnection("hose1", "g1", "outlet", "h1", "gas_in", "fluid.gas", "2.5m", "6mm PU hose",
+    "Gas Hose").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.connections.length, 1);
+  Expect.equal(eval.connections[0].id ?? "", "hose1");
+  Expect.equal(eval.connections[0].length ?? 0.0, 2500.0);
+  Expect.that(eval.addConnection("hose_bad", "g1", "outlet", "h1", "gas_in", "fluid.gas", "-5mm").isErr());
+
+  src = eval.removeConnection("hose1").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.equal(eval.connections.length, 0);
+  Expect.that(eval.removeConnection("hose1").isErr());
+
+  // Re-add connection so we can verify removeComponent reference pruning too
+  src = eval.addConnection("hose1", "g1", "outlet", "h1", "gas_in", "fluid.gas", "3000mm").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+
+  // 5. addBomItem + removeBomItem
+  src = eval.addBomItem("tips1", "TIP-M6-1.2", 10.0, "ea", "M6 Contact Tips", "consumable", "Binzel", "h1").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  src = eval.addBomItem("wire1", "WIRE-1.2", 2.0, "spool", "ER70S-6 Wire").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.bomItems.length, 2);
+  Expect.equal(eval.bomItems[0].partNumber, "TIP-M6-1.2");
+  Expect.equal(eval.bomItems[0].quantity, 10.0);
+
+  src = eval.removeBomItem("wire1").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.equal(eval.bomItems.length, 1);
+  Expect.equal(eval.bomItems[0].id ?? "", "tips1");
+  Expect.that(eval.removeBomItem("wire1").isErr());
+
+  // 6. removeComponent with pruneReferences = false leaves dangling diagnostics cleanly detectable
+  final unpruned = eval.removeComponent("h1", false).unwrap();
+  final unprunedEval = ComponentAssembly.open(unpruned, reg).unwrap();
+  Expect.that(unprunedEval.hasErrors());
+  Expect.that(unprunedEval.diagnostics.exists(d -> d.code == "assembly.connectionMissingOccurrence"));
+  Expect.that(unprunedEval.diagnostics.exists(d -> d.code == "assembly.bomItemMissingOccurrence"));
+
+  // 7. removeComponent with pruneReferences = true (default) cleanly prunes dangling connection & bomItem!
+  src = eval.removeComponent("h1").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.resolved.length, 3);
+  Expect.equal(eval.connections.length, 0);
+  Expect.equal(eval.bomItems.length, 0);
+  Expect.equal(eval.mates.length, 1); // unrelated mate m1 (c1 <-> c2) preserved!
+
+  // Removing c2 prunes mate m1 cleanly while preserving c1 and g1
+  src = eval.removeComponent("c2").unwrap();
+  eval = ComponentAssembly.open(src, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.resolved.length, 2);
+  Expect.equal(eval.mates.length, 0);
+  Expect.that(eval.removeComponent("c2").isErr());
+
+  // Header & inline comments preserved through all round-trip edits!
+  Expect.that(src.startsWith("// Preserve top comment"));
+  Expect.that(src.contains("// Keep use declarations"));
+}
