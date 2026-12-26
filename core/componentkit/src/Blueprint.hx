@@ -38,6 +38,29 @@ struct BlueprintPose {
       cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr);
   }
 
+  /** Extract intrinsic Z-Y-X Euler angles in degrees (`yaw`, `pitch`, `roll`) matching `fromEulerDeg`. */
+  public function toEulerDeg():{yaw:Float, pitch:Float, roll:Float} {
+    final radToDeg = 180.0 / Math.PI;
+    final rawSp = -xz;
+    final sp = rawSp < -1.0 ? -1.0 : (rawSp > 1.0 ? 1.0 : rawSp);
+    final pitchRad = Math.asin(sp);
+    final cp = Math.cos(pitchRad);
+    var yawDeg = 0.0;
+    var rollDeg = 0.0;
+    if (Math.abs(cp) > 1e-6) {
+      yawDeg = Math.atan2(xy, xx) * radToDeg;
+      rollDeg = Math.atan2(yz, zz) * radToDeg;
+    } else {
+      yawDeg = Math.atan2(-yx, yy) * radToDeg;
+    }
+    final pitchDeg = pitchRad * radToDeg;
+    return {
+      yaw: Math.abs(yawDeg) < 1e-9 ? 0.0 : yawDeg,
+      pitch: Math.abs(pitchDeg) < 1e-9 ? 0.0 : pitchDeg,
+      roll: Math.abs(rollDeg) < 1e-9 ? 0.0 : rollDeg
+    };
+  }
+
   /** Construct a rigid rotation around axis `(ux, uy, uz)` passing through pivot `(px, py, pz)` by `angleDeg`. */
   public static function rotationAroundAxisDeg(px:Float, py:Float, pz:Float, ux:Float, uy:Float, uz:Float,
       angleDeg:Float):BlueprintPose {

@@ -268,3 +268,75 @@ function approx(a:Float, b:Float, tol:Float = 1e-9):Bool return Math.abs(a - b) 
   Expect.that(!a.closeTo(shifted, 3.5, 1e-6));
   Expect.that(!a.closeTo(b60, 1e-3, 1e-3));
 }
+
+@:test function blueprintPoseToEulerDegRoundTripAndGimbalLock():Void {
+  // Identity and pure translation produce exact zero angles
+  final idEuler = BlueprintPose.identity().toEulerDeg();
+  Expect.equal(idEuler.yaw, 0.0);
+  Expect.equal(idEuler.pitch, 0.0);
+  Expect.equal(idEuler.roll, 0.0);
+
+  final trEuler = BlueprintPose.translate(125.0, -40.0, 88.5).toEulerDeg();
+  Expect.equal(trEuler.yaw, 0.0);
+  Expect.equal(trEuler.pitch, 0.0);
+  Expect.equal(trEuler.roll, 0.0);
+
+  // Single-axis and general 3D angles (positive, negative, large yaw/roll) recover exact angles & pose
+  final exactCases:Array<{yaw:Float, pitch:Float, roll:Float}> = [
+    {yaw: 0.0, pitch: 0.0, roll: 0.0},
+    {yaw: 90.0, pitch: 0.0, roll: 0.0},
+    {yaw: -90.0, pitch: 0.0, roll: 0.0},
+    {yaw: 180.0, pitch: 0.0, roll: 0.0},
+    {yaw: 0.0, pitch: 45.0, roll: 0.0},
+    {yaw: 0.0, pitch: -45.0, roll: 0.0},
+    {yaw: 0.0, pitch: 0.0, roll: 90.0},
+    {yaw: 0.0, pitch: 0.0, roll: -135.0},
+    {yaw: 35.0, pitch: -20.0, roll: 50.0},
+    {yaw: -120.0, pitch: 65.0, roll: -15.0},
+    {yaw: 145.5, pitch: -82.25, roll: 170.0},
+    {yaw: -175.0, pitch: 89.0, roll: -179.0}
+  ];
+
+  for (c in exactCases) {
+    final pose = BlueprintPose.fromEulerDeg(12.5, -34.0, 56.75, c.yaw, c.pitch, c.roll);
+    final extracted = pose.toEulerDeg();
+    Expect.that(approx(extracted.yaw, c.yaw, 1e-6));
+    Expect.that(approx(extracted.pitch, c.pitch, 1e-6));
+    Expect.that(approx(extracted.roll, c.roll, 1e-6));
+    final roundTrip = BlueprintPose.fromEulerDeg(pose.ox, pose.oy, pose.oz, extracted.yaw, extracted.pitch,
+      extracted.roll);
+    Expect.that(pose.closeTo(roundTrip, 1e-9, 1e-9));
+  }
+
+  // Gimbal lock at pitch == +90 deg and pitch == -90 deg (various yaw/roll combinations)
+  final gimbalCases:Array<{yaw:Float, pitch:Float, roll:Float}> = [
+    {yaw: 0.0, pitch: 90.0, roll: 0.0},
+    {yaw: 45.0, pitch: 90.0, roll: 0.0},
+    {yaw: 0.0, pitch: 90.0, roll: 60.0},
+    {yaw: 35.0, pitch: 90.0, roll: -25.0},
+    {yaw: -130.0, pitch: 90.0, roll: 80.0},
+    {yaw: 0.0, pitch: -90.0, roll: 0.0},
+    {yaw: -45.0, pitch: -90.0, roll: 0.0},
+    {yaw: 0.0, pitch: -90.0, roll: -60.0},
+    {yaw: 35.0, pitch: -90.0, roll: 25.0},
+    {yaw: 130.0, pitch: -90.0, roll: -80.0}
+  ];
+
+  for (c in gimbalCases) {
+    final pose = BlueprintPose.fromEulerDeg(-10.0, 20.0, 30.0, c.yaw, c.pitch, c.roll);
+    final extracted = pose.toEulerDeg();
+    Expect.that(approx(extracted.pitch, c.pitch, 1e-6));
+    Expect.equal(extracted.roll, 0.0);
+    final roundTrip = BlueprintPose.fromEulerDeg(pose.ox, pose.oy, pose.oz, extracted.yaw, extracted.pitch,
+      extracted.roll);
+    Expect.that(pose.closeTo(roundTrip, 1e-9, 1e-9));
+  }
+
+  // Arbitrary composed poses round-trip identically in SO(3)
+  final composed = BlueprintPose.fromEulerDeg(10.0, -20.0, 30.0, 110.0, 40.0, -85.0)
+    .compose(BlueprintPose.rotationAroundAxisDeg(0.0, 0.0, 0.0, 1.0, 2.0, -2.0, 73.0));
+  final compEuler = composed.toEulerDeg();
+  final compRoundTrip = BlueprintPose.fromEulerDeg(composed.ox, composed.oy, composed.oz, compEuler.yaw,
+    compEuler.pitch, compEuler.roll);
+  Expect.that(composed.closeTo(compRoundTrip, 1e-9, 1e-9));
+}

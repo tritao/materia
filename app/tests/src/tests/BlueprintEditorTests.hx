@@ -2063,6 +2063,9 @@ assembly "Locked Drive Cell" {
       final srv1Initial = session.compiled("srv1") ?? throw new Exception("Missing srv1");
       final srv2Initial = session.compiled("srv2") ?? throw new Exception("Missing srv2");
       check(srv1Initial == srv2Initial, "identical hashes must share CompiledBlueprint handle");
+      check(session.activeBlueprintHashes().length == 1
+        && session.activeBlueprintHashes()[0] == srv1Initial.blueprintHash,
+        "activeBlueprintHashes deduped identical occurrences");
 
       // 2. Pose-only edit reuses cached solids with ZERO new compiles.
       check(session.setPose("srv2", 320.0, 15.0, 0.0).unwrap(), "setPose srv2");
@@ -2082,6 +2085,8 @@ assembly "Locked Drive Cell" {
       check(session.compiled("srv1") == srv1Initial, "unchanged srv1 kept exact same CompiledBlueprint handle");
       final srv2Edited = session.compiled("srv2") ?? throw new Exception("Missing edited srv2");
       check(srv2Edited != srv1Initial, "edited srv2 received newly compiled handle");
+      check(session.activeBlueprintHashes().length == 2,
+        'activeBlueprintHashes tracked 2 distinct hashes (got ${session.activeBlueprintHashes().length})');
 
       // 5. Rejected edit leaves handles & compileCount intact.
       check(session.setInput("srv2", "power", Number(-50.0, "power")).isErr(), "negative power rejected");
@@ -2093,6 +2098,7 @@ assembly "Locked Drive Cell" {
       check(session.compileCount == 2,
         'undo param edit back to shared hash must compile 0 times (got ${session.compileCount})');
       check(session.compiled("srv2") == srv1Initial, "undo restored shared handle for srv2");
+      check(session.activeBlueprintHashes().length == 1, "undo pruned stale hash from activeBlueprintHashes");
 
       // 7. External reload with a fresh registry still reuses self-contained unchanged occurrences.
       final freshReg = new ComponentRegistry();
