@@ -286,3 +286,94 @@ function edit(from:DocumentVariant, change:String->String):DocumentVariant {
   Expect.that(problem(both.at("elsewhere/both.hxon")).contains("houses"));
   Expect.equal(both.at("houses/copy.hxon").unwrap().active.path, "houses/copy.hxon");
 }
+
+@:test function variantOverlaysBaseWithImportsTracksDependenciesAndRoundTrips():Void {
+  final virtualFiles:Map<String, String> = [
+    "kits/materials.hxon"
+      => 'material "Gypsum" #m1 { density = 800 }\ndefaults wall { steelBase = "raft" }\ndefaults window { fitted = "workshop" installationGap = 10mm }\n',
+    "houses/kits/plan.hxon"
+      => 'defaults window { fitted = "workshop" installationGap = 10mm bracketPitch = 600mm }\nlevel "Ground" #10 {\n  height = 3m\n  space "Living" #a1 { width = 6m depth = 4m }\n}\n',
+    "houses/base.hxon"
+      => 'import "../kits/materials.hxon"\nimport "kits/plan.hxon"\nBuilding "Casa" #1 {\n  wall "North" #b1 { thickness = 100mm }\n  roof "Gable" #f9 { thickness = 300mm pattern = "WARREN" }\n}\n',
+    "houses/z-roof.hxon"
+      => 'variant "Z purlin roof" {\n  base = "base.hxon"\n  set "f9" { thickness = 150mm pattern = "" }\n  set "m1" { density = 850 }\n  add "b1" { panelBreak "Split" #pb1 { along = 3m } }\n}\n'
+  ];
+  function reader(path:String):Result<String, String> {
+    final text = virtualFiles.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  }
+
+  final variant = DocumentVariant.load("houses/z-roof.hxon",
+    reader).unwrap() ?? throw new Exception("Expected variant");
+  final composed = Document.parse(variant.source).unwrap();
+  Expect.equal(composed.roots[0].labels[0], "Casa · Z purlin roof");
+  Expect.equal(variant.layers.length, 2);
+  Expect.equal(variant.layers[0].imports.join(","), "kits/materials.hxon,houses/kits/plan.hxon");
+  Expect.equal(variant.dependencies().join(","),
+    "houses/base.hxon,kits/materials.hxon,houses/kits/plan.hxon,houses/z-roof.hxon");
+  Expect.equal(variant.sourceFiles().length, 4);
+
+  // Imported blocks, merged defaults across multiple imports, and overlay edits all compose cleanly.
+  Expect.equal(value(variant.source, "m1", "density"), "850");
+  Expect.equal(value(variant.source, "a1", "width"), "6m");
+  Expect.equal(value(variant.source, "f9", "thickness"), "150mm");
+  Expect.equal(value(variant.source, "pb1", "along"), "3m");
+  final b1 = composed.byId("b1") ?? throw new Exception("Missing b1");
+  Expect.equal(b1.inherited("steelBase")?.text() ?? "", '"raft"');
+  final winDefaults = composed.files[0].defaultBlocks().find(d -> d.kind == "window");
+  Expect.equal(winDefaults?.field("installationGap")?.text() ?? "", "10mm");
+  Expect.equal(winDefaults?.field("bracketPitch")?.text() ?? "", "600mm");
+
+  // Round-trip revise(): editing both an imported block field (#a1) and a base field (#f9) updates only z-roof.hxon.
+  final edited = variant.source.replace("width = 6m", "width = 7m").replace("thickness = 150mm", "thickness = 160mm");
+  final revised = variant.revise(edited).unwrap();
+  Expect.that(revised.active.document.source.contains('set "a1" { width = 7m }'));
+  Expect.that(revised.active.document.source.contains("thickness = 160mm"));
+  Expect.that(revised.layers[0] == variant.layers[0]);
+
+  final reloadedFiles = virtualFiles.copy();
+  reloadedFiles.set("houses/z-roof.hxon", revised.active.document.source);
+  final reloaded = DocumentVariant.load("houses/z-roof.hxon", path -> {
+    final text = reloadedFiles.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  }).unwrap() ?? throw new Exception("Expected reloaded variant");
+  Expect.equal(reloaded.source, revised.source);
+
+  // Saving over an imported dependency is refused.
+  Expect.that(problem(variant.at("houses/kits/plan.hxon")).contains("would lose"));
+  // Missing import inside base fails with the exact missing path.
+  final broken = virtualFiles.copy();
+  broken.remove("kits/materials.hxon");
+  final err = problem(DocumentVariant.load("houses/z-roof.hxon", path -> {
+    final text = broken.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  }));
+  Expect.that(err.contains("kits/materials.hxon"));
+}
+
+@:test function openExpandsImportsOnBaseAndVariantFiles():Void {
+  final dir = std.fs.TempDir.create("materia-variant-imports-").unwrap();
+  defer dir.dispose();
+  final kitsDir = dir.path.join("kits");
+  std.fs.Files.createDirectory(kitsDir).unwrap();
+  std.fs.Files.writeAtomicText(kitsDir.join("kit.hxon"),
+    'material "Gypsum" #m1 { density = 800 }\ndefaults wall { steelBase = "raft" }\n').unwrap();
+  final basePath = dir.path.join("house.hxon").toString();
+  final varPath = dir.path.join("tall.hxon").toString();
+  std.fs.Files.writeAtomicText(basePath,
+    'import "kits/kit.hxon"\nBuilding "Casa" #1 {\n  wall "North" #b1 { thickness = 100mm }\n}\n').unwrap();
+  std.fs.Files.writeAtomicText(varPath,
+    'variant "Tall" {\n  base = "house.hxon"\n  set "b1" { thickness = 140mm }\n}\n').unwrap();
+
+  final openedBase = DocumentVariant.open(basePath).unwrap();
+  final baseDoc = Document.parse(openedBase).unwrap();
+  Expect.equal(baseDoc.roots[0].labels[0], "Casa");
+  Expect.equal(baseDoc.byId("m1")?.field("density")?.text() ?? "", "800");
+  Expect.equal(baseDoc.byId("b1")?.inherited("steelBase")?.text() ?? "", '"raft"');
+
+  final openedVariant = DocumentVariant.open(varPath).unwrap();
+  final varDoc = Document.parse(openedVariant).unwrap();
+  Expect.equal(varDoc.roots[0].labels[0], "Casa · Tall");
+  Expect.equal(varDoc.byId("b1")?.field("thickness")?.text() ?? "", "140mm");
+  Expect.equal(varDoc.byId("m1")?.field("density")?.text() ?? "", "800");
+}

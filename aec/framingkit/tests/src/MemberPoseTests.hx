@@ -24,8 +24,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   nearVec(pose.toLocal(pose.toWorld(sample)), sample, 1e-9);
 }
 
-@:test function headlessPosesCoverEveryM3MemberIncludingRakingTracks():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap();
+@:test function headlessPosesCoverEveryCanonicalMemberIncludingRakingTracks():Void {
+  final plan = HouseFiles.load("housing-t2.hxon");
   final frame = new ResolvedFraming(plan.building);
   var rakingTracks = 0;
   var wallMembers = 0;
@@ -65,17 +65,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   Expect.equal(rakingTracks, 4);
   Expect.that(wallMembers > 200);
 
-  // Panelized M3 splits the gable walls and produces 8 raking top tracks.
-  final panelFiles = [
-    "housing-t2-m3.hxon" => Embed.text("../../examples/housing-t2-m3.hxon"),
-    "housing-panels.hxon" => Embed.text("../../examples/housing-panels.hxon"),
-    "housing-t2-m3-panels.hxon" => Embed.text("../../examples/housing-t2-m3-panels.hxon")
-  ];
-  final panelVariant = DocumentVariant.load("housing-t2-m3-panels.hxon", path -> {
-    final text = panelFiles.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception("Expected panelized variant");
-  final panelFrame = new ResolvedFraming(FramingPipeline.load(panelVariant.source).unwrap().building);
+  // Panelized T2 splits the gable walls and produces 8 raking top tracks.
+  final panelFrame = new ResolvedFraming(HouseFiles.load("housing-t2-panels.hxon").building);
   var panelRaking = 0;
   for (run in panelFrame.walls) for (entry in run.schedule) {
     final world = MemberPose.forWallMember(run.wall, run.storey, entry.member);
@@ -142,16 +133,7 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   }
 
   // Z-purlin roof steel
-  final files = [
-    "housing-t2-m3.hxon" => Embed.text("../../examples/housing-t2-m3.hxon"),
-    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon"),
-    "z-roof.hxon" => Embed.text("../../examples/housing-t2-m3-z-roof.hxon")
-  ];
-  final variant = DocumentVariant.load("z-roof.hxon", path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception("Expected variant");
-  final zPlan = FramingPipeline.load(variant.source).unwrap();
+  final zPlan = HouseFiles.load("housing-t2-z-roof.hxon");
   final purlins = PurlinRoof.resolve(zPlan.building);
   Expect.equal(purlins.length, 1);
   Expect.equal(purlins[0].parts.length, 28);

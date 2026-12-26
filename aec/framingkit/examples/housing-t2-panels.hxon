@@ -1,16 +1,14 @@
+// Casa Pátio T2 · Workshop wall panels: splits the front and east gable walls for lorry transport.
 variant "Workshop wall panels" {
-  base = "housing-t2-m3.hxon"
+  base = "housing-t2.hxon"
   overlays = ["housing-panels.hxon"]
-  set "d9" { fitted = "workshop" }
-  set "e6" { fitted = "workshop" }
-  // The front splits between the living room window and the garden door.
-  add "b1" {
+  add "w_south" {
     panelBreak "Garden panel" #fd1 { along = 6000mm }
   }
-  add "b2" {
+  add "g_liv_e" {
     panelBreak "East 1 ridge side" #fd2 { along = 1500mm }
   }
-  add "b5" {
+  add "g_b2_e" {
     panelBreak "East 6 back" #fd5 { along = 2100mm }
   }
 }

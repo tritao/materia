@@ -91,12 +91,12 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
   Expect.equal(SteelFraming.machiningSchedule(plan.building, frame), original);
 }
 
-function m3(zRoof:Bool):Plan
-  return FramingPipeline.load(HouseFiles.source(zRoof ? "housing-t2-m3-z-roof.hxon" : "housing-t2-m3.hxon")).unwrap();
+function t2House(zRoof:Bool):Plan
+  return HouseFiles.load(zRoof ? "housing-t2-z-roof.hxon" : "housing-t2.hxon");
 
 @:test function roofScheduleKeepsEachRoofWithOneHeader():Void {
-  final first = new ResolvedFraming(m3(true).building).purlins[0];
-  final source = HouseFiles.source("housing-t2-m3-z-roof.hxon").replace("#f9 ", "#f900 ");
+  final first = new ResolvedFraming(t2House(true).building).purlins[0];
+  final source = HouseFiles.source("housing-t2-z-roof.hxon").replace("#f9 ", "#f900 ");
   final second = new ResolvedFraming(FramingPipeline.load(source).unwrap().building).purlins[0];
   Expect.that(first.roof.spec.id != second.roof.spec.id);
   final rows = second.report().split("\n").slice(1).join("\n");
@@ -104,7 +104,7 @@ function m3(zRoof:Bool):Plan
 }
 
 @:test function zRoofSteelIsCountedOnceOutsideTheShop():Void {
-  final plan = m3(true), frame = new ResolvedFraming(plan.building);
+  final plan = t2House(true), frame = new ResolvedFraming(plan.building);
   final audit = ManufacturingAudit.resolve(frame), all = audit.reconciliation();
   final measures = HousingMeasures.read(plan).unwrap();
   // Shop totals keep their meaning; bought-in roof steel reconciles beside them on ManufacturingAudit.
@@ -152,7 +152,7 @@ function m3(zRoof:Bool):Plan
 }
 
 @:test function latticeRoofStaysInTheShop():Void {
-  final plan = m3(false), frame = new ResolvedFraming(plan.building);
+  final plan = t2House(false), frame = new ResolvedFraming(plan.building);
   final audit = ManufacturingAudit.resolve(frame), all = audit.reconciliation();
   Expect.equal(audit.members, 821);
   Expect.equal(audit.roofMembers, 0);

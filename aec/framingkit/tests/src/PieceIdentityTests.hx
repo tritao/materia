@@ -8,20 +8,7 @@ import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
 
-function loadVariant(entry:String):Plan {
-  final files = [
-    "housing-t2-m3.hxon" => Embed.text("../../examples/housing-t2-m3.hxon"),
-    "housing-panels.hxon" => Embed.text("../../examples/housing-panels.hxon"),
-    "housing-t2-m3-panels.hxon" => Embed.text("../../examples/housing-t2-m3-panels.hxon"),
-    "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon"),
-    "housing-t2-m3-z-roof.hxon" => Embed.text("../../examples/housing-t2-m3-z-roof.hxon")
-  ];
-  final variant = DocumentVariant.load(entry, path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception('Expected variant $entry');
-  return FramingPipeline.load(variant.source).unwrap();
-}
+function loadVariant(entry:String):Plan return HouseFiles.load(entry);
 
 function boardSignature(p:SheathingPiece):String {
   final c = p.component;
@@ -39,11 +26,11 @@ function boardSignature(p:SheathingPiece):String {
   ].join("|");
 }
 
-@:test function everyM3SteelMemberHasAUniquePhysicalPieceIdWhilePreservingMarks():Void {
+@:test function everyCanonicalSteelMemberHasAUniquePhysicalPieceIdWhilePreservingMarks():Void {
   for (plan in [
-    FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap(),
-    loadVariant("housing-t2-m3-panels.hxon"),
-    loadVariant("housing-t2-m3-z-roof.hxon")
+    HouseFiles.load("housing-t2.hxon"),
+    loadVariant("housing-t2-panels.hxon"),
+    loadVariant("housing-t2-z-roof.hxon")
   ]) {
     final frame = new ResolvedFraming(plan.building);
     final audit = ManufacturingAudit.resolve(frame);
@@ -122,10 +109,9 @@ function boardSignature(p:SheathingPiece):String {
   Expect.that(preserved >= 10);
 }
 
-@:test function m3PanelSplitPreservesEveryUnchangedBoardWithoutStaleIdReuse():Void {
-  final before =
-    new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building);
-  final after = new ResolvedFraming(loadVariant("housing-t2-m3-panels.hxon").building);
+@:test function canonicalPanelSplitPreservesEveryUnchangedBoardWithoutStaleIdReuse():Void {
+  final before = new ResolvedFraming(HouseFiles.load("housing-t2.hxon").building);
+  final after = new ResolvedFraming(loadVariant("housing-t2-panels.hxon").building);
 
   final beforeById:Map<String, String> = [];
   final beforeByGeom:Map<String, String> = [];
@@ -158,7 +144,7 @@ function boardSignature(p:SheathingPiece):String {
 }
 
 @:test function zPurlinSteelReconcilesDirectlyInManufacturingAudit():Void {
-  final plan = loadVariant("housing-t2-m3-z-roof.hxon");
+  final plan = loadVariant("housing-t2-z-roof.hxon");
   final frame = new ResolvedFraming(plan.building);
   final audit = ManufacturingAudit.resolve(frame);
   final measures = HousingMeasures.read(plan).unwrap();

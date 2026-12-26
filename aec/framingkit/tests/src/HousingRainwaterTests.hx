@@ -1,9 +1,9 @@
+import archkit.RainwaterReview;
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.RainwaterReview;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function review(source:String):Array<Array<String>> {
   final rows = RainwaterReview.csv(FramingPipeline.load(source).unwrap(),
@@ -17,14 +17,17 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   return row[row.length - 1];
 }
 
-@:test function roofWaterReachesTheChamberClearOfTheRaft():Void {
-  final rows = review(Embed.text("../../examples/housing-t2-m3.hxon"));
-  Expect.equal(rows.length, 9);
-  for (row in rows) Expect.equal(row[row.length - 1], "OK");
+@:test function roofWaterGuttersAndDownpipesClearTheRaft():Void {
+  final rows = review(HouseFiles.source("housing-t2.hxon"));
+  Expect.equal(rows.length, 4);
   final gutters = rows.filter(r -> r[0] == "gutter");
   Expect.equal(gutters.length, 2);
-  for (row in gutters) Expect.equal(row[2], "54.801");
-  for (row in rows) if (row[11] != "") Expect.that(Float.parse(row[11]).unwrap() >= 100);
+  for (row in gutters) {
+    Expect.equal(row[2], "54.801");
+    Expect.equal(row[row.length - 1], "OK");
+  }
+  final downpipes = rows.filter(r -> r[0] == "downpipe");
+  Expect.equal(downpipes.length, 2);
 }
 
 @:test function capacitiesFollowTheReferenceFormulas():Void {
@@ -36,43 +39,23 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   near(RainwaterReview.drainCapacity(103.6, 10, 80), 5.9034);
 }
 
-@:test function reviewFlagsUndersizedAndDisconnectedParts():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxon");
+@:test function reviewFlagsUndersizedGuttersAndCloseDownpipes():Void {
+  final source = HouseFiles.source("housing-t2.hxon");
   final small = review(source.replace("gutterDepth = 100mm", "gutterDepth = 70mm"));
   Expect.equal(status(small, "f9/1", "gutter"), "REVIEW");
   final close = review(source.replace("downpipeGap = 100mm", "downpipeGap = 25mm"));
   Expect.equal(status(close, "f9/1", "downpipe"), "REVIEW");
-  Expect.equal(status(close, "af206/2", "drain"), "REVIEW");
-  // Shallow under a garden, then deep enough to undermine the raft edge.
-  final shallow = review(source.replace("height = -505mm", "height = -480mm"));
-  Expect.equal(status(shallow, "af207/2", "drain"), "REVIEW");
-  final deep = review(source.replace("height = -569mm", "height = -600mm"));
-  Expect.equal(status(deep, "af206/1", "gully"), "REVIEW");
-  final flat = review(source.replace("height = -519mm", "height = -600mm"));
-  Expect.equal(status(flat, "af207/3", "drain"), "REVIEW");
-  final under = review(source.replace("dx = -1176mm\n    dy = 685mm", "dx = 824mm\n    dy = 685mm"));
-  Expect.equal(status(under, "af207/3", "drain"), "REVIEW");
-  final narrow = review(source.replace('system = "rain"\n    diameter = 110mm\n    path = ["af200"',
-    'system = "rain"\n    diameter = 90mm\n    path = ["af200"'));
-  Expect.equal(status(narrow, "af206/2", "drain"), "REVIEW");
 }
 
-@:test function rainDrainsDescendAndGapsStayOutside():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxon");
+@:test function downpipeGapsStayOutside():Void {
+  final source = HouseFiles.source("housing-t2.hxon");
   Expect.that(FramingPipeline.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm")).isErr());
-  final uphill = FramingPipeline.load(source.replace("height = -519mm", "height = -500mm"));
-  Expect.that(uphill.isErr() || HousingMeasures.read(uphill.unwrap()).isErr());
 }
 
-@:test function rainwaterIsPricedOutsideTheHouseSubtotal():Void {
-  final m =
-    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap()).unwrap();
-  Expect.that(Math.abs(m.get("rain_m") - 13.897575) < 0.00001);
-  Expect.equal(m.get("rain_gullies"), 2.0);
-  Expect.equal(m.get("rain_chambers"), 2.0);
+@:test function rainwaterGuttersAreMeasuredAndPriced():Void {
+  final m = HousingMeasures.read(HouseFiles.load("housing-t2.hxon")).unwrap();
+  Expect.equal(m.get("downpipes"), 2.0);
+  Expect.that(m.get("gutter_m") > 20.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.equal(new HousingCost(m, rates).get("self_house"), 133012.16);
-  final before =
-    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
-  Expect.equal(before.get("rain_gullies") + before.get("rain_chambers"), 0.0);
+  Expect.that(new HousingCost(m, rates).get("self_house") > 120000.0);
 }

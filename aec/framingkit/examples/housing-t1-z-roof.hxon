@@ -1,10 +1,42 @@
+// Casa Pátio T1 · Z purlin roof: replaces Warren lattice cassettes with Z150-2.0 purlins
+// on one IPE160 girder; declarative MEP automatically hops the girder.
 variant "Z purlin roof" {
   base = "housing-t1.hxon"
-  overlays = ["housing-z-roof.hxon"]
-  set "ed161" {
-    path = ["ec134", "ec155", "ff12", "ff13", "ff14", "ec158", "ec160", "ec162", "ec177", "ec164", "ec179", "ec166", "ec168", "ec170"]
+  set "f9" { thickness = 150mm cassettePattern = "" }
+  add "1" {
+    wall "North 1" #zb_n1 {
+      owner = #a1
+      face = "north"
+      neighbor = #a2
+      steelRoofHead = false
+    }
+    wall "B1 Hall" #zb_e1 {
+      owner = #a2
+      face = "east"
+      neighbor = #a3
+      steelRoofHead = false
+    }
+    wall "B1 Bath" #zb_e2 {
+      owner = #a2
+      face = "east"
+      neighbor = #a4
+      steelRoofHead = false
+    }
   }
-  set "ed175" {
-    path = ["ec214", "ff20", "ff21", "ff22", "ff23", "ec223", "ec224", "ec226", "ec227", "ec228"]
+  add "f9" {
+    purlins "Z purlins" #ff1 {
+      profile = "Z150-2.0"
+      lines = 3
+      walls = [#zb_e2]
+      carrierSpacing = 1200mm
+      carrierRise = 115mm
+      girder "West beam" #ff2 {
+        profile = "IPE160"
+        line = #zb_e1
+        start = #w_south
+        end = #zb_n1
+        endOverhang = 100mm
+      }
+    }
   }
 }

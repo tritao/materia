@@ -1,4 +1,5 @@
 import archkit.Plan;
+import deliverykit.DeliveryCli;
 import deliverykit.HouseCheck;
 import deliverykit.HousingAccounting;
 import deliverykit.HousingCost;
@@ -9,7 +10,7 @@ import framingkit.ManufacturingAudit;
 import framingkit.ProductionPlan;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
-import projectkit.authoring.DocumentVariant;
+import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 import std.time.DateTime;
 import supplykit.SupplyAccounting.AccountedItem;
@@ -19,9 +20,9 @@ import supplykit.SupplyAccounting.SupplyStatus;
 import supplykit.SupplyCatalog;
 import supplykit.SupplyPlan;
 
-final m3Source = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
-final zRoofShared = Embed.text("../../../framingkit/examples/housing-z-roof.hxon");
-final zRoofSource = Embed.text("../../../framingkit/examples/housing-t2-m3-z-roof.hxon");
+function loadT2():Plan return FramingPipeline.loadFile("../../framingkit/examples/housing-t2.hxon").unwrap();
+
+function loadT2ZRoof():Plan return DeliveryCli.loadHouse("../../framingkit/examples/housing-t2-z-roof.hxon").unwrap();
 
 function near(actual:Float, expected:Float):Void
   Expect.that((actual - expected).abs() < 1e-4, '$actual, not $expected');
@@ -41,10 +42,10 @@ function exampleSupplies():SupplyCatalog {
 }
 
 @:test function housingAccountingReconcilesNetSteelAndLots():Void {
-  final plan = Plan.load(m3Source).unwrap();
+  final plan = loadT2();
   final measures = HousingMeasures.read(plan).unwrap();
   final cost = new HousingCost(measures, defaultPrices());
-  final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-m3").unwrap();
+  final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-t2").unwrap();
 
   Expect.that(account.verifyComplete().isOk());
   // Net steel mass equals shop members plus the 5% PT04 loss allowance, with zero double-counting.
@@ -62,7 +63,7 @@ function exampleSupplies():SupplyCatalog {
   Expect.equal(item(account, "cost/PT11").status, SupplyStatus.NotSupplied);
 
   // Hired assembly flips groups 02 and 03 so alternatives are never summed together.
-  final hired = HousingAccounting.read(plan, cost, option: "hired", revision: "R-m3").unwrap();
+  final hired = HousingAccounting.read(plan, cost, option: "hired", revision: "R-t2").unwrap();
   Expect.that(hired.verifyComplete().isOk());
   Expect.equal(item(hired, "cost/PT07").status, SupplyStatus.NotSupplied);
   Expect.equal(item(hired, "cost/PT11").status, SupplyStatus.Supplied("PT11"));
@@ -70,7 +71,7 @@ function exampleSupplies():SupplyCatalog {
 }
 
 @:test function barPlanRejectsDoubleCountedLossAllowance():Void {
-  final plan = Plan.load(m3Source).unwrap();
+  final plan = loadT2();
   final measures = HousingMeasures.read(plan).unwrap();
   final bars = new ProductionPlan(ManufacturingAudit.resolve(new ResolvedFraming(plan.building)),
     new ProductionLimits());
@@ -90,16 +91,7 @@ function exampleSupplies():SupplyCatalog {
 }
 
 @:test function purlinRoofMembersReconcileOnceWithoutLoss():Void {
-  final files = [
-    "housing-t2-m3.hxon" => m3Source,
-    "housing-z-roof.hxon" => zRoofShared,
-    "housing-t2-m3-z-roof.hxon" => zRoofSource
-  ];
-  final composed = DocumentVariant.load("housing-t2-m3-z-roof.hxon", path -> {
-    final text = files.get(path);
-    return text == null ? Err('Missing $path') : Ok(text);
-  }).unwrap() ?? throw new Exception("Expected variant");
-  final plan = Plan.load(composed.source).unwrap();
+  final plan = loadT2ZRoof();
   final measures = HousingMeasures.read(plan).unwrap();
   final cost = new HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self").unwrap();
@@ -113,20 +105,20 @@ function exampleSupplies():SupplyCatalog {
 }
 
 @:test function supplyPlanUncoveredItemsAreFlaggedUnresolved():Void {
-  final plan = Plan.load(m3Source).unwrap();
+  final plan = loadT2();
   final cost = new HousingCost(HousingMeasures.read(plan).unwrap(), defaultPrices());
   final supplies = HousingSupplies.read(plan, cost).unwrap();
   final today = DateTime.parseIso("2026-12-24").unwrap();
   final supplyPlan = SupplyPlan.read(exampleSupplies(), supplies, today).unwrap();
-  final account = HousingAccounting.read(plan, cost, null, supplyPlan, "self", "R-m3").unwrap();
+  final account = HousingAccounting.read(plan, cost, null, supplyPlan, "self", "R-t2").unwrap();
 
   Expect.that(account.unresolved().length > 0);
   Expect.that(account.unresolved().exists(e -> e.path == "supply/uncovered/window_tilt_and_turn_600x600"));
   Expect.that(account.verifyComplete().isErr());
 }
 
-@:test function houseCheckPassesOnM3():Void {
-  final plan = Plan.load(m3Source).unwrap();
+@:test function houseCheckPassesOnCanonicalT2():Void {
+  final plan = loadT2();
   final check = HouseCheck.read(plan).unwrap();
   Expect.equal(check.problems.length, 0);
   Expect.that(check.report().contains("No problems found."));

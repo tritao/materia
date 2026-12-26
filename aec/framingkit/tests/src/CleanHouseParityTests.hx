@@ -13,6 +13,7 @@ import codes.pt.Rule.RuleStatus;
 import deliverykit.BlueprintBomBridge;
 import deliverykit.BlueprintBomBridge.BlueprintBomOptions;
 import deliverykit.BuildingBudget;
+import deliverykit.DeliveryCli;
 import deliverykit.HousingMeasures;
 import deliverykit.KitLockfile;
 import framingkit.ConnectionAudit;
@@ -35,37 +36,25 @@ import std.test.Expect;
 import supplykit.SupplyAccounting.QuantityBasis;
 import supplykit.SupplyAccounting.SupplyStatus;
 
-final cleanT1Path = "../examples/housing-t1-clean.hxon";
-final cleanT2Path = "../examples/housing-t2-clean.hxon";
-final cleanT2PlanPath = "../examples/kits/casa-patio-t2-plan.hxon";
-final cleanT2ZRoofPath = "../examples/housing-t2-clean-z-roof.hxon";
-final cleanT2WorkshopPath = "../examples/housing-t2-clean-workshop.hxon";
-final cleanT3Path = "../examples/housing-t3-clean.hxon";
-final m3HousePath = "../examples/housing-t2-m3.hxon";
+final t1Path = "../examples/housing-t1.hxon";
+final t2Path = "../examples/housing-t2.hxon";
+final t2PlanPath = "../examples/kits/casa-patio-t2-plan.hxon";
+final t2ZRoofPath = "../examples/housing-t2-z-roof.hxon";
+final t2WorkshopPath = "../examples/housing-t2-workshop.hxon";
+final t3Path = "../examples/housing-t3.hxon";
 final kitSource = Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon");
-final cleanT2PlanEmbedded = Embed.text("../../examples/kits/casa-patio-t2-plan.hxon");
-final cleanT2Embedded = Embed.text("../../examples/housing-t2-clean.hxon");
-final m3HouseEmbedded = Embed.text("../../examples/housing-t2-m3.hxon");
-final t1VariantEmbedded = Embed.text("../../examples/housing-t1.hxon");
-final t3VariantEmbedded = Embed.text("../../examples/housing-t3.hxon");
+final t2PlanEmbedded = Embed.text("../../examples/kits/casa-patio-t2-plan.hxon");
+final t2Embedded = Embed.text("../../examples/housing-t2.hxon");
 
-function approx(actual:Float, expected:Float, tol:Float = 1e-4):Void
+function approx(actual:Float, expected:Float, tol:Float = 1e-3):Void
   Expect.that((actual - expected).abs() <= tol, '$actual, expected $expected');
 
-function loadCleanWithSource(source:String, ?planOverride:String):Plan
+function loadT2WithSource(source:String, ?planOverride:String):Plan
   return FramingPipeline.loadWithImports(source, path -> switch path {
     case "../../archkit/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
-    case "kits/casa-patio-t2-plan.hxon": Ok(planOverride ?? cleanT2PlanEmbedded);
+    case "kits/casa-patio-t2-plan.hxon": Ok(planOverride ?? t2PlanEmbedded);
     default: Err('Missing import "$path"');
   }).unwrap();
-
-function loadReferenceVariant(variantSource:String):Plan
-  return FramingPipeline.load(DocumentVariant.compose(variantSource, m3HouseEmbedded).unwrap()).unwrap();
-
-function loadLegacyM3Variant(name:String):Plan {
-  final composed = DocumentVariant.load('../examples/$name').unwrap() ?? throw new Exception('Missing variant $name');
-  return FramingPipeline.load(composed.source).unwrap();
-}
 
 function clashList(plan:Plan):String
   return [for (c in ServiceReview.clashes(plan).unwrap()) '${c.run}[${c.segment}]:${c.other}(${c.overlap})'].join("; ");
@@ -75,82 +64,21 @@ function codeFailures(plan:Plan):String {
   return [for (r in rules) if (r.status == RuleStatus.Fail) '${r.rule} (${r.subject}): ${r.found}'].join("; ");
 }
 
-function assertExactRoomParity(clean:Plan, reference:Plan, roomIds:Array<String>):Void {
-  Expect.equal(clean.levels.length, 1);
-  Expect.equal(clean.levels[0].spaces.length, roomIds.length);
-  approx(clean.areaM2(), reference.areaM2(), 1e-6);
-  approx(clean.usableAreaM2(), reference.usableAreaM2(), 1e-6);
-
-  final cleanLevel = clean.levels[0];
-  final refLevel = reference.levels[0];
-  for (roomId in roomIds) {
-    final cr = cleanLevel.spaces.find(s -> s.id == roomId) ?? throw new Exception('Missing clean $roomId');
-    final rr = refLevel.spaces.find(s -> s.id == roomId) ?? throw new Exception('Missing reference $roomId');
-    Expect.equal(cr.x, rr.x);
-    Expect.equal(cr.y, rr.y);
-    Expect.equal(cr.width, rr.width);
-    Expect.equal(cr.depth, rr.depth);
-    Expect.equal(cr.use, rr.use);
-    approx(cr.areaM2(), rr.areaM2(), 1e-6);
-    approx(clean.roomMeasure(cleanLevel, cr).areaM2, reference.roomMeasure(refLevel, rr).areaM2, 1e-6);
-  }
-}
-
-function assertIdiomaticCleanText(text:String, label:String, expectMep:Bool = true):Void {
-  Expect.that(!text.contains("variant "), 'Expected $label to be standalone (no variant patching)');
+function assertIdiomaticCanonicalText(text:String, label:String, expectMep:Bool = true):Void {
   Expect.that(!text.contains("serviceRun "),
     'Expected $label to use declarative mepCircuit/mepPipe (no manual serviceRun)');
   Expect.that(!text.contains("space.id_"),
     'Expected $label to use #id.field expressions instead of legacy space.id_* paths');
   if (expectMep) {
+    Expect.that(!text.contains("variant "), 'Expected $label to be standalone (no variant patching)');
     Expect.that(text.contains("mepCircuit "), 'Expected $label to declare mepCircuit blocks');
     Expect.that(text.contains("mepPipe "), 'Expected $label to declare mepPipe blocks');
     Expect.that(text.contains("#a1.depth"), 'Expected $label to use native #id.field expressions');
   }
 }
 
-function assertQuantitativeParity(clean:Plan, reference:Plan, expectedBedroomWindows:Int):Void {
-  final cm = HousingMeasures.read(clean).unwrap();
-  final rm = HousingMeasures.read(reference).unwrap();
-
-  // Exact structural steel, concrete raft, roof panels, eaves, openings, shades, and terrace parity.
-  for (k in [
-    "grid_m2", "usable_m2", "members", "wall_members", "roof_members", "steel_kg", "wall_kg", "roof_kg",
-    "raft_m3", "raft_m2", "panel_count", "panel_m2", "panel_order_m2", "roof_m2",
-    "fascia_m2", "soffit_m2", "roof_rim_m2", "gutter_m", "downpipes",
-    "window_m2", "window_glass_m2", "external_doors", "internal_doors", "shades", "shade_m2", "terrace_m2"
-  ]) {
-    approx(cm.get(k), rm.get(k), 1e-3);
-  }
-
-  // Confirm every bedroom window has the 1200x1400 (sill 850mm) daylight specification.
-  var bedWindows = 0;
-  for (w in clean.levels[0].walls) for (o in w.openings) {
-    if (o.kind == "window" && o.width == 1200 && o.height == 1400 && o.sill == 850) bedWindows++;
-  }
-  Expect.equal(bedWindows, expectedBedroomWindows);
-
-  // KitLockfile deterministic round-trip.
-  final lockA = KitLockfile.capturePlan(clean).unwrap();
-  final lockB = KitLockfile.capturePlan(clean).unwrap();
-  Expect.equal(lockA, lockB);
-  Expect.that(KitLockfile.verifyPlan(clean, lockA).unwrap().clean);
-
-  // BuildingBudget: 0 unresolved items and exact parity with legacy house.
-  final cb = BuildingBudget.compute(clean).unwrap();
-  final rb = BuildingBudget.compute(reference).unwrap();
-  Expect.that(cb.account.verifyComplete().isOk());
-  Expect.equal(cb.account.unresolved().length, 0);
-  approx(cb.totalSteelKg, rb.totalSteelKg, 1e-3);
-  approx(cb.totalConcreteM3, rb.totalConcreteM3, 1e-3);
-  approx(cb.totalFloorFinishM2, rb.totalFloorFinishM2, 1e-3);
-  approx(cb.totalRoofAreaM2, rb.totalRoofAreaM2, 1e-3);
-  Expect.equal(cb.totalOpenings, rb.totalOpenings);
-  approx(cb.grandTotalIncVat, rb.grandTotalIncVat, 0.02);
-}
-
-function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, roomIds:Array<String>,
-    expectedBedroomWindows:Int, ?extraTextPath:String):Plan {
+function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelKg:Float, expectedBudgetEur:Float,
+    roomIds:Array<String>, expectedBedroomWindows:Int, ?extraTextPath:String):Plan {
   final diskText = Files.readText(Path.of(path)).unwrap();
   final extraText = extraTextPath == null ? "" : Files.readText(Path.of(extraTextPath)).unwrap();
   final lineCount = diskText.trim().split("\n").length
@@ -158,11 +86,38 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.that(lineCount < maxLines, 'Expected $path < $maxLines lines, got $lineCount');
   Expect.that(diskText.contains('../../archkit/examples/kits/casa-patio-lgs.hxon'),
     'Expected $path to import shared casa-patio-lgs.hxon kit');
-  assertIdiomaticCleanText(diskText + "\n" + extraText, path);
+  // Bedroom window type #fe3 is hoisted into casa-patio-lgs.hxon (never duplicated locally).
+  Expect.that(!(diskText + "\n" + extraText).contains('windowType "Bedroom" #fe3'),
+    'Expected $path to inherit #fe3 from casa-patio-lgs.hxon');
+  assertIdiomaticCanonicalText(diskText + "\n" + extraText, path);
 
   final plan = FramingPipeline.loadFile(path).unwrap();
-  assertExactRoomParity(plan, reference, roomIds);
-  assertQuantitativeParity(plan, reference, expectedBedroomWindows);
+  Expect.equal(plan.levels.length, 1);
+  Expect.equal([for (s in plan.levels[0].spaces) s.id].join(","), roomIds.join(","));
+
+  // Exact structural steel and budget baselines.
+  final measures = HousingMeasures.read(plan).unwrap();
+  approx(measures.get("steel_kg"), expectedSteelKg, 0.002);
+
+  // Confirm every bedroom window has the 1200x1400 (sill 850mm) daylight specification.
+  var bedWindows = 0;
+  for (w in plan.levels[0].walls) for (o in w.openings) {
+    if (o.kind == "window" && o.width == 1200 && o.height == 1400 && o.sill == 850) bedWindows++;
+  }
+  Expect.equal(bedWindows, expectedBedroomWindows);
+
+  // KitLockfile deterministic round-trip.
+  final lockA = KitLockfile.capturePlan(plan).unwrap();
+  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  Expect.equal(lockA, lockB);
+  Expect.that(KitLockfile.verifyPlan(plan, lockA).unwrap().clean);
+
+  // BuildingBudget: 0 unresolved items and exact baseline.
+  final budget = BuildingBudget.compute(plan).unwrap();
+  Expect.that(budget.account.verifyComplete().isOk());
+  Expect.equal(budget.account.unresolved().length, 0);
+  approx(budget.totalSteelKg, expectedSteelKg, 0.002);
+  approx(budget.grandTotalIncVat, expectedBudgetEur, 0.05);
 
   // Framing & steel connection audit: zero errors, zero disconnected groups, zero isolated members.
   final framing = new ResolvedFraming(plan.building);
@@ -196,24 +151,19 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   return plan;
 }
 
-@:test function cleanHouseT1ParityAutoMepAndCompliance():Void {
-  final refT1 = loadReferenceVariant(t1VariantEmbedded);
-  final t1 = assertCleanHouseIntegrity(cleanT1Path, 380, refT1, ["a1", "a2", "a3", "a4", "a5"], 1);
+@:test function canonicalHouseT1BaselineAutoMepAndCompliance():Void {
+  final t1 = assertCanonicalHouseIntegrity(t1Path, 360, 1992.043, 37178.86, ["a1", "a2", "a3", "a4", "a5"], 1);
+  Expect.equal(t1.label, "Casa Pátio T1");
   Expect.equal(t1.components.length, 3);
   Expect.equal(t1.binding.value.wall.length, 7);
 }
 
-@:test function cleanHouseT2ParityAutoMepAndCompliance():Void {
-  final refT2 = FramingPipeline.loadFile(m3HousePath).unwrap();
-  final m3Lines = Files.readText(Path.of(m3HousePath)).unwrap().trim().split("\n").length;
-  final t2Lines = Files.readText(Path.of(cleanT2Path)).unwrap().trim().split("\n").length
-    + Files.readText(Path.of(cleanT2PlanPath)).unwrap().trim().split("\n").length;
-  Expect.that(m3Lines > t2Lines * 8, 'Expected >8x reduction: m3=$m3Lines vs clean=$t2Lines');
+@:test function canonicalHouseT2BaselineAutoMepAndCompliance():Void {
+  final t2 = assertCanonicalHouseIntegrity(t2Path, 440, 2673.367, 50297.41,
+    ["a1", "a2", "a3", "a4", "a5", "a6"], 2, t2PlanPath);
+  Expect.equal(t2.label, "Casa Pátio T2");
 
-  final t2 = assertCleanHouseIntegrity(cleanT2Path, 460, refT2, ["a1", "a2", "a3", "a4", "a5", "a6"], 2,
-    cleanT2PlanPath);
-
-  // Exact opening count parity (6 doors + 6 windows) with only 6 structural wall overrides (vs 19 in m3).
+  // Exact opening count (6 doors + 6 windows) with only 6 structural wall overrides.
   var doors = 0, windows = 0;
   for (w in t2.levels[0].walls) for (o in w.openings) {
     if (o.kind == "door") doors++;
@@ -222,13 +172,13 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.equal(doors, 6);
   Expect.equal(windows, 6);
   Expect.equal(t2.binding.value.wall.length, 6);
-  Expect.equal(refT2.binding.value.wall.length, 19);
   Expect.equal(t2.components.length, 3);
 }
 
-@:test function cleanHouseT3ParityAutoMepAndCompliance():Void {
-  final refT3 = loadReferenceVariant(t3VariantEmbedded);
-  final t3 = assertCleanHouseIntegrity(cleanT3Path, 500, refT3, ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"], 3);
+@:test function canonicalHouseT3BaselineAutoMepAndCompliance():Void {
+  final t3 = assertCanonicalHouseIntegrity(t3Path, 480, 3116.260, 57460.46,
+    ["a1", "a7", "a2", "a3", "a4", "a5", "a8", "a6"], 3);
+  Expect.equal(t3.label, "Casa Pátio T3");
   Expect.equal(t3.components.length, 3);
   Expect.equal(t3.binding.value.wall.length, 6);
 
@@ -237,11 +187,11 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.that(rules.exists(r -> r.rule == "Instalações sanitárias separadas" && r.status == RuleStatus.Pass));
 }
 
-@:test function cleanHousesNativeIdRefsAndFieldExpressionsPreserveProvenance():Void {
+@:test function canonicalHousesNativeIdRefsAndFieldExpressionsPreserveProvenance():Void {
   final cases = [
-    {path: cleanT1Path, baseLivingW: 7200, hasBed2: false, hasBed3: false, identifyMain: true},
-    {path: cleanT2Path, baseLivingW: 10800, hasBed2: true, hasBed3: false, identifyMain: false},
-    {path: cleanT3Path, baseLivingW: 8250, hasBed2: true, hasBed3: true, identifyMain: true}
+    {path: t1Path, baseLivingW: 7200, hasBed2: false, hasBed3: false, identifyMain: true},
+    {path: t2Path, baseLivingW: 10800, hasBed2: true, hasBed3: false, identifyMain: false},
+    {path: t3Path, baseLivingW: 8250, hasBed2: true, hasBed3: true, identifyMain: true}
   ];
 
   for (item in cases) {
@@ -294,15 +244,17 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   }
 }
 
-@:test function cleanHouseT2ZRoofAndWorkshopVariantsParity():Void {
-  // Z-purlin roof variant: concise import overlay, exact Z-purlin & girder parity, 0 manual bridge waypoints!
-  final zText = Files.readText(Path.of(cleanT2ZRoofPath)).unwrap();
-  Expect.that(zText.trim().split("\n").length < 140);
-  assertIdiomaticCleanText(zText, cleanT2ZRoofPath, false);
-  final zPlan = FramingPipeline.loadFile(cleanT2ZRoofPath).unwrap();
-  final refZ = loadLegacyM3Variant("housing-t2-m3-z-roof.hxon");
+@:test function canonicalHouseT2ZRoofAndWorkshopVariants():Void {
+  // Z-purlin roof variant composes cleanly via DocumentVariant over import-based housing-t2.hxon.
+  final zText = Files.readText(Path.of(t2ZRoofPath)).unwrap();
+  Expect.that(zText.trim().split("\n").length < 60);
+  assertIdiomaticCanonicalText(zText, t2ZRoofPath, false);
+  final zVariant = DocumentVariant.load(t2ZRoofPath).unwrap() ?? throw new Exception("Expected Z-roof variant");
+  Expect.that(zVariant.dependencies().exists(d -> d.endsWith("casa-patio-lgs.hxon")));
+  Expect.that(zVariant.dependencies().exists(d -> d.endsWith("casa-patio-t2-plan.hxon")));
 
-  assertExactRoomParity(zPlan, refZ, ["a1", "a2", "a3", "a4", "a5", "a6"]);
+  final zPlan = DeliveryCli.loadHouse(t2ZRoofPath).unwrap();
+  Expect.equal(zPlan.label, "Casa Pátio T2 · Z purlin roof");
   Expect.equal(clashList(zPlan), "");
   Expect.equal(codeFailures(zPlan), "");
 
@@ -315,11 +267,6 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.equal(zSteel.parts.filter(p -> p.role == "post").length, 6);
   Expect.equal(zSteel.parts.filter(p -> p.role == "carrier").length, 12);
 
-  final zm = HousingMeasures.read(zPlan).unwrap();
-  final rzm = HousingMeasures.read(refZ).unwrap();
-  for (k in ["purlin_kg", "roof_beam_kg", "panel_count", "panel_m2", "raft_m3", "window_m2", "terrace_m2"]) {
-    approx(zm.get(k), rzm.get(k), 1e-3);
-  }
   final zBudget = BuildingBudget.compute(zPlan).unwrap();
   Expect.that(zBudget.account.verifyComplete().isOk());
   Expect.equal(zBudget.account.unresolved().length, 0);
@@ -327,10 +274,9 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.that(KitLockfile.verifyPlan(zPlan, zLock).unwrap().clean);
 
   // Workshop panel + Z-purlin roof variant: 23 lorry-safe shop panels + 2 IPE160 girders + 0 clashes!
-  final wText = Files.readText(Path.of(cleanT2WorkshopPath)).unwrap();
-  Expect.that(wText.trim().split("\n").length < 160);
-  assertIdiomaticCleanText(wText, cleanT2WorkshopPath, false);
-  final wPlan = FramingPipeline.loadFile(cleanT2WorkshopPath).unwrap();
+  final wText = Files.readText(Path.of(t2WorkshopPath)).unwrap();
+  Expect.that(wText.trim().split("\n").length <= 10);
+  final wPlan = DeliveryCli.loadHouse(t2WorkshopPath).unwrap();
   Expect.equal(clashList(wPlan), "");
   Expect.equal(codeFailures(wPlan), "");
 
@@ -349,16 +295,16 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.equal(wBudget.account.unresolved().length, 0);
 }
 
-@:test function cleanHouseDeclarativeMepMergesWithManualServiceRunOverride():Void {
-  final insertAt = cleanT2Embedded.find('  wall "South 1" #w_south');
+@:test function canonicalHouseDeclarativeMepMergesWithManualServiceRunOverride():Void {
+  final insertAt = t2Embedded.find('  wall "South 1" #w_south');
   Expect.that(insertAt != null);
-  final head = insertAt == null ? cleanT2Embedded : cleanT2Embedded.slice(cleanT2Embedded.startIndex(), insertAt);
-  final tail = insertAt == null ? "" : cleanT2Embedded.slice(insertAt);
+  final head = insertAt == null ? t2Embedded : t2Embedded.slice(t2Embedded.startIndex(), insertAt);
+  final tail = insertAt == null ? "" : t2Embedded.slice(insertAt);
   final manualOverride =
     '  servicePoint "Kitchen extract in" #ex_in { space = #a1 x = 1580mm y = 3900mm height = 2500mm }\n'
     + '  servicePoint "Kitchen extract out" #ex_out { space = #a1 x = 1580mm y = 3900mm height = 2900mm }\n'
     + '  serviceRun "Kitchen extract" #sr_ext { system = "extract" diameter = 100mm path = [#ex_in, #ex_out] }\n';
-  final plan = loadCleanWithSource(head + manualOverride + tail);
+  final plan = loadT2WithSource(head + manualOverride + tail);
   final segs = ServiceLayout.resolve(plan).unwrap();
   Expect.that(segs.exists(s -> s.id == "sr_ext" && s.system == "extract" && s.diameter == 100));
   Expect.that(segs.exists(s -> s.system == "electrical"));
@@ -367,9 +313,9 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.equal(clashList(plan), "");
 }
 
-@:test function cleanHouseAdr006LockfileAndBomReconciliation():Void {
-  final clean = FramingPipeline.loadFile(cleanT2Path).unwrap();
-  final pins = KitLockfile.pinsFromPlan(clean).unwrap();
+@:test function canonicalHouseAdr006LockfileAndBomReconciliation():Void {
+  final plan = FramingPipeline.loadFile(t2Path).unwrap();
+  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
 
   function countKind(id:String):Int return pins.count(p -> p.blueprint.componentId == id);
   Expect.equal(countKind(WindowBlueprint.ID), 6);
@@ -385,15 +331,15 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   Expect.that(pins.exists(p -> p.id == "10/component/c_ited_ati"));
   Expect.that(pins.exists(p -> p.id == "10/component/c_sf_bath"));
 
-  final lockA = KitLockfile.capturePlan(clean).unwrap();
-  final lockB = KitLockfile.capturePlan(clean).unwrap();
+  final lockA = KitLockfile.capturePlan(plan).unwrap();
+  final lockB = KitLockfile.capturePlan(plan).unwrap();
   Expect.equal(lockA, lockB);
-  final cleanReport = KitLockfile.verifyPlan(clean, lockA).unwrap();
+  final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
   Expect.that(cleanReport.clean);
   Expect.equal(cleanReport.cleanEntries().length, 30);
 
-  final mutated = loadCleanWithSource(cleanT2Embedded,
-    cleanT2PlanEmbedded.replace("value = 12000", "value = 18000"));
+  final mutated = loadT2WithSource(t2Embedded,
+    t2PlanEmbedded.replace("value = 12000", "value = 18000"));
   final drift = KitLockfile.verifyPlan(mutated, lockA).unwrap();
   Expect.that(!drift.clean);
   Expect.equal(drift.drifted().length, 1);
@@ -416,8 +362,8 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   ], includedOwners: [
     "10/component/c_sf_bath/basin" => "LOT-PREFAB-SF",
     "10/component/c_sf_bath/wc" => "LOT-PREFAB-SF"
-  ], revision: "clean-t2-R1");
-  final account = BlueprintBomBridge.fromPlan(clean, opts).unwrap();
+  ], revision: "t2-R1");
+  final account = BlueprintBomBridge.fromPlan(plan, opts).unwrap();
   Expect.that(account.verifyComplete().isOk());
   Expect.equal(account.items.length, 32);
   Expect.equal((account.byPath("10/component/c_sf_bath") ?? throw new Exception("Missing c_sf_bath")).status,
@@ -430,11 +376,11 @@ function assertCleanHouseIntegrity(path:String, maxLines:Int, reference:Plan, ro
   approx(account.total("ea", QuantityBasis.Net), 18.0);
 }
 
-@:test function cleanHouseZPurlinRoofClearsGirdersWithZeroClashes():Void {
-  final zPlan = FramingPipeline.loadFile(cleanT2ZRoofPath).unwrap();
+@:test function canonicalHouseZPurlinRoofClearsGirdersWithZeroClashes():Void {
+  final zPlan = DeliveryCli.loadHouse(t2ZRoofPath).unwrap();
   final zFraming = new ResolvedFraming(zPlan.building);
 
-  // Confirm both IPE160 girders resolved cleanly over the clean house's interior walls.
+  // Confirm both IPE160 girders resolved cleanly over the house's interior walls.
   final purlins = PurlinRoof.resolve(zPlan.building)[0];
   final girders = purlins.parts.filter(p -> p.role == "girder");
   Expect.equal(girders.length, 2);

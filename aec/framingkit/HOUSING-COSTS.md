@@ -50,8 +50,8 @@ The services split preserves the original lot budgets to the cent at baseline. P
 A [supply catalogue](../../core/supplykit/README.md) holds suppliers, products with their offers, and a general bill of materials. Applied to a house model it gives a shopping list, and it compares the materials in the cost lines with real offers. The [example](../../core/supplykit/examples/supplies.hxon) uses invented suppliers.
 
 ```sh
-haxeon/scripts/haxeon run --project aec/framingkit/examples -- --shopping "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
-haxeon/scripts/haxeon run --project aec/framingkit/examples -- --offers "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --shopping "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2.hxon"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --offers "$PWD/core/supplykit/examples/supplies.hxon" "$PWD/aec/framingkit/examples/housing-t2.hxon"
 ```
 
 `--shipments` takes the same files and compares shared shipments with buying here, for 1, 2, 5 and 10 houses. `--shopping` also takes a catalogue alone, for a list of equipment.

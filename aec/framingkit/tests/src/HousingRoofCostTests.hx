@@ -8,9 +8,10 @@ import framingkit.authoring.FramingPipeline;
 
 @:test function roofStudyIsolatesSpacingCoverAndHighWall():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
+  final r1 = Embed.text("../../examples/housing-t2-r1.hxon");
   final roofs = [for (s in [
-    Embed.text("../../examples/housing-t2.hxon"),
-    Embed.text("../../examples/housing-t2-r1.hxon"),
+    r1.replace("cassetteSpacing = 850mm", "cassetteSpacing = 600mm"),
+    r1,
     Embed.text("../../examples/housing-t2-r2.hxon"),
     Embed.text("../../examples/housing-t2-r3.hxon")
   ]) HousingMeasures.read(FramingPipeline.load(s).unwrap()).unwrap()];

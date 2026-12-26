@@ -1,22 +1,5 @@
-// Casa Pátio T2 shared clean plan fragment: bedroom window type, ADR-006 components,
-// declarative MEP circuits/pipes, and the 6-room ground level. Imported by the lattice,
-// Z-purlin roof, and workshop panel T2 clean houses.
-
-windowType "Bedroom" #fe3 {
-  width = 1200mm
-  height = 1400mm
-  sill = 850mm
-  operation = "tilt-and-turn"
-  frameWidth = 55mm
-  frameDepth = 80mm
-  frameFinish = "black"
-  frameMaterial = #bc1
-  panelMaterial = #bc2
-  panelThickness = 24mm
-  sillThickness = 20mm
-  sillProjection = 40mm
-  trimMaterial = #bc1
-}
+// Casa Pátio T2 shared plan fragment: ADR-006 components, declarative MEP circuits/pipes,
+// and the 6-room ground level. Imported by Casa Pátio T2 and its variants.
 
 use "HVAC Split" #u_hvac { component = "archkit.hvac_unit" }
 use "ITED Cabinet" #u_cabinet { component = "archkit.electrical_cabinet" }

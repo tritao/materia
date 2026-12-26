@@ -3,7 +3,7 @@ import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
 
 @:test function installationPartsFollowTheLinedOpening():Void {
-  final level = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.storeys[0];
+  final level = HouseFiles.load("housing-t2.hxon").building.storeys[0];
   final ids:Map<String, Bool> = [];
   var count = 0, brackets = 0;
   for (w in level.walls) for (o in w.openings) {
@@ -44,7 +44,7 @@ import framingkit.authoring.FramingPipeline;
 }
 
 @:test function installationIsOptionalAndRejectsImpossibleGeometry():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxon");
+  final source = HouseFiles.source("housing-t2.hxon");
   final disabled = FramingPipeline.load(source.replace("bracketPitch = 600mm", "").replace("jointWidth = 6mm",
     "")).unwrap();
   Expect.equal(OpeningInstallation.csv(disabled.building).trim().split("\n").length, 1);

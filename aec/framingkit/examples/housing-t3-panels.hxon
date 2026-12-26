@@ -1,17 +1,36 @@
+// Casa Pátio T3 · Workshop wall panels: factory-fitted exterior wall layers and lorry-safe panel splits.
 variant "Workshop wall panels" {
   base = "housing-t3.hxon"
-  overlays = ["housing-panels.hxon"]
-  set "e6" { fitted = "workshop" }
-  set "e8" { fitted = "workshop" }
-  set "e9" { fitted = "workshop" }
-  // The front splits between the telecom cabinet and the living room air conditioner.
-  add "b1" {
+  set "cb2" { fitted = "workshop" }
+  set "cb3" { fitted = "workshop" jointSetback = 100mm }
+  set "cb4" { fitted = "workshop" jointSetback = 200mm }
+  set "cb6" { fitted = "workshop" }
+  set "cb1" {
+    fitted = "workshop"
+    jointSetback = 300mm
+    workshopBase = 600mm
+    workshopTop = 2800mm
+  }
+  set "cb5" {
+    fitted = "workshop"
+    jointSetback = 300mm
+    workshopBase = 600mm
+    workshopTop = 2800mm
+  }
+  set "d_entry" { fitted = "workshop" }
+  add "w_south" {
     panelBreak "Garden panel" #fd1 { along = 3350mm }
   }
-  add "b21" {
+  add "g_liv_w" {
+    panelBreak "West 1 ridge side" #fd3 { along = 1500mm }
+  }
+  add "g_b1_w" {
+    panelBreak "West 2 back" #fd4 { along = 2100mm }
+  }
+  add "g_b3_e" {
     panelBreak "East 7 ridge side" #fd6 { along = 1500mm }
   }
-  add "b5" {
+  add "g_b2_e" {
     panelBreak "East 6 back" #fd5 { along = 2100mm }
   }
 }

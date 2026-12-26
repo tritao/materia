@@ -5,7 +5,7 @@ import codes.pt.OesteClimate;
 import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
 
-function house():String return Embed.text("../../examples/housing-t2-m3.hxon");
+function house():String return HouseFiles.source("housing-t2.hxon");
 
 function loads(source:String):HeatLoadReview
   return HeatLoadReview.read(FramingPipeline.load(source).unwrap(), OesteClimate.design()).unwrap();
@@ -18,7 +18,7 @@ function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - e
 @:test function roomLosesHeatThroughEachOutsideFace():Void {
   final review = loads(house()), bedroom = room(review, "Bedroom 1");
   Expect.equal(review.rooms.length, 6);
-  final wall = FramingPipeline.load(house()).unwrap().building.storeys[0].walls.find(w -> w.id == "b4")
+  final wall = FramingPipeline.load(house()).unwrap().building.storeys[0].walls.find(w -> w.id == "g_b1_w")
     ?? throw new Exception("Missing wall");
   // Lining 0.05, bridged wool 1.295, sheathing 0.034, EPS 2.105, render 0.0075 and films 0.17.
   final wallR = HeatResistance.wall(wall.assembly).unwrap();
@@ -34,8 +34,9 @@ function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - e
 
 @:test function insulationAndShadesLowerTheLoads():Void {
   final base = loads(house());
-  final thin = loads(house().replace('#cb3 { face = "exterior" thickness = 80mm',
-    '#cb3 { face = "exterior" thickness = 40mm'));
+  final thin =
+    loads(house().replace('layer "Continuous insulation" #cb3 {\n      face = "exterior"\n      thickness = 80mm',
+    'layer "Continuous insulation" #cb3 {\n      face = "exterior"\n      thickness = 40mm'));
   Expect.that(room(thin, "Bedroom 1").walls > room(base, "Bedroom 1").walls * 1.3);
   final bare = loads(house().replace("shadeProjection = 600mm", "shadeProjection = 0mm"));
   final living = room(base, "Living + kitchen"), open = room(bare, "Living + kitchen");

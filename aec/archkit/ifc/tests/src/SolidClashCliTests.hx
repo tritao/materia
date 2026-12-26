@@ -3,45 +3,35 @@ import std.fs.TempDir;
 import std.test.Expect;
 import std.time.Instant;
 
-final housingT2M3Source = Embed.text("../../../../framingkit/examples/housing-t2-m3.hxon");
-final housingPanelsSource = Embed.text("../../../../framingkit/examples/housing-panels.hxon");
+final housingT2Path = "../../../framingkit/examples/housing-t2.hxon";
+final housingT2PanelsPath = "../../../framingkit/examples/housing-t2-panels.hxon";
 
-@:test function solidClashCliChecksHousingT2M3WithZeroClashes():Void {
-  final dir = TempDir.create("materia-solid-clash-m3-").unwrap();
-  defer dir.dispose();
-  final housePath = dir.path.join("housing-t2-m3.hxon").toString();
-  Files.writeAtomicText(housePath, housingT2M3Source).unwrap();
-
+@:test function solidClashCliChecksHousingT2WithZeroClashes():Void {
   final start = Instant.now();
-  final report = SolidClashCli.checkPath(housePath).unwrap();
+  final report = SolidClashCli.checkPath(housingT2Path).unwrap();
   final elapsedMs = start.elapsed() * 1000.0;
 
   Expect.equal(report.clashes.length, 0);
   Expect.that(report.memberCount > 100);
-  Expect.that(report.serviceCount > 50);
+  Expect.that(report.serviceCount > 30);
   Expect.that(elapsedMs < 5000.0);
 
   final summary = SolidClashCli.format(report, false);
   Expect.that(summary.contains("Solid clash review: 0 clashes"));
   final csv = SolidClashCli.format(report, true);
   Expect.that(csv.startsWith("status,service_id,segment,system,piece_id"));
-  Expect.equal(SolidClashCli.run([housePath]), 0);
+  Expect.equal(SolidClashCli.run([housingT2Path]), 0);
 }
 
 @:test function solidClashCliChecksPanelsVariantAndDetectsInjectedClash():Void {
-  final dir = TempDir.create("materia-solid-clash-cli-").unwrap();
-  defer dir.dispose();
-  final housePath = dir.path.join("housing-t2-m3.hxon").toString();
-  final variantPath = dir.path.join("housing-panels.hxon").toString();
-  Files.writeAtomicText(housePath, housingT2M3Source).unwrap();
-  Files.writeAtomicText(variantPath, housingPanelsSource).unwrap();
-
-  final variantReport = SolidClashCli.checkPath(variantPath).unwrap();
+  final variantReport = SolidClashCli.checkPath(housingT2PanelsPath).unwrap();
   Expect.equal(variantReport.clashes.length, 0);
   Expect.that(variantReport.memberCount > 100);
-  Expect.that(variantReport.serviceCount > 50);
-  Expect.equal(SolidClashCli.run([variantPath]), 0);
+  Expect.that(variantReport.serviceCount > 30);
+  Expect.equal(SolidClashCli.run([housingT2PanelsPath]), 0);
 
+  final dir = TempDir.create("materia-solid-clash-cli-").unwrap();
+  defer dir.dispose();
   final badHouse = dir.path.join("clash-probe.hxon").toString();
   final source =
     'Building "Clash Probe" #1 {

@@ -1,0 +1,36 @@
+// Casa Pátio T2 · Z purlin roof: adds the east IPE160 girder and cross walls over the
+// shared Z-purlin settings; declarative MEP automatically hops both girders.
+variant "Z purlin roof" {
+  base = "housing-t2.hxon"
+  overlays = ["housing-z-roof.hxon"]
+  add "1" {
+    wall "North 2" #zb_n2 {
+      owner = #a1
+      face = "north"
+      neighbor = #a6
+      steelRoofHead = false
+    }
+    wall "Hall B2" #zb_e3 {
+      owner = #a3
+      face = "east"
+      neighbor = #a6
+      steelRoofHead = false
+    }
+    wall "Laun B2" #zb_e4 {
+      owner = #a5
+      face = "east"
+      neighbor = #a6
+      steelRoofHead = false
+    }
+  }
+  set "ff1" { walls = [#zb_e2, #zb_e4] }
+  add "ff1" {
+    girder "East beam" #ff3 {
+      profile = "IPE160"
+      line = #zb_e3
+      start = #w_south
+      end = #zb_n2
+      endOverhang = 100mm
+    }
+  }
+}

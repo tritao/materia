@@ -42,7 +42,7 @@ The planner compares separate family runs with best-fit decreasing cuts pooled b
 The [Portuguese request](PATAIAS-RFQ.md) uses the current M3 totals. Generate matching attachments from the Materia root on the day you send it.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2.hxon"
 out=$(mktemp -d)
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --part-register "$house" > "$out/part-register.csv"
 haxeon/scripts/haxeon run --project aec/framingkit/examples -- --machining "$house" > "$out/machining.csv"

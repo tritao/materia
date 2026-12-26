@@ -169,6 +169,22 @@ windowType "Privacy" #fe2 {
   trimMaterial = #bc1
 }
 
+windowType "Bedroom" #fe3 {
+  width = 1200mm
+  height = 1400mm
+  sill = 850mm
+  operation = "tilt-and-turn"
+  frameWidth = 55mm
+  frameDepth = 80mm
+  frameFinish = "black"
+  frameMaterial = #bc1
+  panelMaterial = #bc2
+  panelThickness = 24mm
+  sillThickness = 20mm
+  sillProjection = 40mm
+  trimMaterial = #bc1
+}
+
 defaults space {
   floorFinish = #aa1
   skirtingAssembly = #aa9

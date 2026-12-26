@@ -18,14 +18,20 @@ import supplykit.SupplyCatalog;
 
 final warehouseSource = Embed.text("../../examples/warehouse-500.hxon");
 final plotSource = Embed.text("../../examples/plot-two-houses-warehouse.hxon");
-final houseSource = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
+final kitSource = Embed.text("../../../archkit/examples/kits/casa-patio-lgs.hxon");
+final t2PlanSource = Embed.text("../../../framingkit/examples/kits/casa-patio-t2-plan.hxon");
+final t1Source = Embed.text("../../../framingkit/examples/housing-t1.hxon");
+final houseSource = Embed.text("../../../framingkit/examples/housing-t2.hxon");
 final zRoofShared = Embed.text("../../../framingkit/examples/housing-z-roof.hxon");
-final zRoofSource = Embed.text("../../../framingkit/examples/housing-t2-m3-z-roof.hxon");
+final zRoofSource = Embed.text("../../../framingkit/examples/housing-t2-z-roof.hxon");
 
 function plotLoader(path:String):Result<String, String> return switch path {
-  case "../../framingkit/examples/housing-t2-m3.hxon" | "housing-t2-m3.hxon": Ok(houseSource);
+  case "../../framingkit/examples/housing-t1.hxon" | "housing-t1.hxon": Ok(t1Source);
+  case "../../framingkit/examples/housing-t2.hxon" | "housing-t2.hxon": Ok(houseSource);
+  case "../../framingkit/examples/kits/casa-patio-t2-plan.hxon" | "kits/casa-patio-t2-plan.hxon": Ok(t2PlanSource);
+  case "../../archkit/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
   case "housing-z-roof.hxon": Ok(zRoofShared);
-  case "housing-t2-m3-z-roof.hxon": Ok(zRoofSource);
+  case "housing-t2-z-roof.hxon": Ok(zRoofSource);
   case "warehouse-500.hxon": Ok(warehouseSource);
   default: Err('Unexpected building source $path');
 };
@@ -131,7 +137,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
 }
 
 @:test function buildingBudgetHandlesHousesZPurlinsCatalogAndRejectsDoubleWaste():Void {
-  final housePlan = Plan.load(houseSource).unwrap();
+  final housePlan = Plan.loadWithImports(houseSource, plotLoader).unwrap();
   final catalog = loadGenericCatalog();
   final date = DateTime.parseIso("2026-12-20").unwrap();
 
@@ -145,7 +151,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(houseBudget.grandTotalIncVat > 40000.0);
 
   // Works on Z-purlin roof variant and captures bought-in roof steel kg alongside shop steel.
-  final zVariant = DocumentVariant.load("housing-t2-m3-z-roof.hxon", plotLoader).unwrap();
+  final zVariant = DocumentVariant.load("housing-t2-z-roof.hxon", plotLoader).unwrap();
   final zPlan = Plan.load(zVariant != null ? zVariant.source : zRoofSource).unwrap();
   final zBudget = BuildingBudget.compute(zPlan, revision: "HZ-R1").unwrap();
   Expect.that(zBudget.account.verifyComplete().isOk());

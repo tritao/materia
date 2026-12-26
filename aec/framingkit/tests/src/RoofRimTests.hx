@@ -10,7 +10,7 @@ function moisture(source:String):Array<Array<String>> {
 }
 
 @:test function rimJoinsTheWallHeadToThePanel():Void {
-  final roof = FramingPipeline.load(Embed.text("../../examples/housing-t2-m3.hxon")).unwrap().building.roofs[0];
+  final roof = HouseFiles.load("housing-t2.hxon").building.roofs[0];
   final parts = roof.trim.filter(p -> p.id.contains(":derived:rim-"));
   Expect.equal(parts.length, 2);
   // Finished faces are 11149 x 8749 mm apart. Rings sit 6 mm behind them.
@@ -30,16 +30,17 @@ function moisture(source:String):Array<Array<String>> {
 }
 
 @:test function warmRoofStaysAboveTheDewPoint():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxon");
+  final source = HouseFiles.source("housing-t2.hxon");
   final rows = moisture(source);
   Expect.equal(rows.length, 3);
   for (row in rows) Expect.equal(row[11], "OK");
   // The earlier build-up condenses on a freezing night even with a closed rim.
-  final thick = moisture(source.replace("#da7 { thickness = 45mm", "#da7 { thickness = 160mm"));
+  final thick = moisture(source.replace('layer "Loft insulation" #da7 {\n      thickness = 45mm',
+    'layer "Loft insulation" #da7 {\n      thickness = 160mm'));
   Expect.equal(thick[0][11], "REVIEW");
   Expect.equal(thick[2][11], "REVIEW");
   Expect.that(Float.parse(thick[2][7]).unwrap() > 100);
-  final open = moisture(source.replace('rimAssembly = "de6"', 'rimAssembly = null'));
+  final open = moisture(source.replace("rimAssembly = #de6", "rimAssembly = null"));
   for (row in open) Expect.equal(row[11], "REVIEW");
 }
 
@@ -50,8 +51,8 @@ function moisture(source:String):Array<Array<String>> {
 }
 
 @:test function rimRejectsUnsupportedRoofs():Void {
-  final source = Embed.text("../../examples/housing-t2-m3.hxon");
-  Expect.that(FramingPipeline.load(source.replace('rimAssembly = "de6"', 'rimAssembly = "missing"')).isErr());
+  final source = HouseFiles.source("housing-t2.hxon");
+  Expect.that(FramingPipeline.load(source.replace("rimAssembly = #de6", 'rimAssembly = "missing"')).isErr());
   Expect.that(FramingPipeline.load(source.replace("rimInset = 6mm", "rimInset = 6000mm")).isErr());
   final before =
     HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();

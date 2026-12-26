@@ -6,11 +6,11 @@ import codes.pt.Rule.RuleResult;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
-final source = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
+function loadT2Source():String return DocumentVariant.open("../../framingkit/examples/housing-t2.hxon").unwrap();
 
 function house(text:String):Plan return Plan.load(text).unwrap();
 
-function changed(from:String, to:String):String {
+function changed(source:String, from:String, to:String):String {
   Expect.that(source.contains(from));
   return source.replace(from, to);
 }
@@ -19,53 +19,78 @@ function rows(text:String, rule:String):Array<RuleResult>
   return RuleResult.all(house(text)).unwrap().filter(r -> r.rule.startsWith(rule));
 
 @:test function openFindingsAreKnown():Void {
+  final source = loadT2Source();
   final open = RuleResult.all(house(source)).unwrap().filter(r -> r.status != Pass);
   Expect.equal([for (r in open) '${r.rule}: ${r.subject}: ${r.status}'].join("\n"),
-    "Espaço para equipamento ativo no ATI: Telecom cabinet: A VERIFICAR");
+    "Espaço para equipamento ativo no ATI: ATI: A VERIFICAR");
 }
 
 @:test function voltageDropFollowsTheLoad():Void {
-  final board = BoardSchedule.resolve(house(source)).unwrap() ?? throw new Exception("Missing board");
-  Expect.that(board.circuits[1].farthest > 35);
-  final full = rows(changed('group = "B"\n    load = 4', 'group = "B"'), "Queda de tensão");
-  Expect.equal([for (r in full) if (r.status == Fail) r.subject].join(", "), "02 Bedroom and wet room lights");
+  // Extend lighting circuit c01 with a long run so voltage drop exceeds 3% at default load (10 A)
+  // while passing at explicit load = 4 A.
+  final base = loadT2Source();
+  final split = base.splitOnceLast("}") ?? throw new Exception("Expected closing brace");
+  final extra =
+    '
+  servicePoint "Long run bend" #pt_long { space = #a1 x = 500mm y = 500mm height = 2800mm }
+  servicePoint "Long run east" #pt_far { space = #a6 x = 3500mm y = 4000mm height = 2800mm }
+  servicePoint "Long run west" #pt_back { space = #a2 x = 200mm y = 4000mm height = 2800mm }
+  servicePoint "Long light end" #pt_end { device = "light" circuit = "01" space = #a6 x = 3400mm y = 3900mm height = 2800mm }
+  serviceRun "Lighting long run" #sr_long { system = "electrical" diameter = 20mm path = [#db, #pt_long, #pt_far, #pt_back, #pt_end] }
+';
+  final longHouse = (split.before + extra
+    + "}\n").replace('circuit "Lighting" #c01 {\n    code = "01"\n    type = "lighting"\n    group = "A"',
+    'circuit "Lighting" #c01 {\n    code = "01"\n    type = "lighting"\n    group = "A"\n    load = 4');
+  final board = BoardSchedule.resolve(house(longHouse)).unwrap() ?? throw new Exception("Missing board");
+  Expect.that(board.circuits[0].farthest > 30);
+  final full = rows(changed(longHouse, 'group = "A"\n    load = 4', 'group = "A"'), "Queda de tensão");
+  Expect.equal([for (r in full) if (r.status == Fail) r.subject].join(", "), "01 Lighting");
 }
 
 @:test function loadedCablesShareNoConduit():Void {
+  final source = loadT2Source();
   final cables = rows(source, "Corrente admissível");
-  Expect.equal(cables.length, 15);
+  Expect.equal(cables.length, 4);
   Expect.that(cables.exists(r -> r.found.contains("sozinho")));
 }
 
 @:test function telecomNeedsItsOutletsAndEntries():Void {
-  final bare = changed('device = "roof-entry"', 'device = "outlet"');
+  final source = loadT2Source();
+  final bare = changed(source, 'device = "roof-entry"', 'device = "outlet"');
   Expect.equal(rows(bare, "Conduta da cobertura")[0].status, Fail);
-  final shallow = changed("depth = 130mm", "depth = 100mm");
+  final shallow = changed(source, "depth = 130mm", "depth = 100mm");
   Expect.equal(rows(shallow, "Espaço para equipamento")[0].status, Fail);
 }
 
 @:test function entranceDoorNeedsItsClearWidth():Void {
-  final narrow = changed('"Entry" #de1 {\n    width = 1000mm', '"Entry" #de1 {\n    width = 900mm');
+  final source = loadT2Source();
+  final narrow = changed(source, 'doorType "Entry" #de1 {\n    width = 1000mm',
+    'doorType "Entry" #de1 {\n    width = 900mm');
   Expect.equal(rows(narrow, "Largura útil").filter(r -> r.subject == "Entry")[0].status, Fail);
 }
 
 @:test function longRoomNeedsWindowsAtBothEnds():Void {
-  final beforeWin = source.splitOnce('    window "Living east" #d9');
-  final afterWin = beforeWin == null ? null : beforeWin.after.splitOnce("    }\n");
+  final source = loadT2Source();
+  final beforeWin = source.splitOnce('      window "East" #w_liv_e');
+  final afterWin = beforeWin == null ? null : beforeWin.after.splitOnce("      }\n");
   Expect.that(beforeWin != null && beforeWin.before != "" && afterWin != null);
   final dark = (beforeWin?.before ?? "") + (afterWin?.after ?? "");
   Expect.equal(rows(dark, "Forma do compartimento").filter(r -> r.subject == "Living + kitchen")[0].status, Review);
 }
 
 @:test function threeBedroomsNeedASecondBathroom():Void {
-  final change = Embed.text("../../../framingkit/examples/housing-t3.hxon");
-  final larger = DocumentVariant.compose(change, source).unwrap(), rule = "Instalações sanitárias separadas";
-  Expect.equal(rows(source, rule).length, 0);
-  Expect.equal(rows(larger, rule)[0].status, Pass);
-  Expect.equal(rows(larger.replace('ceilingHeight = 2650mm\n      use = "bath"',
-    'ceilingHeight = 2650mm\n      use = "storage"'), rule)[0].status, Fail);
+  final t2 = loadT2Source();
+  final t3 = DocumentVariant.open("../../framingkit/examples/housing-t3.hxon").unwrap();
+  final rule = "Instalações sanitárias separadas";
+  Expect.equal(rows(t2, rule).length, 0);
+  Expect.equal(rows(t3, rule)[0].status, Pass);
+  final wcSplit = t3.splitOnce('space "WC" #a8 {');
+  final noSecondBath = wcSplit == null ? t3
+    : wcSplit.before + 'space "WC" #a8 {' + wcSplit.after.replace('use = "bath"', 'use = "storage"');
+  Expect.that(noSecondBath != t3);
+  Expect.equal(rows(noSecondBath, rule)[0].status, Fail);
   // The second one may be too small for a wheelchair while the first is not.
-  Expect.equal([for (r in rows(larger, "Rotação de 360° na instalação")) '${r.subject}: ${r.status}'].join(", "),
+  Expect.equal([for (r in rows(t3, "Rotação de 360° na instalação")) '${r.subject}: ${r.status}'].join(", "),
     "Bathroom: CUMPRE");
 }
 

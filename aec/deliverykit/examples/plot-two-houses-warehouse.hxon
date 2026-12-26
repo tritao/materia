@@ -73,8 +73,8 @@ Site "Mixed Residential & Warehouse Plot" #estate-1 {
     }
   }
 
-  building "Casa Pátio T2 North-West" #house-1 {
-    source = "../../framingkit/examples/housing-t2-m3.hxon"
+  building "Casa Pátio T1 North-West" #house-1 {
+    source = "../../framingkit/examples/housing-t1.hxon"
     x = 6m
     y = 34m
     elevation = 2000mm
@@ -82,7 +82,7 @@ Site "Mixed Residential & Warehouse Plot" #estate-1 {
   }
 
   building "Casa Pátio T2 North-Center" #house-2 {
-    source = "../../framingkit/examples/housing-t2-m3.hxon"
+    source = "../../framingkit/examples/housing-t2.hxon"
     x = 22m
     y = 34m
     elevation = 1800mm

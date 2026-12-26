@@ -1,6 +1,6 @@
 # Casa Pátio · M3-E01 roof drainage
 
-[Editable house](examples/housing-t2-m3.hxon) · [Sizes and clearances](examples/housing-m3-f01-rainwater.csv) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Exterior floors](HOUSING-M3-OUTDOORS.md)
+[Editable house](examples/housing-t2.hxon) · [Sizes and clearances](examples/housing-m3-f01-rainwater.csv) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Exterior floors](HOUSING-M3-OUTDOORS.md)
 
 Both gutters now drain through open gullies into one buried line on the west side. The line ends at a chamber near the southwest corner. **The final outfall is open** because no plot has been selected. Levels below include the lower ground and narrower raft from [M3-F01](HOUSING-M3-EDGE.md).
 
@@ -58,7 +58,7 @@ The €994.72 total sits with the exterior works, outside the house subtotal. Se
 Run from the Materia root with Python 3.11 or later, IfcOpenShell and NumPy.
 
 ```sh
-house="$PWD/aec/framingkit/examples/housing-t2-m3.hxon"
+house="$PWD/aec/framingkit/examples/housing-t2.hxon"
 out=$(mktemp -d)
 for report in rainwater costs services electrical; do
   haxeon/scripts/haxeon run --project aec/framingkit/examples -- --"$report" "$house" > "$out/$report.csv"

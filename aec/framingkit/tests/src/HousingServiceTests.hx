@@ -3,7 +3,7 @@ import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
 
 @:test function housingServiceRoutesFollowFixtures():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")).unwrap();
   final routes = ServiceLayout.resolve(plan).unwrap();
   Expect.equal(routes.filter(r -> r.system != "electrical").length, 49);
   Expect.equal(routes.filter(r -> r.visible("waste-extract")).length, 15);
@@ -19,7 +19,7 @@ import framingkit.authoring.FramingPipeline;
 }
 
 @:test function housingServiceValidation():Void {
-  final source = Embed.text("../../examples/housing-t2.hxon");
+  final source = Embed.text("../../examples/housing-t2-r1.hxon");
   for (key in ["ad100", "ad103", "unknown"])
     Expect.that(FramingPipeline.load(source.replace('["ad100", "ad101"]', '["ad100", "' + key + '"]')).isErr());
   Expect.that(FramingPipeline.load(source.replace('fixture = "f103"', 'fixture = "gone"')).isErr());
@@ -27,7 +27,7 @@ import framingkit.authoring.FramingPipeline;
 }
 
 @:test function housingElectricalTreeAndFixtureChanges():Void {
-  final source = Embed.text("../../examples/housing-t2.hxon");
+  final source = Embed.text("../../examples/housing-t2-r1.hxon");
   final plan = FramingPipeline.load(source).unwrap();
   final routes = ServiceLayout.resolve(plan).unwrap().filter(r -> r.visible("electrical"));
   Expect.equal(routes.length, 92);
