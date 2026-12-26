@@ -22,9 +22,6 @@ assembly "Reach850 Collaborative Robot Arm" #ca_asm {
 
   component "Reach850 Collaborative Robot Arm" #cobot {
     of = "robot_arm"
-    x = 0mm
-    y = 0mm
-    z = 850mm
     set "armClass" { value = "cobot" }
     set "reachMm" { value = param.reach_mm.value }
     set "payloadKg" { value = 5kg }

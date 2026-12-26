@@ -1519,4 +1519,21 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.that(missingEval.hasErrors());
   Expect.that(missingEval.diagnostics.exists(d -> d.code == "assembly.mateMissingPort"));
   Expect.that(!missingEval.diagnostics.exists(d -> d.code == "assembly.rigidMateCycle"));
+
+  // 8. Auto-solved intermediate occurrence with an explicit-override downstream child (even when the child is
+  //    declared BEFORE the parent) solves forward from parent -> mid with ZERO false-positive overConstrainedMate.
+  final overrideChildSrc =
+    'assembly "Forward Priority With Explicit Child" {
+  use "link" { component = "rigid.link" version = "1.0" }
+  component "Child" #child { of = "link" x = 200mm y = 50mm z = 0mm yaw = 90deg }
+  component "Parent" #parent { of = "link" x = 0mm y = 0mm z = 0mm }
+  component "Mid" #mid { of = "link" }
+  mate #m_pm { from = "parent.tip" to = "mid.base" kind = "fixed" }
+  mate #m_mc { from = "mid.tip" to = "child.base" kind = "fixed" }
+}';
+  final overrideEval = ComponentAssembly.open(overrideChildSrc, reg).unwrap();
+  Expect.that(!overrideEval.hasErrors());
+  Expect.equal(overrideEval.diagnostics.length, 0);
+  final midP = overrideEval.occurrence("mid")?.pose ?? throw new Exception("Missing mid pose");
+  Expect.that(Math.abs(midP.ox - 100.0) < 1e-6 && Math.abs(midP.oy) < 1e-6 && Math.abs(midP.xx - 1.0) < 1e-6);
 }

@@ -25,9 +25,6 @@ assembly "XYZ Stage" {
 
   component "X Axis Stage" #x_stage {
     of = "linear_stage"
-    x = 0mm
-    y = 0mm
-    z = 400mm
     set "travel" { value = 200mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema17" }

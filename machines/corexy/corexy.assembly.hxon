@@ -34,9 +34,6 @@ assembly "CoreXY Gantry" {
   component "CoreXY Belt Gantry" #xy_gantry {
     of = "belt_drive"
     variant = "v_corexy"
-    x = 0mm
-    y = 0mm
-    z = 420mm
     set "headX" { value = 175mm }
     set "headY" { value = 175mm }
   }

@@ -26,9 +26,6 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
 
   component "7th-Axis Linear Track Stage" #track {
     of = "track"
-    x = 0mm
-    y = 0mm
-    z = 450mm
     set "travel" { value = 1500mm }
     set "drive" { value = "belt" }
     set "series" { value = "80mm" }
@@ -48,9 +45,6 @@ assembly "7-Axis Track-Mounted Robot Arm" #ta_asm {
 
   component "6-Axis Serial Robot Arm" #arm {
     of = "robot_arm"
-    x = 0mm
-    y = 0mm
-    z = 556mm
     set "armClass" { value = "serial" }
     set "reachMm" { value = param.reach_mm.value }
     set "payloadKg" { value = 10kg }

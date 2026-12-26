@@ -77,9 +77,6 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
 
   component "Prismatic Shuttle Picking Tote" #tote_shuttle {
     of = "tote"
-    x = -5mm
-    y = -180mm
-    z = 908mm
     set "tote_length" { value = 220mm }
     set "tote_width" { value = 180mm }
     set "tote_height" { value = 90mm }

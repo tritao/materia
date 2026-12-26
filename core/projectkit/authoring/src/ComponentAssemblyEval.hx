@@ -705,7 +705,8 @@ internal class ComponentAssemblyEval {
       neighbor:String,
       myPort:BlueprintPose,
       neighborPort:BlueprintPose,
-      fixed:Bool
+      fixed:Bool,
+      reversed:Bool
     }>>();
 
     function addAdj(owner:String, entry:{
@@ -716,7 +717,8 @@ internal class ComponentAssemblyEval {
       neighbor:String,
       myPort:BlueprintPose,
       neighborPort:BlueprintPose,
-      fixed:Bool
+      fixed:Bool,
+      reversed:Bool
     }):Void {
       var list = adj.get(owner);
       if (list == null) {
@@ -759,7 +761,8 @@ internal class ComponentAssemblyEval {
         neighbor: t.occId,
         myPort: fromPortPose,
         neighborPort: toPortPose,
-        fixed: isFixed
+        fixed: isFixed,
+        reversed: false
       });
       if (isFixed) {
         addAdj(t.occId, {
@@ -770,7 +773,8 @@ internal class ComponentAssemblyEval {
           neighbor: f.occId,
           myPort: toPortPose,
           neighborPort: fromPortPose,
-          fixed: true
+          fixed: true,
+          reversed: true
         });
       }
     }
@@ -778,8 +782,8 @@ internal class ComponentAssemblyEval {
     if (edges.length == 0) return {poses: poses, rigidChildren: rigidChildren};
 
     final solved = new Map<String, Bool>();
+    final solvedViaReverse = new Map<String, Bool>();
     final usedMate = new Map<Int, Bool>();
-    final checkedMate = new Map<Int, Bool>();
 
     function recordRigidChild(parentId:String, childId:String):Void {
       var list = rigidChildren.get(parentId);
@@ -791,6 +795,7 @@ internal class ComponentAssemblyEval {
     }
 
     function runBfs(seeds:Array<String>):Void {
+      final expanded:Array<String> = [];
       final queue:Array<String> = [];
       for (id in seeds) {
         final occ = occById.get(id);
@@ -798,19 +803,21 @@ internal class ComponentAssemblyEval {
         solved.set(id, true);
         poses.set(id, occ.pose);
         queue.push(id);
+        expanded.push(id);
       }
+
+      // Pass A: prioritize forward (from -> to) mates before reversed fixed mates so explicit-override
+      // downstream children never override a parent -> child solve regardless of declaration order.
       var head = 0;
       while (head < queue.length) {
         final curId = queue[head++];
         final curPose = poses.get(curId);
-        final curOcc = occById.get(curId);
-        if (curPose == null || curOcc == null) continue;
+        if (curPose == null) continue;
         final steps = adj.get(curId);
         if (steps == null) continue;
         for (step in steps) {
+          if (step.reversed) continue;
           final nbId = step.neighbor;
-          final nbOcc = occById.get(nbId);
-          if (nbOcc == null) continue;
           if (!solved.exists(nbId)) {
             final nbPose = composePose(composePose(curPose, step.myPort), invertPose(step.neighborPort));
             poses.set(nbId, nbPose);
@@ -818,22 +825,30 @@ internal class ComponentAssemblyEval {
             usedMate.set(step.mateIndex, true);
             recordRigidChild(curId, nbId);
             queue.push(nbId);
-          } else if (step.fixed && !usedMate.exists(step.mateIndex) && !checkedMate.exists(step.mateIndex)) {
-            checkedMate.set(step.mateIndex, true);
-            if (!curOcc.hasExplicitPose || !nbOcc.hasExplicitPose) {
-              final nbPose = poses.get(nbId);
-              if (nbPose != null) {
-                final worldA = composePose(curPose, step.myPort);
-                final worldB = composePose(nbPose, step.neighborPort);
-                if (!posesClose(worldA, worldB)) {
-                  final ownerId = step.mate.id
-                    ?? (step.mate.label.trim() != "" ? step.mate.label : step.toOcc);
-                  diagnostics.push(new ComponentDiagnostic("assembly.overConstrainedMate", ownerId,
-                    'Fixed mate "$ownerId" conflicts with already-solved rigid pose between #${step.fromOcc} and #${step.toOcc}',
-                    Warning, step.mate.offset));
-                }
-              }
-            }
+            expanded.push(nbId);
+          }
+        }
+      }
+
+      // Pass B: solve any remaining connected occurrences via reversed fixed mates (and propagate forward).
+      final revQueue = [for (id in expanded) id];
+      var revHead = 0;
+      while (revHead < revQueue.length) {
+        final curId = revQueue[revHead++];
+        final curPose = poses.get(curId);
+        if (curPose == null) continue;
+        final steps = adj.get(curId);
+        if (steps == null) continue;
+        for (step in steps) {
+          final nbId = step.neighbor;
+          if (!solved.exists(nbId)) {
+            final nbPose = composePose(composePose(curPose, step.myPort), invertPose(step.neighborPort));
+            poses.set(nbId, nbPose);
+            solved.set(nbId, true);
+            if (step.reversed) solvedViaReverse.set(nbId, true);
+            usedMate.set(step.mateIndex, true);
+            recordRigidChild(curId, nbId);
+            revQueue.push(nbId);
           }
         }
       }
@@ -852,6 +867,31 @@ internal class ComponentAssemblyEval {
     }
     final rootSeeds = [for (occ in resolved) if (!solved.exists(occ.id) && (inDeg.get(occ.id) ?? 0) == 0) occ.id];
     runBfs(rootSeeds);
+
+    // Check unused fixed mates for genuine over-constraints on auto-solved occurrences.
+    // A mate whose `to` occurrence explicitly authors its own pose is an intentional override
+    // unless `from` was itself solved in reverse (two reversed mates competing to place `from`).
+    for (edge in edges) {
+      if (!edge.fixed || usedMate.exists(edge.mateIndex)) continue;
+      if (!solved.exists(edge.fromOcc) || !solved.exists(edge.toOcc)) continue;
+      final fromOcc = occById.get(edge.fromOcc);
+      final toOcc = occById.get(edge.toOcc);
+      if (fromOcc == null || toOcc == null) continue;
+      final constrainsTarget = !toOcc.hasExplicitPose
+        || (!fromOcc.hasExplicitPose && solvedViaReverse.exists(edge.fromOcc));
+      if (!constrainsTarget) continue;
+      final fromPose = poses.get(edge.fromOcc);
+      final toPose = poses.get(edge.toOcc);
+      if (fromPose == null || toPose == null) continue;
+      final worldA = composePose(fromPose, edge.fromPose);
+      final worldB = composePose(toPose, edge.toPose);
+      if (!posesClose(worldA, worldB)) {
+        final ownerId = edge.mate.id ?? (edge.mate.label.trim() != "" ? edge.mate.label : edge.toOcc);
+        diagnostics.push(new ComponentDiagnostic("assembly.overConstrainedMate", ownerId,
+          'Fixed mate "$ownerId" conflicts with already-solved rigid pose between #${edge.fromOcc} and #${edge.toOcc}',
+          Warning, edge.mate.offset));
+      }
+    }
 
     // Wave 3: any occurrence still unsolved is blocked by an ungrounded rigid mate cycle.
     for (occ in resolved) {

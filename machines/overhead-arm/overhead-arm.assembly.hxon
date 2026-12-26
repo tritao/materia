@@ -35,9 +35,6 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
 
   component "Inverted 6-Axis Serial Arm" #arm {
     of = "robot_arm"
-    x = 0mm
-    y = 0mm
-    z = 1840mm
     set "armClass" { value = "serial" }
     set "reachMm" { value = param.reach_mm.value }
     set "payloadKg" { value = 10kg }
