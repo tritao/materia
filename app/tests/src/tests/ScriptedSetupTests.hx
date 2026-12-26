@@ -286,13 +286,13 @@ class ScriptedSetupTests {
       "Enable overrides",
       "Revert simulation",
       "Remove stale",
-      "Undo",
-      "Redo",
+      "Sensors: Undo",
+      "Sensors: Redo",
       "Apply",
       "Run",
-      "Pause",
-      "Reset",
-      "Stop"
+      "Sensors: Pause",
+      "Sensors: Reset",
+      "Sensors: Stop"
     ]) {
       var button = sensorAction(root, key);
       var placed = button == null ? null : button.resolved;
@@ -318,10 +318,10 @@ class ScriptedSetupTests {
       "inspector applies both scripted robots to the shared simulation: " + editor.simulation.error);
     click(editor, frame, "Run");
     check(editor.simulation.isRunning(), "inspector starts the scripted simulation");
-    click(editor, frame, "Pause");
+    click(editor, frame, "Sensors: Pause");
     check(editor.simulation.isActive() && !editor.simulation.isRunning(),
       "inspector pause preserves the current simulation");
-    click(editor, frame, "Reset");
+    click(editor, frame, "Sensors: Reset");
     check(editor.simulation.isActive() && !editor.simulation.isRunning(),
       "inspector reset restores the simulation without returning to design mode");
     editor.dispose();
@@ -357,7 +357,10 @@ class ScriptedSetupTests {
     return heading == null ? null : UiQuery.ancestor(heading, AccessibilityRole.ScrollArea);
   }
 
-  /** The Sensors pane's button labelled `label`: the toolbar and viewport have buttons of the same names. */
+  /**
+   * The Sensors pane's button with the accessible name `label`. The actions the toolbar has too are named after the
+   * pane, such as "Sensors: Undo".
+   */
   static function sensorAction(root:RenderNode, label:String):Null<RenderNode> {
     var pane = sensorPane(root);
     return pane == null ? null : UiQuery.find(pane, label, AccessibilityRole.Button);

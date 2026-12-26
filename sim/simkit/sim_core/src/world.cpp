@@ -159,7 +159,7 @@ nksim_result World::begin_topology_update() {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (topology_update_open)
         return NKSIM_ERROR_INVALID_STATE;
-    const auto result = backend->begin_topology_update();
+    const auto result = ready_backend().begin_topology_update();
     if (result == NKSIM_OK)
         topology_update_open = true;
     return result;
@@ -171,6 +171,20 @@ nksim_result World::end_topology_update() {
         return NKSIM_ERROR_INVALID_STATE;
     topology_update_open = false;
     return backend->end_topology_update();
+}
+
+void World::defer_topology_rebuild() {
+    // An update already open rebuilds when it ends, and one already deferred covers these removals too.
+    if (!owns_thread() || topology_update_open || topology_rebuild_deferred) return;
+    topology_rebuild_deferred = backend->begin_topology_update() == NKSIM_OK;
+}
+
+PhysicsBackend &World::ready_backend() const {
+    if (topology_rebuild_deferred) {
+        topology_rebuild_deferred = false;
+        (void)backend->end_topology_update();
+    }
+    return *backend;
 }
 
 nksim_result World::node_pose(nkscene_node_id node,
@@ -220,7 +234,8 @@ nksim_result World::set_backend_body_state(std::uint64_t backend_body,
     std::copy(std::begin(source.angular_velocity), std::end(source.angular_velocity),
               state.angular_velocity.begin());
     state.sleeping = source.sleeping;
-    return resetting ? backend->body_reset_state(backend_body, state) : backend->body_set_state(backend_body, state);
+    auto &target = ready_backend();
+    return resetting ? target.body_reset_state(backend_body, state) : target.body_set_state(backend_body, state);
 }
 
 // Kinematic bodies follow their scene node, or an exact drive for one step.
@@ -311,7 +326,7 @@ nksim_result World::read_backend_state() {
         state.backend_body = body.backend_body;
         body_states.push_back(state);
     });
-    const auto body_result = backend->read_body_states(
+    const auto body_result = ready_backend().read_body_states(
         body_states.empty() ? nullptr : body_states.data(),
         static_cast<std::uint32_t>(body_states.size()));
     if (body_result != NKSIM_OK)
@@ -347,7 +362,7 @@ nksim_result World::read_backend_state() {
         state.backend_joint = joint.backend_joint;
         joint_states.push_back(state);
     });
-    const auto joint_result = backend->read_joint_states(
+    const auto joint_result = ready_backend().read_joint_states(
         joint_states.data(), static_cast<std::uint32_t>(joint_states.size()));
     if (joint_result != NKSIM_OK)
         return joint_result;
@@ -433,7 +448,7 @@ nksim_result World::step(nksim_step_result *out_result) {
     auto result = refresh_kinematic_bodies();
     if (result != NKSIM_OK)
         return result;
-    result = backend->step(clock.fixed_timestep, world_desc.physics_substeps);
+    result = ready_backend().step(clock.fixed_timestep, world_desc.physics_substeps);
     if (result != NKSIM_OK)
         return result;
     result = read_backend_state();
@@ -470,8 +485,8 @@ nksim_result World::apply_forces(const nksim_body_force *forces, std::uint32_t c
         std::copy(std::begin(forces[index].torque), std::end(forces[index].torque), force.torque.begin());
         backend_forces.push_back(force);
     }
-    return backend->apply_forces(backend_forces.empty() ? nullptr : backend_forces.data(),
-                                 static_cast<std::uint32_t>(backend_forces.size()));
+    return ready_backend().apply_forces(backend_forces.empty() ? nullptr : backend_forces.data(),
+                                        static_cast<std::uint32_t>(backend_forces.size()));
 }
 
 nksim_result World::set_joint_targets(const nksim_joint_target *targets, std::uint32_t count) {
@@ -516,7 +531,7 @@ nksim_result World::set_joint_targets(const nksim_joint_target *targets, std::ui
         }
         backend_targets.push_back(target);
     }
-    const auto result = backend->set_joint_targets(
+    const auto result = ready_backend().set_joint_targets(
         backend_targets.empty() ? nullptr : backend_targets.data(),
         static_cast<std::uint32_t>(backend_targets.size()));
     if (result != NKSIM_OK)
@@ -549,7 +564,7 @@ nksim_result World::contacts(nksim_contact *out, std::uint32_t capacity,
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (!out_count || (capacity != 0 && !out)) return NKSIM_ERROR_INVALID_ARGUMENT;
     std::vector<BackendContact> values;
-    const auto result = backend->read_contacts(values);
+    const auto result = ready_backend().read_contacts(values);
     if (result != NKSIM_OK) return result;
     *out_count = static_cast<std::uint32_t>(values.size());
     for (std::uint32_t i = 0; i < std::min(capacity, *out_count); ++i) {
@@ -642,7 +657,7 @@ nksim_result World::configure_integration(std::uint32_t substeps, std::uint32_t 
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
     if (substeps == 0 || integrator > NKSIM_INTEGRATOR_DISCRETE) return NKSIM_ERROR_INVALID_ARGUMENT;
-    const auto result = backend->configure_integration(integrator);
+    const auto result = ready_backend().configure_integration(integrator);
     if (result != NKSIM_OK) return result;
     world_desc.physics_substeps = substeps;
     world_desc.integrator = integrator;

@@ -145,7 +145,7 @@ class AsyncExportTests {
     }
     check(Files.read(all).unwrap().length > Files.read(single).unwrap().length, "the set has more than one sheet");
     final other = folder.join("sheet.txt").toString();
-    refused(events, other, "Choose a PDF filename", () -> SheetInspector.savePdf(house, null, other));
+    refused(events, other, "Choose a filename ending in .pdf", () -> SheetInspector.savePdf(house, null, other));
     final broken = folder.join("broken.pdf").toString();
     refused(events, broken, "Cannot export PDF", () -> SheetInspector.savePdf("Building {", null, broken));
   }

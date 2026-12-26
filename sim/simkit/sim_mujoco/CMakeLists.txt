@@ -132,6 +132,12 @@ if(NK_BUILD_TESTS)
     target_link_libraries(nativekit_sim_mujoco_session_tests PRIVATE NativeKit::sim_mujoco)
     add_test(NAME sim_mujoco_session COMMAND nativekit_sim_mujoco_session_tests)
     set_tests_properties(sim_mujoco_session PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
+
+    add_executable(nativekit_sim_mujoco_exit_tests tests/exit_with_live_session.cpp)
+    target_compile_features(nativekit_sim_mujoco_exit_tests PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_exit_tests PRIVATE NativeKit::sim_mujoco)
+    add_test(NAME sim_mujoco_exit COMMAND nativekit_sim_mujoco_exit_tests)
+    set_tests_properties(sim_mujoco_exit PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
 endif()
 
 if(NK_BUILD_EXAMPLES)

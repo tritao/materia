@@ -1,7 +1,7 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import machinekit.control.erob.ERobDriveStub.ERobHardwareProfile;
 import machinekit.control.erob.ERobDriveStub;
+import machinekit.control.erob.ERobDriveStub.ERobHardwareProfile;
 import materia.project.SceneArtifact;
 import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.robot.JointPathTiming;

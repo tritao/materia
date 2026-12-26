@@ -47,8 +47,9 @@ public:
 class ModelCache {
 public:
     static ModelCache &shared() {
-        static ModelCache cache;
-        return cache;
+        // Never destroyed: a world may still be in use by another static's destructor, or a thread, at process exit.
+        static auto *const cache = new ModelCache();
+        return *cache;
     }
 
     /** A copy of the model compiled for `key`, which the caller owns, or null. */

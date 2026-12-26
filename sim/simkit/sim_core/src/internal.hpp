@@ -280,6 +280,11 @@ public:
     double position_precision() const noexcept { return backend ? backend->position_precision() : 0.0; }
     nksim_result begin_topology_update();
     nksim_result end_topology_update();
+    /**
+     * Leaves the backend's model as it is while bodies and joints are destroyed from here on: the next call that needs
+     * the model rebuilds it once. A world destroyed before such a call rebuilds nothing.
+     */
+    void defer_topology_rebuild();
     bool updating_topology() const noexcept { return topology_update_open; }
     nksim_result configure_integration(std::uint32_t substeps, std::uint32_t integrator);
     nksim_result step(nksim_step_result *out_result);
@@ -328,6 +333,8 @@ public:
     std::uint32_t model_layers() const noexcept { return model_layers_; }
 
 private:
+    /** The backend with every deferred removal in its model. Only destroying a body or joint may bypass it. */
+    PhysicsBackend &ready_backend() const;
     nksim_result refresh_kinematic_bodies();
     nksim_result read_backend_state();
     nksim_result pull_backend_state();
@@ -349,6 +356,8 @@ private:
     std::atomic<std::thread::id> owner_thread;
     std::unique_ptr<PhysicsBackend> backend;
     bool topology_update_open = false;
+    // The backend has an update open that ready_backend() ends.
+    mutable bool topology_rebuild_deferred = false;
     OwnedTable<Shape> shapes;
     OwnedTable<Body> bodies;
     OwnedTable<Joint> joints;

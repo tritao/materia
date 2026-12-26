@@ -2,6 +2,10 @@
 // world built again as it was copies its model.
 
 #include "mujoco_backend.hpp"
+#include "nativekit_scene.h"
+#include "nativekit_sim.h"
+#include "nativekit_sim_mujoco.h"
+#include "nativekit_sim_session.h"
 
 #include <mujoco/mjxmacro.h>
 
@@ -384,6 +388,87 @@ void worlds_on_several_threads_share_the_cache() {
     for (const auto agree : agreed) assert(agree);
 }
 
+// A world mostly ends with its session, so taking the session's bodies out compiles nothing until the world is used
+// again; then they are gone from the model, and the world's own bodies are as they were.
+void an_ended_session_leaves_its_removals_to_the_next_use() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.01;
+    world_desc.physics_substeps = 1;
+    world_desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    nksim_session_desc session_desc{};
+    session_desc.struct_size = sizeof(session_desc);
+    session_desc.scene = scene;
+    session_desc.world = world;
+    nksim_session session = 0;
+    assert(nksim_session_create(&session_desc, &session) == NKSIM_OK);
+
+    nksim_object_desc floor{};
+    floor.struct_size = sizeof(floor);
+    floor.motion_type = NKSIM_MOTION_STATIC;
+    floor.shape.type = NKSIM_SHAPE_BOX;
+    floor.shape.parameters[0] = floor.shape.parameters[1] = 1.0;
+    floor.shape.parameters[2] = 0.1;
+    floor.pose.struct_size = sizeof(floor.pose);
+    floor.pose.position[2] = -0.1;
+    floor.pose.rotation[3] = 1.0;
+    nksim_object object = 0;
+    assert(nksim_session_create_object(session, &floor, &object) == NKSIM_OK);
+
+    nkscene_transaction transaction = 0;
+    assert(nkscene_transaction_begin(scene, &transaction) == NKS_OK);
+    nksim_body_desc body_desc{};
+    body_desc.struct_size = sizeof(body_desc);
+    assert(nkscene_tx_create_node(transaction, &body_desc.node) == NKS_OK);
+    nkscene_transform transform{};
+    for (int axis = 0; axis < 4; ++axis) transform.matrix[axis * 5] = 1.0f;
+    transform.matrix[14] = 0.15f;
+    assert(nkscene_tx_set_transform(transaction, body_desc.node, &transform) == NKS_OK);
+    nkscene_change_set changes = 0;
+    assert(nkscene_transaction_commit_with_changes(transaction, &changes) == NKS_OK);
+    nkscene_change_set_destroy(changes);
+    nksim_shape_desc shape{};
+    shape.struct_size = sizeof(shape);
+    shape.type = NKSIM_SHAPE_BOX;
+    for (double &extent : shape.parameters) extent = 0.15;
+    assert(nksim_shape_create(world, &shape, &body_desc.shape) == NKSIM_OK);
+    body_desc.motion_type = NKSIM_MOTION_DYNAMIC;
+    body_desc.mass = 1.0;
+    body_desc.collision_layer = body_desc.collision_mask = 1;
+    nksim_body box = 0;
+    assert(nksim_body_create(world, &body_desc, &box) == NKSIM_OK);
+
+    const auto height = [&] {
+        nksim_body_state state{};
+        state.struct_size = sizeof(state);
+        assert(nksim_body_get_state(world, box, &state) == NKSIM_OK);
+        return state.position[2];
+    };
+    const auto step = [&](int ticks) {
+        for (int tick = 0; tick < ticks; ++tick) {
+            nksim_step_result result{};
+            result.struct_size = sizeof(result);
+            assert(nksim_world_step(world, &result) == NKSIM_OK);
+            if (result.scene_changes) nkscene_change_set_destroy(result.scene_changes);
+        }
+    };
+    step(50);
+    assert(std::abs(height() - 0.15) < 0.01);
+    assert(compiles([&] { nksim_session_destroy(session); }) == 0);
+    assert(std::abs(height() - 0.15) < 0.01);
+    assert(compiles([&] { step(1); }) == 1);
+    step(49);
+    // Half a second of free fall through where the session's floor was.
+    assert(height() < -0.8);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
+
 } // namespace
 
 int main() {
@@ -395,5 +480,6 @@ int main() {
     an_unchanged_world_copies_its_model();
     any_change_compiles_again();
     worlds_on_several_threads_share_the_cache();
+    an_ended_session_leaves_its_removals_to_the_next_use();
     return 0;
 }

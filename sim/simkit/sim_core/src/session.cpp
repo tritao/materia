@@ -659,14 +659,15 @@ void Session::destroy() {
     stop();
     std::lock_guard lock(mutex);
     participants_.clear();
-    batch_topology([&] {
-        for (const auto &[joint, pair] : fixed_joints_) nksim_joint_destroy(world_, joint);
-        fixed_joints_.clear();
-        measured_fixed_offsets_.clear();
-        for (auto &[id, object] : objects_) destroy_part(object.part);
-        for (auto &[id, actor] : actors_)
-            for (auto &part : actor.parts) destroy_part(part);
-    });
+    // The world mostly ends with its session, at process exit even without being destroyed, so its model is not rebuilt
+    // for the removals unless something uses it again.
+    if (const auto world = nksim::resolve_world(world_)) world->defer_topology_rebuild();
+    for (const auto &[joint, pair] : fixed_joints_) nksim_joint_destroy(world_, joint);
+    fixed_joints_.clear();
+    measured_fixed_offsets_.clear();
+    for (auto &[id, object] : objects_) destroy_part(object.part);
+    for (auto &[id, actor] : actors_)
+        for (auto &part : actor.parts) destroy_part(part);
     objects_.clear();
     actors_.clear();
 }

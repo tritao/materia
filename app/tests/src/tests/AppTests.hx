@@ -60,7 +60,7 @@ class AppTests {
       {name: "AssemblyConvergenceTests", run: AssemblyConvergenceTests.run},
       {
         name: "MatesAndPressBrakeProjectTests",
-        run: () -> app.MatesAndPressBrakeProjectTests.checkMates(std.fs.Files.workingDirectory().toString())
+        run: () -> app.MatesAndPressBrakeProjectTests.checkMates(TestPaths.repository())
       },
       {name: "ProjectUiFrameTests", run: ProjectUiFrameTests.run},
       {name: "SceneAtomicityTests", run: () -> checkExit("SceneAtomicityTests", SceneAtomicityTests.main)},

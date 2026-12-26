@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 import re
+import struct
 import unicodedata
 from xml.etree import ElementTree
 import zipfile
@@ -26,11 +27,19 @@ from svglib.svglib import svg2rlg
 FONT = "LiberationSans"
 
 
+def srgb_profile() -> bytes:
+    """The sRGB colour profile, the same bytes every time: LittleCMS writes the current time in its header."""
+    profile = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    # The ICC header's creation date: year, month, day, hour, minute and second.
+    struct.pack_into(">6H", profile, 24, 2000, 1, 1, 0, 0, 0)
+    return bytes(profile)
+
+
 def archive(data: bytes, title: str) -> bytes:
     """Add what PDF/A needs beyond embedded fonts: a colour profile and matching metadata."""
     out = BytesIO()
     with pikepdf.open(BytesIO(data)) as pdf:
-        profile = pdf.make_stream(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+        profile = pdf.make_stream(srgb_profile())
         profile.N = 3
         pdf.Root.OutputIntents = pikepdf.Array([pdf.make_indirect(pikepdf.Dictionary(
             Type=pikepdf.Name.OutputIntent, S=pikepdf.Name.GTS_PDFA1, OutputConditionIdentifier="sRGB",

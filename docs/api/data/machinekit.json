@@ -22089,559 +22089,6 @@
    ]
   },
   {
-   "name": "machinekit.enclosure",
-   "types": [
-    {
-     "name": "EnclosureCutPanel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureCutPanel.hx",
-     "extends": [
-      "EnclosurePanel"
-     ],
-     "doc": "One through opening in a panel blank: rectangular interface or round extraction port.",
-     "fields": [
-      {
-       "name": "openingWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "openingHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "openingX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "openingZ",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Float, height:Float, construction:String, ow:Float, oh:Float, ox:Float, oz:Float, diameter:Float = 0)"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "facets",
-       "kind": "method",
-       "signature": "():ReadonlyArray<ComponentFacet>",
-       "doc": "Exact rectangular opening proxy; a round port uses its circumscribed square, matching other plate proxies."
-      },
-      {
-       "name": "cutRecipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "EnclosureFrame",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureFrame.hx",
-     "extends": [
-      "MachineAssembly"
-     ],
-     "doc": "Twelve cut 40-series members. Dimensions describe the clear infill opening.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "profileSize",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Float, depth:Float, height:Float)"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureLayout",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureLayout.hx",
-     "doc": "A front-loading shell fitted to declared swept bounds; all dimensions in machine-frame mm.",
-     "fields": [
-      {
-       "name": "input",
-       "kind": "var",
-       "signature": ":EnclosureLayoutInput",
-       "final": true
-      },
-      {
-       "name": "lowX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "highX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "frontY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "rearY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "roofZ",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "doorX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "doorWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(input:EnclosureLayoutInput)"
-      },
-      {
-       "name": "width",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "depth",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "height",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "centreX",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "centreY",
-       "kind": "method",
-       "signature": "():Float"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureLayoutInput",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureLayout.hx",
-     "fields": [
-      {
-       "name": "floorZ",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "loading",
-       "kind": "var",
-       "signature": ":PartBox"
-      },
-      {
-       "name": "margin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "openingWidth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "opposedDoors",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "plinth",
-       "kind": "var",
-       "signature": ":PartBox"
-      },
-      {
-       "name": "swept",
-       "kind": "var",
-       "signature": ":PartBox"
-      }
-     ]
-    },
-    {
-     "name": "EnclosurePanel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosurePanel.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Rectangular panel: width along X, layer stack along Y, height from Z=0.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "construction",
-       "kind": "var",
-       "signature": ":LaminatedPanel",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Float, height:Float, constructionId:String = \"fr-acm-4\")"
-      },
-      {
-       "name": "setMaterial",
-       "kind": "method",
-       "signature": "(spec:String):Void"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "numberFor",
-       "kind": "method",
-       "signature": "(v:ComponentValues):String",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "GeneratedEnclosure",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/GeneratedEnclosure.hx",
-     "extends": [
-      "MachineAssembly"
-     ],
-     "doc": "Shell geometry and declared fabrication interfaces. Qualified seals/retention are separate hardware work.",
-     "fields": [
-      {
-       "name": "layout",
-       "kind": "var",
-       "signature": ":EnclosureLayout",
-       "final": true
-      },
-      {
-       "name": "servicePanelIds",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "serviceAccess",
-       "kind": "var",
-       "signature": ":Array<{bounds:PartBox, panelId:String}>",
-       "final": true
-      },
-      {
-       "name": "seamMethod",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(layout:EnclosureLayout, motorBay:{halfWidth:Float, rearY:Float})"
-      }
-     ]
-    },
-    {
-     "name": "OpposedSlidingDoor",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/OpposedSlidingDoor.hx",
-     "extends": [
-      "MachineAssembly"
-     ],
-     "doc": "Captured roller suspension with lower anti-sway shoes. Drive coupling is ideal; actuator hardware is not modeled.",
-     "fields": [
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Float, height:Float, constructionId:String = \"polycarbonate-6\", gap:Float = 10)"
-      }
-     ]
-    },
-    {
-     "name": "SlidingDoor",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/SlidingDoor.hx",
-     "extends": [
-      "MachineAssembly"
-     ],
-     "doc": "Geometric guide and leaf with a real prismatic joint. Closed/open coordinate switches are exported with the assembly.",
-     "fields": [
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "leaf",
-       "kind": "var",
-       "signature": ":EnclosurePanel",
-       "final": true
-      },
-      {
-       "name": "SPEED_MM_PER_SECOND",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "SWITCH_TOLERANCE_MM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Float, height:Float, constructionId:String = \"polycarbonate-6\", gap:Float = 10)"
-      }
-     ]
-    },
-    {
-     "name": "TrayClamp",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/TrayClamp.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Removable stepped toe clamp. Local +X points over the panel; M6 clearance bore is explicit.",
-     "fields": [
-      {
-       "name": "WIDTH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(height:Float = TraySeat.TOP)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "TraySeat",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/TraySeat.hx",
-     "doc": "Preliminary removable laminate tray stack, millimetres. Gasket/material qualification is separate.",
-     "fields": [
-      {
-       "name": "WIDTH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEPTH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "GASKET",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "THICKNESS",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "BOTTOM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "TOP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "SEAM",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "CONSTRUCTION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "machinekit.extrusion",
    "types": [
     {
@@ -25525,481 +24972,6 @@
    ]
   },
   {
-   "name": "machinekit.foam",
-   "types": [
-    {
-     "name": "FoamComponents",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/FoamComponents.hx",
-     "doc": "The hot-wire foam cutting package's component recipes.",
-     "fields": [
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "HotWire",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/HotWire.hx",
-     "doc": "A resistance wire cut to the length between a foam cutter's wire guides. It is not a rigid member of the machine:\nthe wire runs straight between the two guides wherever the axes put them, and its tension spring takes up the change\nin length, so the machine carries it as a BOM line (`bomItem`) with its mass on the comb that anchors it, and the\nwire's line comes from the guides' poses.",
-     "fields": [
-      {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":HotWireSpec",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Length between the guides with the axes at zero, millimetres."
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<HotWireSpec>",
-       "static": true,
-       "doc": "NiCr 80/20 resistance wire. The physical values are typical handbook figures for the alloy, not a vendor's sheet."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(designation:String, length:Float)"
-      },
-      {
-       "name": "area",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Cross-section, mm²."
-      },
-      {
-       "name": "resistancePerMetre",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Resistance per metre at room temperature, ohms."
-      },
-      {
-       "name": "resistance",
-       "kind": "method",
-       "signature": "(celsius:Float = 20.0):Float",
-       "doc": "Resistance of the wire between the guides at `celsius`, ohms."
-      },
-      {
-       "name": "massPerMetre",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Mass per metre, kg."
-      },
-      {
-       "name": "mass",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "heatCapacityPerMetre",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Heat capacity per metre, J/K."
-      },
-      {
-       "name": "breakingLoad",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The pull that breaks the wire, newtons."
-      },
-      {
-       "name": "thermalElongation",
-       "kind": "method",
-       "signature": "(celsius:Float):Float",
-       "doc": "How much longer the wire is at `celsius` than at room temperature, millimetres."
-      },
-      {
-       "name": "bomItem",
-       "kind": "method",
-       "signature": "():BomItem"
-      }
-     ]
-    },
-    {
-     "name": "HotWireSpec",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/HotWire.hx",
-     "fields": [
-      {
-       "name": "alloy",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "density",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "expansion",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "resistanceCoefficient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "resistivity",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "specificHeat",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tensileStrength",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "TensionSpring",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/TensionSpring.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "An extension spring that keeps a hot wire taut: one loop hooks on the comb's holder (`anchor`), the wire ties to\nthe other (`hook`). The wire's length changes as the cutter tapers and as the wire heats, and the spring takes\nthat up; its pull at an extension is `tension(extension)`.",
-     "fields": [
-      {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":TensionSpringSpec",
-       "final": true
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<TensionSpringSpec>",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(designation:String = \"EXT-SPRING-12x80-0.35\")"
-      },
-      {
-       "name": "length",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Free length, loop to loop, mm."
-      },
-      {
-       "name": "tension",
-       "kind": "method",
-       "signature": "(extension:Float):Float",
-       "doc": "Pull at `extension` millimetres of stretch, N."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      }
-     ]
-    },
-    {
-     "name": "TensionSpringSpec",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/TensionSpring.hx",
-     "fields": [
-      {
-       "name": "bodyLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "loopLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxExtension",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "outerDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "preload",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wireDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "WireComb",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/WireComb.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "The toothed copper bar that holds a foam cutter's wires and carries their current. It stands upright with slits a\nfixed pitch apart, cut through its thickness from one side edge to its middle line, so its teeth hold each wire at\none height; a wire runs through its slit along local +Y and leaves the bar's front face (y = thickness). Slot `k`'s\nconnector `slot<k>` sits where the wire leaves the front face at the bottom of the slit, its frame's +Z along the\nwire: the point the wire pivots about when the two ends of the wire move differently, so the bar's front face is\nthe cutter's wire plane on that side. The bar's back (y = 0) is its `mount`.\n\nThe two bars of a machine are alike, so their slots match: slot `k` on both is the same wire.",
-     "fields": [
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Distance between neighbouring teeth, millimetres."
-      },
-      {
-       "name": "slots",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "firstSlot",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Height of slot 0 above the bar's foot, and the bar's width, thickness and height."
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "SLIT",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Height of a slit, millimetres."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(pitch:Float = 10, slots:Int = 26, width:Float = 30, thickness:Float = 12)"
-      },
-      {
-       "name": "slotHeight",
-       "kind": "method",
-       "signature": "(k:Int):Float",
-       "doc": "Height of slot `k`'s notch above the bar's foot."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "WireSupply",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/WireSupply.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "The hot wires' supply on a cheap EPS cutter: a mains transformer with an adjustable output, set open loop by the\ncontroller (or a knob). Nothing measures the wires' current or temperature; a thermal cutout in the transformer is\nits only protection. All wires hang on it in parallel through the comb bars.",
-     "fields": [
-      {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":WireSupplySpec",
-       "final": true
-      },
-      {
-       "name": "catalog",
-       "kind": "method",
-       "signature": "():Catalog<WireSupplySpec>",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(designation:String = \"WIRE-TRANSFORMER-70V-15A\")"
-      },
-      {
-       "name": "setting",
-       "kind": "method",
-       "signature": "(watts:Float, ohms:Float, wires:Int):{amps:Float, volts:Float}",
-       "doc": "The output voltage that drives `watts` into each of `wires` wires of `ohms` each, and the current that draws; the\nsupply refuses a setting beyond its voltage or its rated current."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      }
-     ]
-    },
-    {
-     "name": "WireSupplySpec",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/foam/WireSupply.hx",
-     "fields": [
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "designation",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "mainsVolts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxVolts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ratedCurrent",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "machinekit.gantry",
    "types": [
     {
@@ -27553,171 +26525,6 @@
       }
      ],
      "doc": "A head's travel is the intersection of its cable allowance and mechanical stop."
-    }
-   ]
-  },
-  {
-   "name": "machinekit.guarding",
-   "types": [
-    {
-     "name": "BellowsCover",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/guarding/BellowsCover.hx",
-     "doc": "A folded bellows way cover: compresses to `COMPRESSED` of its extended length plus its two end frames. Millimetres;\nthe fold ratio and frame thickness are catalogue-class assumptions until a cover supplier is chosen. Bellows suit\nshort gaps a steel cover cannot fold into; they want chips kept off by a wiper.",
-     "fields": [
-      {
-       "name": "COMPRESSED",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "FRAME",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "extendedLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(extendedLength:Float, width:Float, height:Float)"
-      },
-      {
-       "name": "compressed",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "covers",
-       "kind": "method",
-       "signature": "(length:Float):Bool"
-      },
-      {
-       "name": "shortestGap",
-       "kind": "method",
-       "signature": "(stroke:Float):Float",
-       "static": true,
-       "doc": "The shortest gap a bellows covering `stroke` more than it can fold into, rounded up to 10 mm."
-      },
-      {
-       "name": "spanning",
-       "kind": "method",
-       "signature": "(shortest:Float, longest:Float, width:Float, height:Float):Null<BellowsCover>",
-       "static": true,
-       "doc": "The bellows that extends to `longest`, if it folds into `shortest`."
-      }
-     ]
-    },
-    {
-     "name": "TelescopicCover",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/guarding/TelescopicCover.hx",
-     "doc": "A telescopic steel way cover: `sections` nested boxes of `sectionLength`, each `step` smaller than the one it slides\nin. It covers lengths from its compressed length (the sections stacked, each end wall `wall` thick) to its extended\nlength (every section still overlapping the next by `overlap`). Millimetres; the section rule and the nesting step\nare catalogue-class assumptions until a cover supplier is chosen.",
-     "fields": [
-      {
-       "name": "WALL",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Section end walls, stacked when compressed."
-      },
-      {
-       "name": "STEP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Each section nests this much smaller across, so a cover stands this much taller per section."
-      },
-      {
-       "name": "OVERLAP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "What each section keeps inside the next at full extension."
-      },
-      {
-       "name": "sections",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "sectionLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(sections:Int, sectionLength:Float, width:Float, height:Float)"
-      },
-      {
-       "name": "compressed",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "extended",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "stackHeight",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Height of the nest, the outer section's: the inner ones step down inside it."
-      },
-      {
-       "name": "covers",
-       "kind": "method",
-       "signature": "(length:Float):Bool"
-      },
-      {
-       "name": "spanning",
-       "kind": "method",
-       "signature": "(shortest:Float, longest:Float, width:Float, height:Float, maxSections:Int = 12):Null<TelescopicCover>",
-       "static": true,
-       "doc": "The cover with fewest sections that spans `shortest` to `longest`: each section as long as the compressed length\nallows. Null when no section count up to `maxSections` reaches."
-      },
-      {
-       "name": "shortestFor",
-       "kind": "method",
-       "signature": "(longest:Float, maxSections:Int = 12):Float",
-       "static": true,
-       "doc": "The shortest compressed length a steel cover reaching `longest` needs: what its gap would have to open to."
-      }
-     ]
     }
    ]
   },
@@ -30949,315 +29756,6 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "machinekit.hydraulic",
-   "types": [
-    {
-     "name": "HydraulicComponents",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/hydraulic/HydraulicComponents.hx",
-     "doc": "Hydraulic service component recipes.",
-     "fields": [
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "HydraulicCylinder",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/hydraulic/HydraulicCylinder.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "CylinderSpec"
-     ],
-     "doc": "Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.\nDimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.",
-     "fields": [
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "capLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stemLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bodyLength",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "outerDiameter",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(bore:Float, rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50)"
-      },
-      {
-       "name": "boreMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "rodMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():CylinderControlSpec"
-      },
-      {
-       "name": "cylinderSpec",
-       "kind": "method",
-       "signature": "():Null<CylinderSpec>",
-       "doc": "Typed fluid model when this component is a cylinder."
-      },
-      {
-       "name": "pistonArea",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "annularArea",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "extendForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      },
-      {
-       "name": "retractForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      },
-      {
-       "name": "movingRod",
-       "kind": "method",
-       "signature": "():FluidCylinderRod"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HydraulicSupply",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/hydraulic/HydraulicSupply.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "PressureSource"
-     ],
-     "doc": "Assumed pressure-regulated hydraulic service, including its tank return.\nPressure is gauge Pa. The envelope declares no pump flow or power rating.",
-     "fields": [
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(pressurePa:Float)"
-      },
-      {
-       "name": "outputPressure",
-       "kind": "method",
-       "signature": "(port:String):Float"
-      },
-      {
-       "name": "regulatedFrom",
-       "kind": "method",
-       "signature": "(port:String):Null<String>",
-       "doc": "The part's own consumer port that supply `port` is regulated down from, or null for a source that makes its\npressure (a compressor's air service, a power unit). Pressure tracing then requires that inlet to be fed at no\nless than the outlet's pressure."
-      },
-      {
-       "name": "pressureSource",
-       "kind": "method",
-       "signature": "():Null<PressureSource>",
-       "doc": "Typed pressure data when this component supplies a fluid service."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HydraulicValve",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/hydraulic/HydraulicValve.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "ValveSpec"
-     ],
-     "doc": "Assumed 4/3 hydraulic valve block: agreeing coils close every work port.\nP is the regulated feed, T the tank return, and A/B the cylinder work outlets.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():ValveControlSpec"
-      },
-      {
-       "name": "valveSpec",
-       "kind": "method",
-       "signature": "():Null<ValveSpec>",
-       "doc": "Typed fluid model when this component is a directional valve."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
       }
      ]
     }
@@ -52894,7 +51392,7 @@
     {
      "name": "Extruder",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Extruder.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Extruder.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -52962,7 +51460,7 @@
     {
      "name": "ExtruderSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Extruder.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Extruder.hx",
      "fields": [
       {
        "name": "depth",
@@ -52999,7 +51497,7 @@
     {
      "name": "Fan",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Fan.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Fan.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53061,7 +51559,7 @@
     {
      "name": "FanSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Fan.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Fan.hx",
      "fields": [
       {
        "name": "blower",
@@ -53103,7 +51601,7 @@
     {
      "name": "HeatedBed",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/HeatedBed.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/HeatedBed.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53169,7 +51667,7 @@
     {
      "name": "HeatedBedSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/HeatedBed.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/HeatedBed.hx",
      "fields": [
       {
        "name": "depth",
@@ -53226,7 +51724,7 @@
     {
      "name": "HeaterCartridge",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/HeaterCartridge.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/HeaterCartridge.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53293,7 +51791,7 @@
     {
      "name": "HeaterCartridgeSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/HeaterCartridge.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/HeaterCartridge.hx",
      "fields": [
       {
        "name": "designation",
@@ -53330,7 +51828,7 @@
     {
      "name": "HeaterControlPolicy",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/HeaterControlPolicy.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/HeaterControlPolicy.hx",
      "doc": "One immutable policy, applied to each heater's own heat capacity, power and loss.",
      "fields": [
       {
@@ -53349,7 +51847,7 @@
     {
      "name": "HeaterControlPolicySpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/HeaterControlPolicy.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/HeaterControlPolicy.hx",
      "fields": [
       {
        "name": "bandCelsius",
@@ -53407,7 +51905,7 @@
     {
      "name": "HeaterControlSettings",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/HeaterControlPolicy.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/HeaterControlPolicy.hx",
      "fields": [
       {
        "name": "bandCelsius",
@@ -53464,7 +51962,7 @@
     {
      "name": "Hotend",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Hotend.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Hotend.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53538,7 +52036,7 @@
     {
      "name": "HotendSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Hotend.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Hotend.hx",
      "fields": [
       {
        "name": "blockDepth",
@@ -53600,7 +52098,7 @@
     {
      "name": "KlipperConfig",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/KlipperConfig.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/KlipperConfig.hx",
      "doc": "A Klipper `printer.cfg` for a printer, as text, and a reader of what it says. The pins are placeholders (`PIN_X_STEP`,\n...) that name what a board must wire; `pins` lists them with their meaning, and Klipper refuses the file until each\nis replaced, which is what a config for a board that has not been chosen should do. Lengths are millimetres.",
      "fields": [
       {
@@ -53656,7 +52154,7 @@
     {
      "name": "KlipperExtruder",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/KlipperConfig.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/KlipperConfig.hx",
      "fields": [
       {
        "name": "filamentDiameter",
@@ -53714,7 +52212,7 @@
     {
      "name": "KlipperHeater",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/KlipperConfig.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/KlipperConfig.hx",
      "fields": [
       {
        "name": "kd",
@@ -53757,7 +52255,7 @@
     {
      "name": "KlipperPrinter",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/KlipperConfig.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/KlipperConfig.hx",
      "fields": [
       {
        "name": "bed",
@@ -53815,7 +52313,7 @@
     {
      "name": "KlipperProbe",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/KlipperConfig.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/KlipperConfig.hx",
      "fields": [
       {
        "name": "xOffset",
@@ -53838,7 +52336,7 @@
     {
      "name": "KlipperStepper",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/KlipperConfig.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/KlipperConfig.hx",
      "fields": [
       {
        "name": "homesPositive",
@@ -53896,7 +52394,7 @@
     {
      "name": "Nozzle",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Nozzle.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Nozzle.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53964,7 +52462,7 @@
     {
      "name": "NozzleSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Nozzle.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Nozzle.hx",
      "fields": [
       {
        "name": "coneHeight",
@@ -54001,7 +52499,7 @@
     {
      "name": "PrintMaterialSpec",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/PrintMaterialSpec.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/PrintMaterialSpec.hx",
      "doc": "Feedstock and its process-response parameters for a chosen extrusion setup.\nDiameter is metres, minimum extrusion temperature is Celsius and melt lag is\nseconds. Lag depends on the material/hotend combination, not just polymer name.\nThis specification does not imply a verified material or hardware compatibility.",
      "fields": [
       {
@@ -54046,7 +52544,7 @@
     {
      "name": "PrintedPart",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/PrintedPart.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/PrintedPart.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54085,21 +52583,35 @@
     {
      "name": "PrintingComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/PrintingComponents.hx",
-     "doc": "The printing package's component recipes.",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/PrintingComponents.hx",
+     "doc": "The printing package's component recipes and catalogue classification.",
      "fields": [
       {
        "name": "register",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all printing recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all printing recipes are registered in `MachineKitComponents.defaultRegistry()`."
       }
      ]
     },
     {
      "name": "Thermistor",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Thermistor.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Thermistor.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54173,7 +52685,7 @@
     {
      "name": "ThermistorSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/printing/Thermistor.hx",
+     "file": "manufacturing/machinekit/printing/haxe/machinekit/printing/Thermistor.hx",
      "fields": [
       {
        "name": "beadDiameter",
@@ -61907,524 +60419,6 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "machinekit.routing",
-   "types": [
-    {
-     "name": "AtcSpindle",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/AtcSpindle.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class ISO30 ATC spindle. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The spindle: a nose collar, the main body with two coolant-jacket grooves, and the rear cap, revolved about its\naxis, with the ISO30 taper in the nose. Envelope detail is the body cylinder, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "releaseCylinder",
-       "kind": "method",
-       "signature": "():PneumaticCylinder",
-       "doc": "Reference cylinder body, assembled as a separate BOM component in SR3."
-      },
-      {
-       "name": "releaseForce",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "io",
-       "kind": "method",
-       "signature": "():MachineIo",
-       "doc": "Motor speed/drive feedback belong to the VFD; this spindle owns clamp I/O."
-      }
-     ]
-    },
-    {
-     "name": "Collet",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/Collet.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class ER32 collet. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "An ER collet: the short front cone and the long rear cone either side of its widest ring, the tool bore, and\neight slots cut alternately from each end. Envelope detail is its cylinder, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      }
-     ]
-    },
-    {
-     "name": "DustShoe",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/DustShoe.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class lifting dust shoe. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The shoe's ring with its hose neck, and the brush skirt below it as a thin ring of bristles. Envelope detail is\nthe solid ring the brush sweeps, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "liftCylinder",
-       "kind": "method",
-       "signature": "():PneumaticCylinder"
-      },
-      {
-       "name": "liftedFrame",
-       "kind": "method",
-       "signature": "():AssemblyFrame"
-      },
-      {
-       "name": "io",
-       "kind": "method",
-       "signature": "():MachineIo"
-      }
-     ]
-    },
-    {
-     "name": "RoutingComponents",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/RoutingComponents.hx",
-     "doc": "Assumed router hardware recipes; supplier verification belongs to procurement.",
-     "fields": [
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "Spoilboard",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/Spoilboard.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class bleeder spoilboard. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "permeabilityM2",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Convert the assumed permeability to SI for the later bleed-flow model."
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      }
-     ]
-    },
-    {
-     "name": "ToolFork",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/ToolFork.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class open ISO30 rack fork. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "ToolHolder",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/ToolHolder.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class ISO30 ER32 tool holder. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The turned holder with the two drive slots across its flange. Envelope detail is the turned body, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      }
-     ]
-    },
-    {
-     "name": "ToolLengthSetter",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/ToolLengthSetter.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class tool length setter. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A base, a body and the sprung plunger on top. Envelope detail is its cylinder, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "triggerFrame",
-       "kind": "method",
-       "signature": "():AssemblyFrame"
-      },
-      {
-       "name": "io",
-       "kind": "method",
-       "signature": "():MachineIo"
-      }
-     ]
-    },
-    {
-     "name": "ToolRack",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/ToolRack.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class linear covered tool rack. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "coverCylinder",
-       "kind": "method",
-       "signature": "():PneumaticCylinder"
-      },
-      {
-       "name": "pocketFrame",
-       "kind": "method",
-       "signature": "(index:Int):AssemblyFrame"
-      },
-      {
-       "name": "io",
-       "kind": "method",
-       "signature": "():MachineIo"
-      }
-     ]
-    },
-    {
-     "name": "VacuumBlower",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/VacuumBlower.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class side-channel vacuum blower. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "A side-channel blower: the impeller housing with its inlet and outlet ports in the front face, the finned motor\nbehind it and the fan cowl. Envelope detail is its cylinder, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "io",
-       "kind": "method",
-       "signature": "():MachineIo"
-      }
-     ]
-    },
-    {
-     "name": "VacuumTable",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/VacuumTable.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed catalogue-class zoned vacuum plenum table. Dimensions mm; SI ratings unless stated.\nGeometry is a nominal layout envelope, not manufacturing or supplier geometry.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A block with a sealed plenum under each zone, a through-port from each plenum, and (in the preview) each zone's grid of\ngrooves in the top: one pocket over the grooved area less the islands between the grooves, so the grid's floor is one\nconnected face."
-      },
-      {
-       "name": "zoneValve",
-       "kind": "method",
-       "signature": "(index:Int):VacuumZoneValve",
-       "doc": "Separate catalogue parts so the machine's BOM includes every valve."
-      },
-      {
-       "name": "zoneCount",
-       "kind": "method",
-       "signature": "():Int"
-      },
-      {
-       "name": "zoneFrame",
-       "kind": "method",
-       "signature": "(index:Int):AssemblyFrame"
-      },
-      {
-       "name": "io",
-       "kind": "method",
-       "signature": "():MachineIo"
-      }
-     ]
-    },
-    {
-     "name": "VacuumZoneValve",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/routing/VacuumZoneValve.hx",
-     "extends": [
-      "AssumedCatalogComponent"
-     ],
-     "doc": "Assumed full-bore, spring-return vacuum isolation valve with pneumatic actuator.\nNo pressure/flow or failure behaviour is inferred from this nominal envelope.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?v:ComponentValues)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A flanged valve body: end flanges and a waisted body with its bolt circle, on the flow bore. Envelope detail is the cylinder, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "io",
-       "kind": "method",
-       "signature": "():MachineIo"
       }
      ]
     }

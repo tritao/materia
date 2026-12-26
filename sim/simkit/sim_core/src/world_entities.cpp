@@ -282,7 +282,7 @@ nksim_result World::create_contact_pair(const nksim_contact_pair_desc &desc) {
     pair.body_b = body_b->backend_body;
     pair.part_b = desc.part_b;
     copy_surface(desc.surface, pair.surface);
-    return backend->contact_pair_create(pair);
+    return ready_backend().contact_pair_create(pair);
 }
 
 nksim_result World::set_exclusions(const nksim_body *handles, uint32_t body_count, const uint32_t *pairs,
@@ -302,7 +302,7 @@ nksim_result World::set_exclusions(const nksim_body *handles, uint32_t body_coun
         const auto a = backend_bodies[pairs[index]], b = backend_bodies[pairs[index + 1]];
         excluded.emplace_back(std::min(a, b), std::max(a, b));
     }
-    return backend->exclusions_set(backend_bodies, excluded);
+    return ready_backend().exclusions_set(backend_bodies, excluded);
 }
 
 nksim_result World::destroy_shape(nksim_shape shape) {
@@ -346,7 +346,7 @@ nksim_result World::create_body(const nksim_body_desc &desc, nksim_body *out_bod
     initialize_body_state(*body, position, rotation);
     const auto backend_desc = describe_body(desc, shape, position, rotation);
     std::uint64_t backend_body = 0;
-    result = backend->body_create(backend_desc, &backend_body);
+    result = ready_backend().body_create(backend_desc, &backend_body);
     if (result != NKSIM_OK) {
         bodies.remove(handle);
         return result;
@@ -428,7 +428,7 @@ nksim_result World::reconfigure_body(nksim_body body, const nksim_body_desc &des
     std::array<double, 4> rotation{};
     std::copy_n(value->initial_state.position, 3, position.begin());
     std::copy_n(value->initial_state.rotation, 4, rotation.begin());
-    const auto result = backend->body_reconfigure(
+    const auto result = ready_backend().body_reconfigure(
         value->backend_body, describe_body(desc, shape, position, rotation));
     if (result != NKSIM_OK) return result;
     const bool changed_motion = value->desc.motion_type != desc.motion_type;
@@ -450,7 +450,7 @@ nksim_result World::set_body_mass(nksim_body body, double mass) {
         return NKSIM_ERROR_INVALID_STATE;
     const auto previous = value->desc.mass;
     value->desc.mass = mass;
-    const auto result = backend->body_set_mass(value->backend_body, mass);
+    const auto result = ready_backend().body_set_mass(value->backend_body, mass);
     if (result != NKSIM_OK) value->desc.mass = previous;
     return result;
 }
@@ -460,7 +460,7 @@ nksim_result World::exclude_body_pair(nksim_body first, nksim_body second) {
     if (first == second) return NKSIM_ERROR_INVALID_ARGUMENT;
     const auto *a = bodies.get(first), *b = bodies.get(second);
     if (!a || !b) return NKSIM_ERROR_INVALID_HANDLE;
-    return backend->body_exclude_pair(a->backend_body, b->backend_body);
+    return ready_backend().body_exclude_pair(a->backend_body, b->backend_body);
 }
 
 nksim_result World::set_body_motion_type(nksim_body body, std::uint32_t motion_type) {
@@ -473,8 +473,8 @@ nksim_result World::set_body_motion_type(nksim_body body, std::uint32_t motion_t
     if (value->desc.motion_type != NKSIM_MOTION_DYNAMIC &&
         value->desc.motion_type != NKSIM_MOTION_KINEMATIC)
         return NKSIM_ERROR_INVALID_STATE;
-    const auto result = backend->body_set_motion_type(value->backend_body, motion_type,
-                                                       value->desc.mass);
+    const auto result = ready_backend().body_set_motion_type(value->backend_body, motion_type,
+                                                             value->desc.mass);
     if (result != NKSIM_OK) return result;
     value->desc.motion_type = motion_type;
     if (motion_type != NKSIM_MOTION_KINEMATIC) value->kinematic_carrier = 0;
@@ -494,7 +494,7 @@ nksim_result World::set_body_carrier(nksim_body body, nksim_body carrier, const 
     relation.carrier = parent->backend_body;
     relation.position = offset.position;
     relation.rotation = offset.rotation;
-    const auto result = backend->body_set_carrier(value->backend_body, relation);
+    const auto result = ready_backend().body_set_carrier(value->backend_body, relation);
     if (result == NKSIM_OK) value->kinematic_carrier = carrier;
     return result;
 }
@@ -505,7 +505,7 @@ nksim_result World::set_joint_state(nksim_joint joint, double position, double v
     const auto *value = joints.get(joint);
     if (!value) return NKSIM_ERROR_INVALID_HANDLE;
     if (value->desc.type == NKSIM_JOINT_FIXED) return NKSIM_ERROR_UNSUPPORTED;
-    const auto result = backend->joint_set_state(value->backend_joint, position, velocity);
+    const auto result = ready_backend().joint_set_state(value->backend_joint, position, velocity);
     if (result != NKSIM_OK) return result;
     // Pull every body the joint carries, as set_body_state does, so reads
     // before the next step observe the new pose.
@@ -657,7 +657,7 @@ nksim_result World::create_joint(const nksim_joint_desc &desc, nksim_joint *out_
     }
     joint->desc.bias_force = backend_desc.bias_force = desc.bias_force;
     std::uint64_t backend_joint = 0;
-    const auto result = backend->joint_create(backend_desc, &backend_joint);
+    const auto result = ready_backend().joint_create(backend_desc, &backend_joint);
     if (result != NKSIM_OK) {
         joints.remove(handle);
         return result;
@@ -674,7 +674,7 @@ nksim_result World::configure_joint_brake(nksim_joint handle, BrakeParameters pa
     auto *joint = joints.get(handle);
     if (!joint) return NKSIM_ERROR_INVALID_HANDLE;
     if (joint->desc.type == NKSIM_JOINT_FIXED) return NKSIM_ERROR_INVALID_STATE;
-    const auto result = backend->joint_configure_brake(joint->backend_joint, parameters);
+    const auto result = ready_backend().joint_configure_brake(joint->backend_joint, parameters);
     if (result == NKSIM_OK) {
         joint->brake_configured = true;
         joint->state.flags |= NKSIM_JOINT_BRAKE_CONFIGURED;
@@ -701,7 +701,7 @@ nksim_result World::set_brake_outputs(const nksim_brake_output *outputs, uint32_
 nksim_result World::set_joint_brake_release(nksim_joint handle, bool energized) {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     const auto *joint = joints.get(handle);
-    return joint ? backend->joint_set_brake_release(joint->backend_joint, energized)
+    return joint ? ready_backend().joint_set_brake_release(joint->backend_joint, energized)
         : NKSIM_ERROR_INVALID_HANDLE;
 }
 
@@ -719,8 +719,8 @@ nksim_result World::couple_joint(const nksim_joint_coupling_desc &desc) {
     const double stiffness = desc.stiffness;
     if (!std::isfinite(stiffness) || stiffness < 0.0) return NKSIM_ERROR_INVALID_ARGUMENT;
     if (!std::isfinite(desc.damping_ratio) || desc.damping_ratio < 0.0) return NKSIM_ERROR_INVALID_ARGUMENT;
-    return backend->joint_couple({leader->backend_joint, follower->backend_joint,
-                                  desc.ratio, desc.offset, stiffness, desc.damping_ratio});
+    return ready_backend().joint_couple({leader->backend_joint, follower->backend_joint,
+                                         desc.ratio, desc.offset, stiffness, desc.damping_ratio});
 }
 
 nksim_result World::set_coupling_law(const nksim_coupling_law_desc &desc) {
@@ -752,7 +752,7 @@ nksim_result World::set_coupling_law(const nksim_coupling_law_desc &desc) {
         if (!(least > 0.0) || !std::isfinite(least)) return NKSIM_ERROR_INVALID_ARGUMENT;
         springs.push_back(std::move(spring));
     }
-    return backend->set_coupling_law(leader->backend_joint, follower->backend_joint, std::move(springs));
+    return ready_backend().set_coupling_law(leader->backend_joint, follower->backend_joint, std::move(springs));
 }
 
 nksim_result World::create_closure(const nksim_closure_desc &desc) {
@@ -776,7 +776,7 @@ nksim_result World::create_closure(const nksim_closure_desc &desc) {
     closure.body_b = body_b->backend_body;
     std::copy_n(desc.anchor_a, 3, closure.anchor_a.begin());
     std::copy_n(desc.axis_a, 3, closure.axis_a.begin());
-    return backend->closure_create(closure);
+    return ready_backend().closure_create(closure);
 }
 
 nksim_result World::destroy_joint(nksim_joint joint) {
