@@ -966,11 +966,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
       // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
       final part = scene.part;
-      if (part == null) perspectiveViewport?.lookAtSketch(true);
-      else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension) perspectiveViewport?.lookAtSketch();
+      if (part == null) perspectiveViewport?.enterSketchView(true);
+      else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
+        perspectiveViewport?.enterSketchView();
     } else {
       commands.popScope(app.editor.SketchCommands.SCOPE);
       if (workspace.isOpen("sketch")) workspace.close("sketch");
+      perspectiveViewport?.leaveSketchView();
     }
   }
 

@@ -74,11 +74,21 @@ class InspectorPanel {
       app.sceneInspector = inspector;
       content = inspector;
     }
-    if (family == null) return content;
-    return new Column([
-      new Keyed("dimensions", content),
-      new Keyed("family", FamilyPublishPanel.build(family, enabled, context))
-    ], ReferenceEditorApp.fillStyle());
+    final hasSheetBends = part.isSheetPart;
+    if (family == null && !hasSheetBends) return content;
+    final parts:Array<Keyed> = [new Keyed("dimensions", content)];
+    if (hasSheetBends) {
+      final bendLines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
+      for (bend in part.sheetBends()) bendLines.push("B" + bend.id + " · " + (bend.up()
+        ? "up" : "down") + " · " + '${Math.round(Radians.of(bend.angle).toDegrees().value * 100) / 100}' + " · "
+        + '${Math.round(bend.innerRadius * 100) / 100}' + " · "
+        + '${Math.round(bend.allowance * 100) / 100}' + " · "
+        + '${Math.round(bend.length() * 100) / 100}');
+      parts.push(new Keyed("part-sheet-bends-heading", app.sectionHeading("BEND TABLE")));
+      parts.push(new Keyed("part-sheet-bends", ReferenceEditorApp.textLines(bendLines)));
+    }
+    if (family != null) parts.push(new Keyed("family", FamilyPublishPanel.build(family, enabled, context)));
+    return new Column(parts, ReferenceEditorApp.fillStyle());
   }
 
   static function buildMechanicalSection(app:ReferenceEditorApp, mechanical:app.RecipeProject, groupKey:String,

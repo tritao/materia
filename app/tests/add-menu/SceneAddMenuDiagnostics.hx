@@ -170,7 +170,7 @@ class SceneAddMenuDiagnostics {
               });
               var expected = [
                 "Rectangle",
-                "Empty part",
+                "New part",
                 "Mounting plate",
                 "L bracket",
                 "Extrusion library…",

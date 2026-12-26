@@ -836,6 +836,9 @@ class EditorSessionManager {
     if (viewport == null) return;
     final activeViewport = viewport;
     app.activeDomain()?.attachViewportHandles(app.session, activeViewport, app.scene);
+    final part = app.scene.part;
+    if (activeViewport.parameters == null && part != null)
+      activeViewport.parameters = new PartHandles(part, app.scene);
     var controller = activeViewport.presentation;
     if (controller == null || controller.record != app.session.presentation
       || controller.definition != app.session.projectAssemblyDefinition)

@@ -551,6 +551,17 @@ class ViewportInputController {
         event.stopPropagation();
         return;
       }
+      if (event.button == 0 && !vp.simulationActive) {
+        final cubeTarget = vp.orientationCube.hit(event.localX, event.localY, vp.viewportWidth, vp.viewportHeight,
+          vp.camera);
+        if (cubeTarget != null) {
+          vp.applyOrientationTarget(cubeTarget);
+          clearHover(vp);
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+      }
       if (event.button == 0 && vp.activeMatePick() == null && vp.editingEnabled() && vp.offsetOriginal == null
         && vp.parameters != null
         && vp.parameters.begin(vp.camera, vp.viewportWidth, vp.viewportHeight, event.localX, event.localY)) {
@@ -706,6 +717,13 @@ class ViewportInputController {
       vp.cursorX = event.localX;
       vp.cursorY = event.localY;
       if (vp.navigationPointer == null) {
+        if (!vp.readOnly && !vp.simulationActive && vp.orientationCube.updateHover(event.localX, event.localY,
+            vp.viewportWidth, vp.viewportHeight, vp.camera)) {
+          clearHover(vp);
+          vp.host.requestFrame();
+          return;
+        }
+        if (vp.orientationCube.clearHover()) vp.host.requestFrame();
         if (vp.scene.hasActiveSketchEdit()) sketchMove(vp, event);
         else updateHover(vp, event.localX, event.localY);
         return;
@@ -804,6 +822,7 @@ class ViewportInputController {
     });
     node.on(UiEventKind.HoverLeave, _ -> {
       vp.cursorInside = false;
+      if (vp.orientationCube.clearHover()) vp.host.requestFrame();
       if (vp.navigationPointer == null) clearHover(vp);
     });
     var finish = (event:UiEvent) -> {

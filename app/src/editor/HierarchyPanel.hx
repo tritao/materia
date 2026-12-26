@@ -437,6 +437,64 @@ class HierarchyPanel {
     }
     rows.push(new Keyed("extrude-actions", new Row([extrusion("pad", "Pad"), extrusion("pocket", "Pocket")],
       ReferenceEditorApp.actionRowStyle())));
+    if (part.canAddSheetBase()) {
+      rows.push(keyedButton("sheet-base", "Sheet base (2 mm)", () -> {
+        switch part.addSheetBase() {
+          case Ok(_): part.report("");
+          case Err(reason): part.report(reason);
+        }
+        app.invalidateView();
+      }, enabled));
+    }
+    if (part.isSheetPart) {
+      rows.push(new Keyed("sheet-heading", app.sectionHeading("SHEET METAL")));
+      rows.push(new Keyed("sheet-view-actions", new Row([
+        keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
+          part.setSheetFlatView(!part.sheetFlatView);
+          app.invalidateView();
+        }, enabled, part.sheetFlatView ? ButtonVariant.Primary : ButtonVariant.Secondary),
+        keyedButton("sheet-flange", "Add flange", () -> {
+          switch part.addSheetFlange() {
+            case Ok(_): part.report("");
+            case Err(reason): part.report(reason);
+          }
+          app.invalidateView();
+        }, enabled && part.canAddSheetFlange()),
+        keyedButton("sheet-hem", "Add hem", () -> {
+          switch part.addSheetHem() {
+            case Ok(_): part.report("");
+            case Err(reason): part.report(reason);
+          }
+          app.invalidateView();
+        }, enabled && part.canAddSheetFlange())
+      ], ReferenceEditorApp.actionRowStyle())));
+      function exportFlat(svg:Bool):Void {
+        final ext = svg ? "svg" : "dxf";
+        final chooser = app.files;
+        if (chooser == null) return;
+        chooser.chooseExport("Export flat pattern", "part flat pattern." + ext, (path, error) -> {
+          if (error != null) {
+            app.reportFailure(error);
+            return;
+          }
+          if (path == null) return;
+          switch part.exportSheetFlat(svg) {
+            case Ok(content):
+              switch std.fs.Files.writeText(path, content) {
+                case Ok():
+                  app.clearFailure();
+                  app.log("Exported flat " + ext.toUpperCase() + ": " + path);
+                case Err(ioError): app.reportFailure("Flat export failed: " + '$ioError');
+              }
+            case Err(reason): app.reportFailure("Flat export failed: " + reason);
+          }
+        });
+      }
+      rows.push(new Keyed("sheet-export-actions", new Row([
+        keyedButton("sheet-export-dxf", "Export DXF", () -> exportFlat(false), enabled && app.files != null),
+        keyedButton("sheet-export-svg", "Export SVG", () -> exportFlat(true), enabled && app.files != null)
+      ], ReferenceEditorApp.actionRowStyle())));
+    }
     final ready = app.scene.canCreateFaceSketch();
     function faceTools():Void {
       rows.push(new Keyed("face-tools", new Row([keyedButton("sketch-on-face", "Sketch on face", () -> {
@@ -446,7 +504,15 @@ class HierarchyPanel {
         keyedButton("hole", "Hole", () -> {
         part.beginHole();
         app.invalidateView();
-      }, enabled && ready && app.scene.pickedFace?.pointMm != null)], ReferenceEditorApp.actionRowStyle())));
+      }, enabled && ready && app.scene.pickedFace?.pointMm != null),
+        keyedButton("face-datum-plane", "+ Offset plane", () -> {
+        final idx = app.scene.pickedFace?.index ?? -1;
+        switch part.addFaceDatumPlane(idx, 10.0) {
+          case Ok(_): part.report("");
+          case Err(reason): part.report(reason);
+        }
+        app.invalidateView();
+      }, enabled && ready)], ReferenceEditorApp.actionRowStyle())));
     }
     // What a picked flat face is for comes before the tools that do not need one.
     if (ready) faceTools();
@@ -469,6 +535,22 @@ class HierarchyPanel {
         part.beginProfile(plane);
         app.invalidateView();
       }, enabled)], ReferenceEditorApp.actionRowStyle())));
+    rows.push(new Keyed("datum-planes",
+      new Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton("datum-" + plane, "+ Plane " + plane, () -> {
+        switch part.addDatumPlane(plane, 10.0) {
+          case Ok(_): part.report("");
+          case Err(reason): part.report(reason);
+        }
+        app.invalidateView();
+      }, enabled)], ReferenceEditorApp.actionRowStyle())));
+    final datums = part.datumPlanes();
+    if (datums.length > 0) {
+      rows.push(new Keyed("sketch-datum-planes",
+        new Row([for (datum in datums) keyedButton("sketch-datum-" + datum.id, "Sketch " + datum.label, () -> {
+          part.beginDatumPlaneSketch(datum.id);
+          app.invalidateView();
+        }, enabled)], ReferenceEditorApp.actionRowStyle())));
+    }
     rows.push(new Keyed("path-planes",
       new Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Path " + plane, () -> {
         part.beginPath(plane);

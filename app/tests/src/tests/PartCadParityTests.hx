@@ -1,0 +1,252 @@
+package tests;
+
+import app.HxonPartProject;
+import app.PartHandles;
+import app.PerspectiveCamera;
+import app.editor.SceneAddMenu;
+import app.editor.SelectionReference.PickedFace;
+import app.editor.ViewportOrientationCube;
+import haxeon.ui.core.Command;
+import haxeon.ui.core.Command.CommandContext;
+import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.editing.EditorDocument;
+
+/**
+ * End-to-end verification for the four interactive CAD parity tracks:
+ *   1. 3D viewport drag handles (`PartHandles`) on `.part.hxon` feature drafts
+ *   2. Sheet metal in `.part.hxon` (`HxonPartProject` base/flange/flat-view/DXF/SVG) + Add-menu retirement of `cad-part`
+ *   3. Datum planes & axes in `.part.hxon` (`addDatumPlane`, `addFaceDatumPlane`, `beginDatumPlaneSketch`)
+ *   4. Interactive 3D ViewCube (`ViewportOrientationCube`) hit-testing, hover state, and orientation targets
+ */
+@:access(app.PartHandles) @:access(app.EditorScene)
+class PartCadParityTests {
+  static function check(condition:Bool, message:String):Void {
+    if (!condition) throw "PartCadParityTests failed: " + message;
+  }
+
+  static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.2):Void {
+    if (Math.abs(actual - expected) > tolerance)
+      throw 'PartCadParityTests failed ($message): expected $expected, got $actual';
+  }
+
+  static function rectSketchSource(extra:String = ""):String {
+    return 'part "Sheet Test" #sm1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  constrained "Base" #s1 {\n'
+      + '    plane = "XY"\n'
+      + '    point #p1 { x = 0mm y = 0mm }\n'
+      + '    point #p2 { x = 80mm y = 0mm }\n'
+      + '    point #p3 { x = 80mm y = 50mm }\n'
+      + '    point #p4 { x = 0mm y = 50mm }\n'
+      + '    line #l1 { start = "p1" end = "p2" }\n'
+      + '    line #l2 { start = "p2" end = "p3" }\n'
+      + '    line #l3 { start = "p3" end = "p4" }\n'
+      + '    line #l4 { start = "p4" end = "p1" }\n'
+      + '    fixed #c1 { point = "p1" }\n'
+      + '    horizontal #c2 { line = "l1" }\n'
+      + '    vertical #c3 { line = "l2" }\n'
+      + '    horizontal #c4 { line = "l3" }\n'
+      + '    vertical #c5 { line = "l4" }\n'
+      + '    distance "Width" #c6 { start = "p1" end = "p2" length = 80mm }\n'
+      + '    distance "Height" #c7 { start = "p2" end = "p3" length = 50mm }\n'
+      + '  }\n'
+      + extra
+      + '}\n';
+  }
+
+  static function viewCubeTrack():Void {
+    final cube = new ViewportOrientationCube();
+    defer cube.dispose();
+    final camera = new PerspectiveCamera();
+    camera.setAngle(ViewportOrientationCube.ISO.yaw, ViewportOrientationCube.ISO.pitch);
+    camera.setTarget(0.0, 0.0, 0.0, 0.5);
+    final w = 1000.0, h = 700.0;
+
+    // Scan top-right cube box to verify TOP, FRONT, RIGHT faces and ISO pill are all hittable from isometric view.
+    final seen = new Map<String, Bool>();
+    var topHitX = -1.0, topHitY = -1.0;
+    var y = 6.0;
+    while (y < 140.0) {
+      var x = w - 130.0;
+      while (x < w - 4.0) {
+        final target = cube.hit(x, y, w, h, camera);
+        if (target != null) {
+          seen.set(target.id, true);
+          if (target.id == "top" && topHitX < 0) {
+            topHitX = x;
+            topHitY = y;
+          }
+        }
+        x += 4.0;
+      }
+      y += 4.0;
+    }
+    check(seen.get("top") == true, "ViewCube exposes TOP face from isometric view");
+    check(seen.get("front") == true, "ViewCube exposes FRONT face from isometric view");
+    check(seen.get("right") == true, "ViewCube exposes RIGHT face from isometric view");
+    check(seen.get("iso") == true, "ViewCube exposes ISO pill");
+    check(cube.hit(20.0, 20.0, w, h, camera) == null, "Misses outside ViewCube region");
+
+    check(topHitX >= 0 && cube.updateHover(topHitX, topHitY, w, h, camera), "Hover transitions to TOP face");
+    final revAfterHover = cube.revision;
+    check(cube.updateHover(topHitX, topHitY, w, h, camera) && cube.revision == revAfterHover,
+      "Repeated hover on same face keeps hover active without revision churn");
+    check(cube.clearHover(), "clearHover clears active hover");
+    check(!cube.clearHover(), "Repeated clearHover is a no-op");
+
+    // Verify SceneAddMenu creates HXON parts (`editor.new-part`) instead of legacy JSON `cad-part`.
+    var invokedNewPart = false;
+    var invokedLegacyPart = false;
+    final commands = new CommandRegistry();
+    commands.register(new Command("editor.new-part", "New part", () -> invokedNewPart = true));
+    commands.register(new Command("scene.create-part", "Add empty CAD part", () -> invokedLegacyPart = true));
+    final items = SceneAddMenu.items(commands, new CommandContext(new EditorDocument("test")), () -> {});
+    final newPartItem = items.find(item -> item.label == "New part");
+    check(newPartItem != null, "SceneAddMenu offers New part for modern .part.hxon authoring");
+    check(items.find(item -> item.label == "Empty part") == null,
+      "SceneAddMenu retires legacy Empty part (cad-part)");
+    if (newPartItem != null && newPartItem.onSelect != null) newPartItem.onSelect.call();
+    check(invokedNewPart && !invokedLegacyPart, "SceneAddMenu New part executes editor.new-part");
+  }
+
+  static function partHandlesTrack():Void {
+    final owner = new EditorDocument("test");
+    final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
+    final part = HxonPartProject.open(source, owner);
+    defer part.close();
+    final handles = new PartHandles(part, part.scene);
+    defer handles.dispose();
+
+    final camera = new PerspectiveCamera();
+    camera.setAngle(-Math.PI / 4, 0.6);
+    camera.setTarget(0.0, 0.0, 0.0, 0.25);
+    final w = 900.0, h = 650.0;
+
+    check(handles.activeHandles().length == 0, "No handles when no feature draft is open");
+
+    final padIdx = part.timeline.map(s -> s.id).indexOf("b1");
+    check(padIdx >= 0 && part.beginFeature(padIdx), "Opens Pad draft for 3D handle editing");
+    final specs = handles.activeHandles();
+    check(specs.length == 1, "Extrude draft exposes one 3D depth handle");
+    near(specs[0].value, 10.0, "Handle reads initial 10mm depth");
+
+    // Project handle tip and begin drag at the tip.
+    final proj = PartHandles.projectHandle(specs[0], camera, w, h);
+    check(proj != null, "Handle projects onto viewport");
+    if (proj != null) {
+      check(handles.begin(camera, w, h, proj.tx, proj.ty), "Clicking handle tip starts drag");
+      check(handles.drag != null, "PartHandles reports active drag");
+      // Type "25" for exact 25mm depth and commit.
+      check(handles.typeValue(UiKey.Value2), "Typed digit 2 accepted");
+      check(handles.typeValue(UiKey.Value5), "Typed digit 5 accepted");
+      check(handles.canAccept(), "Typed depth 25 is valid");
+      handles.finish(true);
+      check(handles.drag == null, "Finish ends drag");
+      switch part.applyFeature() {
+        case Ok(true):
+        case other: throw 'Expected committed handle edit, got $other';
+      }
+      final doc = part.current.partDocument ?? throw "Missing part doc";
+      near(doc.result().bounds().get_max().get_z(), 25.0, "Committed solid height updated to 25mm");
+    }
+  }
+
+  static function datumGeometryTrack():Void {
+    final owner = new EditorDocument("test");
+    final source = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n');
+    final part = HxonPartProject.open(source, owner);
+    defer part.close();
+
+    switch part.addDatumPlane("XY", 18.0) {
+      case Ok(true):
+      case other: throw 'Expected datum plane insert, got $other';
+    }
+    check(part.datumPlanes().length == 1, "Datum plane listed in HxonPartProject");
+    final doc = part.current.partDocument ?? throw "Missing part doc";
+    final dp = doc.datumPlane("dp1") ?? throw "Missing dp1 plane";
+    near(dp.origin.z, 18.0, "Datum plane Z offset is 18mm");
+
+    // Open a sketch directly on the authored datum plane and verify its workplane Z.
+    check(part.beginDatumPlaneSketch("dp1"), "Opens constrained sketch on datum plane dp1");
+    final sketch = part.activeSketch ?? throw "Missing active sketch on datum plane";
+    near(sketch.sketch.plane.origin.z, 18.0, "Sketch on datum plane inherits Z=18mm workplane");
+    part.cancelSketch();
+
+    // Add a face-offset datum plane from top planar face (Z=10 -> +5mm = Z=15).
+    final shape = doc.result();
+    var topFaceIdx = -1;
+    for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      final f = shape.subshape(CadKit.ShapeKind.Face, i);
+      defer f.close();
+      if (f.surfaceKind() == CadKit.SurfaceKind.Plane && f.faceNormal().get_z() > 0.99 && f.center().get_z() > 9.5) {
+        topFaceIdx = i;
+        break;
+      }
+    }
+    check(topFaceIdx >= 0, "Found top planar face on pad");
+    switch part.addFaceDatumPlane(topFaceIdx, 5.0) {
+      case Ok(true):
+      case other: throw 'Expected face datum plane insert, got $other';
+    }
+    final doc2 = part.current.partDocument ?? throw "Missing part doc after face datum";
+    final dp2 = doc2.datumPlane("dp2") ?? throw "Missing dp2 face-offset plane";
+    near(dp2.origin.z, 15.0, "Face-offset datum plane sits at Z=15mm (10 + 5)");
+  }
+
+  static function sheetMetalTrack():Void {
+    final owner = new EditorDocument("test");
+    final part = HxonPartProject.open(rectSketchSource(), owner);
+    defer part.close();
+
+    check(part.canAddSheetBase(), "Closed constrained sketch can create sheetBase");
+    switch part.addSheetBase(2.0, "steel.mild", 0.4) {
+      case Ok(true):
+      case other: throw 'Expected sheetBase creation, got $other';
+    }
+    check(part.isSheetPart, "Part reports isSheetPart after addSheetBase");
+
+    // Pick the +X wall-side face of the 80x50x2 base wall and add a 25mm flange.
+    final doc = part.current.partDocument ?? throw "Missing sheet doc";
+    final shape = doc.result();
+    var sideFaceIdx = -1;
+    for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      final f = shape.subshape(CadKit.ShapeKind.Face, i);
+      defer f.close();
+      if (f.surfaceKind() == CadKit.SurfaceKind.Plane && f.faceNormal().get_x() > 0.99) {
+        sideFaceIdx = i;
+        break;
+      }
+    }
+    check(sideFaceIdx >= 0, "Found +X wall-side face on sheetBase");
+    part.scene.select(part.objectId);
+    part.scene.selection.pickedFace = new PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
+    check(part.canAddSheetFlange(), "Picked wall-side face enables addSheetFlange");
+    switch part.addSheetFlange(25.0, 90.0, 2.0) {
+      case Ok(true):
+      case other: throw 'Expected sheetFlange creation, got $other';
+    }
+    check(part.sheetBends().length == 1, "Flanged sheet reports 1 bend in bend table");
+
+    // Toggle flat pattern view on and off.
+    check(part.setSheetFlatView(true), "Switches to flat pattern preview");
+    check(part.sheetFlatView, "sheetFlatView is true");
+    check(part.sheetFlatPattern() != null, "Flat pattern available in flat view");
+    check(part.setSheetFlatView(false), "Returns to folded sheet view");
+    check(!part.sheetFlatView, "sheetFlatView is false");
+
+    // Export DXF and SVG flat patterns.
+    final dxf = part.exportSheetFlat(false).unwrap();
+    check(dxf.contains("SECTION") && dxf.contains("ENTITIES"), "DXF flat export valid");
+    final svg = part.exportSheetFlat(true).unwrap();
+    check(svg.contains("<svg") && svg.contains("</svg>"), "SVG flat export valid");
+  }
+
+  public static function run():Void {
+    viewCubeTrack();
+    partHandlesTrack();
+    datumGeometryTrack();
+    sheetMetalTrack();
+    println("Part CAD parity tests passed");
+  }
+}

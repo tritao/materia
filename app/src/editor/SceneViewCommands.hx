@@ -25,6 +25,20 @@ class SceneViewCommands {
       if (app.perspectiveViewport != null) app.perspectiveViewport.resetView();
       app.log("Perspective view reset");
     }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null));
+    for (view in [
+      {id: "scene.view-iso", label: "View: Isometric", target: ViewportOrientationCube.ISO},
+      {id: "scene.view-top", label: "View: Top", target: ViewportOrientationCube.TOP},
+      {id: "scene.view-bottom", label: "View: Bottom", target: ViewportOrientationCube.BOTTOM},
+      {id: "scene.view-front", label: "View: Front", target: ViewportOrientationCube.FRONT},
+      {id: "scene.view-back", label: "View: Back", target: ViewportOrientationCube.BACK},
+      {id: "scene.view-right", label: "View: Right", target: ViewportOrientationCube.RIGHT},
+      {id: "scene.view-left", label: "View: Left", target: ViewportOrientationCube.LEFT}
+    ]) {
+      final preset = view.target;
+      app.commands.register(new Command(view.id, view.label, () -> {
+        if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(preset);
+      }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null));
+    }
     app.commands.register(new Command("scene.toggle-orthographic", "Toggle orthographic view", () -> {
       var viewport = app.perspectiveViewport;
       if (viewport == null) return;

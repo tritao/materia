@@ -109,11 +109,12 @@ private class FeatureStrip implements Stateful<StripDrag> {
   }
 
   static function icon(kind:String):IconName return switch kind {
-    case "constrained", "sketch": IconName.Grid;
+    case "constrained", "sketch", "datumPlane", "datumAxis": IconName.Grid;
     case "pocket", "hole": IconName.ArrowDown;
     case "pad", "extrude": IconName.ArrowUp;
     case "boolean", "mirror": IconName.Copy;
     case "linearPattern", "circularPattern": IconName.Grid;
+    case "sheetBase", "sheetFlange", "sheetHem", "sheetRip", "sheetCorner": IconName.Copy;
     default: IconName.Cube;
   };
 

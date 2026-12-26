@@ -13,10 +13,11 @@ class SceneAddMenu {
       var first = true;
       for (provider in ObjectKindRegistry.all()) {
         if (sections.indexOf(provider.addSection()) < 0 || provider.addCommand() == "") continue;
-        var commandId = provider.addCommand();
+        // Legacy JSON `cad-part` is retired from creation menus in favor of `.part.hxon` (`editor.new-part`).
+        var commandId = provider.id() == "cad-part" ? "editor.new-part" : provider.addCommand();
         var command = commands.get(commandId);
         if (command == null) continue;
-        var label = provider.id() == "cad-part" ? "Empty part" : provider.addLabel();
+        var label = provider.id() == "cad-part" ? "New part" : provider.addLabel();
         if (provider.addSection() == "Import") label = "Import " + label + "…";
         result.push(new MenuItem(commandId, label, () -> {
           commands.executeContext(commandId, context);

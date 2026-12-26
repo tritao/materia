@@ -12,6 +12,7 @@ import std.json.JsonValue;
 import app.editor.PresentationController;
 import app.editor.ViewportFraming;
 import app.editor.ViewportInputController;
+import app.editor.ViewportOrientationCube;
 import app.editor.ViewportOverlays;
 import app.editor.ViewportPresentation;
 import app.editor.ViewportSketchOverlay;
@@ -115,6 +116,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var pendingSheetBase:Null<SheetBaseFeature>;
   final overlays:ViewportOverlays;
   internal final sketchOverlay:ViewportSketchOverlay;
+  internal final orientationCube:ViewportOrientationCube = new ViewportOrientationCube();
+  @:unobservable var savedSketchCamera:Null<Array<Float>> = null;
   @:unobservable internal var benchmarkGeometry:Null<ResolvedLayoutItem>;
   @:unobservable internal var benchmarkDragging = false;
   @:unobservable internal var benchmarkX = 0.0;
@@ -645,7 +648,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
       + sliceRevision + ":"
       + sketchDragRevision + ":" + scene.sketchRevision() + ":" + scene.sketchPreviewRevision() + ":"
       + assemblyDragRevision + ":" + matePickRevision + ":"
-      + presentationRevision + ":" + hoverRevision + ":orbit:" + orbiting() + ":" + gridVisible
+      + presentationRevision + ":" + hoverRevision + ":" + orientationCube.revision + ":orbit:" + orbiting() + ":"
+      + gridVisible
       + ":" + gridStep + ":" + sampleCountRequested + ":" + collisionRevision;
   }
 
@@ -684,7 +688,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     + annotationSourceRevision
     + ":" + sliceRevision + ":" + sketchDragRevision + ":" + scene.sketchRevision() + ":"
     + scene.sketchPreviewRevision()
-    + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + camera.revision
+    + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + orientationCube.revision + ":" + camera.revision
     + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
     + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
 
@@ -726,6 +730,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
       if (!gpuExhausted && activeMatePick() == null && editingEnabled() && offsetOriginal == null
         && parameters != null)
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
+      if (!gpuExhausted && !readOnly && !simulationActive)
+        orientationCube.paint(canvas, fonts, camera, bounds.width, bounds.height);
     });
     ViewportInputController.installNavigation(this, node);
     return node;
@@ -825,6 +831,10 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (!simulationActive && scene.selectedSheetFeature() != null && scene.cadSession(scene.selectedId).sheetFlatView)
       overlays.paintSheetBends(canvas, scene.requiredObject(scene.selectedId), scene.selectedSheetFlatPattern(),
         geometry.width, geometry.height);
+    final partFlat = !simulationActive && scene.part?.sheetFlatView == true ? scene.part?.sheetFlatPattern() : null;
+    final partObj = partFlat == null ? null : scene.object(scene.part?.objectId ?? "");
+    if (partFlat != null && partObj != null)
+      overlays.paintSheetBends(canvas, partObj, partFlat, geometry.width, geometry.height);
     if (orbiting()) overlays.paintOrbitPivot(canvas, orbitPivot, geometry.width, geometry.height);
   }
 
@@ -1217,6 +1227,23 @@ class EditorPerspectiveViewport implements View implements Observable implements
     camera.setAngle(yaw, pitch);
     host.requestFrame();
   }
+
+  /** Smoothly rotates the camera to `(yaw, pitch)`, preserving focus target and zoom distance. */
+  public function transitionViewAngle(yaw:Float, pitch:Float):Void {
+    orbitPivot = null;
+    var start = camera.state();
+    camera.setAngle(yaw, pitch);
+    var goal = camera.state();
+    camera.restore(start);
+    camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, std.time.Clock.unixTime());
+    host.requestFrame();
+  }
+
+  /** Applies a clicked ViewCube target with a smooth camera glide. */
+  public function applyOrientationTarget(target:ViewportOrientationCube.OrientationTarget):Void {
+    if (target.isReset) resetView();
+    else transitionViewAngle(target.yaw, target.pitch);
+  }
   public function viewAngleLabel():String return camera.angleLabel();
 
   public function setPlacementOptions(snap:Bool, step:Float, ?visible:Bool = true):Void {
@@ -1569,6 +1596,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     cancelExtrusionPick();
     if (renderedMoving) host.overlapFrames = false;
     sketchOverlay.dispose();
+    orientationCube.dispose();
     if (parameters != null) parameters.dispose();
     parameters = null;
     clipBounds.truncate(0);
@@ -1616,6 +1644,25 @@ class EditorPerspectiveViewport implements View implements Observable implements
   }
 
   function aspect():Float return viewportWidth / viewportHeight;
+
+  /**
+   * Saves the current 3D camera state and turns smoothly to face the active sketch plane.
+   * Call `leaveSketchView()` when sketching ends to glide back to the saved 3D angle.
+   */
+  public function enterSketchView(fit:Bool = false):Bool {
+    if (savedSketchCamera == null) savedSketchCamera = camera.state();
+    return lookAtSketch(fit);
+  }
+
+  /** Smoothly restores the camera angle saved before entering sketch mode. */
+  public function leaveSketchView():Bool {
+    var saved = savedSketchCamera;
+    savedSketchCamera = null;
+    if (saved == null) return false;
+    camera.transitionTo(saved, CAMERA_TRANSITION_SECONDS, std.time.Clock.unixTime());
+    host.requestFrame();
+    return true;
+  }
 
   /**
    * Turns the view to face the sketch plane (looking along its negative normal), keeping what the view is centred on in the plane and the

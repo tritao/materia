@@ -95,6 +95,7 @@ class HxonPartProject implements std.Observable {
       final path = guide != null
         && guide.openPath ? PartSketch.fromFeature(timeline[index].id, guide, part.part.length_unit, revision) : null;
       scene.replacePartGeometry(preview.item, preview.meshes);
+      sheetFlatView = false;
       faces = nextFaces;
       historyPath = path;
     } catch (failure:Exception) {
@@ -102,6 +103,7 @@ class HxonPartProject implements std.Observable {
       report(failure.message);
       return false;
     }
+    sheetFlatView = false;
     shownIndex = index;
     renameStep = null;
     focusedStep = end ? null : timeline[index];
@@ -272,12 +274,12 @@ class HxonPartProject implements std.Observable {
 
   static function project(session:HxonDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true,
       ?historyId:String, serial:Int = 0,
-      ?support:cadkit.parametric.DocumentHxon) {
+      ?support:cadkit.parametric.DocumentHxon, ?overrideShape:cadkit.Shape) {
     final part = support ?? session.partDocument ?? throw new Exception("Missing part projection");
     final root = session.sceneTree()[0];
     final id = "part:" + root.id;
     final key = id + ":" + revision + ":" + part.document.rollbackIndex + ":" + serial;
-    if (part.document.featureCount() == 0) {
+    if (overrideShape == null && part.document.featureCount() == 0) {
       final empty = new SceneObjectData {
         id, label = root.label, type = "cad-preview", meshSnapshot = key, x = 0.0, y = 0.0, z = 0.0,
         width = EMPTY_VIEW_SIZE, height = EMPTY_VIEW_SIZE, depth = CadSceneGeometry.MIN_SCENE_SIZE,
@@ -286,14 +288,16 @@ class HxonPartProject implements std.Observable {
       };
       return {item: empty, meshes: [key => new GeometryData()], activeSketch: null};
     }
-    var feature = historyId == null ? part.document.displayedFeature() : part.featureByBlockId(historyId);
     var visible = true;
-    if (historyId != null && feature is ConstrainedSketchFeature) {
-      // The shared sketch editor draws the evolving profile. Only show its supporting geometry.
-      visible = feature.support != null;
-      feature = feature.support ?? feature;
-    }
-    final shape = feature?.currentShape() ?? throw new Exception("Feature has no evaluated shape");
+    final shape = if (overrideShape != null) overrideShape else {
+      var feature = historyId == null ? part.document.displayedFeature() : part.featureByBlockId(historyId);
+      if (historyId != null && feature is ConstrainedSketchFeature) {
+        // The shared sketch editor draws the evolving profile. Only show its supporting geometry.
+        visible = feature.support != null;
+        feature = feature.support ?? feature;
+      }
+      feature?.currentShape() ?? throw new Exception("Feature has no evaluated shape");
+    };
     final scale = part.document.metresPerUnit;
     final center = meshCenter(shape);
     final size = CadSceneGeometry.dimensionsOf(shape, scale);
@@ -703,6 +707,200 @@ class HxonPartProject implements std.Observable {
     return openDraft(new HxonSketchDraft(this, view, block));
   }
 
+  /** Active datum planes authored in this `.part.hxon` document. */
+  public function datumPlanes():Array<app.HxonDocumentSession.HxonSceneNode> {
+    final doc = current.partDocument;
+    if (doc == null) return [];
+    return current.sceneTree().filter(node -> node.kind == "datumPlane" && doc.datumPlane(node.id) != null);
+  }
+
+  /** Insert an offset datum plane relative to XY/XZ/YZ as one undoable edit. */
+  public function addDatumPlane(base:String, offsetMm:Float = 10.0):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack) return Err("Part is not ready for a datum plane");
+    if (base != "XY" && base != "XZ" && base != "YZ") return Err("Choose XY, XZ, or YZ as base plane");
+    if (!Math.isFinite(offsetMm)) return Err("Offset must be finite");
+    final nodes = current.sceneTree();
+    var number = 1;
+    while (doc.blockById("dp" + number) != null || nodes.find(n -> n.label == "Plane " + number) != null) number++;
+    final id = "dp" + number;
+    final block = 'datumPlane "Plane $number" #$id {\n  mode = "offset"\n  base = "$base"\n  offset = ${offsetMm}mm\n}';
+    final staged = try doc.hxon.restructure([std.document.StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
+    return publish("Add datum plane", staged.source, null, id);
+  }
+
+  /** Insert an offset datum plane parallel to a picked planar face on the current solid. */
+  public function addFaceDatumPlane(index:Int, offsetMm:Float = 10.0):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack || index < 0) return Err("Pick a flat face first");
+    if (!Math.isFinite(offsetMm)) return Err("Offset must be finite");
+    try {
+      final output = doc.document.outputFeature();
+      final nodes = current.sceneTree();
+      final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
+      if (node == null) return Err("Give the supporting solid a persistent ID first");
+      final support = new HxonFaceSupport(doc, index, FaceWorkplane.xForNormal);
+      var number = 1;
+      while (doc.blockById("dp" + number) != null || nodes.find(n -> n.label == "Plane " + number) != null) number++;
+      final id = "dp" + number;
+      final block = 'datumPlane "Plane $number" #$id {\n  mode = "offset"\n  support = "${node.id}"\n  ${support.fields()}\n  offset = ${offsetMm}mm\n}';
+      final staged = try doc.hxon.restructure([std.document.StructureEdit.Insert(doc.hxon.document.roots[0], block)]);
+      return publish("Add offset datum plane", staged.source, null, id);
+    } catch (problem:Exception) {
+      report(problem.message);
+      return Err(problem.message);
+    }
+  }
+
+  /** Open a new constrained sketch directly on an authored datum plane. */
+  public function beginDatumPlaneSketch(datumId:String, openPath:Bool = false):Bool {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack) return false;
+    final frame = doc.datumPlane(datumId);
+    if (frame == null) return false;
+    final label = openPath ? "Path" : "Sketch";
+    var number = 1;
+    while (doc.blockById("f" + number) != null
+      || current.sceneTree().find(n -> n.label == label + " " + number) != null) number++;
+    final id = "f" + number;
+    final path = openPath ? "  open_path = true\n" : "";
+    final block = 'constrained "$label $number" #$id {\n$path  datum_plane = "$datumId"\n}';
+    final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision, false,
+      openPath:);
+    return openDraft(new HxonSketchDraft(this, view, block));
+  }
+
+  /** Whether the current `.part.hxon` output is a sheet-metal solid. */
+  public var isSheetPart:Bool {
+    get return current.partDocument?.sheetFeature() != null;
+  }
+
+  /** True when the viewport is displaying the unfolded 3D flat pattern instead of the folded sheet. */
+  public private(set) var sheetFlatView:Bool = false;
+
+  /** Developed 2D flat pattern for the active sheet-metal output, or null for solid parts. */
+  public function sheetFlatPattern():Null<cadkit.sheetmetal.FlatPattern>
+    return current.partDocument?.sheetFlatPattern();
+
+  /** Developed bend lines for the bend table and viewport flat overlay. */
+  public function sheetBends():std.collections.ReadonlyArray<cadkit.sheetmetal.FlatBend> {
+    final pattern = sheetFlatPattern();
+    return pattern == null ? [] : pattern.bends();
+  }
+
+  /** Toggle between folded sheet metal and unfolded flat pattern preview without editing source. */
+  public function setSheetFlatView(flat:Bool):Bool {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack || !isSheetPart) return false;
+    if (sheetFlatView == flat) return true;
+    try {
+      if (flat) {
+        final flatShape = doc.sheetFlatShape();
+        if (flatShape == null) return false;
+        defer flatShape.close();
+        final preview = project(current, revision, null, false, null, ++previewSerial, null, flatShape);
+        scene.replacePartGeometry(preview.item, preview.meshes);
+      } else {
+        final preview = project(current, revision, null, false, null, ++previewSerial);
+        scene.replacePartGeometry(preview.item, preview.meshes);
+      }
+      sheetFlatView = flat;
+      scene.partFocusChanged();
+      report("");
+      return true;
+    } catch (failure:Exception) {
+      report(failure.message);
+      return false;
+    }
+  }
+
+  /** Export the unfolded flat pattern of a sheet-metal `.part.hxon` as DXF or SVG text. */
+  public function exportSheetFlat(svg:Bool = false):Result<String, String> {
+    final doc = current.partDocument;
+    if (doc == null || !isSheetPart) return Err("Current part is not a sheet-metal part");
+    return try Ok(doc.exportSheetFlat(svg)) catch (failure:Exception) Err(failure.message);
+  }
+
+  public function canAddSheetBase():Bool
+    return !editingFeature && !rolledBack && !hasSolid && selectedSketch != null && !selectedSketch.openPath;
+
+  /** Convert the active closed sketch into a `sheetBase` feature in `.part.hxon`. */
+  public function addSheetBase(thicknessMm:Float = 2.0, material:String = "steel.mild",
+      kFactor:Float = 0.4):Result<Bool, String> {
+    final doc = current.partDocument;
+    final view = selectedSketch;
+    if (doc == null || view == null || !canAddSheetBase()) return Err("Draw a closed profile sketch first");
+    if (!Math.isFinite(thicknessMm) || thicknessMm <= 0) return Err("Thickness must be positive");
+    final nodes = current.sceneTree();
+    var number = 1;
+    while (doc.blockById("sh" + number) != null || nodes.find(n -> n.label == "Sheet Base " + number) != null)
+      number++;
+    final id = "sh" + number;
+    final block = 'sheetBase "Sheet Base $number" #$id {\n  source = "${view.id}"\n  material = "$material"\n  thickness = ${thicknessMm}mm\n  k_factor = $kFactor\n}';
+    final source = try appendOutput(doc, id, block);
+    return publish("Add sheet base", source, null, id);
+  }
+
+  public function canAddSheetFlange():Bool
+    return !editingFeature && !rolledBack && isSheetPart && !sheetFlatView && scene.selectedId == objectId
+      && scene.pickedFace != null;
+
+  function pickedSheetEdge():Result<{sourceId:String, ref:cadkit.sheetmetal.SheetEdgeReference}, String> {
+    final doc = current.partDocument;
+    final pick = scene.pickedFace;
+    if (doc == null || pick == null || !isSheetPart || sheetFlatView)
+      return Err("Pick a straight wall-side face on the folded sheet");
+    final sheet = doc.sheetFeature();
+    if (sheet == null) return Err("Current part has no sheet-metal output");
+    final nodes = current.sceneTree();
+    final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == sheet);
+    if (node == null) return Err("Give the sheet output feature a persistent ID first");
+    final shape = doc.result();
+    if (pick.index < 0 || pick.index >= shape.subshapeCount(CadKit.ShapeKind.Face))
+      return Err("Picked face is out of range");
+    final face = shape.subshape(CadKit.ShapeKind.Face, pick.index);
+    defer face.close();
+    return try Ok({sourceId: node.id, ref: cadkit.sheetmetal.SheetEdgeReference.fromFace(sheet.sheet(), face)})
+      catch (failure:Exception) Err(failure.message);
+  }
+
+  /** Append a `sheetFlange` on the picked straight wall-side face. */
+  public function addSheetFlange(lengthMm:Float = 25.0, angleDeg:Float = 90.0,
+      radiusMm:Float = 2.0):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || !canAddSheetFlange()) return Err("Pick a straight wall-side face on the folded sheet");
+    final picked = switch pickedSheetEdge() {
+      case Ok(v): v;
+      case Err(reason): report(reason);
+        return Err(reason);
+    };
+    final nodes = current.sceneTree();
+    var number = 1;
+    while (doc.blockById("fl" + number) != null || nodes.find(n -> n.label == "Flange " + number) != null) number++;
+    final id = "fl" + number;
+    final block = 'sheetFlange "Flange $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  length = ${lengthMm}mm\n  angle = ${angleDeg}deg\n  radius = ${radiusMm}mm\n}';
+    final source = try appendOutput(doc, id, block);
+    return publish("Add sheet flange", source, null, id);
+  }
+
+  /** Append a `sheetHem` on the picked straight wall-side face. */
+  public function addSheetHem(lengthMm:Float = 8.0, gapMm:Float = 1.0, type:String = "open"):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || !canAddSheetFlange()) return Err("Pick a straight wall-side face on the folded sheet");
+    final picked = switch pickedSheetEdge() {
+      case Ok(v): v;
+      case Err(reason): report(reason);
+        return Err(reason);
+    };
+    final nodes = current.sceneTree();
+    var number = 1;
+    while (doc.blockById("hm" + number) != null || nodes.find(n -> n.label == "Hem " + number) != null) number++;
+    final id = "hm" + number;
+    final block = 'sheetHem "Hem $number" #$id {\n  source = "${picked.sourceId}"\n  wall = ${picked.ref.wall}\n  edge_id = "${picked.ref.identity}"\n  type = "$type"\n  length = ${lengthMm}mm\n  gap = ${gapMm}mm\n}';
+    final source = try appendOutput(doc, id, block);
+    return publish("Add sheet hem", source, null, id);
+  }
+
   public function beginFaceSketch(index:Int):Bool {
     final doc = current.partDocument;
     if (doc == null || rolledBack || editingFeature || index < 0) return false;
@@ -740,6 +938,7 @@ class HxonPartProject implements std.Observable {
   }
 
   function openDraft(next:HxonSketchDraft):Bool {
+    if (sheetFlatView) setSheetFlatView(false);
     holdFailure();
     if (scene.partEdgeSegments != null) scene.partFocusChanged();
     final space = next.view.space;
@@ -1308,6 +1507,7 @@ class HxonPartProject implements std.Observable {
       }
       final nextFaces = candidate.faceIndex();
       scene.replacePartGeometry(preview.item, preview.meshes);
+      sheetFlatView = false;
       faces = nextFaces;
       historyStep = null;
       renameStep = null;

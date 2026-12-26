@@ -229,15 +229,37 @@ class EditorMenus {
 
   /** The view angle menu. */
   static function viewAngleLayer(app:ReferenceEditorApp):StackChild {
-    var angleMenu = new Menu([new MenuItem("default", "Default perspective", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.resetView();
-    }), new MenuItem("top", "Top view", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.setViewAngle(-Math.PI / 2, 1.48);
-    }), new MenuItem("front", "Front view", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.setViewAngle(-Math.PI / 2, 0.0);
-    }), new MenuItem("right", "Right view", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.setViewAngle(0.0, 0.0);
-    })], app.viewAngleMenuX, app.viewAngleMenuY, () -> {
+    var angleMenu = new Menu([
+      new MenuItem("default", "Default perspective", () -> {
+        if (app.perspectiveViewport != null) app.perspectiveViewport.resetView();
+      }),
+      new MenuItem("iso", "Isometric", () -> {
+        if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.ISO);
+      }),
+      new MenuItem("top", "Top view", () -> {
+        if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.TOP);
+      }),
+      new MenuItem("bottom", "Bottom view", () -> {
+        if (app.perspectiveViewport != null)
+          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BOTTOM);
+      }),
+      new MenuItem("front", "Front view", () -> {
+        if (app.perspectiveViewport != null)
+          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.FRONT);
+      }),
+      new MenuItem("back", "Back view", () -> {
+        if (app.perspectiveViewport != null)
+          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BACK);
+      }),
+      new MenuItem("right", "Right view", () -> {
+        if (app.perspectiveViewport != null)
+          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.RIGHT);
+      }),
+      new MenuItem("left", "Left view", () -> {
+        if (app.perspectiveViewport != null)
+          app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.LEFT);
+      })
+    ], app.viewAngleMenuX, app.viewAngleMenuY, () -> {
       app.viewAngleMenuVisible = false;
       app.invalidateView();
     });
