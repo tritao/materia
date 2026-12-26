@@ -271,9 +271,19 @@ class MepRouter {
   final girderObstacles:Array<RoutingObstacle>;
   final endpointsById:Map<String, ResolvedEndpoint> = [];
   final boardLoftRoots:Map<String, Pt3> = [];
+  final boardCircuitTotals:Map<String, Int> = [];
+  final boardHubs:Map<String, Array<Pt3>> = [];
+  final boardHubNext:Map<String, Int> = [];
+  final boardHubBaseZ:Map<String, Float> = [];
+  final starTotalUpward:Map<String, Int> = [];
+  final starMaxDiameter:Map<String, Float> = [];
+  final starBusTaps:Map<String, Array<{pt:Pt3, along:Float}>> = [];
+  final starBusNext:Map<String, Int> = [];
+  final usedWallDrops:Map<String, Array<Float>> = [];
   final runs:Array<RoutedRun> = [];
   final requiredClearanceByRun:Map<String, Float> = [];
   final requiredSlopeByRun:Map<String, Float> = [];
+  var highestLoftTopZ = 0.0;
   var nextNodeIndex = 1;
 
   function new(plan:Plan, framing:ResolvedFraming, obstacles:Array<RoutingObstacle>) {
@@ -352,9 +362,31 @@ class MepRouter {
       resolvedEndpoints.push(resolved.point);
     }
 
+    for (manual in intent.manualRuns) try addManualRun(manual);
+
+    for (circuit in intent.circuits) {
+      final useStar = switch circuit.topology {
+        case Star: true;
+        case TrunkAndBranch: false;
+        case Auto: circuit.system == "telecom";
+      };
+      if (useStar) {
+        final src = endpointsById.get(circuit.sourceId);
+        var upward = 0;
+        for (tid in circuit.targetIds) {
+          final tgt = endpointsById.get(tid);
+          if (src == null || tgt == null || !isDownwardWallEntry(src, tgt)) upward++;
+        }
+        starTotalUpward.set(circuit.sourceId, (starTotalUpward.get(circuit.sourceId) ?? 0) + upward);
+        final prevMax = starMaxDiameter.get(circuit.sourceId) ?? 0.0;
+        if (circuit.diameterMm > prevMax) starMaxDiameter.set(circuit.sourceId, circuit.diameterMm);
+      } else {
+        boardCircuitTotals.set(circuit.sourceId, (boardCircuitTotals.get(circuit.sourceId) ?? 0) + 1);
+      }
+    }
+
     for (circuit in intent.circuits) try routeCircuit(circuit);
     for (pipe in intent.pipes) try routePipe(pipe);
-    for (manual in intent.manualRuns) try addManualRun(manual);
 
     final clashes = auditClashes();
     final slopeViolations = auditSlopes();
@@ -492,45 +524,245 @@ class MepRouter {
     final lanePitch = circuit.diameterMm + 16.0;
     final n = targets.length;
     final corridorName = corridorTag(circuit.corridor);
+    final totalUpward = starTotalUpward.get(source.point.id) ?? n;
 
     for (k in 0...n) {
       final target = targets[k];
       final runId = n == 1 ? circuit.id : '${circuit.id}_${k + 1}';
       final runLabel = n == 1 ? labelBase : '$labelBase - ${target.point.label}';
-      final hops:Array<GirderHop> = [];
-      final path:Array<Pt3> = [endpointPt(source)];
-      final laneShift = (k - (n - 1) / 2.0) * lanePitch;
-      // Stack independent star conduits on distinct loft elevations so crossing runs clear each other in 3D.
-      final zLayer = k * (circuit.diameterMm + 12.0);
-      final srcCeilPt = ceilingProbe(source);
-      final tgtCeilPt = ceilingProbe(target);
-      final trunkZ = loftZAt(storey, (srcCeilPt.x + tgtCeilPt.x) / 2, (srcCeilPt.y + tgtCeilPt.y) / 2,
-        loft.drop, radius) + zLayer;
 
-      // Exit cabinet/board in a distinct non-overlapping orthogonal slot.
-      final exitPt = cabinetExitSequence(source, k, n, lanePitch, trunkZ, radius, path);
-      var cursor = exitPt;
-
-      // Honour any pinned via waypoints verbatim.
-      for (vw in circuit.via) {
-        final vPt = waypointPt(vw);
-        cursor = appendOrthogonalWithHops(cursor, vPt, radius, loft.clearance, storey, hops, path);
+      if (isDownwardWallEntry(source, target)) {
+        final exitZ = storey.elevation + 200.0;
+        final path:Array<Pt3> = [endpointPt(source)];
+        var cur = path[0];
+        cur = appendPt(cur, new Pt3(source.point.x, source.point.y, exitZ), path);
+        cur = appendOrthogonalXY(cur, target.point.x, target.point.y, exitZ, path);
+        appendPt(cur, endpointPt(target), path);
+        runs.push(finalizeRun(runId, runLabel, circuit.system, circuit.diameterMm, storey.id, "wall-entry", path, [],
+          false));
+        continue;
       }
 
-      // Compute target loft entry point, shifted into its own parallel lane when horizontal.
-      final targetDrop = targetLoftEntry(target, trunkZ, radius);
-      final midTarget = new Pt3(targetDrop.x, targetDrop.y, trunkZ);
-      cursor = routeLoftSpan(cursor, midTarget, laneShift, radius, loft.clearance, storey, hops, path);
+      final slot = starBusNext.get(source.point.id) ?? 0;
+      starBusNext.set(source.point.id, slot + 1);
 
-      // Drop cleanly from loft to target device.
-      appendDropToEndpoint(cursor, target, circuit.corridor, radius, path);
+      final hops:Array<GirderHop> = [];
+      final laneShift = (slot - (totalUpward - 1) / 2.0) * lanePitch;
+      final srcCeilPt = ceilingProbe(source);
+      final tgtCeilPt = ceilingProbe(target);
+      final baseTrunkZ = loftZAt(storey, (srcCeilPt.x + tgtCeilPt.x) / 2, (srcCeilPt.y + tgtCeilPt.y) / 2, loft.drop,
+        radius);
 
-      final built = finalizeRun(runId, runLabel, circuit.system, circuit.diameterMm, storey.id, corridorName, path,
-        hops, false);
+      // Direct ceiling-plenum route for roof entries located in the same room above ceiling without crossing loft trunks.
+      if (target.point.device == "roof-entry" && target.wall == null && target.spaceId == source.spaceId
+        && totalUpward > 3 && source.wall != null) {
+        final tap = ensureStarCabinetTap(circuit, source, slot, totalUpward);
+        final path:Array<Pt3> = [tap.pt];
+        final wall = source.wall;
+        final plenumZ = safePlenumZ(storey, wall, tap.pt.x, tap.pt.y, radius);
+        var cur = appendPt(tap.pt, new Pt3(tap.pt.x, tap.pt.y, plenumZ), path);
+        final stepPt = wall.vertical ? new Pt3(target.point.x, cur.y, plenumZ) : new Pt3(cur.x, target.point.y,
+          plenumZ);
+        cur = appendPt(cur, stepPt, path);
+        cur = appendPt(cur, new Pt3(target.point.x, target.point.y, plenumZ), path);
+        appendPt(cur, endpointPt(target), path);
+        runs.push(finalizeRun(runId, runLabel, circuit.system, circuit.diameterMm, storey.id, corridorName, path, hops,
+          false));
+        requiredClearanceByRun.set(runId, loft.clearance);
+        continue;
+      }
+
+      final zPitch = Math.max(34.0, circuit.diameterMm + 12.0);
+      final candidateZs:Array<Float> = if (totalUpward <= 3 && highestLoftTopZ <= 0.0) {
+        [baseTrunkZ + slot * (circuit.diameterMm + 12.0)];
+      } else {
+        [for (step in 0...14) baseTrunkZ + step * zPitch];
+      };
+
+      final targetWall = target.wall;
+      var safeAlong = target.wallAlong;
+      var targetPlenumZ = 0.0;
+      if (targetWall != null) {
+        targetPlenumZ = safePlenumZ(storey, targetWall, target.point.x, target.point.y, radius);
+        safeAlong = chooseSafeVerticalAlong(storey, targetWall, target.wallAlong,
+          Math.min(target.point.z, targetPlenumZ), targetPlenumZ, radius);
+      }
+
+      var bestPath:Array<Pt3> = [];
+      var bestHops:Array<GirderHop> = [];
+      var bestClashes = 2147483647;
+      var chosenTrunkZ = candidateZs[0];
+
+      final tapInfo = totalUpward > 3 && source.wall != null ? ensureStarCabinetTap(circuit, source, slot,
+        totalUpward) : null;
+
+      for (candZ in candidateZs) {
+        final trialHops:Array<GirderHop> = [];
+        final trialPath:Array<Pt3> = [];
+        var cursor:Pt3;
+        if (tapInfo != null) {
+          trialPath.push(tapInfo.pt);
+          cursor = cabinetTapExitSequence(source, tapInfo.pt, tapInfo.along, slot, candZ, radius, trialPath);
+        } else {
+          trialPath.push(endpointPt(source));
+          cursor = cabinetExitSequence(source, slot, totalUpward, lanePitch, candZ, radius, trialPath);
+        }
+
+        // Honour any pinned via waypoints verbatim.
+        for (vw in circuit.via) {
+          final vPt = waypointPt(vw);
+          cursor = appendOrthogonalWithHops(cursor, vPt, radius, loft.clearance, storey, trialHops, trialPath);
+        }
+
+        // Drop cleanly from loft to target device (stepping down before sloped eaves when needed).
+        if (targetWall != null) {
+          cursor = approachWallDrop(cursor, targetWall, target.wallSide, safeAlong, targetPlenumZ, candZ, laneShift,
+            radius, loft.clearance, storey, trialHops, trialPath);
+          final endPt = endpointPt(target);
+          if (Math.abs(safeAlong - target.wallAlong) > 0.5) {
+            final safeShaft = wallAt(targetWall, safeAlong, target.wallSide, target.wallOffset);
+            cursor = appendPt(cursor, new Pt3(safeShaft.x, safeShaft.y, targetPlenumZ), trialPath);
+            cursor = appendPt(cursor, new Pt3(safeShaft.x, safeShaft.y, endPt.z), trialPath);
+            appendPt(cursor, endPt, trialPath);
+          } else {
+            cursor = appendPt(cursor, new Pt3(endPt.x, endPt.y, targetPlenumZ), trialPath);
+            appendPt(cursor, endPt, trialPath);
+          }
+        } else {
+          final targetDrop = targetLoftEntry(target, candZ, radius);
+          final midTarget = new Pt3(targetDrop.x, targetDrop.y, candZ);
+          cursor = routeLoftSpan(cursor, midTarget, laneShift, radius, loft.clearance, storey, trialHops, trialPath);
+          appendDropToEndpoint(cursor, target, circuit.corridor, radius, trialPath);
+        }
+
+        final clashCount = countPolylineClashes(trialPath, radius)
+          + countSelfOrRunOverlaps([], trialPath, radius);
+        if (clashCount < bestClashes) {
+          bestClashes = clashCount;
+          bestPath = trialPath;
+          bestHops = trialHops;
+          chosenTrunkZ = candZ;
+          if (clashCount == 0) break;
+        }
+      }
+
+      if (targetWall != null) recordWallDrop(targetWall.id, safeAlong);
+      if (chosenTrunkZ + radius > highestLoftTopZ) highestLoftTopZ = chosenTrunkZ + radius;
+
+      final built = finalizeRun(runId, runLabel, circuit.system, circuit.diameterMm, storey.id, corridorName,
+        bestPath, bestHops, false);
       runs.push(built);
       requiredClearanceByRun.set(runId, loft.clearance);
     }
     return Ok();
+  }
+
+  static function isDownwardWallEntry(source:ResolvedEndpoint, target:ResolvedEndpoint):Bool
+    return target.point.device == "street-entry"
+      || (target.wall != null && source.wall != null && target.wall.id == source.wall.id
+      && target.point.z < source.point.z - 50.0);
+
+  function ensureStarCabinetTap(circuit:CircuitIntent, source:ResolvedEndpoint, slot:Int,
+      totalUpward:Int):{
+        pt:Pt3,
+        along:Float
+      } {
+    final cached = starBusTaps.get(source.point.id);
+    if (cached != null) return cached[slot < cached.length ? slot : cached.length - 1];
+    final wall = source.wall;
+    if (wall == null) return {pt: endpointPt(source), along: source.wallAlong};
+    final storey = source.storey;
+    final maxDia = Math.max(circuit.diameterMm, starMaxDiameter.get(source.point.id) ?? circuit.diameterMm);
+    final margin = maxDia / 2.0 + 6.0;
+    final probe = wallAt(wall, source.wallAlong, source.wallSide, -20.0);
+    final box = plan.building.serviceBoxes.find(b -> b.level == storey.id && b.holds(probe.x, probe.y, b.z + 10));
+    final minA = box != null ? (wall.vertical ? (box.y - wall.y + margin) : (box.x - wall.x + margin))
+      : Math.max(80.0, source.wallAlong - 200.0);
+    final maxA = box != null ? (wall.vertical ? (box.y + box.depth - wall.y - margin)
+      : (box.x + box.width - wall.x - margin))
+      : Math.min(wall.length - 80.0, source.wallAlong + 200.0);
+    final leftCount = Math.floor((totalUpward - 1) / 2.0);
+    final rightCount = totalUpward - 1 - leftCount;
+    final minCenterGap = maxDia / 2.0 + 25.0;
+    final leftPitch = leftCount > 0 ? Math.min(55.0,
+      Math.max(38.0, (source.wallAlong - minA) / leftCount)) : 0.0;
+    final rightPitch = rightCount > 0 ? Math.min(55.0,
+      Math.max(38.0, (maxA - source.wallAlong) / rightCount)) : 0.0;
+
+    final alongs:Array<Float> = [];
+    for (i in 0...leftCount) {
+      final step = leftCount - i;
+      final d = Math.max(minCenterGap + (step - 1) * 42.0, step * leftPitch);
+      alongs.push(Math.round(Math.max(minA, source.wallAlong - d)) * 1.0);
+    }
+    alongs.push(source.wallAlong);
+    for (i in 0...rightCount) {
+      final step = i + 1;
+      final d = Math.max(minCenterGap + (step - 1) * 42.0, step * rightPitch);
+      alongs.push(Math.round(Math.min(maxA, source.wallAlong + d)) * 1.0);
+    }
+
+    final taps:Array<{pt:Pt3, along:Float}> = [];
+    final leftTaps:Array<{pt:Pt3, along:Float}> = [];
+    final rightTaps:Array<{pt:Pt3, along:Float}> = [];
+    for (i in 0...alongs.length) {
+      final a = alongs[i];
+      if (Math.abs(a - source.wallAlong) <= 1.0) {
+        taps.push({pt: endpointPt(source), along: source.wallAlong});
+      } else {
+        final xy = wallAt(wall, a, source.wallSide, source.wallOffset);
+        final tid = '${source.point.id}_tap_${i + 1}';
+        final pt = new Pt3(xy.x, xy.y, source.point.z, tid, true);
+        final item = {pt: pt, along: a};
+        taps.push(item);
+        if (a < source.wallAlong) leftTaps.push(item);
+        else rightTaps.push(item);
+      }
+    }
+    leftTaps.sort((p, q) -> std.Comparison.compare(q.along, p.along));
+    rightTaps.sort((p, q) -> std.Comparison.compare(p.along, q.along));
+    if (leftTaps.length > 0) {
+      final path:Array<Pt3> = [endpointPt(source)];
+      for (t in leftTaps) path.push(t.pt);
+      runs.push(finalizeRun('${source.point.id}_bus_l', '${source.point.label} left bus', circuit.system,
+        Math.min(circuit.diameterMm, 25.0), storey.id, "cabinet-bus", path, [], false));
+    }
+    if (rightTaps.length > 0) {
+      final path:Array<Pt3> = [endpointPt(source)];
+      for (t in rightTaps) path.push(t.pt);
+      runs.push(finalizeRun('${source.point.id}_bus_r', '${source.point.label} right bus', circuit.system,
+        Math.min(circuit.diameterMm, 25.0), storey.id, "cabinet-bus", path, [], false));
+    }
+    starBusTaps.set(source.point.id, taps);
+    return taps[slot < taps.length ? slot : taps.length - 1];
+  }
+
+  function cabinetTapExitSequence(source:ResolvedEndpoint, tap:Pt3, tapAlong:Float, slot:Int, trunkZ:Float,
+      radius:Float, path:Array<Pt3>):Pt3 {
+    final storey = source.storey;
+    final wall = source.wall;
+    if (wall == null) return appendPt(tap, new Pt3(tap.x, tap.y, trunkZ), path);
+    final plenumZ = safePlenumZ(storey, wall, tap.x, tap.y, radius);
+    var cur = tap;
+    if (source.wallOffset < 0) cur = appendPt(cur, new Pt3(cur.x, cur.y, plenumZ), path);
+    final baseInward = ROOM_EXIT_OFFSET + 200.0 + slot * (radius * 2 + 24.0);
+    var chosenInward = baseInward;
+    for (step in 0...32) {
+      final dist = baseInward + step * 120.0;
+      final out = wallAt(wall, tapAlong, source.wallSide, dist);
+      final pPlenum = new Pt3(out.x, out.y, plenumZ);
+      final pLoft = new Pt3(out.x, out.y, trunkZ);
+      if (segmentHasNoClash(cur, pPlenum, radius) && segmentHasNoClash(pPlenum, pLoft, radius)
+        && loftPointClearOfTrusses(out.x, out.y, trunkZ, radius)
+        && segmentClearOfRuns(cur, pPlenum, radius) && segmentClearOfRuns(pPlenum, pLoft, radius)) {
+        chosenInward = dist;
+        break;
+      }
+    }
+    final room = wallAt(wall, tapAlong, source.wallSide, chosenInward);
+    cur = appendPt(cur, new Pt3(room.x, room.y, source.wallOffset < 0 ? plenumZ : cur.z), path);
+    cur = appendPt(cur, new Pt3(room.x, room.y, trunkZ), path);
+    return cur;
   }
 
   function routeSkirtingCircuit(circuit:CircuitIntent, source:ResolvedEndpoint, targets:Array<ResolvedEndpoint>,
@@ -541,8 +773,10 @@ class MepRouter {
     final radius = circuit.diameterMm / 2;
     final skirtingZ = resolveSkirtingZ(storey, heightMm, radius);
     final srcCeilPt = ceilingProbe(source);
-    final trunkZ = loftZAt(storey, srcCeilPt.x, srcCeilPt.y, loft.drop, radius);
-    final boardRoot = ensureBoardLoftRoot(circuit, source, trunkZ, radius, loft.clearance);
+    final requestedTrunkZ = loftZAt(storey, srcCeilPt.x, srcCeilPt.y, loft.drop, radius);
+    final hub = allocateBoardHub(circuit, source, requestedTrunkZ, radius, loft.clearance);
+    final boardRoot = hub.anchor;
+    final trunkZ = hub.trunkZ;
 
     // Group targets by room while preserving deterministic encounter order.
     final roomOrder:Array<String> = [];
@@ -585,44 +819,66 @@ class MepRouter {
       for (chain in chains) allChains.push({roomKey: roomKey, space: space, chain: chain});
     }
 
+    // Pre-select safe wall drops for every chain so feeder drops never collide across chains.
+    final dropSpecs = [for (item in allChains) {
+      final first = item.chain[0];
+      final dropHint = skirtingDropHint(item.space, item.chain, radius);
+      final spec = chooseSafeWallDrop(storey, first.wall, first.endpoint.wallSide, dropHint.preferred, skirtingZ,
+        insetMm, trunkZ, radius, dropHint.avoid);
+      recordWallDrop(first.wall.id, spec.along);
+      spec;
+    }];
+
     // Build one shared loft trunk spine when multiple skirting chains branch from the board so branches never overlap.
     final chainAnchors:Array<Pt3> = [];
     if (allChains.length == 1) {
       chainAnchors.push(trunkAnchor);
     } else {
-      final spineHops:Array<GirderHop> = [];
-      final spinePath:Array<Pt3> = [trunkAnchor];
-      var spineCur = trunkAnchor;
+      for (_ in 0...allChains.length) chainAnchors.push(trunkAnchor);
+      final rootX = trunkAnchor.x;
       final spineY = trunkAnchor.y;
+      final rootNode = Math.abs(trunkAnchor.z - trunkZ) > 0.5
+        ? new Pt3(rootX, spineY, trunkZ, '${circuit.id}_hub', true) : trunkAnchor;
+      if (Math.abs(trunkAnchor.z - trunkZ) > 0.5) {
+        runs.push(finalizeRun('${circuit.id}_rise', '$labelBase loft riser', circuit.system, circuit.diameterMm,
+          storey.id, "loft-trunk", [trunkAnchor, rootNode], [], false));
+        requiredClearanceByRun.set('${circuit.id}_rise', loft.clearance);
+      }
+      final leftIndices:Array<Int> = [];
+      final rightIndices:Array<Int> = [];
       for (ci in 0...allChains.length) {
-        final item = allChains[ci];
-        final first = item.chain[0];
-        final dropHint = skirtingDropHint(item.space, item.chain, radius);
-        final dropSpec = chooseSafeWallDrop(storey, first.wall, first.endpoint.wallSide, dropHint.preferred, skirtingZ,
-          insetMm, trunkZ, radius, dropHint.avoid);
-        final jx = Math.round(dropSpec.roomX);
-        final targetSpine = new Pt3(jx, spineY, trunkZ);
-        if (Math.abs(targetSpine.x - spineCur.x) < 1.0 && Math.abs(targetSpine.y - spineCur.y) < 1.0) {
+        final jx = Math.round(dropSpecs[ci].roomX) * 1.0;
+        if (Math.abs(jx - rootX) < 1.0) chainAnchors[ci] = rootNode;
+        else if (jx < rootX) leftIndices.push(ci);
+        else rightIndices.push(ci);
+      }
+      leftIndices.sort((a, b) -> std.Comparison.compare(dropSpecs[b].roomX, dropSpecs[a].roomX));
+      rightIndices.sort((a, b) -> std.Comparison.compare(dropSpecs[a].roomX, dropSpecs[b].roomX));
+      function emitSpineBranch(indices:Array<Int>, suffix:String):Void {
+        if (indices.length == 0) return;
+        final spineHops:Array<GirderHop> = [];
+        final spinePath:Array<Pt3> = [rootNode];
+        var spineCur = rootNode;
+        for (ci in indices) {
+          final jx = Math.round(dropSpecs[ci].roomX) * 1.0;
+          final targetSpine = new Pt3(jx, spineY, trunkZ);
+          if (Math.abs(targetSpine.x - spineCur.x) >= 1.0)
+            spineCur = routeLoftSpan(spineCur, targetSpine, 0.0, radius, loft.clearance, storey, spineHops, spinePath);
           final jId = '${circuit.id}_tj${ci + 1}';
           final jNode = new Pt3(spineCur.x, spineCur.y, spineCur.z, jId, true);
           spinePath[spinePath.length - 1] = jNode;
           spineCur = jNode;
-          chainAnchors.push(jNode);
-        } else {
-          spineCur = routeLoftSpan(spineCur, targetSpine, 0.0, radius, loft.clearance, storey, spineHops, spinePath);
-          final jId = '${circuit.id}_tj${ci + 1}';
-          final jNode = new Pt3(spineCur.x, spineCur.y, spineCur.z, jId, true);
-          spinePath[spinePath.length - 1] = jNode;
-          spineCur = jNode;
-          chainAnchors.push(jNode);
+          chainAnchors[ci] = jNode;
+        }
+        if (spinePath.length >= 2) {
+          final spineId = '${circuit.id}_spine$suffix';
+          runs.push(finalizeRun(spineId, '$labelBase loft trunk', circuit.system, circuit.diameterMm, storey.id,
+            "loft-trunk", spinePath, spineHops, false));
+          requiredClearanceByRun.set(spineId, loft.clearance);
         }
       }
-      if (spinePath.length >= 2) {
-        final spineId = '${circuit.id}_spine';
-        runs.push(finalizeRun(spineId, '$labelBase loft trunk', circuit.system, circuit.diameterMm, storey.id,
-          "loft-trunk", spinePath, spineHops, false));
-        requiredClearanceByRun.set(spineId, loft.clearance);
-      }
+      emitSpineBranch(leftIndices, "_w");
+      emitSpineBranch(rightIndices, "_e");
     }
 
     for (ci in 0...allChains.length) {
@@ -632,18 +888,15 @@ class MepRouter {
       final chainId = allChains.length == 1 ? circuit.id : '${circuit.id}_r$chainCounter';
       final chainLabel = roomKey == "__free__" ? labelBase : '$labelBase ($roomKey)';
       final first = chain[0];
-      final dropHint = skirtingDropHint(space, chain, radius);
-      final dropSpec = chooseSafeWallDrop(storey, first.wall, first.endpoint.wallSide, dropHint.preferred, skirtingZ,
-        insetMm, trunkZ, radius, dropHint.avoid);
+      final dropSpec = dropSpecs[ci];
 
       final hops:Array<GirderHop> = [];
       final startAnchor = chainAnchors[ci];
       final path:Array<Pt3> = [startAnchor];
-      final dropLoftPt = new Pt3(dropSpec.roomX, dropSpec.roomY, trunkZ);
-      var cur = routeLoftSpan(startAnchor, dropLoftPt, 0.0, radius, loft.clearance, storey, hops, path);
+      var cur = approachWallDrop(startAnchor, first.wall, first.endpoint.wallSide, dropSpec.along, dropSpec.plenumZ,
+        trunkZ, 0.0, radius, loft.clearance, storey, hops, path);
 
-      // Vertical drop outside wall top track -> step into stud bay -> drop to skirting -> step to skirting.
-      cur = appendPt(cur, new Pt3(dropSpec.roomX, dropSpec.roomY, dropSpec.plenumZ), path);
+      // Step into stud bay -> drop to skirting -> step to skirting.
       cur = appendPt(cur, new Pt3(dropSpec.shaftX, dropSpec.shaftY, dropSpec.plenumZ), path);
       cur = appendPt(cur, new Pt3(dropSpec.shaftX, dropSpec.shaftY, skirtingZ), path);
       cur = appendPt(cur, new Pt3(dropSpec.skirtX, dropSpec.skirtY, skirtingZ), path);
@@ -690,16 +943,85 @@ class MepRouter {
     final labelBase = circuit.label == "" ? circuit.id : circuit.label;
     final radius = circuit.diameterMm / 2;
     final srcCeilPt = ceilingProbe(source);
-    final trunkZ = loftZAt(storey, srcCeilPt.x, srcCeilPt.y, loft.drop, radius);
+    final requestedTrunkZ = loftZAt(storey, srcCeilPt.x, srcCeilPt.y, loft.drop, radius);
     final corridorName = corridorTag(circuit.corridor);
 
     // Order targets deterministically by nearest-neighbor from source to minimize trunk length.
     final ordered = orderTargetsNearest(source, targets);
 
     // If source is already at loft height (e.g. direct loft trunk point), start directly without a wall riser.
-    final sourceAtLoft = Math.abs(source.point.z - trunkZ) < 1.0 && source.wall == null;
-    final startNode = sourceAtLoft ? endpointPt(source) : ensureBoardLoftRoot(circuit, source, trunkZ, radius,
-      loft.clearance);
+    final sourceAtLoft = Math.abs(source.point.z - requestedTrunkZ) < 1.0 && source.wall == null;
+    final hub = sourceAtLoft ? {anchor: endpointPt(source), trunkZ: requestedTrunkZ}
+      : allocateBoardHub(circuit, source, requestedTrunkZ, radius, loft.clearance);
+    final startNode = hub.anchor;
+    final trunkZ = hub.trunkZ;
+
+    // For 3+ targets without manual via overrides, build a planar Prim MST tree in the loft so branches never self-cross.
+    if (ordered.length >= 3 && circuit.via.length == 0) {
+      final treeNodes:Array<Pt3> = [];
+      var rootNode = startNode;
+      if (Math.abs(rootNode.z - trunkZ) > 0.5) {
+        final risen = new Pt3(rootNode.x, rootNode.y, trunkZ, '${circuit.id}_root', true);
+        runs.push(finalizeRun('${circuit.id}_rise', '$labelBase loft riser', circuit.system, circuit.diameterMm,
+          storey.id, corridorName, [rootNode, risen], [], false));
+        requiredClearanceByRun.set('${circuit.id}_rise', loft.clearance);
+        rootNode = risen;
+      }
+      treeNodes.push(rootNode);
+
+      final remaining = targets.copy();
+      var edgeIndex = 0;
+      while (remaining.length > 0) {
+        var bestNodeIdx = 0, bestRemIdx = 0, bestDist = Math.POSITIVE_INFINITY;
+        for (ni in 0...treeNodes.length) {
+          final n = treeNodes[ni];
+          for (ri in 0...remaining.length) {
+            final t = remaining[ri];
+            final entry = targetLoftEntry(t, trunkZ, radius);
+            final dx = entry.x - n.x, dy = entry.y - n.y;
+            final d = dx * dx + dy * dy;
+            if (d < bestDist) {
+              bestDist = d;
+              bestNodeIdx = ni;
+              bestRemIdx = ri;
+            }
+          }
+        }
+        final parentNode = treeNodes[bestNodeIdx];
+        final target = remaining.splice(bestRemIdx, 1)[0];
+        edgeIndex++;
+        final entry = targetLoftEntry(target, trunkZ, radius);
+        final targetAtLoft = Math.abs(target.point.z - trunkZ) < 1.0 && target.wall == null;
+        final jId = '${circuit.id}_j$edgeIndex';
+        final destPt = targetAtLoft ? endpointPt(target) : new Pt3(entry.x, entry.y, trunkZ, jId, true);
+
+        final edgeHops:Array<GirderHop> = [];
+        final edgePath:Array<Pt3> = [parentNode];
+        var cur = routeLoftSpan(parentNode, destPt, 0.0, radius, loft.clearance, storey, edgeHops, edgePath);
+        if (!targetAtLoft) {
+          final jNode = new Pt3(cur.x, cur.y, cur.z, jId, true);
+          edgePath[edgePath.length - 1] = jNode;
+          treeNodes.push(jNode);
+          final edgeId = edgeIndex == 1 ? circuit.id : '${circuit.id}_t$edgeIndex';
+          runs.push(finalizeRun(edgeId, edgeIndex == 1 ? labelBase : '$labelBase (${target.point.label})',
+            circuit.system, circuit.diameterMm, storey.id, corridorName, edgePath, edgeHops, false));
+          requiredClearanceByRun.set(edgeId, loft.clearance);
+
+          final dropPath:Array<Pt3> = [jNode];
+          appendDropToEndpoint(jNode, target, circuit.corridor, radius, dropPath);
+          final dropId = '${circuit.id}_b$edgeIndex';
+          runs.push(finalizeRun(dropId, '${target.point.label} drop', circuit.system, circuit.diameterMm, storey.id,
+            corridorName, dropPath, [], false));
+          requiredClearanceByRun.set(dropId, loft.clearance);
+        } else {
+          final edgeId = edgeIndex == 1 ? circuit.id : '${circuit.id}_t$edgeIndex';
+          runs.push(finalizeRun(edgeId, edgeIndex == 1 ? labelBase : '$labelBase (${target.point.label})',
+            circuit.system, circuit.diameterMm, storey.id, corridorName, edgePath, edgeHops, false));
+          requiredClearanceByRun.set(edgeId, loft.clearance);
+        }
+      }
+      return Ok();
+    }
 
     final hops:Array<GirderHop> = [];
     final trunkPath:Array<Pt3> = [startNode];
@@ -744,6 +1066,115 @@ class MepRouter {
       requiredClearanceByRun.set(branchId, loft.clearance);
     }
     return Ok();
+  }
+
+  function allocateBoardHub(circuit:CircuitIntent, source:ResolvedEndpoint, requestedTrunkZ:Float, radius:Float,
+      clearance:Float):{
+        anchor:Pt3,
+        trunkZ:Float
+      } {
+    final total = boardCircuitTotals.get(source.point.id) ?? 1;
+    if (total <= 1 || circuit.via.length > 0)
+      return {anchor: ensureBoardLoftRoot(circuit, source, requestedTrunkZ, radius, clearance),
+        trunkZ: requestedTrunkZ};
+
+    var hubs = boardHubs.get(source.point.id);
+    final baseZ = boardHubBaseZ.get(source.point.id) ?? requestedTrunkZ;
+    if (hubs == null) {
+      final storey = source.storey;
+      final path:Array<Pt3> = [endpointPt(source)];
+      var cur = path[0];
+      final wall = source.wall;
+      if (wall != null) {
+        final plenumZ = safePlenumZ(storey, wall, source.point.x, source.point.y, radius);
+        final room = wallAt(wall, source.wallAlong, source.wallSide, ROOM_EXIT_OFFSET);
+        if (source.wallOffset < 0) {
+          cur = appendPt(cur, new Pt3(source.point.x, source.point.y, plenumZ), path);
+          cur = appendPt(cur, new Pt3(room.x, room.y, plenumZ), path);
+        } else {
+          cur = appendPt(cur, new Pt3(room.x, room.y, source.point.z), path);
+        }
+        cur = appendPt(cur, new Pt3(room.x, room.y, baseZ), path);
+      } else if (Math.abs(source.point.z - baseZ) > 0.5) {
+        cur = appendPt(cur, new Pt3(source.point.x, source.point.y, baseZ), path);
+      }
+      hubs = [];
+      for (i in 0...total) {
+        final inward = 520.0 + i * 180.0;
+        final pos = wall != null ? wallAt(wall, source.wallAlong, source.wallSide, inward)
+          : {x: cur.x, y: cur.y + inward};
+        final hubPt = new Pt3(pos.x, pos.y, baseZ, '${source.point.id}_hub_${i + 1}', true);
+        cur = appendPt(cur, hubPt, path);
+        hubs.push(hubPt);
+      }
+      final riserId = '${source.point.id}_riser';
+      runs.push(finalizeRun(riserId, '${source.point.label} riser', circuit.system, circuit.diameterMm, storey.id,
+        "loft-riser", path, [], false));
+      requiredClearanceByRun.set(riserId, clearance);
+      boardHubs.set(source.point.id, hubs);
+      boardHubBaseZ.set(source.point.id, baseZ);
+    }
+
+    final idx = boardHubNext.get(source.point.id) ?? 0;
+    boardHubNext.set(source.point.id, idx + 1);
+    final anchor = hubs[idx < hubs.length ? idx : hubs.length - 1];
+    // Reserve the baseZ spine layer so first circuit rises cleanly above the horizontal manifold spine.
+    if (highestLoftTopZ < baseZ + radius) highestLoftTopZ = baseZ + radius;
+    final trunkZ = allocateLoftZ(Math.max(requestedTrunkZ, baseZ), radius);
+    return {anchor: anchor, trunkZ: trunkZ};
+  }
+
+  function allocateLoftZ(minZ:Float, radius:Float):Float {
+    final z = highestLoftTopZ <= 0.0 ? minZ : Math.max(minZ, Math.ceil(highestLoftTopZ + radius + 12.0));
+    highestLoftTopZ = z + radius;
+    return z;
+  }
+
+  function approachWallDrop(cur:Pt3, wall:Wall, side:Int, safeAlong:Float, plenumZ:Float, trunkZ:Float,
+      laneShift:Float, radius:Float, clearanceMm:Float, storey:Storey, hops:Array<GirderHop>,
+      path:Array<Pt3>):Pt3 {
+    final dropRoom = wallAt(wall, safeAlong, side, ROOM_EXIT_OFFSET);
+    final directTop = new Pt3(dropRoom.x, dropRoom.y, trunkZ);
+    final directBot = new Pt3(dropRoom.x, dropRoom.y, plenumZ);
+    final directClean = segmentHasNoClash(directTop, directBot, radius)
+      && loftPointClearOfTrusses(dropRoom.x, dropRoom.y, trunkZ, radius)
+      && segmentClearOfRuns(directTop, directBot, radius);
+    if (directClean) {
+      var at = routeLoftSpan(cur, directTop, laneShift, radius, clearanceMm, storey, hops, path);
+      return appendPt(at, directBot, path);
+    }
+    // Step down into the clear ceiling plenum inward from the sloped eave before approaching the wall face.
+    var chosenInward = ROOM_EXIT_OFFSET + 600.0;
+    for (step in 1...30) {
+      final dist = ROOM_EXIT_OFFSET + step * 150.0;
+      final q = wallAt(wall, safeAlong, side, dist);
+      final qTop = new Pt3(q.x, q.y, trunkZ);
+      final qBot = new Pt3(q.x, q.y, plenumZ);
+      if (segmentHasNoClash(qTop, qBot, radius) && segmentHasNoClash(qBot, directBot, radius)
+        && loftPointClearOfTrusses(q.x, q.y, trunkZ, radius)
+        && segmentClearOfRuns(qTop, qBot, radius) && segmentClearOfRuns(qBot, directBot, radius)) {
+        chosenInward = dist;
+        break;
+      }
+    }
+    final inward = wallAt(wall, safeAlong, side, chosenInward);
+    var at = routeLoftSpan(cur, new Pt3(inward.x, inward.y, trunkZ), laneShift, radius, clearanceMm, storey, hops,
+      path);
+    at = appendPt(at, new Pt3(inward.x, inward.y, plenumZ), path);
+    return appendPt(at, directBot, path);
+  }
+
+  /** Ensure a loft vertex sits strictly below sloped roof trusses/cassettes rather than wedged between two trusses. */
+  function loftPointClearOfTrusses(x:Float, y:Float, z:Float, radius:Float):Bool {
+    final probe = 500.0;
+    return segmentHasNoClash(new Pt3(x - probe, y, z), new Pt3(x + probe, y, z), radius)
+      && segmentHasNoClash(new Pt3(x, y - probe, z), new Pt3(x, y + probe, z), radius);
+  }
+
+  function recordWallDrop(wallId:String, along:Float):Void {
+    final list = usedWallDrops.get(wallId);
+    if (list == null) usedWallDrops.set(wallId, [along]);
+    else list.push(along);
   }
 
   function ensureBoardLoftRoot(circuit:CircuitIntent, source:ResolvedEndpoint, trunkZ:Float, radius:Float,
@@ -1151,25 +1582,77 @@ class MepRouter {
     var bestHops:Array<GirderHop> = [];
     var bestScore = Math.POSITIVE_INFINITY;
 
-    for (cand in candidates) {
-      final trialPts:Array<Pt3> = [cand[0]];
-      final trialHops:Array<GirderHop> = [];
-      for (i in 1...cand.length) {
-        final seg = resolveLoftLeg(cand[i - 1], cand[i], radius, clearanceMm, storey, trialHops);
-        for (j in 1...seg.length) trialPts.push(seg[j]);
-      }
-      final clashCount = countPolylineClashes(trialPts, radius) + countSelfOrRunOverlaps(path, trialPts, radius);
-      final len = polylineLengthMm(trialPts);
-      final score = clashCount * 1000000.0 + trialHops.length * 5000.0 + trialPts.length * 100.0 + len;
-      if (score < bestScore) {
-        bestScore = score;
-        bestPts = trialPts;
-        bestHops = trialHops;
+    function evaluateCandidates(list:Array<Array<Pt3>>):Void {
+      for (cand in list) {
+        final trialPts:Array<Pt3> = [cand[0]];
+        final trialHops:Array<GirderHop> = [];
+        for (i in 1...cand.length) {
+          final seg = resolveLoftLeg(cand[i - 1], cand[i], radius, clearanceMm, storey, trialHops);
+          for (j in 1...seg.length) trialPts.push(seg[j]);
+        }
+        final clashCount = countPolylineClashes(trialPts, radius) + countSelfOrRunOverlaps(path, trialPts, radius);
+        final len = polylineLengthMm(trialPts);
+        final score = clashCount * 1000000.0 + trialHops.length * 5000.0 + trialPts.length * 100.0 + len;
+        if (score < bestScore) {
+          bestScore = score;
+          bestPts = trialPts;
+          bestHops = trialHops;
+        }
       }
     }
 
-    if (bestPts != null) {
-      for (i in 1...bestPts.length) cur = appendPt(cur, bestPts[i], path);
+    evaluateCandidates(candidates);
+
+    // If direct L-routes clash with sloped roof trusses or prior segments, also try ridge-corridor & sidestep lanes.
+    if (bestScore >= 1000000.0) {
+      var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY;
+      var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
+      for (s in storey.spaces) {
+        minX = Math.min(minX, s.x);
+        maxX = Math.max(maxX, s.east());
+        minY = Math.min(minY, s.y);
+        maxY = Math.max(maxY, s.north());
+      }
+      final fallbacks:Array<Array<Pt3>> = [];
+      if (minY.isFinite() && maxY.isFinite()) {
+        final midY = Math.round((minY + maxY) / 2.0) * 1.0;
+        for (dy in [0.0, -400.0, 400.0, -900.0, 900.0]) {
+          final cy = midY + dy;
+          fallbacks.push([cur, new Pt3(cur.x, cy, z), new Pt3(end.x, cy, z), end]);
+        }
+      }
+      if (minX.isFinite() && maxX.isFinite()) {
+        final midX = Math.round((minX + maxX) / 2.0) * 1.0;
+        for (dx in [0.0, -400.0, 400.0]) {
+          final cx = midX + dx;
+          fallbacks.push([cur, new Pt3(cx, cur.y, z), new Pt3(cx, end.y, z), end]);
+        }
+      }
+      final step = Math.max(60.0, radius * 2.0 + 30.0);
+      for (off in [step, -step, step * 2.0, -step * 2.0]) {
+        if (Math.abs(cur.y - end.y) < 0.5)
+          fallbacks.push([cur, new Pt3(cur.x, cur.y + off, z), new Pt3(end.x, end.y + off, z), end]);
+        else if (Math.abs(cur.x - end.x) < 0.5)
+          fallbacks.push([cur, new Pt3(cur.x + off, cur.y, z), new Pt3(end.x + off, end.y, z), end]);
+      }
+      evaluateCandidates(fallbacks);
+    }
+
+    // Final 3D escape: hop briefly to a clear Z layer below (or above if needed) crossing runs.
+    if (bestScore >= 1000000.0) {
+      final zFallbacks:Array<Array<Pt3>> = [];
+      for (dz in [-32.0, -64.0, 32.0, 64.0]) {
+        final hz = z + dz;
+        if (hz < storey.elevation + storey.clearHeight + radius + 5.0) continue;
+        zFallbacks.push([cur, new Pt3(cur.x, cur.y, hz), new Pt3(end.x, cur.y, hz), new Pt3(end.x, end.y, hz), end]);
+        zFallbacks.push([cur, new Pt3(cur.x, cur.y, hz), new Pt3(cur.x, end.y, hz), new Pt3(end.x, end.y, hz), end]);
+      }
+      evaluateCandidates(zFallbacks);
+    }
+
+    final chosenPts = bestPts;
+    if (chosenPts != null) {
+      for (i in 1...chosenPts.length) cur = appendPt(cur, chosenPts[i], path);
       for (h in bestHops) hops.push(h);
     }
     return cur;
@@ -1512,10 +1995,18 @@ class MepRouter {
   }
 
   function appendSkirtingRiser(foot:Pt3, entry:SkirtingEntry, skirtingZ:Float, path:Array<Pt3>):Void {
+    final endPt = endpointPt(entry.endpoint);
+    final dx = entry.cavityX - foot.x, dy = entry.cavityY - foot.y;
+    final stepDist = Math.sqrt(dx * dx + dy * dy);
     var cur = foot;
-    if (Math.abs(entry.cavityX - foot.x) > 0.5 || Math.abs(entry.cavityY - foot.y) > 0.5)
-      cur = appendPt(cur, new Pt3(entry.cavityX, entry.cavityY, skirtingZ), path);
-    appendPt(cur, endpointPt(entry.endpoint), path);
+    if (stepDist > 0.5 && stepDist < entry.endpoint.spec.diameterMm + 2.0) {
+      // Flush wall-face device: rise straight from the skirting foot before stepping back onto the wall face.
+      cur = appendPt(cur, new Pt3(foot.x, foot.y, endPt.z), path);
+      appendPt(cur, endPt, path);
+      return;
+    }
+    if (stepDist > 0.5) cur = appendPt(cur, new Pt3(entry.cavityX, entry.cavityY, skirtingZ), path);
+    appendPt(cur, endPt, path);
   }
 
   function perimeterBlockedByDoor(storey:Storey, space:Space, s0:Float, s1:Float, skirtingZ:Float,
@@ -1578,10 +2069,13 @@ class MepRouter {
     blocked.push({lo: 0.0, hi: wall.startTrim + edgePad});
     blocked.push({lo: wall.length - wall.endTrim - edgePad, hi: wall.length * 1.0});
 
-    // Keep skirting feeder drops separated from socket risers on the same wall so vertical drops never overlap.
-    if (avoidAlongs != null) {
-      final keepClear = radius * 2.0 + 30.0;
-      for (a in avoidAlongs) blocked.push({lo: a - keepClear, hi: a + keepClear});
+    // Keep skirting feeder drops separated from socket risers and previously placed wall drops.
+    final keepClear = radius * 2.0 + 30.0;
+    if (avoidAlongs != null) for (a in avoidAlongs) blocked.push({lo: a - keepClear, hi: a + keepClear});
+    final existingDrops = usedWallDrops.get(wall.id);
+    if (existingDrops != null) {
+      final dropClear = radius * 2.0 + 24.0;
+      for (a in existingDrops) blocked.push({lo: a - dropClear, hi: a + dropClear});
     }
 
     // Block all door and window openings with generous jamb margin.
@@ -1896,6 +2390,18 @@ class MepRouter {
       if (obs.role == "service-box") continue;
       if (!nearSegment(a.x, a.y, a.z, b.x, b.y, b.z, radius, obs)) continue;
       if (segmentBoxDistance(a.x, a.y, a.z, b.x, b.y, b.z, obs.box) < radius - 0.05) return false;
+    }
+    return true;
+  }
+
+  function segmentClearOfRuns(a:Pt3, b:Pt3, radius:Float):Bool {
+    if (dist3(a, b) < 0.05) return true;
+    final s = new ServiceSegment("probe", "probe", "electrical", Math.round(radius * 2), 1,
+      new ServicePoint("", "", "", a.id != "" ? a.id : "__pa", "", "", a.x, a.y, a.z, ""),
+      new ServicePoint("", "", "", b.id != "" ? b.id : "__pb", "", "", b.x, b.y, b.z, ""));
+    for (r in runs) for (o in r.toServiceSegments()) {
+      if (segmentsJoined(s, o)) continue;
+      if (segmentToSegmentDistance(s, o) < radius + o.diameter / 2.0 - 0.1) return false;
     }
     return true;
   }

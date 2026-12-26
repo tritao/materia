@@ -1,7 +1,7 @@
 schema "Building" {
   block "Building" {
     labels = 1
-    children = ["use", "component", "servicePoint", "serviceRun", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    children = ["use", "component", "servicePoint", "serviceRun", "mepCircuit", "mepPipe", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
     field "northAngle" { type = "Float" default = 0 }
     field "dimensionUnit" { type = "String" values = ["mm", "cm", "m"] default = "mm" }
     field "dimensionPrecision" { type = "Int" default = -1 }
@@ -97,6 +97,39 @@ schema "Building" {
     }
     field "diameter" { type = "quantity:length" }
     field "path" { type = "List<reference:servicePoint>" }
+  }
+  block "mepCircuit" {
+    labels = 1
+    field "system" { type = "String" values = ["electrical", "telecom"] }
+    field "source" { type = "reference:servicePoint" }
+    field "targets" { type = "List<reference:servicePoint>" }
+    field "diameter" { type = "quantity:length" default = 20mm }
+    field "corridor" { type = "String" values = ["skirting", "loft"] default = "skirting" }
+    field "topology" { type = "String" values = ["auto", "star", "trunk"] default = "auto" }
+    field "circuit" { type = "String" default = "" }
+    field "skirtingHeight" { type = "quantity:length" required = false }
+    field "loftDrop" { type = "quantity:length" required = false }
+    field "girderClearance" { type = "quantity:length" required = false }
+    field "maxPoints" { type = "Int" default = 0 }
+  }
+  block "mepPipe" {
+    labels = 1
+    field "system" {
+      type = "String"
+      values = ["cold", "hot", "waste", "refrigerant", "condensate", "extract"]
+    }
+    field "from" { type = "reference:servicePoint" }
+    field "to" { type = "reference:servicePoint" }
+    field "diameter" { type = "quantity:length" }
+    field "corridor" {
+      type = "String"
+      values = ["chase", "loft", "cavity", "underSlab"]
+      default = "loft"
+    }
+    field "wall" { type = "Null<reference>" required = false }
+    field "minSlope" { type = "Float" default = 0 }
+    field "loftDrop" { type = "quantity:length" required = false }
+    field "underSlabDepth" { type = "quantity:length" required = false }
   }
   block "serviceFrame" {
     labels = 1
@@ -605,7 +638,7 @@ schema "Building" {
   }
   block "level" {
     labels = 1
-    children = ["component", "frameFixing", "floorVoid", "floorSupport", "ceiling", "polygonRoom", "space", "partition", "room", "note", "dimension", "lock", "align", "openingArray", "openingAlign", "wallDistance"]
+    children = ["component", "mepCircuit", "mepPipe", "frameFixing", "floorVoid", "floorSupport", "ceiling", "polygonRoom", "space", "partition", "room", "note", "dimension", "lock", "align", "openingArray", "openingAlign", "wallDistance"]
     field "elevation" { type = "quantity:length" }
     field "height" { type = "quantity:length" }
     field "slab" { type = "quantity:length" default = 0mm }

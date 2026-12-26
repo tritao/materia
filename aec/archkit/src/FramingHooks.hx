@@ -1,6 +1,7 @@
 package archkit;
 
 import archkit.BuildingInput.ViewportInput;
+import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceReview.ServiceClash;
 import bimkit.core.Assembly;
 import bimkit.core.Building;
@@ -17,6 +18,15 @@ import drawingkit.Sheet.Viewport;
 struct FloorProfileSpec {
   public final web:Float;
   public final flange:Float;
+}
+
+/** Derived MEP conduit or pipe run with resolved 3D vertices returned by `FramingExtension.routeMepIntent`. */
+struct ServiceRunSpec {
+  public final id:String;
+  public final label:String;
+  public final system:String;
+  public final diameter:Int;
+  public final points:Array<ServicePoint>;
 }
 
 /** Optional structural framing rules, validations, clash geometry, and workshop frame drawings
@@ -40,6 +50,7 @@ interface FramingExtension {
   function canJoinWalls(left:Wall, right:Wall):Result<Void, String>;
   function collectServiceClashes(building:Building, boxes:Array<OrientedBox>, clashes:Array<ServiceClash>):Void;
   function serviceFrameViewport(plan:Plan, view:ViewportInput):Null<Viewport>;
+  function routeMepIntent(plan:Plan):Result<Array<ServiceRunSpec>, String>;
 }
 
 /** Process-wide hook point through which a framing-aware authoring layer registers structural checks. */

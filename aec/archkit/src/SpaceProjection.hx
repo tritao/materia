@@ -106,7 +106,8 @@ internal class SpaceProjection {
           s.skirtingHeight, s.part, s.furniture, s.door, s.window, s.servicePoint, s.serviceBox, s.component, s.header,
           s.number, s.use, x, y, width, depth));
       }
-      levels.push(new LevelInput(level.component, level.frameFixing, level.floorSupport, level.floorVoid,
+      levels.push(new LevelInput(level.component, level.mepCircuit, level.mepPipe, level.frameFixing,
+        level.floorSupport, level.floorVoid,
         level.joistAxis, level.ceiling,
         level.polygonRoom, level.wallDistance, level.openingAlign, level.openingArray, level.align, level.note,
         level.dimension, level.lock,
@@ -121,8 +122,8 @@ internal class SpaceProjection {
     }
     applied = true;
     return new BuildingInput(input.northAngle, input.dimensionUnit, input.dimensionPrecision, input.dimensionMarker,
-      input.dimensionTextHeight, input.use, input.component, input.servicePoint, input.serviceRun,
-      input.serviceFrame,
+      input.dimensionTextHeight, input.use, input.component, input.servicePoint, input.serviceRun, input.mepCircuit,
+      input.mepPipe, input.serviceFrame,
       input.serviceBox,
       input.circuit, input.ceilingHatch, input.terrain, input.doorType, input.windowType,
       input.header, input.exterior, input.partition, input.material, input.assembly, input.wall, levels, input.column,

@@ -127,6 +127,9 @@ class Plan {
   final doors:Map<String, DoorInput> = [];
   public function door(id:String):Null<DoorInput> return doors.get(id);
 
+  internal var cachedServiceRoutes:Null<ServiceLayout.ServiceRoutes>;
+  internal var cachedServiceExt:Null<FramingHooks.FramingExtension>;
+
   public final building:Building;
   public final binding:Binding<BuildingInput>;
   public final components:Array<PlacedComponent>;
