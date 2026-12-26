@@ -1,72 +1,522 @@
 package materia.drawing;
 
-
+import drawingkit.Sheet;
+import drawingkit.Sheet.DrawingRevision;
+import drawingkit.Sheet.Mark;
+import drawingkit.Sheet.MarkStyle;
+import drawingkit.Sheet.PaperContent;
+import drawingkit.Sheet.SheetDetails;
+import drawingkit.Sheet.TitleBlock;
+import drawingkit.Sheet.Viewport;
+import drawingkit.SheetPdf;
+import drawingkit.SheetSvg;
+import drawingkit.Table;
+import materia.drawing.DrawingProjection.DrawingCallout;
 import materia.drawing.DrawingProjection.ProjectedDrawingView;
-import std.text.StringBuilder;
+import std.bytes.Bytes;
 
-/** Physical-size SVG export for an already projected engineering drawing view. */
+/** One row in a mechanical drawing parts list / bill of materials table. */
+struct DrawingBomRow {
+  public final item:String;
+  public final partId:String;
+  public final description:String;
+  public final quantity:String;
+  public final material:String = "";
+}
+
+/** Options for composing one or more projected mechanical views onto a DrawingKit Sheet. */
+struct MechanicalSheetOptions {
+  public final sheetId:String = "M101";
+  public final project:String = "Materia";
+  public final title:String = "";
+  public final number:String = "M101";
+  public final format:String = "A4";
+  public final portrait:Bool = false;
+  public final scale:Null<Float> = null;
+  public final titleBlock:Null<TitleBlock> = null;
+  public final details:Null<SheetDetails> = null;
+  public final revision:Null<DrawingRevision> = null;
+  public final bomTitle:String = "PARTS LIST";
+  public final bomRows:Null<Array<DrawingBomRow>> = null;
+  public final showDimensions:Bool = false;
+}
+
+private typedef GeometryFrame = {
+  var minX:Float;
+  var minY:Float;
+  var maxX:Float;
+  var maxY:Float;
+  var spanX:Float;
+  var spanY:Float;
+}
+
+private typedef LineAppearance = {
+  var ink:String;
+  var stroke:Float;
+  var dashArray:Null<String>;
+}
+
+/** Composes projected mechanical drawing views onto DrawingKit sheets and exports SVG / PDF via SheetSvg and SheetPdf. */
 class DrawingSvgExporter {
-  public static function svg(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148):String {
-    if (drawing == null || drawing.bounds == null || drawing.lines == null
-      || drawing.lines.length == 0) throw "Drawing SVG export needs a projected view with linework";
-    if (!Math.isFinite(widthMm) || !Math.isFinite(heightMm)
-      || widthMm <= 0 || heightMm <= 0) throw "Drawing SVG page dimensions must be positive and finite";
-    var margin = 10.0, titleHeight = 8.0;
-    var availableWidth = widthMm - margin * 2, availableHeight = heightMm - margin * 2 - titleHeight;
-    if (availableWidth <= 0 || availableHeight <= 0) throw "Drawing SVG page is too small for its margins";
-    var bounds = drawing.bounds;
-    var spanX = Math.max(1e-6, bounds.maxX - bounds.minX), spanY = Math.max(1e-6, bounds.maxY - bounds.minY);
-    var scale = Math.min(availableWidth / spanX, availableHeight / spanY);
-    var drawnWidth = spanX * scale, drawnHeight = spanY * scale;
-    var originX = margin + (availableWidth - drawnWidth) / 2;
-    var originY = margin + titleHeight + (availableHeight - drawnHeight) / 2;
-    var out = new StringBuilder();
-    out.append('<?xml version="1.0" encoding="UTF-8"?>\n');
-    out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(widthMm)}mm" height="${fmt(heightMm)}mm" viewBox="0 0 ${fmt(widthMm)} ${fmt(heightMm)}">\n');
-    out.append('<rect width="100%" height="100%" fill="#fff"/>\n');
-    out.append('<text x="${fmt(margin)}" y="${fmt(margin + 4)}" font-family="sans-serif" font-size="3.5" font-weight="bold">${xml(drawing.partId)} · ${xml(drawing.viewId)}</text>\n');
+  static inline var CALLOUT_GAP_MM:Float = 7.0;
+  static inline var CALLOUT_CHAR_WIDTH_MM:Float = 1.65;
+  static inline var CALLOUT_PITCH_MM:Float = 4.0;
+  static inline var CAPTION_HEIGHT_MM:Float = 10.0;
+  static inline var PAD_X_MM:Float = 6.0;
+  static inline var PAD_TOP_MM:Float = 4.0;
+  static inline var PAD_BOTTOM_MM:Float = 4.0;
+  static inline var DIM_TOP_EXTRA_MM:Float = 7.0;
+  static inline var DIM_LEFT_EXTRA_MM:Float = 8.0;
+
+  /** Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres. */
+  public static function toViewport(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0,
+      ?title:String, showDimensions:Bool = false, ?viewportId:String):Result<Viewport, String> {
+    final invalid = validateView(drawing);
+    if (invalid != "") return Err(invalid);
+    if (!Math.isFinite(scaleFactor)
+      || scaleFactor <= 0) return Err("Drawing viewport scale must be positive and finite");
+    if (!Math.isFinite(x) || !Math.isFinite(y)) return Err("Drawing viewport coordinates must be finite");
+
+    final frame = geometryFrame(drawing);
+    final padLeft = PAD_X_MM + (showDimensions ? DIM_LEFT_EXTRA_MM : 0.0);
+    final padTop = PAD_TOP_MM + (showDimensions ? DIM_TOP_EXTRA_MM : 0.0);
+    final drawnWidth = frame.spanX * scaleFactor;
+    final drawnHeight = frame.spanY * scaleFactor;
+
+    final callouts = drawing.callouts;
+    final hasCallouts = callouts.length > 0;
+    var maxCalloutWidth = 0.0;
+    for (callout in callouts) {
+      maxCalloutWidth = Math.max(maxCalloutWidth, callout.text.codePointCount() * CALLOUT_CHAR_WIDTH_MM);
+    }
+    final calloutMinHeight = hasCallouts ? (callouts.length - 1) * CALLOUT_PITCH_MM + 4.0 : 0.0;
+    final bodyHeight = Math.max(drawnHeight, calloutMinHeight);
+    final geomOffsetY = (bodyHeight - drawnHeight) / 2.0;
+
+    final rawContentWidth = padLeft + drawnWidth + (hasCallouts ? CALLOUT_GAP_MM + maxCalloutWidth : 0.0) + PAD_X_MM;
+    final vpWidth = Math.max(55.0, rawContentWidth);
+    final vpHeight = padTop + bodyHeight + PAD_BOTTOM_MM + CAPTION_HEIGHT_MM;
+    final geomOffsetX = rawContentWidth < vpWidth ? (vpWidth - rawContentWidth) / 2.0 : 0.0;
+
+    final marks:Array<Mark> = [];
+    final styles:Map<Int, MarkStyle> = [];
+    function push(mark:Mark, ?style:MarkStyle):Void {
+      final index = marks.length;
+      marks.push(mark);
+      if (style != null) styles.set(index, style);
+    }
+    function px(modelX:Float):Float return round3(padLeft + geomOffsetX + (modelX - frame.minX) * scaleFactor);
+    function py(modelY:Float):Float return round3(padTop + geomOffsetY + (frame.maxY - modelY) * scaleFactor);
+
     for (line in drawing.lines) {
-      var x1 = originX + (line.x1 - bounds.minX) * scale;
-      var y1 = originY + drawnHeight - (line.y1 - bounds.minY) * scale;
-      var x2 = originX + (line.x2 - bounds.minX) * scale;
-      var y2 = originY + drawnHeight - (line.y2 - bounds.minY) * scale;
-      var width = switch line.style {
-        case "section":
-          0.55;
-        case "section-hatch":
-          0.12;
-        case "thread-major":
-          0.35;
-        case "thread-minor":
-          0.18;
-        case "hidden":
-          0.18;
-        default:
-          0.3;
-      };
-      var dash = line.style == "hidden" ? ' stroke-dasharray="1.5 1.0"' : "";
-      var faceName = line.faceName;
-      var id = faceName == null ? "" : ' data-face-name="${xml(faceName)}"';
-      out.append('<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="#17202a" stroke-width="$width" stroke-linecap="round"$dash data-style="${xml(line.style)}"$id/>\n');
+      final appearance = styleForLine(line.style);
+      push(Line(px(line.x1), py(line.y1), px(line.x2), py(line.y2), appearance.ink, appearance.stroke),
+        new MarkStyle(dashArray: appearance.dashArray,
+        lineCap: "round",
+        styleName: line.style,
+        faceName: line.faceName));
     }
-    for (callout in drawing.callouts) {
-      var x = originX + (callout.x - bounds.minX) * scale;
-      var y = originY + drawnHeight - (callout.y - bounds.minY) * scale;
-      var leaderX = originX + (callout.leaderX - bounds.minX) * scale;
-      var leaderY = originY + drawnHeight - (callout.leaderY - bounds.minY) * scale;
-      var elbowX = x - 2.0;
-      out.append('<polyline points="${fmt(leaderX)},${fmt(leaderY)} ${fmt(elbowX)},${fmt(leaderY)} ${fmt(x - 0.8)},${fmt(y)}" fill="none" stroke="#59636e" stroke-width="0.18" data-style="callout-leader" data-face-name="${xml(callout.faceName)}"/>\n');
-      out.append('<text x="${fmt(x)}" y="${fmt(y)}" font-family="sans-serif" font-size="2.6" fill="#17202a" data-face-name="${xml(callout.faceName)}">${xml(callout.text)}</text>\n');
+
+    if (hasCallouts) {
+      final calloutX = round3(padLeft + geomOffsetX + drawnWidth + CALLOUT_GAP_MM);
+      final calloutYs = layoutCalloutPaperY(callouts, py, padTop + 2.0, padTop + bodyHeight - 2.0);
+      for (index in 0...callouts.length) {
+        final callout = callouts[index];
+        final leaderX = px(callout.leaderX);
+        final leaderY = py(callout.leaderY);
+        final cy = round3(calloutYs[index]);
+        final elbowX = round3(calloutX - 2.0);
+        final leaderStyle = new MarkStyle(lineCap: "round",
+          styleName: "callout-leader",
+          faceName: callout.faceName);
+        push(Line(leaderX, leaderY, elbowX, leaderY, "#59636e", 0.18), leaderStyle);
+        push(Line(elbowX, leaderY, round3(calloutX - 0.8), cy, "#59636e", 0.18), leaderStyle);
+        push(Label(calloutX, cy, callout.text, 2.6, "#17202a"),
+          new MarkStyle(styleName: "callout-label", faceName: callout.faceName, textAnchor: "start"));
+      }
     }
-    var scaleLabel = Math.abs(scale - 1) < 0.0005 ? "1:1" : scale > 1 ? fmt(scale) + ":1" : "1:" + fmt(1 / scale);
-    out.append('<text x="${fmt(margin)}" y="${fmt(heightMm - margin / 2)}" font-family="sans-serif" font-size="2.2" fill="#59636e">ISO 6410-1 conventional thread representation · ${xml(drawing.lengthUnit)} · Scale ${scaleLabel}</text>\n');
-    out.append('</svg>\n');
-    return out.toString();
+
+    if (showDimensions) {
+      appendOverallDimensions(push, frame, px, py, drawing.lengthUnit);
+    }
+
+    final captionTop = round3(vpHeight - CAPTION_HEIGHT_MM);
+    push(Line(0, captionTop, round3(vpWidth), captionTop, Sheet.accent, 0.35),
+      new MarkStyle(styleName: "caption-rule"));
+    final captionTitle = title ?? '${drawing.partId} · ${drawing.viewId}';
+    final scaleText = 'Scale ${formatScale(scaleFactor)}';
+    final scaleWidth = Math.max(22.0, scaleText.codePointCount() * 2.0 + 4.0);
+    final titleRoom = Math.max(12.0, vpWidth - scaleWidth - 4.0);
+    final titleSize = Math.min(3.2, titleRoom / Math.max(1, captionTitle.codePointCount() * 0.73));
+    if (titleSize >= 1.6) {
+      push(Label(round3(titleRoom / 2.0), round3(vpHeight - 5.0), captionTitle, round3(titleSize), Sheet.dark),
+        new MarkStyle(styleName: "view-title"));
+    }
+    final scaleSize = Math.min(2.8, (scaleWidth - 2.0) / Math.max(1, scaleText.codePointCount() * 0.73));
+    if (scaleSize >= 1.6) {
+      push(Label(round3(vpWidth - scaleWidth / 2.0), round3(vpHeight - 5.0), scaleText, round3(scaleSize),
+        Sheet.accent),
+        new MarkStyle(styleName: "view-scale"));
+    }
+
+    final content = new PaperContent(round3(vpWidth), round3(vpHeight), marks, styles);
+    final rounded = scaleFactor < 1.0 ? Math.round(1.0 / scaleFactor) : 1;
+    final integerScale = rounded > 1 ? rounded : 1;
+    final id = viewportId ?? drawing.viewId;
+    return Ok(new Viewport(id, "", round3(x), round3(y), integerScale, 0, 0, 0, 0, content:));
   }
 
-  static function xml(value:String):String {
-    var escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    return escaped.replace('"', "&quot;");
+  /** Composes one or more projected views onto a full DrawingKit Sheet with title block and optional BOM Table. */
+  public static function toSheet(views:Array<ProjectedDrawingView>,
+      ?options:MechanicalSheetOptions):Result<Sheet, String> {
+    if (views.length == 0) return Err("Drawing sheet needs at least one projected view");
+    for (view in views) {
+      final invalid = validateView(view);
+      if (invalid != "") return Err(invalid);
+    }
+    final opts = options ?? new MechanicalSheetOptions();
+    final paper = switch Sheet.size(opts.format) {
+      case Ok(dimensions): dimensions;
+      case Err(error): return Err(error);
+    };
+    final sheetWidth = opts.portrait ? paper.h : paper.w;
+    final sheetHeight = opts.portrait ? paper.w : paper.h;
+    return buildSheet(views, opts, opts.format, null, sheetWidth, sheetHeight);
   }
-  static function fmt(value:Float):String return '${Math.round(value * 1000) / 1000}';
+
+  /** Builds a single-view DrawingKit Sheet sized to the requested physical width and height in millimetres. */
+  public static function singleViewSheet(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148,
+      ?options:MechanicalSheetOptions):Result<Sheet, String> {
+    final invalid = validateView(drawing);
+    if (invalid != "") return Err(invalid);
+    if (!Math.isFinite(widthMm) || !Math.isFinite(heightMm) || widthMm <= 0 || heightMm <= 0) {
+      return Err("Drawing SVG page dimensions must be positive and finite");
+    }
+    final w = Math.round(widthMm);
+    final h = Math.round(heightMm);
+    if (w < 80 || h < 65) return Err("Drawing SVG page is too small for its margins");
+    final opts = options ?? new MechanicalSheetOptions(sheetId: '${drawing.partId}-${drawing.viewId}',
+      project: drawing.partId,
+      title: '${drawing.partId} · ${drawing.viewId}',
+      number: drawing.viewId);
+    final matched = matchIsoFormat(w, h);
+    final format = matched ?? '${w}x${h}';
+    final customSize = matched == null ? {w: w, h: h} : null;
+    return buildSheet([drawing], opts, format, customSize, w, h);
+  }
+
+  /** Renders a single projected mechanical view to physical-size SVG via DrawingKit SheetSvg. */
+  public static function svg(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148):String {
+    final sheet = switch singleViewSheet(drawing, widthMm, heightMm) {
+      case Ok(value): value;
+      case Err(error): throw error;
+    };
+    return switch SheetSvg.render(sheet) {
+      case Ok(rendered): rendered;
+      case Err(error): throw error;
+    };
+  }
+
+  /** Composes views onto a DrawingKit Sheet and renders SVG text via SheetSvg. */
+  public static function svgSheet(views:Array<ProjectedDrawingView>,
+      ?options:MechanicalSheetOptions):Result<String, String> {
+    final sheet = try toSheet(views, options);
+    return SheetSvg.render(sheet);
+  }
+
+  /** Composes views onto a DrawingKit Sheet and renders PDF/A-2b bytes via SheetPdf. */
+  public static function pdf(views:Array<ProjectedDrawingView>,
+      ?options:MechanicalSheetOptions):Result<Bytes, String> {
+    final sheet = try toSheet(views, options);
+    final opts = options ?? new MechanicalSheetOptions();
+    final title = opts.title != "" ? opts.title : sheet.id;
+    return SheetPdf.render([sheet], title);
+  }
+
+  /** Composes views onto a DrawingKit Sheet and writes a PDF/A-2b file via SheetPdf. */
+  public static function writePdf(views:Array<ProjectedDrawingView>, destination:String,
+      ?options:MechanicalSheetOptions):Result<Void, String> {
+    final sheet = try toSheet(views, options);
+    return SheetPdf.write([sheet], destination);
+  }
+
+  static function buildSheet(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
+      customSize:Null<{w:Int, h:Int}>, sheetWidth:Int, sheetHeight:Int):Result<Sheet, String> {
+    final usableHeight = sheetHeight - 39.0;
+    final bomRows = opts.bomRows;
+    var bomContent:Null<PaperContent> = null;
+    if (bomRows != null && bomRows.length > 0) {
+      final hasMaterial = bomRows.any(row -> row.material.trim() != "");
+      final headings = hasMaterial
+        ? ["ITEM", "PART", "DESCRIPTION", "QTY", "MATERIAL"]
+        : ["ITEM", "PART", "DESCRIPTION", "QTY"];
+      final tableRows = [
+        for (row in bomRows) hasMaterial
+          ? [row.item, row.partId, row.description, row.quantity, row.material]
+          : [row.item, row.partId, row.description, row.quantity]
+      ];
+      final fragments = try Table.layout(opts.bomTitle, headings, tableRows, maxHeight: usableHeight - 4.0,
+        compact: true);
+      if (fragments.length > 0) bomContent = fragments[0];
+    }
+
+    final explicitScale = opts.scale;
+    final chosenScale = if (explicitScale != null) {
+      if (!Math.isFinite(explicitScale)
+        || explicitScale <= 0) return Err("Drawing sheet scale must be positive and finite");
+      explicitScale;
+    } else {
+      try fitScale(views, sheetWidth, sheetHeight, bomContent, opts.showDimensions);
+    };
+
+    final sheet = createSheetShell(views, opts, format, customSize, chosenScale);
+    final bom = bomContent;
+    if (bom != null) {
+      final bomX = round3(sheetWidth - 10.0 - bom.width);
+      final bomY = round3(sheetHeight - 31.0 - bom.height);
+      sheet.views.push(Viewport.paper("bom", bomX, bomY, bom));
+    }
+
+    final usedIds = new Map<String, Int>();
+    if (views.length == 1 && bom == null) {
+      final view = views[0];
+      final probe = try toViewport(view, 10.0, 10.0, chosenScale, showDimensions: opts.showDimensions);
+      final cx = round3(9.0 + Math.max(0.0, (sheetWidth - 18.0 - probe.width) / 2.0));
+      final cy = round3(9.0 + Math.max(0.0, (sheetHeight - 39.0 - probe.height) / 2.0));
+      final placed = try toViewport(view, cx, cy, chosenScale, showDimensions: opts.showDimensions);
+      sheet.views.push(placed);
+    } else {
+      for (view in views) {
+        final vpId = uniqueViewportId(view, usedIds);
+        final probe = try toViewport(view, 12.0, 12.0, chosenScale, showDimensions: opts.showDimensions,
+          viewportId: vpId);
+        final pos = sheet.available(probe.width, probe.height);
+        if (pos == null) {
+          return Err('Viewport #${vpId} does not fit on ${format} at Scale ${formatScale(chosenScale)}');
+        }
+        final placed = try toViewport(view, pos.x, pos.y, chosenScale, showDimensions: opts.showDimensions,
+          viewportId: vpId);
+        sheet.views.push(placed);
+      }
+    }
+
+    final issue = sheet.problem();
+    if (issue != "") return Err(issue);
+    return Ok(sheet);
+  }
+
+  static function createSheetShell(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
+      customSize:Null<{w:Int, h:Int}>, scaleFactor:Float):Sheet {
+    final first = views[0];
+    final sheetTitle = opts.title != "" ? opts.title : (views.length == 1
+      ? '${first.partId} · ${first.viewId}' : '${first.partId} · Engineering Views');
+    final useCustomBlock = opts.titleBlock != null;
+    final useDetailsOrRev = !useCustomBlock && (opts.details != null || opts.revision != null);
+    final bomRows = opts.bomRows;
+    final bomCount = bomRows == null ? 0 : bomRows.length;
+    final defaultBlock = new TitleBlock([
+      'Part: ${first.partId}',
+      'ISO 6410-1 conventional thread representation',
+      'Units: ${first.lengthUnit}'
+    ],
+      [
+        'Scale ${formatScale(scaleFactor)}',
+        views.length == 1 ? 'View: ${first.viewId}' : 'Views: ${views.length}',
+        bomCount > 0 ? 'BOM: $bomCount items' : 'Sheet ${opts.number}'
+      ]);
+    final block = useCustomBlock ? opts.titleBlock : (useDetailsOrRev ? null : defaultBlock);
+    return new Sheet(opts.sheetId,
+      opts.project,
+      sheetTitle,
+      opts.number,
+      format,
+      customSize == null && opts.portrait,
+      block:,
+      details: useDetailsOrRev ? opts.details : null,
+      revision: useDetailsOrRev ? opts.revision : null,
+      customSize:);
+  }
+
+  static function fitScale(views:Array<ProjectedDrawingView>, sheetWidth:Int, sheetHeight:Int,
+      bom:Null<PaperContent>, showDimensions:Bool):Result<Float, String> {
+    final availW = sheetWidth - 18.0;
+    final availH = sheetHeight - 39.0;
+    if (availW <= 10 || availH <= 10) return Err("Drawing sheet area is too small for its margins");
+
+    var upper = Math.POSITIVE_INFINITY;
+    for (view in views) {
+      final frame = geometryFrame(view);
+      final maxDim = Math.max(frame.spanX, frame.spanY);
+      if (maxDim > 0) upper = Math.min(upper, Math.max(availW, availH) / maxDim);
+    }
+    if (!Math.isFinite(upper) || upper <= 0) upper = 1.0;
+
+    function fits(scale:Float):Bool {
+      if (!Math.isFinite(scale) || scale <= 0) return false;
+      final test = new Sheet("fit", "Materia", "Fit", "M0", "custom", false,
+        customSize: {w: sheetWidth, h: sheetHeight});
+      if (bom != null) {
+        final bomX = round3(sheetWidth - 10.0 - bom.width);
+        final bomY = round3(sheetHeight - 31.0 - bom.height);
+        if (bomX < 9.0 || bomY < 9.0) return false;
+        test.views.push(Viewport.paper("bom", bomX, bomY, bom));
+      }
+      if (views.length == 1 && bom == null) {
+        final probe = switch toViewport(views[0], 10.0, 10.0, scale, showDimensions:) {
+          case Ok(v): v;
+          case Err(_): return false;
+        };
+        return probe.width <= availW - 0.5 && probe.height <= availH - 0.5;
+      }
+      final ids = new Map<String, Int>();
+      for (view in views) {
+        final vpId = uniqueViewportId(view, ids);
+        final probe = switch toViewport(view, 12.0, 12.0, scale, showDimensions:, viewportId: vpId) {
+          case Ok(v): v;
+          case Err(_): return false;
+        };
+        final pos = test.available(probe.width, probe.height);
+        if (pos == null) return false;
+        test.views.push(Viewport.paper(vpId, pos.x, pos.y, new PaperContent(probe.width, probe.height, [])));
+      }
+      return test.problem() == "";
+    }
+
+    var high = upper;
+    var low = Math.min(upper, 1e-4);
+    while (fits(high) && high < 1e4) high *= 2.0;
+    if (!fits(low)) {
+      while (low > 1e-6 && !fits(low)) low *= 0.25;
+      if (!fits(low)) return Err("Projected views and table do not fit within the drawing sheet margins");
+    }
+    for (_ in 0...26) {
+      final mid = (low + high) / 2.0;
+      if (fits(mid)) low = mid;
+      else high = mid;
+    }
+    // Slight margin so rounding never pushes a viewport onto the border.
+    return Ok(low * 0.98);
+  }
+
+  static function appendOverallDimensions(push:(Mark, ?MarkStyle) -> Void, frame:GeometryFrame,
+      px:Float->Float, py:Float->Float, unit:String):Void {
+    final dimStyle = new MarkStyle(lineCap: "round", styleName: "dimension");
+    final x0 = px(frame.minX);
+    final x1 = px(frame.maxX);
+    final yTop = py(frame.maxY);
+    final yBot = py(frame.minY);
+    final ink = "#3b4856";
+
+    // Horizontal overall width dimension above geometry.
+    final dimY = round3(yTop - 4.0);
+    push(Line(x0, round3(yTop - 1.0), x0, round3(dimY - 1.0), ink, 0.14), dimStyle);
+    push(Line(x1, round3(yTop - 1.0), x1, round3(dimY - 1.0), ink, 0.14), dimStyle);
+    push(Line(x0, dimY, x1, dimY, ink, 0.15), dimStyle);
+    push(Line(round3(x0 - 0.8), round3(dimY + 0.8), round3(x0 + 0.8), round3(dimY - 0.8), ink, 0.2), dimStyle);
+    push(Line(round3(x1 - 0.8), round3(dimY + 0.8), round3(x1 + 0.8), round3(dimY - 0.8), ink, 0.2), dimStyle);
+    push(Label(round3((x0 + x1) / 2.0), round3(dimY - 1.8), '${fmt(frame.spanX)} $unit', 2.2, ink), dimStyle);
+
+    // Vertical overall height dimension on the left side (clear of right-hand thread callouts).
+    final dimX = round3(x0 - 4.5);
+    push(Line(round3(x0 - 1.0), yTop, round3(dimX - 1.0), yTop, ink, 0.14), dimStyle);
+    push(Line(round3(x0 - 1.0), yBot, round3(dimX - 1.0), yBot, ink, 0.14), dimStyle);
+    push(Line(dimX, yTop, dimX, yBot, ink, 0.15), dimStyle);
+    push(Line(round3(dimX - 0.8), round3(yTop + 0.8), round3(dimX + 0.8), round3(yTop - 0.8), ink, 0.2), dimStyle);
+    push(Line(round3(dimX - 0.8), round3(yBot + 0.8), round3(dimX + 0.8), round3(yBot - 0.8), ink, 0.2), dimStyle);
+    push(VerticalLabel(round3(dimX - 2.0), round3((yTop + yBot) / 2.0), '${fmt(frame.spanY)} $unit', 2.2, ink),
+      dimStyle);
+  }
+
+  static function layoutCalloutPaperY(callouts:Array<DrawingCallout>, py:Float->Float,
+      minY:Float, maxY:Float):Array<Float> {
+    final ys = [for (c in callouts) py(c.y)];
+    if (ys.length <= 1) return ys;
+    final order = [for (i in 0...ys.length) i];
+    order.sort((a, b) -> ys[a] < ys[b] ? -1 : ys[a] > ys[b] ? 1 : 0);
+    var overlaps = false;
+    for (k in 1...order.length) {
+      if (ys[order[k]] - ys[order[k - 1]] < CALLOUT_PITCH_MM) {
+        overlaps = true;
+        break;
+      }
+    }
+    if (!overlaps) return ys;
+    final centre = (minY + maxY) / 2.0;
+    final step = Math.max(CALLOUT_PITCH_MM, (maxY - minY) / Math.max(1, order.length));
+    for (k in 0...order.length) {
+      ys[order[k]] = centre + (k - (order.length - 1) / 2.0) * step;
+    }
+    return ys;
+  }
+
+  static function validateView(drawing:ProjectedDrawingView):String {
+    if (drawing == null || drawing.bounds == null || drawing.lines == null || drawing.lines.length == 0) {
+      return "Drawing SVG export needs a projected view with linework";
+    }
+    return "";
+  }
+
+  static function geometryFrame(drawing:ProjectedDrawingView):GeometryFrame {
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    for (line in drawing.lines) {
+      minX = Math.min(minX, Math.min(line.x1, line.x2));
+      minY = Math.min(minY, Math.min(line.y1, line.y2));
+      maxX = Math.max(maxX, Math.max(line.x1, line.x2));
+      maxY = Math.max(maxY, Math.max(line.y1, line.y2));
+    }
+    return {
+      minX: minX,
+      minY: minY,
+      maxX: maxX,
+      maxY: maxY,
+      spanX: Math.max(1e-6, maxX - minX),
+      spanY: Math.max(1e-6, maxY - minY)
+    };
+  }
+
+  static function styleForLine(style:String):LineAppearance return switch style {
+    case "section": {ink: "#17202a", stroke: 0.55, dashArray: null};
+    case "section-hatch": {ink: "#17202a", stroke: 0.12, dashArray: null};
+    case "thread-major": {ink: "#17202a", stroke: 0.35, dashArray: null};
+    case "thread-minor": {ink: "#17202a", stroke: 0.18, dashArray: null};
+    case "hidden": {ink: "#17202a", stroke: 0.18, dashArray: "1.5 1.0"};
+    case "centre" | "center" | "centreline" | "centerline": {ink: "#59636e", stroke: 0.15,
+      dashArray: "4.0 1.0 0.8 1.0"};
+    case "dimension": {ink: "#3b4856", stroke: 0.15, dashArray: null};
+    default: {ink: "#17202a", stroke: 0.3, dashArray: null};
+  };
+
+  static function uniqueViewportId(view:ProjectedDrawingView, used:Map<String, Int>):String {
+    final base = view.viewId;
+    final count = used.get(base);
+    if (count == null) {
+      used.set(base, 1);
+      return base;
+    }
+    final next = count + 1;
+    used.set(base, next);
+    return '$base-$next';
+  }
+
+  static function matchIsoFormat(width:Int, height:Int):Null<String> {
+    for (format in ["A0", "A1", "A2", "A3", "A4", "A5"]) {
+      switch Sheet.size(format) {
+        case Ok(dim):
+          if (dim.w == width && dim.h == height) return format;
+        case Err(_):
+      }
+    }
+    return null;
+  }
+
+  static function formatScale(scale:Float):String {
+    if (Math.abs(scale - 1.0) < 0.0005) return "1:1";
+    return scale > 1.0 ? fmt(scale) + ":1" : "1:" + fmt(1.0 / scale);
+  }
+
+  static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  static function fmt(value:Float):String return '${round3(value)}';
 }

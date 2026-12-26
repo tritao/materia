@@ -12,14 +12,14 @@ Use `Viewport.paper(id, x, y, content)` to position a fragment in millimetres. I
 
 | Existing code | Ownership |
 | --- | --- |
-| [ProjectKit DrawingProjection](../projectkit/src/materia/drawing/DrawingProjection.hx) | Projects mechanical parts and computes hidden lines and thread callouts. Its output already uses model millimetres. |
-| [ProjectKit DrawingSvgExporter](../projectkit/src/materia/drawing/DrawingSvgExporter.hx) | Fits one projected mechanical part to the available page. Existing clients retain that behaviour. |
+| [ProjectKit DrawingProjection](../projectkit/src/materia/drawing/DrawingProjection.hx) | Projects mechanical parts and computes hidden lines, section cuts/hatches and thread callouts in model millimetres. |
+| [ProjectKit DrawingSvgExporter](../projectkit/src/materia/drawing/DrawingSvgExporter.hx) | Emits `drawingkit.Sheet` viewports/marks (with title blocks and optional BOM `Table`) and delegates SVG/PDF export to `drawingkit.SheetSvg.render` and `drawingkit.SheetPdf.render`. |
 | [BIMKit Orthographic](../bimkit/core/src/Orthographic.hx) | Resolves axis-aligned building cuts and elevations in model coordinates. |
 | [ArchKit PlanDrawing](../archkit/src/PlanDrawing.hx) and [Sheets](../archkit/src/Sheets.hx) | Resolve building IDs, floor geometry, symbols, annotations and HXON transactions. The existing Preview SVG remains an overview. |
 | [Materia drawing tools](../app/src/drawing) | Own screen coordinates, navigation, text caches and snapping. These never change the print scale. |
-| DrawingKit | Owns paper sizes, placement, fixed scale, title blocks, overlap and margin checks, and SVG output. |
+| DrawingKit | Owns paper sizes (A0–A5 and custom dimensions), placement, fixed scale, title blocks, mark styling metadata, overlap and margin checks, SVG output (`SheetSvg.render`), and PDF/A-2b output (`SheetPdf.render` / `SheetPdf.write`). |
 
-A mechanical adapter can map ProjectKit line and callout coordinates through the viewport transform. It can reuse the same page without importing ArchKit. Manufacturing stock layout and CAM nesting are separate concerns.
+Mechanical `DrawingProjection` views now compose natively onto `drawingkit.Sheet` without importing ArchKit, reusing the shared `Viewport`, `Mark`, `TitleBlock`, `Table`, `SheetSvg`, and `SheetPdf` pipeline. Manufacturing stock layout and CAM nesting are separate concerns.
 
 ## Export the Riverside example
 

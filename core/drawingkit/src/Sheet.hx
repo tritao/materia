@@ -12,11 +12,21 @@ enum Mark {
   Label(x:Float, y:Float, text:String, size:Float, ink:String);
 }
 
+/** Optional SVG/stroke metadata attached to a mark by index without altering Mark's geometry enum. */
+struct MarkStyle {
+  public final dashArray:Null<String> = null;
+  public final lineCap:Null<String> = null;
+  public final styleName:Null<String> = null;
+  public final faceName:Null<String> = null;
+  public final textAnchor:Null<String> = null;
+}
+
 /** Already laid out in local paper millimetres. */
 struct PaperContent {
   public final width:Float;
   public final height:Float;
   public final marks:Array<Mark>;
+  public final markStyles:Null<Map<Int, MarkStyle>> = null;
 }
 
 /** A place on the sheet, in whole paper millimetres. */
@@ -53,6 +63,7 @@ class Viewport {
   public final height:Float;
   public final scale:Int;
   public final marks:Array<Mark> = [];
+  public final markStyles:Map<Int, MarkStyle> = [];
   final left:Float;
   final top:Float;
 
@@ -74,6 +85,8 @@ class Viewport {
     height = content != null ? content.height : (top - bottom) / scale + 27 + extraBottom;
     if (content != null) {
       for (mark in content.marks) marks.push(mark);
+      final styles = content.markStyles;
+      if (styles != null) for (index => style in styles) markStyles.set(index, style);
       return;
     }
     marks.push(Line(0, height - 10, width, height - 10, Sheet.accent, 0.35));
@@ -101,6 +114,12 @@ class Viewport {
   public function rect(west:Float, south:Float, east:Float, north:Float, ink:String, stroke:Float = 0.18):Void
     marks.push(Box(px(west), py(north), (east - west) / scale, (north - south) / scale, ink, stroke));
 
+  public function addMark(mark:Mark, ?style:MarkStyle):Void {
+    final index = marks.length;
+    marks.push(mark);
+    if (style != null) markStyles.set(index, style);
+  }
+
   public function contains(u:Float, v:Float):Bool return u >= x && u <= x + width && v >= y && v <= y + height;
 }
 
@@ -112,6 +131,7 @@ class Sheet {
   public final height:Int;
   public final views:Array<Viewport> = [];
   public final marks:Array<Mark> = [];
+  public final markStyles:Map<Int, MarkStyle> = [];
 
   public static function size(format:String):Result<{w:Int, h:Int}, String> return switch format {
     case "A0": Ok({w: 1189, h: 841});
@@ -119,13 +139,18 @@ class Sheet {
     case "A2": Ok({w: 594, h: 420});
     case "A3": Ok({w: 420, h: 297});
     case "A4": Ok({w: 297, h: 210});
+    case "A5": Ok({w: 210, h: 148});
     default: Err('Unknown sheet size "$format"');
   }
 
   public function new(id:String, project:String, title:String, number:String, format:String, portrait:Bool,
-      ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision) {
+      ?block:TitleBlock, ?details:SheetDetails, ?revision:DrawingRevision, ?customSize:{w:Int, h:Int}) {
     this.id = id;
-    final paper = switch size(format) {
+    final paper = if (customSize != null) {
+      if (customSize.w <= 0
+        || customSize.h <= 0) throw new Exception('Sheet $number: Custom sheet size must be positive');
+      customSize;
+    } else switch size(format) {
       case Ok(dimensions): dimensions;
       case Err(error): throw new Exception('Sheet $number: $error');
     };
@@ -136,11 +161,12 @@ class Sheet {
     marks.push(Line(8, y, width - 8, y, dark, 0.4));
     marks.push(Line(width - 53, y, width - 53, height - 8, dark, 0.25));
     if (block != null) {
-      final side = (width - 61) * 0.36, right = 48.0;
+      final side = (width - 61) * 0.36;
+      final right = width < 190 ? (width - 61) * 0.3 : 48.0;
       final room = width - 61 - side - right;
       final cx = 8 + side + room / 2;
-      marks.push(Label(cx, y + 6, project, Math.min(3.2, (room - 9) / project.codePointCount()), accent));
-      marks.push(Label(cx, y + 14, title, Math.min(5, (room - 9) / title.codePointCount()), dark));
+      marks.push(Label(cx, y + 6, project, Math.min(3.2, (room - 9) / Math.max(1, project.codePointCount())), accent));
+      marks.push(Label(cx, y + 14, title, Math.min(5, (room - 9) / Math.max(1, title.codePointCount())), dark));
       column(block.left, 8, side, y);
       column(block.right, width - 53 - right, right, y);
       for (x in [8 + side, width - 53 - right]) marks.push(Line(x, y, x, height - 8, dark, 0.25));
@@ -217,6 +243,12 @@ class Sheet {
     for (i in 0...lines.length)
       marks.push(Label(x + span / 2, y + step * (i + 1), lines[i],
         Math.min(2.6, (span - 4) / lines[i].codePointCount() / 0.6), dark));
+  }
+
+  public function addMark(mark:Mark, ?style:MarkStyle):Void {
+    final index = marks.length;
+    marks.push(mark);
+    if (style != null) markStyles.set(index, style);
   }
 
   /** Check at issue time. Model growth must never prevent an otherwise valid building edit. */

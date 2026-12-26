@@ -1,6 +1,14 @@
+import drawingkit.Sheet;
+import drawingkit.Sheet.DrawingRevision;
+import drawingkit.Sheet.SheetDetails;
+import drawingkit.SheetPdf;
+import drawingkit.SheetSvg;
 import materia.drawing.DrawingProjection;
 import materia.drawing.DrawingProjection.DrawingViewSpec;
+import materia.drawing.DrawingProjection.ProjectedDrawingView;
 import materia.drawing.DrawingSvgExporter;
+import materia.drawing.DrawingSvgExporter.DrawingBomRow;
+import materia.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadSpecData.ThreadHand;
@@ -380,6 +388,85 @@ class DrawingProjectionTests {
       "projected symbols and callouts follow the edited named face from the same thread packet");
     rejects(() -> DrawingProjection.project(part, 0.001, {id: "bad", direction: [0, 0, 0], up: [0, 1, 0]}),
       "drawing views reject a zero projection direction");
+
+    // DrawingKit Sheet / Viewport / SheetSvg / SheetPdf / BOM Table integration.
+    var singleSheet = DrawingSvgExporter.singleViewSheet(threaded).unwrap();
+    check(singleSheet.problem() == "" && singleSheet.width == 210 && singleSheet.height == 148
+      && singleSheet.views.length == 1,
+      "singleViewSheet produces a valid A5 DrawingKit Sheet with one viewport");
+    var singleSheetSvg = SheetSvg.render(singleSheet).unwrap();
+    check(singleSheetSvg.contains("data-style=\"thread-major\"")
+      && singleSheetSvg.contains("data-style=\"thread-minor\"")
+      && singleSheetSvg.contains("data-face-name=\"bore:cyl.side\"")
+      && singleSheetSvg.contains("data-style=\"callout-leader\"")
+      && singleSheetSvg.contains("M6 × 1"),
+      "singleViewSheet SVG via SheetSvg preserves thread strokes, leaders and callout labels");
+
+    var centreView:ProjectedDrawingView = {
+      partId: hidden.partId,
+      viewId: "front-with-centre",
+      lengthUnit: hidden.lengthUnit,
+      lines: hidden.lines.concat([{x1: 0.5, y1: -0.2, x2: 0.5, y2: 1.2, style: "centre"}]),
+      callouts: hidden.callouts,
+      bounds: hidden.bounds
+    };
+    var bomRows = [
+      new DrawingBomRow("1", "cube", "Tapped test block", "1", "6061-T6"),
+      new DrawingBomRow("2", "m6-screw", "ISO 4762 M6 x 8", "2", "A2-70")
+    ];
+    var sheetOptions = new MechanicalSheetOptions(sheetId: "M101",
+      project: "Materia Mechanical",
+      title: "Tapped Block — Multi-View",
+      number: "M101",
+      format: "A3",
+      bomTitle: "PARTS LIST",
+      bomRows:,
+      showDimensions: true);
+    var multiSheet = DrawingSvgExporter.toSheet([centreView, section, threaded], sheetOptions).unwrap();
+    check(multiSheet.problem() == "" && multiSheet.width == 420 && multiSheet.height == 297
+      && multiSheet.views.length == 4,
+      "multi-view mechanical sheet places three projected viewports and the BOM table without overlap or overflow");
+    var multiSvg = SheetSvg.render(multiSheet).unwrap();
+    check(multiSvg.contains('width="420mm" height="297mm"')
+      && multiSvg.contains("data-style=\"visible\"")
+      && multiSvg.contains("data-style=\"hidden\"")
+      && multiSvg.contains("stroke-dasharray=\"1.5 1.0\"")
+      && multiSvg.contains("data-style=\"centre\"")
+      && multiSvg.contains("stroke-dasharray=\"4.0 1.0 0.8 1.0\"")
+      && multiSvg.contains("data-style=\"section\"")
+      && multiSvg.contains("data-style=\"section-hatch\"")
+      && multiSvg.contains("data-style=\"thread-major\"")
+      && multiSvg.contains("data-style=\"dimension\"")
+      && multiSvg.contains("PARTS LIST")
+      && multiSvg.contains("Tapped test block")
+      && multiSvg.contains("6061-T6")
+      && multiSvg.contains("Materia Mechanical"),
+      "multi-view SheetSvg preserves visible, hidden dashed, centreline, section, thread, dimension, title block and BOM marks");
+
+    var revisedSheet = DrawingSvgExporter.toSheet([threaded],
+      new MechanicalSheetOptions(format: "A4",
+      details: new SheetDetails(drawnBy: "J. Matos", checkedBy: "QA", status: "ISSUED"),
+      revision: new DrawingRevision("A", "2026-12-26", "Initial mechanical release"))).unwrap();
+    check(revisedSheet.problem() == "", "mechanical sheet with details and revision block validates cleanly");
+    var revisedSvg = SheetSvg.render(revisedSheet).unwrap();
+    check(revisedSvg.contains("DRAWN BY") && revisedSvg.contains("J. Matos") && revisedSvg.contains("REV A"),
+      "mechanical sheet renders authorship details and revision metadata in the DrawingKit title block");
+
+    var pdfBytes = DrawingSvgExporter.pdf([centreView, section, threaded], sheetOptions).unwrap();
+    var pdfHeader = pdfBytes.length >= 7 ? pdfBytes.sub(0, 7).toString() : "";
+    check(pdfBytes.length > 1000 && pdfHeader == "%PDF-1.",
+      'multi-view mechanical PDF via SheetPdf.render returns valid PDF bytes (len=${pdfBytes.length}, header=$pdfHeader)');
+
+    var multiPagePdf = SheetPdf.render([multiSheet, revisedSheet], "Mechanical-Pack").unwrap();
+    var multiPageHeader = multiPagePdf.length >= 7 ? multiPagePdf.sub(0, 7).toString() : "";
+    check(multiPagePdf.length > pdfBytes.length && multiPageHeader == "%PDF-1.",
+      'SheetPdf.render combines multiple mechanical sheets into a valid multi-page PDF');
+
+    check(DrawingSvgExporter.toSheet([]).isErr(), "toSheet rejects an empty view list");
+    check(DrawingSvgExporter.toViewport(threaded, 10, 10, 0).isErr(), "toViewport rejects a non-positive scale");
+    check(DrawingSvgExporter.toSheet([threaded], new MechanicalSheetOptions(format: "B99")).isErr(),
+      "toSheet rejects an unknown paper format");
+
     return assertions;
   }
 }

@@ -5,6 +5,7 @@ rootPackage = "materia"
 name = "projectkit"
 
 [dependencies]
+drawingkit = { workspace = true }
 materialkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
