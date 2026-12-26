@@ -1,6 +1,7 @@
 package archkit;
 
 import archkit.BuildingInput.CircuitInput;
+import archkit.ElectricalLayout.CableTrace;
 import bimkit.core.ServiceBox;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Table;
@@ -87,7 +88,7 @@ class BoardSchedule {
 
   function new(plan:Plan, inputs:Array<CircuitInput>, box:ServiceBox) {
     this.box = box;
-    final cables = CableRun.all(plan, []);
+    final cables = ElectricalLayout.cables(plan);
     var spaces = fixed;
     for (c in inputs) {
       final type = CircuitType.all.find(t -> t.key == c.type) ?? throw new Exception('Unchecked circuit ${c.code}');
@@ -110,7 +111,7 @@ class BoardSchedule {
     used = spaces;
   }
 
-  static function reach(cables:Array<CableRun>, run:CableRun):Float {
+  static function reach(cables:Array<CableTrace>, run:CableTrace):Float {
     final joint = cables.find(c -> c.device.id == run.from.id);
     return run.length + (joint == null ? 0.0 : reach(cables, joint));
   }

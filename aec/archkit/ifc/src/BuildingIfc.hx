@@ -16,6 +16,7 @@ import framingkit.geometry.WallInterference;
 
 /** IFC projection of the native architectural wall model and its catalog parts. */
 class BuildingIfc {
+  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   /** Whether the building has steel framing or structural connections, which take most of the time of an export. */
   public static function hasFraming(building:Building):Bool return ResolvedFraming.connected(building);
 

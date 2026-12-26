@@ -229,10 +229,8 @@ class WallEdit {
       if (left.vertical != right.vertical || line(left) != line(right) || high(left) != low(right))
         return Err("Join two collinear walls that share an endpoint");
       if (left.assembly.id != right.assembly.id) return Err("Wall assemblies must match");
-      if (left.assembly.wallContribution == framingkit.SteelFraming.ID
-        && (framingkit.SteelFraming.preset(left).profile != framingkit.SteelFraming.preset(right).profile
-        || framingkit.SteelFraming.track(left).profile != framingkit.SteelFraming.track(right).profile))
-        return Err("Match the stud and track profiles before joining");
+      final ext = FramingHooks.current();
+      if (ext != null) try ext.canJoinWalls(left, right);
       final straps = left.bracing ?? bimkit.core.WallBracing.defaults;
       if (!straps.same(right.bracing ?? bimkit.core.WallBracing.defaults))
         return Err("Match the two wall bracing settings before joining");

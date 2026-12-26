@@ -2,7 +2,6 @@ package archkit;
 
 import bimkit.core.Assembly;
 import bimkit.core.Roof;
-import framingkit.RoofPanelLayout;
 import std.text.StringBuilder;
 
 struct RoofClimate {
@@ -50,9 +49,9 @@ class RoofMoistureReview {
     final film = HeatResistance.INSIDE, result:Array<LoftSection> = [];
     for (roof in plan.building.roofs) {
       final cover = roof.spec.cassetteCover;
-      final product = cover == null || cover.layers.length != 1 ? null
-        : RoofPanelLayout.catalog().find(p -> p.material == cover.layers[0].material);
-      if (product == null) return Err('Roof #${roof.spec.id} needs a catalogue panel for its thermal resistance');
+      final resistance = cover == null || cover.layers.length != 1 ? null
+        : HeatResistance.roofPanelResistance(cover.layers[0].material);
+      if (resistance == null) return Err('Roof #${roof.spec.id} needs a catalogue panel for its thermal resistance');
       final trim = roof.spec.trim;
       final closed = trim != null && trim.rim.length > 0 && roof.spec.ventGap == 0;
       final seen:Map<String, Bool> = [];
@@ -62,7 +61,7 @@ class RoofMoistureReview {
         seen.set(ceiling.id, true);
         // Two still-air films bound the loft on each side of the ceiling and panel.
         final below = 2 * film + try HeatResistance.layers(ceiling.layers);
-        result.push(new LoftSection(roof, ceiling, below, film + product.resistance + HeatResistance.OUTSIDE, closed));
+        result.push(new LoftSection(roof, ceiling, below, film + resistance + HeatResistance.OUTSIDE, closed));
       }
     }
     return Ok(result);

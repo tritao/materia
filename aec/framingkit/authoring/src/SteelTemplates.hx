@@ -1,5 +1,9 @@
-package archkit;
+package framingkit.authoring;
 
+import archkit.AssemblyEdit;
+import archkit.Authoring;
+import archkit.Plan;
+import archkit.SteelSystem;
 import bimkit.core.Wall;
 import bimkit.core.WallBracing;
 import bimkit.core.WallFastening;
@@ -10,6 +14,8 @@ import std.json.Json;
 
 /** A template is a named HXON assembly. Its ID is the link shared by all users. */
 class SteelTemplates {
+  static function __init__():Void FramingAuthoring.register();
+
   static function quote(value:String):String return Json.print(Text(value));
 
   public static function list(plan:Plan):Array<{id:String, name:String}> {

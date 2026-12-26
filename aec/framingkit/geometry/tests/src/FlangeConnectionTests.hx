@@ -107,8 +107,8 @@ import std.test.Expect;
     src.replace('face = "south"', 'face = "south" assembly = "c2" steelFlangeSide = "positive" steelRivet = "R40"')
   ]) {
     final plan = Plan.load(input).unwrap();
-    final rules = new archkit.SteelLayout.SteelRules("c2", "c1", "c3", "", true);
-    final frame = archkit.SteelLayout.preview(plan, rules).unwrap().frame;
+    final rules = new framingkit.authoring.SteelLayout.SteelRules("c2", "c1", "c3", "", true);
+    final frame = framingkit.authoring.SteelLayout.preview(plan, rules).unwrap().frame;
     final run = frame.walls.find(r -> r.wall.id == "b1") ?? throw new Exception("Missing entry");
     final pin = run.rivets.find(r -> r.first == "d1/header" && r.second.endsWith("/above"))
       ?? throw new Exception("Missing shifted fixing");

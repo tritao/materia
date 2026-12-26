@@ -1,9 +1,10 @@
-package archkit;
+package framingkit.authoring;
 
-import archkit.SteelLayout.SteelRules;
-import archkit.SteelSupports.SupportReview;
+import archkit.Plan;
 import framingkit.ResolvedFraming;
 import framingkit.SteelPreset;
+import framingkit.authoring.SteelLayout.SteelRules;
+import framingkit.authoring.SteelSupports.SupportReview;
 import std.json.Json;
 
 private typedef FloorTrial = {
@@ -13,6 +14,8 @@ private typedef FloorTrial = {
 /** Each upper level has a single profile and direction. Resolve complete
     trial models so cuts, beam elevations and actual fixing rows count. */
 class SteelFloorLayout {
+  static function __init__():Void FramingAuthoring.register();
+
   public static function stage(plan:Plan, rules:SteelRules, supports:SteelSupports,
       ?alternative:SteelRules):Result<Plan, String> {
     final profile = SteelPreset.floors().find(s -> s.profile == rules.floorProfile);

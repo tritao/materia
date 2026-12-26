@@ -1,5 +1,8 @@
-package archkit;
+package framingkit.authoring;
 
+import archkit.AssemblyEdit;
+import archkit.Authoring;
+import archkit.Plan;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
 import framingkit.SteelPreset;
@@ -8,6 +11,8 @@ import std.json.Json;
 
 /** All selected walls are published in one validated document revision. */
 class SteelEdit {
+  static function __init__():Void FramingAuthoring.register();
+
   static function wall(plan:Plan, id:String):Result<Wall, String> {
     for (level in plan.levels) for (w in level.walls) if (w.id == id) return Ok(w);
     return Err('Choose a wall in this project');

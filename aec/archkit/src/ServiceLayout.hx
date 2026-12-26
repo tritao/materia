@@ -318,7 +318,7 @@ class ServiceLayout {
   }
 
   /** The segments of a plan already accepted by `resolve`, so a failure here is a bug. */
-  internal static function segments(plan:Plan):Array<ServiceSegment> return switch resolve(plan) {
+  public static function segments(plan:Plan):Array<ServiceSegment> return switch resolve(plan) {
     case Ok(found): found;
     case Err(error): throw new Exception('Invalid services in a resolved plan: $error');
   };

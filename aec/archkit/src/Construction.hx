@@ -29,7 +29,8 @@ internal class Construction {
       edge:std.schema.Quantity, flange:String, side:String):Result<Null<bimkit.core.WallFastening>, String> {
     final rule = new bimkit.core.WallFastening(rivet, try Plan.mm(pitch, id), try Plan.mm(end, id),
       try Plan.mm(edge, id), flange, side);
-    final problem = framingkit.WallFasteners.problem(rule);
+    final ext = FramingHooks.current();
+    final problem = ext == null ? "" : ext.wallFasteningProblem(rule);
     if (problem != "") return Err('Wall #$id: $problem');
     return Ok(rule.same(bimkit.core.WallFastening.defaults) ? null : rule);
   }
@@ -57,27 +58,26 @@ internal class Construction {
   static function validateSteel(wall:Wall, linked:Bool):Result<Void, String> {
     for (o in wall.openings) if (o.installationGap != 0) {
       final gap = o.installationGap;
-      if (wall.assembly.wallContribution != framingkit.SteelFraming.ID || o.lintelHeight > 0 || gap < 0 || gap > o.along
-        || gap > wall.length - o.along - o.width)
+      if (wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION || o.lintelHeight > 0 || gap < 0
+        || gap > o.along || gap > wall.length - o.along - o.width)
         return Err('Invalid steel installation gap on #${o.id}');
     }
-    if (wall.openings.exists(o -> o.steelReinforced) && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
+    if (wall.openings.exists(o -> o.steelReinforced)
+      && wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
       return Err('Wall #${wall.id} needs steel framing for reinforced openings');
     if ((wall.fastening != null || wall.bracing != null)
-      && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
+      && wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
       return Err('Wall #${wall.id} needs steel framing for fastening settings');
-    if (wall.studSpacing != 400 && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
+    if (wall.studSpacing != 400 && wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
       return Err('Stud spacing requires steel framing on #${wall.id}');
+    final ext = FramingHooks.current();
+    if (ext == null) return Ok();
     if (wall.fastening != null) {
-      final problem = framingkit.WallFasteners.problem(wall.fastening);
+      final problem = ext.wallFasteningProblem(wall.fastening);
       if (problem != "") return Err('Wall #${wall.id}: $problem');
     }
-    if (linked || wall.assembly.coreThickness > 0 || wall.steelTrack != "" || wall.studSpacing != 400) {
-      try {
-        final section = framingkit.SteelFraming.track(wall);
-        if (wall.studSpacing < 2 * section.flange) return Err('Stud spacing on #${wall.id} must allow two flanges');
-      } catch (error:Exception) return Err(error.message);
-    }
+    if (linked || wall.assembly.coreThickness > 0 || wall.steelTrack != "" || wall.studSpacing != 400)
+      try ext.validateWallSteel(wall, linked);
     return Ok();
   }
 
@@ -176,7 +176,8 @@ internal class Construction {
       building.serviceFrames.push(new bimkit.core.ServiceFrame(id, f.header.labels[0], level.id, at.x, at.y,
         at.width, at.depth, height, level.elevation, at.face, f.profile, try Plan.mm(f.spacing, id, true), rails));
     }
-    return framingkit.ServiceFrameSteel.check(building);
+    final ext = FramingHooks.current();
+    return ext == null ? Ok() : ext.validateServiceFrames(building);
   }
 
   static function openings(doors:Array<DoorInput>, windows:Array<WindowInput>, length:Int, links:MaterialLinks,
@@ -227,14 +228,18 @@ internal class Construction {
     final assemblies:Map<String, Assembly>= [];
     for (a in input.assembly) {
       final key = try Plan.identity(a.header);
-      final custom = a.steelAssembly == framingkit.SteelAssembly.CUSTOM;
-      if (custom && a.wallContribution != "" && a.wallContribution != framingkit.SteelFraming.ID)
+      final custom = a.steelAssembly == FramingHooks.CUSTOM_STEEL_ASSEMBLY;
+      if (custom && a.wallContribution != "" && a.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
         return Err('Custom steel assembly #$key has a conflicting contribution');
       if (a.steelAssembly != "" && !custom) {
-        if (a.layer.length != 0 || (a.wallContribution != "" && a.wallContribution != framingkit.SteelFraming.ID))
+        if (a.layer.length != 0
+          || (a.wallContribution != "" && a.wallContribution != FramingHooks.STEEL_CONTRIBUTION))
           return Err('Catalog steel assembly #$key supplies its own layers and framing contribution');
         final core = try Plan.mm(a.steelCore, key, true);
-        assemblies.set(key, try framingkit.SteelAssembly.resolve(key, a.header.labels[0], a.steelAssembly, core));
+        final ext = FramingHooks.current();
+        if (ext == null)
+          return Err('Steel assembly preset "${a.steelAssembly}" requires a structural framing extension');
+        assemblies.set(key, try ext.resolveSteelAssembly(key, a.header.labels[0], a.steelAssembly, core));
         continue;
       }
       final layers:Array<Layer>= [];
@@ -261,7 +266,10 @@ internal class Construction {
       }
       if (custom) {
         final core = try Plan.mm(a.steelCore, key, true);
-        assemblies.set(key, try framingkit.SteelAssembly.custom(key, a.header.labels[0], core, layers));
+        final ext = FramingHooks.current();
+        assemblies.set(key, ext != null ? try ext.customSteelAssembly(key, a.header.labels[0], core, layers)
+          : try Assembly.framed(key, a.header.labels[0], FramingHooks.STEEL_CONTRIBUTION,
+          new Layer(key + "/core", "Steel framing", core), layers));
         continue;
       }
       if (total == 0) return Err('Assembly #$key needs layers');
@@ -494,11 +502,10 @@ internal class Construction {
         fix.target, fix.mode));
       for (wall in storey.walls) if (!wall.steelRoofHead
         && (wall.panelBreak != null || wall.backingStuds.length + wall.studOverrides.length > 0)) {
-        try {
-          if (wall.assembly.wallContribution != framingkit.SteelFraming.ID)
-            return Err('Authored panels and studs on wall #${wall.id} need a steel framing assembly');
-          framingkit.SteelFraming.machining(wall, storey);
-        } catch (error:Exception) return Err(error.message);
+        if (wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
+          return Err('Authored panels and studs on wall #${wall.id} need a steel framing assembly');
+        final ext = FramingHooks.current();
+        if (ext != null) try ext.validateWallOverrides(wall, storey);
       }
       if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
       try PolygonClearance.check(storey);
@@ -507,8 +514,9 @@ internal class Construction {
         for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
           && (o.installationGap > o.cutBase() || o.installationGap > clear - o.sill - o.height))
           return Err('Installation gap exceeds wall height on #${o.id}');
-        for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
-          final issue = framingkit.OpeningInstallation.problem(wall, o);
+        final ext = FramingHooks.current();
+        if (ext != null) for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
+          final issue = ext.openingInstallationProblem(wall, o);
           if (issue != null) return Err('Installation #${o.id}: $issue');
         }
         _ = try DeckLayout.add(storey, input, sourceLevel, assemblies);
@@ -517,7 +525,8 @@ internal class Construction {
         final panel = new Slab("slab-" + p.id, space, level.slab, p, level.slabAssembly, level.floorProfile,
           level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing,
           floorFoundation: level.floorFoundation, turned: sourceLevel?.joistAxis == "x");
-        final problem = framingkit.FloorFraming.problem(panel);
+        final ext = FramingHooks.current();
+        final problem = ext == null ? null : ext.floorFramingProblem(panel);
         if (problem != null) return Err(problem);
         slabs.push(panel);
       }
@@ -533,7 +542,8 @@ internal class Construction {
         for (bi in 0...bays.length) {
           final key = bi == 0 ? target.id : target.id + "-" + cut.id + "-" + bi;
           final bay = target.bay(key, bays[bi], target.frameCuts.concat([cut]));
-          final problem = framingkit.FloorFraming.problem(bay);
+          final ext = FramingHooks.current();
+          final problem = ext == null ? null : ext.floorFramingProblem(bay);
           if (problem != null) return Err(problem);
           slabs.insert(at + bi, bay);
         }
@@ -548,8 +558,9 @@ internal class Construction {
           final at = slabs.indexOf(target);
           slabs[at] = target.bay(target.id, parts[0], target.frameCuts);
           slabs.insert(at + 1, target.bay(target.id + "-" + key, parts[1], target.frameCuts));
-          for (si in at...(at + 2)) {
-            final problem = framingkit.FloorFraming.problem(slabs[si]);
+          final ext = FramingHooks.current();
+          if (ext != null) for (si in at...(at + 2)) {
+            final problem = ext.floorFramingProblem(slabs[si]);
             if (problem != null) return Err(problem);
           }
         }
@@ -693,7 +704,7 @@ internal class Construction {
         thickness, try Plan.mm(r.overhang, key), gables, slopes, eaves, assembly, r.cassettePattern,
         try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true), trim, lights, dormers, penetrations,
         cover, try Plan.mm(r.ventGap, key + ".ventGap"),
-        cover == null || purlins != null ? 0 : framingkit.EaveBearing.clearance, purlins:));
+        cover == null || purlins != null ? 0 : FramingHooks.eaveBearingClearance(), purlins:));
     }
     final stairs:Array<bimkit.core.Stair.StairSpec> = [];
     for (s in input.stair) {
@@ -765,19 +776,8 @@ internal class Construction {
     try serviceFrames(building, input);
     try serviceBoxes(building, input);
     _ = try RaftEdging.resolve(building, input, assemblies);
-    if (framingkit.ResolvedFraming.requiresValidation(building)) {
-      // Validate both halves of every connection before accepting the edit.
-      try {
-        new framingkit.ResolvedFraming(building);
-      } catch (error:Exception) return Err(error.message);
-      return Ok(building);
-    }
-    for (storey in building.storeys) for (wall in storey.walls) if (wall.steelRoofHead) {
-      try {
-        final head = framingkit.SteelRoofHead.resolve(building, wall, storey);
-        framingkit.SteelFraming.machining(wall, storey, head:);
-      } catch (error:Exception) return Err(error.message);
-    }
+    final ext = FramingHooks.current();
+    if (ext != null) try ext.validateBuilding(building);
     return Ok(building);
   }
 }

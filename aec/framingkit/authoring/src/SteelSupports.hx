@@ -1,5 +1,8 @@
-package archkit;
+package framingkit.authoring;
 
+import archkit.AssemblyEdit;
+import archkit.Authoring;
+import archkit.Plan;
 import framingkit.BaseAnchor;
 import framingkit.ResolvedFraming;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
@@ -14,6 +17,8 @@ struct SupportReview {
 
 /** Base attachments are wall options. They are never inherited from a system. */
 class SteelSupports {
+  static function __init__():Void FramingAuthoring.register();
+
   public final proposed:Map<String, String> = [];
   public final reviews:Array<SupportReview> = [];
   public final selected:Map<String, String> = [];

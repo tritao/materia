@@ -4,7 +4,6 @@ import bimkit.core.Assembly;
 import bimkit.core.Wall;
 import bimkit.core.WallBracing;
 import bimkit.core.WallFastening;
-import framingkit.SteelFraming;
 import std.document.Block;
 
 /** Assembly defaults. Authored wall fields win even when set to a schema default. */
@@ -28,11 +27,8 @@ class SteelSystem {
   }
 
   public function validate(assembly:Assembly):Result<Void, String> {
-    try {
-      final section = SteelFraming.selectTrack(assembly.id, assembly, profile, track);
-      if (spacing < 2 * section.flange) return Err('Stud spacing on #${assembly.id} must allow two flanges');
-    } catch (error:Exception) return Err(error.message);
-    return Ok();
+    final ext = FramingHooks.current();
+    return ext == null ? Ok() : ext.validateSteelSystem(assembly, profile, track, spacing);
   }
 
   public function inherit(w:Wall, block:Null<Block>):Wall {

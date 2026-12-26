@@ -253,21 +253,21 @@ class Plan {
     final spacing = try mm(input.joistSpacing, '#$id.joistSpacing', true);
     final depth = try mm(input.latticeDepth, '#$id.latticeDepth', true);
     final pitch = try mm(input.braceSpacing, '#$id.braceSpacing', true);
-    if (input.latticePattern != "" && !framingkit.LatticeJoist.patterns().contains(input.latticePattern))
+    if (input.latticePattern != "" && !FramingHooks.isLatticePattern(input.latticePattern))
       return Err('Unknown lattice pattern at #$id');
     final foundation = try mm(input.floorFoundation, '#$id.floorFoundation');
-    if (foundation != 0 && (input.floorProfile == "" || foundation < framingkit.BaseAnchor.drillDepth + 20))
+    if (foundation != 0 && (input.floorProfile == "" || foundation < FramingHooks.floorBaseMinDepth()))
       return Err('Floor foundation at #$id requires steel framing and at least 110 mm of concrete');
     var slab = assembly == null ? try mm(input.slab, "#" + id + ".slab") : (assembly.thickness).toInt();
     if (input.floorProfile != "") {
-      final system = framingkit.SteelPreset.floors().find(p -> p.profile == input.floorProfile);
+      final system = FramingHooks.floorProfile(input.floorProfile);
       if (system == null) return Err('Unknown floor profile "${input.floorProfile}" at #$id');
       if (assembly != null || slab != 0) return Err('Floor framing replaces the slab or slab assembly at #$id');
       if (spacing < 2 * system.flange) return Err('Joist spacing too small at #$id');
       slab = input.latticePattern == "" ? (system.web).toInt() : depth;
     }
     if (slab < 0 || elevation < -2147483648.0 + slab + foundation + (foundation > 0
-      && input.latticePattern != "" ? framingkit.FloorAnchor.clearance : 0)) return Err("Invalid slab at #" + id);
+      && input.latticePattern != "" ? FramingHooks.floorAnchorClearance() : 0)) return Err("Invalid slab at #" + id);
     final existing = reuse == null ? null : reuse.unchanged.get(id);
     if (existing != null) return Ok(new Layout(id, existing.label, elevation, height, slab, assembly,
       input.floorProfile, spacing,

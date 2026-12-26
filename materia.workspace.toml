@@ -36,6 +36,7 @@ flexspline-hobber = { path = "machines/flexspline-hobber" }
 flexspline-hobber-parts = { path = "machines/flexspline-hobber/machine/hobber" }
 flexspline-hobber-session = { path = "machines/flexspline-hobber/session" }
 framingkit = { path = "aec/framingkit" }
+"framingkit.authoring" = { path = "aec/framingkit/authoring" }
 "framingkit.geometry" = { path = "aec/framingkit/geometry" }
 gearkit = { path = "manufacturing/gearkit" }
 gearkit-tests = { path = "manufacturing/gearkit/tests" }
@@ -146,7 +147,7 @@ layers = [
   ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator", "machinekit-core"],
   ["manufacturing/*", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
-  ["robotics/robotkit/*", "archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
+  ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
   ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
   ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],

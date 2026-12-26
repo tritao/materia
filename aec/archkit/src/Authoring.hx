@@ -18,7 +18,7 @@ class Authoring {
   static function quote(s:String):String return Json.print(Text(s));
 
   // Reserve IDs for the whole batch before HXON binds any of its new blocks.
-  internal static function allocator(plan:Plan):Void->String return reserve(plan.binding.document);
+  public static function allocator(plan:Plan):Void->String return reserve(plan.binding.document);
 
   internal static function reserve(document:std.document.Document):Void->String {
     var serial = 1;

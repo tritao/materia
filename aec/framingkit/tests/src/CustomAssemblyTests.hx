@@ -1,6 +1,6 @@
 import archkit.AssemblyEdit;
 import archkit.Plan;
-import archkit.SteelTemplates;
+import framingkit.authoring.SteelTemplates;
 import framingkit.WallSheathing;
 import std.test.Expect;
 

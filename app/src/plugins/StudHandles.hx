@@ -6,7 +6,7 @@ import app.PerspectiveCamera;
 import app.ViewportParameters;
 import app.drawing.DrawingSurface;
 import archkit.Plan;
-import archkit.SteelEdit;
+import framingkit.authoring.SteelEdit;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;

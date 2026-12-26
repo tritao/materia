@@ -3,6 +3,15 @@ package archkit;
 import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceLayout.ServiceSegment;
 
+/** One unbroken cable to a device, from the device it is joined at or from the board or cabinet. */
+struct CableTrace {
+  public final system:String;
+  public final device:ServicePoint;
+  public final from:ServicePoint;
+  /** Along the route, without spare cable. */
+  public final length:Float;
+}
+
 /** Directed containment trees for power and telecom. Several circuit groups may use a common power route. */
 class ElectricalLayout {
   public static function tag(p:ServicePoint):String return switch p.device {
@@ -105,6 +114,49 @@ class ElectricalLayout {
       at = parent.get(at);
     }
     return false;
+  }
+
+  public static function cables(plan:Plan):Array<CableTrace> {
+    final feeds:Map<String, ServiceSegment> = [];
+    final runs = ServiceLayout.segments(plan).filter(s -> s.system == "electrical" || s.system == "telecom");
+    for (s in runs) feeds.set(s.b.id, s);
+    final result:Array<CableTrace> = [];
+    for (s in runs) {
+      final device = s.b;
+      if (device.device == "" || device.device == "spare") continue;
+      final up = tracePath(feeds, device);
+      if (device.joint == "") {
+        result.push(new CableTrace(s.system, device, up[up.length - 1].a, traceMetres(up)));
+        continue;
+      }
+      final joint = runs.find(c -> c.b.id == device.joint)?.b
+        ?? throw new Exception('Missing joint of #${device.id}');
+      final other = tracePath(feeds, joint);
+      // Both routes lead to the board. The cable leaves out the part they share.
+      while (up.length > 0 && other.length > 0 && up[up.length - 1].b.id == other[other.length - 1].b.id) {
+        _ = up.pop();
+        _ = other.pop();
+      }
+      result.push(new CableTrace(s.system, device, joint, traceMetres(up) + traceMetres(other)));
+    }
+    return result;
+  }
+
+  static function traceMetres(path:Array<ServiceSegment>):Float {
+    var sum = 0.0;
+    for (s in path) sum += s.length() / 1000;
+    return sum;
+  }
+
+  /** The segments from a point back to the board or cabinet. */
+  static function tracePath(feeds:Map<String, ServiceSegment>, from:ServicePoint):Array<ServiceSegment> {
+    final result:Array<ServiceSegment> = [];
+    var feed = feeds.get(from.id);
+    while (feed != null) {
+      result.push(feed);
+      feed = feeds.get(feed.a.id);
+    }
+    return result;
   }
 
   public static function csv(plan:Plan):String {

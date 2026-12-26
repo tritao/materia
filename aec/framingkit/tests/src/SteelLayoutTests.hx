@@ -1,8 +1,8 @@
 import archkit.Plan;
-import archkit.SteelEdit;
-import archkit.SteelLayout;
-import archkit.SteelLayout.SteelRules;
-import archkit.SteelTemplates;
+import framingkit.authoring.SteelEdit;
+import framingkit.authoring.SteelLayout;
+import framingkit.authoring.SteelLayout.SteelRules;
+import framingkit.authoring.SteelTemplates;
 import framingkit.ResolvedFraming;
 import framingkit.WallClash;
 import framingkit.WallClash.JunctionPart;

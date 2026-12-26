@@ -1,6 +1,9 @@
-package archkit;
+package framingkit.authoring;
 
 import archkit.BuildingInput.ViewportInput;
+import archkit.Plan;
+import archkit.QuantityExport;
+import archkit.ServiceLayout;
 import archkit.ServiceLayout.ServicePoint;
 import archkit.ServiceLayout.ServiceSegment;
 import drawingkit.Sheet;
@@ -21,6 +24,8 @@ struct FrameEnd {
 
 /** Contents and elevation of one service frame, taken from the routes that cross it. */
 class WorkshopFrame {
+  static function __init__():Void FramingAuthoring.register();
+
   static inline final TABLE = 112.0;
 
   public final steel:ServiceFrameSteel;

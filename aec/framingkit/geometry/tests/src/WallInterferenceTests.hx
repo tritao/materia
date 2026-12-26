@@ -16,8 +16,8 @@ import std.test.Expect;
 
 @:test function nestedTrackIntersections():Void {
   final plan = Plan.load(Embed.text("../../../examples/automatic-walls.hxon")).unwrap();
-  final rules = new archkit.SteelLayout.SteelRules("c2", "c1", "c3", "", true);
-  final layout = archkit.SteelLayout.preview(plan, rules, WallInterference.check).unwrap();
+  final rules = new framingkit.authoring.SteelLayout.SteelRules("c2", "c1", "c3", "", true);
+  final layout = framingkit.authoring.SteelLayout.preview(plan, rules, WallInterference.check).unwrap();
   Expect.equal([for (hit in layout.clashes) hit.detail()].join(", "), "");
   Expect.equal(layout.audit.errors, 0);
   Expect.equal(layout.audit.findings.filter(f -> f.code == "JUNCTION_SPACER" && f.severity == "info").length, 4);

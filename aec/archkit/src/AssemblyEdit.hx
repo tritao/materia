@@ -74,8 +74,10 @@ class AssemblyEdit {
       case Text(_):
       default: return Err("Edit the assembly formula in HXON");
     }
-    final stock = try framingkit.SteelAssembly.resolve(id, a.header.labels[0], a.steelAssembly, a.steelCore.amount);
-    final binding = try plan.binding.edit([{field: field, value: Text(framingkit.SteelAssembly.CUSTOM)}]);
+    final ext = FramingHooks.current();
+    if (ext == null) return Err("Steel assembly customization requires a structural framing extension");
+    final stock = try ext.resolveSteelAssembly(id, a.header.labels[0], a.steelAssembly, a.steelCore.amount);
+    final binding = try plan.binding.edit([{field: field, value: Text(FramingHooks.CUSTOM_STEEL_ASSEMBLY)}]);
     final parent = binding.document.byId(id);
     if (parent == null) return Err("Missing assembly");
     final fresh = Authoring.allocator(plan);
@@ -236,7 +238,7 @@ class AssemblyEdit {
     return defineBoundary(plan, target, id);
   }
 
-  internal static function boundaryText(w:bimkit.core.Wall, key:String, id:String):String {
+  public static function boundaryText(w:bimkit.core.Wall, key:String, id:String):String {
     final assignment = id == "" ? "" : " assembly = " + quote(id);
     final other = w.neighbor == "" ? "" : " neighbor = " + quote(w.neighbor);
     return 'wall ${quote(w.label)} #$key { owner = ${quote(w.owner)} face = ${quote(w.face)}$other span = ${quote(WallIdentity.selector(w))}$assignment }';

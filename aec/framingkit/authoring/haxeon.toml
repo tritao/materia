@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "framingkit.authoring"
+
+[package]
+name = "framingkit.authoring"
+
+[dependencies]
+"archkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
+"drawingkit" = { workspace = true }
+"framingkit" = { workspace = true }
+"haxeon-document" = { workspace = true }
+"haxeon-expression" = { workspace = true }

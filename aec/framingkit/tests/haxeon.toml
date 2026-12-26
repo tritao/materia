@@ -9,4 +9,5 @@ name = "framingkit-tests"
 "codes-pt" = { workspace = true }
 "deliverykit" = { workspace = true }
 "framingkit" = { workspace = true }
+"framingkit.authoring" = { workspace = true }
 "supplykit" = { workspace = true }

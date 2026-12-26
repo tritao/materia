@@ -8,6 +8,7 @@ import deliverykit.HousingCost.HousingPrices;
 
 /** The questions to ask after every change to a house. All answers come from the house file, never from an export. */
 class HouseCheck {
+  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   /** What has to be put right. */
   public final problems:Array<String> = [];
   final lines:Array<String> = [];
