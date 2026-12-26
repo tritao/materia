@@ -13,7 +13,7 @@ nksim_result TestPhysicsBackend::body_create(const BackendBodyDesc &desc,
         return NKSIM_ERROR_INVALID_ARGUMENT;
     TestBody body;
     body.id = next_body++;
-    body.desc = desc;
+    body.describe(desc);
     if(!desc.has_inertial_properties&&desc.mass>0&&(desc.shape_type==NKSIM_SHAPE_CONVEX||!desc.shape_parts.empty()))derive_hull_inertia(body.desc);
     body.state.backend_body = body.id;
     body.state.position = desc.position;
@@ -79,7 +79,7 @@ nksim_result TestPhysicsBackend::body_reconfigure(std::uint64_t id, const Backen
     if (!next.has_inertial_properties && next.mass > 0 &&
         (next.shape_type == NKSIM_SHAPE_CONVEX || !next.shape_parts.empty()))
         derive_hull_inertia(next);
-    body->desc = std::move(next);
+    body->describe(std::move(next));
     if (body->desc.motion_type != NKSIM_MOTION_KINEMATIC) body->carrier.clear();
     return NKSIM_OK;
 }

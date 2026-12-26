@@ -312,6 +312,78 @@ void force_cap_probe() {
     }
 }
 
+/** The kinematic step's contact boxes are measured once per shape; they must still follow a new shape and a pushed body. */
+void contact_boxes_follow_shape_and_pose() {
+    auto b = make_test_physics_backend();
+    nksim_world_desc world{};
+    ok(b->initialize(world));
+    auto hull = [](double cx, double half) {
+        std::vector<float> vertices;
+        for (int corner = 0; corner < 8; ++corner)
+            for (int axis = 0; axis < 3; ++axis)
+                vertices.push_back(static_cast<float>((axis == 0 ? cx : 0) + ((corner >> axis) & 1 ? half : -half)));
+        return vertices;
+    };
+    auto contacts = [&] {
+        ok(b->step(.01, 1));
+        std::vector<BackendContact> found;
+        ok(b->read_contacts(found));
+        return found;
+    };
+    BackendBodyDesc wall;
+    wall.motion_type = NKSIM_MOTION_STATIC;
+    wall.shape_type = NKSIM_SHAPE_CONVEX;
+    wall.shape_vertices = hull(0, .125);
+    wall.collision_layer = wall.collision_mask = 1;
+    std::uint64_t wall_id;
+    ok(b->body_create(wall, &wall_id));
+    BackendBodyDesc tool = wall;
+    tool.motion_type = NKSIM_MOTION_KINEMATIC;
+    tool.position = {.5, 0, 0};
+    std::uint64_t tool_id;
+    ok(b->body_create(tool, &tool_id));
+    check(contacts().empty(), "hulls apart do not touch");
+    tool.shape_vertices = hull(-.25, .1875); // off its body's origin: reaches x = 0.0625, inside the wall
+    ok(b->body_reconfigure(tool_id, tool));
+    auto found = contacts();
+    check(found.size() == 1 && found[0].body_a == tool_id && found[0].body_b == wall_id, "a new hull is measured");
+    near(found[0].distance, -.0625, "new hull overlap");
+    // Two pieces, the second one clear of the wall.
+    BackendShapePart near_part, far_part;
+    near_part.type = far_part.type = NKSIM_SHAPE_CONVEX;
+    near_part.vertices = hull(0, .125);
+    near_part.position = {-.3125, 0, 0};
+    far_part.vertices = hull(0, .125);
+    far_part.position = {.5, 0, 0};
+    tool.shape_parts = {far_part, near_part};
+    ok(b->body_reconfigure(tool_id, tool));
+    found = contacts();
+    check(found.size() == 1 && found[0].part_a == 1, "only the piece in the wall touches it");
+    near(found[0].distance, -.0625, "piece overlap");
+    tool.shape_parts.clear();
+    tool.shape_vertices = hull(0, .125);
+    ok(b->body_reconfigure(tool_id, tool));
+    check(contacts().empty(), "a shape without pieces drops the old ones");
+    // A free body with two pieces in the wall: the first push parts both, so the second must see the new pose.
+    BackendBodyDesc free_body = wall;
+    free_body.motion_type = NKSIM_MOTION_DYNAMIC;
+    free_body.mass = 1;
+    free_body.position = {0, .1875, 0};
+    auto low = near_part;
+    low.position = {0, 0, -.0625};
+    auto high = near_part;
+    high.position = {0, 0, .0625};
+    free_body.shape_parts = {low, high};
+    std::uint64_t free_id;
+    ok(b->body_create(free_body, &free_id));
+    ok(b->step(.01, 1));
+    BackendBodyState pushed;
+    pushed.backend_body = free_id;
+    ok(b->read_body_states(&pushed, 1));
+    near(pushed.position[0], 0, "push direction x");
+    near(pushed.position[1], .25, "the push parts both pieces once");
+    near(pushed.position[2], 0, "push direction z");
+}
 int main() {
     {
         auto b = world();
@@ -1142,6 +1214,7 @@ int main() {
     grip_probe(false, 1000);
     grip_probe(false, 1000, true);
     grip_probe(false, 1000, true, 4);
+    contact_boxes_follow_shape_and_pose();
     std::printf("Generalized effort: %d analytical assertions and %d API operations passed; box, convex and "
                 "compound contacts\n",
                 checks - api_operations, api_operations);

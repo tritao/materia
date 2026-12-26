@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <limits>
 #include <map>
@@ -419,11 +420,71 @@ void MujocoBackend::correct_stiction_acceleration_bias() {
 
 void MujocoBackend::forward_with_contact_bias() {
     if (model->opt.noslip_iterations > 0) resolve_noslip_tolerance();
-    if (!uses_stiction_bias()) { mj_forward(model, data); return; }
-    prepare_contact_step();
-    // Refresh dynamics and sensors without advancing integration or
-    // rebuilding the raw per-piece contact matrix.
-    solve_with_contact_bias();
+    if (!uses_stiction_bias()) {
+        mj_forward(model, data);
+    } else {
+        prepare_contact_step();
+        // Refresh dynamics and sensors without advancing integration or
+        // rebuilding the raw per-piece contact matrix.
+        solve_with_contact_bias();
+    }
+    record_derivation();
+}
+
+template <typename Visit>
+void MujocoBackend::each_derivation_input(Visit &&visit) const {
+    const auto numbers = [&](const mjtNum *first, std::size_t count) { visit(first, count * sizeof(mjtNum)); };
+    numbers(data->qpos, model->nq);
+    numbers(data->qvel, model->nv);
+    const auto bodies = static_cast<std::size_t>(model->nbody);
+    numbers(model->body_pos, 3 * bodies);
+    numbers(model->body_quat, 4 * bodies);
+    numbers(model->body_ipos, 3 * bodies);
+    numbers(model->body_iquat, 4 * bodies);
+    numbers(model->body_mass, bodies);
+    numbers(model->body_inertia, 3 * bodies);
+    numbers(model->body_gravcomp, bodies);
+    visit(&model->opt.integrator, sizeof model->opt.integrator);
+    visit(&model->opt.jacobian, sizeof model->opt.jacobian);
+    numbers(&model->opt.timestep, 1);
+    visit(data->eq_active, model->neq * sizeof *data->eq_active);
+    numbers(model->eq_data, static_cast<std::size_t>(model->neq) * mjNEQDATA);
+    numbers(model->eq_solref, static_cast<std::size_t>(model->neq) * mjNREF);
+    numbers(model->eq_solimp, static_cast<std::size_t>(model->neq) * mjNIMP);
+    numbers(model->dof_frictionloss, model->nv);
+    numbers(model->dof_solref, static_cast<std::size_t>(model->nv) * mjNREF);
+    numbers(model->dof_solimp, static_cast<std::size_t>(model->nv) * mjNIMP);
+    numbers(model->tendon_stiffness, model->ntendon);
+    numbers(model->tendon_damping, model->ntendon);
+    numbers(model->tendon_lengthspring, 2 * static_cast<std::size_t>(model->ntendon));
+    // The discrete integrator makes room for an actuator's gains here when it has any, and reads them later.
+    for (int actuator = 0; actuator < model->nu; ++actuator) {
+        const auto *gain = model->actuator_gainprm + mjNGAIN * actuator;
+        const auto *bias = model->actuator_biasprm + mjNBIAS * actuator;
+        const std::uint8_t acts = (gain[0] != 0.0 ? 1 : 0) | (bias[1] != 0.0 ? 2 : 0) | (bias[2] != 0.0 ? 4 : 0);
+        visit(&acts, sizeof acts);
+    }
+}
+
+void MujocoBackend::record_derivation() {
+    derived_from.clear();
+    if (model->nplugin != 0 || mjcb_control || mjcb_passive || mjcb_sensor || !splits_step()) return;
+    each_derivation_input([&](const void *address, std::size_t bytes) {
+        const auto *first = static_cast<const std::uint8_t *>(address);
+        derived_from.insert(derived_from.end(), first, first + bytes);
+    });
+}
+
+bool MujocoBackend::derivation_current() const {
+    if (derived_from.empty()) return false;
+    std::size_t at = 0;
+    bool same = true;
+    each_derivation_input([&](const void *address, std::size_t bytes) {
+        same = same && at + bytes <= derived_from.size() &&
+            (bytes == 0 || std::memcmp(derived_from.data() + at, address, bytes) == 0);
+        at += bytes;
+    });
+    return same && at == derived_from.size();
 }
 
 nksim_result MujocoBackend::step(double dt, std::uint32_t substeps) {
@@ -455,10 +516,16 @@ nksim_result MujocoBackend::step(double dt, std::uint32_t substeps) {
     struct Release {
         ContactReach &reach;
         mjModel *model;
-        ~Release() { reach.release(model); }
+        ~Release() { reach.suspend(model); }
     } release{contact_reach, model};
-    std::uint32_t reach_found = 0;
-    bool reach_worthwhile = true;
+    contact_reach.resume(model);
+    // Before each detection: whether what was found in reach still is.
+    const auto check_reach = [&] {
+        if (!contact_reach.known() || contact_reach.holds(model, data->qpos)) return;
+        contact_reach.forget(model);
+        // Something is moving too fast to leave anything out for long.
+        if (reach_age < least_reach_substeps) reach_wait = reach_horizon;
+    };
     for (std::uint32_t index = 0; index < substeps; ++index) {
         for (auto &response : brake_responses) {
             auto &joint = *response.joint;
@@ -480,13 +547,10 @@ nksim_result MujocoBackend::step(double dt, std::uint32_t substeps) {
                 static_cast<double>(substeps - index) * model->opt.timestep);
         const auto carried = place_carriers(index * 1.0 / substeps, dt);
         if (carried != NKSIM_OK) return carried;
-        if (contact_reach.active() && !contact_reach.holds(model, data->qpos)) {
-            contact_reach.release(model);
-            // Something is moving too fast, for this tick, to leave anything out for long.
-            if (index - reach_found < least_reach_substeps) reach_worthwhile = false;
-        }
-        const bool find_reach = reach_worthwhile && !contact_reach.active() &&
-            substeps - index > least_reach_substeps;
+        check_reach();
+        const bool find_reach = reach_wait == 0 && !contact_reach.known() && substeps - index > least_reach_substeps;
+        if (reach_wait > 0) --reach_wait;
+        ++reach_age;
         if (find_reach) stepped_from.assign(data->qpos, data->qpos + model->nq);
         if (!update_position_stiffness()) return NKSIM_ERROR_BACKEND;
         update_ideal_sources();
@@ -500,23 +564,31 @@ nksim_result MujocoBackend::step(double dt, std::uint32_t substeps) {
             splits_step() &&
             std::any_of(joint_order.begin(), joint_order.end(),
                 [&](auto id) { return joints.at(id).target_mode != 0; });
+        // The last step ended by deriving everything a step from here derives before it solves. A write may have marked
+        // it stale and yet left each body where it was.
+        const bool derived = index == 0 && (split_step || !derived_stale) && derivation_current();
         if (split_step) {
             if (uses_stiction_bias()) {
-                prepare_contact_step();
+                if (!derived) prepare_contact_step();
+                // The references were corrected for the last solve.
+                else if (!discrete()) mj_referenceConstraint(model, data);
                 solve_with_contact_bias();
             } else {
-                mj_step1(model, data);
+                if (!derived) mj_step1(model, data);
                 mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
             }
             derived_stale = false;
         }
         apply_joint_targets();
-        if (!split_step && !uses_stiction_bias()) {
+        // Derived and solved for the inputs the last step had: that is the first part of a split step, already made.
+        // The targets may have given an actuator its first gains, which the derivation makes room for.
+        const bool prepared = split_step || (derived && derivation_current());
+        if (!prepared && !uses_stiction_bias()) {
             mj_step(model, data);
         } else {
-            if (!split_step) prepare_contact_step();
+            if (!prepared) prepare_contact_step();
             // The first solve of a split step corrected the references, which last unless the solve remakes them.
-            if (!split_step || (discrete() && uses_stiction_bias())) advance_with_contact_bias();
+            if (!prepared || (discrete() && uses_stiction_bias())) advance_with_contact_bias();
             else mj_step2(model, data);
         }
         // MuJoCo can auto-reset an unstable state and return finite values.
@@ -524,11 +596,11 @@ nksim_result MujocoBackend::step(double dt, std::uint32_t substeps) {
         if (failed_dynamics()) return NKSIM_ERROR_BACKEND;
         // The step left every pose as derived where it started, before it moved on from there.
         if (find_reach) {
-            contact_reach.find(model, data, stepped_from, (substeps - index) * model->opt.timestep);
-            reach_found = index;
+            contact_reach.find(model, data, stepped_from.data(),
+                std::max(substeps - index, reach_horizon) * model->opt.timestep);
+            reach_age = 0;
         }
     }
-    contact_reach.release(model);
     // Any reaction mj_step computed back onto a kinematic root's free
     // joint (it has real mass so the contact solve treats it like any
     // other body) is discarded here: it lands back exactly on its
@@ -542,9 +614,14 @@ nksim_result MujocoBackend::step(double dt, std::uint32_t substeps) {
     // Refresh them so snapshots contain pose and velocity at the same time,
     // and so read_contacts() sees contacts recomputed from the final,
     // exact kinematic placement above rather than the last substep's.
+    check_reach();
     forward_with_contact_bias();
     if (failed_dynamics()) return NKSIM_ERROR_BACKEND;
     derived_stale = false;
+    if (reach_wait == 0 && !contact_reach.known()) {
+        contact_reach.find(model, data, data->qpos, reach_horizon * model->opt.timestep);
+        reach_age = 0;
+    }
     std::fill(data->xfrc_applied, data->xfrc_applied + model->nbody * 6, 0.0);
     return NKSIM_OK;
 }

@@ -221,10 +221,14 @@ nksim_result MujocoBackend::set_body_state_impl(std::uint64_t id,
     } else {
         // A STATIC root's pose, or a welded KINEMATIC root's (one that
         // carries other bodies), is model state, not a free-joint qpos.
-        std::copy(state.position.begin(), state.position.end(), model->body_pos + 3*body_id);
         const auto q = normalize(state.rotation);
-        model->body_quat[4*body_id] = q[3];
-        for (int i = 0; i < 3; ++i) model->body_quat[4*body_id+i+1] = q[i];
+        const std::array<mjtNum, 4> rotation{q[3], q[0], q[1], q[2]};
+        auto *place = model->body_pos + 3*body_id, *turn = model->body_quat + 4*body_id;
+        // A world that writes every fixed body each tick mostly writes the pose it has.
+        if (!std::equal(state.position.begin(), state.position.end(), place) ||
+            !std::equal(rotation.begin(), rotation.end(), turn)) contact_reach.forget_model();
+        std::copy(state.position.begin(), state.position.end(), place);
+        std::copy(rotation.begin(), rotation.end(), turn);
     }
     found->second.state = state;
     found->second.state.backend_body = id;
@@ -377,6 +381,7 @@ nksim_result MujocoBackend::body_set_carrier(std::uint64_t id, const nksim::Back
 // Original caller masks stay on the geoms and are checked by that filter.
 void MujocoBackend::update_body_collision_masks() {
     contact_reach.forget_model();
+    derived_from.clear();
     if (!model || model->nflex || model->nuser_geom < kGeomUser) return;
     for (int geom = 0; geom < model->ngeom; ++geom)
         if (model->geom_user[kGeomUser * geom] != kGeomMarker) return;
@@ -399,6 +404,8 @@ void MujocoBackend::mark_geoms(std::uint64_t body_id) {
     const int num = model->body_geomnum[mj_body];
     const double dynamic_flag = can_be_dynamic(record) ? 1.0 : 0.0;
     // The model body that holds this one, plus one; zero while nothing does.
+    contact_reach.forget_model();
+    derived_from.clear();
     const double carrier = record.carrier.target.carrier == 0 ? 0.0 : model_body_id(record.carrier.target.carrier) + 1.0;
     for (int offset = 0; offset < num; ++offset) {
         const int geom_id = adr + offset;

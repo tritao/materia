@@ -41,9 +41,14 @@ inline int contact_filter(const mjModel *m, mjData *, int geom1, int geom2) {
  * The geom pairs that may touch while no body moves further than its allowance, found once and then used by many steps.
  *
  * MuJoCo walks the bounding boxes of two bodies, and measures every pair of geoms they do not separate, on each step.
- * A tick may take a thousand steps in which nothing moves a tenth of a millimetre, so between steps this leaves out
- * the pairs proved apart: a direction separates the two geoms by more than their contact distance and both bodies'
+ * Between steps, of one tick or of many, most of a machine moves by less than a millimetre, so this leaves out the
+ * pairs proved apart: a direction separates the two geoms by more than their contact distance and both bodies'
  * allowances. No such pair can have a contact, so the contacts, and their order, are those of the full detection.
+ *
+ * A hinge that turns too fast for an allowance, such as a spindle, is given every angle instead: what it carries is
+ * bounded by the solid it sweeps about the hinge's axis, so its turning never ends the reach.
+ *
+ * The model is only changed between `resume` and `suspend`; what was found is kept until the bodies leave it.
  */
 class ContactReach {
 public:
@@ -51,25 +56,25 @@ public:
     ContactReach(const ContactReach &) = delete;
     ContactReach &operator=(const ContactReach &) = delete;
 
-    /** Call when the model is compiled, or its bodies' masks change. */
-    void forget_model() { stale = true; }
+    /** Call when the model is compiled, its bodies' masks change, or a body is placed other than by its joints. */
+    void forget_model() { stale = true; found = false; }
 
     /**
      * Finds the pairs in reach, from the poses `data` derived at `qpos`, for bodies moving about as fast as now for
-     * `duration`, and has collision detection leave the others out until `release`.
+     * `duration`, and has collision detection leave the others out until `suspend`.
      */
-    void find(mjModel *model, mjData *data, const std::vector<mjtNum> &qpos, double duration) {
-        release(model);
+    void find(mjModel *model, mjData *data, const mjtNum *qpos, double duration) {
+        forget(model);
         if (stale) find_body_pairs(model);
-        if (!supported) return;
-        reference = qpos;
+        if (!supported || body_pairs.empty()) return;
+        reference.assign(qpos, qpos + model->nq);
         find_allowances(model, data, duration);
         const auto bodies = static_cast<std::size_t>(model->nbody), geoms = static_cast<std::size_t>(model->ngeom);
         geom_boxes.resize(geoms);
         body_boxes.assign(bodies, Box{});
         for (int geom = 0; geom < model->ngeom; ++geom) {
             const int body = model->geom_bodyid[geom];
-            geom_boxes[geom] = box_of(model, data, geom, allowance[body]);
+            geom_boxes[geom] = box_of(model, geom, allowance[body]);
             body_boxes[body].add(geom_boxes[geom]);
         }
         near_pairs.clear();
@@ -77,16 +82,17 @@ public:
         geom_near.assign(geoms, 0);
         for (const auto &[first, second] : body_pairs) {
             if (!body_boxes[first].meets(body_boxes[second])) continue;
-            const auto found = near_pairs.size();
+            const auto before = near_pairs.size();
             const int end_a = model->body_geomadr[first] + model->body_geomnum[first];
             const int end_b = model->body_geomadr[second] + model->body_geomnum[second];
             for (int a = model->body_geomadr[first]; a < end_a; ++a) {
                 if (!geom_boxes[a].meets(body_boxes[second])) continue;
                 for (int b = model->body_geomadr[second]; b < end_b; ++b)
                     if (geom_boxes[a].meets(geom_boxes[b]) && !contact_filter(model, data, a, b) &&
-                        !apart(model, data, a, b, allowance[first] + allowance[second])) near_pairs.push_back({a, b});
+                        !(swept_by[first] == swept_by[second] &&
+                          apart(model, data, a, b, allowance[first] + allowance[second]))) near_pairs.push_back({a, b});
             }
-            if (near_pairs.size() != found) body_near[first] = body_near[second] = 1;
+            if (near_pairs.size() != before) body_near[first] = body_near[second] = 1;
         }
         std::sort(near_pairs.begin(), near_pairs.end());
         near_begin.assign(geoms + 1, 0);
@@ -95,12 +101,37 @@ public:
             geom_near[first] = geom_near[second] = 1;
         }
         std::partial_sum(near_begin.begin(), near_begin.end(), near_begin.begin());
+        find_branches(model);
+        found = true;
+        resume(model);
+    }
+
+    /** Has collision detection leave out the pairs last found to be out of reach. */
+    void resume(mjModel *model) {
+        if (!found || applied) return;
         // A body or geom with nothing near it takes no further part; `leaves_out` answers for the pairs of the rest.
         body_masks.empty(model->body_contype, model->body_conaffinity, body_near);
         geom_masks.empty(model->geom_contype, model->geom_conaffinity, geom_near);
-        prune_trees(model);
-        finding = true;
+        for (const auto &branch : pruned) std::fill_n(model->bvh_aabb + 6 * branch.node, 3, out_of_reach);
+        applied = true;
         current = this;
+    }
+
+    /** Gives the model back whole; the pairs found stay found. */
+    void suspend(mjModel *model) {
+        if (!applied) return;
+        body_masks.restore(model->body_contype, model->body_conaffinity);
+        geom_masks.restore(model->geom_contype, model->geom_conaffinity);
+        for (const auto &branch : pruned)
+            std::copy(branch.centre.begin(), branch.centre.end(), model->bvh_aabb + 6 * branch.node);
+        applied = false;
+        current = nullptr;
+    }
+
+    /** Gives the model back whole, and no longer knows what is in reach. */
+    void forget(mjModel *model) {
+        suspend(model);
+        found = false;
     }
 
     /** Whether every body is still within its allowance at `qpos`. */
@@ -110,25 +141,15 @@ public:
             travel[body] = travel[model->body_parentid[body]];
             const int end = model->body_jntadr[body] + model->body_jntnum[body];
             for (int joint = model->body_jntadr[body]; joint >= 0 && joint < end; ++joint)
-                travel[body] += displacement(model, joint, [&](int at) { return qpos[at] - reference[at]; });
+                if (!swept[joint]) travel[body] += displacement(model, joint, [&](int at) { return qpos[at] - reference[at]; });
             // Written so that a position that is not a number fails.
             if (!(travel[body] <= allowance[body])) return false;
         }
         return true;
     }
 
-    bool active() const { return finding; }
-
-    void release(mjModel *model) {
-        if (!finding) return;
-        body_masks.restore(model->body_contype, model->body_conaffinity);
-        geom_masks.restore(model->geom_contype, model->geom_conaffinity);
-        for (const auto &branch : pruned)
-            std::copy(branch.centre.begin(), branch.centre.end(), model->bvh_aabb + 6 * branch.node);
-        pruned.clear();
-        finding = false;
-        current = nullptr;
-    }
+    /** Whether the pairs in reach are known. */
+    bool known() const { return found; }
 
     /** Whether the detection under way on this thread may leave out a pair of geoms. */
     static bool leaves_out(int first, int second) {
@@ -173,7 +194,12 @@ private:
     static constexpr double infinity = std::numeric_limits<double>::infinity();
     /** Bounds of a body's allowance, metres: the least covers rounding, the most keeps `joint_reach` honest. */
     static constexpr double least_allowance = 1e-5, most_allowance = 5e-3;
+    /** Where the centre of a box nothing may meet is put, metres. */
+    static constexpr mjtNum out_of_reach = 1e9;
     static inline thread_local const ContactReach *current = nullptr;
+
+    /** The corners of a box around everywhere a geom may be, in the world. */
+    using Corners = std::array<std::array<double, 3>, 8>;
 
     /** A node of a body's tree of boxes moved out of reach, and where its box belongs. */
     struct Branch {
@@ -182,11 +208,11 @@ private:
     };
 
     /**
-     * Moves the boxes with nothing near inside them out of reach, so that walking two trees stops at them. The walk
+     * Finds the boxes with nothing near inside them; moved out of reach, they stop a walk of two trees. The walk
      * itself stays MuJoCo's: it puts contacts in an order of its own, and their sum depends on it in the last digits.
      */
-    void prune_trees(mjModel *model) {
-        constexpr mjtNum out_of_reach = 1e9;
+    void find_branches(const mjModel *model) {
+        pruned.clear();
         for (int body = 0; body < model->nbody; ++body) {
             const int root = model->body_bvhadr[body], count = model->body_bvhnum[body];
             if (!body_near[body] || root < 0) continue;
@@ -201,9 +227,8 @@ private:
                 }
                 node_near[node] = near;
                 if (near) continue;
-                auto *centre = model->bvh_aabb + 6 * (root + node);
+                const auto *centre = model->bvh_aabb + 6 * (root + node);
                 pruned.push_back({root + node, {centre[0], centre[1], centre[2]}});
-                std::fill_n(centre, 3, out_of_reach);
             }
         }
     }
@@ -247,24 +272,51 @@ private:
     }
 
     void find_allowances(const mjModel *model, const mjData *data, double duration) {
+        const auto bodies = static_cast<std::size_t>(model->nbody);
+        // Bodies are numbered depth first: a body's descendants are the ones up to `subtree_end`.
+        subtree_end.assign(bodies, 0);
+        for (int body = model->nbody - 1; body >= 0; --body) {
+            subtree_end[body] = std::max(subtree_end[body], body + 1);
+            if (body > 0) {
+                auto &end = subtree_end[model->body_parentid[body]];
+                end = std::max(end, subtree_end[body]);
+            }
+        }
+        corners.resize(static_cast<std::size_t>(model->ngeom));
+        for (int geom = 0; geom < model->ngeom; ++geom) corners[geom] = corners_of(model, data, geom);
         // Taking the joints from the leaves inwards, a joint's axis has not moved when it turns, and the points it
-        // carries by no more than their allowance.
+        // carries by no more than their allowance, or anywhere in the solid a swept hinge gives them.
         joint_reach.assign(static_cast<std::size_t>(model->njnt), most_allowance);
-        for (int geom = 0; geom < model->ngeom; ++geom)
-            for (int body = model->geom_bodyid[geom]; body != 0; body = model->body_parentid[body])
-                for (int joint = model->body_jntadr[body];
-                     joint >= 0 && joint < model->body_jntadr[body] + model->body_jntnum[body]; ++joint)
-                    if (model->jnt_type[joint] != mjJNT_SLIDE)
-                        joint_reach[joint] = std::max(joint_reach[joint],
-                            most_allowance + turning_radius(model, data, geom, joint));
-        allowance.assign(static_cast<std::size_t>(model->nbody), 0.0);
+        swept.assign(static_cast<std::size_t>(model->njnt), 0);
+        for (int joint = model->njnt - 1; joint >= 0; --joint) {
+            if (model->jnt_type[joint] == mjJNT_SLIDE) continue;
+            const int body = model->jnt_bodyid[joint];
+            const bool hinge = model->jnt_type[joint] == mjJNT_HINGE;
+            const auto *anchor = data->xanchor + 3 * joint, *axis = data->xaxis + 3 * joint;
+            const auto carried = [&](auto &&visit) {
+                for (int part = body; part < subtree_end[body]; ++part)
+                    for (int geom = model->body_geomadr[part], end = geom + model->body_geomnum[part]; geom < end; ++geom)
+                        visit(corners[geom]);
+            };
+            carried([&](const Corners &box) {
+                joint_reach[joint] = std::max(joint_reach[joint], most_allowance + turn_of(box, anchor, axis, hinge).radius);
+            });
+            const double turned = 2.0 * joint_reach[joint] * std::abs(data->qvel[model->jnt_dofadr[joint]]) * duration;
+            if (!hinge || turned <= most_allowance) continue;
+            swept[joint] = 1;
+            carried([&](Corners &box) { box = revolved(turn_of(box, anchor, axis, true), anchor, axis); });
+        }
+        allowance.assign(bodies, 0.0);
+        swept_by.assign(bodies, -1);
         std::vector<double> &speed = travel;
-        speed.assign(static_cast<std::size_t>(model->nbody), 0.0);
+        speed.assign(bodies, 0.0);
         for (int body = 1; body < model->nbody; ++body) {
             speed[body] = speed[model->body_parentid[body]];
+            swept_by[body] = swept_by[model->body_parentid[body]];
             for (int joint = model->body_jntadr[body];
                  joint >= 0 && joint < model->body_jntadr[body] + model->body_jntnum[body]; ++joint) {
                 const auto *velocity = data->qvel + model->jnt_dofadr[joint];
+                if (swept[joint]) { swept_by[body] = joint; continue; }
                 switch (model->jnt_type[joint]) {
                 case mjJNT_FREE: speed[body] += mju_norm3(velocity) + joint_reach[joint] * mju_norm3(velocity + 3); break;
                 case mjJNT_BALL: speed[body] += joint_reach[joint] * mju_norm3(velocity); break;
@@ -278,39 +330,62 @@ private:
         }
     }
 
-    /** How far a geom's box reaches from a hinge's axis, or from the centre a ball or free joint turns about. */
-    static double turning_radius(const mjModel *model, const mjData *data, int geom, int joint) {
+    static Corners corners_of(const mjModel *model, const mjData *data, int geom) {
         const auto *local = model->geom_aabb + 6 * geom, *turn = data->geom_xmat + 9 * geom;
-        const auto *axis = data->xaxis + 3 * joint;
-        const bool hinge = model->jnt_type[joint] == mjJNT_HINGE;
-        double furthest = 0.0;
+        Corners result;
         for (int corner = 0; corner < 8; ++corner) {
-            mjtNum point[3], arm[3];
+            mjtNum point[3], placed[3];
             for (int column = 0; column < 3; ++column)
                 point[column] = local[column] + ((corner >> column) & 1 ? local[3 + column] : -local[3 + column]);
-            mju_mulMatVec3(arm, turn, point);
-            for (int row = 0; row < 3; ++row) arm[row] += data->geom_xpos[3 * geom + row] - data->xanchor[3 * joint + row];
-            const double along = hinge ? mju_dot3(arm, axis) : 0.0;
-            furthest = std::max(furthest, mju_dot3(arm, arm) - along * along);
+            mju_mulMatVec3(placed, turn, point);
+            for (int row = 0; row < 3; ++row) result[corner][row] = placed[row] + data->geom_xpos[3 * geom + row];
         }
-        return std::sqrt(furthest);
+        return result;
+    }
+
+    /** How far a box reaches from a hinge's axis and along it, or from the centre a ball or free joint turns about. */
+    struct Turn { double radius = 0.0, low = infinity, high = -infinity; };
+    static Turn turn_of(const Corners &box, const mjtNum *anchor, const mjtNum *axis, bool hinge) {
+        Turn turn;
+        double furthest = 0.0;
+        for (const auto &corner : box) {
+            double arm[3], along = 0.0, squares = 0.0;
+            for (int row = 0; row < 3; ++row) arm[row] = corner[row] - anchor[row];
+            if (hinge) for (int row = 0; row < 3; ++row) along += arm[row] * axis[row];
+            for (int row = 0; row < 3; ++row) squares += arm[row] * arm[row];
+            furthest = std::max(furthest, squares - along * along);
+            turn.low = std::min(turn.low, along);
+            turn.high = std::max(turn.high, along);
+        }
+        turn.radius = std::sqrt(furthest);
+        return turn;
+    }
+
+    /** A box around the solid that a whole turn about an axis sweeps. */
+    static Corners revolved(const Turn &turn, const mjtNum *anchor, const mjtNum *axis) {
+        Corners result;
+        for (int row = 0; row < 3; ++row) {
+            const double round = turn.radius * std::sqrt(std::max(0.0, 1.0 - axis[row] * axis[row]));
+            const double one = anchor[row] + axis[row] * turn.low, other = anchor[row] + axis[row] * turn.high;
+            const double low = std::min(one, other) - round, high = std::max(one, other) + round;
+            for (int corner = 0; corner < 8; ++corner) result[corner][row] = (corner >> row) & 1 ? high : low;
+        }
+        return result;
     }
 
     /** A geom's box in the world, grown by half of what may separate it from a contact and by its body's allowance. */
-    static Box box_of(const mjModel *model, const mjData *data, int geom, double allowance) {
+    Box box_of(const mjModel *model, int geom, double room) const {
         Box box;
-        const double around = allowance + std::max(0.0, model->geom_margin[geom]) + std::max(0.0, model->geom_gap[geom]);
-        const auto *local = model->geom_aabb + 6 * geom, *turn = data->geom_xmat + 9 * geom;
         // A plane has no bounding sphere: it reaches everywhere.
-        const bool unbounded = !(model->geom_rbound[geom] > 0.0);
-        for (int axis = 0; axis < 3; ++axis) {
-            double centre = data->geom_xpos[3 * geom + axis], half = around;
-            for (int column = 0; column < 3; ++column) {
-                centre += turn[3 * axis + column] * local[column];
-                half += std::abs(turn[3 * axis + column]) * local[3 + column];
-            }
-            box.low[axis] = unbounded ? -infinity : centre - half;
-            box.high[axis] = unbounded ? infinity : centre + half;
+        if (!(model->geom_rbound[geom] > 0.0)) {
+            box.low.fill(-infinity);
+            box.high.fill(infinity);
+            return box;
+        }
+        const double around = room + std::max(0.0, model->geom_margin[geom]) + std::max(0.0, model->geom_gap[geom]);
+        for (const auto &corner : corners[geom]) for (int axis = 0; axis < 3; ++axis) {
+            box.low[axis] = std::min(box.low[axis], corner[axis] - around);
+            box.high[axis] = std::max(box.high[axis], corner[axis] + around);
         }
         return box;
     }
@@ -371,10 +446,12 @@ private:
         return reach + centre[0] * direction[0] + centre[1] * direction[1] + centre[2] * direction[2];
     }
 
-    bool stale = true, supported = false, finding = false;
+    bool stale = true, supported = false, found = false, applied = false;
     std::vector<std::pair<int, int>> body_pairs, near_pairs;
     std::vector<int> near_begin;
-    std::vector<std::uint8_t> body_near, geom_near, node_near;
+    std::vector<std::uint8_t> body_near, geom_near, node_near, swept;
+    std::vector<int> subtree_end, swept_by;
+    std::vector<Corners> corners;
     Masks body_masks, geom_masks;
     std::vector<Branch> pruned;
     std::vector<Box> geom_boxes, body_boxes;

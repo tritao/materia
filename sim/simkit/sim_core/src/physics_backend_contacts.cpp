@@ -39,6 +39,118 @@ geometry::Overlap convex_overlap(const TestBody &a, int a_piece,
     }, witness);
 }
 
+namespace {
+
+ShapeBounds measure(std::uint32_t type, const std::array<double, 4> &parameters, const std::vector<float> &vertices) {
+    ShapeBounds bounds;
+    for (int axis = 0; axis < 3; ++axis) bounds.half[axis] = parameters[axis];
+    if (type != NKSIM_SHAPE_CONVEX || vertices.empty()) return bounds;
+    Vec3 minimum{INFINITY, INFINITY, INFINITY};
+    Vec3 maximum{-INFINITY, -INFINITY, -INFINITY};
+    for (std::size_t i = 0; i < vertices.size(); ++i) {
+        const auto axis = i % 3;
+        minimum[axis] = std::min(minimum[axis], static_cast<double>(vertices[i]));
+        maximum[axis] = std::max(maximum[axis], static_cast<double>(vertices[i]));
+    }
+    for (int axis = 0; axis < 3; ++axis) {
+        bounds.half[axis] = (maximum[axis] - minimum[axis]) * 0.5;
+        bounds.center[axis] = (minimum[axis] + maximum[axis]) * 0.5;
+    }
+    bounds.offset = true;
+    return bounds;
+}
+
+} // namespace
+
+void TestBody::describe(BackendBodyDesc next) {
+    desc = std::move(next);
+    bounds.clear();
+    for (const auto &part : desc.shape_parts) bounds.push_back(measure(part.type, part.parameters, part.vertices));
+    if (bounds.empty()) bounds.push_back(measure(desc.shape_type, desc.shape_parameters, desc.shape_vertices));
+}
+
+PlacedBox TestBody::placed_box(std::size_t piece) const {
+    PlacedBox box;
+    box.center = state.position;
+    auto rotation = state.rotation;
+    if (!desc.shape_parts.empty()) {
+        const auto &part = desc.shape_parts[piece];
+        box.center = add(box.center, rotate(rotation, part.position));
+        rotation = multiply(rotation, part.rotation);
+    }
+    for (int axis = 0; axis < 3; ++axis) {
+        Vec3 local{};
+        local[axis] = 1.0;
+        box.axes[axis] = rotate(rotation, local);
+    }
+    const auto &shape = bounds[piece];
+    box.half = shape.half;
+    if (shape.offset) box.center = add(box.center, rotate(rotation, shape.center));
+    box.reach = std::sqrt(box.half[0] * box.half[0] + box.half[1] * box.half[1] + box.half[2] * box.half[2]);
+    return box;
+}
+
+void TestPhysicsBackend::place_boxes(std::size_t body) {
+    auto &boxes = placed_boxes[body];
+    boxes.clear();
+    for (std::size_t piece = 0; piece < bodies[body].bounds.size(); ++piece)
+        boxes.push_back(bodies[body].placed_box(piece));
+}
+
+double TestPhysicsBackend::box_extent(const PlacedBox &box, const Vec3 &axis) {
+    double extent = 0.0;
+    for (int i = 0; i < 3; ++i) extent += std::abs(dot3(box.axes[i], axis)) * box.half[i];
+    return extent;
+}
+
+/**
+ * The separating-axis test over both boxes' face normals and their edge crossings. Returns true when the boxes are
+ * apart; otherwise `least` is the smallest (weighted) overlap and `normal` its axis, pointing from b toward a.
+ */
+bool TestPhysicsBackend::separate_boxes(const PlacedBox &a, const PlacedBox &b, double &least, Vec3 &normal) {
+    const Vec3 between = sub(a.center, b.center);
+    // Spheres clear of each other hold boxes clear of each other, so some axis below would separate them.
+    // The margin keeps rounding from deciding a pair that only just touches.
+    const double reach = a.reach + b.reach;
+    if (dot3(between, between) > reach * reach * (1.0 + 1e-6)) return true;
+    least = std::numeric_limits<double>::infinity();
+    // Face normals first, so a tie between a face and an edge crossing pushes off
+    // the face; an edge crossing must part the boxes clearly better to be chosen.
+    for (int k = 0; k < 15; ++k) {
+        Vec3 axis = k < 3 ? a.axes[k] : k < 6 ? b.axes[k - 3] : cross3(a.axes[(k - 6) / 3], b.axes[(k - 6) % 3]);
+        const double length = std::sqrt(dot3(axis, axis));
+        if (length < 1e-9) continue; // parallel edges: a face axis covers it
+        for (double &component : axis) component /= length;
+        const double distance = dot3(between, axis);
+        const double penetration = box_extent(a, axis) + box_extent(b, axis) - std::abs(distance);
+        if (penetration <= 0.0) return true;
+        const double weighted = k < 6 ? penetration : penetration * 1.05 + 1e-9;
+        if (weighted < least) {
+            least = weighted;
+            normal = scale(axis, distance >= 0.0 ? 1.0 : -1.0);
+        }
+    }
+    return false;
+}
+
+Vec3 TestPhysicsBackend::contact_point(const PlacedBox &a, const PlacedBox &b, const Vec3 &normal) {
+    const Vec3 reference = std::abs(normal[2]) < 0.9 ? Vec3{0.0, 0.0, 1.0} : Vec3{1.0, 0.0, 0.0};
+    auto tangent_u = cross3(normal, reference);
+    const double tangent_length = std::sqrt(dot3(tangent_u, tangent_u));
+    for (double &axis : tangent_u) axis /= tangent_length;
+    const auto tangent_v = cross3(normal, tangent_u);
+    const double normal_position = (dot3(a.center, normal) + box_extent(a, normal) +
+        dot3(b.center, normal) - box_extent(b, normal)) * 0.5;
+    auto overlap_midpoint = [&](const Vec3 &axis) {
+        const double a_center = dot3(a.center, axis), b_center = dot3(b.center, axis);
+        const double low = std::max(a_center - box_extent(a, axis), b_center - box_extent(b, axis));
+        const double high = std::min(a_center + box_extent(a, axis), b_center + box_extent(b, axis));
+        return low <= high ? (low + high) * 0.5 : (a_center + b_center) * 0.5;
+    };
+    return add(add(scale(normal, normal_position), scale(tangent_u, overlap_midpoint(tangent_u))),
+               scale(tangent_v, overlap_midpoint(tangent_v)));
+}
+
 nksim_result TestPhysicsBackend::step(double dt, std::uint32_t substeps) {
     if (!std::isfinite(dt) || dt <= 0.0 || substeps == 0)
         return NKSIM_ERROR_INVALID_ARGUMENT;
@@ -121,63 +233,20 @@ nksim_result TestPhysicsBackend::step(double dt, std::uint32_t substeps) {
         if (carried != NKSIM_OK) return carried;
         // Deterministic backend's box contacts: each free dynamic body and each obstacle is
         // an oriented box (a convex shape's local bounds, turned with its body). The
-        // separating-axis test over both boxes' face normals and their edge crossings finds
-        // whether they overlap and the least push that parts them; an axis-aligned bound of a
-        // turned box would reach well beyond it, so an arm link at an angle shoved parts it
-        // never touched.
-        struct Box { Vec3 center; std::array<Vec3, 3> axes; Vec3 half; };
-        auto box_of = [](const TestBody &body, int piece) {
-            Box box{};
-            box.center = body.state.position;
-            auto rotation = body.state.rotation;
-            const auto *part = piece < 0 ? nullptr : &body.desc.shape_parts[piece];
-            const auto type = part ? part->type : body.desc.shape_type;
-            const auto &parameters = part ? part->parameters : body.desc.shape_parameters;
-            const auto &vertices = part ? part->vertices : body.desc.shape_vertices;
-            if (part) {
-                box.center = add(box.center,rotate(rotation,part->position));
-                rotation = multiply(rotation,part->rotation);
-            }
-            for (int axis = 0; axis < 3; ++axis) {
-                Vec3 local{};
-                local[axis] = 1.0;
-                box.axes[axis] = rotate(rotation, local);
-                box.half[axis] = parameters[axis];
-            }
-            if (type == NKSIM_SHAPE_CONVEX && !vertices.empty()) {
-                Vec3 minimum{INFINITY, INFINITY, INFINITY};
-                Vec3 maximum{-INFINITY, -INFINITY, -INFINITY};
-                for (std::size_t i = 0; i < vertices.size(); ++i) {
-                    const auto axis = i % 3;
-                    minimum[axis] = std::min(minimum[axis],
-                                             static_cast<double>(vertices[i]));
-                    maximum[axis] = std::max(maximum[axis],
-                                             static_cast<double>(vertices[i]));
-                }
-                for (int axis = 0; axis < 3; ++axis) box.half[axis] = (maximum[axis]-minimum[axis])*0.5;
-                box.center = add(box.center, rotate(rotation,
-                    {(minimum[0] + maximum[0]) * 0.5,
-                     (minimum[1] + maximum[1]) * 0.5,
-                     (minimum[2] + maximum[2]) * 0.5}));
-            }
-            return box;
-        };
-        auto dot3 = [](const Vec3 &a, const Vec3 &b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
-        auto cross3 = [](const Vec3 &a, const Vec3 &b) {
-            return Vec3{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
-        };
-        auto radius = [&](const Box &box, const Vec3 &axis) {
-            double r = 0.0;
-            for (int i = 0; i < 3; ++i) r += std::abs(dot3(box.axes[i], axis)) * box.half[i];
-            return r;
-        };
-        for (auto &moving : bodies) {
+        // separating-axis test finds whether they overlap and the least push that parts them;
+        // an axis-aligned bound of a turned box would reach well beyond it, so an arm link at
+        // an angle shoved parts it never touched.
+        placed_boxes.resize(bodies.size());
+        for (std::size_t body = 0; body < bodies.size(); ++body) place_boxes(body);
+        for (std::size_t moving_at = 0; moving_at < bodies.size(); ++moving_at) {
+            auto &moving = bodies[moving_at];
             if (moving.desc.motion_type != NKSIM_MOTION_DYNAMIC ||
                 parent_joint(moving.id) != nullptr ||
                 (moving.desc.shape_type != NKSIM_SHAPE_BOX &&
                  moving.desc.shape_type != NKSIM_SHAPE_CONVEX))
                 continue;
-            for (const auto &obstacle : bodies) {
+            for (std::size_t obstacle_at = 0; obstacle_at < bodies.size(); ++obstacle_at) {
+                const auto &obstacle = bodies[obstacle_at];
                 if (obstacle.id == moving.id ||
                     excluded_pairs.count({std::min(moving.id, obstacle.id),
                                           std::max(moving.id, obstacle.id)}) != 0 ||
@@ -199,38 +268,14 @@ nksim_result TestPhysicsBackend::step(double dt, std::uint32_t substeps) {
                     auto supported = [](uint32_t type) { return type == NKSIM_SHAPE_BOX || type == NKSIM_SHAPE_CONVEX; };
                     if ((m >= 0 && !supported(moving.desc.shape_parts[m].type)) ||
                         (o >= 0 && !supported(obstacle.desc.shape_parts[o].type))) continue;
-                    const auto a = box_of(moving,m), b = box_of(obstacle,o);
-                    const Vec3 between{a.center[0] - b.center[0], a.center[1] - b.center[1],
-                                       a.center[2] - b.center[2]};
-                    // Face normals first, so a tie between a face and an edge crossing pushes off
-                    // the face; an edge crossing must part the boxes clearly better to be chosen.
-                    std::array<Vec3, 15> candidates{};
-                    int count = 0;
-                    for (int i = 0; i < 3; ++i) candidates[count++] = a.axes[i];
-                    for (int i = 0; i < 3; ++i) candidates[count++] = b.axes[i];
-                    for (int i = 0; i < 3; ++i)
-                        for (int j = 0; j < 3; ++j) candidates[count++] = cross3(a.axes[i], b.axes[j]);
-                    bool separated = false;
-                    double least = std::numeric_limits<double>::infinity();
+                    const auto &a = placed_boxes[moving_at][mi], &b = placed_boxes[obstacle_at][oi];
+                    double least = 0.0;
                     Vec3 normal{};
-                    for (int k = 0; k < count && !separated; ++k) {
-                        auto axis = candidates[k];
-                        const double length = std::sqrt(dot3(axis, axis));
-                        if (length < 1e-9) continue;  // parallel edges: a face axis covers it
-                        for (auto &c : axis) c /= length;
-                        const double distance = dot3(between, axis);
-                        const double penetration = radius(a, axis) + radius(b, axis) - std::abs(distance);
-                        if (penetration <= 0.0) { separated = true; break; }
-                        const double weighted = k < 6 ? penetration : penetration * 1.05 + 1e-9;
-                        if (weighted < least) {
-                            least = weighted;
-                            const double sign = distance >= 0.0 ? 1.0 : -1.0;
-                            normal = {axis[0] * sign, axis[1] * sign, axis[2] * sign};
-                        }
-                    }
-                    if (separated) continue;
-                    const double push = radius(a, normal) + radius(b, normal) - std::abs(dot3(between, normal));
+                    if (separate_boxes(a, b, least, normal)) continue;
+                    const double push = box_extent(a, normal) + box_extent(b, normal) -
+                        std::abs(dot3(sub(a.center, b.center), normal));
                     for (int axis = 0; axis < 3; ++axis) moving.state.position[axis] += normal[axis] * push;
+                    place_boxes(moving_at);
                     const double approach = dot3(moving.state.linear_velocity, normal);
                     if (approach < 0.0)
                         for (int axis = 0; axis < 3; ++axis)
@@ -246,28 +291,13 @@ nksim_result TestPhysicsBackend::step(double dt, std::uint32_t substeps) {
         // contact sensors still need the same geometric hit observations as
         // MuJoCo. Publish overlap points for articulated and kinematic links;
         // keep these observations separate from the free-body response above.
-        auto contact_point = [&](const Box &a, const Box &b, const Vec3 &normal) {
-            Vec3 reference = std::abs(normal[2]) < 0.9 ? Vec3{0.0, 0.0, 1.0} : Vec3{1.0, 0.0, 0.0};
-            auto tangent_u = cross3(normal, reference);
-            const double tangent_length = std::sqrt(dot3(tangent_u, tangent_u));
-            for (double &axis : tangent_u) axis /= tangent_length;
-            auto tangent_v = cross3(normal, tangent_u);
-            const double normal_position = (dot3(a.center, normal) + radius(a, normal) +
-                dot3(b.center, normal) - radius(b, normal)) * 0.5;
-            auto overlap_midpoint = [&](const Vec3 &axis) {
-                const double a_center = dot3(a.center, axis), b_center = dot3(b.center, axis);
-                const double low = std::max(a_center - radius(a, axis), b_center - radius(b, axis));
-                const double high = std::min(a_center + radius(a, axis), b_center + radius(b, axis));
-                return low <= high ? (low + high) * 0.5 : (a_center + b_center) * 0.5;
-            };
-            return add(add(scale(normal, normal_position), scale(tangent_u, overlap_midpoint(tangent_u))),
-                       scale(tangent_v, overlap_midpoint(tangent_v)));
-        };
-        for (auto &moving : bodies) {
+        for (std::size_t moving_at = 0; moving_at < bodies.size(); ++moving_at) {
+            const auto &moving = bodies[moving_at];
             if ((moving.desc.motion_type != NKSIM_MOTION_KINEMATIC && parent_joint(moving.id) == nullptr) ||
                 (moving.desc.shape_type != NKSIM_SHAPE_BOX && moving.desc.shape_type != NKSIM_SHAPE_CONVEX))
                 continue;
-            for (const auto &obstacle : bodies) {
+            for (std::size_t obstacle_at = 0; obstacle_at < bodies.size(); ++obstacle_at) {
+                const auto &obstacle = bodies[obstacle_at];
                 if (obstacle.id == moving.id ||
                     excluded_pairs.count({std::min(moving.id, obstacle.id), std::max(moving.id, obstacle.id)}) != 0 ||
                     (obstacle.desc.shape_type != NKSIM_SHAPE_BOX && obstacle.desc.shape_type != NKSIM_SHAPE_CONVEX) ||
@@ -282,34 +312,12 @@ nksim_result TestPhysicsBackend::step(double dt, std::uint32_t substeps) {
                     auto supported = [](uint32_t type) { return type == NKSIM_SHAPE_BOX || type == NKSIM_SHAPE_CONVEX; };
                     if ((m >= 0 && !supported(moving.desc.shape_parts[m].type)) ||
                         (o >= 0 && !supported(obstacle.desc.shape_parts[o].type))) continue;
-                    const auto a = box_of(moving, m), b = box_of(obstacle, o);
-                    const Vec3 between = sub(a.center, b.center);
-                    std::array<Vec3, 15> candidates{};
-                    int count = 0;
-                    for (int i = 0; i < 3; ++i) candidates[count++] = a.axes[i];
-                    for (int i = 0; i < 3; ++i) candidates[count++] = b.axes[i];
-                    for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j)
-                        candidates[count++] = cross3(a.axes[i], b.axes[j]);
-                    bool separated = false;
-                    double least = std::numeric_limits<double>::infinity();
+                    const auto &a = placed_boxes[moving_at][mi], &b = placed_boxes[obstacle_at][oi];
+                    double least = 0.0;
                     Vec3 normal{};
-                    for (int k = 0; k < count && !separated; ++k) {
-                        auto axis = candidates[k];
-                        const double length = std::sqrt(dot3(axis, axis));
-                        if (length < 1e-9) continue;
-                        for (double &component : axis) component /= length;
-                        const double distance = dot3(between, axis);
-                        const double penetration = radius(a, axis) + radius(b, axis) - std::abs(distance);
-                        if (penetration <= 0.0) { separated = true; break; }
-                        const double weighted = k < 6 ? penetration : penetration * 1.05 + 1e-9;
-                        if (weighted < least) {
-                            least = weighted;
-                            // Contact normals point from body_a (moving) toward body_b (obstacle).
-                            const double sign = distance >= 0.0 ? -1.0 : 1.0;
-                            normal = scale(axis, sign);
-                        }
-                    }
-                    if (separated) continue;
+                    if (separate_boxes(a, b, least, normal)) continue;
+                    // Contact normals point from body_a (moving) toward body_b (obstacle).
+                    normal = scale(normal, -1.0);
                     const auto moving_type = m < 0 ? moving.desc.shape_type : moving.desc.shape_parts[m].type;
                     const auto obstacle_type = o < 0 ? obstacle.desc.shape_type : obstacle.desc.shape_parts[o].type;
                     Vec3 position = contact_point(a, b, normal);

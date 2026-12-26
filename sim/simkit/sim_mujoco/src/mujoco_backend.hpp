@@ -297,6 +297,13 @@ public:
     void prepare_contact_step();
     void correct_stiction_acceleration_bias();
     void forward_with_contact_bias();
+    /** Calls `visit(address, bytes)` for all that may change without a rebuild and that poses, contacts and forces before
+     * the solve derive from. */
+    template <typename Visit>
+    void each_derivation_input(Visit &&visit) const;
+    /** Whether the last forward pass derived exactly what a step from here would derive first. */
+    bool derivation_current() const;
+    void record_derivation();
     nksim_result step(double dt, std::uint32_t substeps) override;
     nksim_result read_body_states(nksim::BackendBodyState *states,
                                   std::uint32_t count) override;
@@ -464,6 +471,11 @@ private:
     std::vector<mjtNum> stepped_from;
     /** The fewest steps that repay finding what is in reach. */
     static constexpr std::uint32_t least_reach_substeps = 8;
+    /** The steps a reach is found for, and those without one after it was left too soon. */
+    static constexpr std::uint32_t reach_horizon = 64;
+    std::uint32_t reach_age = 0, reach_wait = 0;
+    /** The inputs of the last forward pass, byte for byte; empty when it may not be stepped from. */
+    std::vector<std::uint8_t> derived_from;
     // Reused by apply_joint_targets on every substep.
     std::vector<mjtNum> qacc_desired, bias_forces, m_qacc, contact_load;
     std::vector<bool> commanded;

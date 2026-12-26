@@ -74,7 +74,31 @@ class PartRecordingTests {
     document.close();
   }
 
+  static function missesOf(memo:String):Int {
+    for (table in machinekit.cache.Memos.all()) if (table.name == memo) return table.misses;
+    throw 'PartRecordingTests: no memo "$memo"';
+  }
+
+  /** A machine asks for the solids of all its parts several times over, and for the history of each: every part is evaluated once. */
+  static function evaluatedOnce():Void {
+    var lengths = [for (i in 0...100) 200.0 + i], solids = missesOf("recorded-geometry");
+    function part(length:Float):MachineComponent return RecordedTestPlate.recipeType()
+      .create(new ComponentValues().setNumber("length", length));
+    for (_ in 0...2) for (length in lengths) check(Math.abs(volume(part(length)) - (length * 80 - 30 * 40) * 10) < 1e-6,
+      "a kept solid is the part's own");
+    check(missesOf("recorded-geometry") - solids == lengths.length, "a machine's parts all stay kept");
+    var histories = missesOf("recorded-history");
+    for (length in lengths) {
+      var history = part(length).recordedHistory();
+      if (history == null) throw "PartRecordingTests: no history";
+      check(history.document == saved(part(length)), "the history kept with the solid is the recording saved");
+      check(history.steps.length > 0 && history.steps[0].faces.length > 0, "its steps name their faces");
+    }
+    check(missesOf("recorded-history") == histories, "a built part's history needs no second evaluation");
+  }
+
   public static function run():Void {
+    evaluatedOnce();
     var plate = new RecordedTestPlate();
     check(Math.abs(volume(plate) - (120 * 80 - 30 * 40) * 10) < 1e-6, "solid comes from the recording");
 

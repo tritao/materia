@@ -277,6 +277,7 @@ void a_follower_with_two_leaders_uses_a_tendon_equality();
 void body_prefilter_preserves_contact_layers();
 void plane_shape_stops_dynamic_body(uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT);
 void bodies_that_meet_within_a_tick_collide();
+void what_steps_reuse_changes_nothing();
 void convex_hulls_overlapping_at_rest_do_not_collide();
 void mounted_contact_groups_span_articulations_only();
 void assembly_closures_compile_as_equalities();
