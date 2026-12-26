@@ -137,7 +137,7 @@ Building "Casa Pátio T3" #1 {
       furniture "Hob" #k_hob { after = #k_pn role = "hob" }
       furniture "DW" #k_dw { after = #k_hob role = "dishwasher" }
       furniture "Sink" #k_sink { after = #k_dw role = "sink" }
-      furniture "Pantry" #k_pan { face = "west" along = 400mm role = "pantry" }
+      furniture "Pantry" #k_pan { face = "west" along = 402mm role = "pantry" }
       furniture "Fridge" #k_frg {
         after = #k_pan
         width = 650mm
@@ -146,6 +146,7 @@ Building "Casa Pátio T3" #1 {
       }
       furniture "Prep W" #k_pw { after = #k_frg role = "storage" }
       furniture "Counter" #k_c1 { after = #k_pw role = "storage" }
+      furniture "Counter 2" #k_c2 { after = #k_c1 role = "storage" }
       serviceBox "Board" #sb_db {
         face = "south"
         along = 2320mm
