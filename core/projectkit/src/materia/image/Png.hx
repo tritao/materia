@@ -56,7 +56,8 @@ class Png {
   static function chunk(type:String, data:Bytes):Bytes {
     var out = Bytes.alloc(12 + data.length);
     bigEndian(out, 0, data.length);
-    for (index in 0...4) out.set(4 + index, type.charCodeAt(index));
+    final typeBytes = type.utf8Bytes();
+    for (index in 0...4) out.set(4 + index, typeBytes.get(index));
     out.blit(8, data, 0, data.length);
     bigEndian(out, 8 + data.length, crc(out, 4, 4 + data.length));
     return out;

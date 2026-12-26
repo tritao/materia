@@ -15,9 +15,10 @@ class SceneArtifactProgram {
       == null) == (job.programFile == null)) throw "Machining job needs exactly one of program and programFile";
     if (job.programFile != null) {
       var path = job.programFile;
-      if (path.length == 0 || path.length > 1024
-        || path.indexOf("\\") >= 0 || path.indexOf(":") >= 0) throw "Invalid relative machining program path";
-      for (i in 0...path.length) if (path.charCodeAt(i) < 32) throw "Invalid relative machining program path";
+      final pathBytes = path.utf8Bytes();
+      if (pathBytes.length == 0 || pathBytes.length > 1024
+        || path.contains("\\") || path.contains(":")) throw "Invalid relative machining program path";
+      for (i in 0...pathBytes.length) if (pathBytes.get(i) < 32) throw "Invalid relative machining program path";
       for (segment in path.split("/")) if (segment == ""
         || segment == "." || segment == "..") throw "Invalid relative machining program path";
       var sha = job.programSha256;
@@ -29,11 +30,11 @@ class SceneArtifactProgram {
 
   public static function digest(bytes:Bytes):String {
     var hash = Sha256.digest(bytes), result = new StringBuilder();
-    var digits = "0123456789abcdef";
+    var digits = "0123456789abcdef".utf8Bytes();
     for (i in 0...hash.length) {
       var value = hash.get(i);
-      result.append(digits.charAt(value >> 4));
-      result.append(digits.charAt(value & 15));
+      result.appendChar(digits.get(value >> 4));
+      result.appendChar(digits.get(value & 15));
     }
     return result.toString();
   }

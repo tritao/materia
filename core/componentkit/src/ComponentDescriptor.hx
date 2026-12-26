@@ -6,6 +6,7 @@ import std.collections.ReadonlyArray;
 import std.expression.Value;
 import std.schema.Schema;
 import std.text.StringBuilder;
+import std.text.TextCursor;
 
 enum ComponentSourceKind {
   Code;
@@ -136,8 +137,9 @@ class ComponentDescriptor {
       instanceKind:String = "component"):Result<ComponentContract, String> {
     final unitByDimension = new Map<String, String>();
     for (spec in inputs) {
-      if (spec.unit != null && spec.type.startsWith("quantity:")) {
-        unitByDimension.set(spec.type.substr("quantity:".length), spec.unit);
+      if (spec.unit != null) {
+        final cursor = new TextCursor(spec.type);
+        if (cursor.skipText("quantity:")) unitByDimension.set(spec.type.slice(cursor.index()), spec.unit);
       }
     }
     final unitFn = (dim:String) -> unitByDimension.get(dim);

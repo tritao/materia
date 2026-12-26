@@ -19,8 +19,8 @@ import materia.project.ThreadSpecData.ThreadSpecDataValues;
 class ThreadRenderDataValues {
   public static function validate(thread:ThreadRenderData):Void {
     ThreadSpecDataValues.validate(thread.spec);
-    if (thread.faceName == null || thread.faceName.length == 0
-      || thread.faceName.length > 4096 || thread.faceIndex < 0 || !Math.isFinite(thread.length)
+    if (thread.faceName == null || thread.faceName == ""
+      || thread.faceName.byteLength() > 4096 || thread.faceIndex < 0 || !Math.isFinite(thread.length)
       || thread.length <= 0) throw "Thread display needs a face name, index and positive length";
     for (vector in [thread.origin, thread.xDirection, thread.direction]) {
       if (vector == null || vector.length != 3) throw 'Thread ${thread.faceName} has an invalid frame';

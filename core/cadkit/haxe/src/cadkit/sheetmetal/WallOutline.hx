@@ -30,7 +30,7 @@ class WallOutline {
       if (ids.length != boundaries[i].length) throw new SheetDiagnosis("sheet.invalid-outline-identity",
         "Segment identities must cover every segment");
       for (id in ids) {
-        if (id == null || id.length == 0 || seen.exists(id)) throw new SheetDiagnosis("sheet.invalid-outline-identity",
+        if (id == null || id == "" || seen.exists(id)) throw new SheetDiagnosis("sheet.invalid-outline-identity",
           "Segment identities must be nonempty and unique",
           [id]);
         seen.set(id, true);
@@ -41,7 +41,7 @@ class WallOutline {
         "Boundary origins must cover every segment");
       for (role in roles) switch (role) {
         case Cut(owner), Relief(owner):
-          if (owner == null || owner.length == 0) throw new SheetDiagnosis("sheet.invalid-boundary-origin",
+          if (owner == null || owner == "") throw new SheetDiagnosis("sheet.invalid-boundary-origin",
             "Cut and relief boundaries need an authored owner");
         case Authored:
           {}

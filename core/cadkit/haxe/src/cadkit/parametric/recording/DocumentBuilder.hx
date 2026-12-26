@@ -214,9 +214,8 @@ class DocumentBuilder implements std.Disposable {
   }
 
   static function slug(text:String):String {
-    var result = new StringBuilder(), gap = false, lower = text.toLowerCase();
-    for (i in 0...lower.length) {
-      var c = lower.charCodeAt(i);
+    var result = new StringBuilder(), gap = false;
+    for (c in text.toLowerCase().codePoints()) {
       if ((c >= "a".code && c <= "z".code) || (c >= "0".code && c <= "9".code)) {
         if (gap && result.length > 0) result.append("-");
         result.appendChar(c);

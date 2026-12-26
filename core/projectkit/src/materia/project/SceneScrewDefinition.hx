@@ -89,7 +89,7 @@ class SceneScrewDefinition {
     if (settings == null) throw "Tightening program needs qualified settings";
     var source = settings.targetTorqueSource;
     if (source != null) {
-      if (source.trim().length == 0 || source.length > 4096)
+      if (source.trim() == "" || source.byteLength() > 4096)
         throw "Tightening torque source must identify its specification or simulation reference";
     }
     for (value in [
@@ -124,7 +124,7 @@ class SceneScrewDefinition {
       maximumStroke: settings.maximumStroke
     };
   }
-  static function named(value:String):Bool return value != null && value.length > 0 && value.length <= 4096;
+  static function named(value:String):Bool return value != null && value != "" && value.byteLength() <= 4096;
   static function validFrame(frame:AssemblyFrame):Bool {
     if (frame == null) return false;
     for (value in [frame.x,

@@ -63,7 +63,7 @@ class GeometricConnector {
       direction:Array<Float>,
       radius:Float,
       flip:Bool = false) {
-    if (name == null || name.length == 0) throw "A geometric connector needs a name";
+    if (name == null || name == "") throw "A geometric connector needs a name";
     if (fingerprint.kind != CadKit.ShapeKind.Face && fingerprint.kind
       != CadKit.ShapeKind.Edge) throw 'Geometric connector "$name" must reference a face or an edge';
     if (direction == null || direction.length != 3) throw 'Geometric connector "$name" needs a direction';
@@ -325,7 +325,7 @@ class GeometricConnectors {
 
   /** Typed planar faces from the saved descriptors produced by `describeFaces`. */
   public static function planarFaces(descriptors:String):Array<PlanarFaceDescriptor> {
-    if (descriptors == null || descriptors.length == 0) throw "Planar face descriptors are required";
+    if (descriptors == null || descriptors == "") throw "Planar face descriptors are required";
     var result:Array<PlanarFaceDescriptor> = [];
     for (candidate in parseDescriptors(descriptors)) {
       var feature = candidate.feature;

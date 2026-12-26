@@ -25,14 +25,14 @@ class FlangeGeometry {
     var replacementIds:Array<String> = [];
     if (gap1 > 0) {
       replacement.push(Segment.line(edge.start, first));
-      replacementIds.push("fragment:" + id.length + ":" + id + ":gap:1");
+      replacementIds.push("fragment:" + id.byteLength() + ":" + id + ":gap:1");
     }
     var attachment = selected.segment + replacement.length;
     replacement.push(Segment.line(first, last));
     replacementIds.push(id);
     if (gap2 > 0) {
       replacement.push(Segment.line(last, edge.end));
-      replacementIds.push("fragment:" + id.length + ":" + id + ":gap:2");
+      replacementIds.push("fragment:" + id.byteLength() + ":" + id + ":gap:2");
     }
     var boundary:Array<Segment> = [];
     var boundaryIds:Array<String> = [];

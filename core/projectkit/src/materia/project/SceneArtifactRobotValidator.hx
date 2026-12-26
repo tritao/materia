@@ -53,7 +53,7 @@ class SceneArtifactRobotValidator {
         memberIds.set(member, true);
       }
       if (tool.channel == null
-        || tool.channel.length == 0 || channels.exists(tool.channel)) fail("needs a channel of its own");
+        || tool.channel == "" || channels.exists(tool.channel)) fail("needs a channel of its own");
       channels.set(tool.channel, true);
       // The tool belongs to the robot controller whose arm carries it: a joint that controller drives lies on
       // the tool's path to the assembly root.
@@ -67,7 +67,7 @@ class SceneArtifactRobotValidator {
         if (SceneArtifactValidator.toolController(data, tool) != tool.controller)
           fail('"${contact.occurrence}" is not carried by an arm of controller "${tool.controller}"');
       }
-      if (tool.sensor != null && tool.sensor.length == 0) fail("has an empty sensor name");
+      if (tool.sensor != null && tool.sensor == "") fail("has an empty sensor name");
       if (tool.kind != "screwdriver" && tool.screwdriver != null) fail("has screwdriver data on another tool kind");
       if (tool.kind == "screwdriver") {
         function driverProblem(detail:String):Void fail('"${contact.occurrence}" $detail');
@@ -87,7 +87,7 @@ class SceneArtifactRobotValidator {
         if (bitMounts.length
           != 1) driverProblem('needs its bit member "${driver.bitMember}" fixed directly to the spindle');
         if (driver.bit == null || ["hex-socket", "hexalobular", "cross", "hex-head", "slot"].indexOf(driver.bit.kind)
-          < 0 || driver.bit.size == null || driver.bit.size.length == 0) driverProblem("has an invalid bit drive");
+          < 0 || driver.bit.size == null || driver.bit.size == "") driverProblem("has an invalid bit drive");
         if (driver.bit.kind != "hexalobular") {
           var size = Float.parse(driver.bit.size.trim()).unwrapOr(Float.NaN);
           if (!SceneArtifactValidator.finite(size) || '$size' != driver.bit.size
@@ -99,7 +99,7 @@ class SceneArtifactRobotValidator {
             || value <= 0) driverProblem("needs finite positive capacity, stroke and spring rate");
         for (name in [driver.directionChannel, driver.programChannel, driver.vacuumChannel]) {
           if (name == null
-            || name.length == 0 || channels.exists(name)) driverProblem("needs distinct driver channels");
+            || name == "" || channels.exists(name)) driverProblem("needs distinct driver channels");
           channels.set(name, true);
         }
         var feed = [for (joint in flat.joints) if (joint.id == driver.feedJoint && joint.type == "prismatic") joint];
@@ -195,7 +195,7 @@ class SceneArtifactRobotValidator {
         tool.controller == null ? "" : tool.controller) > 1) fail("is a second torch: the robot welds with one");
       for (name in [welder.wireSpeedChannel, welder.voltageChannel]) {
         if (name == null
-          || name.length == 0 || channels.exists(name)) fail("needs wire speed and voltage channels of its own");
+          || name == "" || channels.exists(name)) fail("needs wire speed and voltage channels of its own");
         channels.set(name, true);
       }
       if (welder.groundedWork == null || welder.groundedWork.length
@@ -234,7 +234,7 @@ class SceneArtifactRobotValidator {
       if (sensor == null || (sensor.kind != "lidar" && sensor.kind != "camera" && sensor.kind != "laser"
         && sensor.kind != "tool_contact" && sensor.kind != "force_torque"))
         fail('kind "${sensor == null ? null : sensor.kind}" is unknown');
-      if (sensor.id == null || sensor.id.length == 0 || ids.exists(sensor.id)) fail("needs an id of its own");
+      if (sensor.id == null || sensor.id == "" || ids.exists(sensor.id)) fail("needs an id of its own");
       ids.set(sensor.id, true);
       var mount = sensor.mount;
       var occurrence = mount == null ? [] : [for (item in flat.occurrences) if (item.id == mount.occurrence) item];
@@ -343,7 +343,7 @@ class SceneArtifactRobotValidator {
       var occurrences = new Map<String, Bool>();
       for (item in flat.occurrences) occurrences.set(item.id, true);
       for (name in [energy.batteryOccurrence, energy.chargerOccurrence]) if (name == null
-        || name.length == 0 || !occurrences.exists(name)) fail('energy profile names no occurrence "$name"');
+        || name == "" || !occurrences.exists(name)) fail('energy profile names no occurrence "$name"');
       if (!SceneArtifactValidator.finite(energy.initialChargeFraction) || energy.initialChargeFraction < 0
         || energy.initialChargeFraction > 1) fail("needs a valid initial charge fraction");
       for (value in [

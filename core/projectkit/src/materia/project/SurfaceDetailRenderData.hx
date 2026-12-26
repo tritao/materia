@@ -59,8 +59,9 @@ class SurfaceDetailKinds {
 /** Display packets are validated before an editor allocates resources. */
 class SurfaceDetailRenderDataValues {
   public static function validate(detail:SurfaceDetailRenderData):Void {
-    if (detail.faceName == null || detail.faceName.length == 0
-      || detail.faceName.length > 4096 || detail.faceIndex < 0 || !Math.isFinite(detail.length) || detail.length <= 0
+    if (detail.faceName == null || detail.faceName == ""
+      || detail.faceName.byteLength() > 4096 || detail.faceIndex < 0 || !Math.isFinite(detail.length)
+      || detail.length <= 0
       || !Math.isFinite(detail.radius) || detail.radius < 0 || !(detail.surface > 0) || !Math.isFinite(detail.radiusEnd)
       || detail.radiusEnd < 0) throw "Surface detail needs a face name, index, positive length and radius";
     if (detail.kind != SurfaceDetailKinds.KNURL && detail.kind != SurfaceDetailKinds.GRADUATION
@@ -69,12 +70,12 @@ class SurfaceDetailRenderDataValues {
       && !(detail.width > 0 && detail.height > 0 && Math.isFinite(detail.width)
       && Math.isFinite(detail.height))) throw 'Display ${detail.faceName} needs a positive size';
     if (detail.kind == SurfaceDetailKinds.DISPLAY && (detail.source == null
-      || detail.source.length == 0 || detail.source.length > 256)) throw 'Display ${detail.faceName} needs a source';
+      || detail.source == "" || detail.source.byteLength() > 256)) throw 'Display ${detail.faceName} needs a source';
     if (detail.channel == null
-      || detail.channel.length > 256) throw 'Surface detail ${detail.faceName} has an invalid channel';
+      || detail.channel.byteLength() > 256) throw 'Surface detail ${detail.faceName} has an invalid channel';
     if (detail.bindings == null) throw 'Surface detail ${detail.faceName} has no bindings list';
-    for (binding in detail.bindings) if (binding.signal == null || binding.signal.length == 0 || binding.joint == null
-      || binding.joint.length == 0) throw 'Display ${detail.faceName} has a binding without a signal or a joint';
+    for (binding in detail.bindings) if (binding.signal == null || binding.signal == "" || binding.joint == null
+      || binding.joint == "") throw 'Display ${detail.faceName} has a binding without a signal or a joint';
     if (detail.count < 2
       || detail.count > 4096 || !Math.isFinite(detail.depth) || detail.depth < 0 || detail.numberedEvery < 0
       || detail.numberedEvery > detail.count) throw 'Surface detail ${detail.faceName} has invalid numbers';

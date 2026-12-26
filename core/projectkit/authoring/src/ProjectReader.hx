@@ -21,7 +21,8 @@ class ProjectReader {
   public static function projectPartId(block:Block):Null<String> {
     if (block.kind != "recipe" || block.labels.length != 2) return null;
     final id = block.labels[1];
-    return id.startsWith(PROJECT_PART) ? id.substr(PROJECT_PART.length) : null;
+    final cursor = new std.text.TextCursor(id);
+    return cursor.skipText(PROJECT_PART) ? id.slice(cursor.index()) : null;
   }
 
   static final inputName = ProjectModel.pattern("[A-Za-z_][A-Za-z0-9_]*");

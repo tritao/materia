@@ -176,9 +176,8 @@ class Outline {
 
   /** Names keep to the characters a face name carries as they are: letters, digits, `-`, `_` and `.`. */
   static function checkedName(name:String):String {
-    if (name == null || name.length == 0) throw new ParametricError("an outline edge needs a name");
-    for (i in 0...name.length) {
-      var c = name.charCodeAt(i);
+    if (name == null || name == "") throw new ParametricError("an outline edge needs a name");
+    for (c in name.codePoints()) {
       if (!((c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code) || (c >= "0".code && c <= "9".code)
         || c == "-".code || c == "_".code || c == ".".code))
         throw new ParametricError('outline edge name "$name" has a character a face name escapes');

@@ -1,5 +1,7 @@
 package drawingkit;
 
+import std.text.TextIndex;
+
 
 /** Paper millimetres, origin at the upper left. */
 enum Mark {
@@ -92,7 +94,7 @@ class Viewport {
   public function py(value:Float):Float return 4 + (top - value) / scale;
 
   public function label(cx:Float, cy:Float, text:String, size:Float, limit:Float, ink:String = Sheet.dark):Void {
-    final actual = Math.min(size, limit / Math.max(1, text.length * 0.73));
+    final actual = Math.min(size, limit / Math.max(1, text.codePointCount() * 0.73));
     if (actual >= 1.6) marks.push(Label(cx, cy, text, actual, ink));
   }
 
@@ -137,8 +139,8 @@ class Sheet {
       final side = (width - 61) * 0.36, right = 48.0;
       final room = width - 61 - side - right;
       final cx = 8 + side + room / 2;
-      marks.push(Label(cx, y + 6, project, Math.min(3.2, (room - 9) / project.length), accent));
-      marks.push(Label(cx, y + 14, title, Math.min(5, (room - 9) / title.length), dark));
+      marks.push(Label(cx, y + 6, project, Math.min(3.2, (room - 9) / project.codePointCount()), accent));
+      marks.push(Label(cx, y + 14, title, Math.min(5, (room - 9) / title.codePointCount()), dark));
       column(block.left, 8, side, y);
       column(block.right, width - 53 - right, right, y);
       for (x in [8 + side, width - 53 - right]) marks.push(Line(x, y, x, height - 8, dark, 0.25));
@@ -147,16 +149,29 @@ class Sheet {
         final description = text.trim();
         // Balance long labels at the word boundary nearest the middle.
         final limit = (w - 4) / 0.75;
-        var split = -1;
-        final middle = description.length / 2;
-        if (description.length * 3 > limit) for (i in 1...description.length)
-          if (description.charAt(i) == " " && Math.abs(i - middle) < Math.abs(split - middle)) split = i;
-        final lines = split < 0 ? [description] : [
-          description.substr(0, split).trim(),
-          description.substr(split + 1).trim()
+        final totalChars = description.codePointCount();
+        final middle = totalChars / 2;
+        var bestSplit:Null<TextIndex> = null;
+        var bestDistance = totalChars + 1.0;
+        if (totalChars * 3 > limit) {
+          var count = 0;
+          for (idx in description.indices()) {
+            if (count > 0 && description.codePointAt(idx) == " ".code) {
+              final dist = Math.abs(count - middle);
+              if (dist < bestDistance) {
+                bestDistance = dist;
+                bestSplit = idx;
+              }
+            }
+            count++;
+          }
+        }
+        final lines = bestSplit == null ? [description] : [
+          description.slice(description.startIndex(), bestSplit).trim(),
+          description.slice(description.indexAfter(bestSplit)).trim()
         ];
         var textSize = lines.length == 1 ? preferred : Math.min(preferred, 3.8);
-        for (line in lines) textSize = Math.min(textSize, limit / Math.max(1, line.length));
+        for (line in lines) textSize = Math.min(textSize, limit / Math.max(1, line.codePointCount()));
         for (i in 0...lines.length)
           marks.push(Label(cx, cy + (lines.length == 1 ? 0 : i * 5 - 2.5), lines[i], textSize, dark));
       }
@@ -168,7 +183,7 @@ class Sheet {
         marks.push(Line(edge, y, edge, y + 21, dark, 0.25));
         marks.push(Line(edge, y + 8, edge + w, y + 8, dark, 0.18));
         final code = "REV " + revision.code;
-        marks.push(Label(edge + w * 0.23, y + 4, code, Math.min(3.2, (w * 0.46 - 3) / code.length), accent));
+        marks.push(Label(edge + w * 0.23, y + 4, code, Math.min(3.2, (w * 0.46 - 3) / code.codePointCount()), accent));
         marks.push(Label(edge + w * 0.73, y + 4, revision.date, Math.min(2.8, (w * 0.54 - 3) / 10), dark));
         footerLabel(revCx, y + 14.5, w, revision.description, 3);
       }
@@ -179,7 +194,8 @@ class Sheet {
         function cell(left:Float, top:Float, span:Float, key:String, value:String):Void {
           marks.push(Label(left + span / 2, top + 2.6, key, 1.9, accent));
           if (value != "")
-            marks.push(Label(left + span / 2, top + 7, value, Math.min(3.2, (span - 3) / value.length), dark));
+            marks.push(Label(left + span / 2, top + 7, value, Math.min(3.2, (span - 3) / value.codePointCount()),
+              dark));
         }
         marks.push(Line(edge, y + 10.5, edge + w, y + 10.5, dark, 0.18));
         marks.push(Line(edge + w / 2, y + 10.5, edge + w / 2, y + 21, dark, 0.18));
@@ -188,19 +204,19 @@ class Sheet {
         cell(edge + w / 2, y + 10.5, w / 2, "CHECKED BY", details.checkedBy);
       }
       final cx = (8 + edge) / 2;
-      marks.push(Label(cx, y + 6, project, Math.min(3.2, (edge - 17) / project.length), accent));
+      marks.push(Label(cx, y + 6, project, Math.min(3.2, (edge - 17) / project.codePointCount()), accent));
       if (edge < width - 53) footerLabel(cx, y + 14, edge - 8, title, 5);
-      else marks.push(Label(cx, y + 14, title, Math.min(5, (edge - 17) / title.length), dark));
+      else marks.push(Label(cx, y + 14, title, Math.min(5, (edge - 17) / title.codePointCount()), dark));
     }
     marks.push(Label(width - 30.5, y + 6, format + "   /   mm", 3, accent));
-    marks.push(Label(width - 30.5, y + 14, number, Math.min(5, 39 / number.length), dark));
+    marks.push(Label(width - 30.5, y + 14, number, Math.min(5, 39 / number.codePointCount()), dark));
   }
 
   function column(lines:Array<String>, x:Float, span:Float, y:Float):Void {
     final step = 21 / (lines.length + 1);
     for (i in 0...lines.length)
-      marks.push(Label(x + span / 2, y + step * (i + 1), lines[i], Math.min(2.6, (span - 4) / lines[i].length / 0.6),
-        dark));
+      marks.push(Label(x + span / 2, y + step * (i + 1), lines[i],
+        Math.min(2.6, (span - 4) / lines[i].codePointCount() / 0.6), dark));
   }
 
   /** Check at issue time. Model growth must never prevent an otherwise valid building edit. */

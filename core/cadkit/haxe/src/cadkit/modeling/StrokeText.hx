@@ -84,7 +84,7 @@ class StrokeText {
 
   /** The text's width when its letters are `height` tall. */
   public static function width(text:String, height:Float):Float {
-    var n = text.length;
+    var n = text.codePointCount();
     return n == 0 ? 0.0 : (n * CELL_WIDTH + (n - 1) * GAP) * height / CELL_HEIGHT;
   }
 
@@ -105,15 +105,18 @@ class StrokeText {
       placeY:Float = 0.0,
       rotation:Float = 0.0):Part {
     if (!(height > 0)
-      || !(stroke > 0) || !(z1 > z0) || text.length == 0) throw "Text needs a height, a stroke, a depth and characters";
+      || !(stroke > 0) || !(z1 > z0) || text == "") throw "Text needs a height, a stroke, a depth and characters";
     var scale = height / CELL_HEIGHT, half = stroke / 2, total = width(text, height);
     var pieces:Array<Part> = [];
     try {
-      for (index in 0...text.length) {
-        var strokes = glyphs().get(text.charAt(index).toUpperCase());
+      var index = -1;
+      for (idx in text.indices()) {
+        index++;
+        var ch = text.slice(idx, text.indexAfter(idx));
+        var strokes = glyphs().get(ch.toUpperCase());
         if (strokes == null) {
-          if (text.charAt(index) == " ") continue;
-          throw 'No stroke glyph for "${text.charAt(index)}"';
+          if (ch == " ") continue;
+          throw 'No stroke glyph for "$ch"';
         }
         var left = index * (CELL_WIDTH + GAP) * scale - total / 2;
         var glyph:Array<Part> = [];

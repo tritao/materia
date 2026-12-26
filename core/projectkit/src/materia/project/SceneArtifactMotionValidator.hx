@@ -93,7 +93,7 @@ class SceneArtifactMotionValidator {
         belt.width, belt.thickness]) if (!Math.isFinite(value) || value <= 0.0) throw "Invalid moving belt dimensions";
       for (wrap in belt.wraps) {
         if (occurrences.indexOf(wrap.occurrence) < 0
-          || wrap.connector == null || wrap.connector.length == 0 || !Math.isFinite(wrap.radius)
+          || wrap.connector == null || wrap.connector == "" || !Math.isFinite(wrap.radius)
           || wrap.radius <= 0.0 || (wrap.side != 1 && wrap.side != -1)) throw "Invalid moving belt wrap";
         var occurrence = [for (value in definition.occurrences) if (value.id == wrap.occurrence) value][0];
         var found = false;
@@ -227,7 +227,7 @@ class SceneArtifactMotionValidator {
         pressTravel(gaugeR, gaugeClearanceRmm);
       }
       for (step in press.steps) {
-        if (step.station == null || step.station.length == 0)
+        if (step.station == null || step.station == "")
           throw "Press program step needs an installed station identity";
         if (step.holdAfterDecompression == true && press.extraction == null)
           throw "An extraction hold needs the measured readiness capability";
@@ -276,7 +276,7 @@ class SceneArtifactMotionValidator {
       for (event in digital.events) {
         if (!SceneArtifactValidator.finite(event.timeSec)
           || event.timeSec < previous || event.timeSec >= digital.durationSec || event.channel == null
-          || event.channel.length == 0) throw "Machine digital events need ordered times before the end and a channel";
+          || event.channel == "") throw "Machine digital events need ordered times before the end and a channel";
         var last = times.get(event.channel);
         if (last != null && last == event.timeSec) throw "Machine digital output is assigned twice at one time";
         times.set(event.channel, event.timeSec);

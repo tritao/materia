@@ -148,7 +148,7 @@ class SceneWireCuttingCodec {
         var pair = entry.asList();
         if (pair == null || pair.length != 2) continue;
         var label = pair[0].asText();
-        if (label != null && label.indexOf(":" + name) >= 0) return pair[1];
+        if (label != null && label.contains(":" + name)) return pair[1];
       }
       return null;
     }
@@ -181,7 +181,7 @@ class SceneWireCuttingCodec {
     for (joint in definition.joints) joints.set(joint.id, joint.type);
 
     var program = job.program;
-    if (program.source.length == 0 || program.stocks.length == 0) fail("needs source and stock");
+    if (program.source == "" || program.stocks.length == 0) fail("needs source and stock");
     var seenStocks = new Map<String, Bool>();
     for (stock in program.stocks) {
       if (!occurrences.exists(stock)) fail('stock "$stock" is not an occurrence');
@@ -199,18 +199,18 @@ class SceneWireCuttingCodec {
     var couplings = definition.couplings;
     if (couplings != null) for (coupling in couplings)
       if (job.axes.indexOf(coupling.target) >= 0) fail("cannot command a coupled follower as a tower axis");
-    if (job.channelScope.length > 0) for (part in job.channelScope.split("/"))
-      if (part.length == 0 || part.trim() != part || part == "." || part == "..")
+    if (job.channelScope != "") for (part in job.channelScope.split("/"))
+      if (part == "" || part.trim() != part || part == "." || part == "..")
       fail("has an invalid process-channel scope");
     if (!positive(job.maxKerf) || !positive(job.tolerance)) fail("needs a positive kerf bound and tolerance");
 
     var material = job.material;
-    if (material.name.length == 0 || !Math.isFinite(material.k0) || material.k0 < 0 || !positive(material.k1)
+    if (material.name == "" || !Math.isFinite(material.k0) || material.k0 < 0 || !positive(material.k1)
       || !positive(material.minKerf) || !positive(material.maxKerf) || material.maxKerf <= material.minKerf
       || material.maxKerf > job.maxKerf) fail("has invalid material coefficients or kerf bounds");
 
     var supply = job.supply;
-    if (!occurrences.exists(supply.mount) || supply.heater.length == 0 || supply.slot < 0 || supply.slot > 7)
+    if (!occurrences.exists(supply.mount) || supply.heater == "" || supply.slot < 0 || supply.slot > 7)
       fail("has an invalid supply occurrence, heater or output slot");
     for (value in [
       supply.maxVolts,
@@ -235,7 +235,7 @@ class SceneWireCuttingCodec {
     var springs = new Map<String, Bool>();
     var first = job.wires[0];
     for (wire in job.wires) {
-      if (wire.id.length == 0 || ids.exists(wire.id) || !occurrences.exists(wire.spring) || springs.exists(wire.spring))
+      if (wire.id == "" || ids.exists(wire.id) || !occurrences.exists(wire.spring) || springs.exists(wire.spring))
         fail("has a missing or repeated wire or spring");
       ids.set(wire.id, true);
       springs.set(wire.spring, true);
@@ -280,7 +280,7 @@ class SceneWireCuttingCodec {
     }
     var letters = new Map<String, Bool>();
     for (letter in mach3.axisLetters) {
-      if (letter.length != 1 || "XYZABCUVW".indexOf(letter) < 0) fail("has an invalid linear axis letter");
+      if (letter.byteLength() != 1 || !"XYZABCUVW".contains(letter)) fail("has an invalid linear axis letter");
       var canonical = switch letter {
         case "U": "A";
         case "V": "B";

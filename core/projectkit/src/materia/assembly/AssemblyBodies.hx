@@ -67,7 +67,7 @@ class AssemblyBodies {
    */
   public static function displayName(id:String):String {
     var parts:Array<String> = [];
-    for (segment in id.split("/")) if (segment.length > 0) parts.push(words(segment));
+    for (segment in id.split("/")) if (segment != "") parts.push(words(segment));
     return parts.length == 0 ? id : parts.join(" › ");
   }
 
@@ -76,7 +76,8 @@ class AssemblyBodies {
     var base = new Map<String, String>();
     var counts = new Map<String, Int>();
     for (id in ids) {
-      var label = displayName(id.substr(id.lastIndexOf("/") + 1));
+      var slash = id.findLast("/");
+      var label = displayName(slash == null ? id : id.slice(id.indexAfter(slash)));
       base.set(id, label);
       var count = counts.get(label);
       counts.set(label, count == null ? 1 : count + 1);
@@ -102,8 +103,9 @@ class AssemblyBodies {
   }
 
   static function isDigit(c:String):Bool {
-    if (c.length != 1) return false;
-    var code = c.charCodeAt(0);
+    final bytes = c.utf8Bytes();
+    if (bytes.length != 1) return false;
+    var code = bytes.get(0);
     return code >= 48 && code <= 57;
   }
 
@@ -113,14 +115,15 @@ class AssemblyBodies {
   static function words(segment:String):String {
     var out = new StringBuilder();
     var previous = "";
-    for (index in 0...segment.length) {
-      var c = segment.charAt(index);
+    var chars = [for (idx in segment.indices()) segment.slice(idx, segment.indexAfter(idx))];
+    for (index in 0...chars.length) {
+      var c = chars[index];
       if (c == "-" || c == "_") {
         out.append(" ");
         previous = " ";
         continue;
       }
-      var next = segment.charAt(index + 1);
+      var next = index + 1 < chars.length ? chars[index + 1] : "";
       var boundary = previous != ""
         && previous != " "
         && ((isUpper(c) && (!isUpper(previous) || next != next.toUpperCase())) || isDigit(c) != isDigit(previous));
@@ -128,9 +131,11 @@ class AssemblyBodies {
       out.append(c.toLowerCase());
       previous = c;
     }
-    var tokens = [for (token in out.toString().split(" ")) if (token.length > 0)
+    var tokens = [for (token in out.toString().split(" ")) if (token != "")
       token == "x" || token == "y" || token == "z" ? token.toUpperCase() : token];
     var text = tokens.join(" ");
-    return text.charAt(0).toUpperCase() + text.substr(1);
+    if (text == "") return "";
+    var afterFirst = text.indexAfter(text.startIndex());
+    return text.slice(text.startIndex(), afterFirst).toUpperCase() + text.slice(afterFirst);
   }
 }

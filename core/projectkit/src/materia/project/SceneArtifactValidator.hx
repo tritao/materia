@@ -72,7 +72,7 @@ class SceneArtifactValidator {
       > 1e-12) throw "Scene artifact length unit and scale disagree";
     var ids = new Map<String, Bool>();
     for (part in data.parts) {
-      if (part.id == null || part.id.trim().length == 0
+      if (part.id == null || part.id.trim() == ""
         || ids.exists(part.id)) throw "Scene artifact has a duplicate or empty part ID";
       ids.set(part.id, true);
     }
@@ -174,7 +174,7 @@ class SceneArtifactValidator {
     var cabinetIds = new Map<String, Bool>();
     var outputs = new Map<String, Array<String>>();
     for (cabinet in controllers) {
-      if (cabinet == null || cabinet.id == null || cabinet.id.length == 0
+      if (cabinet == null || cabinet.id == null || cabinet.id == ""
         || cabinetIds.exists(cabinet.id) || (cabinet.kind != Robot && cabinet.kind != Cnc
         && cabinet.kind != PressBrake) || cabinet.joints == null || cabinet.sensors == null
         || cabinet.channels == null || cabinet.analogChannels == null)
@@ -184,7 +184,7 @@ class SceneArtifactValidator {
       cabinetIds.set(cabinet.id, true);
       var channelIds = new Map<String, Bool>();
       for (channel in cabinet.channels) {
-        if (channel == null || channel.length == 0 || channelIds.exists(channel))
+        if (channel == null || channel == "" || channelIds.exists(channel))
           throw 'Scene artifact controller "${cabinet.id}" has a duplicate or empty channel';
         channelIds.set(channel, true);
       }
@@ -233,10 +233,10 @@ class SceneArtifactValidator {
     }
     var signalIds = new Map<String, Bool>(), destinations = new Map<String, Bool>();
     if (data.signals != null) for (signal in data.signals) {
-      if (signal == null || signal.name == null || signal.name.length == 0 || signal.from == null
+      if (signal == null || signal.name == null || signal.name == "" || signal.from == null
         || signal.to == null || !cabinetIds.exists(signal.from.controller) || !cabinetIds.exists(signal.to.controller)
-        || signal.from.port == null || signal.from.port.length == 0 || signal.to.port == null
-        || signal.to.port.length == 0 || signalIds.exists(signal.name) || destinations.exists(signal.to.controller
+        || signal.from.port == null || signal.from.port == "" || signal.to.port == null
+        || signal.to.port == "" || signalIds.exists(signal.name) || destinations.exists(signal.to.controller
         + "/" + signal.to.port)) throw "Scene artifact cell has an invalid signal";
       signalIds.set(signal.name, true);
       destinations.set(signal.to.controller + "/" + signal.to.port, true);
@@ -349,7 +349,7 @@ class SceneArtifactValidator {
   }
 
   static function validatePart(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void {
-    if (part.name == null || part.name.trim().length == 0
+    if (part.name == null || part.name.trim() == ""
       || part.vertexCount <= 0 || part.vertexCount > SceneArtifactCodec.MAX_VERTICES || part.indexCount <= 0
       || part.indexCount % 3 != 0
       || part.indexCount / 3 > SceneArtifactCodec.MAX_TRIANGLES || part.faceRanges == null
@@ -375,12 +375,12 @@ class SceneArtifactValidator {
     if (materialId != null && MaterialLibrary.get(materialId) == null && (materialDensity == null
       || materialSpec == null)) throw 'Scene artifact part "${part.id}" needs resolved custom material properties';
     if (materialId != null
-      && (materialId.trim().length == 0 || Bytes.ofString(materialId).length
+      && (materialId.trim() == "" || Bytes.ofString(materialId).length
       > 4096)) throw 'Scene artifact part "${part.id}" has an invalid material ID';
     if (materialDensity != null && (!finite(materialDensity)
       || materialDensity <= 0)) throw 'Scene artifact part "${part.id}" has an invalid density';
     if (materialSpec != null
-      && (materialSpec.trim().length == 0 || Bytes.ofString(materialSpec).length
+      && (materialSpec.trim() == "" || Bytes.ofString(materialSpec).length
       > 4096)) throw 'Scene artifact part "${part.id}" has an invalid material specification';
     var volume = part.volume, physicalMassKg = part.physicalMassKg;
     if (volume != null && (!finite(volume) || volume <= 0) || part.centerOfMass != null
@@ -393,7 +393,7 @@ class SceneArtifactValidator {
       throw 'Scene artifact part "${part.id}" has invalid inertia';
     if (part.physicalInertiaKgM2 != null) for (component in part.physicalInertiaKgM2) if (!finite(component))
       throw 'Scene artifact part "${part.id}" has invalid physical inertia';
-    if (appearance != null && (appearance.finish == null || appearance.finish.trim().length == 0
+    if (appearance != null && (appearance.finish == null || appearance.finish.trim() == ""
       || Bytes.ofString(appearance.finish).length > 4096 || !finite(appearance.metallic)
       || appearance.metallic < 0 || appearance.metallic > 1 || !finite(appearance.roughness) || appearance.roughness < 0
       || appearance.roughness > 1)) throw 'Scene artifact part "${part.id}" has an invalid appearance';

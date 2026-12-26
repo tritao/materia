@@ -70,8 +70,9 @@ class OpCache {
   public static var simulateNoCanonicalForm = false;
 
   static function isMarker(bytes:Bytes):Bool {
-    if (bytes.length != markerText.length) return false;
-    for (index in 0...bytes.length) if (bytes.get(index) != markerText.charCodeAt(index)) return false;
+    final marker = markerText.utf8Bytes();
+    if (bytes.length != marker.length) return false;
+    for (index in 0...bytes.length) if (bytes.get(index) != marker.get(index)) return false;
     return true;
   }
 

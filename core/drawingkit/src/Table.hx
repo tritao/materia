@@ -16,7 +16,7 @@ class Table {
     final padding = compact ? 3.0 : 5.0;
     function measure(cells:Array<String>):Bool {
       if (cells.length != widths.length) return false;
-      for (i in 0...cells.length) widths[i] = Math.max(widths[i], padding + cells[i].length * 2.1);
+      for (i in 0...cells.length) widths[i] = Math.max(widths[i], padding + cells[i].codePointCount() * 2.1);
       return true;
     }
     _ = measure(headings);
@@ -30,7 +30,7 @@ class Table {
     final extra = footer == null ? 0 : 1;
     if (capacity < extra + (rows.length == 0 ? 0 : 1)) return Err("Table needs more space for rows");
     final count = rows.length == 0 ? 1 : Math.ceil((rows.length + extra) / capacity);
-    final fullWidth = Math.max(width, 6 + (title.length + (count > 1 ? 14 : 0)) * 2.7);
+    final fullWidth = Math.max(width, 6 + (title.codePointCount() + (count > 1 ? 14 : 0)) * 2.7);
     widths[0] += fullWidth - width;
     final pages:Array<PaperContent> = [];
     var start = 0;

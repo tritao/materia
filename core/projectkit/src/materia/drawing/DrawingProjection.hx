@@ -181,10 +181,10 @@ class DrawingProjection {
   public static function project(part:SceneArtifactPart,
       metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView {
     if (part == null || view == null
-      || part.id == null || part.id.length == 0) throw "Drawing projection needs a named CAD part and view";
+      || part.id == null || part.id == "") throw "Drawing projection needs a named CAD part and view";
     if (!Math.isFinite(metresPerUnit)
       || metresPerUnit <= 0) throw 'Drawing part "${part.id}" needs a positive finite unit scale';
-    if (view.id == null || view.id.length == 0) throw "Drawing view needs an ID";
+    if (view.id == null || view.id == "") throw "Drawing view needs an ID";
     var direction = unit(view.direction, 'Drawing view "${view.id}" direction');
     var up = unit(view.up, 'Drawing view "${view.id}" up');
     if (Math.abs(dot(direction, up)) > 1e-6) throw 'Drawing view "${view.id}" axes must be perpendicular';
@@ -326,7 +326,7 @@ class DrawingProjection {
     for (callout in callouts) {
       minX = Math.min(minX, callout.x);
       minY = Math.min(minY, callout.y - 1.5);
-      maxX = Math.max(maxX, callout.x + callout.text.length * 1.35);
+      maxX = Math.max(maxX, callout.x + callout.text.codePointCount() * 1.35);
       maxY = Math.max(maxY, callout.y + 1.5);
     }
     return {

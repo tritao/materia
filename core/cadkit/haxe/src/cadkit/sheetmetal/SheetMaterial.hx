@@ -71,7 +71,7 @@ class SheetMaterial {
       ?minRadiusRatio:Float,
       ?grainAngle:Float) {
     BendDimensions.validate(thickness, 0, 0);
-    if (id == null || id.length == 0) throw new SheetDiagnosis("sheet.invalid-material",
+    if (id == null || id == "") throw new SheetDiagnosis("sheet.invalid-material",
       "A material needs an identity");
     mechanicalData = mechanical == null ? null : new SheetMechanical(mechanical.uts, mechanical.yield,
       mechanical.youngs);

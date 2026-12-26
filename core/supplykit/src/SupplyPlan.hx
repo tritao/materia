@@ -206,7 +206,11 @@ class SupplyPlan {
       old, shipping, charges));
   }
 
-  public function day():String return date.toIso().substr(0, 10);
+  public function day():String {
+    final iso = date.toIso();
+    final sep = iso.find("T");
+    return sep == null ? iso : iso.slice(iso.startIndex(), sep);
+  }
 
   /** Builds a reconciled quantity account for this supply plan, flagging uncovered design items as `Unresolved`. */
   public function accounting(revision:String = "", option:String = "default"):Result<QuantityAccount, String> {

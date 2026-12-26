@@ -6,10 +6,12 @@ import std.text.StringBuilder;
 /** Preserve JSON numbers before haxeon's integer-token parser can truncate them to Int32. */
 class SceneWireJson {
   public static function preserveNumbers(source:String):String {
+    final bytes = source.utf8Bytes();
+    final len = bytes.length;
     var output = new StringBuilder(), copied = 0, index = 0;
     var quoted = false, escaped = false;
-    while (index < source.length) {
-      var code = source.charCodeAt(index);
+    while (index < len) {
+      var code = bytes.get(index);
       if (quoted) {
         if (escaped) escaped = false;
         else if (code == 92) escaped = true;
@@ -28,29 +30,30 @@ class SceneWireJson {
       }
       var start = index, floating = false;
       if (code == 45) index++;
-      while (index < source.length && digit(source.charCodeAt(index))) index++;
-      if (index < source.length && source.charCodeAt(index) == 46) {
+      while (index < len && digit(bytes.get(index))) index++;
+      if (index < len && bytes.get(index) == 46) {
         floating = true;
         index++;
-        while (index < source.length && digit(source.charCodeAt(index))) index++;
+        while (index < len && digit(bytes.get(index))) index++;
       }
-      if (index < source.length && (source.charCodeAt(index) == 69 || source.charCodeAt(index) == 101)) {
+      if (index < len && (bytes.get(index) == 69 || bytes.get(index) == 101)) {
         floating = true;
         index++;
-        if (index < source.length && (source.charCodeAt(index) == 43 || source.charCodeAt(index) == 45)) index++;
-        while (index < source.length && digit(source.charCodeAt(index))) index++;
+        if (index < len && (bytes.get(index) == 43 || bytes.get(index) == 45)) index++;
+        while (index < len && digit(bytes.get(index))) index++;
       }
       if (!floating) {
-        var number = Float.parse(source.substr(start, index - start).trim()).unwrapOr(Float.NaN);
+        var number = Float.parse(source.slice(bytes.textIndex(start),
+          bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
         if (number > 2147483647.0 || number < -2147483648.0) {
-          output.appendSub(source, copied, index - copied);
+          output.append(source.slice(bytes.textIndex(copied), bytes.textIndex(index)));
           output.append(".0");
           copied = index;
         }
       }
     }
     if (copied == 0) return source;
-    output.appendSub(source, copied, source.length - copied);
+    output.append(source.slice(bytes.textIndex(copied)));
     return output.toString();
   }
   static function digit(code:Int):Bool return code >= 48 && code <= 57;
@@ -71,11 +74,12 @@ class SceneWireJson {
     if (raw == null) throw "Scene wire field ID is missing";
     switch raw {
       case Text(label):
-        var colon = label.indexOf(":");
-        var prefix = colon < 0 ? label : label.substr(0, colon);
-        if (prefix.length == 0
-          || (prefix.length > 1 && prefix.charCodeAt(0) == 48)) throw "Scene wire field ID is not decimal";
-        for (index in 0...prefix.length) if (!digit(prefix.charCodeAt(index)))
+        var colon = label.find(":");
+        var prefix = colon == null ? label : label.slice(label.startIndex(), colon);
+        final pBytes = prefix.utf8Bytes();
+        if (pBytes.length == 0
+          || (pBytes.length > 1 && pBytes.get(0) == 48)) throw "Scene wire field ID is not decimal";
+        for (index in 0...pBytes.length) if (!digit(pBytes.get(index)))
           throw "Scene wire field ID is not decimal";
         var value = Float.parse(prefix.trim()).unwrapOr(Float.NaN);
         if (!Math.isFinite(value) || value < 1 || value > 2147483647.0) throw "Scene wire field ID is outside Int32";
@@ -111,8 +115,8 @@ class SceneWireJson {
     for (pair in pairs(canonical)) {
       var label = pair[0].asText();
       if (label == null) continue;
-      var colon = label.indexOf(":");
-      if (colon >= 0 && names.indexOf(label.substr(colon + 1)) >= 0) ids.push(fieldId(pair[0]));
+      var colon = label.find(":");
+      if (colon != null && names.indexOf(label.slice(label.indexAfter(colon))) >= 0) ids.push(fieldId(pair[0]));
     }
     if (ids.length != names.length) throw "Scene wire integer fields are missing from the current codec";
     for (pair in pairs(raw)) if (ids.indexOf(fieldId(pair[0])) >= 0) integer(pair[1]);
@@ -125,7 +129,8 @@ class SceneWireJson {
     var tuple = expected[0].asList();
     if (tuple != null && tuple.length == 2) {
       var label = tuple[0].asText();
-      if (label != null && label.indexOf(":") > 0) {
+      var colon = label == null ? null : label.find(":");
+      if (label != null && colon != null && !colon.equals(label.startIndex())) {
         var fields = pairs(canonical);
         for (pair in pairs(raw)) for (field in fields) if (fieldId(pair[0]) == fieldId(field[0])) {
           fieldMaps(pair[1], field[1]);

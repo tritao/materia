@@ -1937,15 +1937,17 @@ class ComponentAssembly {
   public static function parseLengthMm(text:String):Result<Float, String> {
     final trimmed = text.trim();
     if (trimmed == "") return Err("Length must not be empty");
-    var suffixStart = trimmed.length;
+    final bytes = trimmed.utf8Bytes();
+    var suffixStart = bytes.length;
     while (suffixStart > 0) {
-      final c = trimmed.charCodeAt(suffixStart - 1) ?? 0;
+      final c = bytes.get(suffixStart - 1);
       final isLetter = (c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code);
       if (!isLetter) break;
       suffixStart--;
     }
-    final numPart = trimmed.substr(0, suffixStart).trim();
-    final unitPart = trimmed.substr(suffixStart).trim();
+    final split = bytes.textIndex(suffixStart);
+    final numPart = trimmed.slice(trimmed.startIndex(), split).trim();
+    final unitPart = trimmed.slice(split).trim();
     final numeric = switch Float.parse(numPart) {
       case Ok(n) if (Math.isFinite(n)): n;
       default: return Err('Invalid length "$text"');
@@ -2485,9 +2487,9 @@ class ComponentAssembly {
     if (a == b) return true;
     if (b.endsWith("." + a) || a.endsWith("." + b)) return true;
     if (a.startsWith(b + ".") || b.startsWith(a + ".")) return true;
-    final aDot = a.indexOf(".");
-    if (aDot > 0) {
-      final aRoot = a.substr(0, aDot);
+    final aDot = a.find(".");
+    if (aDot != null && !aDot.equals(a.startIndex())) {
+      final aRoot = a.slice(a.startIndex(), aDot);
       if (b == aRoot || b.endsWith("." + aRoot)) return true;
     }
     return false;
@@ -2708,10 +2710,12 @@ class ComponentAssembly {
   }
 
   static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
-    final dot = ref.indexOf(".");
-    if (dot <= 0 || dot >= ref.length - 1) return null;
-    final occId = ref.substr(0, dot).trim();
-    final portName = ref.substr(dot + 1).trim();
+    final dot = ref.find(".");
+    if (dot == null || dot.equals(ref.startIndex())) return null;
+    final afterDot = ref.indexAfter(dot);
+    if (afterDot.equals(ref.endIndex())) return null;
+    final occId = ref.slice(ref.startIndex(), dot).trim();
+    final portName = ref.slice(afterDot).trim();
     if (occId == "" || portName == "" || portName.contains(".")) return null;
     return {occId: occId, portName: portName};
   }
@@ -2797,13 +2801,14 @@ class ComponentAssembly {
   }
 
   static function isValidBlockId(id:String):Bool {
-    if (id.length == 0 || id.length > 64) return false;
-    final first = id.charCodeAt(0) ?? 0;
+    final bytes = id.utf8Bytes();
+    if (bytes.length == 0 || bytes.length > 64) return false;
+    final first = bytes.get(0);
     final firstOk = (first >= "0".code && first <= "9".code) || (first >= "a".code && first <= "z".code)
       || (first >= "A".code && first <= "Z".code);
     if (!firstOk) return false;
-    for (i in 1...id.length) {
-      final c = id.charCodeAt(i) ?? 0;
+    for (i in 1...bytes.length) {
+      final c = bytes.get(i);
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
         || (c >= "A".code && c <= "Z".code) || c == "_".code || c == "-".code;
       if (!ok) return false;
@@ -2813,15 +2818,14 @@ class ComponentAssembly {
 
   static function sanitizeIdent(text:String):String {
     final out = new StringBuilder();
-    for (i in 0...text.length) {
-      final c = text.charCodeAt(i) ?? 0;
+    for (c in text.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
         || (c >= "A".code && c <= "Z".code) || c == "_".code;
-      out.append(ok ? text.charAt(i) : "_");
+      out.appendChar(ok ? c : "_".code);
     }
     final result = out.toString();
-    if (result.length == 0) return "_";
-    final first = result.charCodeAt(0) ?? 0;
+    if (result == "") return "_";
+    final first = result.codePointAt(result.startIndex());
     return (first >= "0".code && first <= "9".code) ? ("_" + result) : result;
   }
 

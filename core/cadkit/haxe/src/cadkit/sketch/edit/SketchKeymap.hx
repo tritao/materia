@@ -41,7 +41,7 @@ class SketchKeymap {
 
   /** The action for a key name, or null. */
   public static function actionFor(key:String):Null<String> {
-    var lower = key.length == 1 ? key.toLowerCase() : key;
+    var lower = key.codePointCount() == 1 ? key.toLowerCase() : key;
     for (binding in bindings())
       if (binding[0] == lower)
         return binding[1];

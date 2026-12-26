@@ -54,7 +54,8 @@ class ThreadSurface {
   /** A stable texture phase per face name, so neighbouring threads do not line up. */
   public static function phase(name:String):Float {
     var hash = -2128831035;
-    for (index in 0...name.length) hash = (hash ^ name.charCodeAt(index)) * 16777619;
+    final bytes = name.utf8Bytes();
+    for (index in 0...bytes.length) hash = (hash ^ bytes.get(index)) * 16777619;
     return (hash & 0x7fffffff) / 2147483648.0;
   }
 

@@ -34,7 +34,7 @@ class BendRadialCuts {
           segment.startAngle + segment.sweep * first,
           segment.sweep * (last - first)));
         identities.push(fractions.length == 2
-          ? identity : "radial:" + identity.length + ":" + identity + ":" + role(segment,
+          ? identity : "radial:" + identity.byteLength() + ":" + identity + ":" + role(segment,
           first) + ":" + role(segment,
           last));
       }

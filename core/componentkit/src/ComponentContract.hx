@@ -109,8 +109,12 @@ class ComponentContract {
     if (parent == null || parent.kind != family.definition) return Err("Missing component type");
     if (parent.labels.length != 1 || parent.children.length != 0 || !document.roots[0].children.contains(parent))
       return Err("Expected a named, flat component type under the root");
-    if (typeId.length == 0 || typeId.length > 16 || document.byId(typeId) != null) return Err("Invalid new type ID");
-    for (i in 0...typeId.length) if (!"0123456789abcdef".contains(typeId.charAt(i))) return Err("Invalid new type ID");
+    final idBytes = typeId.utf8Bytes();
+    if (idBytes.length == 0 || idBytes.length > 16 || document.byId(typeId) != null) return Err("Invalid new type ID");
+    for (i in 0...idBytes.length) {
+      final c = idBytes.get(i);
+      if (!((c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "f".code))) return Err("Invalid new type ID");
+    }
     final bytes = Bytes.ofString(document.source);
     final fields = [for (f in parent.fields) f.name + " = " + bytes.getString(f.start, f.end - f.start)];
     final text = family.definition + " " + Json.print(Text(label)) + " #" + typeId + " { " + fields.join(" ") + " }";

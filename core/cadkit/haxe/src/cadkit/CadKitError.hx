@@ -13,7 +13,7 @@ class CadKitError extends Exception {
     this.status = status;
     this.operation = operation;
     this.diagnostic = diagnostic;
-    super(diagnostic == null || diagnostic.length == 0 ? operation + " failed" : operation + " failed: " + diagnostic);
+    super(diagnostic == null || diagnostic == "" ? operation + " failed" : operation + " failed: " + diagnostic);
   }
 
   /** What a checked CadKit call throws for the failed `status`. */

@@ -40,7 +40,7 @@ class StrokeTextFeature extends Feature {
   public function new(text:String, height:Float, stroke:Float, z0:Float, z1:Float, mirror:Bool = false, x:Float = 0,
       y:Float = 0, rotation:Float = 0) {
     super();
-    if (text.length == 0) throw new ParametricError("stroke text needs characters");
+    if (text == "") throw new ParametricError("stroke text needs characters");
     this.text = text;
     this.mirror = mirror;
     new Parameter(this, "text.height", height, 0.0, false, 1e300, ParameterKind.Length);

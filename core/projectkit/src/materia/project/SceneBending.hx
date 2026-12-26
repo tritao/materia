@@ -19,7 +19,7 @@ class SceneBending {
       throw "Scene bending needs between one and 64 installed stations";
     var seen = new Map<String, Bool>();
     for (station in binding.stations) {
-      if (station == null || station.id == null || station.id.length == 0 || seen.exists(station.id))
+      if (station == null || station.id == null || station.id == "" || seen.exists(station.id))
         throw "Scene bending station identity is missing or repeated";
       seen.set(station.id, true);
       for (value in [station.dieTopHeightMm, station.punchLineYmm, station.openTipHeightMm])
@@ -56,8 +56,8 @@ class SceneBending {
 
   public static function validateRegrip(regrip:SceneArtifactRegrip, stock:SceneArtifactSheet):Void {
     if (regrip == null) throw "Scene regrip step has no stock grip definition";
-    if (regrip.toolFrame == null || regrip.toolFrame.occurrence == null || regrip.toolFrame.occurrence.length == 0
-      || regrip.toolFrame.connector == null || regrip.toolFrame.connector.length == 0)
+    if (regrip.toolFrame == null || regrip.toolFrame.occurrence == null || regrip.toolFrame.occurrence == ""
+      || regrip.toolFrame.connector == null || regrip.toolFrame.connector == "")
       throw "Scene regrip needs a named mounted tool grip datum";
     validateStock(regrip.stock, stock);
     validateGrip(regrip.grip, stock);
@@ -92,7 +92,7 @@ class SceneBending {
   }
 
   static function validateStock(id:String, stock:SceneArtifactSheet):Void {
-    if (id == null || id.length == 0 || stock == null || stock.occurrence != id || stock.graph == null)
+    if (id == null || id == "" || stock == null || stock.occurrence != id || stock.graph == null)
       throw "Scene bending stock identity does not name its physical sheet graph";
     if (stock.graph.walls == null || stock.graph.walls.length == 0 || stock.graph.bends == null
       || stock.graph.rips == null)

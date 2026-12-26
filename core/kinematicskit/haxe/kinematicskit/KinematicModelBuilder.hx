@@ -419,7 +419,7 @@ class KinematicModelBuilder {
   }
 
   static function requireId(id:String, what:String):Void {
-    if (id == null || id.length == 0) throw '$what needs a non-empty ID';
+    if (id == null || id == "") throw '$what needs a non-empty ID';
   }
 }
 

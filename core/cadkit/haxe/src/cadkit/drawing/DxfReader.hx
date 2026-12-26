@@ -53,30 +53,32 @@ class DxfReader {
     return numeric(raw, e.line);
   }
   static function isDigits(text:String):Bool {
-    if (text.length == 0) return false;
-    for (i in 0...text.length) {
-      var c = text.charCodeAt(i);
+    final bytes = text.utf8Bytes();
+    if (bytes.length == 0) return false;
+    for (i in 0...bytes.length) {
+      var c = bytes.get(i);
       if (c < 48 || c > 57) return false;
     }
     return true;
   }
   static function isDxfNumber(text:String):Bool {
-    var i = 0, len = text.length;
+    final bytes = text.utf8Bytes();
+    var i = 0, len = bytes.length;
     if (len == 0) return false;
-    var c = text.charCodeAt(i);
+    var c = bytes.get(i);
     if (c == 43 || c == 45) i++;
     var digits = 0;
     while (i < len) {
-      c = text.charCodeAt(i);
+      c = bytes.get(i);
       if (c >= 48 && c <= 57) {
         digits++;
         i++;
       } else break;
     }
-    if (i < len && text.charCodeAt(i) == 46) {
+    if (i < len && bytes.get(i) == 46) {
       i++;
       while (i < len) {
-        c = text.charCodeAt(i);
+        c = bytes.get(i);
         if (c >= 48 && c <= 57) {
           digits++;
           i++;
@@ -84,12 +86,12 @@ class DxfReader {
       }
     }
     if (digits == 0) return false;
-    if (i < len && (text.charCodeAt(i) == 101 || text.charCodeAt(i) == 69)) {
+    if (i < len && (bytes.get(i) == 101 || bytes.get(i) == 69)) {
       i++;
-      if (i < len && (text.charCodeAt(i) == 43 || text.charCodeAt(i) == 45)) i++;
+      if (i < len && (bytes.get(i) == 43 || bytes.get(i) == 45)) i++;
       var expDigits = 0;
       while (i < len) {
-        c = text.charCodeAt(i);
+        c = bytes.get(i);
         if (c >= 48 && c <= 57) {
           expDigits++;
           i++;
@@ -302,7 +304,7 @@ class DxfReader {
     }
   }
   public static function tryRead(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError> {
-    if (source == null || source.length > 64000000) return Err(InvalidDocument("DXF input exceeds 64 MB"));
+    if (source == null || source.byteLength() > 64000000) return Err(InvalidDocument("DXF input exceeds 64 MB"));
     var lines = source.split("\n"), pairs:Array<Pair> = [];
     while (lines.length > 0 && lines[lines.length - 1].trim() == "") lines.pop();
     if (lines.length % 2 != 0) return Err(InvalidDocument("DXF must contain code/value pairs"));

@@ -26,7 +26,7 @@ class PresentationCodec {
   }
   public static function resolve(definition:AssemblyDefinition, select:PartSelector):Array<String> {
     if (select == null
-      || select.occurrence == null || select.occurrence.length == 0) throw "Presentation selector needs an occurrence";
+      || select.occurrence == null || select.occurrence == "") throw "Presentation selector needs an occurrence";
     var result = [];
     for (part in definition.occurrences) if (part.id == select.occurrence || select.subtree
       && part.id.startsWith(select.occurrence + "/")) result.push(part.id);
@@ -34,7 +34,7 @@ class PresentationCodec {
     return result;
   }
   static function text(value:String):Void {
-    if (value == null || value.trim().length == 0) throw "Presentation text must not be empty";
+    if (value == null || value.trim() == "") throw "Presentation text must not be empty";
   }
   static function source(value:Null<PresentationSource>):Void {
     if (value != null) if (value is Generated(producer)) {

@@ -404,7 +404,8 @@ class SketchEditor implements std.Disposable {
       return true;
     }
     if (key == "Backspace") {
-      dimensionText = dimensionFresh ? "" : dimensionText.substr(0, dimensionText.length - 1);
+      dimensionText = dimensionFresh || dimensionText == ""
+        ? "" : dimensionText.slice(dimensionText.startIndex(), dimensionText.indexBefore(dimensionText.endIndex()));
       dimensionFresh = false;
       dimensionError = "";
       return true;
@@ -420,8 +421,12 @@ class SketchEditor implements std.Disposable {
   }
 
   /** The keys that type a number: digits, the decimal point, a minus. */
-  public static function isNumberKey(key:String):Bool
-    return key.length == 1 && (key == "." || key == "-" || (key.charCodeAt(0) >= 48 && key.charCodeAt(0) <= 57));
+  public static function isNumberKey(key:String):Bool {
+    final bytes = key.utf8Bytes();
+    if (bytes.length != 1) return false;
+    final c = bytes.get(0);
+    return c == ".".code || c == "-".code || (c >= 48 && c <= 57);
+  }
 
   public function keyDown(key:String):Bool {
     if (editingDimension != null)
@@ -431,7 +436,9 @@ class SketchEditor implements std.Disposable {
       var shown = hud.fields();
       if (shown.length > 0) {
         var typed = shown[hud.focus()].typed;
-        hud.type(key == "Backspace" ? typed.substr(0, typed.length - 1) : typed + key);
+        final next = key == "Backspace"
+          ? (typed == "" ? "" : typed.slice(typed.startIndex(), typed.indexBefore(typed.endIndex()))) : typed + key;
+        hud.type(next);
         return true;
       }
     }

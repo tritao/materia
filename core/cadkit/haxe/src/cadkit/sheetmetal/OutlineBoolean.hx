@@ -159,10 +159,11 @@ class OutlineBoolean {
         append(retained, leftMaterial ? piece : reversed(piece));
       }
       var identity = outline.identity(i, j);
-      if (reverse && mode != Union) identity = "cut:" + owner.length + ":" + owner + ":" + identity;
+      if (reverse && mode != Union) identity = "cut:" + owner.byteLength() + ":" + owner + ":" + identity;
       for (retainedPiece in retained) for (piece in uncovered(retainedPiece, result)) {
         var name = retained.length == 1 && same(piece,
-          retainedPiece) ? identity : "fragment:" + identity.length + ":" + identity + ":cut:" + endpointKey(segment,
+          retainedPiece)
+          ? identity : "fragment:" + identity.byteLength() + ":" + identity + ":cut:" + endpointKey(segment,
           others,
           piece.start) + ":" + endpointKey(segment,
           others,
@@ -223,7 +224,7 @@ class OutlineBoolean {
           edge)) if (intersection.distanceTo(point) <= EPS) touches = true;
         if (touches) {
           var identity = other.identity(i, j);
-          keys.push(identity.length + ":" + identity + ":" + branch(segment, edge, point));
+          keys.push(identity.byteLength() + ":" + identity + ":" + branch(segment, edge, point));
         }
       }
     }

@@ -18,7 +18,7 @@ class DocumentRecompute {
     var named = doc.featuresByName.get(tag);
     if (named != null) return named;
     if (!Patterns.compile("^f[0-9]+$").isMatch(tag)) return null;
-    var id = (switch Int.parse(tag.substr(1).trim()) {
+    var id = (switch Int.parse(tag.slice(tag.indexAfter(tag.startIndex())).trim()) {
       case Ok(v): v;
       case Err(_): null;
     });
@@ -41,10 +41,11 @@ class DocumentRecompute {
   }
 
   static function validFeatureName(name:String):Bool {
-    if (name.length == 0) return false;
-    var numbered = name.length > 1 && name.charAt(0) == "f";
-    for (i in 0...name.length) {
-      var c = name.charCodeAt(i);
+    final bytes = name.utf8Bytes();
+    if (bytes.length == 0) return false;
+    var numbered = bytes.length > 1 && bytes.get(0) == "f".code;
+    for (i in 0...bytes.length) {
+      var c = bytes.get(i);
       var lower = c >= "a".code && c <= "z".code, digit = c >= "0".code && c <= "9".code;
       if (!lower && !digit && (i == 0 || (c != ".".code && c != "_".code && c != "-".code))) return false;
       if (i > 0 && !digit) numbered = false;

@@ -32,8 +32,8 @@ package materia.sheetmetal;
 class ProcessToolingRecords {
   public static function invalid(record:ProcessToolingRecord):Null<String> {
     if (record == null) return "Tool contact data is missing";
-    if (record.punchId == null || record.punchId.length == 0) return "Punch identity is missing";
-    if (record.dieId == null || record.dieId.length == 0) return "Die identity is missing";
+    if (record.punchId == null || record.punchId == "") return "Punch identity is missing";
+    if (record.dieId == null || record.dieId == "") return "Die identity is missing";
     if (!Math.isFinite(record.punchRadius) || record.punchRadius < 0)
       return "Punch radius must be finite and nonnegative";
     if (!Math.isFinite(record.shoulderRadius) || record.shoulderRadius < 0)

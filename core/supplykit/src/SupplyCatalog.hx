@@ -208,7 +208,7 @@ class SupplyCatalog {
     for (supplier in input.supplier) {
       final id = supplier.header.id, name = supplier.name();
       if (id == null) return Err('Supplier "$name" needs an ID');
-      if (supplier.country.length != 2 || supplier.country != supplier.country.toUpperCase())
+      if (supplier.country.codePointCount() != 2 || supplier.country != supplier.country.toUpperCase())
         return Err('Supplier "$name" needs a two-letter country code');
       suppliers.set(id, supplier);
     }

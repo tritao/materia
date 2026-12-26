@@ -19,7 +19,7 @@ class PinnedAssetFeature extends Feature {
   public function new(library:String, sha256:String, solids:Int = 0) {
     super();
     if (library == null || library == "") throw new ParametricError("a pinned asset needs a library");
-    if (sha256 == null || sha256.length != 64) throw new ParametricError("a pinned asset needs a SHA-256 digest");
+    if (sha256 == null || sha256.byteLength() != 64) throw new ParametricError("a pinned asset needs a SHA-256 digest");
     if (solids < 0) throw new ParametricError("a pinned asset keeps a non-negative number of solids");
     this.library = library;
     this.sha256 = sha256.toLowerCase();

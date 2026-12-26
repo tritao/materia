@@ -429,7 +429,7 @@ class AssemblyDefinitionFlattener {
       var connectorNames = new Map<String, Bool>();
       for (connector in definition.connectors) {
         if (connector == null
-          || connector.name == null || connector.name.trim().length == 0
+          || connector.name == null || connector.name.trim() == ""
           || connectorNames.exists(connector.name))
           throw 'Nested component "${definition.id}" has an invalid or duplicate connector';
         connectorNames.set(connector.name, true);
@@ -575,7 +575,7 @@ class AssemblyDefinitionFlattener {
         flatActuators.push(copyActuatorWithEncoder(actuator,
           scoped(prefix, actuator.id),
           scoped(prefix, actuator.joint),
-          prefix.length == 0 ? "" : prefix + "/",
+          prefix == "" ? "" : prefix + "/",
           encoder));
       }
     }
@@ -696,9 +696,9 @@ class AssemblyDefinitionFlattener {
     return occurrence.includeFolder == false ? own : own + "/" + occurrence.id;
   }
 
-  static function validName(name:String):Bool return name != null && name.length > 0 && name.indexOf("/") < 0;
+  static function validName(name:String):Bool return name != null && name != "" && !name.contains("/");
 
   /** Public connector labels may be paths; only occurrence and definition IDs are local segments. */
   static function validExposedName(name:String):Bool return name != null
-    && name.trim().length > 0 && !AssemblyCodec.containsNul(name);
+    && name.trim() != "" && !AssemblyCodec.containsNul(name);
 }

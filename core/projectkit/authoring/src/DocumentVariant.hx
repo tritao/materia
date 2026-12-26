@@ -527,9 +527,10 @@ class DocumentVariant {
   function named(problem:String):Null<VariantLayer> {
     final parts = problem.split("#");
     for (i in 1...parts.length) {
-      var end = 0;
-      while (end < parts[i].length && isIdCharacter(parts[i].charCodeAt(end) ?? 0)) end++;
-      final layer = composition.lastChange(parts[i].substr(0, end));
+      final cursor = new std.text.TextCursor(parts[i]);
+      final start = cursor.index();
+      cursor.skipWhile(isIdCharacter);
+      final layer = composition.lastChange(cursor.sliceFrom(start));
       if (layer != null) return layer;
     }
     return null;

@@ -34,7 +34,7 @@ class Drawing2D {
   }
 
   public static function textWidth(height:Float, value:String):Float {
-    return height * 0.6 * value.length;
+    return height * 0.6 * value.codePointCount();
   }
 
   public static function layerName(layer:DrawingLayer):String {
@@ -50,11 +50,19 @@ class Drawing2D {
       case Text:
         "TEXT";
       case Process(name):
-        if (name == null || name.length == 0 || name.length > 31) throw "Invalid drawing process layer";
-        for (i in 0...name.length) if ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
-          .indexOf(name.charAt(i)) < 0) throw "Invalid drawing process layer";
-        if ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_".indexOf(name.charAt(0))
-          < 0) throw "Invalid drawing process layer NCName";
+        if (name == null) throw "Invalid drawing process layer";
+        final bytes = name.utf8Bytes();
+        if (bytes.length == 0 || bytes.length > 31) throw "Invalid drawing process layer";
+        for (i in 0...bytes.length) {
+          final c = bytes.get(i);
+          if (!((c >= "A".code && c <= "Z".code) || (c >= "a".code && c <= "z".code)
+            || (c >= "0".code && c <= "9".code) || c == "_".code || c == "-".code))
+            throw "Invalid drawing process layer";
+        }
+        final first = bytes.get(0);
+        if (!((first >= "A".code && first <= "Z".code) || (first >= "a".code && first <= "z".code)
+          || first == "_".code))
+          throw "Invalid drawing process layer NCName";
         if (["OUTLINE", "ETCH",
           "TEXT", "BEND_UP", "BEND_DOWN"].indexOf(name.toUpperCase()) >= 0) throw "Reserved drawing process layer";
         name;

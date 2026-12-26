@@ -304,13 +304,13 @@ class Shape implements std.Disposable {
     var bytes = CadKit.shapeCopyElementAliasesBytesChecked(native.borrow(), kind);
     if (bytes.length == 0) return result;
     for (line in bytes.getString(0, bytes.length).split("\n")) {
-      var tab = line.indexOf("\t");
-      if (tab <= 0) continue;
-      var index = (switch Int.parse(line.substr(0, tab).trim()) {
+      var tab = line.find("\t");
+      if (tab == null || tab.equals(line.startIndex())) continue;
+      var index = (switch Int.parse(line.slice(line.startIndex(), tab).trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
-      if (index != null && index >= 0 && index < result.length) result[index].push(line.substr(tab + 1));
+      if (index != null && index >= 0 && index < result.length) result[index].push(line.slice(line.indexAfter(tab)));
     }
     return result;
   }
@@ -758,7 +758,7 @@ class Shape implements std.Disposable {
       nativeBytes = CadKit.shapeWriteBytesChecked(native.borrow());
     } catch (error:CadKitError) {
       var diagnostic = error.diagnostic;
-      if (diagnostic != null && diagnostic.indexOf(noCanonicalFormDiagnostic) >= 0)
+      if (diagnostic != null && diagnostic.contains(noCanonicalFormDiagnostic))
         return Err(NoCanonicalForm(error.toString()));
       return Err(NativeFailure(error.toString()));
     }

@@ -48,7 +48,7 @@ class SceneScrewFeeders {
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var ids:Map<String, Bool> = [], bodies:Map<String, Bool> = [], nests:Map<String, Bool> = [];
     for (feeder in feeders) {
-      if (feeder == null || feeder.id == null || feeder.id.length == 0 || ids.exists(feeder.id)
+      if (feeder == null || feeder.id == null || feeder.id == "" || ids.exists(feeder.id)
         || nests.exists(feeder.presenter)) throw "Screw feeders need distinct identities and pickup nests";
       ids.set(feeder.id, true);
       nests.set(feeder.presenter, true);

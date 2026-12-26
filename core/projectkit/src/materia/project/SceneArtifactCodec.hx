@@ -85,7 +85,7 @@ class SceneArtifactCodec {
   static function write(data:SceneArtifactData, canonical:Bool):Bytes {
     SceneArtifactValidator.validateHeader(data);
     function text(value:String):Bytes
-      return Bytes.ofString(canonical && value.length > 0 ? CanonicalJson.encodeText(value) : value);
+      return Bytes.ofString(canonical && value != "" ? CanonicalJson.encodeText(value) : value);
     function requireSize(bytes:Bytes, limit:Int, message:String):Bytes {
       if (bytes.length > limit) throw message;
       return bytes;
@@ -387,9 +387,10 @@ class SceneArtifactCodec {
     var variantValue = obj.field("variant");
     if (variantValue != null && variantValue != JsonValue.Null) {
       variant = variantValue.asText();
-      if (variant == null || variant.trim().length == 0 || variant.length > 500)
+      if (variant == null || variant.trim() == "" || variant.byteLength() > 500)
         throw "Invalid artifact project variant";
-      for (i in 0...variant.length) if (variant.charCodeAt(i) == 0) throw "Invalid artifact project variant";
+      final variantBytes = variant.utf8Bytes();
+      for (i in 0...variantBytes.length) if (variantBytes.get(i) == 0) throw "Invalid artifact project variant";
     }
     var parts = obj.array("dynamicParts"), motions = obj.array("motions");
     if (parts == null || motions == null) throw "Invalid artifact project settings";
@@ -435,8 +436,8 @@ class SceneArtifactCodec {
         var entry = entryValue.asObject();
         if (entry == null) throw "Invalid project history";
         var occurrence = entry.string("occurrence"), document = entry.string("document");
-        if (occurrence == null || document == null || occurrence.length == 0 || document.length == 0
-          || document.length > 1000000) throw "Invalid project history";
+        if (occurrence == null || document == null || occurrence == "" || document == ""
+          || document.byteLength() > 1000000) throw "Invalid project history";
         histories.push({occurrence: occurrence, document: document});
       }
     }
@@ -585,7 +586,7 @@ private class SceneArtifactReader {
         edgeSegments: edgeSegments,
         edgeIds: edgeIds,
         faceRanges: faceRanges,
-        faceDescriptors: faceDescriptors.length > 0 ? faceDescriptors : null
+        faceDescriptors: faceDescriptors != "" ? faceDescriptors : null
       };
       try {
         SceneArtifactValidator.validatePart(part, true);
@@ -801,7 +802,7 @@ private class SceneArtifactReader {
     if (!has(length)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
     var value = source.getString(offset, length);
     offset += length;
-    if (value.trim().length == 0) return Err(MalformedData("Scene artifact has an empty part ID or name"));
+    if (value.trim() == "") return Err(MalformedData("Scene artifact has an empty part ID or name"));
     return Ok(value);
   }
 

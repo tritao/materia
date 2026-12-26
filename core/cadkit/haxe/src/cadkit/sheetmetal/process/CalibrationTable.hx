@@ -23,7 +23,7 @@ class CalibrationTable {
     return data;
   }
   public function find(lot:String, thickness:Float, tooling:ProcessTooling, angle:Float):Null<CalibrationEntry> {
-    if (lot == null || lot.length == 0 || !Math.isFinite(thickness) || thickness <= 0
+    if (lot == null || lot == "" || !Math.isFinite(thickness) || thickness <= 0
       || !Math.isFinite(angle) || Math.abs(angle) <= 0
       || Math.abs(angle) >= Math.PI) throw new SheetDiagnosis("sheet.invalid-calibration-key",
       "Calibration lookup needs an explicit lot, positive thickness and a nonzero bend angle below 180 degrees");

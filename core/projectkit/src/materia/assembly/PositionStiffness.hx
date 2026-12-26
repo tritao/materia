@@ -24,7 +24,7 @@ class PositionStiffness {
       var seen = new Map<String, Bool>();
       for (coordinate in spring.coordinates) {
         if (coordinate.joint == null
-          || coordinate.joint.length == 0 || seen.exists(coordinate.joint) || !Math.isFinite(coordinate.coefficient)
+          || coordinate.joint == "" || seen.exists(coordinate.joint) || !Math.isFinite(coordinate.coefficient)
           || coordinate.coefficient == 0.0) throw "Spring compliance needs unique finite coordinate gradients";
         seen.set(coordinate.joint, true);
       }

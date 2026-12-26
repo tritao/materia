@@ -21,8 +21,8 @@ class CalibrationEntry {
       lastAngle:Float,
       depthOffset:Float,
       innerRadius:Float) {
-    if (lot == null || lot.length == 0 || punchId == null || punchId.length == 0 || dieId == null
-      || dieId.length == 0 || !Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(depthOffset)
+    if (lot == null || lot == "" || punchId == null || punchId == "" || dieId == null
+      || dieId == "" || !Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(depthOffset)
       || !Math.isFinite(innerRadius) || innerRadius <= 0 || !Math.isFinite(firstAngle) || !Math.isFinite(lastAngle)
       || firstAngle < 0 || lastAngle > Math.PI
       || firstAngle >= lastAngle) throw new SheetDiagnosis("sheet.invalid-calibration",

@@ -9,6 +9,7 @@ import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
+import std.text.TextCursor;
 
 /** Bounds on a numeric component parameter struct field. */
 @:annotation struct Range {
@@ -84,8 +85,10 @@ class StructDescriptor {
         }
       }
 
-      final nullable = field.type.startsWith("Null<") && field.type.endsWith(">");
-      final inner = nullable ? field.type.substr(5, field.type.length - 6) : field.type;
+      final cursor = new TextCursor(field.type);
+      final nullable = cursor.skipText("Null<") && field.type.endsWith(">");
+      final inner =
+        nullable ? field.type.slice(cursor.index(), field.type.indexBefore(field.type.endIndex())) : field.type;
       final hxonBase = switch inner {
         case "Float", "Float64", "Float32": dimension != null ? "quantity:" + dimension : "Float";
         case "Int", "Int32", "Int64": dimension != null ? "quantity:" + dimension : "Int";
@@ -155,7 +158,7 @@ class StructDescriptor {
   static function toFloat<T>(v:T):Float return Float.parse('$v').unwrapOr(0.0);
 
   static function shortAnnotationName(name:String):String {
-    final dot = name.lastIndexOf(".");
-    return dot >= 0 ? name.substr(dot + 1) : name;
+    final dot = name.findLast(".");
+    return dot == null ? name : name.slice(name.indexAfter(dot));
   }
 }

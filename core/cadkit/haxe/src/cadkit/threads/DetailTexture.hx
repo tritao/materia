@@ -93,8 +93,10 @@ class DetailTexture {
         var u = perMmU(NUMBER_BASELINE);
         var centre = k / divisions * width, baseV = NUMBER_BASELINE * height;
         var halfWidth = Math.max(0.7, STROKE_HALF_WIDTH * u);
-        for (index in 0...text.length) {
-          var strokes = StrokeText.strokes(text.charAt(index));
+        var index = -1;
+        for (idx in text.indices()) {
+          index++;
+          var strokes = StrokeText.strokes(text.slice(idx, text.indexAfter(idx)));
           if (strokes == null) continue;
           var left = index * (StrokeText.CELL_WIDTH + StrokeText.GAP) * scale - total / 2;
           for (points in strokes) {

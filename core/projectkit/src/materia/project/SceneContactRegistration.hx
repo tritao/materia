@@ -106,7 +106,7 @@ class SceneContactRegistration {
     var seen:Map<String, Bool> = new Map();
     var normals:Array<Array<Float>> = [];
     for (face in work.faces) {
-      if (face == null || occurrences.indexOf(face.member) < 0 || face.face == null || face.face.length == 0
+      if (face == null || occurrences.indexOf(face.member) < 0 || face.face == null || face.face == ""
         || !finiteVector(face.normal) || Math.abs(square(face.normal) - 1) > 1e-8 || !finiteVector(face.centre)
         || face.chords == null || face.chords.length < 3 || face.chords.length > 512) fail();
       var key = face.member + ":" + face.face;

@@ -52,7 +52,7 @@ class DefinitionInput implements Observable {
         || allowedValues.length == 0) throw new ParametricError("token input needs allowed values: " + name);
       var seen = new Map<String, Bool>();
       for (allowed in allowedValues) {
-        if (allowed == null || allowed.length == 0
+        if (allowed == null || allowed == ""
           || seen.exists(allowed)) throw new ParametricError("token input has invalid allowed values: " + name);
         seen.set(allowed, true);
       }

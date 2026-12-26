@@ -844,8 +844,10 @@ class ConstrainedSketchFeature extends Feature {
         for (constraint in authored.constraints())
           if (constraint.id == constraintId) {
             after.removeConstraint(constraintId);
-            after.addConstraint(SketchConstraint.raw(constraintId.substr(4), constraint.kind, constraint.first,
-              constraint.second, constraint.third, constraint.value));
+            final cursor = new std.text.TextCursor(constraintId);
+            for (_ in 0...4) if (cursor.advance() < 0) break;
+            after.addConstraint(SketchConstraint.raw(constraintId.slice(cursor.index()), constraint.kind,
+              constraint.first, constraint.second, constraint.third, constraint.value));
           }
       next.splice(externalIndexIn(next, external.id), 1);
     }

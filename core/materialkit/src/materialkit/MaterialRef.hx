@@ -1,5 +1,7 @@
 package materialkit;
 
+import std.text.TextCursor;
+
 enum abstract MaterialOrigin(String) {
   var Project = "project";
   var Catalog = "catalog";
@@ -14,8 +16,9 @@ struct MaterialRef {
 
   /** Unqualified legacy references resolve locally first. */
   public static function resolve(value:String, local:Bool):MaterialRef {
-    if (value.startsWith("project:")) return new MaterialRef(Project, value.substr(8));
-    if (value.startsWith("catalog:")) return new MaterialRef(Catalog, value.substr(8));
+    final cursor = new TextCursor(value);
+    if (cursor.skipText("project:")) return new MaterialRef(Project, value.slice(cursor.index()));
+    if (cursor.skipText("catalog:")) return new MaterialRef(Catalog, value.slice(cursor.index()));
     return new MaterialRef(local ? Project : Catalog, value);
   }
 }

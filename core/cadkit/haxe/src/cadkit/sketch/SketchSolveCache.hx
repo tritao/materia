@@ -26,10 +26,10 @@ class SketchSolveCache {
   }
 
   static function mixString(state:Hash128, text:String):Void {
-    var len = text.length;
-    mixInt(state, len);
-    for (i in 0...len) {
-      var code:Int64 = text.charCodeAt(i);
+    final bytes = text.utf8Bytes();
+    mixInt(state, bytes.length);
+    for (i in 0...bytes.length) {
+      var code:Int64 = bytes.get(i);
       state.h1 = (state.h1 ^ code) * FNV_PRIME_1;
       state.h2 = (state.h2 ^ ((code << 1) ^ 0x2545f491)) * FNV_PRIME_2;
     }

@@ -764,15 +764,14 @@ class ComponentLockfile {
 
   static function sanitizeIdent(text:String):String {
     final out = new StringBuilder();
-    for (i in 0...text.length) {
-      final c = text.charCodeAt(i) ?? 0;
+    for (c in text.codePoints()) {
       final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
         || (c >= "A".code && c <= "Z".code) || c == "_".code;
-      out.append(ok ? text.charAt(i) : "_");
+      out.appendChar(ok ? c : "_".code);
     }
     final result = out.toString();
-    if (result.length == 0) return "_";
-    final first = result.charCodeAt(0) ?? 0;
+    if (result == "") return "_";
+    final first = result.codePointAt(result.startIndex());
     return (first >= "0".code && first <= "9".code) ? ("_" + result) : result;
   }
 }

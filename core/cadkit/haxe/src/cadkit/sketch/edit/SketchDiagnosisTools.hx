@@ -125,7 +125,7 @@ class SketchDiagnosisTools {
     var result:Array<String> = [];
     for (constraint in sketch.viewConstraints())
       if (!constraint.id.startsWith("ext.") && (kind == "" || constraint.kind == kind)
-        && (needle == "" || constraint.id.toLowerCase().indexOf(needle) >= 0))
+        && (needle == "" || constraint.id.toLowerCase().contains(needle)))
         result.push(constraint.id);
     return result;
   }

@@ -46,7 +46,7 @@ class AssemblyModel {
   }
 
   public function add(id:String, ?pose:AssemblyFrame):Void {
-    if (id == null || id.length == 0 || byId.exists(id)) throw 'Duplicate assembly instance "$id"';
+    if (id == null || id == "" || byId.exists(id)) throw 'Duplicate assembly instance "$id"';
     var initialPose = pose == null ? AssemblyFrames.identity() : pose;
     AssemblyCodec.validateFrame(initialPose);
     var component:AssemblyComponentDefinition = {id: id, connectors: []};
@@ -60,7 +60,7 @@ class AssemblyModel {
 
   public function connector(id:String, name:String, frame:AssemblyFrame):Void {
     var component = requireComponent(id);
-    if (name == null || name.length == 0) throw "Assembly connector needs a name";
+    if (name == null || name == "") throw "Assembly connector needs a name";
     for (existing in component.connectors) if (existing.name == name) throw 'Duplicate connector "$id/$name"';
     AssemblyCodec.validateFrame(frame);
     component.connectors.push({name: name, frame: frame});
@@ -553,8 +553,8 @@ class AssemblyModel {
   static function validateLimits(limits:Null<AssemblyJointLimits>, value:Float):Void {
     if (limits == null) return;
     if (limits.jerk != null && (!Math.isFinite(limits.jerk.maximum)
-      || limits.jerk.maximum < 0 || limits.jerk.source == null || limits.jerk.source.trim().length
-      == 0)) throw "Assembly joint jerk needs a finite nonnegative ceiling and nonempty source";
+      || limits.jerk.maximum < 0 || limits.jerk.source == null || limits.jerk.source.trim()
+      == "")) throw "Assembly joint jerk needs a finite nonnegative ceiling and nonempty source";
     if ((limits.lower != null && !Math.isFinite(limits.lower)) || (limits.upper != null && !Math.isFinite(limits.upper))
       || (limits.velocity != null && (!Math.isFinite(limits.velocity) || limits.velocity < 0)) || (limits.effort != null
       && (!Math.isFinite(limits.effort) || limits.effort < 0)) || (limits.rackingTolerance != null

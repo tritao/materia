@@ -126,19 +126,20 @@ class CanonicalJson {
 
   /** Keys in ascending order of their character codes. */
   static function compareKeys(a:String, b:String):Int {
-    var length = a.length < b.length ? a.length : b.length;
-    for (index in 0...length) {
-      var difference = a.charCodeAt(index) - b.charCodeAt(index);
+    var itA = a.utf16Units();
+    var itB = b.utf16Units();
+    while (itA.hasNext() && itB.hasNext()) {
+      var difference = itA.next() - itB.next();
       if (difference != 0) return difference;
     }
-    return a.length - b.length;
+    return itA.hasNext() ? 1 : itB.hasNext() ? -1 : 0;
   }
 
   static function quote(out:StringBuilder, text:String):Void {
     out.append('"');
-    var start = 0;
-    for (index in 0...text.length) {
-      var code = text.charCodeAt(index);
+    var start = text.startIndex();
+    for (idx in text.indices()) {
+      var code = text.codePointAt(idx);
       var escaped:Null<String> = switch code {
         case '"'.code: '\\"';
         case '\\'.code: '\\\\';
@@ -150,11 +151,11 @@ class CanonicalJson {
         default: code < 32 ? '\\u00' + std.text.Format.hex(code, 2) : null;
       };
       if (escaped == null) continue;
-      out.appendSub(text, start, index - start);
+      out.append(text.slice(start, idx));
       out.append(escaped);
-      start = index + 1;
+      start = text.indexAfter(idx);
     }
-    out.appendSub(text, start, text.length - start);
+    out.append(text.slice(start));
     out.append('"');
   }
 }

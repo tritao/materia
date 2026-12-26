@@ -21,7 +21,7 @@ class SceneArtifactMissionValidator {
       fail:String->Void):Void {
     if (search == null) return;
     if (!hasScrews) fail("has a screw entry-search profile but no screw steps");
-    if (search.sensor == null || search.sensor.length == 0) fail("entry search needs a force/torque sensor ID");
+    if (search.sensor == null || search.sensor == "") fail("entry search needs a force/torque sensor ID");
     var drivers = data.robotTools == null ? [] : [for (tool in data.robotTools) if (tool.kind == "screwdriver") tool];
     if (drivers.length != 1) fail("entry search needs exactly one screwdriver tool");
     var sensor = data.robotSensors == null ? [] : [for (item in data.robotSensors) if (item.id == search.sensor
@@ -180,9 +180,9 @@ class SceneArtifactMissionValidator {
     var changerHasHandlingTool = false, changerHasScrewdriverTool = false;
     if (changer != null) {
       if (!exists(changer.master)) fail("tool changer names no CAD master connector");
-      if (changer.lockOutput == null || changer.lockOutput.length == 0 || !hasSignal(changer.lockOutput,
+      if (changer.lockOutput == null || changer.lockOutput == "" || !hasSignal(changer.lockOutput,
         true)) fail("tool changer lock output is not wired from the robot mission controller");
-      if (changer.lockedInput == null || changer.lockedInput.length == 0 || !hasDigitalInput(changer.lockedInput))
+      if (changer.lockedInput == null || changer.lockedInput == "" || !hasDigitalInput(changer.lockedInput))
         fail("tool changer lock feedback is not an input of the robot mission controller");
       if (!SceneArtifactValidator.finite(changer.maximumObservationAgeSeconds)
         || changer.maximumObservationAgeSeconds <= 0 || changer.maximumObservationAgeSeconds
@@ -192,7 +192,7 @@ class SceneArtifactMissionValidator {
       var inputNames = new Map<String, Bool>();
       if (changer.lockedInput != null) inputNames.set(changer.lockedInput, true);
       if (changer.identityInputs != null) for (input in changer.identityInputs) {
-        if (input == null || input.length == 0 || inputNames.exists(input)
+        if (input == null || input == "" || inputNames.exists(input)
           || !hasDigitalInput(input))
           fail('tool changer identity input "$input" is empty, repeated or not wired to the robot mission controller');
         else inputNames.set(input, true);
@@ -204,19 +204,19 @@ class SceneArtifactMissionValidator {
       var toolIds = new Map<String, Bool>(), toolChannels = new Map<String, Bool>();
       var identityCodes = new Map<Int, Bool>(), docks = new Map<String, Bool>();
       if (changer.tools != null) for (tool in changer.tools) {
-        if (tool == null || tool.id == null || tool.id.length == 0 || toolIds.exists(tool.id)) {
+        if (tool == null || tool.id == null || tool.id == "" || toolIds.exists(tool.id)) {
           fail("tool changer has an empty or repeated physical tool identity");
           continue;
         }
         toolIds.set(tool.id, true);
-        if (tool.channel == null || tool.channel.length == 0 || toolChannels.exists(tool.channel))
+        if (tool.channel == null || tool.channel == "" || toolChannels.exists(tool.channel))
           fail('tool changer tool "${tool.id}" needs a unique robot tool channel');
         else toolChannels.set(tool.channel, true);
         if (tool.identityCode <= 0 || tool.identityCode > maxCode || identityCodes.exists(tool.identityCode))
           fail('tool changer tool "${tool.id}" needs a unique nonzero identity code within its input width');
         else identityCodes.set(tool.identityCode, true);
         if (tool.occurrence == null
-          || tool.occurrence.length == 0 || tool.connector == null || tool.connector.length == 0 || !exists({
+          || tool.occurrence == "" || tool.connector == null || tool.connector == "" || !exists({
             occurrence: tool.occurrence,
             connector: tool.connector
           })) fail('tool changer tool "${tool.id}" needs a CAD body occurrence and connector');
@@ -447,14 +447,14 @@ class SceneArtifactMissionValidator {
         case "signal":
           requiresRobotController(index);
           if (step.signal == null || step.signal.name == null
-            || step.signal.name.length == 0) fail('step $index needs a named digital output');
+            || step.signal.name == "") fail('step $index needs a named digital output');
           else if (!hasSignal(step.signal.name,
             true)) fail('step $index writes no output wire owned by controller "${mission.controllerId}"');
         case "waitFor":
           requiresRobotController(index);
           var condition = step.waitFor;
           if (condition == null
-            || condition.name == null || condition.name.length == 0) fail('step $index needs a named digital input');
+            || condition.name == null || condition.name == "") fail('step $index needs a named digital input');
           else {
             if (!hasInput(condition.name))
               fail('step $index reads no input signal or sensor owned by controller "${mission.controllerId}"');
@@ -525,7 +525,7 @@ class SceneArtifactMissionValidator {
           if (step.timeoutSeconds == null) fail('step $index needs a finite timeout for physical tool exchange');
           if (changer == null) fail('step $index changes a tool, but the mission has no commissioned changer');
           if (step.targetToolId == null
-            || step.targetToolId.length == 0) fail('step $index needs a physical target tool identity');
+            || step.targetToolId == "") fail('step $index needs a physical target tool identity');
           else if (changerToolById(step.targetToolId)
             == null) fail('step $index names unknown changer tool "${step.targetToolId}"');
           else if (step.targetToolId
@@ -539,7 +539,7 @@ class SceneArtifactMissionValidator {
             var id = step.weld.trackingSensor;
             var matching = data.robotSensors == null ? [] : [for (sensor in data.robotSensors)
               if (sensor.id == id && sensor.kind == "laser") sensor];
-            if (id.length == 0 || matching.length != 1) fail('step $index names no laser tracking sensor "$id"');
+            if (id == "" || matching.length != 1) fail('step $index names no laser tracking sensor "$id"');
           }
         case "findWork":
           registrations = true;
@@ -725,13 +725,13 @@ class SceneArtifactMissionValidator {
       }
       var label = weld.path.length == 1 ? "" : ' segment $number';
       if (segment.kind != "line") fail('step $index$label is a "${segment.kind}", and only lines are welded');
-      if (segment.seam == null || segment.seam.length == 0) fail('step $index$label needs a seam name');
+      if (segment.seam == null || segment.seam == "") fail('step $index$label needs a seam name');
       if (segment.faces == null || segment.faces.length != 2) {
         fail('step $index$label needs two CAD seam faces');
         return;
       }
       for (face in segment.faces) {
-        if (face == null || face.face == null || face.face.length == 0) {
+        if (face == null || face.face == null || face.face == "") {
           fail('step $index$label needs a named CAD face');
           return;
         }
@@ -795,7 +795,7 @@ class SceneArtifactMissionValidator {
         fail('step $index has an empty pass');
         return;
       }
-      if (pass.name == null || pass.name.length == 0) fail('step $index has an unnamed pass');
+      if (pass.name == null || pass.name == "") fail('step $index has an unnamed pass');
       if (pass.offset == null || pass.offset.length != 2) {
         fail('step $index needs two face offsets');
         return;

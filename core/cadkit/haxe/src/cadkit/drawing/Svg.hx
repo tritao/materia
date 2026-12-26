@@ -53,7 +53,7 @@ class Svg {
           if (Drawing2D.layerName(owner) == Drawing2D.layerName(layer)) {
             output.append('<text x="' + position.x + '" y="' + -position.y
               + '" font-family="monospace" font-size="' + textHeight + '" fill="' + color + '" stroke="none"');
-            if (value.length > 0) output.append(' textLength="' + Drawing2D.textWidth(textHeight,
+            if (value != "") output.append(' textLength="' + Drawing2D.textWidth(textHeight,
               value) + '" lengthAdjust="spacingAndGlyphs"');
             output.append('>' + escape(value) + '</text>\n');
           }

@@ -70,7 +70,7 @@ class SceneScrewInvocation {
           finalStarted = true;
         case Single(job), Required(job), Snug(job, _):
           if (job == null) throw "Screw invocation has no qualified CAD job";
-          if (job.fastening == null || job.fastening.length == 0) throw "Screw invocation has no fastening identity";
+          if (job.fastening == null || job.fastening == "") throw "Screw invocation has no fastening identity";
           if (names.exists(job.fastening)) throw 'Fastening "${job.fastening}" has more than one qualified job';
           names.set(job.fastening, true);
           switch value {
@@ -90,7 +90,7 @@ class SceneScrewInvocation {
             bodies.push(recovery.replacement.screw);
           }
           for (body in bodies) {
-            if (body == null || body.length == 0) throw 'Fastening "${job.fastening}" has no screw occurrence identity';
+            if (body == null || body == "") throw 'Fastening "${job.fastening}" has no screw occurrence identity';
             if (supplies.exists(body)) throw 'Screw occurrence "$body" supplies more than one attempt or fastening';
             supplies.set(body, job.fastening);
           }

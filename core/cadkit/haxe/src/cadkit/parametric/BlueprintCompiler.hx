@@ -548,8 +548,9 @@ class BlueprintCompiler {
       if (match.state == ReferenceState.Ambiguous) return Err('face selector "$selector" is ambiguous');
     }
 
-    if (selector.startsWith("index:")) {
-      final idx = try parseIndex(selector.substr("index:".length), shape.subshapeCount(CadKit.ShapeKind.Face), "face");
+    final indexSpec = stripPrefix(selector, "index:");
+    if (indexSpec != null) {
+      final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Face), "face");
       return Ok(shape.subshape(CadKit.ShapeKind.Face, idx));
     }
 
@@ -558,8 +559,7 @@ class BlueprintCompiler {
       return selectAxialFace(shape, normalized);
     }
 
-    final dirSpec = parseDirectionSelector(normalized.startsWith("plane:")
-      ? normalized.substr("plane:".length) : normalized);
+    final dirSpec = parseDirectionSelector(stripPrefix(normalized, "plane:") ?? normalized);
     if (dirSpec != null) {
       return selectPlanarFaceByDirection(shape, dirSpec.mode, dirSpec.dir, selector);
     }
@@ -586,8 +586,9 @@ class BlueprintCompiler {
       }
     }
 
-    if (selector.startsWith("index:")) {
-      final idx = try parseIndex(selector.substr("index:".length), shape.subshapeCount(CadKit.ShapeKind.Face), "face");
+    final indexSpec = stripPrefix(selector, "index:");
+    if (indexSpec != null) {
+      final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Face), "face");
       final face = shape.subshape(CadKit.ShapeKind.Face, idx);
       if (!isAxialSurface(face.surfaceKind())) {
         face.close();
@@ -600,8 +601,9 @@ class BlueprintCompiler {
     if (lower == "cylinder" || lower.startsWith("cylinder:")) {
       return selectAxialFace(shape, lower);
     }
-    if (lower == "circle" || lower.startsWith("circle:")) {
-      return selectCurveEdge(shape, CadKit.CurveKind.Circle, lower.length > 7 ? lower.substr(7) : "", selector);
+    final circleSpec = stripPrefix(lower, "circle:");
+    if (lower == "circle" || circleSpec != null) {
+      return selectCurveEdge(shape, CadKit.CurveKind.Circle, circleSpec ?? "", selector);
     }
 
     return selectByElementName(shape, CadKit.ShapeKind.Face, selector, true);
@@ -614,17 +616,20 @@ class BlueprintCompiler {
       if (match.state == ReferenceState.Ambiguous) return Err('edge selector "$selector" is ambiguous');
     }
 
-    if (selector.startsWith("index:")) {
-      final idx = try parseIndex(selector.substr("index:".length), shape.subshapeCount(CadKit.ShapeKind.Edge), "edge");
+    final indexSpec = stripPrefix(selector, "index:");
+    if (indexSpec != null) {
+      final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Edge), "edge");
       return Ok(shape.subshape(CadKit.ShapeKind.Edge, idx));
     }
 
     final lower = selector.toLowerCase();
-    if (lower == "circle" || lower.startsWith("circle:")) {
-      return selectCurveEdge(shape, CadKit.CurveKind.Circle, lower.length > 7 ? lower.substr(7) : "", selector);
+    final circleSpec = stripPrefix(lower, "circle:");
+    if (lower == "circle" || circleSpec != null) {
+      return selectCurveEdge(shape, CadKit.CurveKind.Circle, circleSpec ?? "", selector);
     }
-    if (lower == "line" || lower.startsWith("line:")) {
-      return selectCurveEdge(shape, CadKit.CurveKind.Line, lower.length > 5 ? lower.substr(5) : "", selector);
+    final lineSpec = stripPrefix(lower, "line:");
+    if (lower == "line" || lineSpec != null) {
+      return selectCurveEdge(shape, CadKit.CurveKind.Line, lineSpec ?? "", selector);
     }
 
     return selectByElementName(shape, CadKit.ShapeKind.Edge, selector, false);
@@ -637,9 +642,9 @@ class BlueprintCompiler {
       if (match.state == ReferenceState.Ambiguous) return Err('vertex selector "$selector" is ambiguous');
     }
 
-    if (selector.startsWith("index:")) {
-      final idx = try parseIndex(selector.substr("index:".length), shape.subshapeCount(CadKit.ShapeKind.Vertex),
-        "vertex");
+    final indexSpec = stripPrefix(selector, "index:");
+    if (indexSpec != null) {
+      final idx = try parseIndex(indexSpec, shape.subshapeCount(CadKit.ShapeKind.Vertex), "vertex");
       return Ok(shape.subshape(CadKit.ShapeKind.Vertex, idx));
     }
 
@@ -689,10 +694,11 @@ class BlueprintCompiler {
     }
     if (candidates.length == 0) return Err('axial selector "$spec" matched no cylindrical/conical face');
 
-    final qualifier = spec.startsWith("cylinder:") ? spec.substr("cylinder:".length) : "";
+    final qualifier = stripPrefix(spec, "cylinder:") ?? "";
     var pool = candidates;
-    if (qualifier.startsWith("axis=")) {
-      final dir = parseSignedAxis(qualifier.substr("axis=".length));
+    final axisSpec = stripPrefix(qualifier, "axis=");
+    if (axisSpec != null) {
+      final dir = parseSignedAxis(axisSpec);
       if (dir == null) return Err('invalid axis direction in "$spec"');
       pool = [for (c in candidates) if (Math.abs(c.dir.dot(dir)) > 1.0 - 1e-5) c];
       if (pool.length == 0) return Err('axial selector "$spec" matched no face with requested axis');
@@ -795,15 +801,22 @@ class BlueprintCompiler {
   static function parseDirectionSelector(spec:String):Null<{mode:String, dir:Vector}> {
     var mode = "max";
     var axisText = spec;
-    if (spec.startsWith("max:")) {
+    final maxRest = stripPrefix(spec, "max:");
+    final minRest = maxRest == null ? stripPrefix(spec, "min:") : null;
+    if (maxRest != null) {
       mode = "max";
-      axisText = spec.substr(4);
-    } else if (spec.startsWith("min:")) {
+      axisText = maxRest;
+    } else if (minRest != null) {
       mode = "min";
-      axisText = spec.substr(4);
+      axisText = minRest;
     }
     final dir = parseSignedAxis(axisText);
     return dir == null ? null : {mode: mode, dir: dir};
+  }
+
+  static function stripPrefix(text:String, prefix:String):Null<String> {
+    final cursor = new std.text.TextCursor(text);
+    return cursor.skipText(prefix) ? text.slice(cursor.index()) : null;
   }
 
   static function parseSignedAxis(text:String):Null<Vector> {
@@ -826,10 +839,11 @@ class BlueprintCompiler {
   }
 
   static function isHexSha256(text:String):Bool {
-    if (text.length != 64) return false;
+    final bytes = text.utf8Bytes();
+    if (bytes.length != 64) return false;
     for (i in 0...64) {
-      final ch = text.charAt(i);
-      if (!"0123456789abcdef".contains(ch)) return false;
+      final c = bytes.get(i);
+      if (!((c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "f".code))) return false;
     }
     return true;
   }

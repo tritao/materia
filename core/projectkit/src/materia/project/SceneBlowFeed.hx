@@ -56,7 +56,7 @@ class SceneBlowFeeds {
         || paths.length == 0 || paths.length > 32) throw "Blow feed needs bounded paths and actual assembly data";
       var flat = AssemblyDefinitionFlattener.flattenView(scene.assemblyDefinition);
       for (path in paths) {
-        if (path == null || path.id == null || path.id.length == 0 || ids.exists(path.id)
+        if (path == null || path.id == null || path.id == "" || ids.exists(path.id)
           || receivers.exists(path.receiver)) throw "Blow-feed paths need distinct identities and receivers";
         ids.set(path.id, true);
         receivers.set(path.receiver, true);

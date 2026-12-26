@@ -21,7 +21,7 @@ class SceneArtifactProcessValidator {
     var joints = new Map<String, String>();
     for (joint in definition.joints) joints.set(joint.id, '${joint.type}');
     var occurrences = [for (item in definition.occurrences) item.id];
-    if (job.source == null || job.source.length == 0) fail("has no program");
+    if (job.source == null || job.source == "") fail("has no program");
     if (job.axes == null || job.axes.length != 3) fail("needs three axes");
     for (index in 0...3) {
       var axis = job.axes[index];
@@ -61,7 +61,7 @@ class SceneArtifactProcessValidator {
       slots.set(heater.slot, true);
       if (occurrences.indexOf(heater.mount) < 0) fail('heater "${heater.name}" is mounted on no occurrence');
       for (channel in [heater.target, heater.fan]) if (channel != null) {
-        if (channel.length == 0 || channels.exists(channel)) fail('channel "$channel" is empty or repeated');
+        if (channel == "" || channels.exists(channel)) fail('channel "$channel" is empty or repeated');
         channels.set(channel, true);
       }
       for (value in [
@@ -162,8 +162,9 @@ class SceneArtifactProcessValidator {
     if (machining.mission != null) {
       for (text in [machining.mission.id, machining.mission.label]) {
         if (text == null
-          || text.trim().length == 0 || text.length > 500) fail("has an invalid mission identity");
-        for (i in 0...text.length) if (text.charCodeAt(i) == 0) fail("has an invalid mission identity");
+          || text.trim() == "" || text.byteLength() > 500) fail("has an invalid mission identity");
+        final textBytes = text.utf8Bytes();
+        for (i in 0...textBytes.length) if (textBytes.get(i) == 0) fail("has an invalid mission identity");
       }
       if (machining.loop == true) fail("mission must finish rather than loop automatically");
     }
@@ -171,8 +172,8 @@ class SceneArtifactProcessValidator {
     validatePowerUpSideOffsets(machining.powerUpSideOffsets, definition);
     SceneArtifactProgram.validate(machining);
     if (machining.channelScope == null) fail("has no process-channel scope");
-    if (machining.channelScope.length > 0) for (part in machining.channelScope.split("/")) if (part.trim()
-      != part || part.length == 0 || part == "." || part == "..") fail("has an invalid process-channel scope");
+    if (machining.channelScope != "") for (part in machining.channelScope.split("/")) if (part.trim()
+      != part || part == "" || part == "." || part == "..") fail("has an invalid process-channel scope");
     if (definition == null) throw "Scene artifact machining job needs the machine's assembly definition";
     var occurrences = new Map<String, Bool>(), joints = new Map<String, Bool>();
     for (occurrence in definition.occurrences) occurrences.set(occurrence.id, true);
@@ -241,7 +242,7 @@ class SceneArtifactProcessValidator {
     if (targets != null) {
       if (machining.target != null) fail("cannot combine legacy target and per-part targets");
       for (entry in targets) {
-        if (entry.id == null || entry.id.trim().length == 0 || targetIds.exists(entry.id)
+        if (entry.id == null || entry.id.trim() == "" || targetIds.exists(entry.id)
           || !parts.exists(entry.part) || !stockIds.exists(entry.stock) || entry.position == null
           || entry.position.length != 3
           || !SceneArtifactValidator.finite(entry.angle)) fail("has an invalid per-part target");

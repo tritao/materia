@@ -15,7 +15,7 @@ class SheetEdgeReference {
   public final identity:String;
 
   public function new(wall:Int, identity:String) {
-    if (wall <= 0 || identity == null || identity.length == 0)
+    if (wall <= 0 || identity == null || identity == "")
       throw new SheetDiagnosis("sheet.edge-selection",
         "An edge reference needs a wall and an authored segment identity");
     this.wall = wall;

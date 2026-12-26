@@ -33,7 +33,7 @@ class FaceDetailFeature extends Feature {
 
   public function new(source:Feature, face:String, detail:FaceDetail) {
     super();
-    if (face.length == 0) throw new ParametricError("a face detail names its face");
+    if (face == "") throw new ParametricError("a face detail names its face");
     this.source = source;
     this.face = face;
     this.detail = detail;

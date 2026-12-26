@@ -7,7 +7,7 @@ class BendAttachment {
   public final identity:String;
   public final span:Segment;
   public function new(identity:String, span:Segment) {
-    if (identity == null || identity.length == 0 || !span.isLine()) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
+    if (identity == null || identity == "" || !span.isLine()) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
       "A bend attachment needs an authored identity and a straight span");
     this.identity = identity;
     this.span = span;
