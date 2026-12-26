@@ -112,6 +112,8 @@ const char* opcode_label_web(std::uint32_t opcode) {
     case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
     case CAD_FEATURE_OP_EXTRUDE: return "extrude";
     case CAD_FEATURE_OP_REVOLVE: return "revolve";
+    case CAD_FEATURE_OP_LINEAR_PATTERN: return "linear_pattern";
+    case CAD_FEATURE_OP_CIRCULAR_PATTERN: return "circular_pattern";
     default: return "unknown";
     }
 }
@@ -208,6 +210,97 @@ std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
         loops.push_back(std::move(pts));
     }
     return loops;
+}
+
+cad_vec3 resolve_circular_pattern_radial(
+    const cad_vec3& unit_axis,
+    const cad_vec3& optional_radial) {
+    cad_vec3 raw = optional_radial;
+    if (vec3_len_sq(raw) <= 1e-24) {
+        raw = (std::abs(unit_axis.x) > 0.999) ? cad_vec3{0.0, 1.0, 0.0} : cad_vec3{1.0, 0.0, 0.0};
+    }
+    const double d = vec3_dot(raw, unit_axis);
+    const cad_vec3 proj{
+        raw.x - unit_axis.x * d,
+        raw.y - unit_axis.y * d,
+        raw.z - unit_axis.z * d
+    };
+    return vec3_normalize(proj);
+}
+
+double compute_circular_pattern_step_deg(
+    std::uint32_t count,
+    double angle_deg) {
+    if (count <= 1u) return 0.0;
+    const bool full_circle = std::abs(angle_deg - 360.0) <= 1e-9 || angle_deg >= 360.0;
+    if (full_circle) {
+        return 360.0 / static_cast<double>(count);
+    }
+    return angle_deg / static_cast<double>(count - 1u);
+}
+
+FeatureGraphRigidTransform compute_circular_pattern_instance_transform(
+    const cad_vec3& origin,
+    const cad_vec3& unit_axis,
+    const cad_vec3& unit_radial,
+    double angle_rad,
+    double radius,
+    bool orient) {
+    const double c = std::cos(angle_rad);
+    const double s = std::sin(angle_rad);
+    const double t = 1.0 - c;
+    const double ux = unit_axis.x;
+    const double uy = unit_axis.y;
+    const double uz = unit_axis.z;
+
+    const cad_vec3 rx{
+        t * ux * ux + c,
+        t * uy * ux + s * uz,
+        t * uz * ux - s * uy
+    };
+    const cad_vec3 ry{
+        t * ux * uy - s * uz,
+        t * uy * uy + c,
+        t * uz * uy + s * ux
+    };
+    const cad_vec3 rz{
+        t * ux * uz + s * uy,
+        t * uy * uz - s * ux,
+        t * uz * uz + c
+    };
+
+    const cad_vec3 orbital = (radius > 0.0)
+        ? cad_vec3{
+              (rx.x * unit_radial.x + ry.x * unit_radial.y + rz.x * unit_radial.z) * radius,
+              (rx.y * unit_radial.x + ry.y * unit_radial.y + rz.y * unit_radial.z) * radius,
+              (rx.z * unit_radial.x + ry.z * unit_radial.y + rz.z * unit_radial.z) * radius
+          }
+        : cad_vec3{0.0, 0.0, 0.0};
+
+    if (!orient) {
+        return {
+            {1.0, 0.0, 0.0},
+            {0.0, 1.0, 0.0},
+            {0.0, 0.0, 1.0},
+            orbital
+        };
+    }
+
+    const cad_vec3 rot_origin{
+        rx.x * origin.x + ry.x * origin.y + rz.x * origin.z,
+        rx.y * origin.x + ry.y * origin.y + rz.y * origin.z,
+        rx.z * origin.x + ry.z * origin.y + rz.z * origin.z
+    };
+    return {
+        rx,
+        ry,
+        rz,
+        {
+            origin.x - rot_origin.x + orbital.x,
+            origin.y - rot_origin.y + orbital.y,
+            origin.z - rot_origin.z + orbital.z
+        }
+    };
 }
 
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request) {
@@ -538,6 +631,93 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             }
             auto st = validate_profile_loops(i, op, true);
             if (!st.ok()) return st;
+            break;
+        }
+
+        case CAD_FEATURE_OP_LINEAR_PATTERN: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "linear pattern requires finite step and offset vectors");
+            }
+            if (!std::isfinite(op.p0) || std::floor(op.p0) != op.p0 ||
+                op.p0 < 1.0 || op.p0 > static_cast<double>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "linear pattern count must be an integer in [1, 256]");
+            }
+            if (!std::isfinite(op.p1) || std::floor(op.p1) != op.p1 ||
+                op.p1 < 0.0 || op.p1 > static_cast<double>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "linear pattern second count must be 0 or an integer in [1, 256]");
+            }
+            const auto count1 = static_cast<std::uint64_t>(op.p0);
+            const auto count2 = (op.p1 == 0.0) ? 1ull : static_cast<std::uint64_t>(op.p1);
+            if (count1 * count2 > static_cast<std::uint64_t>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "linear pattern total instance count exceeds maximum 256");
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_CIRCULAR_PATTERN: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            const double axis_len_sq = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c) ||
+                !std::isfinite(axis_len_sq) || axis_len_sq <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "circular pattern requires finite origin and nonzero axis");
+            }
+            if (!std::isfinite(op.p0) || std::floor(op.p0) != op.p0 ||
+                op.p0 < 1.0 || op.p0 > static_cast<double>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "circular pattern count must be an integer in [1, 256]");
+            }
+            if (!std::isfinite(op.p1) || op.p1 <= 1e-6 || op.p1 > 360.0 + 1e-9) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "circular pattern angle_deg must be finite and in (0, 360]");
+            }
+            if (!std::isfinite(op.p2)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "circular pattern start_angle_deg must be finite");
+            }
+            if (!std::isfinite(op.p3) || op.p3 < 0.0) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix_web(i, op.opcode) + "circular pattern radius must be finite and >= 0");
+            }
+            if (op.p3 > 0.0) {
+                const double c_len_sq = vec3_len_sq(op.c);
+                if (!std::isfinite(c_len_sq)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix_web(i, op.opcode) + "circular pattern radial direction overflow");
+                }
+                if (c_len_sq > 0.0) {
+                    const cad_vec3 unit_axis = vec3_normalize(op.b);
+                    const double d = vec3_dot(op.c, unit_axis);
+                    const cad_vec3 proj{
+                        op.c.x - unit_axis.x * d,
+                        op.c.y - unit_axis.y * d,
+                        op.c.z - unit_axis.z * d
+                    };
+                    const double proj_len_sq = vec3_len_sq(proj);
+                    if (!std::isfinite(proj_len_sq) || proj_len_sq <= 1e-18) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix_web(i, op.opcode) + "circular pattern radial direction must not be parallel to axis");
+                    }
+                }
+            }
             break;
         }
 

@@ -34,6 +34,8 @@ class FeatureGraphBatchTests {
   static inline final OP_CHAMFER_ALL = 11;
   static inline final OP_EXTRUDE = 12;
   static inline final OP_REVOLVE = 13;
+  static inline final OP_LINEAR_PATTERN = 14;
+  static inline final OP_CIRCULAR_PATTERN = 15;
   static inline final NO_INPUT = -1;
 
   static function check(condition:Bool, message:String):Void {
@@ -1090,6 +1092,345 @@ part "Half Ring" #hr1 {
     println("Extrude & Revolve parity (OCCT + Manifold + .part.hxon lowerer): PASS!");
   }
 
+  /**
+   * Track J3 tests: rich 2D profile descriptors (rounded_rect, slot, circle, bulge-arc polygons,
+   * and mixed inner cutouts) + LinearPattern & CircularPattern across BlueprintCompiler (OCCT &
+   * Manifold) and FeatureGraphLowerer (.part.hxon parity vs DocumentHxon).
+   */
+  static function testProfileShapesAndPatternsParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+
+    // 1. Procedural `rounded_rect` plate with circular & slot inner cutouts (OCCT vs Manifold exact parity!).
+    {
+      final plateBp = new Blueprint("test/rounded-rect-slotted-plate", "1.0.0", FeatureGraph([
+        new BlueprintFeature("plate", "extrude", [
+          "shape" => Text("rounded_rect"),
+          "width" => Units.lengthMm(120.0),
+          "height" => Units.lengthMm(80.0),
+          "radius" => Units.lengthMm(10.0),
+          "depth" => Units.lengthMm(12.0),
+          "holes" => List([
+            Record([
+              "shape" => Text("circle"),
+              "diameter" => Units.lengthMm(20.0),
+              "x" => Units.lengthMm(-28.0),
+              "y" => Units.lengthMm(0.0)
+            ]),
+            Record([
+              "shape" => Text("slot"),
+              "length" => Units.lengthMm(36.0),
+              "width" => Units.lengthMm(12.0),
+              "x" => Units.lengthMm(24.0),
+              "y" => Units.lengthMm(0.0)
+            ])
+          ])
+        ])
+      ]), [
+        BlueprintPort.topology("top", "cadkit.frame", "plate", TopologyKind.Face, "top")
+      ], [], []);
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(plateBp).unwrap();
+      checkNoHandleLeaks(before, "rounded_rect fast-preview leaves 0 handles");
+      check(preview.watertight && preview.triangleCount > 0, "rounded_rect preview is watertight");
+
+      final occt = BlueprintCompiler.compile(plateBp).unwrap();
+      defer occt.close();
+      check(occt.document == null, "rounded_rect compiles via native batch");
+
+      // Analytical area: (120*80 - (4 - pi)*10^2) - pi*10^2 - (24*12 + pi*6^2)
+      final exactOuter = 120.0 * 80.0 - (4.0 - Math.PI) * 100.0;
+      final exactHole1 = Math.PI * 100.0;
+      final exactHole2 = 24.0 * 12.0 + Math.PI * 36.0;
+      final expectedVol = (exactOuter - exactHole1 - exactHole2) * 12.0;
+      near(occt.part.volume(), expectedVol, "rounded_rect + cutouts analytical volume (< 0.5%)", expectedVol * 0.005);
+      // Both OCCT and Manifold receive the exact same tessellated polygon loops -> volume parity < 0.01%!
+      near(preview.volume, occt.part.volume(), "rounded_rect Manifold vs OCCT exact parity", occt.part.volume() * 1e-4);
+
+      final ocB = occt.part.shape.bounds();
+      near(ocB.get_min().get_x(), -60.0, "rounded_rect min X", 1e-4);
+      near(ocB.get_max().get_x(), 60.0, "rounded_rect max X", 1e-4);
+      near(ocB.get_min().get_y(), -40.0, "rounded_rect min Y", 1e-4);
+      near(ocB.get_max().get_y(), 40.0, "rounded_rect max Y", 1e-4);
+      near(ocB.get_min().get_z(), 0.0, "rounded_rect min Z", 1e-4);
+      near(ocB.get_max().get_z(), 12.0, "rounded_rect max Z", 1e-4);
+      near(preview.bounds.get_min().get_x(), -60.0, "rounded_rect Manifold min X", 1e-4);
+      near(preview.bounds.get_max().get_x(), 60.0, "rounded_rect Manifold max X", 1e-4);
+
+      final topPort = occt.port("top");
+      check(topPort != null, "rounded_rect top port resolved");
+      if (topPort != null) near(topPort.frame.z, 12.0, "rounded_rect top port Z = 12", 1e-3);
+    }
+
+    // 2. Procedural `slot` extrude + bulge-arc polygon extrude (semicircle bulge = 1.0)
+    {
+      final slotBp = new Blueprint("test/slot-extrude", "1.0.0", FeatureGraph([
+        new BlueprintFeature("link", "extrude", [
+          "shape" => Text("slot"),
+          "length" => Units.lengthMm(60.0),
+          "width" => Units.lengthMm(20.0),
+          "height" => Units.lengthMm(10.0),
+          "holes" => List([
+            Record([
+              "shape" => Text("circle"),
+              "diameter" => Units.lengthMm(8.0),
+              "x" => Units.lengthMm(-20.0),
+              "y" => Units.lengthMm(0.0)
+            ]),
+            Record([
+              "shape" => Text("circle"),
+              "diameter" => Units.lengthMm(8.0),
+              "x" => Units.lengthMm(20.0),
+              "y" => Units.lengthMm(0.0)
+            ])
+          ])
+        ])
+      ]), [], [], []);
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(slotBp).unwrap();
+      final occt = BlueprintCompiler.compile(slotBp).unwrap();
+      defer occt.close();
+      final expectedVol = (40.0 * 20.0 + Math.PI * 100.0 - 2.0 * Math.PI * 16.0) * 10.0;
+      near(occt.part.volume(), expectedVol, "slot link analytical volume (< 0.5%)", expectedVol * 0.005);
+      near(preview.volume, occt.part.volume(), "slot link Manifold vs OCCT exact parity", occt.part.volume() * 1e-4);
+
+      // Bulge-arc polygon: D-shaped lug (40x20 rectangle with a 180-deg semicircle arc on the right edge, bulge = 1.0)
+      final bulgeBp = new Blueprint("test/bulge-arc-lug", "1.0.0", FeatureGraph([
+        new BlueprintFeature("lug", "extrude", [
+          "points" => List([
+            List([Number(0.0, "length"), Number(-10.0, "length")]),
+            List([Number(30.0, "length"), Number(-10.0, "length"), Number(1.0, "")]),
+            List([Number(30.0, "length"), Number(10.0, "length")]),
+            List([Number(0.0, "length"), Number(10.0, "length")])
+          ]),
+          "height" => Units.lengthMm(8.0)
+        ])
+      ]), [], [], []);
+      final bulgePreview = BlueprintCompiler.compileFastPreviewMesh(bulgeBp).unwrap();
+      final bulgeOcct = BlueprintCompiler.compile(bulgeBp).unwrap();
+      defer bulgeOcct.close();
+      final bulgeExpected = (30.0 * 20.0 + 0.5 * Math.PI * 100.0) * 8.0;
+      near(bulgeOcct.part.volume(), bulgeExpected, "bulge-arc D-lug analytical volume (< 0.5%)", bulgeExpected * 0.005);
+      near(bulgePreview.volume, bulgeOcct.part.volume(), "bulge-arc Manifold vs OCCT exact parity",
+        bulgeOcct.part.volume() * 1e-4);
+      near(bulgeOcct.part.shape.bounds().get_max().get_x(), 40.0, "bulge-arc max X = 40", 1e-3);
+    }
+
+    // 3. Procedural `linear_pattern` (positive ribs fused onto plate) + `circular_pattern` (6 bolt holes cut from flange)
+    {
+      final ribbedPlateBp = new Blueprint("test/linear-pattern-ribs", "1.0.0", FeatureGraph([
+        new BlueprintFeature("plate", "box", [
+          "x" => Units.lengthMm(140.0),
+          "y" => Units.lengthMm(60.0),
+          "z" => Units.lengthMm(8.0)
+        ]),
+        new BlueprintFeature("rib", "box", [
+          "x" => Units.lengthMm(6.0),
+          "y" => Units.lengthMm(44.0),
+          "z" => Units.lengthMm(12.0),
+          "oz" => Units.lengthMm(8.0)
+        ]),
+        new BlueprintFeature("ribs", "linear_pattern", [
+          "source" => Text("rib"),
+          "count" => Number(5.0, ""),
+          "step" => List([Number(24.0, "length"), Number(0.0, "length"), Number(0.0, "length")]),
+          "centered" => Boolean(true)
+        ]),
+        new BlueprintFeature("body", "fuse", [
+          "first" => Text("plate"),
+          "second" => Text("ribs")
+        ])
+      ]), [], [], []);
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(ribbedPlateBp).unwrap();
+      final occt = BlueprintCompiler.compile(ribbedPlateBp).unwrap();
+      defer occt.close();
+      final expectedVol = 140.0 * 60.0 * 8.0 + 5.0 * 6.0 * 44.0 * 12.0;
+      near(occt.part.volume(), expectedVol, "linear_pattern ribs OCCT volume", 0.05);
+      near(preview.volume, expectedVol, "linear_pattern ribs Manifold volume", 0.05);
+
+      final flangeBp = new Blueprint("test/circular-pattern-flange", "1.0.0", FeatureGraph([
+        new BlueprintFeature("flange", "cylinder", [
+          "radius" => Units.lengthMm(36.0),
+          "from" => Units.lengthMm(0.0),
+          "to" => Units.lengthMm(8.0)
+        ]),
+        new BlueprintFeature("drill", "cylinder", [
+          "radius" => Units.lengthMm(3.0),
+          "x" => Units.lengthMm(25.0),
+          "from" => Units.lengthMm(-2.0),
+          "to" => Units.lengthMm(10.0)
+        ]),
+        new BlueprintFeature("bolt_circle", "circular_pattern", [
+          "source" => Text("drill"),
+          "count" => Number(6.0, ""),
+          "angle" => Number(360.0, ""),
+          "axis" => List([Number(0.0, ""), Number(0.0, ""), Number(1.0, "")])
+        ]),
+        new BlueprintFeature("drilled", "cut", [
+          "first" => Text("flange"),
+          "second" => Text("bolt_circle")
+        ])
+      ]), [], [], []);
+
+      final fPreview = BlueprintCompiler.compileFastPreviewMesh(flangeBp, 64).unwrap();
+      check(fPreview.watertight && fPreview.triangleCount > 0, "circular_pattern flange preview is watertight");
+      final fOcct = BlueprintCompiler.compile(flangeBp).unwrap();
+      defer fOcct.close();
+      final fExpectedVol = Math.PI * (36.0 * 36.0 - 6.0 * 9.0) * 8.0;
+      near(fOcct.part.volume(), fExpectedVol, "circular_pattern flange OCCT volume", 0.2);
+      near(fPreview.volume, fOcct.part.volume(), "circular_pattern flange Manifold vs OCCT (< 1%)",
+        fOcct.part.volume() * 0.01);
+    }
+
+    // 4. `.part.hxon` lowering parity vs DocumentHxon:
+    //    (a) real `examples/bolt-circle.part.hxon` (circularPattern + cut)
+    //    (b) `sketch(rounded-rectangle)` + `extrude` + `linearPattern` + `boolean fuse`
+    //    (c) `sketch(slot)` + `extrude` + partial `circularPattern` (`orient = false`)
+    {
+      final boltCircleSource = Embed.text("../../examples/bolt-circle.part.hxon");
+      final loweredBolt = FeatureGraphLowerer.tryLowerSource(boltCircleSource).unwrap();
+      check(loweredBolt != null && loweredBolt.features.length == 4,
+        "examples/bolt-circle.part.hxon must lower to native FeatureGraph IR");
+      final boltBp = PartComponent.describe("test/hxon-bolt-circle",
+        boltCircleSource).unwrap().build(new Map()).unwrap();
+      final occtBolt = BlueprintCompiler.compile(boltBp).unwrap();
+      defer occtBolt.close();
+      check(occtBolt.document == null, "lowered bolt-circle executes via native batch");
+      final previewBolt = BlueprintCompiler.compileFastPreviewMesh(boltBp, 64).unwrap();
+      final legacyBolt = DocumentHxon.parse(boltCircleSource).unwrap();
+      defer legacyBolt.close();
+      near(occtBolt.part.volume(), legacyBolt.result().volume(), "hxon bolt-circle OCCT vs DocumentHxon volume", 1e-2);
+      near(previewBolt.volume, legacyBolt.result().volume(), "hxon bolt-circle Manifold vs DocumentHxon (< 1%)",
+        legacyBolt.result().volume() * 0.01);
+
+      final roundedRibsSource =
+        '
+part "Rounded Ribbed Plate" #rrp1 {
+  length_unit = "mm"
+  output = #u1
+  sketch "Base Profile" #s1 {
+    profile = "rounded-rectangle"
+    width = 120mm
+    height = 70mm
+    radius = 10mm
+  }
+  extrude "Base Plate" #e1 { source = #s1 amount = 10mm }
+  sketch "Rib Profile" #s2 {
+    profile = "slot"
+    width = 40mm
+    height = 8mm
+    plane = "XY"
+    z = 10mm
+  }
+  extrude "Single Rib" #e2 { source = #s2 amount = 8mm }
+  linearPattern "Rib Array" #lp1 {
+    source = #e2
+    count = 3
+    spacing = 20mm
+    direction = [0, 1, 0]
+  }
+  boolean "Combined" #u1 { operation = "fuse" first = #e1 second = #lp1 }
+}
+';
+      final loweredRR = FeatureGraphLowerer.tryLowerSource(roundedRibsSource).unwrap();
+      check(loweredRR != null && loweredRR.features.length == 4,
+        "rounded-rectangle + slot + linearPattern .part.hxon lowers natively");
+      final rrBp = PartComponent.describe("test/hxon-rounded-ribs",
+        roundedRibsSource).unwrap().build(new Map()).unwrap();
+      final occtRR = BlueprintCompiler.compile(rrBp).unwrap();
+      defer occtRR.close();
+      check(occtRR.document == null, "lowered rounded-ribs executes via native batch");
+      final previewRR = BlueprintCompiler.compileFastPreviewMesh(rrBp, 64).unwrap();
+      final legacyRR = DocumentHxon.parse(roundedRibsSource).unwrap();
+      defer legacyRR.close();
+      near(occtRR.part.volume(), legacyRR.result().volume(),
+        "hxon rounded-rect+slot+linearPattern OCCT vs DocumentHxon (< 0.5%)", legacyRR.result().volume() * 0.005);
+      near(previewRR.volume, occtRR.part.volume(),
+        "hxon rounded-rect+slot+linearPattern Manifold vs OCCT exact parity", occtRR.part.volume() * 1e-4);
+      final legRRB = legacyRR.result().bounds();
+      final ocRRB = occtRR.part.shape.bounds();
+      near(ocRRB.get_min().get_x(), legRRB.get_min().get_x(), "rounded-ribs min X", 1e-3);
+      near(ocRRB.get_max().get_x(), legRRB.get_max().get_x(), "rounded-ribs max X", 1e-3);
+      near(ocRRB.get_min().get_y(), legRRB.get_min().get_y(), "rounded-ribs min Y", 1e-3);
+      near(ocRRB.get_max().get_y(), legRRB.get_max().get_y(), "rounded-ribs max Y", 1e-3);
+      near(ocRRB.get_min().get_z(), legRRB.get_min().get_z(), "rounded-ribs min Z", 1e-3);
+      near(ocRRB.get_max().get_z(), legRRB.get_max().get_z(), "rounded-ribs max Z", 1e-3);
+
+      // Partial circularPattern (180 deg, orient = false) + DocumentHxon parity!
+      final partialPatSource =
+        '
+part "Partial Arc Lugs" #pal1 {
+  length_unit = "mm"
+  block "Lug" #b1 { x = 6mm y = 10mm z = 8mm }
+  circularPattern "Arc" #cp1 {
+    source = #b1
+    count = 4
+    radius = 28mm
+    start = 15deg
+    span = 180deg
+    orient = false
+  }
+}
+';
+      final loweredPP = FeatureGraphLowerer.tryLowerSource(partialPatSource).unwrap();
+      check(loweredPP != null && loweredPP.features.length == 2, "partial circularPattern lowers natively");
+      final ppBp = PartComponent.describe("test/hxon-partial-pat",
+        partialPatSource).unwrap().build(new Map()).unwrap();
+      final occtPP = BlueprintCompiler.compile(ppBp).unwrap();
+      defer occtPP.close();
+      final previewPP = BlueprintCompiler.compileFastPreviewMesh(ppBp, 64).unwrap();
+      final legacyPP = DocumentHxon.parse(partialPatSource).unwrap();
+      defer legacyPP.close();
+      near(occtPP.part.volume(), legacyPP.result().volume(), "partial circularPattern OCCT vs DocumentHxon", 1e-3);
+      near(previewPP.volume, legacyPP.result().volume(), "partial circularPattern Manifold vs DocumentHxon", 1e-3);
+      final legPPB = legacyPP.result().bounds();
+      final ocPPB = occtPP.part.shape.bounds();
+      near(ocPPB.get_min().get_x(), legPPB.get_min().get_x(), "partial circular min X", 1e-3);
+      near(ocPPB.get_max().get_x(), legPPB.get_max().get_x(), "partial circular max X", 1e-3);
+      near(ocPPB.get_min().get_y(), legPPB.get_min().get_y(), "partial circular min Y", 1e-3);
+      near(ocPPB.get_max().get_y(), legPPB.get_max().get_y(), "partial circular max Y", 1e-3);
+
+      // Verify `examples/mounting-plate.part.hxon` (edge-selected chamfer/fillet) still cleanly falls back!
+      final mountPlateSource = Embed.text("../../examples/mounting-plate.part.hxon");
+      check(FeatureGraphLowerer.tryLowerSource(mountPlateSource).unwrap() == null,
+        "mounting-plate with edge-selected chamfer/fillet preserves DocumentHxon fallback");
+    }
+
+    // 5. Invalid pattern & shape inputs fail cleanly on both OCCT and Manifold with 0 leaks.
+    {
+      final badPatternBp = new Blueprint("test/bad-pattern-count", "1.0.0", FeatureGraph([
+        new BlueprintFeature("b", "box", [
+          "x" => Units.lengthMm(10.0),
+          "y" => Units.lengthMm(10.0),
+          "z" => Units.lengthMm(10.0)
+        ]),
+        new BlueprintFeature("p", "linear_pattern", [
+          "source" => Text("b"),
+          "count" => Number(0.0, ""),
+          "step" => List([Number(20.0, "length"), Number(0.0, "length"), Number(0.0, "length")])
+        ])
+      ]), [], [], []);
+      check(BlueprintCompiler.compile(badPatternBp).isErr(), "count=0 linear_pattern fails on OCCT");
+      check(BlueprintCompiler.compileFastPreviewMesh(badPatternBp).isErr(), "count=0 linear_pattern fails on Manifold");
+
+      final badRadiusBp = new Blueprint("test/bad-rounded-rect", "1.0.0", FeatureGraph([
+        new BlueprintFeature("p", "extrude", [
+          "shape" => Text("rounded_rect"),
+          "width" => Units.lengthMm(20.0),
+          "height" => Units.lengthMm(20.0),
+          "radius" => Units.lengthMm(10.0),
+          "depth" => Units.lengthMm(5.0)
+        ])
+      ]), [], [], []);
+      check(BlueprintCompiler.compile(badRadiusBp).isErr(), "oversized rounded_rect radius fails on OCCT");
+      check(BlueprintCompiler.compileFastPreviewMesh(badRadiusBp).isErr(),
+        "oversized rounded_rect radius fails on Manifold");
+    }
+
+    checkNoHandleLeaks(before, "testProfileShapesAndPatternsParity");
+    println("Profile shapes (rounded_rect/slot/bulge-arc) & Linear/Circular Patterns parity: PASS!");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -1098,5 +1439,6 @@ part "Half Ring" #hr1 {
     testAllMachinePartsBatchParity();
     testManifoldFastPreviewParity();
     testExtrudeAndRevolveOcctManifoldParity();
+    testProfileShapesAndPatternsParity();
   }
 }

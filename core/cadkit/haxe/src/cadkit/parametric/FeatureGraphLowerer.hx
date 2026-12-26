@@ -46,25 +46,28 @@ typedef LoweredPoint2D = {
 
 typedef LoweredProfile2D = {
   final plane:Plane;
+  final shapeKind:String;
   final isRectangle:Bool;
   final isCircle:Bool;
   final width:Float;
   final height:Float;
+  final radius:Float;
   final outer:Array<LoweredPoint2D>;
   final holes:Array<Array<LoweredPoint2D>>;
 }
 
 /**
- * Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` + `extrude` /
- * `revolve`, polygonal `profile` + `extrude` / `revolve`, unconstrained polygon `constrained`
- * sketches with optional inner cutouts + `extrude` / `revolve`, `plain`/`counterbore` `hole`,
- * `boolean`) into pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them through
- * the exact same single-call native C++ batch executor (both OCCT and Manifold) as procedural
- * `FeatureGraph` blueprints.
+ * Lowers supported `.part.hxon` documents (`block`, `cylinder`, primitive `sketch` including
+ * `rectangle`/`circle`/`rounded-rectangle`/`slot` + `extrude` / `revolve`, polygonal `profile` +
+ * `extrude` / `revolve`, unconstrained polygon `constrained` sketches with optional inner cutouts +
+ * `extrude` / `revolve`, `plain`/`counterbore` `hole`, `boolean`, `linearPattern`,
+ * `circularPattern`) into pure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them
+ * through the exact same single-call native C++ batch executor (both OCCT and Manifold) as
+ * procedural `FeatureGraph` blueprints.
  *
  * Documents containing advanced B-Rep operations not yet in the flat batch IR (constraint-solved
  * sketches, arcs/circles in constrained sketches, fillets, chamfers, sweeps, lofts, shells,
- * drafts, mirrors, patterns, countersunk/tapped holes, non-mm units, or suppressed features)
+ * drafts, mirrors, countersunk/tapped holes, non-mm units, or suppressed features)
  * return `null` and fall back cleanly to `DocumentHxon`.
  */
 class FeatureGraphLowerer {
@@ -90,6 +93,9 @@ class FeatureGraphLowerer {
     final revolves = featureIndex(part.revolve, part.body, body -> body.revolve, item -> item.header);
     final holes = featureIndex(part.hole, part.body, body -> body.hole, item -> item.header);
     final booleans = featureIndex(part.boolean, part.body, body -> body.boolean, item -> item.header);
+    final linearPatterns = featureIndex(part.linearPattern, part.body, body -> body.linearPattern, item -> item.header);
+    final circularPatterns = featureIndex(part.circularPattern, part.body, body -> body.circularPattern,
+      item -> item.header);
     final bodies = new Map<String, HxonPartBody>();
     for (body in part.body) bodies.set(headerPath(body.header), body);
 
@@ -131,7 +137,8 @@ class FeatureGraphLowerer {
         return true;
       }
       if (node.kind != "block" && node.kind != "cylinder" && node.kind != "extrude" && node.kind != "revolve"
-        && node.kind != "hole" && node.kind != "boolean") {
+        && node.kind != "hole" && node.kind != "boolean" && node.kind != "linearPattern"
+        && node.kind != "circularPattern") {
         return false;
       }
       final path = HxonPath.blockPath(node);
@@ -331,6 +338,42 @@ class FeatureGraphLowerer {
               "origin_z" => Number(plane.origin.z, "length"),
               "axis" => List([Number(extrudeDir.x, ""), Number(extrudeDir.y, ""), Number(extrudeDir.z, "")])
             ]));
+          } else if (prof.shapeKind == "rounded_rect" || prof.shapeKind == "slot") {
+            final signedNormalDir = extrudeDir.dot(plane.normal) >= 0.0 ? 1.0 : -1.0;
+            final origin = data.symmetric
+              ? plane.origin.add(plane.normal.scale(-amount * 0.5))
+              : plane.origin;
+            final heightVal = data.symmetric ? amount : amount * signedNormalDir;
+            final featFields:Map<String, Value> = [
+              "shape" => Text(prof.shapeKind),
+              "height" => Number(heightVal, "length"),
+              "x" => Number(origin.x, "length"),
+              "y" => Number(origin.y, "length"),
+              "z" => Number(origin.z, "length"),
+              "xAxis" => List([
+                Number(plane.xDirection.x, ""),
+                Number(plane.xDirection.y, ""),
+                Number(plane.xDirection.z, "")
+              ]),
+              "axis" => List([Number(plane.normal.x, ""), Number(plane.normal.y, ""), Number(plane.normal.z, "")])
+            ];
+            if (prof.shapeKind == "rounded_rect") {
+              featFields.set("width", Number(prof.width, "length"));
+              // Note: extrude already uses "height" for extrusion height, so pass rounded_rect dimensions
+              // inside a nested "profile" descriptor record so shape height and extrude height never collide!
+              featFields.remove("shape");
+              featFields.remove("width");
+              featFields.set("profile", Record([
+                "shape" => Text("rounded_rect"),
+                "width" => Number(prof.width, "length"),
+                "height" => Number(prof.height, "length"),
+                "radius" => Number(prof.radius, "length")
+              ]));
+            } else {
+              featFields.set("length", Number(prof.width, "length"));
+              featFields.set("width", Number(prof.height, "length"));
+            }
+            loweredFeatures.push(new BlueprintFeature(featId, "extrude", featFields));
           } else {
             // General 2D polygonal profile (with optional inner cutouts) lowered to native Extrude op!
             final signedNormalDir = extrudeDir.dot(plane.normal) >= 0.0 ? 1.0 : -1.0;
@@ -364,7 +407,25 @@ class FeatureGraphLowerer {
             return null;
           }
           final prof = profileLookup.get(data.source);
-          if (prof == null || prof.isCircle || prof.outer.length < 3) {
+          if (prof == null) {
+            failed = true;
+            return null;
+          }
+          final profOuter:Array<LoweredPoint2D> = if (prof.outer.length >= 3) {
+            prof.outer;
+          } else if (prof.shapeKind == "rounded_rect") {
+            [for (pt in BlueprintCompiler.tessellateRoundedRect(prof.width, prof.height, prof.radius)) {
+              x: pt.x,
+              y: pt.y
+            }];
+          } else if (prof.shapeKind == "slot") {
+            [for (pt in BlueprintCompiler.tessellateSlot(prof.width, prof.height)) {x: pt.x, y: pt.y}];
+          } else if (prof.shapeKind == "circle") {
+            [for (pt in BlueprintCompiler.tessellateCircle(prof.width)) {x: pt.x, y: pt.y}];
+          } else {
+            [];
+          };
+          if (profOuter.length < 3) {
             failed = true;
             return null;
           }
@@ -401,7 +462,7 @@ class FeatureGraphLowerer {
           var allNonNeg = true;
           var allNonPos = true;
           final rawOuter:Array<LoweredPoint2D> = [];
-          for (pt in prof.outer) {
+          for (pt in profOuter) {
             final world = plane.toWorld(new Vector(pt.x, pt.y, 0.0));
             final rel = world.subtract(axOrigin);
             final r = rel.dot(radialDir);
@@ -626,6 +687,93 @@ class FeatureGraphLowerer {
           }
           boxMetaById.set(featId, nextMeta);
 
+        case "linearPattern":
+          final data = linearPatterns.get(path);
+          if (data == null || !data.active || data.count < 2 || data.count > 256) {
+            failed = true;
+            return null;
+          }
+          final spacing = data.spacing.value;
+          final dir = normalizeVector(data.direction);
+          if (dir == null || !Math.isFinite(spacing)) {
+            failed = true;
+            return null;
+          }
+          final sourceId = resolveRef(data.source);
+          if (sourceId == null) {
+            failed = true;
+            return null;
+          }
+          final step = dir.scale(spacing);
+          loweredFeatures.push(new BlueprintFeature(featId, "linear_pattern", [
+            "source" => Text(sourceId),
+            "count" => Number(data.count, ""),
+            "step" => List([
+              Number(step.x, "length"),
+              Number(step.y, "length"),
+              Number(step.z, "length")
+            ]),
+            "centered" => Boolean(true)
+          ]));
+          consumed.set(sourceId, true);
+
+        case "circularPattern":
+          final data = circularPatterns.get(path);
+          if (data == null || !data.active || data.count < 2 || data.count > 256) {
+            failed = true;
+            return null;
+          }
+          final radius = data.radius.value;
+          var spanRad = data.span.value;
+          var startRad = data.start.value;
+          if (!Math.isFinite(radius) || radius < 0.0 || !Math.isFinite(spanRad) || !Math.isFinite(startRad)
+            || Math.abs(spanRad) <= 1e-9 || Math.abs(spanRad) > 2.0 * Math.PI + 1e-9) {
+            failed = true;
+            return null;
+          }
+          var axis = normalizeVector(data.axis);
+          if (axis == null) {
+            failed = true;
+            return null;
+          }
+          final rawRadial = data.radial == null
+            ? (Math.abs(axis.x) > 0.999 ? Vector.Y() : Vector.X())
+            : normalizeVector(data.radial);
+          if (rawRadial == null) {
+            failed = true;
+            return null;
+          }
+          final projRadial = rawRadial.subtract(axis.scale(rawRadial.dot(axis)));
+          if (projRadial.length() <= 1e-9) {
+            failed = true;
+            return null;
+          }
+          final radial = projRadial.normalized();
+          if (spanRad < 0.0) {
+            axis = axis.scale(-1.0);
+            spanRad = -spanRad;
+            startRad = -startRad;
+          }
+          var spanDeg = spanRad * (180.0 / Math.PI);
+          if (spanDeg > 360.0) spanDeg = 360.0;
+          final startDeg = startRad * (180.0 / Math.PI);
+          final sourceId = resolveRef(data.source);
+          if (sourceId == null) {
+            failed = true;
+            return null;
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "circular_pattern", [
+            "source" => Text(sourceId),
+            "count" => Number(data.count, ""),
+            "angle" => Number(spanDeg, ""),
+            "startAngle" => Number(startDeg, ""),
+            "radius" => Number(radius, "length"),
+            "axis" => List([Number(axis.x, ""), Number(axis.y, ""), Number(axis.z, "")]),
+            "radial" => List([Number(radial.x, ""), Number(radial.y, ""), Number(radial.z, "")]),
+            "orient" => Boolean(data.orient)
+          ]));
+          consumed.set(sourceId, true);
+
         case "boolean":
           final data = booleans.get(path);
           if (data == null || !data.active) {
@@ -694,41 +842,94 @@ class FeatureGraphLowerer {
   }
 
   static function lowerSketchProfile(data:HxonPartSketch):Null<LoweredProfile2D> {
-    if (data.profile != "rectangle" && data.profile != "circle") return null;
     final plane = resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
     if (plane == null) return null;
-    if (data.profile == "rectangle") {
-      final w = data.width.value;
-      final h = data.height.value;
-      if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) return null;
-      final hw = w * 0.5;
-      final hh = h * 0.5;
-      return {
-        plane: plane,
-        isRectangle: true,
-        isCircle: false,
-        width: w,
-        height: h,
-        outer: [
-          {x: -hw, y: -hh},
-          {x: hw, y: -hh},
-          {x: hw, y: hh},
-          {x: -hw, y: hh}
-        ],
-        holes: []
-      };
+    switch data.profile {
+      case "rectangle":
+        final w = data.width.value;
+        final h = data.height.value;
+        if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) return null;
+        final hw = w * 0.5;
+        final hh = h * 0.5;
+        return {
+          plane: plane,
+          shapeKind: "rectangle",
+          isRectangle: true,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: 0.0,
+          outer: [
+            {x: -hw, y: -hh},
+            {x: hw, y: -hh},
+            {x: hw, y: hh},
+            {x: -hw, y: hh}
+          ],
+          holes: []
+        };
+      case "circle":
+        final r = data.width.value;
+        if (!Math.isFinite(r) || r <= 0.0) return null;
+        return {
+          plane: plane,
+          shapeKind: "circle",
+          isRectangle: false,
+          isCircle: true,
+          width: r,
+          height: r,
+          radius: r,
+          outer: [],
+          holes: []
+        };
+      case "rounded-rectangle", "rounded_rect", "rounded_rectangle":
+        final w = data.width.value;
+        final h = data.height.value;
+        final r = data.radius.value;
+        if (!Math.isFinite(w) || !Math.isFinite(h) || !Math.isFinite(r) || w <= 0.0 || h <= 0.0 || r <= 0.0
+          || r * 2.0 >= Math.min(w, h)) return null;
+        return {
+          plane: plane,
+          shapeKind: "rounded_rect",
+          isRectangle: false,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: r,
+          outer: [],
+          holes: []
+        };
+      case "slot":
+        final w = data.width.value;
+        final h = data.height.value;
+        if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0 || w < h) return null;
+        if (Math.abs(w - h) <= 1e-9) {
+          final r = h * 0.5;
+          return {
+            plane: plane,
+            shapeKind: "circle",
+            isRectangle: false,
+            isCircle: true,
+            width: r,
+            height: r,
+            radius: r,
+            outer: [],
+            holes: []
+          };
+        }
+        return {
+          plane: plane,
+          shapeKind: "slot",
+          isRectangle: false,
+          isCircle: false,
+          width: w,
+          height: h,
+          radius: 0.0,
+          outer: [],
+          holes: []
+        };
+      default:
+        return null;
     }
-    final r = data.width.value;
-    if (!Math.isFinite(r) || r <= 0.0) return null;
-    return {
-      plane: plane,
-      isRectangle: false,
-      isCircle: true,
-      width: r,
-      height: r,
-      outer: [],
-      holes: []
-    };
   }
 
   static function lowerPolygonProfile(data:HxonPartProfile):Null<LoweredProfile2D> {
@@ -745,10 +946,12 @@ class FeatureGraphLowerer {
     if (!isValidSimpleLoop(outer)) return null;
     return {
       plane: plane,
+      shapeKind: "",
       isRectangle: false,
       isCircle: false,
       width: 0.0,
       height: 0.0,
+      radius: 0.0,
       outer: outer,
       holes: []
     };
@@ -853,10 +1056,12 @@ class FeatureGraphLowerer {
 
     return {
       plane: plane,
+      shapeKind: "",
       isRectangle: false,
       isCircle: false,
       width: 0.0,
       height: 0.0,
+      radius: 0.0,
       outer: outer,
       holes: holes
     };

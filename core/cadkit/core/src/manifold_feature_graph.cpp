@@ -52,6 +52,8 @@ const char* opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
     case CAD_FEATURE_OP_EXTRUDE: return "extrude";
     case CAD_FEATURE_OP_REVOLVE: return "revolve";
+    case CAD_FEATURE_OP_LINEAR_PATTERN: return "linear_pattern";
+    case CAD_FEATURE_OP_CIRCULAR_PATTERN: return "circular_pattern";
     default: return "unknown";
     }
 }
@@ -330,6 +332,74 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 const manifold::mat3x4 xform(
                     to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), to_mvec3(op.a));
                 produced.solid = solid.Transform(xform);
+                break;
+            }
+
+            case CAD_FEATURE_OP_LINEAR_PATTERN: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                const manifold::Manifold& src = materialize(target_idx);
+                const auto count1 = static_cast<std::uint32_t>(op.p0);
+                const auto count2 = (op.p1 == 0.0) ? 1u : static_cast<std::uint32_t>(op.p1);
+                const std::uint32_t total = count1 * count2;
+                std::vector<manifold::Manifold> copies;
+                copies.reserve(total);
+                for (std::uint32_t j = 0; j < count2; ++j) {
+                    for (std::uint32_t k = 0; k < count1; ++k) {
+                        const double dx = op.c.x + op.a.x * static_cast<double>(k) + op.b.x * static_cast<double>(j);
+                        const double dy = op.c.y + op.a.y * static_cast<double>(k) + op.b.y * static_cast<double>(j);
+                        const double dz = op.c.z + op.a.z * static_cast<double>(k) + op.b.z * static_cast<double>(j);
+                        if (dx != 0.0 || dy != 0.0 || dz != 0.0) {
+                            copies.push_back(src.Translate(manifold::vec3(dx, dy, dz)));
+                        } else {
+                            copies.push_back(src);
+                        }
+                    }
+                }
+                produced.solid = (copies.size() == 1u)
+                    ? std::move(copies[0])
+                    : manifold::Manifold::BatchBoolean(copies, manifold::OpType::Add);
+                const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                consumed[target_idx] = true;
+                break;
+            }
+
+            case CAD_FEATURE_OP_CIRCULAR_PATTERN: {
+                constexpr double kPi = 3.14159265358979323846;
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                const manifold::Manifold& src = materialize(target_idx);
+                const auto count = static_cast<std::uint32_t>(op.p0);
+                const double axis_len = std::sqrt(op.b.x * op.b.x + op.b.y * op.b.y + op.b.z * op.b.z);
+                const cad_vec3 unit_axis{op.b.x / axis_len, op.b.y / axis_len, op.b.z / axis_len};
+                const cad_vec3 unit_radial = (op.p3 > 0.0)
+                    ? resolve_circular_pattern_radial(unit_axis, op.c)
+                    : cad_vec3{1.0, 0.0, 0.0};
+                const double step_deg = compute_circular_pattern_step_deg(count, op.p1);
+                const bool orient = (op.flags & CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT) == 0u;
+                std::vector<manifold::Manifold> copies;
+                copies.reserve(count);
+                for (std::uint32_t k = 0; k < count; ++k) {
+                    const double angle_rad = (op.p2 + step_deg * static_cast<double>(k)) * (kPi / 180.0);
+                    const auto xf = compute_circular_pattern_instance_transform(
+                        op.a, unit_axis, unit_radial, angle_rad, op.p3, orient);
+                    if (!orient) {
+                        if (xf.t.x != 0.0 || xf.t.y != 0.0 || xf.t.z != 0.0) {
+                            copies.push_back(src.Translate(to_mvec3(xf.t)));
+                        } else {
+                            copies.push_back(src);
+                        }
+                    } else {
+                        const manifold::mat3x4 xform(
+                            to_mvec3(xf.rx), to_mvec3(xf.ry), to_mvec3(xf.rz), to_mvec3(xf.t));
+                        copies.push_back(src.Transform(xform));
+                    }
+                }
+                produced.solid = (copies.size() == 1u)
+                    ? std::move(copies[0])
+                    : manifold::Manifold::BatchBoolean(copies, manifold::OpType::Add);
+                const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                consumed[target_idx] = true;
                 break;
             }
 

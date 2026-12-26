@@ -33,6 +33,15 @@ struct FeatureGraphFrame {
     cad_vec3 dz;
 };
 
+struct FeatureGraphRigidTransform {
+    cad_vec3 rx;
+    cad_vec3 ry;
+    cad_vec3 rz;
+    cad_vec3 t;
+};
+
+inline constexpr std::uint32_t kMaxFeaturePatternInstances = 256u;
+
 // Evaluated B-Rep output, RAII-owned inside C++ until explicitly inserted into
 // the handle table. Intermediate op shapes never leave the executor.
 struct FeatureGraphOutput {
@@ -73,6 +82,22 @@ std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
     const FeatureGraphRequest& request,
     const cad_feature_op& op,
     const std::vector<std::uint64_t>& loop_offsets);
+
+// Shared pure-data circular pattern helpers so OCCT and Manifold compute identical
+// angular stepping and 3D rigid transforms for every pattern instance.
+cad_vec3 resolve_circular_pattern_radial(
+    const cad_vec3& unit_axis,
+    const cad_vec3& optional_radial);
+double compute_circular_pattern_step_deg(
+    std::uint32_t count,
+    double angle_deg);
+FeatureGraphRigidTransform compute_circular_pattern_instance_transform(
+    const cad_vec3& origin,
+    const cad_vec3& unit_axis,
+    const cad_vec3& unit_radial,
+    double angle_rad,
+    double radius,
+    bool orient);
 
 // Production OCCT B-Rep FeatureGraph batch executor.
 // Keeps every intermediate TopoDS_Shape on the C++ stack/vector (RAII) so zero

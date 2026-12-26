@@ -215,6 +215,8 @@ const char* opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
     case CAD_FEATURE_OP_EXTRUDE: return "extrude";
     case CAD_FEATURE_OP_REVOLVE: return "revolve";
+    case CAD_FEATURE_OP_LINEAR_PATTERN: return "linear_pattern";
+    case CAD_FEATURE_OP_CIRCULAR_PATTERN: return "circular_pattern";
     default: return "unknown";
     }
 }
@@ -247,6 +249,101 @@ naming::NamedShape apply_rigid_trsf(const naming::NamedShape& input, const gp_Tr
     out.unnamed = unnamed;
     out.names = unnamed ? naming::unnamed_marker() : naming::carry_rigid(input, out.shape);
     return out;
+}
+
+naming::NamedShape apply_copy_trsf(const naming::NamedShape& input, const gp_Trsf& trsf, bool unnamed) {
+    BRepBuilderAPI_Transform op(input.shape, trsf, true);
+    TopoDS_Shape moved = op.Shape();
+    naming::NamedShape out;
+    out.shape = std::move(moved);
+    out.unnamed = unnamed;
+    if (unnamed) {
+        out.names = naming::unnamed_marker();
+    } else {
+        naming::AlgorithmHistory<BRepBuilderAPI_Transform> history(op);
+        out.names = naming::propagate({input}, &history, out.shape);
+    }
+    return out;
+}
+
+cadkit::FeatureGraphStatus combine_pattern_copies(
+    std::uint32_t op_index,
+    std::uint32_t opcode,
+    std::vector<naming::NamedShape>& copies,
+    bool unnamed,
+    naming::NamedShape& out_result) {
+    if (copies.empty()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "pattern produced no instances");
+    }
+    if (copies.size() == 1u) {
+        out_result = std::move(copies[0]);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    // Fast path: if all instance AABBs are pairwise disjoint, a TopoDS_Compound is
+    // exact, avoids BOP overhead, and works natively as multi-solid Cut/Fuse tools.
+    // Otherwise run a single-pass general BRepAlgoAPI_Fuse so overlapping instances
+    // merge cleanly with exact volume parity against Manifold.
+    std::vector<Bnd_Box> boxes(copies.size());
+    bool any_overlap = false;
+    for (std::size_t k = 0; k < copies.size(); ++k) {
+        BRepBndLib::AddOptimal(copies[k].shape, boxes[k], true, false);
+        boxes[k].Enlarge(1e-5);
+        for (std::size_t prev = 0; prev < k && !any_overlap; ++prev) {
+            if (!boxes[k].IsOut(boxes[prev])) {
+                any_overlap = true;
+            }
+        }
+    }
+
+    if (!any_overlap) {
+        BRep_Builder builder;
+        TopoDS_Compound compound;
+        builder.MakeCompound(compound);
+        for (const auto& copy : copies) {
+            builder.Add(compound, copy.shape);
+        }
+        out_result.shape = compound;
+        out_result.unnamed = unnamed;
+        out_result.names = unnamed ? naming::unnamed_marker() : naming::propagate(copies, nullptr, compound);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    BRepAlgoAPI_Fuse operation;
+    NCollection_List<TopoDS_Shape> arguments;
+    arguments.Append(copies[0].shape);
+    NCollection_List<TopoDS_Shape> tools;
+    for (std::size_t k = 1u; k < copies.size(); ++k) {
+        tools.Append(copies[k].shape);
+    }
+    operation.SetArguments(arguments);
+    operation.SetTools(tools);
+    operation.SetNonDestructive(true);
+    operation.SetToFillHistory(!unnamed);
+    operation.SetRunParallel(false);
+    operation.Build();
+    if (!operation.IsDone() || operation.HasErrors()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "OCCT pattern fuse failed");
+    }
+    const TopoDS_Shape shape = operation.Shape();
+    if (shape.IsNull() || !BRepCheck_Analyzer(shape).IsValid()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "OCCT pattern fuse produced invalid topology");
+    }
+    out_result.shape = shape;
+    out_result.unnamed = unnamed;
+    if (unnamed) {
+        out_result.names = naming::unnamed_marker();
+    } else {
+        naming::AlgorithmHistory<BRepAlgoAPI_Fuse> history(operation);
+        out_result.names = naming::propagate(copies, &history, out_result.shape);
+    }
+    return cadkit::FeatureGraphStatus::success();
 }
 
 naming::NamedShape build_cylinder_solid(
@@ -607,6 +704,97 @@ std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
     return loops;
 }
 
+cad_vec3 resolve_circular_pattern_radial(
+    const cad_vec3& unit_axis,
+    const cad_vec3& optional_radial) {
+    cad_vec3 raw = optional_radial;
+    if (vec3_len_sq(raw) <= 1e-24) {
+        raw = (std::abs(unit_axis.x) > 0.999) ? cad_vec3{0.0, 1.0, 0.0} : cad_vec3{1.0, 0.0, 0.0};
+    }
+    const double d = vec3_dot(raw, unit_axis);
+    const cad_vec3 proj{
+        raw.x - unit_axis.x * d,
+        raw.y - unit_axis.y * d,
+        raw.z - unit_axis.z * d
+    };
+    return vec3_normalize(proj);
+}
+
+double compute_circular_pattern_step_deg(
+    std::uint32_t count,
+    double angle_deg) {
+    if (count <= 1u) return 0.0;
+    const bool full_circle = std::abs(angle_deg - 360.0) <= 1e-9 || angle_deg >= 360.0;
+    if (full_circle) {
+        return 360.0 / static_cast<double>(count);
+    }
+    return angle_deg / static_cast<double>(count - 1u);
+}
+
+FeatureGraphRigidTransform compute_circular_pattern_instance_transform(
+    const cad_vec3& origin,
+    const cad_vec3& unit_axis,
+    const cad_vec3& unit_radial,
+    double angle_rad,
+    double radius,
+    bool orient) {
+    const double c = std::cos(angle_rad);
+    const double s = std::sin(angle_rad);
+    const double t = 1.0 - c;
+    const double ux = unit_axis.x;
+    const double uy = unit_axis.y;
+    const double uz = unit_axis.z;
+
+    const cad_vec3 rx{
+        t * ux * ux + c,
+        t * uy * ux + s * uz,
+        t * uz * ux - s * uy
+    };
+    const cad_vec3 ry{
+        t * ux * uy - s * uz,
+        t * uy * uy + c,
+        t * uz * uy + s * ux
+    };
+    const cad_vec3 rz{
+        t * ux * uz + s * uy,
+        t * uy * uz - s * ux,
+        t * uz * uz + c
+    };
+
+    const cad_vec3 orbital = (radius > 0.0)
+        ? cad_vec3{
+              (rx.x * unit_radial.x + ry.x * unit_radial.y + rz.x * unit_radial.z) * radius,
+              (rx.y * unit_radial.x + ry.y * unit_radial.y + rz.y * unit_radial.z) * radius,
+              (rx.z * unit_radial.x + ry.z * unit_radial.y + rz.z * unit_radial.z) * radius
+          }
+        : cad_vec3{0.0, 0.0, 0.0};
+
+    if (!orient) {
+        return {
+            {1.0, 0.0, 0.0},
+            {0.0, 1.0, 0.0},
+            {0.0, 0.0, 1.0},
+            orbital
+        };
+    }
+
+    const cad_vec3 rot_origin{
+        rx.x * origin.x + ry.x * origin.y + rz.x * origin.z,
+        rx.y * origin.x + ry.y * origin.y + rz.y * origin.z,
+        rx.z * origin.x + ry.z * origin.y + rz.z * origin.z
+    };
+    return {
+        rx,
+        ry,
+        rz,
+        {
+            origin.x - rot_origin.x + orbital.x,
+            origin.y - rot_origin.y + orbital.y,
+            origin.z - rot_origin.z + orbital.z
+        }
+    };
+}
+
 FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& request) {
     if (request.ops == nullptr || request.op_count == 0) {
         return FeatureGraphStatus::error(
@@ -956,6 +1144,93 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             break;
         }
 
+        case CAD_FEATURE_OP_LINEAR_PATTERN: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "linear pattern requires finite step and offset vectors");
+            }
+            if (!std::isfinite(op.p0) || std::floor(op.p0) != op.p0 ||
+                op.p0 < 1.0 || op.p0 > static_cast<double>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "linear pattern count must be an integer in [1, 256]");
+            }
+            if (!std::isfinite(op.p1) || std::floor(op.p1) != op.p1 ||
+                op.p1 < 0.0 || op.p1 > static_cast<double>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "linear pattern second count must be 0 or an integer in [1, 256]");
+            }
+            const auto count1 = static_cast<std::uint64_t>(op.p0);
+            const auto count2 = (op.p1 == 0.0) ? 1ull : static_cast<std::uint64_t>(op.p1);
+            if (count1 * count2 > static_cast<std::uint64_t>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "linear pattern total instance count exceeds maximum 256");
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_CIRCULAR_PATTERN: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            const double axis_len_sq = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c) ||
+                !std::isfinite(axis_len_sq) || axis_len_sq <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "circular pattern requires finite origin and nonzero axis");
+            }
+            if (!std::isfinite(op.p0) || std::floor(op.p0) != op.p0 ||
+                op.p0 < 1.0 || op.p0 > static_cast<double>(kMaxFeaturePatternInstances)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "circular pattern count must be an integer in [1, 256]");
+            }
+            if (!std::isfinite(op.p1) || op.p1 <= 1e-6 || op.p1 > 360.0 + 1e-9) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "circular pattern angle_deg must be finite and in (0, 360]");
+            }
+            if (!std::isfinite(op.p2)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "circular pattern start_angle_deg must be finite");
+            }
+            if (!std::isfinite(op.p3) || op.p3 < 0.0) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "circular pattern radius must be finite and >= 0");
+            }
+            if (op.p3 > 0.0) {
+                const double c_len_sq = vec3_len_sq(op.c);
+                if (!std::isfinite(c_len_sq)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "circular pattern radial direction overflow");
+                }
+                if (c_len_sq > 0.0) {
+                    const cad_vec3 unit_axis = vec3_normalize(op.b);
+                    const double d = vec3_dot(op.c, unit_axis);
+                    const cad_vec3 proj{
+                        op.c.x - unit_axis.x * d,
+                        op.c.y - unit_axis.y * d,
+                        op.c.z - unit_axis.z * d
+                    };
+                    const double proj_len_sq = vec3_len_sq(proj);
+                    if (!std::isfinite(proj_len_sq) || proj_len_sq <= 1e-18) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "circular pattern radial direction must not be parallel to axis");
+                    }
+                }
+            }
+            break;
+        }
+
         default:
             return FeatureGraphStatus::error(
                 CAD_ERROR_INVALID_ARGUMENT,
@@ -1183,6 +1458,72 @@ FeatureGraphStatus OcctFeatureGraphExecutor::execute(
                     produced.names = unnamed ? naming::unnamed_marker() : operation_names(profile_face, revol);
                 }
                 maybe_stamp(produced, tag, {}, unnamed);
+                break;
+            }
+
+            case CAD_FEATURE_OP_LINEAR_PATTERN: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                const auto count1 = static_cast<std::uint32_t>(op.p0);
+                const auto count2 = (op.p1 == 0.0) ? 1u : static_cast<std::uint32_t>(op.p1);
+                const std::uint32_t total = count1 * count2;
+                std::vector<naming::NamedShape> copies;
+                copies.reserve(total);
+                for (std::uint32_t j = 0; j < count2; ++j) {
+                    for (std::uint32_t k = 0; k < count1; ++k) {
+                        const double dx = op.c.x + op.a.x * static_cast<double>(k) + op.b.x * static_cast<double>(j);
+                        const double dy = op.c.y + op.a.y * static_cast<double>(k) + op.b.y * static_cast<double>(j);
+                        const double dz = op.c.z + op.a.z * static_cast<double>(k) + op.b.z * static_cast<double>(j);
+                        gp_Trsf trsf;
+                        if (dx != 0.0 || dy != 0.0 || dz != 0.0) {
+                            trsf.SetTranslation(gp_Vec(dx, dy, dz));
+                        }
+                        naming::NamedShape inst = apply_copy_trsf(results[target_idx], trsf, unnamed);
+                        if (!unnamed && inst.names) {
+                            const std::string inst_tag = (count2 > 1u)
+                                ? ("i" + std::to_string(k) + "." + std::to_string(j))
+                                : ("i" + std::to_string(k));
+                            inst.names = naming::stamp(inst.shape, *inst.names, inst_tag, {});
+                        }
+                        copies.push_back(std::move(inst));
+                    }
+                }
+                auto st = combine_pattern_copies(i, op.opcode, copies, unnamed, produced);
+                if (!st.ok()) return st;
+                consumed[target_idx] = true;
+                maybe_stamp(produced, tag, {results[target_idx]}, unnamed);
+                break;
+            }
+
+            case CAD_FEATURE_OP_CIRCULAR_PATTERN: {
+                const auto target_idx = static_cast<std::size_t>(op.target);
+                const auto count = static_cast<std::uint32_t>(op.p0);
+                const cad_vec3 unit_axis = vec3_normalize(op.b);
+                const cad_vec3 unit_radial = (op.p3 > 0.0)
+                    ? resolve_circular_pattern_radial(unit_axis, op.c)
+                    : cad_vec3{1.0, 0.0, 0.0};
+                const double step_deg = compute_circular_pattern_step_deg(count, op.p1);
+                const bool orient = (op.flags & CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT) == 0u;
+                std::vector<naming::NamedShape> copies;
+                copies.reserve(count);
+                for (std::uint32_t k = 0; k < count; ++k) {
+                    const double angle_rad = (op.p2 + step_deg * static_cast<double>(k)) * (kPi / 180.0);
+                    const auto xf = compute_circular_pattern_instance_transform(
+                        op.a, unit_axis, unit_radial, angle_rad, op.p3, orient);
+                    gp_Trsf trsf;
+                    trsf.SetValues(
+                        xf.rx.x, xf.ry.x, xf.rz.x, xf.t.x,
+                        xf.rx.y, xf.ry.y, xf.rz.y, xf.t.y,
+                        xf.rx.z, xf.ry.z, xf.rz.z, xf.t.z);
+                    naming::NamedShape inst = apply_copy_trsf(results[target_idx], trsf, unnamed);
+                    if (!unnamed && inst.names) {
+                        inst.names = naming::stamp(inst.shape, *inst.names, "i" + std::to_string(k), {});
+                    }
+                    copies.push_back(std::move(inst));
+                }
+                auto st = combine_pattern_copies(i, op.opcode, copies, unnamed, produced);
+                if (!st.ok()) return st;
+                consumed[target_idx] = true;
+                maybe_stamp(produced, tag, {results[target_idx]}, unnamed);
                 break;
             }
 

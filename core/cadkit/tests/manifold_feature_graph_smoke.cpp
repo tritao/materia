@@ -791,12 +791,167 @@ void test_extrude_and_revolve_parity() {
     assert_zero_handles();
 }
 
+void test_linear_and_circular_patterns_parity() {
+    // 1. Linear pattern of 5 mounting ribs fused onto a 140x60x8 base plate (exact planar parity < 1e-4!)
+    {
+        std::vector<cad_feature_op> ops;
+        auto plate = make_op(CAD_FEATURE_OP_BOX);
+        plate.a = {-70.0, -30.0, 0.0};
+        plate.b = {140.0, 60.0, 8.0};
+        ops.push_back(plate);
+
+        auto rib = make_op(CAD_FEATURE_OP_BOX);
+        rib.a = {-52.5, -22.0, 8.0};
+        rib.b = {5.0, 44.0, 12.0};
+        ops.push_back(rib);
+
+        auto ribs = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        ribs.target = 1;
+        ribs.a = {25.0, 0.0, 0.0};
+        ribs.p0 = 5.0;
+        ribs.p1 = 1.0;
+        ops.push_back(ribs);
+
+        auto fused = make_op(CAD_FEATURE_OP_FUSE);
+        fused.target = 0;
+        fused.tool = 2;
+        ops.push_back(fused);
+
+        assert_parity_with_occt(ops, -1, 1e-4, 1e-4);
+    }
+
+    // 2. 2D linear grid pattern (3x2 standoffs) + overlapping linear pattern
+    {
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.a = {-50.0, -35.0, 0.0};
+        base.b = {100.0, 70.0, 6.0};
+        ops.push_back(base);
+
+        auto boss = make_op(CAD_FEATURE_OP_BOX);
+        boss.a = {-4.0, -4.0, 6.0};
+        boss.b = {8.0, 8.0, 10.0};
+        ops.push_back(boss);
+
+        auto grid = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        grid.target = 1;
+        grid.a = {32.0, 0.0, 0.0};
+        grid.b = {0.0, 36.0, 0.0};
+        grid.c = {-32.0, -18.0, 0.0};
+        grid.p0 = 3.0;
+        grid.p1 = 2.0;
+        ops.push_back(grid);
+
+        auto joined = make_op(CAD_FEATURE_OP_FUSE);
+        joined.target = 0;
+        joined.tool = 2;
+        ops.push_back(joined);
+
+        assert_parity_with_occt(ops, -1, 1e-4, 1e-4);
+
+        // Overlapping copies: 3 boxes of width 10 stepped by 6mm -> exact merged volume parity
+        std::vector<cad_feature_op> overlap;
+        auto b0 = make_op(CAD_FEATURE_OP_BOX);
+        b0.a = {0.0, 0.0, 0.0};
+        b0.b = {10.0, 10.0, 5.0};
+        overlap.push_back(b0);
+        auto lp = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        lp.target = 0;
+        lp.a = {6.0, 0.0, 0.0};
+        lp.p0 = 3.0;
+        overlap.push_back(lp);
+        assert_parity_with_occt(overlap, -1, 1e-4, 1e-4);
+    }
+
+    // 3. Circular pattern of 6 bolt holes cut out of a circular motor flange (0 OCCT allocs in Manifold!)
+    {
+        std::vector<cad_feature_op> ops;
+        auto flange = make_op(CAD_FEATURE_OP_CYLINDER);
+        flange.a = {0.0, 0.0, 0.0};
+        flange.b = {0.0, 0.0, 1.0};
+        flange.p0 = 0.0;
+        flange.p1 = 8.0;
+        flange.p2 = 36.0;
+        ops.push_back(flange);
+
+        auto bolt = make_op(CAD_FEATURE_OP_CYLINDER);
+        bolt.a = {25.0, 0.0, 0.0};
+        bolt.b = {0.0, 0.0, 1.0};
+        bolt.p0 = -2.0;
+        bolt.p1 = 10.0;
+        bolt.p2 = 3.0;
+        ops.push_back(bolt);
+
+        auto bolts = make_op(CAD_FEATURE_OP_CIRCULAR_PATTERN);
+        bolts.target = 1;
+        bolts.a = {0.0, 0.0, 0.0};
+        bolts.b = {0.0, 0.0, 1.0};
+        bolts.p0 = 6.0;
+        bolts.p1 = 360.0;
+        ops.push_back(bolts);
+
+        auto drilled = make_op(CAD_FEATURE_OP_CUT);
+        drilled.target = 0;
+        drilled.tool = 2;
+        ops.push_back(drilled);
+
+        assert_parity_with_occt(ops, -1, 0.15, 0.01, 64u);
+    }
+
+    // 4. Partial 180-deg circular pattern (4 lugs at 0, 60, 120, 180 deg) + orbital radius + non-oriented mode
+    {
+        std::vector<cad_feature_op> ops;
+        auto lug = make_op(CAD_FEATURE_OP_BOX);
+        lug.a = {-3.0, -5.0, 0.0};
+        lug.b = {6.0, 10.0, 8.0};
+        ops.push_back(lug);
+
+        auto arc = make_op(CAD_FEATURE_OP_CIRCULAR_PATTERN);
+        arc.target = 0;
+        arc.a = {0.0, 0.0, 0.0};
+        arc.b = {0.0, 0.0, 1.0};
+        arc.c = {1.0, 0.0, 0.0};
+        arc.p0 = 4.0;
+        arc.p1 = 180.0;
+        arc.p2 = 0.0;
+        arc.p3 = 30.0;
+        ops.push_back(arc);
+        assert_parity_with_occt(ops, -1, 1e-4, 1e-4);
+
+        // Non-oriented (translate-only orbital copies)
+        ops[1].flags = CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT;
+        assert_parity_with_occt(ops, -1, 1e-4, 1e-4);
+    }
+
+    // 5. Invalid pattern inputs rejected cleanly on Manifold path + 0 leaks
+    {
+        cad_mesh mesh = 0;
+        cad_feature_mesh_summary summary{};
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {10.0, 10.0, 10.0};
+
+        auto bad_cp = make_op(CAD_FEATURE_OP_CIRCULAR_PATTERN);
+        bad_cp.target = 0;
+        bad_cp.b = {0.0, 0.0, 0.0};
+        bad_cp.p0 = 6.0;
+        bad_cp.p1 = 360.0;
+        std::vector<cad_feature_op> bad = {box, bad_cp};
+        assert(cad_feature_graph_execute_manifold_mesh(
+            bad.data(), 2u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+        assert(std::strlen(cad_last_error()) > 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
     test_box_csg_exact_parity();
     test_curved_ops_parity();
     test_extrude_and_revolve_parity();
+    test_linear_and_circular_patterns_parity();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

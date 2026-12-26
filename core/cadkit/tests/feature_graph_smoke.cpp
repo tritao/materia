@@ -676,6 +676,201 @@ void test_extrude_and_revolve_profiles() {
     assert_zero_handles();
 }
 
+void test_linear_and_circular_patterns() {
+    // 1. Linear pattern of 4 mounting ribs fused onto a base plate (120x60x8 plate + 4 ribs of 6x40x12 spaced 25mm)
+    {
+        std::vector<cad_feature_op> ops;
+        auto plate = make_op(CAD_FEATURE_OP_BOX);
+        plate.a = {-60.0, -30.0, 0.0};
+        plate.b = {120.0, 60.0, 8.0};
+        ops.push_back(plate);
+
+        auto rib = make_op(CAD_FEATURE_OP_BOX);
+        rib.a = {-40.5, -20.0, 8.0};
+        rib.b = {6.0, 40.0, 12.0};
+        ops.push_back(rib);
+
+        auto ribs = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        ribs.target = 1;
+        ribs.a = {25.0, 0.0, 0.0};
+        ribs.p0 = 4.0;
+        ribs.p1 = 1.0;
+        ops.push_back(ribs);
+
+        auto fused = make_op(CAD_FEATURE_OP_FUSE);
+        fused.target = 0;
+        fused.tool = 2;
+        ops.push_back(fused);
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute(
+            ops.data(),
+            static_cast<std::uint32_t>(ops.size()),
+            "bp-plate\nbp-rib\nbp-ribs\nbp-fused",
+            -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE,
+            &out) == CAD_OK);
+        assert(out != 0);
+
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        const double expected_vol = 120.0 * 60.0 * 8.0 + 4.0 * (6.0 * 40.0 * 12.0);
+        assert(near(vol, expected_vol, 0.05));
+
+        cad_bounds bounds{};
+        assert(cad_shape_bounds(out, &bounds) == CAD_OK);
+        assert(near(bounds.min.x, -60.0, 1e-4));
+        assert(near(bounds.max.x, 60.0, 1e-4));
+        assert(near(bounds.min.y, -30.0, 1e-4));
+        assert(near(bounds.max.y, 30.0, 1e-4));
+        assert(near(bounds.min.z, 0.0, 1e-4));
+        assert(near(bounds.max.z, 20.0, 1e-4));
+        cad_shape_destroy(out);
+    }
+
+    // 2. Overlapping linear pattern (boxes of width 10 spaced 6mm -> 3 copies cover [0, 22]x[0, 10]x[0, 5] = 1100)
+    //    Verifies OCCT fuses overlapping pattern instances rather than double-counting compound volume!
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.a = {0.0, 0.0, 0.0};
+        box.b = {10.0, 10.0, 5.0};
+        ops.push_back(box);
+
+        auto pat = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        pat.target = 0;
+        pat.a = {6.0, 0.0, 0.0};
+        pat.p0 = 3.0;
+        ops.push_back(pat);
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute(
+            ops.data(), static_cast<std::uint32_t>(ops.size()), "", -1, 0, &out) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 22.0 * 10.0 * 5.0, 0.05));
+        cad_shape_destroy(out);
+    }
+
+    // 3. Circular pattern of 6 bolt holes cut out of a circular motor flange (R=36, h=8, 6x r=3 at BCD R=25)
+    {
+        std::vector<cad_feature_op> ops;
+        auto flange = make_op(CAD_FEATURE_OP_CYLINDER);
+        flange.a = {0.0, 0.0, 0.0};
+        flange.b = {0.0, 0.0, 1.0};
+        flange.p0 = 0.0;
+        flange.p1 = 8.0;
+        flange.p2 = 36.0;
+        ops.push_back(flange);
+
+        auto bolt = make_op(CAD_FEATURE_OP_CYLINDER);
+        bolt.a = {25.0, 0.0, 0.0};
+        bolt.b = {0.0, 0.0, 1.0};
+        bolt.p0 = -2.0;
+        bolt.p1 = 10.0;
+        bolt.p2 = 3.0;
+        ops.push_back(bolt);
+
+        auto circle = make_op(CAD_FEATURE_OP_CIRCULAR_PATTERN);
+        circle.target = 1;
+        circle.a = {0.0, 0.0, 0.0};
+        circle.b = {0.0, 0.0, 1.0};
+        circle.p0 = 6.0;
+        circle.p1 = 360.0;
+        ops.push_back(circle);
+
+        auto cut = make_op(CAD_FEATURE_OP_CUT);
+        cut.target = 0;
+        cut.tool = 2;
+        ops.push_back(cut);
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute(
+            ops.data(),
+            static_cast<std::uint32_t>(ops.size()),
+            "bp-flange\nbp-bolt\nbp-bolts\nbp-drilled",
+            -1,
+            CAD_FEATURE_GRAPH_FLAG_NONE,
+            &out) == CAD_OK);
+
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        const double expected_vol = kPi * (36.0 * 36.0 - 6.0 * 3.0 * 3.0) * 8.0;
+        assert(near(vol, expected_vol, 0.1));
+
+        cad_bounds bounds{};
+        assert(cad_shape_bounds(out, &bounds) == CAD_OK);
+        assert(near(bounds.min.x, -36.0, 1e-4));
+        assert(near(bounds.max.x, 36.0, 1e-4));
+        assert(near(bounds.min.z, 0.0, 1e-4));
+        assert(near(bounds.max.z, 8.0, 1e-4));
+        cad_shape_destroy(out);
+    }
+
+    // 4. Invalid pattern inputs -> CAD_ERROR_INVALID_ARGUMENT + 0 leaks
+    {
+        cad_shape out = 0;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {10.0, 10.0, 10.0};
+
+        // Linear count == 0
+        auto lp = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        lp.target = 0;
+        lp.a = {20.0, 0.0, 0.0};
+        lp.p0 = 0.0;
+        std::vector<cad_feature_op> bad = {box, lp};
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Linear count > 256
+        bad[1].p0 = 257.0;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Linear 2D product > 256 (20 * 20 = 400)
+        bad[1].p0 = 20.0;
+        bad[1].p1 = 20.0;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Non-integer count
+        bad[1].p0 = 2.5;
+        bad[1].p1 = 1.0;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Circular count == 0, count > 256, zero axis, bad angle (0 / 400), negative radius
+        auto cp = make_op(CAD_FEATURE_OP_CIRCULAR_PATTERN);
+        cp.target = 0;
+        cp.b = {0.0, 0.0, 1.0};
+        cp.p0 = 0.0;
+        cp.p1 = 360.0;
+        bad[1] = cp;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        bad[1].p0 = 300.0;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        bad[1].p0 = 6.0;
+        bad[1].b = {0.0, 0.0, 0.0};
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        bad[1].b = {0.0, 0.0, 1.0};
+        bad[1].p1 = 0.0;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        bad[1].p1 = 400.0;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        bad[1].p1 = 360.0;
+        bad[1].p3 = -5.0;
+        assert(cad_feature_graph_execute(bad.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -683,6 +878,7 @@ int main() {
     test_common_translate_transform_sphere_finish();
     test_batch_exports_compound();
     test_extrude_and_revolve_profiles();
+    test_linear_and_circular_patterns();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

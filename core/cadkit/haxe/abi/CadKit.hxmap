@@ -103,7 +103,9 @@
       "CAD_FEATURE_OP_FILLET_ALL": "FilletAll",
       "CAD_FEATURE_OP_CHAMFER_ALL": "ChamferAll",
       "CAD_FEATURE_OP_EXTRUDE": "Extrude",
-      "CAD_FEATURE_OP_REVOLVE": "Revolve"
+      "CAD_FEATURE_OP_REVOLVE": "Revolve",
+      "CAD_FEATURE_OP_LINEAR_PATTERN": "LinearPattern",
+      "CAD_FEATURE_OP_CIRCULAR_PATTERN": "CircularPattern"
     }
   },
   "resultPolicies": {

@@ -109,8 +109,13 @@ class BlueprintCompiler {
   static inline final OP_CHAMFER_ALL = 11;
   static inline final OP_EXTRUDE = 12;
   static inline final OP_REVOLVE = 13;
+  static inline final OP_LINEAR_PATTERN = 14;
+  static inline final OP_CIRCULAR_PATTERN = 15;
   static inline final NO_INPUT = -1;
   static inline final FLAG_STRICT_BREP_OPS = 2;
+  static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
+  static inline final MAX_PATTERN_INSTANCES = 256;
+  static inline final DEFAULT_PROFILE_SEGMENTS = 64;
 
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
@@ -163,7 +168,8 @@ class BlueprintCompiler {
         return Err('Blueprint "${blueprint.componentId}" SubAssembly requires compileWithRegistry(...)');
     }
 
-    final built = try buildFeatureGraphOps(blueprint.componentId, features, tagPrefix, explicitOutputId);
+    final built = try buildFeatureGraphOps(blueprint.componentId, features, tagPrefix, explicitOutputId,
+      circularSegments);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     try {
       if (built.profileLoopCounts.length == 0) {
@@ -467,7 +473,8 @@ class BlueprintCompiler {
   static function buildFeatureGraphOps(componentId:String,
       features:ReadonlyArray<BlueprintFeature>,
       tagPrefix:String,
-      explicitOutputId:Null<String>):Result<{
+      explicitOutputId:Null<String>,
+      circularSegments:Int = 0):Result<{
         ops:Array<CadKit.FeatureOp>,
         profileXy:Array<Float>,
         profileLoopCounts:Array<Int>,
@@ -477,6 +484,8 @@ class BlueprintCompiler {
         outputOpIndex:Int
       }, String> {
     if (features.length == 0) return Err('FeatureGraph for "$componentId" has no features');
+
+    final defaultCurveSegs = circularSegments > 0 ? circularSegments : DEFAULT_PROFILE_SEGMENTS;
 
     final ops:Array<CadKit.FeatureOp> = [];
     final profileXy:Array<Float> = [];
@@ -662,23 +671,32 @@ class BlueprintCompiler {
           tags.push(f.id != "" ? tagPrefix + f.id : "");
 
         case "extrude":
-          final ptsVal = fields.get("points");
-          if (ptsVal == null) {
-            return Err('FeatureGraph extrude "${f.id}" requires points (2D polygon [[x, y], ...])');
-          }
-          final outerLoop = try readPoint2DList(ptsVal, 'extrude "${f.id}" points');
+          final outerLoop = try readProfileLoop(fields, false, defaultCurveSegs, 'extrude "${f.id}"');
           final holeLoops:Array<Array<{x:Float, y:Float}>> = [];
           final holesVal = fields.get("holes");
           if (holesVal != null) {
             if (holesVal is List(items)) {
               for (idx in 0...items.length) {
-                holeLoops.push(try readPoint2DList(items[idx], 'extrude "${f.id}" holes[$idx]'));
+                holeLoops.push(try readHoleLoop(items[idx], defaultCurveSegs, 'extrude "${f.id}" holes[$idx]'));
               }
             } else {
-              return Err('FeatureGraph extrude "${f.id}" holes must be a list of 2D point loops');
+              return Err('FeatureGraph extrude "${f.id}" holes must be a list of 2D point loops or shape descriptors');
             }
           }
-          final height = try requireLength(fields, ["height", "amount", "depth", "length"], 'extrude "${f.id}"');
+          final shapeKindOpt = readString(fields, ["shape"]);
+          final extrudeHeightKeys = if (shapeKindOpt != null) {
+            switch shapeKindOpt.trim().toLowerCase() {
+              case "rect", "rectangle", "rounded_rect", "rounded-rect", "rounded-rectangle", "rounded_rectangle":
+                ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "length"];
+              case "slot", "capsule", "stadium":
+                ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height"];
+              default:
+                ["amount", "depth", "thickness", "extrudeHeight", "extrude_height", "height", "length"];
+            }
+          } else {
+            ["height", "amount", "depth", "thickness", "length"];
+          };
+          final height = try requireLength(fields, extrudeHeightKeys, 'extrude "${f.id}"');
           if (!Math.isFinite(height) || Math.abs(height) <= 1e-12) {
             return Err('FeatureGraph extrude "${f.id}" requires finite nonzero height');
           }
@@ -694,8 +712,9 @@ class BlueprintCompiler {
             canonicalPerpendicularX(zDir);
           };
           final loopOffset = profileLoopCounts.length;
-          appendProfileLoop(profileXy, profileLoopCounts, outerLoop);
-          for (holeLoop in holeLoops) appendProfileLoop(profileXy, profileLoopCounts, holeLoop);
+          appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(outerLoop, true));
+          for (holeLoop in holeLoops)
+            appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(holeLoop, false));
           final op = makeFeatureOp(OP_EXTRUDE);
           op.set_a(Geometry.vec3(ox, oy, oz));
           op.set_b(Geometry.vec3(xDir.x, xDir.y, xDir.z));
@@ -708,20 +727,16 @@ class BlueprintCompiler {
           tags.push(f.id != "" ? tagPrefix + f.id : "");
 
         case "revolve":
-          final ptsVal = fields.get("points");
-          if (ptsVal == null) {
-            return Err('FeatureGraph revolve "${f.id}" requires points (2D (r, z) polygon [[r, z], ...])');
-          }
-          final outerLoop = try readPoint2DList(ptsVal, 'revolve "${f.id}" points');
+          final outerLoop = try readProfileLoop(fields, false, defaultCurveSegs, 'revolve "${f.id}"');
           final holeLoops:Array<Array<{x:Float, y:Float}>> = [];
           final holesVal = fields.get("holes");
           if (holesVal != null) {
             if (holesVal is List(items)) {
               for (idx in 0...items.length) {
-                holeLoops.push(try readPoint2DList(items[idx], 'revolve "${f.id}" holes[$idx]'));
+                holeLoops.push(try readHoleLoop(items[idx], defaultCurveSegs, 'revolve "${f.id}" holes[$idx]'));
               }
             } else {
-              return Err('FeatureGraph revolve "${f.id}" holes must be a list of 2D point loops');
+              return Err('FeatureGraph revolve "${f.id}" holes must be a list of 2D point loops or shape descriptors');
             }
           }
           final angleDeg = try readOptionalAngleDeg(fields, ["angle", "angleDeg", "angle_deg"], 360.0,
@@ -743,8 +758,9 @@ class BlueprintCompiler {
             new Vector(0.0, 0.0, 0.0);
           };
           final loopOffset = profileLoopCounts.length;
-          appendProfileLoop(profileXy, profileLoopCounts, outerLoop);
-          for (holeLoop in holeLoops) appendProfileLoop(profileXy, profileLoopCounts, holeLoop);
+          appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(outerLoop, true));
+          for (holeLoop in holeLoops)
+            appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(holeLoop, false));
           final op = makeFeatureOp(OP_REVOLVE);
           op.set_a(Geometry.vec3(ox, oy, oz));
           op.set_b(Geometry.vec3(axisDir.x, axisDir.y, axisDir.z));
@@ -753,6 +769,96 @@ class BlueprintCompiler {
           op.set_p1(segs);
           op.set_profileLoopOffset(loopOffset);
           op.set_profileLoopCount(1 + holeLoops.length);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "linear_pattern", "linearpattern", "linear-pattern":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph linear_pattern "${f.id}" missing source feature');
+          }
+          final count1 = try requireCount(fields, ["count", "count_x", "count1"], 'linear_pattern "${f.id}"');
+          final count2 = try readOptionalCount(fields, ["count_y", "count2", "secondCount", "second_count", "rows"], 1,
+            'linear_pattern "${f.id}"');
+          if (count1 * count2 > MAX_PATTERN_INSTANCES) {
+            return Err('FeatureGraph linear_pattern "${f.id}" total instances (${count1 * count2}) exceeds maximum $MAX_PATTERN_INSTANCES');
+          }
+          final step1 = try readLinearStep(fields, ["step", "step1", "delta"], ["direction"], ["spacing"],
+            ["dx", "dy", "dz"], count1 > 1, 'linear_pattern "${f.id}" step');
+          final step2 = try readLinearStep(fields, ["step2", "step_y"], [
+            "direction2",
+            "secondDirection",
+            "second_direction"
+          ],
+            ["spacing2", "secondSpacing", "second_spacing"], [], count2 > 1, 'linear_pattern "${f.id}" step2');
+          final explicitOffset = try readRawVec3(fields, ["offset", "baseOffset", "base_offset"],
+            new Vector(0.0, 0.0, 0.0),
+            'linear_pattern "${f.id}" offset');
+          final centered = readBool(fields, ["centered", "centred"], false);
+          final baseOffset = if (centered) {
+            explicitOffset.subtract(step1.scale(0.5 * (count1 - 1))).subtract(step2.scale(0.5 * (count2 - 1)));
+          } else {
+            explicitOffset;
+          };
+          final op = makeFeatureOp(OP_LINEAR_PATTERN, srcIdx);
+          op.set_a(Geometry.vec3(step1.x, step1.y, step1.z));
+          op.set_b(Geometry.vec3(step2.x, step2.y, step2.z));
+          op.set_c(Geometry.vec3(baseOffset.x, baseOffset.y, baseOffset.z));
+          op.set_p0(count1);
+          op.set_p1(count2);
+          consumed.set(srcIdx, true);
+          opIndex = ops.length;
+          ops.push(op);
+          tags.push(f.id != "" ? tagPrefix + f.id : "");
+
+        case "circular_pattern", "circularpattern", "circular-pattern", "polar_pattern":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph circular_pattern "${f.id}" missing source feature');
+          }
+          final count = try requireCount(fields, ["count"], 'circular_pattern "${f.id}"');
+          final origin = if (fields.exists("origin")) {
+            try readRawVec3(fields, ["origin"], new Vector(0.0, 0.0, 0.0), 'circular_pattern "${f.id}" origin');
+          } else {
+            new Vector(readLength(fields, ["x", "ox", "origin_x"], 0.0),
+              readLength(fields, ["y", "oy", "origin_y"], 0.0),
+              readLength(fields, ["z", "oz", "origin_z"], 0.0));
+          };
+          final axisDir = try readVector(fields, ["axis"], Vector.Z(), 'circular_pattern "${f.id}" axis');
+          final angleDeg = try readOptionalAngleDeg(fields, ["angle", "angle_deg", "angleDeg", "span"], 360.0,
+            'circular_pattern "${f.id}" angle');
+          if (!Math.isFinite(angleDeg) || angleDeg <= 1e-6 || angleDeg > 360.0 + 1e-9) {
+            return Err('FeatureGraph circular_pattern "${f.id}" angle must be in (0, 360] degrees (got $angleDeg)');
+          }
+          final startAngleDeg = try readOptionalAngleDeg(fields, ["startAngle", "start_angle", "start"], 0.0,
+            'circular_pattern "${f.id}" startAngle');
+          if (!Math.isFinite(startAngleDeg)) {
+            return Err('FeatureGraph circular_pattern "${f.id}" startAngle must be finite');
+          }
+          final radius = readLength(fields, ["radius"], 0.0);
+          if (!Math.isFinite(radius) || radius < 0.0) {
+            return Err('FeatureGraph circular_pattern "${f.id}" radius must be finite and >= 0');
+          }
+          final hasRadial = fields.exists("radial");
+          final radialDir = if (hasRadial) {
+            try readVector(fields, ["radial"], Vector.X(), 'circular_pattern "${f.id}" radial');
+          } else {
+            new Vector(0.0, 0.0, 0.0);
+          };
+          final orient = readBool(fields, ["orient"], true);
+          final op = makeFeatureOp(OP_CIRCULAR_PATTERN, srcIdx);
+          op.set_flags(orient ? 0 : FLAG_CIRCULAR_NO_ORIENT);
+          op.set_a(Geometry.vec3(origin.x, origin.y, origin.z));
+          op.set_b(Geometry.vec3(axisDir.x, axisDir.y, axisDir.z));
+          op.set_c(Geometry.vec3(radialDir.x, radialDir.y, radialDir.z));
+          op.set_p0(count);
+          op.set_p1(angleDeg);
+          op.set_p2(startAngleDeg);
+          op.set_p3(radius);
+          consumed.set(srcIdx, true);
           opIndex = ops.length;
           ops.push(op);
           tags.push(f.id != "" ? tagPrefix + f.id : "");
@@ -1346,15 +1452,19 @@ class BlueprintCompiler {
     }
   }
 
-  static function readPoint2DList(value:Value, owner:String):Result<Array<{x:Float, y:Float}>, String> {
+  static function readPoint2DList(value:Value, owner:String,
+      curveSegments:Int = DEFAULT_PROFILE_SEGMENTS):Result<Array<{
+        x:Float,
+        y:Float
+      }>, String> {
     final items = switch value {
       case List(arr): arr;
-      default: return Err('$owner must be a list of [x, y] pairs');
+      default: return Err('$owner must be a list of [x, y] or [x, y, bulge] vertices');
     };
-    final pts:Array<{x:Float, y:Float}> = [];
+    final rawPts:Array<{x:Float, y:Float, bulge:Float}> = [];
     for (i in 0...items.length) {
       switch items[i] {
-        case List(pair) if (pair.length == 2):
+        case List(pair) if (pair.length == 2 || pair.length == 3):
           final x = switch pair[0] {
             case Number(n, dim) if (dim == "" || dim == "length"): n;
             default: return Err('$owner[$i] requires numeric [x, y] coordinates');
@@ -1363,25 +1473,410 @@ class BlueprintCompiler {
             case Number(n, dim) if (dim == "" || dim == "length"): n;
             default: return Err('$owner[$i] requires numeric [x, y] coordinates');
           };
-          if (!Math.isFinite(x) || !Math.isFinite(y)) {
-            return Err('$owner[$i] coordinates must be finite');
+          final bulge = if (pair.length == 3) {
+            switch pair[2] {
+              case Number(n, dim) if (dim == ""): n;
+              default: return Err('$owner[$i] bulge must be a dimensionless number');
+            }
+          } else 0.0;
+          if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(bulge)) {
+            return Err('$owner[$i] coordinates and bulge must be finite');
           }
-          pts.push({x: x, y: y});
+          rawPts.push({x: x, y: y, bulge: bulge});
         default:
-          return Err('$owner[$i] must be a 2-element [x, y] list');
+          return Err('$owner[$i] must be a 2-element [x, y] or 3-element [x, y, bulge] list');
       }
     }
-    if (pts.length >= 2) {
-      final first = pts[0];
-      final last = pts[pts.length - 1];
+    if (rawPts.length >= 2) {
+      final first = rawPts[0];
+      final last = rawPts[rawPts.length - 1];
       final dx = last.x - first.x;
       final dy = last.y - first.y;
-      if (dx * dx + dy * dy <= 1e-18) pts.pop();
+      if (dx * dx + dy * dy <= 1e-18) rawPts.pop();
     }
+    if (rawPts.length < 2) {
+      return Err('$owner requires at least 2 distinct vertices (3 for straight polygons)');
+    }
+
+    var hasBulge = false;
+    for (pt in rawPts) {
+      if (Math.abs(pt.bulge) > 1e-9) {
+        hasBulge = true;
+        break;
+      }
+    }
+    final pts = if (hasBulge) {
+      tessellateBulgeLoop(rawPts, curveSegments);
+    } else {
+      [for (pt in rawPts) {x: pt.x, y: pt.y}];
+    };
     if (pts.length < 3) {
       return Err('$owner requires at least 3 distinct vertices');
     }
     return Ok(pts);
+  }
+
+  static function tessellateBulgeLoop(rawPts:Array<{x:Float, y:Float, bulge:Float}>,
+      segs:Int):Array<{x:Float, y:Float}> {
+    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final out:Array<{x:Float, y:Float}> = [];
+    final n = rawPts.length;
+    for (i in 0...n) {
+      final p0 = rawPts[i];
+      final p1 = rawPts[(i + 1) % n];
+      out.push({x: p0.x, y: p0.y});
+      final b = p0.bulge;
+      if (Math.abs(b) <= 1e-9) continue;
+      final dx = p1.x - p0.x;
+      final dy = p1.y - p0.y;
+      final chord = Math.sqrt(dx * dx + dy * dy);
+      if (chord <= 1e-12) continue;
+      final sweep = 4.0 * Math.atan(b);
+      final radius = chord * (1.0 + b * b) / (4.0 * Math.abs(b));
+      final mx = (p0.x + p1.x) * 0.5;
+      final my = (p0.y + p1.y) * 0.5;
+      final nx = -dy / chord;
+      final ny = dx / chord;
+      final d = chord * (1.0 - b * b) / (4.0 * b);
+      final cx = mx + nx * d;
+      final cy = my + ny * d;
+      final a0 = Math.atan2(p0.y - cy, p0.x - cx);
+      var arcSteps = Math.ceil(Math.abs(sweep) / (2.0 * Math.PI) * effectiveSegs);
+      if (arcSteps < 2) arcSteps = 2;
+      if (arcSteps > 512) arcSteps = 512;
+      for (k in 1...arcSteps) {
+        final ang = a0 + sweep * (k / arcSteps);
+        out.push({x: cx + radius * Math.cos(ang), y: cy + radius * Math.sin(ang)});
+      }
+    }
+    return out;
+  }
+
+  static function resolveCurveSegments(fields:Map<String, Value>, fallbackSegs:Int,
+      owner:String):Result<Int, String> {
+    final raw = readOptionalLength(fields, ["segments", "circularSegments", "circular_segments"]);
+    if (raw == null) return Ok(fallbackSegs > 0 ? fallbackSegs : DEFAULT_PROFILE_SEGMENTS);
+    if (!Math.isFinite(raw) || raw < 3.0 || raw > 4096.0) {
+      return Err('$owner segments must be in [3, 4096]');
+    }
+    return Ok(Math.round(raw));
+  }
+
+  static function readProfileLoop(fields:Map<String, Value>, allowXYOffset:Bool, defaultSegs:Int,
+      owner:String):Result<Array<{
+        x:Float,
+        y:Float
+      }>, String> {
+    final segs = try resolveCurveSegments(fields, defaultSegs, owner);
+    final ptsVal = fields.get("points");
+    if (ptsVal != null) {
+      return readPoint2DList(ptsVal, '$owner points', segs);
+    }
+    final shapeVal = readString(fields, ["shape"]);
+    if (shapeVal != null) {
+      return tessellateShape2D(shapeVal, fields, allowXYOffset, segs, owner);
+    }
+    final profVal = fields.get("profile");
+    if (profVal != null) {
+      return switch profVal {
+        case Record(rec): readProfileLoop(rec, true, segs, '$owner profile');
+        case Text(shapeName): tessellateShape2D(shapeName, fields, allowXYOffset, segs, owner);
+        default: Err('$owner profile must be a shape name or profile descriptor record');
+      };
+    }
+    return Err('$owner requires points or shape ("rounded_rect", "slot", "circle", "rect")');
+  }
+
+  static function readHoleLoop(item:Value, defaultSegs:Int, owner:String):Result<Array<{x:Float, y:Float}>, String> {
+    return switch item {
+      case List(_): readPoint2DList(item, owner, defaultSegs);
+      case Record(rec): readProfileLoop(rec, true, defaultSegs, owner);
+      default: Err('$owner must be a 2D point loop or shape descriptor record');
+    };
+  }
+
+  static function tessellateShape2D(shapeKind:String, fields:Map<String, Value>, allowXYOffset:Bool,
+      segs:Int, owner:String):Result<Array<{
+        x:Float,
+        y:Float
+      }>, String> {
+    final effectiveSegs = segs < 8 ? 8 : (segs > 512 ? 512 : segs);
+    final cx = allowXYOffset
+      ? readLength(fields, ["cx", "x", "ox", "offset_x"], 0.0)
+      : readLength(fields, ["cx", "offset_x", "offset_r"], 0.0);
+    final cy = allowXYOffset
+      ? readLength(fields, ["cy", "y", "oy", "offset_y"], 0.0)
+      : readLength(fields, ["cy", "offset_y", "offset_z"], 0.0);
+    if (!Math.isFinite(cx) || !Math.isFinite(cy)) {
+      return Err('$owner shape center offset must be finite');
+    }
+    final rotKeys = allowXYOffset
+      ? ["rotation", "rot", "angle", "shapeAngle", "shape_angle"]
+      : ["rotation", "rot", "shapeAngle", "shape_angle"];
+    final rotDeg = try readOptionalAngleDeg(fields, rotKeys, 0.0, '$owner rotation');
+    if (!Math.isFinite(rotDeg)) return Err('$owner rotation must be finite');
+
+    final localPts:Array<{x:Float, y:Float}> = switch shapeKind.trim().toLowerCase() {
+      case "rect", "rectangle":
+        final w = try requireLength(fields, ["width", "w"], '$owner rect');
+        final h = try requireLength(fields, ["height", "h"], '$owner rect');
+        if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0) {
+          return Err('$owner rect requires positive width and height');
+        }
+        final hx = w * 0.5;
+        final hy = h * 0.5;
+        [{x: -hx, y: -hy}, {x: hx, y: -hy}, {x: hx, y: hy}, {x: -hx, y: hy}];
+
+      case "rounded_rect", "rounded-rect", "rounded-rectangle", "rounded_rectangle":
+        final w = try requireLength(fields, ["width", "w"], '$owner rounded_rect');
+        final h = try requireLength(fields, ["height", "h"], '$owner rounded_rect');
+        final r = readLength(fields, ["radius", "corner_radius", "cornerRadius", "r"], 0.0);
+        if (!Math.isFinite(w) || !Math.isFinite(h) || w <= 0.0 || h <= 0.0 || !Math.isFinite(r) || r < 0.0) {
+          return Err('$owner rounded_rect requires positive width/height and non-negative radius');
+        }
+        if (r <= 1e-9) {
+          final hx = w * 0.5;
+          final hy = h * 0.5;
+          [{x: -hx, y: -hy}, {x: hx, y: -hy}, {x: hx, y: hy}, {x: -hx, y: hy}];
+        } else {
+          if (r * 2.0 >= Math.min(w, h) - 1e-9) {
+            return Err('$owner rounded_rect radius ($r) must be less than half min($w, $h)');
+          }
+          tessellateRoundedRect(w, h, r, effectiveSegs);
+        }
+
+      case "slot", "capsule", "stadium":
+        final lenOpt = readOptionalLength(fields, ["length", "l"]);
+        final wOpt = readOptionalLength(fields, ["width", "w"]);
+        final hOpt = readOptionalLength(fields, ["height", "h"]);
+        var slotLength = 0.0;
+        var slotWidth = 0.0;
+        if (lenOpt != null) {
+          final resolvedW = wOpt ?? hOpt;
+          if (resolvedW == null) return Err('$owner slot requires width along with length');
+          slotLength = lenOpt;
+          slotWidth = resolvedW;
+        } else if (wOpt != null && hOpt != null) {
+          slotLength = wOpt;
+          slotWidth = hOpt;
+        } else {
+          return Err('$owner slot requires length and width');
+        }
+        if (!Math.isFinite(slotLength) || !Math.isFinite(slotWidth) || slotWidth <= 0.0
+          || slotLength < slotWidth - 1e-9) {
+          return Err('$owner slot requires positive width and length >= width');
+        }
+        if (slotLength <= slotWidth + 1e-9) {
+          tessellateCircle(slotWidth * 0.5, effectiveSegs);
+        } else {
+          tessellateSlot(slotLength, slotWidth, effectiveSegs);
+        }
+
+      case "circle":
+        final rOpt = readOptionalLength(fields, ["radius", "r"]);
+        final dOpt = readOptionalLength(fields, ["diameter", "d"]);
+        final r = if (rOpt != null) rOpt else if (dOpt != null) dOpt * 0.5 else {
+          return Err('$owner circle requires radius or diameter');
+        };
+        if (!Math.isFinite(r) || r <= 0.0) {
+          return Err('$owner circle requires positive radius');
+        }
+        tessellateCircle(r, effectiveSegs);
+
+      case other:
+        return Err('$owner unsupported 2D profile shape "$other"');
+    };
+
+    if (Math.abs(rotDeg) <= 1e-12 && cx == 0.0 && cy == 0.0) {
+      return Ok(localPts);
+    }
+    final rotRad = rotDeg * (Math.PI / 180.0);
+    final cosR = Math.cos(rotRad);
+    final sinR = Math.sin(rotRad);
+    final transformed:Array<{x:Float, y:Float}> = [];
+    for (pt in localPts) {
+      transformed.push({
+        x: cx + pt.x * cosR - pt.y * sinR,
+        y: cy + pt.x * sinR + pt.y * cosR
+      });
+    }
+    return Ok(transformed);
+  }
+
+  /** Deterministic CCW rounded-rectangle loop hitting exact cardinal tangent points. */
+  public static function tessellateRoundedRect(width:Float, height:Float, radius:Float,
+      segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final hx = width * 0.5;
+    final hy = height * 0.5;
+    var qSegs = Math.round(segs / 4.0);
+    if (qSegs < 2) qSegs = 2;
+    final corners = [
+      {cx: hx - radius, cy: -hy + radius, a0: -Math.PI * 0.5},
+      {cx: hx - radius, cy: hy - radius, a0: 0.0},
+      {cx: -hx + radius, cy: hy - radius, a0: Math.PI * 0.5},
+      {cx: -hx + radius, cy: -hy + radius, a0: Math.PI}
+    ];
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (corner in corners) {
+      for (k in 0...(qSegs + 1)) {
+        final ang = corner.a0 + (Math.PI * 0.5) * (k / qSegs);
+        pts.push({x: corner.cx + radius * Math.cos(ang), y: corner.cy + radius * Math.sin(ang)});
+      }
+    }
+    return pts;
+  }
+
+  /** Deterministic CCW horizontal slot (capsule) loop hitting exact ±length/2 and ±width/2 bounds. */
+  public static function tessellateSlot(length:Float, width:Float,
+      segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{
+        x:Float,
+        y:Float
+      }> {
+    final r = width * 0.5;
+    final c = (length - width) * 0.5;
+    // Always even so halfSegs/2 lands exactly on angles 0 and pi.
+    var halfSegs = ((segs + 3) >> 2) * 2;
+    if (halfSegs < 4) halfSegs = 4;
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (k in 0...(halfSegs + 1)) {
+      final ang = -Math.PI * 0.5 + Math.PI * (k / halfSegs);
+      pts.push({x: c + r * Math.cos(ang), y: r * Math.sin(ang)});
+    }
+    for (k in 0...(halfSegs + 1)) {
+      final ang = Math.PI * 0.5 + Math.PI * (k / halfSegs);
+      pts.push({x: -c + r * Math.cos(ang), y: r * Math.sin(ang)});
+    }
+    return pts;
+  }
+
+  /** Deterministic CCW circle loop with vertex count divisible by 4 for exact cardinal bounds. */
+  public static function tessellateCircle(radius:Float,
+      segs:Int = DEFAULT_PROFILE_SEGMENTS):Array<{x:Float, y:Float}> {
+    var n = ((segs + 3) >> 2) * 4;
+    if (n < 8) n = 8;
+    final pts:Array<{x:Float, y:Float}> = [];
+    for (k in 0...n) {
+      final ang = 2.0 * Math.PI * k / n;
+      pts.push({x: radius * Math.cos(ang), y: radius * Math.sin(ang)});
+    }
+    return pts;
+  }
+
+  static function signedArea2D(pts:Array<{x:Float, y:Float}>):Float {
+    var sum = 0.0;
+    final n = pts.length;
+    for (i in 0...n) {
+      final a = pts[i];
+      final b = pts[(i + 1) % n];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return 0.5 * sum;
+  }
+
+  static function normalizeLoopWinding(pts:Array<{x:Float, y:Float}>,
+      wantCcw:Bool):Array<{x:Float, y:Float}> {
+    final area = signedArea2D(pts);
+    final reverse = wantCcw ? (area < 0.0) : (area > 0.0);
+    if (!reverse) return pts;
+    final out:Array<{x:Float, y:Float}> = [];
+    var i = pts.length - 1;
+    while (i >= 0) {
+      out.push(pts[i]);
+      i--;
+    }
+    return out;
+  }
+
+  static function readBool(fields:Map<String, Value>, keys:Array<String>, fallback:Bool):Bool {
+    for (key in keys) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      if (v is Boolean(b)) return b;
+    }
+    return fallback;
+  }
+
+  static function requireCount(fields:Map<String, Value>, keys:Array<String>, owner:String):Result<Int, String> {
+    for (key in keys) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      return switch v {
+        case Number(n, dim) if (dim == "" && Math.isFinite(n) && Math.floor(n) == n && n >= 1.0
+          && n <= MAX_PATTERN_INSTANCES):
+          Ok(n.toInt());
+        default:
+          Err('$owner count must be an integer in [1, $MAX_PATTERN_INSTANCES]');
+      };
+    }
+    return Err('$owner missing required count field');
+  }
+
+  static function readOptionalCount(fields:Map<String, Value>, keys:Array<String>, fallback:Int,
+      owner:String):Result<Int, String> {
+    for (key in keys) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      return switch v {
+        case Number(n, dim) if (dim == "" && Math.isFinite(n) && Math.floor(n) == n && n >= 1.0
+          && n <= MAX_PATTERN_INSTANCES):
+          Ok(n.toInt());
+        default:
+          Err('$owner count must be an integer in [1, $MAX_PATTERN_INSTANCES]');
+      };
+    }
+    return Ok(fallback);
+  }
+
+  static function readRawVec3(fields:Map<String, Value>, keys:Array<String>, fallback:Vector,
+      owner:String):Result<Vector, String> {
+    for (key in keys) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      return switch v {
+        case List(items) if (items.length == 3):
+          final nums:Array<Float> = [];
+          for (item in items) switch item {
+            case Number(n, dim) if ((dim == "" || dim == "length") && Math.isFinite(n)):
+              nums.push(n);
+            default:
+              return Err('$owner requires 3 finite numeric components');
+          }
+          Ok(new Vector(nums[0], nums[1], nums[2]));
+        default:
+          Err('$owner must be a 3-element vector');
+      };
+    }
+    return Ok(fallback);
+  }
+
+  static function readLinearStep(fields:Map<String, Value>, vecKeys:Array<String>, dirKeys:Array<String>,
+      spacingKeys:Array<String>, scalarKeys:Array<String>, required:Bool,
+      owner:String):Result<Vector, String> {
+    for (key in vecKeys) {
+      if (fields.exists(key)) return readRawVec3(fields, [key], new Vector(0.0, 0.0, 0.0), owner);
+    }
+    final spacingOpt = readOptionalLength(fields, spacingKeys);
+    var hasDir = false;
+    for (key in dirKeys) if (fields.exists(key)) hasDir = true;
+    if (spacingOpt != null || hasDir) {
+      final spacing = spacingOpt ?? {
+        return Err('$owner requires spacing alongside direction');
+      };
+      if (!Math.isFinite(spacing)) return Err('$owner spacing must be finite');
+      final dir = try readVector(fields, dirKeys, Vector.X(), owner);
+      return Ok(dir.scale(spacing));
+    }
+    if (scalarKeys.length == 3 && (fields.exists(scalarKeys[0]) || fields.exists(scalarKeys[1])
+      || fields.exists(scalarKeys[2]))) {
+      return Ok(new Vector(readLength(fields, [scalarKeys[0]], 0.0),
+        readLength(fields, [scalarKeys[1]], 0.0),
+        readLength(fields, [scalarKeys[2]], 0.0)));
+    }
+    if (!required) return Ok(new Vector(0.0, 0.0, 0.0));
+    return Err('$owner requires step vector, dx/dy/dz, or direction + spacing');
   }
 
   static function readOptionalAngleDeg(fields:Map<String, Value>, keys:Array<String>, fallbackDeg:Float,

@@ -1122,7 +1122,21 @@ typedef enum cad_feature_opcode {
      * around axis (origin a, direction b), with optional meridian radial direction c
      * (zero vector selects canonical frame), by angle p0 degrees in (0, 360] and optional
      * per-op circular segments p1 (0 uses batch default). */
-    CAD_FEATURE_OP_REVOLVE = 13
+    CAD_FEATURE_OP_REVOLVE = 13,
+    /* Linear 1D/2D pattern of `target` (consumes target).
+     * Repeats `target` count1 = p0 times (exact integer in [1, 256]) along step1 = a,
+     * and count2 = (p1 == 0 ? 1 : p1) times (exact integer in [1, 256], count1*count2 <= 256)
+     * along step2 = b, shifted by optional base offset c:
+     * instance (i, j) is translated by c + a * i + b * j. */
+    CAD_FEATURE_OP_LINEAR_PATTERN = 14,
+    /* Circular pattern of `target` (consumes target) around axis (origin a, nonzero direction b).
+     * Repeats `target` count = p0 times (exact integer in [1, 256]) across total sweep
+     * angle_deg = p1 in (0, 360] starting at start_angle_deg = p2 (full 360 deg uses
+     * step = 360 / count; partial < 360 uses step = angle_deg / (count - 1) when count > 1).
+     * Optional orbital radius p3 >= 0 offsets each instance along the rotated radial axis c
+     * (zero c selects canonical perpendicular). By default each instance rotates around the
+     * axis; set CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT in op.flags to translate without rotating. */
+    CAD_FEATURE_OP_CIRCULAR_PATTERN = 15
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
@@ -1130,6 +1144,9 @@ typedef enum cad_feature_opcode {
 /* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED
  * instead of passing through B-Rep-only ops (FilletAll, ChamferAll). */
 #define CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS 2u
+/* Per-op flag for CAD_FEATURE_OP_CIRCULAR_PATTERN: translate instances around the
+ * orbital circle without rotating each instance's orientation. */
+#define CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT 1u
 #define CAD_FEATURE_OP_NO_INPUT (-1)
 
 typedef struct cad_feature_op {
