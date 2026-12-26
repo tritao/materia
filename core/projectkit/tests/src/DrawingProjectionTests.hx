@@ -14,6 +14,9 @@ import materia.project.ThreadRenderData;
 import materia.project.ThreadSpecData.ThreadHand;
 import materia.project.ThreadSpecData.ThreadProfile;
 import std.bytes.Bytes;
+import std.fs.Files;
+import std.fs.Path;
+import std.fs.TempDir;
 
 class DrawingProjectionTests {
   static var assertions = 0;
@@ -493,7 +496,44 @@ class DrawingProjectionTests {
     ];
     var largeVerts = Bytes.alloc(largePts.length * 24), largeNorms = Bytes.alloc(largePts.length * 24);
     for (i in 0...largePts.length) for (a in 0...3) largeVerts.setDouble(i * 24 + a * 8, largePts[i][a]);
-    var largeTris = [4, 5, 6, 4, 6, 7, 0, 2, 1, 0, 3, 2, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 0, 4, 7, 0, 7, 3, 3, 7, 6, 3, 6, 2];
+    var largeTris = [
+      4,
+      5,
+      6,
+      4,
+      6,
+      7,
+      0,
+      2,
+      1,
+      0,
+      3,
+      2,
+      0,
+      1,
+      5,
+      0,
+      5,
+      4,
+      1,
+      2,
+      6,
+      1,
+      6,
+      5,
+      0,
+      4,
+      7,
+      0,
+      7,
+      3,
+      3,
+      7,
+      6,
+      3,
+      6,
+      2
+    ];
     var largeIdx = Bytes.alloc(largeTris.length * 4);
     for (i in 0...largeTris.length) largeIdx.setInt32(i * 4, largeTris[i]);
     var largeEdgePts = [
@@ -536,6 +576,24 @@ class DrawingProjectionTests {
     check([for (line in largeSection.lines) if (line.style == "section") line].length >= 4
       && [for (line in largeSection.lines) if (line.style == "section-hatch") line].length >= 10,
       "mm-scale section projection closes and hatches parts exceeding 32-bit scaled coordinates");
+
+    // Standard view specs + DrawingSvgExporter.writeFile dispatch (.svg, .dxf, unsupported extension).
+    var stdSpecs = DrawingProjection.standardViewSpecs([0.0, 0.0, 6.0], true, true, true, true, true, 1, true);
+    check(stdSpecs.length == 5 && stdSpecs[0].id == "Front" && stdSpecs[3].id == "Isometric"
+      && stdSpecs[4].id == "Section A-A" && stdSpecs[4].section != null,
+      "standardViewSpecs produces Front/Top/Right/Isometric + Section A-A");
+    var stdViews = [for (spec in stdSpecs) DrawingProjection.project(largePart, 0.001, spec)];
+    var stdSheet = DrawingSvgExporter.toSheet(stdViews, new MechanicalSheetOptions(format: "A3")).unwrap();
+    scoped var outDir = TempDir.create("drawing-write-file").unwrap();
+    var svgPath = Path.of(outDir.path).join("sheet.svg").toString();
+    var dxfPath = Path.of(outDir.path).join("sheet.dxf").toString();
+    var badPath = Path.of(outDir.path).join("sheet.txt").toString();
+    check(DrawingSvgExporter.writeFile(stdSheet, svgPath).isOk() && Files.readText(svgPath).unwrap().contains("<svg"),
+      "DrawingSvgExporter.writeFile writes valid SVG");
+    check(DrawingSvgExporter.writeFile(stdSheet, dxfPath).isOk() && Files.readText(dxfPath).unwrap().contains("EOF"),
+      "DrawingSvgExporter.writeFile writes valid R12 DXF");
+    check(DrawingSvgExporter.writeFile(stdSheet, badPath).isErr(),
+      "DrawingSvgExporter.writeFile rejects unsupported extensions");
 
     return assertions;
   }

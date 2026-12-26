@@ -305,5 +305,5 @@ class ServoBlueprint {
     return 'MK-SRV-${frameCode}-${powerCode}-${params.sealing}-${brakeCode}';
   }
 
-  static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  static function round3(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 }

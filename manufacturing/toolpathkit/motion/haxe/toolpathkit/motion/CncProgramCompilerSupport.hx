@@ -265,7 +265,7 @@ class CncProgramCompilerSupport {
     return result;
   }
 
-  static function machineMillimetres(metres:Float):String return '${Math.round(metres * 1000.0 * 1e6) / 1e6}';
+  static function machineMillimetres(metres:Float):String return '${Math.fround(metres * 1000.0 * 1e6) / 1e6}';
 
   /**
    * Every joint the program moves must have something to move it in the simulation: an actuator on it, or one coupled to

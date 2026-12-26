@@ -15,6 +15,7 @@ import drawingkit.Table;
 import materia.drawing.DrawingProjection.DrawingCallout;
 import materia.drawing.DrawingProjection.ProjectedDrawingView;
 import std.bytes.Bytes;
+import std.fs.Files;
 
 /** One row in a mechanical drawing parts list / bill of materials table. */
 struct DrawingBomRow {
@@ -175,7 +176,10 @@ class DrawingSvgExporter {
 
   /** Composes views onto a DrawingKit Sheet and also returns the exact resolved model-to-paper scale factor. */
   public static function toSheetWithScale(views:Array<ProjectedDrawingView>,
-      ?options:MechanicalSheetOptions):Result<{sheet:Sheet, scale:Float}, String> {
+      ?options:MechanicalSheetOptions):Result<{
+        sheet:Sheet,
+        scale:Float
+      }, String> {
     if (views.length == 0) return Err("Drawing sheet needs at least one projected view");
     for (view in views) {
       final invalid = validateView(view);
@@ -258,8 +262,23 @@ class DrawingSvgExporter {
     return SheetDxf.write(sheet, destination);
   }
 
+  /** Serializes and writes an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread). */
+  public static function writeFile(sheet:Sheet, destination:String):Result<Void, String> {
+    final lower = destination.toLowerCase();
+    if (lower.endsWith(".pdf")) return SheetPdf.write([sheet], destination);
+    if (lower.endsWith(".svg")) {
+      final text = try SheetSvg.render(sheet);
+      return Files.writeAtomicText(destination, text).mapErr(e -> 'Cannot write $destination: ${e.describe()}');
+    }
+    if (lower.endsWith(".dxf")) return SheetDxf.write(sheet, destination);
+    return Err('Unsupported drawing export extension for "$destination" (use .pdf, .svg, or .dxf)');
+  }
+
   static function buildSheetWithScale(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
-      customSize:Null<{w:Int, h:Int}>, sheetWidth:Int, sheetHeight:Int):Result<{sheet:Sheet, scale:Float}, String> {
+      customSize:Null<{w:Int, h:Int}>, sheetWidth:Int, sheetHeight:Int):Result<{
+        sheet:Sheet,
+        scale:Float
+      }, String> {
     final usableHeight = sheetHeight - 39.0;
     final bomRows = opts.bomRows;
     var bomContent:Null<PaperContent> = null;

@@ -147,7 +147,7 @@ class SheetPlanExporter {
   }
   static function xml(value:String):String return value.replace("&", "&amp;").replace("<", "&lt;").replace("\"",
     "&quot;");
-  static function fmt(value:Float):String return '${Math.round(value * 1000) / 1000}';
+  static function fmt(value:Float):String return '${Math.fround(value * 1000.0) / 1000.0}';
   static function ensureValid(validation:SheetPlanValidation):Void {
     if (validation == null || !validation.valid) throw "Cannot export an invalid sheet cut plan" + (validation == null
       || validation.messages == null ? "" : ": " + validation.messages.join("; "));

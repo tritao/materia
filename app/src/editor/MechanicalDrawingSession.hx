@@ -19,7 +19,6 @@ import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import materia.drawing.DrawingProjection;
-import materia.drawing.DrawingProjection.DrawingSectionSpec;
 import materia.drawing.DrawingProjection.DrawingViewSpec;
 import materia.drawing.DrawingProjection.ProjectedDrawingView;
 import materia.drawing.DrawingSvgExporter;
@@ -100,7 +99,7 @@ private typedef AsyncProjectionOutcome = {
  * - Declarative `.drawing.hxon` persistence and full undo/redo history.
  * - Native PDF/A-2b (`SheetPdf`), SVG (`SheetSvg`), and R12 ASCII DXF (`SheetDxf`) export.
  */
-class MechanicalDrawingSession implements Observable {
+class MechanicalDrawingSession implements Observable implements Disposable {
   static inline var MAX_HISTORY:Int = 64;
 
   public final camera = new DrawingCamera();
@@ -363,12 +362,19 @@ class MechanicalDrawingSession implements Observable {
     revision++;
   }
 
-  /** Invalidate all caches (source, projections, and composed sheet). */
+  /** Invalidate all caches (source, projections, and composed sheet) and cancel any in-flight async projection. */
   public function invalidate():Void {
+    projectionWorker.cancel();
+    projecting = false;
     cachedSourceKey = "";
     cachedSource = null;
     projectedViewCache.clear();
     invalidateSheet();
+  }
+
+  /** Cancel any in-flight off-thread projection work and release cached drawing data. */
+  public function dispose():Void {
+    invalidate();
   }
 
   /** Effective model-to-paper scale factor used on the last composed sheet. */
@@ -518,32 +524,23 @@ class MechanicalDrawingSession implements Observable {
 
   /** Serialize and write an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread). */
   public static function writeSheetToFile(sheet:Sheet, path:String):Result<Void, String> {
-    final lower = path.toLowerCase();
-    if (lower.endsWith(".pdf")) return SheetPdf.write([sheet], path);
-    if (lower.endsWith(".svg")) {
-      final text = try SheetSvg.render(sheet);
-      return Files.writeAtomicText(path, text).mapErr(e -> 'Cannot write $path: ${e.describe()}');
-    }
-    if (lower.endsWith(".dxf")) return SheetDxf.write(sheet, path);
-    return Err('Unsupported drawing export extension for "$path" (use .pdf, .svg, or .dxf)');
+    return DrawingSvgExporter.writeFile(sheet, path);
   }
 
   function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
       key:String):Result<Sheet, String> {
-    final opts = new MechanicalSheetOptions(
-      sheetId: sheetNumber,
+    final opts = new MechanicalSheetOptions(sheetId: sheetNumber,
       project: source.title,
       title: source.title + " · Engineering Drawing",
       number: sheetNumber,
-      format: format,
-      portrait: portrait,
+      format:,
+      portrait:,
       scale: scaleFactor > 0.0 ? scaleFactor : null,
       details: new SheetDetails(drawnBy, checkedBy, "Issued"),
       revision: new DrawingRevision(revisionCode, "Current", "Associative 2D drawing"),
       bomTitle: "PARTS LIST",
       bomRows: showBom ? source.bomRows : null,
-      showDimensions: showDimensions
-    );
+      showDimensions:);
 
     final built = switch DrawingSvgExporter.toSheetWithScale(views, opts) {
       case Ok(s): s;
@@ -636,7 +633,7 @@ class MechanicalDrawingSession implements Observable {
 
   function buildCacheKey(sourceKey:String):String {
     var offKey = "";
-    for (k => v in viewportOffsets) offKey += '$k:${Math.round(v.dx * 100)},${Math.round(v.dy * 100)};';
+    for (k => v in viewportOffsets) offKey += '$k:${Math.fround(v.dx * 100.0)},${Math.fround(v.dy * 100.0)};';
     return '$sourceKey|$includeFront:$includeTop:$includeRight:$includeIso:$includeSection:$sectionAxis'
       + '|$showHiddenLines:$showDimensions:$showBom:$showBalloons'
       + '|$format:$portrait:$scaleFactor:$sheetNumber:$drawnBy:$checkedBy:$revisionCode'
@@ -649,47 +646,8 @@ class MechanicalDrawingSession implements Observable {
   }
 
   function buildViewSpecs(center:Array<Float>):Array<DrawingViewSpec> {
-    final specs:Array<DrawingViewSpec> = [];
-    if (includeFront) specs.push({
-      id: "Front",
-      direction: [0.0, -1.0, 0.0],
-      up: [0.0, 0.0, 1.0],
-      showHiddenLines: showHiddenLines
-    });
-    if (includeTop) specs.push({
-      id: "Top",
-      direction: [0.0, 0.0, 1.0],
-      up: [0.0, 1.0, 0.0],
-      showHiddenLines: showHiddenLines
-    });
-    if (includeRight) specs.push({
-      id: "Right",
-      direction: [1.0, 0.0, 0.0],
-      up: [0.0, 0.0, 1.0],
-      showHiddenLines: showHiddenLines
-    });
-    if (includeIso) {
-      final inv3 = 1.0 / Math.sqrt(3.0);
-      final inv6 = 1.0 / Math.sqrt(6.0);
-      specs.push({
-        id: "Isometric",
-        direction: [inv3, -inv3, inv3],
-        up: [-inv6, inv6, 2.0 * inv6],
-        showHiddenLines: false
-      });
-    }
-    if (includeSection) {
-      final normal = sectionAxis == 0 ? [1.0, 0.0, 0.0] : (sectionAxis == 1 ? [0.0, -1.0, 0.0] : [0.0, 0.0, 1.0]);
-      final up = sectionAxis == 2 ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0];
-      specs.push({
-        id: "Section A-A",
-        direction: normal,
-        up: up,
-        showHiddenLines: false,
-        section: new DrawingSectionSpec(center, normal, false)
-      });
-    }
-    return specs;
+    return DrawingProjection.standardViewSpecs(center, includeFront, includeTop, includeRight, includeIso,
+      includeSection, sectionAxis, showHiddenLines);
   }
 
   function applyViewportOffsets(sheet:Sheet):Void {
@@ -700,7 +658,7 @@ class MechanicalDrawingSession implements Observable {
       final nx = Math.max(10.0, Math.min(sheet.width - 10.0 - v.width, v.x + off.dx));
       final ny = Math.max(10.0, Math.min(sheet.height - 32.0 - v.height, v.y + off.dy));
       final content = new PaperContent(v.width, v.height, v.marks.copy(), v.markStyles);
-      sheet.views[i] = new Viewport(v.id, "", nx, ny, v.scale, 0, 0, 0, 0, content: content);
+      sheet.views[i] = new Viewport(v.id, "", nx, ny, v.scale, 0, 0, 0, 0, content:);
     }
   }
 

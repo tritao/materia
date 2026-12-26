@@ -4,18 +4,12 @@ import cadkit.commands.CadCommandService.CadCommandError;
 import cadkit.threads.Threads;
 import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.SheetDetails;
-import drawingkit.SheetDxf;
-import drawingkit.SheetPdf;
-import drawingkit.SheetSvg;
 import materia.drawing.DrawingProjection;
-import materia.drawing.DrawingProjection.DrawingSectionSpec;
-import materia.drawing.DrawingProjection.DrawingViewSpec;
 import materia.drawing.DrawingProjection.ProjectedDrawingView;
 import materia.drawing.DrawingSvgExporter;
 import materia.drawing.DrawingSvgExporter.DrawingBomRow;
 import materia.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import std.fs.Files;
 import std.rpc.ServiceDispatch;
 
 /** Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing). */
@@ -116,26 +110,8 @@ class DrawingCommandHandler implements DrawingCommandService {
       threads: threads.length > 0 ? threads : null
     };
 
-    final inv3 = 1.0 / Math.sqrt(3.0);
-    final inv6 = 1.0 / Math.sqrt(6.0);
-    final specs:Array<DrawingViewSpec> = [
-      {id: "Front", direction: [0.0, -1.0, 0.0], up: [0.0, 0.0, 1.0], showHiddenLines: request.showHiddenLines},
-      {id: "Top", direction: [0.0, 0.0, 1.0], up: [0.0, 1.0, 0.0], showHiddenLines: request.showHiddenLines},
-      {id: "Right", direction: [1.0, 0.0, 0.0], up: [0.0, 0.0, 1.0], showHiddenLines: request.showHiddenLines},
-      {id: "Isometric", direction: [inv3, -inv3, inv3], up: [-inv6, inv6, 2.0 * inv6], showHiddenLines: false}
-    ];
-    if (request.includeSection) {
-      final axis = request.sectionAxis < 0 ? 0 : (request.sectionAxis > 2 ? 2 : request.sectionAxis);
-      final normal = axis == 0 ? [1.0, 0.0, 0.0] : (axis == 1 ? [0.0, -1.0, 0.0] : [0.0, 0.0, 1.0]);
-      final up = axis == 2 ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0];
-      specs.push({
-        id: "Section A-A",
-        direction: normal,
-        up: up,
-        showHiddenLines: false,
-        section: new DrawingSectionSpec(center, normal, false)
-      });
-    }
+    final specs = DrawingProjection.standardViewSpecs(center, true, true, true, true, request.includeSection,
+      request.sectionAxis, request.showHiddenLines);
 
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
@@ -147,8 +123,7 @@ class DrawingCommandHandler implements DrawingCommandService {
     }
 
     final sheetMat = hxon?.sheetFeature()?.sheet()?.material?.id ?? "";
-    final opts = new MechanicalSheetOptions(
-      sheetId: "M101",
+    final opts = new MechanicalSheetOptions(sheetId: "M101",
       project: label,
       title: label + " · Engineering Drawing",
       number: "M101",
@@ -159,34 +134,20 @@ class DrawingCommandHandler implements DrawingCommandService {
       revision: new DrawingRevision("A", "Current", "MCP headless drawing export"),
       bomTitle: "PARTS LIST",
       bomRows: request.showBom ? [new DrawingBomRow("1", id, label, "1", sheetMat)] : null,
-      showDimensions: request.showDimensions
-    );
+      showDimensions: request.showDimensions);
 
     final built = switch DrawingSvgExporter.toSheetWithScale(views, opts) {
       case Ok(res): res;
       case Err(reason): return Err(CadCommandError("layout_failed", reason));
     };
 
-    final writeRes:Result<Void, String> = if (lower.endsWith(".pdf")) {
-      SheetPdf.write([built.sheet], request.path);
-    } else if (lower.endsWith(".svg")) {
-      switch SheetSvg.render(built.sheet) {
-        case Ok(svg): Files.writeAtomicText(request.path, svg).mapErr(e -> e.describe());
-        case Err(reason): Err(reason);
-      }
-    } else {
-      SheetDxf.write(built.sheet, request.path);
-    };
-
-    return switch writeRes {
+    return switch DrawingSvgExporter.writeFile(built.sheet, request.path) {
       case Ok():
-        Ok(ExportDrawingResult(
-          request.path,
+        Ok(ExportDrawingResult(request.path,
           request.format,
           built.scale,
           built.sheet.views.length,
-          [for (v in built.sheet.views) v.id]
-        ));
+          [for (v in built.sheet.views) v.id]));
       case Err(reason):
         Err(CadCommandError("export_failed", reason));
     };

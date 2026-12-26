@@ -687,7 +687,7 @@ class AssemblyIntegrity {
     return entries.join(", ");
   }
 
-  static function round(value:Float):Float return Math.round(value * 1000) / 1000;
+  static function round(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 
   // ---- fixed mates ------------------------------------------------------------------------------------------------
 

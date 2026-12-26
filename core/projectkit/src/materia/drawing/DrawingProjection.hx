@@ -178,6 +178,57 @@ class DrawingProjection {
   static inline var SECTION_HATCH_SPACING_MM:Float = 3.0;
   static inline var MAX_SECTION_HATCH_LINES:Int = 20000;
 
+  /**
+   * Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,
+   * and an optional center-plane Section A-A along X=0, Y=1, or Z=2).
+   */
+  public static function standardViewSpecs(?center:Array<Float>, includeFront:Bool = true, includeTop:Bool = true,
+      includeRight:Bool = true, includeIso:Bool = true, includeSection:Bool = false, sectionAxis:Int = 1,
+      showHiddenLines:Bool = true):Array<DrawingViewSpec> {
+    final specs:Array<DrawingViewSpec> = [];
+    if (includeFront) specs.push({
+      id: "Front",
+      direction: [0.0, -1.0, 0.0],
+      up: [0.0, 0.0, 1.0],
+      showHiddenLines: showHiddenLines
+    });
+    if (includeTop) specs.push({
+      id: "Top",
+      direction: [0.0, 0.0, 1.0],
+      up: [0.0, 1.0, 0.0],
+      showHiddenLines: showHiddenLines
+    });
+    if (includeRight) specs.push({
+      id: "Right",
+      direction: [1.0, 0.0, 0.0],
+      up: [0.0, 0.0, 1.0],
+      showHiddenLines: showHiddenLines
+    });
+    if (includeIso) {
+      final inv3 = 1.0 / Math.sqrt(3.0);
+      final inv6 = 1.0 / Math.sqrt(6.0);
+      specs.push({
+        id: "Isometric",
+        direction: [inv3, -inv3, inv3],
+        up: [-inv6, inv6, 2.0 * inv6],
+        showHiddenLines: false
+      });
+    }
+    if (includeSection) {
+      final axis = sectionAxis < 0 ? 0 : (sectionAxis > 2 ? 2 : sectionAxis);
+      final normal = axis == 0 ? [1.0, 0.0, 0.0] : (axis == 1 ? [0.0, -1.0, 0.0] : [0.0, 0.0, 1.0]);
+      final up = axis == 2 ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0];
+      specs.push({
+        id: "Section A-A",
+        direction: normal,
+        up: up,
+        showHiddenLines: false,
+        section: new DrawingSectionSpec(center ?? [0.0, 0.0, 0.0], normal, false)
+      });
+    }
+    return specs;
+  }
+
   public static function project(part:SceneArtifactPart,
       metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView {
     if (part == null || view == null

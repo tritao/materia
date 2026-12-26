@@ -646,5 +646,5 @@ class BlueprintIntegrity {
     return false;
   }
 
-  static function round(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  static function round(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 }

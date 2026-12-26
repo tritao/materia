@@ -247,5 +247,5 @@ class CabinetModel {
       round3(backArea), round3(frontArea), round3(totalEdgeMm / 1000.0), sku);
   }
 
-  public static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  public static function round3(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 }

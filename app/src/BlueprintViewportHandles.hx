@@ -419,7 +419,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     final snapped = drag.isInt ? Math.round(raw) * 1.0 : (Math.round(raw / drag.step) * drag.step);
     var clamped = Math.max(drag.min, Math.min(drag.max, snapped));
     if (Math.abs(clamped - Math.round(clamped)) < 1e-6) clamped = Math.round(clamped) * 1.0;
-    else clamped = Math.round(clamped * 1000.0) / 1000.0;
+    else clamped = Math.fround(clamped * 1000.0) / 1000.0;
 
     if (Math.abs(clamped - drag.currentValue) <= 1e-6) return;
     drag.currentValue = clamped;

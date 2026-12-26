@@ -3545,6 +3545,13 @@
      "doc": "Builds vector orthographic views from the portable CAD mesh and its named thread packets.",
      "fields": [
       {
+       "name": "standardViewSpecs",
+       "kind": "method",
+       "signature": "(?center:Array<Float>, includeFront:Bool = true, includeTop:Bool = true, includeRight:Bool = true, includeIso:Bool = true, includeSection:Bool = false, sectionAxis:Int = 1, showHiddenLines:Bool = true):Array<DrawingViewSpec>",
+       "static": true,
+       "doc": "Builds standard mechanical engineering drawing view specs (Front, Top, Right, Isometric,\nand an optional center-plane Section A-A along X=0, Y=1, or Z=2)."
+      },
+      {
        "name": "project",
        "kind": "method",
        "signature": "(part:SceneArtifactPart, metresPerUnit:Float, view:DrawingViewSpec):ProjectedDrawingView",
@@ -3645,6 +3652,27 @@
        "signature": "(views:Array<ProjectedDrawingView>, destination:String, ?options:MechanicalSheetOptions):Result<Void, String>",
        "static": true,
        "doc": "Composes views onto a DrawingKit Sheet and writes a PDF/A-2b file via SheetPdf."
+      },
+      {
+       "name": "dxf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, ?options:MechanicalSheetOptions):Result<String, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and renders R12 ASCII DXF text via SheetDxf."
+      },
+      {
+       "name": "writeDxf",
+       "kind": "method",
+       "signature": "(views:Array<ProjectedDrawingView>, destination:String, ?options:MechanicalSheetOptions):Result<Void, String>",
+       "static": true,
+       "doc": "Composes views onto a DrawingKit Sheet and writes an R12 ASCII DXF file via SheetDxf."
+      },
+      {
+       "name": "writeFile",
+       "kind": "method",
+       "signature": "(sheet:Sheet, destination:String):Result<Void, String>",
+       "static": true,
+       "doc": "Serializes and writes an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread)."
       }
      ]
     },

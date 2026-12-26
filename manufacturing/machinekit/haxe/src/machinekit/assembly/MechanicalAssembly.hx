@@ -199,7 +199,7 @@ class MechanicalAssembly {
       var off = Math.sqrt(Math.pow(dx - t * ax, 2) + Math.pow(dy - t * ay, 2) + Math.pow(dz - t * az, 2));
       if (tilt > 1e-4 || off > 1e-3)
         result.error("assembly.spin-axis", member.id, '"${member.id}" turns on joint "${joint.id}" about a line '
-          + '${Math.round(tilt * 1000) / 1000}° off its own axis and ${Math.round(off * 1000) / 1000} mm from it');
+          + '${Math.fround(tilt * 1000.0) / 1000.0}° off its own axis and ${Math.fround(off * 1000.0) / 1000.0} mm from it');
     }
   }
 

@@ -438,7 +438,7 @@ class JointFasteners {
     ]);
   }
 
-  static function edgeRound(value:Float):Float return Math.round(value * 1000) / 1000;
+  static function edgeRound(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 
   /** The share of a hole's diameter the clearance volumes take, so a modelled hole's polygons and rounding do not catch. */
   public static inline var HOLE_SHARE:Float = 0.9;

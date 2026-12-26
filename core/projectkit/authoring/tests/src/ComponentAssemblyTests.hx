@@ -2530,3 +2530,17 @@ assembly "Kin" {
   Expect.that(!evaluated.hasErrors() && evaluated.unresolved.length == 0 && evaluated.resolved.length == 1,
     "consumer assembly evaluates cleanly with 0 unresolved occurrences");
 }
+
+@:test function bomQuantitiesAbove2147DoNotOverflow32BitInt():Void {
+  final reg = fullRegistry();
+  final asm =
+    'assembly "Large Qty BOM" #large_bom {
+  bomItem "M5 Fastener A" #b1 { partNumber = "DIN912-M5" quantity = 3500.125 unit = "ea" }
+  bomItem "M5 Fastener B" #b2 { partNumber = "DIN912-M5" quantity = 2500.25 unit = "ea" }
+}';
+  final evaluated = ComponentAssembly.open(asm, reg).unwrap();
+  final lines = evaluated.billOfMaterials();
+  Expect.equal(lines.length, 1);
+  Expect.that(Math.abs(lines[0].quantity - 6000.375) < 1e-6,
+    'expected 6000.375 without 32-bit int overflow, got ${lines[0].quantity}');
+}

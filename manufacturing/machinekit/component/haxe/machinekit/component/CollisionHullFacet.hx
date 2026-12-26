@@ -160,7 +160,7 @@ class CollisionHullFacet implements ComponentFacet {
   }
 
   static function collisionVertex(point:Vector, vertices:Array<Vector>, ids:Map<String, Int>):Int {
-    var key = '${Math.round(point.x * 1e6)}' + ":" + '${Math.round(point.y * 1e6)}';
+    var key = '${(point.x * 1e6).round().toInt64()}' + ":" + '${(point.y * 1e6).round().toInt64()}';
     var existing = ids.get(key);
     if (existing != null) return existing;
     var index = vertices.length;

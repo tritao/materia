@@ -309,6 +309,35 @@
      ]
     },
     {
+     "name": "SheetDxf",
+     "kind": "class",
+     "file": "core/drawingkit/src/SheetDxf.hx",
+     "doc": "Exports a validated `drawingkit.Sheet` to standard AutoCAD R12 (`AC1009`) ASCII DXF\nin paper millimetres (Y-up CAD coordinates), preserving engineering layers, linetypes\n(`CONTINUOUS`, `DASHED`, `CENTER`), and R12 ASCII symbol escapes (`%%C`, `%%D`, `%%P`).",
+     "fields": [
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(sheet:Sheet):Result<String, String>",
+       "static": true,
+       "doc": "Render a validated `drawingkit.Sheet` to R12 ASCII DXF text."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(sheet:Sheet, destination:String):Result<Void, String>",
+       "static": true,
+       "doc": "Validate, render, and atomically write a `drawingkit.Sheet` to a `.dxf` file."
+      },
+      {
+       "name": "toR12Ascii",
+       "kind": "method",
+       "signature": "(text:String):String",
+       "static": true,
+       "doc": "Transliterate Unicode engineering/GD&T symbols into standard DXF R12 printable ASCII\n(using AutoCAD R12 `%%C`/`%%D`/`%%P` control codes where defined)."
+      }
+     ]
+    },
+    {
      "name": "SheetPdf",
      "kind": "class",
      "file": "core/drawingkit/src/SheetPdf.hx",

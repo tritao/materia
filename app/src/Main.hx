@@ -1272,6 +1272,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   public function dispose():Void {
     hxonWatcher.dispose();
+    drawingSession.dispose();
     closeGeometryPreview();
     if (settingsPanel != null) settingsPanel.dispose();
     abandonStartJob();

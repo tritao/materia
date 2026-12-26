@@ -64,7 +64,7 @@ class SeatedPlate extends MachineComponent {
   static function layoutTag(seats:Array<PlateSeat>, slots:Array<{x:Float, y:Float, length:Float, width:Float}>):String {
     if (seats.length == 0 && slots.length == 0) return "";
     var text = new StringBuilder();
-    function number(value:Float):Void text.append('${Math.round(value * 1000)}' + ",");
+    function number(value:Float):Void text.append('${(value * 1000.0).round().toInt64()}' + ",");
     for (seat in seats) {
       text.append(seat.name + ":");
       for (value in [

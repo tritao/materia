@@ -1122,6 +1122,7 @@ class EditorSessionManager {
     app.attachSceneRecorder();
     app.cancelActiveDrag();
     if (app.sceneGeneration != app.session.generation) {
+      app.drawingSession.invalidate();
       app.extrusionBrowser.clearDocumentContext();
       app.syncDomainLayout();
       if (app.projectUiExtension != null) app.projectUiExtension.dispose();

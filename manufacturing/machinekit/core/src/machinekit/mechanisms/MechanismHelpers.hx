@@ -79,9 +79,9 @@ struct PoseFrame {
 
 /** Shared pure-data helpers for `machinekit.mechanisms` blueprints. */
 class MechanismHelpers {
-  public static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  public static function round3(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 
-  public static function round6(value:Float):Float return Math.round(value * 1000000.0) / 1000000.0;
+  public static function round6(value:Float):Float return Math.fround(value * 1000000.0) / 1000000.0;
 
   public static function clamp(value:Float, lo:Float, hi:Float):Float {
     if (value < lo) return lo;

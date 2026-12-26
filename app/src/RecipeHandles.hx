@@ -209,11 +209,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   static function snapped(active:PlacementDrag, snap:PlacementSnap):Float {
     final axis = active.axis;
     if (active.insertion != null || active.base.placementParent(active.id) == null)
-      return Math.round(snap.point[axis] * 1000000) / 1000;
+      return Math.fround(snap.point[axis] * 1000000.0) / 1000.0;
     final direction = active.gizmo.direction(axis);
     var along = 0.0;
     for (i in 0...3) along += (snap.point[i] - active.gizmo.origin[i]) * direction[i];
-    return Math.round((active.initial + along * 1000) * 1000) / 1000;
+    return Math.fround((active.initial + along * 1000.0) * 1000.0) / 1000.0;
   }
 
   static function typed(text:String):Float return text.endsWith(".") ? Math.NaN : Float.parse(text).unwrapOr(Math.NaN);

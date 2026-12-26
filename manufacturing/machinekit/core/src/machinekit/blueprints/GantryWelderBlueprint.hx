@@ -335,5 +335,5 @@ class GantryWelderBlueprint {
     };
   }
 
-  static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  static function round3(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
 }

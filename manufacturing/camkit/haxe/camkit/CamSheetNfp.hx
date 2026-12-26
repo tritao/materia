@@ -145,7 +145,7 @@ class CamSheetNfp {
         var q = SheetPolygon.point(x + dx, y + dy);
         if (q.x < lowX - SheetPolygon.EPS || q.y < lowY - SheetPolygon.EPS
           || q.x > highX + SheetPolygon.EPS || q.y > highY + SheetPolygon.EPS) continue;
-        var key = '${Math.round(q.x*1000)},${Math.round(q.y*1000)}';
+        var key = '${(q.x * 1000.0).round().toInt64()},${(q.y * 1000.0).round().toInt64()}';
         if (!seen.exists(key)) {
           seen.set(key, true);
           points.push(q);

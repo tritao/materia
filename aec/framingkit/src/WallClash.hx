@@ -13,5 +13,5 @@ struct WallClash {
   public final b:JunctionPart;
   public final volume:Float;
   public function key():String return a.id() + " vs " + b.id();
-  public function detail():String return key() + " (" + Math.round(volume * 1000) / 1000 + " mm³)";
+  public function detail():String return key() + " (" + Math.fround(volume * 1000.0) / 1000.0 + " mm³)";
 }
