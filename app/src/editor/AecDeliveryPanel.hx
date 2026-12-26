@@ -215,16 +215,16 @@ class AecDeliveryPanel {
         metricCard("Steel errors", state.steelErrorCount == 0 ? "None" : '${state.steelErrorCount}', tokens)),
       new Keyed("rules", metricCard("PT rules", '${state.rulesPassed}/${state.rulesTotal} pass', tokens))
     ];
+    final generalBudget = state.buildingBudget;
+    if (generalBudget != null) {
+      cards.push(new Keyed("building-budget",
+        metricCard("Budget (inc. VAT)", euros(generalBudget.grandTotalIncVat), tokens)));
+    }
     if (state.teamHouseCost != null) {
       cards.push(new Keyed("team-cost", metricCard("Team cost", euros(state.teamHouseCost), tokens)));
     }
     if (state.hiredHouseCost != null) {
       cards.push(new Keyed("hired-cost", metricCard("Hired cost", euros(state.hiredHouseCost), tokens)));
-    }
-    final generalBudget = state.buildingBudget;
-    if (state.teamHouseCost == null && state.hiredHouseCost == null && generalBudget != null) {
-      cards.push(new Keyed("building-budget",
-        metricCard("Budget (inc. VAT)", euros(generalBudget.grandTotalIncVat), tokens)));
     }
     rows.push(new Keyed("hc-kpis", new Row(cards, wrapRowStyle(6.0))));
     if (state.steelSummary != "") {

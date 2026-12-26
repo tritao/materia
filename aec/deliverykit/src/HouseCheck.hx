@@ -4,7 +4,6 @@ import archkit.Plan;
 import archkit.ServiceReview;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
-import deliverykit.HousingCost.HousingPrices;
 import framingkit.authoring.FramingAuthoring;
 
 /** The questions to ask after every change to a house. All answers come from the house file, never from an export. */
@@ -59,34 +58,31 @@ class HouseCheck {
   }
 
   function cost(plan:Plan, before:Null<Plan>):Result<Void, String> {
-    final measures = HousingMeasures.read(plan);
-    switch measures {
-      case Err(_):
-        final now = try BuildingBudget.compute(plan);
-        final old = before == null ? now : try BuildingBudget.compute(before);
-        final delta = now.grandTotalIncVat - old.grandTotalIncVat;
-        final totalText = euros(now.grandTotalIncVat) + (before == null ? "" : ' (${signed(delta)})');
-        section("Cost with VAT", '$totalText (BuildingBudget, ${now.account.unresolved().length} unresolved)');
-        headline.push('$totalText budget');
-        return Ok();
-      case Ok(current):
-        final prices = try HousingPrices.parse(HousingPrices.defaults());
-        final now = new HousingCost(current, prices);
-        final old = before == null ? now : new HousingCost(try HousingMeasures.read(before), prices);
-        function total(key:String):String
-          return euros(now.get(key)) + (before == null ? "" : ' (${signed(now.get(key) - old.get(key))})');
-        section("Cost with VAT",
-          '${total("self_house")} when the team assembles the frame, ${total("hired_house")} with a hired crew');
-        headline.push('${euros(now.get("self_house"))} team, ${euros(now.get("hired_house"))} hired');
-        // Groups 02 and 03 are the two ways to assemble the frame. Later groups are fees and equipment outside the house total.
-        final counted = ["01", "02", "03", "04", "05", "06", "07", "08"];
-        for (line in prices.rows) {
-          final delta = line.amount(now.measures) - line.amount(old.measures);
-          if (Math.abs(delta) >= 0.5 && counted.contains(line.group))
-            lines.push('  ${signed(delta)}  ${line.label}');
-        }
-        return Ok();
+    final now = try BuildingBudget.compute(plan);
+    final old = before == null ? now : try BuildingBudget.compute(before);
+    final delta = now.grandTotalIncVat - old.grandTotalIncVat;
+    final budgetText = euros(now.grandTotalIncVat) + (before == null ? "" : ' (${signed(delta)})');
+    final nowRates = now.rateSheet;
+    if (nowRates != null) {
+      final refRates = old.rateSheet ?? nowRates;
+      function total(key:String):String
+        return euros(nowRates.get(key)) + (before == null ? "" : ' (${signed(nowRates.get(key) - refRates.get(key))})');
+      section("Cost with VAT",
+        '${total("self_house")} when the team assembles the frame, ${total("hired_house")} with a hired crew '
+        + '($budgetText BuildingBudget, ${now.account.unresolved().length} unresolved)');
+      headline.push('${euros(nowRates.get("self_house"))} team, ${euros(nowRates.get("hired_house"))} hired');
+      // Groups 02 and 03 are the two ways to assemble the frame. Later groups are fees and equipment outside the house total.
+      final counted = ["01", "02", "03", "04", "05", "06", "07", "08"];
+      for (line in nowRates.prices.rows) {
+        final lineDelta = line.amount(nowRates.measures) - line.amount(refRates.measures);
+        if (Math.abs(lineDelta) >= 0.5 && counted.contains(line.group))
+          lines.push('  ${signed(lineDelta)}  ${line.label}');
+      }
+    } else {
+      section("Cost with VAT", '$budgetText (BuildingBudget, ${now.account.unresolved().length} unresolved)');
+      headline.push('$budgetText budget');
     }
+    return Ok();
   }
 
   /** One line for the house, then what has to be put right. */

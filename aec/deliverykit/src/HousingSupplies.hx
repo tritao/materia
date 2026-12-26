@@ -72,6 +72,12 @@ class HousingSupplies implements SupplyMeasures {
     this.sizedKey = sizedKey;
   }
 
+  public static function fromPlan(plan:Plan, ?prices:HousingCost.HousingPrices):Result<HousingSupplies, String> {
+    final resolvedPrices = prices ?? try HousingCost.HousingPrices.parse(HousingCost.HousingPrices.defaults());
+    final measures = try HousingMeasures.read(plan);
+    return read(plan, new HousingCost(measures, resolvedPrices));
+  }
+
   public static function read(plan:Plan, cost:HousingCost):Result<HousingSupplies, String> {
     final house = new HousingSupplies(cost, try Regex.compile(sizedPattern).mapErr(error -> '$error'));
     for (level in plan.building.storeys) {

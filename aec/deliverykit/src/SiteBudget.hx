@@ -1,6 +1,5 @@
 package deliverykit;
 
-import archkit.Plan;
 import archkit.QuantityExport;
 import bimkit.core.Site;
 import deliverykit.BuildingBudget.BuildingBudgetConfig;
@@ -110,7 +109,6 @@ class SiteBudget {
       revision:String = "", ?buildingConfig:BuildingBudgetConfig):Result<SiteBudget, String> {
     if (option != "self" && option != "hired")
       return Err('Unknown assembly option "$option" (expected "self" or "hired")');
-    final resolvedPrices = prices ?? try HousingPrices.parse(HousingPrices.defaults());
     final resolvedWallCfg = wallConfig ?? new WallLiningConfig();
     final resolvedBuildingCfg = buildingConfig
       ?? new BuildingBudgetConfig(null, resolvedWallCfg, 0.0, revision, option);
@@ -134,45 +132,38 @@ class SiteBudget {
       if (plan == null) return Err('Missing loaded plan for placed building #${placed.id}');
       final footprint = placed.footprintAreaM2();
       final floor = placed.building.areaM2();
+      final budget = try BuildingBudget.compute(plan, resolvedBuildingCfg, catalog, resolvedDate, revision);
+      final lining = budget.wallLining;
+      final liningTotal = lining?.grandTotalIncVat ?? 0.0;
+      final steelKg = budget.totalSteelKg;
+      final concreteM3 = budget.totalConcreteM3;
+      final baseRates = budget.rateSheet;
+      final cost = baseRates != null ? (prices != null ? budget.priceWith(prices) : baseRates) : null;
 
-      switch HousingMeasures.read(plan) {
-        case Ok(measures):
-          final lining = tryWallLining(plan, resolvedWallCfg, catalog, resolvedDate);
-          final liningTotal = lining?.grandTotalIncVat ?? 0.0;
-          final cost = new HousingCost(measures, resolvedPrices);
-          final buildingAccount = try HousingAccounting.read(plan, cost, option:, revision:);
-          try account.merge(buildingAccount, 'building/${placed.id}', '${placed.id}:');
-          final selfEur = cost.get("self_house");
-          final hiredEur = cost.get("hired_house");
-          final steelKg = measures.get("steel_kg") + measures.get("purlin_kg") + measures.get("roof_beam_kg");
-          final concreteM3 = measures.get("raft_m3");
-          entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), Housing, footprint, floor, cost,
-            lining, selfEur, hiredEur, liningTotal, steelKg, concreteM3, "Pataias housing catalogue"));
-          totalSelf = SupplyBudget.money(totalSelf + selfEur);
-          totalHired = SupplyBudget.money(totalHired + hiredEur);
-          totalWallLining = SupplyBudget.money(totalWallLining + liningTotal);
-          totalSteel += steelKg;
-          totalConcrete += concreteM3;
-          housingCount++;
-        case Err(_):
-          final generalBudget = try BuildingBudget.compute(plan, resolvedBuildingCfg, catalog, resolvedDate, revision);
-          try account.merge(generalBudget.account, 'building/${placed.id}', '${placed.id}:');
-          final lining = generalBudget.wallLining;
-          final liningTotal = lining?.grandTotalIncVat ?? 0.0;
-          final totalEur = generalBudget.grandTotalIncVat;
-          final steelKg = generalBudget.totalSteelKg;
-          final concreteM3 = generalBudget.totalConcreteM3;
-          final note = 'General building (${generalBudget.byCategory.length} categories, materials + labour)';
-          entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), General, footprint, floor, null,
-            lining, totalEur, totalEur, liningTotal, steelKg, concreteM3, note, generalBudget));
-          totalSelf = SupplyBudget.money(totalSelf + totalEur);
-          totalHired = SupplyBudget.money(totalHired + totalEur);
-          totalWallLining = SupplyBudget.money(totalWallLining + liningTotal);
-          totalSteel += steelKg;
-          totalConcrete += concreteM3;
-          generalCount++;
+      if (cost != null) {
+        final buildingAccount = try HousingAccounting.read(plan, cost, option:, revision:);
+        try account.merge(buildingAccount, 'building/${placed.id}', '${placed.id}:');
+        final selfEur = cost.get("self_house");
+        final hiredEur = cost.get("hired_house");
+        entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), Housing, footprint, floor, cost,
+          lining, selfEur, hiredEur, liningTotal, steelKg, concreteM3, "Pataias housing catalogue", budget));
+        totalSelf = SupplyBudget.money(totalSelf + selfEur);
+        totalHired = SupplyBudget.money(totalHired + hiredEur);
+        housingCount++;
+      } else {
+        try account.merge(budget.account, 'building/${placed.id}', '${placed.id}:');
+        final totalEur = budget.grandTotalIncVat;
+        final note = 'General building (${budget.byCategory.length} categories, materials + labour)';
+        entries.push(new BuildingBudgetEntry(placed.id, placed.displayLabel(), General, footprint, floor, null,
+          lining, totalEur, totalEur, liningTotal, steelKg, concreteM3, note, budget));
+        totalSelf = SupplyBudget.money(totalSelf + totalEur);
+        totalHired = SupplyBudget.money(totalHired + totalEur);
+        generalCount++;
       }
 
+      totalWallLining = SupplyBudget.money(totalWallLining + liningTotal);
+      totalSteel += steelKg;
+      totalConcrete += concreteM3;
       totalFootprint += footprint;
       totalFloor += floor;
     }
@@ -183,14 +174,6 @@ class SiteBudget {
 
     return Ok(new SiteBudget(site, revision, option, entries, earthworks, account, totalFootprint, totalFloor,
       totalSelf, totalHired, totalWallLining, totalSteel, totalConcrete, housingCount, generalCount));
-  }
-
-  static function tryWallLining(plan:Plan, cfg:WallLiningConfig, catalog:Null<SupplyCatalog>,
-      date:DateTime):Null<WallLiningBudget> {
-    return switch WallLiningBudget.compute(plan, cfg, catalog, date) {
-      case Ok(budget): budget.byRoom.length > 0 ? budget : null;
-      case Err(_): null;
-    };
   }
 
   static function summariseEarthworks(site:Site):SiteEarthworksSummary {

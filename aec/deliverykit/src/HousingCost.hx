@@ -130,6 +130,7 @@ class HousingCost {
     totals.set("kitchen_bath_package", packageCost(["PT37", "PT39", "PT40", "PT42"]));
     totals.set("services_package", get("06"));
     totals.set("kit", get("01"));
+    final gridM2 = measures.get("grid_m2");
     for (mode in ["self", "hired"]) {
       final frame = money(get("kit") + get(mode == "self" ? "02" : "03"));
       final shell = money(frame + get("04") + get("05"));
@@ -137,7 +138,7 @@ class HousingCost {
       totals.set(mode + "_frame", frame);
       totals.set(mode + "_shell", shell);
       totals.set(mode + "_house", house);
-      totals.set(mode + "_per_grid_m2", money(house / measures.get("grid_m2")));
+      totals.set(mode + "_per_grid_m2", gridM2 > 0 ? money(house / gridM2) : 0.0);
       totals.set(mode + "_funding",
         money((house + get("09") + get("10")) * (1 + (prices.assumptions.get("reserve") ?? 0) / 100)));
     }

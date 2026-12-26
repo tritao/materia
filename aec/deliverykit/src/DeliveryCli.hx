@@ -362,9 +362,10 @@ class DeliveryCli {
       if (args.length != 2 && args.length != 3) return Err("Usage: --accounting building.hxon [self|hired]");
       final plan = try loadHouse(args[1]);
       final option = args.length == 3 ? args[2] : "self";
-      final cost = new HousingCost(try HousingMeasures.read(plan),
-        try HousingPrices.parse(HousingPrices.defaults()));
-      print((try HousingAccounting.read(plan, cost, option:)).csv());
+      final budget = try BuildingBudget.compute(plan);
+      final rateSheet = budget.rateSheet;
+      final account = rateSheet != null ? try HousingAccounting.read(plan, rateSheet, option:) : budget.account;
+      print(account.csv());
       return Ok();
     }
     if (args.length > 0 && args[0] == "--submission-pt") {
@@ -443,12 +444,12 @@ class DeliveryCli {
       print(new HousingCost(current, prices).csv(base));
       return Ok();
     }
-    if (args.length > 0 && ["--shopping", "--offers", "--shipments"].contains(args[0])) {
+    if (args.length > 0 && ["--shopping", "--offers", "--comparison", "--shipments"].contains(args[0])) {
       final command = args[0], dated = args.length > 2 && !args[args.length - 1].endsWith(".hxon");
       final date = dated
         ? try DateTime.parseIso(args.pop() ?? "").mapErr(error -> 'Invalid date: $error') : DateTime.now();
       if (args.length != 3 && !(command == "--shopping" && args.length == 2))
-        return Err("Usage: --shopping|--offers|--shipments supplies.hxon building.hxon [date]\n"
+        return Err("Usage: --shopping|--offers|--comparison|--shipments supplies.hxon building.hxon [date]\n"
           + "       --shopping equipment.hxon [date]");
       final catalog = try SupplyCatalog.load(try readText(args[1]), path -> readText(path), args[1]);
       if (args.length == 2) {
@@ -456,13 +457,11 @@ class DeliveryCli {
         return Ok();
       }
       final building = try loadHouse(args[2]);
-      final cost = new HousingCost(try HousingMeasures.read(building),
-        try HousingPrices.parse(HousingPrices.defaults()));
-      final house = try HousingSupplies.read(building, cost);
+      final house = try HousingSupplies.fromPlan(building);
       final plan = try SupplyPlan.read(catalog, house, date);
       print(switch command {
         case "--shopping": plan.shoppingList();
-        case "--offers": try house.comparison(plan);
+        case "--offers", "--comparison": try house.comparison(plan);
         default: ShipmentPlan.report(try ShipmentPlan.read(plan));
       });
       return Ok();

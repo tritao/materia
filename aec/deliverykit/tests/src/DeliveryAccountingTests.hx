@@ -123,3 +123,15 @@ function exampleSupplies():SupplyCatalog {
   Expect.equal(check.problems.length, 0);
   Expect.that(check.report().contains("No problems found."));
 }
+
+@:test function twoStoreyHipReconcilesCompleteHousingAccounting():Void {
+  final plan = FramingPipeline.loadFile("../../framingkit/examples/housing-two-storey-hip.hxon").unwrap();
+  final measures = HousingMeasures.read(plan).unwrap();
+  final cost = new HousingCost(measures, defaultPrices());
+  final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-serra").unwrap();
+  Expect.that(account.verifyComplete().isOk());
+  Expect.equal(account.unresolved().length, 0);
+  near(account.total("kg", QuantityBasis.Net), measures.get("steel_kg") * 1.05);
+  Expect.that(account.items.exists(e -> e.path.startsWith("steel/shop/10/")));
+  Expect.that(account.items.exists(e -> e.path.startsWith("steel/shop/20/")));
+}

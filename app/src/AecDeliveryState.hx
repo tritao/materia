@@ -8,8 +8,6 @@ import deliverykit.BuildingBudget;
 import deliverykit.HouseCheck;
 import deliverykit.HousingAccounting;
 import deliverykit.HousingCost;
-import deliverykit.HousingCost.HousingPrices;
-import deliverykit.HousingMeasures;
 import deliverykit.KitLockfile;
 import deliverykit.KitLockfile.KitBlueprintPin;
 import deliverykit.KitLockfile.KitLockReport;
@@ -235,38 +233,36 @@ class AecDeliveryState implements Observable {
     unresolvedCount = 0;
     accountingError = null;
 
-    // 2. Cost & Quantity Accounting
+    // 2. Unified BuildingBudget, rate-sheet comparison & quantity accounting
+    wallLiningBudget = null;
+    wallLiningError = null;
     try {
-      switch HousingPrices.parse(HousingPrices.defaults()) {
+      switch BuildingBudget.compute(plan) {
         case Err(reason):
           costError = reason;
           accountingError = reason;
-        case Ok(prices):
-          switch HousingMeasures.read(plan) {
-            case Err(_):
-              switch BuildingBudget.compute(plan) {
-                case Ok(budget):
-                  buildingBudget = budget;
-                  accounting = budget.account;
-                  accountedCount = budget.account.items.length;
-                  unresolvedCount = budget.account.unresolved().length;
-                case Err(reason):
-                  costError = reason;
-                  accountingError = reason;
-              }
-            case Ok(measures):
-              final cost = new HousingCost(measures, prices);
-              housingCost = cost;
-              teamHouseCost = cost.get("self_house");
-              hiredHouseCost = cost.get("hired_house");
-              switch HousingAccounting.read(plan, cost) {
-                case Ok(account):
-                  accounting = account;
-                  accountedCount = account.items.length;
-                  unresolvedCount = account.unresolved().length;
-                case Err(reason):
-                  accountingError = reason;
-              }
+        case Ok(budget):
+          buildingBudget = budget;
+          wallLiningBudget = budget.wallLining;
+          final rateSheet = budget.rateSheet;
+          if (rateSheet != null) {
+            housingCost = rateSheet;
+            teamHouseCost = rateSheet.get("self_house");
+            hiredHouseCost = rateSheet.get("hired_house");
+            switch HousingAccounting.read(plan, rateSheet) {
+              case Ok(account):
+                accounting = account;
+                accountedCount = account.items.length;
+                unresolvedCount = account.unresolved().length;
+              case Err(_):
+                accounting = budget.account;
+                accountedCount = budget.account.items.length;
+                unresolvedCount = budget.account.unresolved().length;
+            }
+          } else {
+            accounting = budget.account;
+            accountedCount = budget.account.items.length;
+            unresolvedCount = budget.account.unresolved().length;
           }
       }
     } catch (e:Exception) {
@@ -274,16 +270,16 @@ class AecDeliveryState implements Observable {
       accountingError = e.message;
     }
 
-    // 3. Wall-Linings Budget
-    wallLiningBudget = null;
-    wallLiningError = null;
-    try {
-      switch WallLiningBudget.compute(plan) {
-        case Ok(budget): wallLiningBudget = budget;
-        case Err(reason): wallLiningError = reason;
+    // 3. Wall-Linings Budget (already computed inside BuildingBudget when wallFinishes are populated)
+    if (wallLiningBudget == null) {
+      try {
+        switch WallLiningBudget.compute(plan) {
+          case Ok(budget): wallLiningBudget = budget;
+          case Err(reason): wallLiningError = reason;
+        }
+      } catch (e:Exception) {
+        wallLiningError = e.message;
       }
-    } catch (e:Exception) {
-      wallLiningError = e.message;
     }
 
     // 4. ADR-006 KitLockfile pins & drift verification

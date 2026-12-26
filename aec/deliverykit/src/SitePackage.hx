@@ -64,14 +64,13 @@ class SitePackage {
     for (placed in doc.site.buildings) {
       final plan = doc.plans.get(placed.id);
       if (plan == null) return Err('Missing loaded plan for building #${placed.id}');
-      switch HousingMeasures.read(plan) {
-        case Ok(_):
-          final check = try HouseCheck.read(plan);
-          buildingChecks.push(new BuildingCheckSummary(placed.id, placed.displayLabel(), true, check.problems.length,
-            check.brief(placed.id), check.report()));
-        case Err(_):
-          final msg = 'skipped  ${placed.id}: non-housing building (general geometry checked at site level)';
-          buildingChecks.push(new BuildingCheckSummary(placed.id, placed.displayLabel(), false, 0, msg, msg));
+      if (BuildingBudget.isResidential(plan.building)) {
+        final check = try HouseCheck.read(plan);
+        buildingChecks.push(new BuildingCheckSummary(placed.id, placed.displayLabel(), true, check.problems.length,
+          check.brief(placed.id), check.report()));
+      } else {
+        final msg = 'skipped  ${placed.id}: non-housing building (general geometry checked at site level)';
+        buildingChecks.push(new BuildingCheckSummary(placed.id, placed.displayLabel(), false, 0, msg, msg));
       }
     }
 

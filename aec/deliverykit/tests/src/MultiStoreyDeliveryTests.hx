@@ -4,12 +4,16 @@ import archkit.OpeningSchedule.OpeningQuery;
 import archkit.RoomSchedule;
 import archkit.RoomSchedule.RoomQuery;
 import archkit.Sheets;
+import deliverykit.BuildingBudget;
 import deliverykit.DeliveryCli;
 import deliverykit.HouseCheck;
 import deliverykit.HousingPackage;
 import drawingkit.SheetSvg;
 import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
+import std.time.DateTime;
+import supplykit.SupplyCatalog;
+import supplykit.SupplyPlan;
 
 final twoStoreyHipPath = "../../framingkit/examples/housing-two-storey-hip.hxon";
 final housingT2Path = "../../framingkit/examples/housing-t2.hxon";
@@ -28,9 +32,11 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(report.contains("Clashes: none"));
   Expect.that(report.contains("0 errors"));
   Expect.that(report.contains("BuildingBudget, 0 unresolved"));
+  Expect.that(report.contains("when the team assembles the frame"));
   Expect.that(report.contains("No problems found."));
   final brief = check.brief("housing-two-storey-hip.hxon");
   Expect.that(brief.startsWith("ok  housing-two-storey-hip.hxon:"));
+  Expect.that(brief.contains("team,") && brief.contains("hired"));
 }
 
 @:test function twoStoreyHipDeliverySheetsCoverPerStoreyPlansRoofAndSchedules():Void {
@@ -117,7 +123,9 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
     "openings.csv",
     "services.csv",
     "electrical.csv",
+    "wall-boards.csv",
     "costs.csv",
+    "budget.csv",
     "budget.md",
     "accounting.csv",
     "bom.csv",
@@ -128,6 +136,8 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
     final f = serraPkg.file(name);
     Expect.that(f != null && f.text.trim() != "", 'Missing or empty bundle file $name');
   }
+  final serraBoards = serraPkg.file("wall-boards.csv")?.text ?? "";
+  Expect.that(serraBoards.contains("10/") && serraBoards.contains("20/"));
   final roomsCsv = serraPkg.file("rooms.csv")?.text ?? "";
   Expect.that(roomsCsv.contains("Ground") && roomsCsv.contains("Upper"));
   Expect.that(roomsCsv.contains("Living + dining") && roomsCsv.contains("Primary bedroom"));
@@ -141,21 +151,66 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(serraPkg.index.contains("A102 | Upper floor plan"));
   Expect.that(serraPkg.index.contains("A151 | Roof plan"));
 
-  // 2. Single-storey Casa Pátio T2 continues to build cleanly with Pataias pricing & full delivery sheets.
+  // 2. Single-storey Casa Pátio T2 continues to build cleanly with unified BuildingBudget + Pataias pricing & sheets.
   final t2Plan = DeliveryCli.loadHouse(housingT2Path).unwrap();
   final t2Pkg = HousingPackage.build(t2Plan, "R-T2").unwrap();
   Expect.that(t2Pkg.sheets.length >= 7);
   Expect.that(t2Pkg.file("costs.csv") != null);
+  Expect.that(t2Pkg.file("budget.csv") != null);
+  Expect.that(t2Pkg.file("budget.md") != null);
   Expect.that(t2Pkg.file("accounting.csv") != null);
+  Expect.that(t2Pkg.file("wall-boards.csv") != null);
   Expect.that(t2Pkg.file("rooms.csv") != null);
   Expect.that(t2Pkg.file("doors.csv") != null);
   Expect.that(t2Pkg.file("windows.csv") != null);
 
-  // 3. Industrial Warehouse 500 continues to build cleanly with BuildingBudget & delivery sheets.
+  // 3. Industrial Warehouse 500 builds cleanly with unified BuildingBudget, wall-boards.csv & delivery sheets.
   final whPlan = DeliveryCli.loadHouse(warehouse500Path).unwrap();
   final whPkg = HousingPackage.build(whPlan, "R-WH500").unwrap();
   Expect.that(whPkg.sheets.length >= 7);
   Expect.that(whPkg.file("costs.csv") != null);
+  Expect.that(whPkg.file("wall-boards.csv") != null);
   Expect.that((whPkg.file("budget.md")?.text ?? "").contains("0 unresolved"));
   Expect.that(whPkg.file("rooms.csv") != null);
+}
+
+@:test function unifiedBuildingBudgetAndSuppliesWorkAcrossSingleStoreyTwoStoreyAndWarehouse():Void {
+  final catalog = SupplyCatalog.load(Embed.text("../../../../core/supplykit/examples/supplies.hxon"),
+    path -> switch path {
+      case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
+      case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+      default: Err('Missing $path');
+    }).unwrap();
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+
+  // 2-storey Casa Serra: unified takeoff + BuildingBudget + Pataias rate-sheet comparison + SupplyPlan.
+  final serraPlan = DeliveryCli.loadHouse(twoStoreyHipPath).unwrap();
+  final serraBudget = BuildingBudget.compute(serraPlan, null, catalog, today, "R-SERRA").unwrap();
+  Expect.that(serraBudget.account.verifyComplete().isOk());
+  Expect.that(serraBudget.rateSheet != null);
+  Expect.that(serraBudget.teamTotalIncVat() > 100000.0);
+  Expect.that(serraBudget.hiredTotalIncVat() > serraBudget.teamTotalIncVat());
+  Expect.that(serraBudget.measures.get("floor_steel_kg") > 0.0);
+  Expect.that(serraBudget.measures.get("roof_kg") > 0.0);
+  Expect.that(serraBudget.measures.get("ext_wall_m2") > 100.0);
+  Expect.that(serraBudget.measures.get("worktop_m") > 2.0);
+  final serraSupplies = serraBudget.supplies(serraPlan).unwrap();
+  Expect.equal(serraSupplies.find("wall_height_mm") ?? 0.0, 3150.0);
+  final serraSupplyPlan = SupplyPlan.read(catalog, serraSupplies, today).unwrap();
+  Expect.that(serraSupplyPlan.shoppingList().contains("Wall linings"));
+  Expect.that(serraSupplies.comparison(serraSupplyPlan).unwrap().contains("PT32"));
+
+  // Industrial Warehouse 500: unified takeoff + BuildingBudget (general, no residential rateSheet) + SupplyPlan.
+  final whPlan = DeliveryCli.loadHouse(warehouse500Path).unwrap();
+  final whBudget = BuildingBudget.compute(whPlan, null, catalog, today, "R-WH500").unwrap();
+  Expect.that(whBudget.account.verifyComplete().isOk());
+  Expect.that(whBudget.rateSheet == null);
+  Expect.equal(whBudget.teamTotalIncVat(), whBudget.grandTotalIncVat);
+  Expect.that(whBudget.measures.get("ext_wall_m2") > 400.0);
+  Expect.that(whBudget.measures.get("steel_kg") > 5000.0);
+  final whSupplies = whBudget.supplies(whPlan).unwrap();
+  Expect.equal(whSupplies.find("wall_height_mm") ?? 0.0, 6000.0);
+  final whSupplyPlan = SupplyPlan.read(catalog, whSupplies, today).unwrap();
+  Expect.that(whSupplyPlan.shoppingList().contains("Wall linings"));
+  Expect.that(whSupplies.comparison(whSupplyPlan).unwrap().contains("PT32"));
 }

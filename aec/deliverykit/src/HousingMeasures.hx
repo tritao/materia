@@ -3,6 +3,7 @@ package deliverykit;
 import archkit.Plan;
 import archkit.ServiceLayout;
 import archkit.ServiceReview;
+import bimkit.core.Building;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming;
 import framingkit.RoofPanelLayout;
@@ -11,7 +12,7 @@ import framingkit.SteelPreset;
 import framingkit.authoring.FramingAuthoring;
 import supplykit.SupplyAccounting.QuantityBasis;
 
-/** Snapshot of the Casa Pátio assembly specification. No live plan references. */
+/** Snapshot of a building's geometry, framing, enclosure, fitout, and service takeoffs. No live plan references. */
 class HousingMeasures {
   public private(set) var panels:Null<RoofPanelLayout>;
   final values:Map<String, Float> = [];
@@ -25,6 +26,20 @@ class HousingMeasures {
     default: QuantityBasis.Net;
   }
 
+  /** Whether a building represents a framed residential dwelling eligible for the Pataias housing rate sheet. */
+  public static function isResidential(building:Building):Bool {
+    var hasLivingOrBedroom = false;
+    var hasSteelWall = false;
+    for (level in building.storeys) {
+      for (space in level.spaces)
+        if (space.use == "living" || space.use == "bedroom") hasLivingOrBedroom = true;
+      for (wall in level.walls)
+        if (wall.assembly.coreThickness > 0) hasSteelWall = true;
+    }
+    final hasFoundation = building.raft != null || building.foundation != null || building.pads.length > 0;
+    return hasLivingOrBedroom && hasSteelWall && hasFoundation && building.roofs.length > 0;
+  }
+
   function add(key:String, n:Float):Void {
     if (!values.exists(key)) keys.push(key);
     values.set(key, get(key) + n);
@@ -32,18 +47,21 @@ class HousingMeasures {
 
   function new() {}
 
-  public static function read(plan:Plan):Result<HousingMeasures, String> {
+  public static function read(plan:Plan, ?resolved:ResolvedFraming):Result<HousingMeasures, String> {
     final m = new HousingMeasures(), b = plan.building;
-    final raft = b.raft;
-    if (raft == null || b.storeys.length != 1 || b.roofs.length != 1 || b.roofs[0].spec.cassetteCover == null)
-      return Err("Pataias prices require one storey, a raft and a covered steel roof");
     m.add("grid_m2", plan.areaM2());
     m.add("usable_m2", plan.usableAreaM2());
-    m.add("raft_m3", raft.volume() / 1e9);
-    m.add("raft_m2", raft.area / 1e6);
-    m.add("raft_mat_m3", raft.area * raft.spec.thickness / 1e9);
-    m.add("raft_edge_m2", raft.edgeArea / 1e6);
-    m.add("raft_edge_m3", raft.edgeArea * raft.spec.edgeDrop / 1e9);
+    final raft = b.raft;
+    if (raft != null) {
+      m.add("raft_m3", raft.volume() / 1e9);
+      m.add("raft_m2", raft.area / 1e6);
+      m.add("raft_mat_m3", raft.area * raft.spec.thickness / 1e9);
+      m.add("raft_edge_m2", raft.edgeArea / 1e6);
+      m.add("raft_edge_m3", raft.edgeArea * raft.spec.edgeDrop / 1e9);
+    }
+    var concreteM3 = 0.0;
+    for (part in BuildingBudget.measureConcrete(b)) concreteM3 += part.volumeM3;
+    if (concreteM3 > 1e-6) m.add("concrete_m3", concreteM3);
     final works = b.earthworks;
     if (works != null) {
       final stages = works.stages;
@@ -56,7 +74,7 @@ class HousingMeasures {
         m.add("outside_survey_m2", works.outsideM2);
       }
     }
-    final frame = new ResolvedFraming(b);
+    final frame = resolved ?? new ResolvedFraming(b);
     final profiles = SteelPreset.catalog();
     final sizes:Map<String, Bool> = [], patterns:Map<String, Bool> = [];
     function steel(entries:Array<MemberSchedule>, key:String, gauge:Float):Result<Bool, String> {
@@ -65,7 +83,14 @@ class HousingMeasures {
         var kg = 0.0;
         if (sheet != null) kg = part.length * sheet.blank * gauge * 7850 / 1e9;
         else {
-          final profile = profiles.find(p -> p.profile == part.profile);
+          final section = part.component.section;
+          final profile:Null<steelkit.Channel> = part.role == "blocking" && section != null
+            ? new steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
+            section.thickness)
+            : profiles.find(p -> p.profile == part.profile)
+            ?? (section == null ? null
+            : new steelkit.Channel(part.profile, part.component.depth, part.component.height, section.lip,
+            section.thickness));
           if (profile == null) return Err("Missing section mass for " + part.profile);
           kg = profile.stockKg(part.length);
           m.add("channel_m", part.length / 1000);
@@ -109,39 +134,72 @@ class HousingMeasures {
       for (opening in run.wall.openings) if (opening.steelReinforced) m.add("reinforced_openings", 1);
       m.add("rivets", run.rivets.length);
       for (piece in run.sheathing) {
-        final key = switch piece.source?.id {
-          case "cb2", "cb6": "board_m2";
-          case "cb3": "eps_m2";
-          case "cb4": "render_m2";
-          case "cb5", "ca3": "cavity_m2";
-          case "ca1", "ca2", "ca4", "cb1": "lining_m2";
-          default: return Err("Unpriced wall layer " + piece.material);
-        }
+        final sourceId = piece.source?.id ?? "";
         final area = piece.area() / 1e6;
-        m.add(key, area);
-        if (key == "eps_m2") {
-          if (piece.thickness != 80 && piece.thickness != 140) return Err("Unpriced EPS thickness");
-          m.add(piece.thickness == 80 ? "eps_80_m2" : "eps_140_m2", area);
-        }
-        if (key == "cavity_m2") {
-          final exterior = piece.source?.id == "cb5";
-          if (piece.thickness != 80 && !(exterior && piece.thickness == 140)) return Err("Unpriced cavity thickness");
-          m.add(exterior && piece.thickness == 80 ? "exterior_fill_80_m2" : "standard_fill_m2", area);
+        switch sourceId {
+          case "cb2", "cb6":
+            m.add("board_m2", area);
+          case "cb3":
+            if (piece.thickness != 80 && piece.thickness != 140) return Err("Unpriced EPS thickness");
+            m.add("eps_m2", area);
+            m.add(piece.thickness == 80 ? "eps_80_m2" : "eps_140_m2", area);
+          case "cb4":
+            m.add("render_m2", area);
+          case "cb5", "ca3":
+            final exterior = sourceId == "cb5";
+            if (piece.thickness != 80 && !(exterior && piece.thickness == 140)) return Err("Unpriced cavity thickness");
+            m.add("cavity_m2", area);
+            m.add(exterior && piece.thickness == 80 ? "exterior_fill_80_m2" : "standard_fill_m2", area);
+          case "ca1", "ca2", "ca4", "cb1":
+            m.add("lining_m2", area);
+          default:
+            switch piece.face {
+              case "cavity":
+                m.add("cavity_m2", area);
+                m.add("standard_fill_m2", area);
+              case "interior":
+                m.add("lining_m2", area);
+              case "opening":
+                final lowerMat = piece.material.toLowerCase();
+                final isInterior = lowerMat.contains("gypsum") || lowerMat.contains("plaster");
+                m.add(isInterior ? "lining_m2" : "board_m2", area);
+              default:
+                m.add("board_m2", area);
+            }
         }
       }
     }
-    // Capture the wall schedule before roof members enter the shared counts.
+    // Capture the wall schedule before floor and roof members enter the shared counts.
     for (key in ["members", "operations", "rivets", "distinct_patterns", "distinct_blanks", "over_6m"])
       m.add("wall_" + key, m.get(key));
+    for (floor in frame.floors) {
+      final ops = m.get("operations");
+      _ = try steel(floor.schedule, "floor_steel_kg", 0);
+      m.add("floor_operations", m.get("operations") - ops);
+      m.add("floor_members", floor.schedule.length);
+      m.add("floor_rivets", floor.rivets.length);
+      m.add("rivets", floor.rivets.length);
+    }
     m.add("anchors", frame.anchors.length);
-    final roof = b.roofs[0], cover = roof.spec.cassetteCover;
-    if (cover == null || (frame.cassettes.length == 0 && frame.purlins.length == 0)) return Err("Missing roof steel");
-    final product = RoofPanelLayout.catalog().find(p -> cover.layers.length == 1
-      && cover.layers[0].material == p.material);
-    final layout = product == null ? null : new RoofPanelLayout(product);
-    if (layout == null && (cover.layers.length != 3 || cover.layers[0].id != "da2"
-      || cover.layers[1].id != "da3" || cover.layers[2].id != "da4"))
-      return Err("Unknown roof cover. Choose the Pataias layered cover or a catalogue panel.");
+    final extWallM2 = BuildingBudget.exteriorWallAreaM2(b);
+    if (extWallM2 > 1e-6) m.add("ext_wall_m2", extWallM2);
+
+    final catalogPanels = RoofPanelLayout.catalog();
+    final roofLayouts:Map<String, RoofPanelLayout> = [];
+    final roofProducts:Map<String, framingkit.RoofPanelLayout.PanelProduct> = [];
+    for (roof in b.roofs) {
+      final cover = roof.spec.cassetteCover ?? roof.spec.assembly;
+      final product = cover == null ? null
+        : catalogPanels.find(p -> cover.layers.length == 1 && cover.layers[0].material == p.material);
+      if (product != null) {
+        roofProducts.set(roof.spec.id, product);
+        final hasFramedCover = roof.spec.cassetteCover != null
+          && (frame.cassettes.exists(u -> u.roof.spec.id == roof.spec.id)
+          || frame.purlins.exists(p -> p.roof.spec.id == roof.spec.id));
+        if (hasFramedCover) roofLayouts.set(roof.spec.id, new RoofPanelLayout(product));
+      }
+    }
+
     for (unit in frame.cassettes) {
       final ops = m.get("operations");
       _ = try steel(unit.schedule, "roof_kg", unit.joint.gauge);
@@ -153,7 +211,15 @@ class HousingMeasures {
       m.add("rake_m", 2 * unit.width / 1000);
       if (unit.neighbor == 0) m.add("high_edge_m", unit.length / 1000);
       else if (unit.index < unit.neighbor) m.add("ridge_m", unit.length / 1000);
+      final layout = roofLayouts.get(unit.roof.spec.id);
       if (layout != null) _ = try layout.add(unit, RoofPanelLayout.supports(unit));
+    }
+    for (roofFrame in frame.generalRoofs) {
+      final ops = m.get("operations");
+      final sched = [for (rm in roofFrame.members) rm.toMemberSchedule()];
+      _ = try steel(sched, "roof_kg", 0);
+      m.add("roof_operations", m.get("operations") - ops);
+      m.add("roof_members", sched.length);
     }
     for (purlins in frame.purlins) {
       m.add("purlin_bay_mm", purlins.bay);
@@ -164,53 +230,90 @@ class HousingMeasures {
         default: m.add("roof_beam_kg", part.kg());
       }
       m.add("ridge_m", purlins.faces[0].length / 1000);
+      final layout = roofLayouts.get(purlins.roof.spec.id);
       for (face in purlins.faces) {
         m.add("roof_rows", purlins.rows.length);
         m.add("rake_m", 2 * face.width / 1000);
         if (layout != null) _ = try layout.add(face, purlins.rows);
       }
     }
-    for (part in roof.trim) {
-      if (part.covering && part.layer.id == cover.layers[cover.layers.length - 1].id)
-        m.add("roof_m2", part.panels.area * roof.spec.slopeFactor() / 1e6);
-      if (part.id.endsWith(":derived:fascia") || part.id.endsWith(":derived:soffit"))
-        m.add(part.id.endsWith(":derived:fascia") ? "fascia_m2" : "soffit_m2",
-          part.volume() / part.layer.thickness / 1e6);
-      if (part.layer.id == "de8") m.add("roof_rim_m2", part.volume() / part.layer.thickness / 1e6);
-      for (run in part.runs) {
-        m.add("gutter_m", (run.end - run.start) / 1000);
-        if (run.outlet != null) m.add("downpipes", 1);
+    for (roof in b.roofs) {
+      final cover = roof.spec.cassetteCover;
+      var roofAreaM2 = 0.0;
+      for (part in roof.trim) {
+        if (cover != null && part.covering && part.layer.id == cover.layers[cover.layers.length - 1].id)
+          roofAreaM2 += part.panels.area * roof.spec.slopeFactor() / 1e6;
+        if (part.id.endsWith(":derived:fascia") || part.id.endsWith(":derived:soffit"))
+          m.add(part.id.endsWith(":derived:fascia") ? "fascia_m2" : "soffit_m2",
+            part.volume() / part.layer.thickness / 1e6);
+        if (part.layer.id == "de8") m.add("roof_rim_m2", part.volume() / part.layer.thickness / 1e6);
+        for (run in part.runs) {
+          m.add("gutter_m", (run.end - run.start) / 1000);
+          if (run.outlet != null) m.add("downpipes", 1);
+        }
+      }
+      if (roofAreaM2 <= 1e-6 && roof.netSurfaceM2 > 1e-6) roofAreaM2 = roof.netSurfaceM2;
+      if (roofAreaM2 > 1e-6) m.add("roof_m2", roofAreaM2);
+      final layout = roofLayouts.get(roof.spec.id);
+      final product = roofProducts.get(roof.spec.id);
+      if (layout != null) {
+        if (Math.abs(layout.net - roofAreaM2) > 0.00001) return Err("Panel layout differs from roof area");
+        if (m.panels == null) m.panels = layout;
+        m.add("panel_count", layout.pieces.length);
+        m.add("panel_m2", layout.net);
+        m.add("panel_order_m2", layout.ordered);
+        m.add("panel_" + layout.product.thickness + "_m2", layout.ordered);
+        m.add("panel_order_kg", layout.ordered * layout.product.kgM2);
+        m.add("panel_lap_m2", layout.endLaps);
+        m.add("panel_trim_m2", layout.ordered - layout.net - layout.endLaps);
+        m.add("panel_seam_m", layout.sideSeams);
+      } else if (product != null && roofAreaM2 > 1e-6) {
+        m.add("panel_m2", roofAreaM2);
+        m.add("panel_order_m2", roofAreaM2);
+        m.add("panel_" + product.thickness + "_m2", roofAreaM2);
+        m.add("panel_order_kg", roofAreaM2 * product.kgM2);
+      } else if (roofAreaM2 > 1e-6) {
+        m.add("built_up_m2", roofAreaM2);
       }
     }
-    if (layout == null) m.add("built_up_m2", m.get("roof_m2"));
-    else {
-      if (Math.abs(layout.net - m.get("roof_m2")) > 0.00001) return Err("Panel layout differs from roof area");
-      m.panels = layout;
-      m.add("panel_count", layout.pieces.length);
-      m.add("panel_m2", layout.net);
-      m.add("panel_order_m2", layout.ordered);
-      m.add("panel_" + layout.product.thickness + "_m2", layout.ordered);
-      m.add("panel_order_kg", layout.ordered * layout.product.kgM2);
-      m.add("panel_lap_m2", layout.endLaps);
-      m.add("panel_trim_m2", layout.ordered - layout.net - layout.endLaps);
-      m.add("panel_seam_m", layout.sideSeams);
+
+    final seenFloors:Map<String, Bool> = [];
+    final seenCeilings:Map<String, Bool> = [];
+    var genericFloorM2 = 0.0;
+    var genericCeilingM2 = 0.0;
+    for (item in RoomCourse.resolve(b)) {
+      if (item.role == "floor-finish" && !seenFloors.exists(item.part.id)) {
+        seenFloors.set(item.part.id, true);
+        genericFloorM2 += item.area() / 1e6;
+      } else if (item.role == "room-ceiling" && !seenCeilings.exists(item.part.id)) {
+        seenCeilings.set(item.part.id, true);
+        genericCeilingM2 += item.area() / 1e6;
+      }
+      switch item.course.layer.id {
+        case "aa2": m.add("floor_m2", item.area() / 1e6);
+        case "aa3": m.add("floor_insulation_m3", item.course.volume / 1e9);
+        case "aa4": m.add("screed_m3", item.course.volume / 1e9);
+        case "aa5": m.add("tile_adhesive_m3", item.course.volume / 1e9);
+        case "aa6": m.add("tile_m2", item.area() / 1e6);
+        case "aa8":
+          m.add("skirting_m", item.length() / 1000);
+          m.add("skirting_m2", item.area() / 1e6);
+        case "aa10": m.add("cable_skirting_m", item.length() / 1000);
+        case "dd3":
+          m.add("raft_edge_insulation_m2", item.area() / 1e6);
+          m.add("raft_edge_insulation_m", item.length() / 1000);
+        case "da6": m.add("ceiling_m2", item.area() / 1e6);
+        default:
+      }
     }
-    for (item in RoomCourse.resolve(b)) switch item.course.layer.id {
-      case "aa2": m.add("floor_m2", item.area() / 1e6);
-      case "aa3": m.add("floor_insulation_m3", item.course.volume / 1e9);
-      case "aa4": m.add("screed_m3", item.course.volume / 1e9);
-      case "aa5": m.add("tile_adhesive_m3", item.course.volume / 1e9);
-      case "aa6": m.add("tile_m2", item.area() / 1e6);
-      case "aa8":
-        m.add("skirting_m", item.length() / 1000);
-        m.add("skirting_m2", item.area() / 1e6);
-      case "aa10": m.add("cable_skirting_m", item.length() / 1000);
-      case "dd3":
-        m.add("raft_edge_insulation_m2", item.area() / 1e6);
-        m.add("raft_edge_insulation_m", item.length() / 1000);
-      case "da6": m.add("ceiling_m2", item.area() / 1e6);
-      default:
+    if (m.get("floor_m2") <= 1e-6 && genericFloorM2 > 1e-6) m.add("floor_m2", genericFloorM2);
+    if (m.get("ceiling_m2") <= 1e-6 && genericCeilingM2 > 1e-6) m.add("ceiling_m2", genericCeilingM2);
+    if (m.get("lining_m2") <= 1e-6) {
+      var finishLiningM2 = 0.0;
+      for (finish in b.wallFinishes) if (finish.area > 0) finishLiningM2 += finish.area / 1e6;
+      if (finishLiningM2 > 1e-6) m.add("lining_m2", finishLiningM2);
     }
+
     for (level in b.storeys) {
       for (deck in level.decks) m.add("terrace_m2", deck.areaM2());
       for (wall in level.walls) for (o in wall.openings) {
@@ -268,18 +371,6 @@ class HousingMeasures {
     m.add("water_m", m.get("cold_m") + m.get("hot_m"));
     m.add("member_ratio", m.get("members") / 1027);
     for (p in plan.binding.value.servicePoint) if (p.device != "") m.add("devices", 1);
-    for (key in [
-      "grid_m2",
-      "wall_kg",
-      "board_m2",
-      "eps_m2",
-      "lining_m2",
-      "roof_m2",
-      "floor_m2",
-      "tile_m2",
-      "ceiling_m2"
-    ])
-      if (m.get(key) <= 0) return Err("Missing Pataias quantity " + key);
     return Ok(m);
   }
 }

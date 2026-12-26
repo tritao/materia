@@ -9,7 +9,6 @@ import archkit.RoomSchedule.RoomQuery;
 import archkit.SheetExport;
 import archkit.Sheets;
 import codes.pt.Rule.RuleResult;
-import deliverykit.HousingCost.HousingPrices;
 import drawingkit.Sheet;
 import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.FramingAuthoring;
@@ -131,21 +130,24 @@ class HousingPackage {
     if (archkit.RoofMoistureReview.csv(plan) is Ok(moistureCsv))
       result.push(new PackageFile("roof-moisture.csv", "Condensation check under the roof panel", moistureCsv));
 
-    switch HousingMeasures.read(plan) {
-      case Ok(measures):
-        final cost = new HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
-        result.push(new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures)));
-        if (HousingAccounting.read(plan, cost, revision:) is Ok(account))
-          result.push(new PackageFile("accounting.csv", "Reconciled building quantity account", account.csv()));
-        final panels = measures.panels;
-        if (panels != null)
-          result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
-      case Err(_):
-        final budget = try BuildingBudget.compute(plan, revision:);
-        result.push(new PackageFile("costs.csv", "Materials, waste and labour budget by category", budget.csv()));
-        result.push(new PackageFile("budget.md", "Building budget summary", budget.summary()));
-        result.push(new PackageFile("accounting.csv", "Reconciled building quantity account", budget.account.csv()));
+    final budget = try BuildingBudget.compute(plan, revision:);
+    result.push(new PackageFile("budget.md", "Building budget summary", budget.summary()));
+    final rateSheet = budget.rateSheet;
+    if (rateSheet != null) {
+      result.push(new PackageFile("costs.csv", "Quantities, rates and totals", rateSheet.csv(budget.measures)));
+      result.push(new PackageFile("budget.csv", "Materials, waste and labour budget by category", budget.csv()));
+      final account = switch HousingAccounting.read(plan, rateSheet, revision:) {
+        case Ok(acc): acc;
+        case Err(_): budget.account;
+      };
+      result.push(new PackageFile("accounting.csv", "Reconciled building quantity account", account.csv()));
+    } else {
+      result.push(new PackageFile("costs.csv", "Materials, waste and labour budget by category", budget.csv()));
+      result.push(new PackageFile("accounting.csv", "Reconciled building quantity account", budget.account.csv()));
     }
+    final panels = budget.measures.panels;
+    if (panels != null)
+      result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
 
     if (framing.purlins.length > 0)
       result.push(new PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",

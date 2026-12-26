@@ -5,6 +5,7 @@ import bimkit.core.Building;
 import bimkit.core.PolygonRoom;
 import bimkit.core.Roof;
 import bimkit.core.WallLayer;
+import deliverykit.HousingCost.HousingPrices;
 import deliverykit.WallLiningBudget.WallLiningConfig;
 import framingkit.ManufacturingAudit;
 import framingkit.ResolvedFraming;
@@ -97,15 +98,18 @@ class BuildingBudgetConfig {
   public final extraLossAllowancePercent:Float;
   public final revision:String;
   public final option:String;
+  public final prices:Null<HousingPrices>;
 
   public function new(?rates:BuildingBudgetRates, ?wallLining:WallLiningConfig,
-      extraLossAllowancePercent:Float = 0.0, revision:String = "", option:String = "general") {
+      extraLossAllowancePercent:Float = 0.0, revision:String = "", option:String = "general",
+      ?prices:HousingPrices) {
     this.rates = rates ?? new BuildingBudgetRates();
     this.wallLining = wallLining ?? new WallLiningConfig(null, null, null, null, null, 10.0, this.rates.vatPercent,
       true, 0.0, revision, option);
     this.extraLossAllowancePercent = extraLossAllowancePercent;
     this.revision = revision;
     this.option = option;
+    this.prices = prices;
   }
 }
 
@@ -197,6 +201,8 @@ class BuildingBudget {
   public final buildingId:String;
   public final buildingLabel:String;
   public final floorAreaM2:Float;
+  public final measures:HousingMeasures;
+  public final rateSheet:Null<HousingCost>;
   public final supplyBudget:SupplyBudget;
   public final lines:ReadonlyArray<BudgetLineItem>;
   public final byCategory:ReadonlyArray<BudgetCategorySummary>;
@@ -222,13 +228,15 @@ class BuildingBudget {
   public final grandTotalExVat:Float;
   public final grandTotalIncVat:Float;
 
-  function new(buildingId:String, buildingLabel:String, floorAreaM2:Float, supplyBudget:SupplyBudget,
-      wallLining:Null<WallLiningBudget>, shopSteelKg:Float, roofSteelKg:Float, totalConcreteM3:Float,
-      totalFloorFinishM2:Float, totalRoofAreaM2:Float, totalWallCladdingM2:Float, totalWallLiningM2:Float,
-      totalOpenings:Int) {
+  function new(buildingId:String, buildingLabel:String, floorAreaM2:Float, measures:HousingMeasures,
+      rateSheet:Null<HousingCost>, supplyBudget:SupplyBudget, wallLining:Null<WallLiningBudget>, shopSteelKg:Float,
+      roofSteelKg:Float, totalConcreteM3:Float, totalFloorFinishM2:Float, totalRoofAreaM2:Float,
+      totalWallCladdingM2:Float, totalWallLiningM2:Float, totalOpenings:Int) {
     this.buildingId = buildingId;
     this.buildingLabel = buildingLabel;
     this.floorAreaM2 = round3(floorAreaM2);
+    this.measures = measures;
+    this.rateSheet = rateSheet;
     this.supplyBudget = supplyBudget;
     this.lines = [for (l in supplyBudget.lines) toBudgetLineItem(l)];
     this.byCategory = [for (c in supplyBudget.byCategory) new BudgetCategorySummary(BudgetCategory.fromRaw(c.category)
@@ -265,7 +273,26 @@ class BuildingBudget {
   public function category(kind:BudgetCategory):Null<BudgetCategorySummary>
     return byCategory.find(c -> c.category == kind);
 
-  /** Compute a complete materials + waste + labour budget and reconciled QuantityAccount for `plan`. */
+  /** Whether `building` is a framed residential dwelling eligible for residential rate-sheet comparison. */
+  public static function isResidential(building:Building):Bool return HousingMeasures.isResidential(building);
+
+  /** Team-assembled total inc. VAT (from rate sheet when applicable, otherwise generalized grand total). */
+  public function teamTotalIncVat():Float return rateSheet != null ? rateSheet.get("self_house") : grandTotalIncVat;
+
+  /** Hired-crew total inc. VAT (from rate sheet when applicable, otherwise generalized grand total). */
+  public function hiredTotalIncVat():Float return rateSheet != null ? rateSheet.get("hired_house") : grandTotalIncVat;
+
+  /** Reprice this building's unified takeoff against an explicit rate-sheet catalogue. */
+  public function priceWith(prices:HousingPrices):HousingCost return new HousingCost(measures, prices);
+
+  /** Build `SupplyMeasures` for `SupplyPlan` (`--shopping`, `--comparison`, `--shipments`) from this budget. */
+  public function supplies(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String> {
+    final cost = prices != null ? new HousingCost(measures, prices)
+      : rateSheet ?? new HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
+    return HousingSupplies.read(plan, cost);
+  }
+
+  /** Compute a complete materials + waste + labour budget, unified takeoff, and reconciled QuantityAccount for `plan`. */
   public static function compute(plan:Plan, ?config:BuildingBudgetConfig, ?catalog:SupplyCatalog,
       ?date:DateTime, revision:String = ""):Result<BuildingBudget, String> {
     final cfg = config ?? new BuildingBudgetConfig(null, null, 0.0, revision);
@@ -281,8 +308,10 @@ class BuildingBudget {
 
     final builder = new SupplyBudgetBuilder(rev, cfg.option);
 
-    // 1. Structural steel framing (shop-cut walls/floors/cassettes/general roofs + bought-in Z-purlins/girders).
+    // 1. Structural steel framing (shop-cut walls/floors/cassettes/general roofs + bought-in Z-purlins/girders)
+    //    and unified building takeoff across all storeys.
     final frame = new ResolvedFraming(building);
+    final measures = try HousingMeasures.read(plan, frame);
     final audit = ManufacturingAudit.resolve(frame);
     final shopSteelKg = audit.kg;
     final roofSteelKg = audit.roofKg;
@@ -435,9 +464,17 @@ class BuildingBudget {
     final order = [for (cat in categoryOrder) cat.rawValue];
     final built = try builder.build(order, titles);
 
-    return Ok(new BuildingBudget(building.id, building.label, building.areaM2(), built, wallLiningBudget, shopSteelKg,
-      roofSteelKg, totalConcreteM3, totalFloorFinishM2, totalRoofAreaM2, totalWallCladdingM2, totalWallLiningM2,
-      totalOpenings));
+    final rateSheet:Null<HousingCost> = if (cfg.prices != null) {
+      new HousingCost(measures, cfg.prices);
+    } else if (HousingMeasures.isResidential(building)) {
+      new HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
+    } else {
+      null;
+    };
+
+    return Ok(new BuildingBudget(building.id, building.label, building.areaM2(), measures, rateSheet, built,
+      wallLiningBudget, shopSteelKg, roofSteelKg, totalConcreteM3, totalFloorFinishM2, totalRoofAreaM2,
+      totalWallCladdingM2, totalWallLiningM2, totalOpenings));
   }
 
   /** Renders a deterministic CSV breakdown of all line items, category totals, and grand total. */
@@ -483,7 +520,7 @@ class BuildingBudget {
     return out.toString();
   }
 
-  static function measureConcrete(building:Building):Array<{id:String, label:String, volumeM3:Float}> {
+  internal static function measureConcrete(building:Building):Array<{id:String, label:String, volumeM3:Float}> {
     final parts:Array<{id:String, label:String, volumeM3:Float}> = [];
     final raft = building.raft;
     if (raft != null && raft.volume() > 1e-6)
@@ -540,6 +577,12 @@ class BuildingBudget {
         cover += part.panels.area * roof.spec.slopeFactor() / 1e6;
     }
     return cover;
+  }
+
+  internal static function exteriorWallAreaM2(building:Building):Float {
+    var total = 0.0;
+    for (group in measureExteriorWallCladding(building)) total += group.areaM2;
+    return total;
   }
 
   static function measureExteriorWallCladding(building:Building):Array<AreaGroup> {
