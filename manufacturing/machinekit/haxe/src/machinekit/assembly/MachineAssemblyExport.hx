@@ -16,16 +16,16 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MachineAssemblyExport {
   public static function deriveFasteners(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation {
     if (assembly.fastenersDerived != null) throw "The joint fasteners of this assembly are already derived";
-    var derivation = JointFasteners.derive(assembly, options);
-    derivation.require();
-    for (line in derivation.lines()) assembly.addBomItem(line.item, line.quantity);
+    var derived = JointFasteners.deriveOverlay(assembly, options);
+    derived.fasteners.require();
+    for (line in derived.fasteners.lines()) assembly.addBomItem(line.item, line.quantity);
     // The derived holes become part of the parts' geometry, so the solids and every export show what the joints need.
     for (entry in assembly.components()) {
-      var cuts = derivation.machining.get(entry.id);
-      if (cuts != null) entry.component.machine(cuts);
+      var cuts = derived.overlay.cutsFor(entry.id);
+      if (cuts.length > 0) entry.component.machine(cuts);
     }
-    assembly.fastenersDerived = derivation;
-    return derivation;
+    assembly.fastenersDerived = derived.fasteners;
+    return derived.fasteners;
   }
 
   public static function checkJointLoads(assembly:MachineAssembly,

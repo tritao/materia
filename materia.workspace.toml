@@ -569,3 +569,8 @@ name = "machinekit-gantry-welder-split"
 path = "manufacturing/machinekit/authoring/tests/adapter/haxeon.toml"
 name = "machinekit-recipe-adapter"
 tags = ["cadkit"]
+
+[[projects]]
+path = "manufacturing/machinekit/tests/mk2-overlay-integrity/haxeon.toml"
+name = "machinekit-mk2-overlay-integrity"
+tags = ["cadkit"]

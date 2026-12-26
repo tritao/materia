@@ -1,0 +1,20 @@
+version = 1
+entry = "Mk2OverlayIntegrityTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "machinekit-mk2-overlay-integrity-tests"
+
+[dependencies]
+cadkit = { workspace = true }
+componentkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-core = { workspace = true }
+projectkit = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

@@ -414,6 +414,38 @@ class MachineComponent {
   }
 
   /**
+   * Realizes this component's solid with `cuts` applied on top of its recording, without mutating
+   * `this.machining` or invalidating any component cache (BOM, mass, recorded contents).
+   * Returns a fresh owned `Part` that the caller closes.
+   */
+  public function geometryWithOverlay(cuts:ReadonlyArray<cadkit.parametric.HoleSpec>,
+      detail:ComponentDetail = Preview):Part {
+    if (cuts.length == 0 || detail == ComponentDetail.Envelope) return geometry(detail);
+    if (!machinable()) throw 'Part "$designation" does not cut derived holes into its geometry';
+    if (!isRecorded()) throw new NoGeometry(designation);
+    final effectiveCuts:Array<cadkit.parametric.HoleSpec> = machining.length == 0
+      ? [for (cut in cuts) cut] : machining.concat([for (cut in cuts) cut]);
+    machinekit.catalog.SupplierLibraries.installResolver();
+    final builder =
+      new cadkit.parametric.recording.DocumentBuilder(new cadkit.parametric.DocumentId("document-recording"));
+    defer builder.close();
+    PartRecordings.declareInputs(this, builder);
+    final body = record(builder, detail);
+    if (body == null) throw new NoGeometry(designation);
+    final recordedBody = body;
+    var result = recordedBody;
+    final sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
+    builder.group("Fasteners", () -> {
+      final target = sheet;
+      result = builder.label(target != null ? builder.sheetHoles(target, effectiveCuts)
+        : builder.holes(recordedBody, effectiveCuts), "Derived holes");
+    });
+    builder.output(result);
+    final key = builder.digest();
+    return recordedSolids.get(key, () -> PartRecordings.solid(builder.finish()));
+  }
+
+  /**
    * The named datum frames the recording declares (`DocumentBuilder.datum`), in the part's own frame: a datum's normal is the
    * frame's +Z, its x direction +X. Interfaces (bolted faces, mounts) are built from these, so they move with the geometry.
    */

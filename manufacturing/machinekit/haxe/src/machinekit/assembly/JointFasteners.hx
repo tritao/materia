@@ -167,6 +167,16 @@ class FastenerDerivation {
     for (joint in joints) total += joint.count;
     return total;
   }
+
+  /** Immutable per-instance machining overlay for all holes derived in this result. */
+  public function overlay():MachiningOverlay return MachiningOverlay.fromMap(machining);
+}
+
+/** Pure result of `JointFasteners.deriveOverlay`: immutable hole overlay, derived fasteners, and diagnostics. */
+typedef FastenerOverlayResult = {
+  var overlay:MachiningOverlay;
+  var fasteners:FastenerDerivation;
+  var diagnostics:Diagnostics;
 }
 
 /**
@@ -344,8 +354,21 @@ class JointFasteners {
   /** The share of a hole's diameter the clearance volumes take, so a modelled hole's polygons and rounding do not catch. */
   public static inline var HOLE_SHARE:Float = 0.9;
 
+  /**
+   * Purely derives the fasteners and per-instance hole machining overlay for `assembly` without mutating any
+   * `MachineComponent` in place. Callers realize machined solids via `component.geometryWithOverlay(result.overlay.cutsFor(id))`.
+   */
+  public static function deriveOverlay(assembly:MachineAssembly, ?options:FastenerOptions):FastenerOverlayResult {
+    final derivation = JointFastenerMatching.derive(assembly, options);
+    return {
+      overlay: MachiningOverlay.fromMap(derivation.machining),
+      fasteners: derivation,
+      diagnostics: derivation.diagnostics
+    };
+  }
+
   public static function derive(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation
-    return JointFastenerMatching.derive(assembly, options);
+    return deriveOverlay(assembly, options).fasteners;
 
   /** The slip check of the declared loads (`JointSlip`): each meets the joints of its member pair; a load that meets none is an error. */
   public static function slip(result:FastenerDerivation, loads:Array<JointLoad>,
