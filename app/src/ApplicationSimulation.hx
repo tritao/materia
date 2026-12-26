@@ -498,6 +498,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         return result;
       };
       AppSessionProviders.prepare(build, scene, session, laserRendererFactory, plantPoses);
+      // The robots, the environment and the programs' contact exclusions all join this batch.
+      createdSpace.session.beginTopologyUpdate();
+      openTopology = createdSpace.session;
       for (index in 0...models.length) {
         if (control != null) control.throwIfCancelled();
         var editable = models[index];
@@ -623,8 +626,6 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
       var pendingSheets:Array<{record:materia.project.SceneArtifactSheet, object:SceneObjectData}> = [];
-      createdSpace.session.beginTopologyUpdate();
-      openTopology = createdSpace.session;
       for (object in environmentRecords) if ((object.collisionEnabled
         || object.dynamicBody) && !assemblyOwned.exists(object.id) && scene.hasCollisionBody(object.id)) {
         if (control != null) control.throwIfCancelled();
@@ -703,8 +704,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
             1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]))
         });
       }
-      // The programs' contact exclusions below join the environment's batch. Sheet stock and mounted tools read the
-      // compiled bodies and edit the topology in batches of their own, so they need this one closed.
+      // Sheet stock and mounted tools read the compiled bodies and edit the topology in batches of their own, so they
+      // need this one closed.
       if (pendingSheets.length > 0 || candidateToolRuntimes != null) closeTopology();
       if (session != null && pendingSheets.length > 0) {
         for (pending in pendingSheets) {
@@ -983,7 +984,11 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   /** Stops a space, removes its robots, then releases the space itself. */
   static function releaseSpace(released:Null<SimulationSpace>, robots:Null<Simulation>):Void {
-    if (released != null) released.session.stop();
+    if (released != null) {
+      released.session.stop();
+      // Never ended: the world goes with everything in it, so its model is not compiled again without its robots.
+      if (!released.session.isUpdatingTopology()) released.session.beginTopologyUpdate();
+    }
     if (robots != null) robots.dispose();
     if (released != null) released.dispose();
   }

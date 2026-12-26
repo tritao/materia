@@ -559,6 +559,11 @@ class SimulationRobotDescBuilder {
     }
   }
 
+  static function hasCouplingLaws(blueprint:RobotRuntimeBlueprint):Bool {
+    for (coupling in blueprint.couplings) if (coupling.stiffnessLaw != null) return true;
+    return false;
+  }
+
   static function applyCouplingLaws(owner:Ownedrk_simulation,
       robotIndex:Int,
       blueprint:RobotRuntimeBlueprint):Void {

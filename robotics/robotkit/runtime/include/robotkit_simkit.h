@@ -506,6 +506,10 @@ RK_API void RK_CALL rk_simulation_destroy(rk_simulation simulation);
  * ticked as an independent runtime; advance the session instead. All robots
  * should be added before the session's first step or start.
  *
+ * Joins a topology update the caller has open on the session's world, which
+ * then compiles the robot when it ends. Until then its joint state cannot be
+ * set, and a failed add leaves its partial bodies in that update.
+ *
  * @param simulation Shared simulation owner.
  * @param blueprint Compiled robot topology and joint metadata.
  * @param robot_desc Optional versioned initial-pose descriptor. A null pointer

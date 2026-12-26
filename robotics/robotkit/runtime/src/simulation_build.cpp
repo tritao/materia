@@ -311,9 +311,12 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
         if (changes != 0)
             nkscene_change_set_destroy(changes);
 
-        require_sim(nksim_world_begin_topology_update(world),
-                    "nksim_world_begin_topology_update");
-        topology_update = true;
+        // A batch the caller has open takes the robot too, and compiles it when the caller ends it.
+        const auto began = nksim_world_begin_topology_update(world);
+        if (began != NKSIM_ERROR_INVALID_STATE) {
+            require_sim(began, "nksim_world_begin_topology_update");
+            topology_update = true;
+        }
         const bool has_tool = robot_desc &&
             robot_desc->tool_shape_count > 0;
         if (has_tool && (robot_desc->tool_link_index >= blueprint.link_count ||
@@ -772,9 +775,10 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                                                    pairs.data(), uint32_t(pairs.size())),
                         "nksim_world_set_exclusions");
         }
-        const auto topology_result = nksim_world_end_topology_update(world);
-        topology_update = false;
-        require_sim(topology_result, "nksim_world_end_topology_update");
+        if (topology_update) {
+            topology_update = false;
+            require_sim(nksim_world_end_topology_update(world), "nksim_world_end_topology_update");
+        }
         binding->device_free_.assign(blueprint.joint_count, 0);
         binding->device_previous_.assign(blueprint.joint_count, std::nullopt);
         binding->device_hold_stiffness_ = std::move(device_hold_stiffness);

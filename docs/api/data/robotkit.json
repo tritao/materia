@@ -25325,7 +25325,7 @@
        "name": "addRobot",
        "kind": "method",
        "signature": "(blueprint:RobotRuntimeBlueprint, ?initialPose:Pose2, ?virtualDevice:VirtualDeviceOptions, ?tool:Array<CollisionShape>, ?toolLink:Int, ?toolMargin:Float, ?toolGap:Float):RobotRuntime",
-       "doc": "Adds topology before the first start or step."
+       "doc": "Adds topology before the first start or step. It joins the session's open topology batch, if there is one."
       },
       {
        "name": "addRobotAtPose",

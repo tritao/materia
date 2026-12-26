@@ -1133,7 +1133,14 @@
       {
        "name": "endTopologyUpdate",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Ends the batch even when compiling it fails, which leaves the world as it was before the batch."
+      },
+      {
+       "name": "isUpdatingTopology",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a batch begun here is open, so what it added is not compiled yet."
       },
       {
        "name": "createObject",

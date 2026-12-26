@@ -1019,6 +1019,30 @@ static void kinematic_fanout_accepts_a_coupling_law() {
     assert(rk_simulation_set_coupling_law(fixture.simulation, 0, &law) == RK_ERROR_INVALID_ARGUMENT);
 }
 
+// Robots added while the caller has a topology update open join it, and then move as robots added one by one.
+static void robots_join_an_open_topology_update() {
+    const auto model = gravity_arm(50.0);
+    const auto fall = [&](bool batched) {
+        SessionFixture fixture(0.01);
+        if (batched) assert(nksim_world_begin_topology_update(fixture.world) == NKSIM_OK);
+        rk_robot_runtime robots[2]{};
+        for (auto &robot : robots)
+            assert(rk_simulation_add_robot(fixture.simulation, &model, nullptr, &robot) == RK_OK);
+        if (batched) {
+            assert(nksim_world_begin_topology_update(fixture.world) == NKSIM_ERROR_INVALID_STATE);
+            assert(nksim_world_end_topology_update(fixture.world) == NKSIM_OK);
+        }
+        assert(nksim_world_end_topology_update(fixture.world) == NKSIM_ERROR_INVALID_STATE);
+        for (uint64_t tick = 0; tick < 20; ++tick) assert(fixture.step(tick * 10000000) == RK_OK);
+        std::array<double, 2> positions{};
+        for (int index = 0; index < 2; ++index) positions[index] = state(robots[index]).position[0];
+        return positions;
+    };
+    const auto apart = fall(false);
+    assert(apart[0] != 0.0);
+    assert(fall(true) == apart);
+}
+
 static void servo_target_runs_through_the_runtime() {
     const double load = 9.81 * 0.5;
     auto command = arm_command(RK_TARGET_SERVO, 0.0);
@@ -1892,6 +1916,7 @@ int main() {
     actuator_limit_stalls_then_lifts();
     servo_target_runs_through_the_runtime();
     kinematic_fanout_accepts_a_coupling_law();
+    robots_join_an_open_topology_update();
     blueprint_joint_friction_holds_an_arm();
     link_shape_contact_softness_reaches_the_backend();
     link_primitives_collide_in_link_frame();

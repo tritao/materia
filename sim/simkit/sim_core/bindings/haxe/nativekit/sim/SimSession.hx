@@ -21,6 +21,7 @@ class SimSession implements std.Disposable {
   final stepObservers:Array<{id:Int, callback:Void->Void}> = [];
   final resetObservers:Array<{id:Int, callback:Void->Void}> = [];
   var nextStepObserverId:Int = 1;
+  var topologyOpen:Bool = false;
   var disposed:Bool = false;
 
   public function new(scene:Scene, world:nksim_world) {
@@ -187,11 +188,18 @@ class SimSession implements std.Disposable {
     ensureLive();
     if (isRunning()) throw "Stop the session before changing topology";
     SimWorld.check(NativeKitSim.nksim_world_begin_topology_update(world), "session.beginTopologyUpdate");
+    topologyOpen = true;
   }
+
+  /** Ends the batch even when compiling it fails, which leaves the world as it was before the batch. */
   public function endTopologyUpdate():Void {
     ensureLive();
+    topologyOpen = false;
     SimWorld.check(NativeKitSim.nksim_world_end_topology_update(world), "session.endTopologyUpdate");
   }
+
+  /** Whether a batch begun here is open, so what it added is not compiled yet. */
+  public function isUpdatingTopology():Bool return topologyOpen;
 
   public function createObject(motion:MotionType,
       shape:SimShape,

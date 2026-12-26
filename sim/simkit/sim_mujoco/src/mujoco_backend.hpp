@@ -517,6 +517,7 @@ private:
     std::unordered_map<std::uint64_t, JointRecord> saved_joints;
     std::vector<std::uint64_t> saved_joint_order;
     std::vector<nksim::BackendJointCoupling> saved_couplings;
+    std::map<std::pair<std::uint64_t, std::uint64_t>, std::vector<nksim::BackendComplianceSpring>> saved_coupling_laws;
     std::vector<nksim::BackendClosure> saved_closures;
     std::vector<nksim::BackendContactPair> contact_pairs;
     /** Declared exclusion sets: each body's set (its first body), and the excluded pairs. */

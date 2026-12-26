@@ -90,7 +90,7 @@ class Simulation implements std.Disposable {
     }
   }
 
-  /** Adds topology before the first start or step. */
+  /** Adds topology before the first start or step. It joins the session's open topology batch, if there is one. */
   @:borrowed public function addRobot(blueprint:RobotRuntimeBlueprint,
       ?initialPose:Pose2,
       ?virtualDevice:VirtualDeviceOptions,
@@ -172,32 +172,44 @@ class Simulation implements std.Disposable {
     var interpolatePosition = currentSpace != null && currentSpace.backend == SimulationSpace.MUJOCO
       && virtualDevice == null;
     SimulationRobotDescBuilder.validateCouplingLaws(blueprint);
-    SimulationRobotDescBuilder.acquireScratch();
+    // A robot and its coupling laws compile once, together with whatever else the caller has in an open batch.
+    var batched = !session.isUpdatingTopology() && SimulationRobotDescBuilder.hasCouplingLaws(blueprint);
+    if (batched) session.beginTopologyUpdate();
     var result = try {
-      var built = SimulationRobotDescBuilder.build(blueprint,
-        initialPose,
-        virtualDevice,
-        linkCollisionBoxes,
-        closures,
-        tool,
-        toolLink,
-        toolMargin,
-        toolGap,
-        holdAtRest,
-        linkExcludes,
-        restContactGroup,
-        interpolatePosition);
-      RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(),
-        blueprint.nativeValue(),
-        built.desc,
-        built.extraHulls);
-    } catch (error:Exception) {
+      SimulationRobotDescBuilder.acquireScratch();
+      var added = try {
+        var built = SimulationRobotDescBuilder.build(blueprint,
+          initialPose,
+          virtualDevice,
+          linkCollisionBoxes,
+          closures,
+          tool,
+          toolLink,
+          toolMargin,
+          toolGap,
+          holdAtRest,
+          linkExcludes,
+          restContactGroup,
+          interpolatePosition);
+        RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(),
+          blueprint.nativeValue(),
+          built.desc,
+          built.extraHulls);
+      } catch (error:Exception) {
+        SimulationRobotDescBuilder.releaseScratch();
+        throw error;
+      }
       SimulationRobotDescBuilder.releaseScratch();
+      check(added.status, "simulation.addRobot");
+      SimulationRobotDescBuilder.applyCouplingLaws(owner, robots.length, blueprint);
+      added;
+    } catch (error:Exception) {
+      if (batched) try session.endTopologyUpdate() catch (_:Exception) {
+        // `error` is what is reported.
+      }
       throw error;
     }
-    SimulationRobotDescBuilder.releaseScratch();
-    check(result.status, "simulation.addRobot");
-    SimulationRobotDescBuilder.applyCouplingLaws(owner, robots.length, blueprint);
+    if (batched) session.endTopologyUpdate();
     var runtime:Null<RobotRuntime> = null;
     var capture = () -> {
       var bound = runtime;
@@ -341,6 +353,7 @@ class Simulation implements std.Disposable {
   public function setPowerUpOffsets(robotIndex:Int, offsets:Array<Float>):Void {
     ensureLive();
     if (offsets == null) throw "Power-up offsets require a full joint vector";
+    compileOpenBatch();
     check(RobotKitSimKit.rk_simulation_set_power_up_offsets(owner.borrow(), robotIndex, offsets),
       "simulation.setPowerUpOffsets");
     powerUpOffsets.set(robotIndex, offsets.copy());
@@ -352,10 +365,18 @@ class Simulation implements std.Disposable {
     ensureLive();
     if (offsets == null || drives == null
       || drives.length == 0) throw "Side startup placement requires offsets and explicit motor followers";
+    compileOpenBatch();
     check(RobotKitSimKit.rk_simulation_set_power_up_sides(owner.borrow(), robotIndex, offsets, drives),
       "simulation.setPowerUpSides");
     powerUpOffsets.set(robotIndex, offsets.copy());
     powerUpSideDrives.set(robotIndex, drives.copy());
+  }
+
+  /** Joint state can only be set on compiled joints: compiles what the session's open batch holds, and keeps batching. */
+  function compileOpenBatch():Void {
+    if (!session.isUpdatingTopology()) return;
+    session.endTopologyUpdate();
+    session.beginTopologyUpdate();
   }
 
   public function setJointSlip(robotIndex:Int, joint:Int, offset:Float):Void {

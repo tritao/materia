@@ -469,6 +469,58 @@ void an_ended_session_leaves_its_removals_to_the_next_use() {
     nkscene_scene_destroy(scene);
 }
 
+/** The arm's motion once leaned over, which its brake and the spring between its joints both act on. */
+std::vector<std::uint64_t> run_leaning(MujocoBackend &backend, std::size_t bodies) {
+    assert(backend.joint_set_state(1, 0.4, 0.0) == NKSIM_OK);
+    return run(backend, bodies, 50);
+}
+
+// A batch compiles once whatever it holds, and the arm it makes moves as one put together step by step.
+void brakes_and_coupling_laws_wait_for_their_batch() {
+    const Scene scene;
+    const auto count = scene.bodies.size();
+    const std::vector<nksim::BackendComplianceSpring> law{{0.02, {{1, 0.001}}}};
+    const nksim::BrakeParameters brake{0.5, 0.05, 0.03};
+    const auto stepwise = build(scene);
+    assert(stepwise->joint_configure_brake(1, brake) == NKSIM_OK);
+    assert(stepwise->set_coupling_law(1, 2, law) == NKSIM_OK);
+
+    auto batched = build(scene);
+    assert(batched->begin_topology_update() == NKSIM_OK);
+    const auto *before = batched->compiled_model();
+    assert(batched->joint_configure_brake(1, brake) == NKSIM_OK);
+    assert(batched->joint_configure_brake(1, brake) == NKSIM_ERROR_INVALID_STATE);
+    assert(batched->set_coupling_law(1, 2, law) == NKSIM_OK);
+    assert(batched->compiled_model() == before);
+    assert(batched->end_topology_update() == NKSIM_OK);
+    assert(same_model(batched->compiled_model(), stepwise->compiled_model()));
+    const auto expected = run_leaning(*stepwise, count);
+    assert(run_leaning(*batched, count) == expected);
+    // Each of the two shows in the motion.
+    const auto unbraked = build(scene), unruled = build(scene);
+    assert(unbraked->set_coupling_law(1, 2, law) == NKSIM_OK);
+    assert(unruled->joint_configure_brake(1, brake) == NKSIM_OK);
+    assert(run_leaning(*unbraked, count) != expected && run_leaning(*unruled, count) != expected);
+}
+
+// A batch that cannot compile takes back the brake and the coupling law it brought.
+void a_failed_batch_restores_brakes_and_coupling_laws() {
+    const Scene scene;
+    const auto count = scene.bodies.size();
+    const auto backend = build(scene);
+    assert(backend->begin_topology_update() == NKSIM_OK);
+    assert(backend->joint_configure_brake(1, {0.5, 0.05, 0.03}) == NKSIM_OK);
+    assert(backend->set_coupling_law(1, 2, {{0.02, {{1, 0.001}}}}) == NKSIM_OK);
+    // No body has an inertia of which one axis is more than the other two together.
+    auto impossible = body(NKSIM_MOTION_DYNAMIC, box(0.1, 0.1, 0.1), 5.0, 1.0);
+    impossible.has_inertial_properties = true;
+    impossible.inertia_tensor = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 10.0};
+    std::uint64_t id = 0;
+    assert(backend->body_create(impossible, &id) == NKSIM_OK);
+    assert(backend->end_topology_update() == NKSIM_ERROR_BACKEND);
+    assert(run_leaning(*backend, count) == run_leaning(*build(scene), count));
+}
+
 } // namespace
 
 int main() {
@@ -479,6 +531,8 @@ int main() {
     equal_hulls_share_a_mesh();
     an_unchanged_world_copies_its_model();
     any_change_compiles_again();
+    brakes_and_coupling_laws_wait_for_their_batch();
+    a_failed_batch_restores_brakes_and_coupling_laws();
     worlds_on_several_threads_share_the_cache();
     an_ended_session_leaves_its_removals_to_the_next_use();
     return 0;

@@ -9,8 +9,13 @@
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
 #include <BRepGProp.hxx>
+#include <BRepGProp_Domain.hxx>
+#include <BRepGProp_Face.hxx>
+#include <BRepGProp_Sinert.hxx>
+#include <BRepGProp_Vinert.hxx>
 #include <Bnd_Box.hxx>
 #include <GProp_GProps.hxx>
+#include <NCollection_DataMap.hxx>
 #include <NCollection_List.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
@@ -19,6 +24,8 @@
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Shape.hxx>
+#include <TopTools_ShapeMapHasher.hxx>
+#include <gp_Pnt.hxx>
 
 #include <algorithm>
 #include <cmath>
@@ -742,6 +749,58 @@ extern "C" CADKIT_API cad_result cad_common_operation(
     return make_boolean_operation<BRepAlgoAPI_Common>(first, second, out_operation);
 }
 
+namespace {
+
+/** How often a shape uses a face, and how often outwards less inwards: what the face counts for in its area and volume. */
+struct FaceUse {
+    int count = 0;
+    int outward = 0;
+};
+using FaceUses = NCollection_DataMap<TopoDS_Shape, FaceUse, TopTools_ShapeMapHasher>;
+
+FaceUses face_uses(const TopoDS_Shape& shape) {
+    FaceUses uses;
+    for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next()) {
+        const auto& face = faces.Current();
+        if (!uses.IsBound(face)) uses.Bind(face, {});
+        auto& use = uses.ChangeFind(face);
+        ++use.count;
+        if (face.Orientation() == TopAbs_FORWARD) ++use.outward;
+        if (face.Orientation() == TopAbs_REVERSED) --use.outward;
+    }
+    return uses;
+}
+
+struct FaceMeasure {
+    double area = 0.0;
+    double volume = 0.0;
+};
+
+/** The area of the faces `others` does not use alike, and the volume between them and `reference`. */
+FaceMeasure measure_other_faces(const FaceUses& uses, const FaceUses& others, const gp_Pnt& reference) {
+    constexpr double precision = 1e-10;
+    FaceMeasure result;
+    for (FaceUses::Iterator entry(uses); entry.More(); entry.Next()) {
+        const auto& use = entry.Value();
+        const auto* other = others.Seek(entry.Key());
+        if (other && other->count == use.count && other->outward == use.outward) continue;
+        const auto face = TopoDS::Face(entry.Key().Oriented(TopAbs_FORWARD));
+        BRepGProp_Face surface(face);
+        BRepGProp_Domain boundary(face);
+        BRepGProp_Sinert area;
+        area.SetLocation(reference);
+        area.Perform(surface, boundary, precision);
+        BRepGProp_Vinert volume;
+        volume.SetLocation(reference);
+        volume.Perform(surface, boundary, precision);
+        result.area += use.count * area.Mass();
+        result.volume += use.outward * volume.Mass();
+    }
+    return result;
+}
+
+} // namespace
+
 extern "C" CADKIT_API cad_result cad_shape_refine_operation(cad_shape handle, cad_operation* output) {
     clear_error();
     if (!output) return fail(CAD_ERROR_INVALID_ARGUMENT, "out_operation must not be null");
@@ -778,10 +837,22 @@ extern "C" CADKIT_API cad_result cad_shape_refine_operation(cad_shape handle, ca
             double a[6], b[6]; before.Get(a[0],a[1],a[2],a[3],a[4],a[5]); after.Get(b[0],b[1],b[2],b[3],b[4],b[5]);
             for (int i=0;i<6;++i) if (!near(a[i],b[i])) return fail(CAD_ERROR_OPERATION_FAILED, "refinement changed shape bounds");
         }
-        GProp_GProps area_before, area_after, volume_before, volume_after;
-        BRepGProp::SurfaceProperties(source.shape, area_before, 1e-10); BRepGProp::SurfaceProperties(data.result, area_after, 1e-10);
-        BRepGProp::VolumeProperties(source.shape, volume_before, 1e-10); BRepGProp::VolumeProperties(data.result, volume_after, 1e-10);
-        if (!near(area_before.Mass(),area_after.Mass()) || !near(volume_before.Mass(),volume_after.Mass()))
+        // Area and volume differ by what the faces found on only one side contribute, so only those are integrated to the
+        // checks' precision. The coarse whole only scales the tolerance.
+        GProp_GProps area_scale, volume_scale;
+        BRepGProp::SurfaceProperties(source.shape, area_scale);
+        BRepGProp::VolumeProperties(source.shape, volume_scale);
+        const auto unchanged = [](double a, double b, double scale) {
+            return std::isfinite(a) && std::isfinite(b) && std::isfinite(scale) &&
+                std::abs(a-b) <= 1e-6 + 1e-9 * std::abs(scale);
+        };
+        const gp_Pnt reference = before.IsVoid() ? gp_Pnt() :
+            gp_Pnt((before.CornerMin().XYZ() + before.CornerMax().XYZ()) / 2);
+        const auto uses_before = face_uses(source.shape), uses_after = face_uses(data.result);
+        const auto part_before = measure_other_faces(uses_before, uses_after, reference);
+        const auto part_after = measure_other_faces(uses_after, uses_before, reference);
+        if (!unchanged(part_before.area, part_after.area, area_scale.Mass()) ||
+            !unchanged(part_before.volume, part_after.volume, volume_scale.Mass()))
             return fail(CAD_ERROR_OPERATION_FAILED, "refinement changed shape area or volume");
         // Adapt BRepTools_History's IsRemoved to the common algorithm-history API.
         struct History {

@@ -73,6 +73,7 @@ nksim_result MujocoBackend::begin_topology_update() {
         saved_joints = joints;
         saved_joint_order = joint_order;
         saved_couplings = couplings;
+        saved_coupling_laws = coupling_laws;
         saved_closures = closures;
         saved_contact_pairs = contact_pairs;
         saved_manual_excludes = manual_excludes;
@@ -97,6 +98,7 @@ nksim_result MujocoBackend::end_topology_update() {
         joints.swap(saved_joints);
         joint_order.swap(saved_joint_order);
         couplings.swap(saved_couplings);
+        coupling_laws.swap(saved_coupling_laws);
         closures.swap(saved_closures);
         contact_pairs.swap(saved_contact_pairs);
         manual_excludes.swap(saved_manual_excludes);
@@ -565,6 +567,7 @@ nksim_result MujocoBackend::joint_configure_brake(std::uint64_t id, nksim::Brake
     const auto state = nksim::BrakeState::create(parameters);
     if (!state) return NKSIM_ERROR_INVALID_ARGUMENT;
     found->second.brake = state;
+    if (topology_update) return NKSIM_OK;
     const auto result = rebuild();
     if (result != NKSIM_OK) {
         found->second.brake.reset();
@@ -818,6 +821,7 @@ void MujocoBackend::clear_topology_backup() noexcept {
     saved_joints.clear();
     saved_joint_order.clear();
     saved_couplings.clear();
+    saved_coupling_laws.clear();
     saved_closures.clear();
     saved_contact_pairs.clear();
     saved_manual_excludes.clear();
