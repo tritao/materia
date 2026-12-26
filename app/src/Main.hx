@@ -1232,6 +1232,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     final pending = hxonWatcher.takePending();
     if (pending.paths.length == 0 && !pending.rescan) return;
     if (session.applyExternalHxonChanges(pending.paths, pending.rescan)) {
+      syncHxonWatcher();
       if (session.externalChangeNotice != null) log(session.externalChangeNotice);
       else log("Hot-reloaded external HXON change");
       invalidateView();

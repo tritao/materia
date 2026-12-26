@@ -1,6 +1,7 @@
 package tests;
 
 import app.AecDeliveryState;
+import app.ArchKitPanel;
 import app.BlueprintAssemblySession;
 import app.FloorPlanEdit.PlanFrame;
 import app.FloorPlanRenderer;
@@ -9,6 +10,7 @@ import app.ProjectDocumentSession;
 import app.QuantityState;
 import app.RepositoryFiles;
 import app.SheetInspector;
+import app.SiteSession;
 import app.editor.AecDeliveryPanel;
 import app.editor.BlueprintInspectorPanel;
 import archkit.AecComponentRegistry;
@@ -32,6 +34,7 @@ import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.authoring.DocumentVariant;
 import std.expression.Value;
 import std.fs.Files;
+import std.fs.Path;
 import std.fs.TempDir;
 
 /**
@@ -192,6 +195,324 @@ class AecProductizationTests {
     final siteTree = ui.submit(AecDeliveryPanel.build(state, null, tokens, sitePath), frame);
     check(UiQuery.find(siteTree, "Multi-Building Site Check") != null,
       "AecDeliveryPanel renders Multi-Building Site Check section");
+    check(UiQuery.find(siteTree, "Truck Access Corridors") != null,
+      "AecDeliveryPanel renders Truck Access Corridors section");
+    check(UiQuery.find(siteTree, "Site Budget") != null,
+      "AecDeliveryPanel renders combined Site Budget section");
+  }
+
+  static function waitForSessionPoll(session:ProjectDocumentSession, wakeSignal:std.thread.Semaphore,
+      action:Void->Bool, timeoutSeconds:Float = 3.0):Bool {
+    final deadline = std.time.Clock.unixTime() + timeoutSeconds;
+    while (true) {
+      if (action()) return true;
+      final remaining = deadline - std.time.Clock.unixTime();
+      if (remaining <= 0.0) return false;
+      _ = wakeSignal.tryAcquire(Math.min(0.15, remaining));
+    }
+  }
+
+  static function testBuildingWatcherHotReloadAndDraftSafety():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final kitsDir = Path.of(dir).join("kits").toString();
+    Files.createDirectory(kitsDir).unwrap();
+
+    final kitSource = Files.readText(RepositoryFiles.resolve("aec/archkit/examples/kits/casa-patio-lgs.hxon")).unwrap();
+    final houseSource = Files.readText(RepositoryFiles.resolve("aec/archkit/examples/clean-kit-house.hxon")).unwrap();
+    final kitPath = Path.of(kitsDir).join("casa-patio-lgs.hxon").toString();
+    final housePath = Path.of(dir).join("clean-kit-house.hxon").toString();
+    Files.writeText(kitPath, kitSource).unwrap();
+    Files.writeText(housePath, houseSource).unwrap();
+
+    final session = new ProjectDocumentSession(false);
+    defer session.dispose();
+    session.open(housePath);
+    final editing = session.architecture ?? throw new Exception("Expected ArchitectureSession for clean-kit-house");
+    check(editing.importedFilePaths().length == 1,
+      'clean-kit-house loaded 1 imported kit file (${editing.importedFilePaths().length})');
+    check(session.watchedHxonDirectories().length >= 1, "watchedHxonDirectories includes building and kit dirs");
+
+    var wakeCount = 0;
+    final wakeSignal = new std.thread.Semaphore(0);
+    check(session.startFileWatch(() -> {
+      wakeCount++;
+      wakeSignal.release();
+    }), "ProjectDocumentSession started native OS watcher for ArchitectureSession");
+    check(session.isWatchingFiles(), "session reports active file watch");
+
+    function sceneSpanY():Float {
+      var minY = Math.POSITIVE_INFINITY;
+      var maxY = Math.NEGATIVE_INFINITY;
+      for (r in session.scene.records()) {
+        minY = Math.min(minY, r.y - r.height * 0.5);
+        maxY = Math.max(maxY, r.y + r.height * 0.5);
+      }
+      return maxY - minY;
+    }
+
+    final initialLiving = editing.plan.levels[0].spaces.find(s -> s.id == "a1")
+      ?? throw new Exception("Missing Living space #a1");
+    check(initialLiving.depth == 4200, 'initial #a1 depth is 4200mm, got ${initialLiving.depth}');
+    final initialSpanY = sceneSpanY();
+    check(initialSpanY > 6.0, 'initial scene Y span reflects building footprint (${initialSpanY}m)');
+
+    // 1. External edit to root building `.hxon` auto-reloads plan + LiveModel + EditorScene + AecDeliveryState!
+    final widenedHouse = houseSource.replace("depth = 4200mm", "depth = 5000mm");
+    Files.writeText(housePath, widenedHouse).unwrap();
+    check(waitForSessionPoll(session, wakeSignal, () -> {
+      editing.tick();
+      final sp = editing.plan.levels[0].spaces.find(s -> s.id == "a1");
+      return sp != null && sp.depth == 5000;
+    }), "OS watcher + ArchitectureSession.tick() hot-reloaded external building edit to 5000mm");
+    check(wakeCount > 0, "native OS watcher fired wake callback");
+    final updatedSpanY = sceneSpanY();
+    check(Math.abs((updatedSpanY - initialSpanY) - 0.8) < 0.1,
+      'EditorScene expanded Y span by +0.8m (${initialSpanY}m -> ${updatedSpanY}m)');
+    check(editing.delivery.hasBuildingReport, "AecDeliveryState refreshed automatically on external reload");
+    check(!session.isDirty() && session.externalChangeNotice == null,
+      "clean building hot-reload leaves session clean without conflict notice");
+
+    // 2. Self-save is suppressed without spurious reload or external notice.
+    session.save();
+    _ = wakeSignal.tryAcquire(0.2);
+    _ = session.pollFileWatch();
+    check(!session.isDirty() && session.externalChangeNotice == null,
+      "self-save produces no spurious externalChangeNotice");
+
+    // 3. External edit to imported kit `.hxon` file triggers automatic hot-reload!
+    final updatedKit = kitSource.replace('color = "#F3EFE4"', 'color = "#C8A988"');
+    check(updatedKit != kitSource, "kit color replacement changed text");
+    Files.writeText(kitPath, updatedKit).unwrap();
+    check(waitForSessionPoll(session, wakeSignal, () -> {
+      editing.tick();
+      return editing.plan.binding.document.files.length > 1
+        && editing.plan.binding.document.files[1].text.contains("#C8A988");
+    }), "OS watcher hot-reloaded external edit to imported kit file");
+    check(!session.isDirty() && session.externalChangeNotice == null,
+      "imported kit hot-reload keeps session clean");
+
+    // 4. Draft safety: unapplied Code tab draft (`draft != accepted`) is NEVER clobbered!
+    final localDraft = editing.accepted.replace("depth = 5000mm", "depth = 5300mm");
+    editing.input(localDraft);
+    check(editing.hasUnappliedDraft() && session.isDirty(),
+      "session tracks unapplied Source tab draft as dirty");
+    final externalConflict = widenedHouse.replace("depth = 5000mm", "depth = 6100mm");
+    Files.writeText(housePath, externalConflict).unwrap();
+    check(waitForSessionPoll(session, wakeSignal, () -> {
+      _ = session.pollFileWatch();
+      return session.externalChangeNotice != null;
+    }), "external edit during dirty draft raises non-destructive externalChangeNotice");
+    check(editing.draft.contains("depth = 5300mm"), "unapplied Source tab draft preserved intact");
+    final preservedLiving = editing.plan.levels[0].spaces.find(s -> s.id == "a1")
+      ?? throw new Exception("Missing #a1 after conflict");
+    check(preservedLiving.depth == 5000,
+      'accepted plan preserved at 5000mm during conflict (got ${preservedLiving.depth})');
+
+    // Render Code panel with external-change conflict banner headlessly.
+    final ui = new UiContext(null, TestPaths.hostFonts());
+    final codeTree = ui.submit(ArchKitPanel.build(session, true, null, null, Theme.light().tokens),
+      new LayoutFrame(640, 480));
+    check(UiQuery.find(codeTree, "Reload from disk") != null,
+      "Code panel displays non-destructive Reload from disk action when conflict notice is active");
+
+    // 5. Explicit reloadFromDisk() loads the external 6100mm version and clears draft + notice.
+    check(session.reloadFromDisk(), "explicit reloadFromDisk() succeeded for ArchitectureSession");
+    check(session.externalChangeNotice == null && !session.isDirty() && !editing.hasUnappliedDraft(),
+      "reloadFromDisk() cleared conflict notice, dirty state, and draft");
+    final reloadedLiving = editing.plan.levels[0].spaces.find(s -> s.id == "a1")
+      ?? throw new Exception("Missing #a1 after reloadFromDisk");
+    check(reloadedLiving.depth == 6100, 'reloadFromDisk() applied external 6100mm depth (got ${reloadedLiving.depth})');
+
+    // 6. Variant base layer external edit hot-reloads open variant cleanly!
+    final t2Source = Files.readText(RepositoryFiles.resolve("aec/framingkit/examples/housing-t2-m3.hxon")).unwrap();
+    final t1Source = Files.readText(RepositoryFiles.resolve("aec/framingkit/examples/housing-t1.hxon")).unwrap();
+    final t2Path = Path.of(dir).join("housing-t2-m3.hxon").toString();
+    final t1Path = Path.of(dir).join("housing-t1.hxon").toString();
+    Files.writeText(t2Path, t2Source).unwrap();
+    Files.writeText(t1Path, t1Source).unwrap();
+    session.open(t1Path);
+    final varEditing = session.architecture ?? throw new Exception("Expected ArchitectureSession for housing-t1");
+    check(session.isVariantDocument && session.isWatchingFiles(),
+      "opening variant re-synced active OS file watcher");
+    final updatedBase = t2Source.replace('space "Living + kitchen" #a1', 'space "Living Room + kitchen" #a1');
+    check(updatedBase != t2Source, "base layer edit changed text");
+    Files.writeText(t2Path, updatedBase).unwrap();
+    check(waitForSessionPoll(session, wakeSignal, () -> {
+      varEditing.tick();
+      return varEditing.accepted.contains('space "Living Room + kitchen" #a1');
+    }), "OS watcher hot-reloaded external edit to variant base layer");
+    check(session.isVariantDocument && !session.isDirty(),
+      "variant hot-reload preserves variant document ownership cleanly");
+
+    // 7. Replacing with an untitled document stops the watcher cleanly (zero handle leaks).
+    session.newDocument();
+    check(!session.isWatchingFiles(), "newDocument() stopped file watcher cleanly");
+  }
+
+  static function testMultiBuildingSiteOpenComposeAndHotReload():Void {
+    final ui = new UiContext(null, TestPaths.hostFonts());
+    final frame = new LayoutFrame(720, 1400);
+    final tokens = Theme.light().tokens;
+
+    // 1. Open plot-two-houses-warehouse.hxon directly in ProjectDocumentSession!
+    final sitePath = RepositoryFiles.resolve("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+    final session = new ProjectDocumentSession(false);
+    defer session.dispose();
+    session.open(sitePath);
+
+    final siteSession = session.site ?? throw new Exception("Expected SiteSession for plot-two-houses-warehouse.hxon");
+    check(session.architecture == null, "opening Site does not activate single-building ArchitectureSession");
+    check(siteSession.document.site.buildings.length == 3,
+      'expected 3 placed buildings, got ${siteSession.document.site.buildings.length}');
+    check(siteSession.liveModelCount() >= 1,
+      'shared housing-t2-m3 compiles via LiveModel (got ${siteSession.liveModelCount()})');
+
+    // Verify EditorScene contains terrain, all 3 buildings at distinct world transforms, and visual guides.
+    final records = session.scene.records();
+    check(records.exists(r -> r.id.startsWith("site:terrain:")), "EditorScene includes site terrain mesh");
+
+    function avgX(prefix:String):{count:Int, x:Float, y:Float, z:Float} {
+      var count = 0;
+      var sx = 0.0, sy = 0.0, sz = 0.0;
+      for (r in records) {
+        if (!r.id.startsWith(prefix)) continue;
+        count++;
+        sx += r.x;
+        sy += r.y;
+        sz += r.z;
+      }
+      return {
+        count: count,
+        x: count == 0 ? 0.0 : sx / count,
+        y: count == 0 ? 0.0 : sy / count,
+        z: count == 0 ? 0.0 : sz / count
+      };
+    }
+
+    final h1 = avgX(SiteSession.buildingObjectPrefix("house-1"));
+    final h2 = avgX(SiteSession.buildingObjectPrefix("house-2"));
+    final wh = avgX(SiteSession.buildingObjectPrefix("warehouse-1"));
+    check(h1.count > 10 && h2.count > 10 && wh.count > 10,
+      'all 3 placed buildings populated EditorScene (h1=${h1.count}, h2=${h2.count}, wh=${wh.count})');
+    check(Math.abs((h2.x - h1.x) - 16.0) < 0.05,
+      'house-2 is translated +16m east of house-1 (dx=${h2.x - h1.x}m)');
+    check(Math.abs((h2.z - h1.z) - (-0.2)) < 0.05,
+      'house-2 sits 0.2m lower than house-1 (dz=${h2.z - h1.z}m)');
+    check(wh.x > h2.x + 10.0 && wh.y < h1.y - 10.0,
+      'warehouse-1 sits in SE quadrant distinct from both houses (wh=${wh.x},${wh.y})');
+
+    check(records.exists(r -> r.id.startsWith('${SiteSession.GUIDE_PREFIX}parcel:')),
+      "EditorScene includes lot boundary guide strips");
+    check(records.exists(r -> r.id.startsWith('${SiteSession.GUIDE_PREFIX}setback:')),
+      "EditorScene includes setback envelope guide strips");
+    check(records.exists(r -> r.id.startsWith('${SiteSession.GUIDE_PREFIX}access:truck-access:')),
+      "EditorScene includes truck access corridor & turning apron guides");
+    check(records.exists(r -> r.id.startsWith('${SiteSession.GUIDE_PREFIX}footprint:house-1:')),
+      "EditorScene includes building footprint guide strips");
+
+    // Verify AecDeliveryState & AecDeliveryPanel live population for the opened Site.
+    final delivery = siteSession.delivery;
+    check(delivery.hasSiteReport, "SiteSession auto-populated AecDeliveryState");
+    final sc = delivery.siteCheck ?? throw new Exception("Missing SiteCheck on SiteSession.delivery");
+    check(sc.buildingCount == 3 && sc.problems.length == 0,
+      'SiteCheck reports 3 buildings and 0 problems (problems=${sc.problems.length})');
+    check(sc.accessChecks.length == 1 && sc.accessChecks[0].compliant(),
+      "SiteCheck evaluated truck access corridor as compliant");
+    final sb = delivery.siteBudget ?? throw new Exception("Missing SiteBudget on SiteSession.delivery");
+    check(sb.buildings.length == 3 && sb.totalSelfEur > 0 && sb.totalHiredEur > 0,
+      'SiteBudget populated combined totals (self=${sb.totalSelfEur}, hired=${sb.totalHiredEur})');
+    check(sb.account.items.length > 0 && sb.account.unresolved().length == 0,
+      'SiteBudget unified account reconciled ${sb.account.items.length} items with 0 unresolved');
+
+    final siteTree = ui.submit(AecDeliveryPanel.build(delivery, null, tokens, sitePath), frame);
+    check(UiQuery.find(siteTree, "Multi-Building Site Check") != null,
+      "AecDeliveryPanel renders Multi-Building Site Check for open SiteSession");
+    check(UiQuery.find(siteTree, "Truck Access Corridors") != null,
+      "AecDeliveryPanel renders Truck Access Corridors for open SiteSession");
+    check(UiQuery.find(siteTree, "Site Budget") != null,
+      "AecDeliveryPanel renders combined Site Budget for open SiteSession");
+
+    // 2. Non-zero yaw rotation + OS file-watcher hot-reload on both Site `.hxon` and referenced building `.hxon`!
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final bldgDir = Path.of(dir).join("buildings").toString();
+    Files.createDirectory(bldgDir).unwrap();
+    final bldgPath = Path.of(bldgDir).join("studio.hxon").toString();
+    final bldgSource = 'Building "Studio" #b1 {\n'
+      + '  exterior = "e0"\n'
+      + '  assembly "Wall" #e0 { layer "Core" #e1 { thickness = 200mm } }\n'
+      + '  level "Ground" #l1 {\n'
+      + '    elevation = 0mm\n'
+      + '    height = 3000mm\n'
+      + '    space "Main" #s1 { use = "work" width = 6000mm depth = 4000mm }\n'
+      + '  }\n'
+      + '}\n';
+    Files.writeText(bldgPath, bldgSource).unwrap();
+
+    final tempSitePath = Path.of(dir).join("estate.hxon").toString();
+    final tempSiteSource = 'Site "Two Studios" #s_test {\n'
+      + '  minBuildingSeparation = 3m\n'
+      + '  terrain "Plot" #t1 {\n'
+      + '    interval = 500mm\n'
+      + '    surveyPoint "SW" #p0 { easting = 0m northing = 0m elevation = 0m }\n'
+      + '    surveyPoint "SE" #p1 { easting = 40m northing = 0m elevation = 0m }\n'
+      + '    surveyPoint "NE" #p2 { easting = 40m northing = 30m elevation = 0m }\n'
+      + '    surveyPoint "NW" #p3 { easting = 0m northing = 30m elevation = 0m }\n'
+      + '    parcel "Lot" {\n'
+      + '      corner "SW" { x = 0m y = 0m setback = 3m }\n'
+      + '      corner "SE" { x = 40m y = 0m setback = 3m }\n'
+      + '      corner "NE" { x = 40m y = 30m setback = 3m }\n'
+      + '      corner "NW" { x = 0m y = 30m setback = 3m }\n'
+      + '    }\n'
+      + '  }\n'
+      + '  building "West Studio" #st-a { source = "buildings/studio.hxon" x = 5m y = 6m elevation = 0m rotation = 0 }\n'
+      + '  building "East Studio" #st-b { source = "buildings/studio.hxon" x = 22m y = 6m elevation = 0m rotation = 90 }\n'
+      + '}\n';
+    Files.writeText(tempSitePath, tempSiteSource).unwrap();
+
+    session.open(tempSitePath);
+    check(siteSession.closed && siteSession.liveModelCount() == 0,
+      "replacing document disposed previous SiteSession LiveModels cleanly");
+
+    final tempSite = session.site ?? throw new Exception("Expected SiteSession for temp estate.hxon");
+    final rotatedRecord = session.scene.records().find(r -> r.id.startsWith(SiteSession.buildingObjectPrefix("st-b")));
+    check(rotatedRecord != null && rotatedRecord.rotation != null,
+      "90° yaw placement attaches rotation quaternion to placed building records");
+    if (rotatedRecord != null && rotatedRecord.rotation != null) {
+      final q = rotatedRecord.rotation;
+      check(Math.abs(q[2] - 0.7071) < 0.01 && Math.abs(q[3] - 0.7071) < 0.01,
+        '90° yaw quaternion matches [0,0,sin(45°),cos(45°)] (got [${q[2]}, ${q[3]}])');
+    }
+
+    final wakeSignal = new std.thread.Semaphore(0);
+    check(session.startFileWatch(() -> wakeSignal.release()),
+      "ProjectDocumentSession started native OS watcher for SiteSession");
+    check(session.watchedHxonDirectories().length >= 2,
+      "watchedHxonDirectories watches both site dir and referenced buildings dir");
+
+    // 2a. External edit to the Site `.hxon` file shifts East Studio +4m in X.
+    final initialFloorArea = tempSite.check.totalFloorAreaM2;
+    final movedSite = tempSiteSource.replace("x = 22m", "x = 26m");
+    Files.writeText(tempSitePath, movedSite).unwrap();
+    check(waitForSessionPoll(session, wakeSignal, () -> {
+      _ = session.pollFileWatch();
+      final placedB = tempSite.document.site.buildingById("st-b");
+      return placedB != null && Math.abs(placedB.x - 26000.0) < 1.0;
+    }), "OS watcher hot-reloaded external Site `.hxon` placement shift");
+
+    // 2b. External edit to referenced building `.hxon` updates SiteCheck floor area & EditorScene!
+    final biggerStudio = bldgSource.replace("width = 6000mm", "width = 8000mm");
+    Files.writeText(bldgPath, biggerStudio).unwrap();
+    check(waitForSessionPoll(session, wakeSignal, () -> {
+      _ = session.pollFileWatch();
+      return tempSite.check.totalFloorAreaM2 > initialFloorArea + 10.0;
+    }), "OS watcher hot-reloaded external edit to referenced building `.hxon` inside SiteSession");
+
+    // 3. Explicit dispose closes all LiveModels and OS watcher cleanly.
+    session.dispose();
+    check(tempSite.closed && tempSite.liveModelCount() == 0 && !session.isWatchingFiles(),
+      "session.dispose() closed all SiteSession LiveModels and stopped file watcher cleanly");
   }
 
   static function testAllSevenAecBlueprints():Void {
@@ -371,6 +692,8 @@ class AecProductizationTests {
     TestPaths.fromRepository(() -> {
       testVariantSafeSaveGuard();
       testAecDeliveryStateAndPanel();
+      testBuildingWatcherHotReloadAndDraftSafety();
+      testMultiBuildingSiteOpenComposeAndHotReload();
       testAllSevenAecBlueprints();
       testDraftingWavesAToD();
     });

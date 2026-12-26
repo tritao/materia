@@ -129,6 +129,17 @@ class ArchKitPanel {
 
   static function codePanel(session:ProjectDocumentSession, state:ArchitectureSession, tokens:ThemeTokens):View {
     final rows:Array<Keyed> = [];
+    final externalNotice = session.externalChangeNotice;
+    if (externalNotice != null) {
+      rows.push(new Keyed("external-change", new Row([new Keyed("notice", new Text(externalNotice, null, tokens.warning,
+        TextStyleOverride.text(haxeon.ui.Length.px(11.0)))),
+        new Keyed("reload", new Button("Reload from disk", null, () -> {
+          _ = session.reloadFromDisk();
+        }, true, ButtonVariant.Secondary)),
+          new Keyed("dismiss", new Button("Dismiss", null, () -> {
+        session.dismissExternalChangeNotice();
+      }, true, ButtonVariant.Secondary))], PlanToolbars.contextBarStyle(tokens))));
+    }
     if (state.draftError != "" && session.path != null)
       rows.push(new Keyed("save-valid", new Row([new Keyed("save", new Button("Save last valid version", null,
         () -> state.saveLastValid()))], PlanToolbars.contextBarStyle(tokens))));

@@ -58,10 +58,12 @@ class ProjectPersistence {
   /** Transfer an unsaved document across a development module reload. */
   public static function liveState(session:ProjectDocumentSession):String {
     final editing = session.architecture;
+    final openSite = session.site;
     final part = session.scene.part;
     final assembly = session.mechanical;
     final blueprint = session.blueprintAssembly;
-    final source = editing != null ? editing.accepted : part != null ? part.current.source
+    final source = editing != null ? editing.accepted : openSite != null ? openSite.source
+      : part != null ? part.current.source
       : assembly != null ? assembly.current.source.document.source : blueprint != null ? blueprint.source : null;
     if (source != null) return Json.print(JsonValue.Object(JsonObject.of([
       new JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
@@ -522,6 +524,16 @@ class ProjectPersistence {
       if (editing.draft != editing.accepted) throw editing.message;
       writeDesign(session, absolute, editing.accepted);
       session.setPath(absolute);
+      session.document.markSaved();
+      session.scene.markSaved();
+      return;
+    }
+    final openSite = session.site;
+    if (openSite != null) {
+      if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
+        || absolute.endsWith(".project.hxon")) throw "Choose a site .hxon file";
+      writeDesign(session, absolute, openSite.source);
+      session.path = absolute;
       session.document.markSaved();
       session.scene.markSaved();
       return;

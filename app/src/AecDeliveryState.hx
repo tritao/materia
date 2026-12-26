@@ -12,6 +12,7 @@ import deliverykit.HousingMeasures;
 import deliverykit.KitLockfile;
 import deliverykit.KitLockfile.KitBlueprintPin;
 import deliverykit.KitLockfile.KitLockReport;
+import deliverykit.SiteBudget;
 import deliverykit.SiteCheck;
 import deliverykit.SiteDocument;
 import deliverykit.WallLiningBudget;
@@ -70,6 +71,8 @@ class AecDeliveryState implements Observable {
   // Multi-building Site review
   public private(set) var siteDocument:Null<SiteDocument> = null;
   public private(set) var siteCheck:Null<SiteCheck> = null;
+  public private(set) var siteBudget:Null<SiteBudget> = null;
+  public private(set) var siteBudgetError:Null<String> = null;
   public private(set) var siteError:Null<String> = null;
 
   public var hasBuildingReport:Bool {
@@ -139,6 +142,8 @@ class AecDeliveryState implements Observable {
     kitLockError = null;
     siteDocument = null;
     siteCheck = null;
+    siteBudget = null;
+    siteBudgetError = null;
     siteError = null;
     revision++;
   }
@@ -167,6 +172,8 @@ class AecDeliveryState implements Observable {
       ?documentPath:String):Void {
     siteDocument = null;
     siteCheck = null;
+    siteBudget = null;
+    siteBudgetError = null;
     siteError = null;
     buildingLabel = plan.label;
     sourcePath = documentPath;
@@ -382,12 +389,34 @@ class AecDeliveryState implements Observable {
     };
   }
 
+  /** Populate live site check and combined site budget directly from an already-loaded `SiteDocument`. */
+  public function installSiteDocument(doc:SiteDocument, ?documentPath:String):Result<SiteCheck, String> {
+    reset();
+    sourcePath = documentPath ?? (doc.sourcePath == "" ? null : doc.sourcePath);
+    return installSite(doc);
+  }
+
   function installSite(doc:SiteDocument):Result<SiteCheck, String> {
     siteDocument = doc;
     buildingLabel = doc.site.label;
-    final check = SiteCheck.read(doc.site);
+    final check = SiteCheck.forDocument(doc);
     siteCheck = check;
     siteError = null;
+    siteBudget = null;
+    siteBudgetError = null;
+    try {
+      switch SiteBudget.compute(doc) {
+        case Ok(budget):
+          siteBudget = budget;
+          siteBudgetError = null;
+        case Err(reason):
+          siteBudget = null;
+          siteBudgetError = reason;
+      }
+    } catch (e:Exception) {
+      siteBudget = null;
+      siteBudgetError = e.message;
+    }
     revision++;
     return Ok(check);
   }
