@@ -92,7 +92,8 @@ void assert_parity_with_occt_profiles(
     std::int32_t output_op_index,
     double bounds_tol,
     double vol_rel_tol,
-    std::uint32_t circular_segments = 0u) {
+    std::uint32_t circular_segments = 0u,
+    const std::vector<double>& profile_loop_z = {}) {
     assert_zero_handles();
 
     // 1. Run Manifold backend first and confirm zero OCCT shapes allocated.
@@ -105,6 +106,8 @@ void assert_parity_with_occt_profiles(
         static_cast<std::uint32_t>(profile_xy.size()),
         profile_loop_counts.empty() ? nullptr : profile_loop_counts.data(),
         static_cast<std::uint32_t>(profile_loop_counts.size()),
+        profile_loop_z.empty() ? nullptr : profile_loop_z.data(),
+        static_cast<std::uint32_t>(profile_loop_z.size()),
         output_op_index,
         CAD_FEATURE_GRAPH_FLAG_NONE,
         circular_segments,
@@ -129,6 +132,8 @@ void assert_parity_with_occt_profiles(
         static_cast<std::uint32_t>(profile_xy.size()),
         profile_loop_counts.empty() ? nullptr : profile_loop_counts.data(),
         static_cast<std::uint32_t>(profile_loop_counts.size()),
+        profile_loop_z.empty() ? nullptr : profile_loop_z.data(),
+        static_cast<std::uint32_t>(profile_loop_z.size()),
         "",
         output_op_index,
         CAD_FEATURE_GRAPH_FLAG_UNNAMED,
@@ -369,12 +374,12 @@ void test_brep_ops_passthrough_and_strict_mode() {
     box.b = {20.0, 30.0, 10.0};
     ops.push_back(box);
 
-    auto fillet = make_op(CAD_FEATURE_OP_FILLET_ALL);
+    auto fillet = make_op(CAD_FEATURE_OP_FILLET);
     fillet.target = 0;
     fillet.p0 = 1.5;
     ops.push_back(fillet);
 
-    auto chamfer = make_op(CAD_FEATURE_OP_CHAMFER_ALL);
+    auto chamfer = make_op(CAD_FEATURE_OP_CHAMFER);
     chamfer.target = 1;
     chamfer.p0 = 0.5;
     ops.push_back(chamfer);
@@ -408,7 +413,7 @@ void test_brep_ops_passthrough_and_strict_mode() {
         &summary);
     assert(strict_res == CAD_ERROR_UNSUPPORTED);
     assert(mesh == 0);
-    assert(std::string(cad_last_error()).find("fillet_all") != std::string::npos);
+    assert(std::string(cad_last_error()).find("fillet") != std::string::npos);
 
     assert_zero_handles();
 }
@@ -819,7 +824,7 @@ void test_extrude_and_revolve_parity() {
         rev.profile_loop_offset = 0u;
         rev.profile_loop_count = 1u;
         assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
-            &rev, 1u, bad_xy.data(), 8u, counts.data(), 1u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+            &rev, 1u, bad_xy.data(), 8u, counts.data(), 1u, nullptr, 0u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
         assert(mesh == 0);
         assert(std::strlen(cad_last_error()) > 0);
     }
@@ -1086,7 +1091,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
 
         // Huge profile_loop_count OOM guard
         assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
-            &ext, 1u, rect_xy.data(), 8u, one_loop.data(), 0x40000000u,
+            &ext, 1u, rect_xy.data(), 8u, one_loop.data(), 0x40000000u, nullptr, 0u,
             -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
         assert(mesh == 0);
 
@@ -1099,7 +1104,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
         ext.profile_loop_count = 2u;
         assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
             &ext, 1u, concave_cross_xy.data(), static_cast<std::uint32_t>(concave_cross_xy.size()),
-            l_counts.data(), 2u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+            l_counts.data(), 2u, nullptr, 0u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
         assert(mesh == 0);
 
         // Overlapping holes & nested holes
@@ -1112,7 +1117,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
         ext.profile_loop_count = 3u;
         assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
             &ext, 1u, overlap_holes_xy.data(), static_cast<std::uint32_t>(overlap_holes_xy.size()),
-            three_counts.data(), 3u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+            three_counts.data(), 3u, nullptr, 0u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
         assert(mesh == 0);
 
         std::vector<double> nested_holes_xy = {
@@ -1122,7 +1127,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
         };
         assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
             &ext, 1u, nested_holes_xy.data(), static_cast<std::uint32_t>(nested_holes_xy.size()),
-            three_counts.data(), 3u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+            three_counts.data(), 3u, nullptr, 0u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
         assert(mesh == 0);
 
         // Overflowing 1e308 linear pattern
@@ -1141,6 +1146,128 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
     assert_zero_handles();
 }
 
+void test_loft_parity_and_selective_passthrough() {
+    // 1. 2-section square-to-circle transition loft (bounds < 0.2mm, volume < 1%, 0 OCCT allocs in Manifold!)
+    {
+        std::vector<double> xy = {
+            -20.0, -20.0,  20.0, -20.0,  20.0, 20.0,  -20.0, 20.0
+        };
+        const std::uint32_t circle_n = 64u;
+        for (std::uint32_t k = 0; k < circle_n; ++k) {
+            const double ang = 2.0 * kPi * static_cast<double>(k) / static_cast<double>(circle_n);
+            xy.push_back(15.0 * std::cos(ang));
+            xy.push_back(15.0 * std::sin(ang));
+        }
+        std::vector<std::uint32_t> counts = {4u, circle_n};
+        std::vector<double> loop_z = {0.0, 50.0};
+
+        auto loft = make_op(CAD_FEATURE_OP_LOFT);
+        loft.a = {5.0, -3.0, 2.0};
+        loft.b = {1.0, 0.0, 0.0};
+        loft.c = {0.0, 0.0, 1.0};
+        loft.flags = CAD_FEATURE_OP_FLAG_LOFT_RULED;
+        loft.profile_loop_offset = 0u;
+        loft.profile_loop_count = 2u;
+
+        assert_parity_with_occt_profiles({loft}, xy, counts, -1, 0.2, 0.01, 64u, loop_z);
+    }
+
+    // 2. 3-section non-uniform tapered loft (ruled & decreasing stations)
+    {
+        std::vector<double> xy;
+        std::vector<std::uint32_t> counts;
+        const std::vector<double> stations = {0.0, 14.0, 50.0};
+        const std::vector<double> radii = {25.0, 21.0, 12.0};
+        const std::uint32_t segs = 64u;
+        for (std::size_t k = 0; k < stations.size(); ++k) {
+            for (std::uint32_t s = 0; s < segs; ++s) {
+                const double ang = 2.0 * kPi * static_cast<double>(s) / static_cast<double>(segs);
+                xy.push_back(radii[k] * std::cos(ang));
+                xy.push_back(radii[k] * std::sin(ang));
+            }
+            counts.push_back(segs);
+        }
+
+        auto loft = make_op(CAD_FEATURE_OP_LOFT);
+        loft.b = {1.0, 0.0, 0.0};
+        loft.c = {0.0, 0.0, 1.0};
+        loft.flags = CAD_FEATURE_OP_FLAG_LOFT_RULED;
+        loft.profile_loop_offset = 0u;
+        loft.profile_loop_count = 3u;
+
+        assert_parity_with_occt_profiles({loft}, xy, counts, -1, 0.2, 0.01, 64u, stations);
+
+        // Decreasing stations (50 -> 14 -> 0) produce identical watertight positive-volume solid!
+        std::vector<double> dec_z = {50.0, 14.0, 0.0};
+        assert_parity_with_occt_profiles({loft}, xy, counts, -1, 0.2, 0.01, 64u, dec_z);
+    }
+
+    // 3. 5-section non-uniform square-frustum loft (exact planar parity < 1e-4!)
+    {
+        std::vector<double> xy;
+        std::vector<std::uint32_t> counts;
+        const std::vector<double> stations = {0.0, 6.0, 15.0, 32.0, 50.0};
+        const std::vector<double> halves = {20.0, 18.0, 14.0, 16.0, 10.0};
+        for (std::size_t k = 0; k < stations.size(); ++k) {
+            const double h = halves[k];
+            xy.push_back(-h); xy.push_back(-h);
+            xy.push_back(h);  xy.push_back(-h);
+            xy.push_back(h);  xy.push_back(h);
+            xy.push_back(-h); xy.push_back(h);
+            counts.push_back(4u);
+        }
+        auto loft = make_op(CAD_FEATURE_OP_LOFT);
+        loft.b = {1.0, 0.0, 0.0};
+        loft.c = {0.0, 0.0, 1.0};
+        loft.flags = CAD_FEATURE_OP_FLAG_LOFT_RULED;
+        loft.profile_loop_offset = 0u;
+        loft.profile_loop_count = 5u;
+
+        assert_parity_with_occt_profiles({loft}, xy, counts, -1, 1e-3, 1e-4, 64u, stations);
+    }
+
+    // 4. Selective FEATURE_TAG fillet pass-through in Manifold: op.tool MUST NOT be consumed!
+    {
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.a = {-20.0, -20.0, 0.0};
+        base.b = {40.0, 40.0, 10.0};
+        ops.push_back(base);
+
+        auto boss = make_op(CAD_FEATURE_OP_CYLINDER);
+        boss.a = {0.0, 0.0, 10.0};
+        boss.b = {0.0, 0.0, 1.0};
+        boss.p0 = 0.0;
+        boss.p1 = 10.0;
+        boss.p2 = 8.0;
+        ops.push_back(boss);
+
+        auto fused = make_op(CAD_FEATURE_OP_FUSE);
+        fused.target = 0;
+        fused.tool = 1;
+        ops.push_back(fused);
+
+        auto fil = make_op(CAD_FEATURE_OP_FILLET);
+        fil.target = 2;
+        fil.tool = 1;
+        fil.flags = CAD_FEATURE_EDGE_SELECT_FEATURE_TAG;
+        fil.p0 = 1.0;
+        ops.push_back(fil);
+
+        cad_mesh mesh = 0;
+        cad_feature_mesh_summary summary{};
+        assert(cad_feature_graph_execute_manifold_mesh(
+            ops.data(), static_cast<std::uint32_t>(ops.size()), -1, 0, 64u, &mesh, &summary) == CAD_OK);
+        assert(summary.watertight == 1u);
+        assert(summary.skipped_brep_ops == 1u);
+        const double expected = 40.0 * 40.0 * 10.0 + kPi * 64.0 * 10.0;
+        assert(rel_near(summary.volume, expected, 0.01));
+        cad_mesh_destroy(mesh);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1149,6 +1276,7 @@ int main() {
     test_extrude_and_revolve_parity();
     test_linear_and_circular_patterns_parity();
     test_presolved_sketch_pad_pocket_and_hardening();
+    test_loft_parity_and_selective_passthrough();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

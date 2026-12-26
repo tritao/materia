@@ -187,16 +187,36 @@ part "Constrained" #c1 {
 ';
   Expect.that(FeatureGraphLowerer.tryLowerSource(constrainedSource).unwrap() == null);
 
-  // Edge-selected fillet must also return Ok(null).
-  final filletedSource =
+  // Explicit edge-ID fillet must return Ok(null) (clean fallback to DocumentHxon).
+  final explicitEdgeFilletSource =
     '
-part "Filleted" #f1 {
+part "Explicit Edge Filleted" #f1 {
   length_unit = "mm"
   block "Base" #b1 { x = 40mm y = 40mm z = 10mm }
-  fillet "Edges" #fl1 { source = #b1 radius = 2mm }
+  fillet "Picked Edge" #fl1 { source = #b1 radius = 2mm edge_name = "box.+x|box.+z" }
 }
 ';
-  Expect.that(FeatureGraphLowerer.tryLowerSource(filletedSource).unwrap() == null);
+  Expect.that(FeatureGraphLowerer.tryLowerSource(explicitEdgeFilletSource).unwrap() == null);
+
+  // Selective edge fillet (top/vertical/all) lowers cleanly to FILLET with exact bitflags!
+  final selectiveFilletSource =
+    '
+part "Selective Filleted" #f2 {
+  length_unit = "mm"
+  block "Base" #b1 { x = 40mm y = 40mm z = 10mm }
+  fillet "Vertical Edges" #fl1 { source = #b1 radius = 2mm edges = "vertical" }
+  chamfer "Top Rim" #ch1 { source = #fl1 distance = 1mm edges = "top" }
+}
+';
+  final selProg = FeatureGraphLowerer.lowerHxonPart(selectiveFilletSource).unwrap();
+  Expect.that(selProg != null);
+  if (selProg != null) {
+    Expect.equal(selProg.ops.length, 3);
+    Expect.equal(selProg.ops[1].opcode, FeatureGraphOpCode.FILLET);
+    Expect.equal(selProg.ops[1].flags, FeatureGraphOpCode.EDGE_SELECT_VERTICAL);
+    Expect.equal(selProg.ops[2].opcode, FeatureGraphOpCode.CHAMFER);
+    Expect.equal(selProg.ops[2].flags, FeatureGraphOpCode.EDGE_SELECT_TOP);
+  }
 }
 
 @:test function featureGraphEstimateBoundsHandlesCutRevolveTiltedCylinderAndPatterns():Void {
@@ -368,4 +388,99 @@ part "Face Datum Fallback" #fdf1 {
 }
 ';
   Expect.that(FeatureGraphLowerer.tryLowerSource(faceSupportSource).unwrap() == null);
+}
+
+@:test function featureGraphLoftAndSelectiveFilletEncodingAndBounds():Void {
+  // 1. Multi-section square-to-circle loft encoding, profileLoopZ, JSON wire output, and tight bounds.
+  final loftProg = FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("reducer", "loft", [
+      "ruled" => Boolean(true),
+      "sections" => List([
+        Record([
+          "shape" => Text("rect"),
+          "width" => Units.lengthMm(40.0),
+          "height" => Units.lengthMm(30.0),
+          "z" => Units.lengthMm(0.0)
+        ]),
+        Record([
+          "shape" => Text("circle"),
+          "radius" => Units.lengthMm(12.0),
+          "z" => Units.lengthMm(14.0)
+        ]),
+        Record([
+          "shape" => Text("circle"),
+          "radius" => Units.lengthMm(8.0),
+          "z" => Units.lengthMm(50.0)
+        ])
+      ])
+    ])
+  ], 32).unwrap();
+  Expect.equal(loftProg.ops.length, 1);
+  Expect.equal(loftProg.ops[0].opcode, FeatureGraphOpCode.LOFT);
+  Expect.equal(loftProg.ops[0].flags, FeatureGraphOpCode.FLAG_LOFT_RULED);
+  Expect.equal(loftProg.ops[0].profileLoopCount, 3);
+  Expect.equal(loftProg.profileLoopZ.length, 3);
+  Expect.that(approx(loftProg.profileLoopZ[0], 0.0));
+  Expect.that(approx(loftProg.profileLoopZ[1], 14.0));
+  Expect.that(approx(loftProg.profileLoopZ[2], 50.0));
+
+  final loftB = FeatureGraphProgram.estimateBounds(loftProg);
+  Expect.that(loftB != null);
+  if (loftB != null) {
+    Expect.that(approx(loftB.minX, -20.0));
+    Expect.that(approx(loftB.maxX, 20.0));
+    Expect.that(approx(loftB.minY, -15.0));
+    Expect.that(approx(loftB.maxY, 15.0));
+    Expect.that(approx(loftB.minZ, 0.0));
+    Expect.that(approx(loftB.maxZ, 50.0));
+  }
+
+  // 2. Selective fillet with feature_tag does NOT consume the referenced tag op!
+  final bossProg = FeatureGraphProgram.fromFeatures([
+    new BlueprintFeature("base", "box", [
+      "x" => Units.lengthMm(60.0),
+      "y" => Units.lengthMm(40.0),
+      "z" => Units.lengthMm(10.0)
+    ]),
+    new BlueprintFeature("boss", "cylinder", [
+      "radius" => Units.lengthMm(10.0),
+      "from" => Units.lengthMm(10.0),
+      "to" => Units.lengthMm(25.0)
+    ]),
+    new BlueprintFeature("body", "fuse", ["first" => Text("base"), "second" => Text("boss")]),
+    new BlueprintFeature("boss_fillet", "fillet", [
+      "source" => Text("body"),
+      "radius" => Units.lengthMm(1.5),
+      "edges" => List([Text("top")]),
+      "feature" => Text("boss")
+    ])
+  ]).unwrap();
+  Expect.equal(bossProg.ops.length, 4);
+  Expect.equal(bossProg.ops[3].opcode, FeatureGraphOpCode.FILLET);
+  Expect.equal(bossProg.ops[3].target, 2);
+  Expect.equal(bossProg.ops[3].tool, 1);
+  Expect.equal(bossProg.ops[3].flags,
+    FeatureGraphOpCode.EDGE_SELECT_TOP | FeatureGraphOpCode.EDGE_SELECT_FEATURE_TAG);
+
+  // 3. .part.hxon multi-section loft lowers cleanly with non-uniform Z stations!
+  final loftHxon =
+    '
+part "Reducer" #aa11 {
+  length_unit = "mm"
+  output = "b1"
+  sketch "Inlet" #a1 { profile = "circle" width = 25mm }
+  sketch "Shoulder" #a2 { profile = "circle" width = 21mm z = 14mm }
+  sketch "Outlet" #a3 { profile = "circle" width = 12mm z = 50mm }
+  loft "Transition" #b1 { sections = ["a1", "a2", "a3"] ruled = true }
+}
+';
+  final loftHxonProg = FeatureGraphLowerer.lowerHxonPart(loftHxon).unwrap();
+  Expect.that(loftHxonProg != null);
+  if (loftHxonProg != null) {
+    Expect.equal(loftHxonProg.ops.length, 1);
+    Expect.equal(loftHxonProg.ops[0].opcode, FeatureGraphOpCode.LOFT);
+    Expect.equal(loftHxonProg.profileLoopZ.length, 3);
+    Expect.that(approx(loftHxonProg.profileLoopZ[1], 14.0));
+    Expect.that(approx(loftHxonProg.profileLoopZ[2], 50.0));
+  }
 }

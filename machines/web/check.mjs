@@ -9,8 +9,10 @@ import {
   CAD_FEATURE_OP_CYLINDER,
   CAD_FEATURE_OP_EXTRUDE,
   CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT,
+  CAD_FEATURE_OP_FLAG_LOFT_RULED,
   CAD_FEATURE_OP_FUSE,
   CAD_FEATURE_OP_LINEAR_PATTERN,
+  CAD_FEATURE_OP_LOFT,
   CAD_FEATURE_OP_REVOLVE,
   loadConfigurator,
   loadManifoldEngine,
@@ -710,6 +712,104 @@ assert(
     Math.abs(bulgeRes.geometry.bounds.min[1] - -8) < 1e-3 &&
     Math.abs(bulgeRes.geometry.bounds.max[1] - 8) < 1e-3,
   `unexpected bulge-arc bounds ${JSON.stringify(bulgeRes.geometry.bounds)}`
+);
+
+// 5c. Verify multi-section Loft (square-to-circle transition + 5-section non-uniform loft)
+//     directly on manifold-preview.wasm in Node V8!
+const circle64 = [];
+for (let k = 0; k < 64; k++) {
+  const ang = (2 * Math.PI * k) / 64;
+  circle64.push(15 * Math.cos(ang), 15 * Math.sin(ang));
+}
+const sqToCircRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_LOFT,
+        flags: CAD_FEATURE_OP_FLAG_LOFT_RULED,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 1],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 2,
+      },
+    ],
+    profileXy: [-20, -20, 20, -20, 20, 20, -20, 20, ...circle64],
+    profileLoopCounts: [4, 64],
+    profileLoopZ: [0, 50],
+  },
+  64
+);
+assert(sqToCircRes.geometry.watertight === true, "square-to-circle loft must be watertight in manifold-preview.wasm");
+assert(
+  sqToCircRes.geometry.volume > 45000 && sqToCircRes.geometry.volume < 60000,
+  `unexpected square-to-circle loft volume ${sqToCircRes.geometry.volume}`
+);
+assert(
+  Math.abs(sqToCircRes.geometry.bounds.min[0] - -20) < 1e-3 &&
+    Math.abs(sqToCircRes.geometry.bounds.max[0] - 20) < 1e-3 &&
+    Math.abs(sqToCircRes.geometry.bounds.min[1] - -20) < 1e-3 &&
+    Math.abs(sqToCircRes.geometry.bounds.max[1] - 20) < 1e-3 &&
+    Math.abs(sqToCircRes.geometry.bounds.min[2] - 0) < 1e-3 &&
+    Math.abs(sqToCircRes.geometry.bounds.max[2] - 50) < 1e-3,
+  `unexpected square-to-circle loft bounds ${JSON.stringify(sqToCircRes.geometry.bounds)}`
+);
+
+// 5-section arbitrary non-uniform loft (z = [0, 6, 15, 32, 50])
+const multiStations = [0, 6, 15, 32, 50];
+const multiHalves = [20, 18, 14, 16, 10];
+const multiXy = [];
+const multiCounts = [];
+let expectedMultiVol = 0;
+for (let k = 0; k < multiStations.length; k++) {
+  const h = multiHalves[k];
+  multiXy.push(-h, -h, h, -h, h, h, -h, h);
+  multiCounts.push(4);
+  if (k + 1 < multiStations.length) {
+    const dz = multiStations[k + 1] - multiStations[k];
+    const a0 = 4 * h * h;
+    const h1 = multiHalves[k + 1];
+    const a1 = 4 * h1 * h1;
+    expectedMultiVol += (dz / 3) * (a0 + a1 + Math.sqrt(a0 * a1));
+  }
+}
+const multiLoftRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_LOFT,
+        flags: CAD_FEATURE_OP_FLAG_LOFT_RULED,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [1, 0, 0],
+        c: [0, 0, 1],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: multiStations.length,
+      },
+    ],
+    profileXy: multiXy,
+    profileLoopCounts: multiCounts,
+    profileLoopZ: multiStations,
+  },
+  64
+);
+assert(multiLoftRes.geometry.watertight === true, "5-section non-uniform loft must be watertight");
+assert(
+  Math.abs(multiLoftRes.geometry.volume - expectedMultiVol) < 1e-1,
+  `unexpected 5-section loft volume ${multiLoftRes.geometry.volume} (expected ${expectedMultiVol})`
 );
 }
 

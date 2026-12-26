@@ -568,6 +568,34 @@ class MachinesWebConfiguratorTests {
       Expect.equal(hxonSlotProg.ops[0].opcode, FeatureGraphOpCode.EXTRUDE);
       Expect.that(hxonSlotProg.profileLoopCounts[0] >= 10);
     }
+
+    // 5. Multi-section loft encoding & JSON serialization (`profileLoopZ`)
+    final loftProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("duct", "loft", [
+        "ruled" => Boolean(true),
+        "sections" => List([
+          Record([
+            "shape" => Text("rect"),
+            "width" => Number(40.0, "length"),
+            "height" => Number(40.0, "length"),
+            "z" => Number(0.0, "length")
+          ]),
+          Record([
+            "shape" => Text("circle"),
+            "radius" => Number(15.0, "length"),
+            "z" => Number(50.0, "length")
+          ])
+        ])
+      ])
+    ]);
+    Expect.that(loftProg != null);
+    if (loftProg != null) {
+      Expect.equal(loftProg.ops.length, 1);
+      Expect.equal(loftProg.ops[0].opcode, FeatureGraphOpCode.LOFT);
+      Expect.equal(loftProg.profileLoopCounts.length, 2);
+      Expect.equal(loftProg.profileLoopZ.length, 2);
+      Expect.that(Math.abs(loftProg.profileLoopZ[1] - 50.0) < 1e-6);
+    }
   }
 
   static function main():Int {

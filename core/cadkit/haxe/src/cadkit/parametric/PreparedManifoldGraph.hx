@@ -25,6 +25,7 @@ class PreparedManifoldGraph {
   public static inline final OP_LINEAR_PATTERN = 14;
   public static inline final OP_CIRCULAR_PATTERN = 15;
   public static inline final OP_MESH_INPUT = 16;
+  public static inline final OP_LOFT = 17;
   public static inline final NO_INPUT = -1;
 
   public final componentId:String;
@@ -34,6 +35,7 @@ class PreparedManifoldGraph {
   public final idToOpIndex:Map<String, Int>;
   public final profileXy:Array<Float>;
   public final profileLoopCounts:Array<Int>;
+  public final profileLoopZ:Array<Float>;
   public final inputMeshXyz:Array<Float>;
   public final inputMeshIndices:Array<Int>;
   public final outputOpIndex:Int;
@@ -41,7 +43,8 @@ class PreparedManifoldGraph {
 
   public function new(componentId:String, version:String, hash:String, ops:Array<CadKit.FeatureOp>,
       idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoopCounts:Array<Int>,
-      inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int, flags:Int) {
+      profileLoopZ:Array<Float>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int,
+      flags:Int) {
     this.componentId = componentId;
     this.version = version;
     this.hash = hash;
@@ -49,6 +52,7 @@ class PreparedManifoldGraph {
     this.idToOpIndex = idToOpIndex;
     this.profileXy = profileXy;
     this.profileLoopCounts = profileLoopCounts;
+    this.profileLoopZ = profileLoopZ;
     this.inputMeshXyz = inputMeshXyz;
     this.inputMeshIndices = inputMeshIndices;
     this.outputOpIndex = outputOpIndex;
@@ -85,15 +89,20 @@ class PreparedManifoldGraph {
       copiedOps.push(dst);
     }
     return new PreparedManifoldGraph(componentId, version, hash, copiedOps, idToOpIndex, profileXy,
-      profileLoopCounts, inputMeshXyz, inputMeshIndices, outputOpIndex, flags);
+      profileLoopCounts, profileLoopZ, inputMeshXyz, inputMeshIndices, outputOpIndex, flags);
   }
 
   /** Execute the prepared graph directly in one native Manifold call (zero HXON parsing/lowering). */
   public function execute(circularSegments:Int = 0):Result<FastPreviewMesh, String> {
     try {
       if (inputMeshXyz.length > 0 && inputMeshIndices.length > 0) {
+        final opts = new CadKit.FeatureMeshOptions();
+        opts.set_outputOpIndex(outputOpIndex);
+        opts.set_flags(flags);
+        opts.set_circularSegments(circularSegments);
+        opts.set_reserved(0);
         final out = CadKit.featureGraphExecuteManifoldMeshWithInputsChecked(ops, profileXy, profileLoopCounts,
-          inputMeshXyz, inputMeshIndices, outputOpIndex, flags, circularSegments);
+          profileLoopZ, inputMeshXyz, inputMeshIndices, opts);
         defer out.out_mesh.close();
         final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
         final summary = out.out_summary;
@@ -111,7 +120,7 @@ class PreparedManifoldGraph {
           summary.get_watertight() != 0));
       }
       final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(ops, profileXy, profileLoopCounts,
-        outputOpIndex, flags, circularSegments);
+        profileLoopZ, outputOpIndex, flags, circularSegments);
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;
@@ -249,8 +258,10 @@ class PreparedManifoldGraph {
     opBool.set_tool(1);
 
     final idToOp = ["parent" => 0, "tool" => 1, "result" => 2];
+    final profileLoopZ = [for (_ in 0...profileLoopCounts.length) 0.0];
     return Ok(new PreparedManifoldGraph(componentId, "preview", componentId + ":prefix",
-      [opParent, opTool, opBool], idToOp, profileXy, profileLoopCounts, buffers.xyz, buffers.indices, 2, 0));
+      [opParent, opTool, opBool], idToOp, profileXy, profileLoopCounts, profileLoopZ, buffers.xyz, buffers.indices, 2,
+      0));
   }
 
   /**
@@ -281,6 +292,6 @@ class PreparedManifoldGraph {
 
     final idToOp = ["parent" => 0, "hole" => 1];
     return Ok(new PreparedManifoldGraph(componentId, "preview", componentId + ":prefix-hole",
-      [opParent, opHole], idToOp, [], [], buffers.xyz, buffers.indices, 1, 0));
+      [opParent, opHole], idToOp, [], [], [], buffers.xyz, buffers.indices, 1, 0));
   }
 }

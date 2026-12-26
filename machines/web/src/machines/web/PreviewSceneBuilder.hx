@@ -238,7 +238,7 @@ class PreviewSceneBuilder {
         left + right;
 
       case FeatureGraphOpCode.CUT, FeatureGraphOpCode.HOLE, FeatureGraphOpCode.COMMON,
-        FeatureGraphOpCode.FILLET_ALL, FeatureGraphOpCode.CHAMFER_ALL:
+        FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER:
         emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives, depth + 1);
 
       case FeatureGraphOpCode.TRANSLATE:
@@ -255,6 +255,9 @@ class PreviewSceneBuilder {
 
       case FeatureGraphOpCode.REVOLVE:
         emitRevolveOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+
+      case FeatureGraphOpCode.LOFT:
+        emitLoftOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
 
       case FeatureGraphOpCode.LINEAR_PATTERN:
         final r1 = Math.round(op.p0);
@@ -364,6 +367,61 @@ class PreviewSceneBuilder {
     final axis = norm3(op.bx, op.by, op.bz);
     emitCylinder(occPath, featureId, maxR, len, op.ax + axis.x * minZ, op.ay + axis.y * minZ, op.az + axis.z * minZ,
       axis.x, axis.y, axis.z, pose, color, opacity, primitives);
+    return 1;
+  }
+
+  static function emitLoftOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
+      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
+      primitives:Array<JsonValue>):Int {
+    if (op.profileLoopCount < 2 || op.profileLoopOffset < 0
+      || op.profileLoopOffset + op.profileLoopCount > program.profileLoopCounts.length
+      || op.profileLoopOffset + op.profileLoopCount > program.profileLoopZ.length) {
+      return 0;
+    }
+
+    var initialized = false;
+    var minU = 0.0;
+    var maxU = 0.0;
+    var minW = 0.0;
+    var maxW = 0.0;
+    var minZ = 0.0;
+    var maxZ = 0.0;
+    for (l in 0...op.profileLoopCount) {
+      final loopIdx = op.profileLoopOffset + l;
+      final vertCount = program.profileLoopCounts[loopIdx];
+      final baseVert = loopOffsets[loopIdx];
+      final z = program.profileLoopZ[loopIdx];
+      if (vertCount < 3 || (baseVert + vertCount) * 2 > program.profileXy.length || !Math.isFinite(z)) continue;
+      for (v in 0...vertCount) {
+        final u = program.profileXy[(baseVert + v) * 2];
+        final w = program.profileXy[(baseVert + v) * 2 + 1];
+        if (!initialized) {
+          minU = u;
+          maxU = u;
+          minW = w;
+          maxW = w;
+          minZ = z;
+          maxZ = z;
+          initialized = true;
+        } else {
+          if (u < minU) minU = u;
+          if (u > maxU) maxU = u;
+          if (w < minW) minW = w;
+          if (w > maxW) maxW = w;
+          if (z < minZ) minZ = z;
+          if (z > maxZ) maxZ = z;
+        }
+      }
+    }
+    if (!initialized) return 0;
+    final sx = maxU - minU;
+    final sy = maxW - minW;
+    final sz = maxZ - minZ;
+    if (sx <= 1e-6 || sy <= 1e-6 || sz <= 1e-6) return 0;
+
+    final localXf = framePose(op.ax, op.ay, op.az, op.bx, op.by, op.bz, op.cx, op.cy, op.cz);
+    emitBox(occPath, featureId, sx, sy, sz, (minU + maxU) * 0.5, (minW + maxW) * 0.5, (minZ + maxZ) * 0.5,
+      pose.compose(localXf), color, opacity, primitives);
     return 1;
   }
 

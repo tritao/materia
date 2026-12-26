@@ -22,6 +22,8 @@ struct FeatureGraphRequest {
     std::uint32_t profile_xy_count = 0;
     const std::uint32_t* profile_loop_counts = nullptr;
     std::uint32_t profile_loop_count = 0;
+    const double* profile_loop_z = nullptr;
+    std::uint32_t profile_loop_z_count = 0;
     const double* input_mesh_xyz = nullptr;
     std::uint32_t input_mesh_xyz_count = 0;
     const std::uint32_t* input_mesh_indices = nullptr;
@@ -46,6 +48,13 @@ struct FeatureGraphRigidTransform {
 };
 
 inline constexpr std::uint32_t kMaxFeaturePatternInstances = 256u;
+inline constexpr std::uint32_t kMaxFeatureLoftSections = 64u;
+inline constexpr std::uint32_t kFeatureLoftValidFlags = CAD_FEATURE_OP_FLAG_LOFT_RULED;
+inline constexpr std::uint32_t kFeatureEdgeSelectValidFlags =
+    CAD_FEATURE_EDGE_SELECT_TOP |
+    CAD_FEATURE_EDGE_SELECT_BOTTOM |
+    CAD_FEATURE_EDGE_SELECT_VERTICAL |
+    CAD_FEATURE_EDGE_SELECT_FEATURE_TAG;
 
 struct FeatureGraphStatus {
     cad_result code = CAD_OK;
@@ -72,6 +81,20 @@ std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
     const FeatureGraphRequest& request,
     const cad_feature_op& op,
     const std::vector<std::uint64_t>& loop_offsets);
+
+// Shared pure-data loft helpers so OCCT and Manifold agree identically on section
+// station heights, CCW winding, minimum-twist seam alignment, and vertex resampling.
+std::vector<double> resolve_loft_stations(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op);
+std::vector<std::vector<cad_vec2>> extract_loft_section_loops(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets);
+std::vector<std::vector<cad_vec2>> align_loft_sections_cyclic(
+    const std::vector<std::vector<cad_vec2>>& sections);
+std::vector<std::vector<cad_vec2>> align_and_resample_loft_sections(
+    const std::vector<std::vector<cad_vec2>>& sections);
 
 // Shared pure-data circular pattern helpers so OCCT and Manifold compute identical
 // angular stepping and 3D rigid transforms for every pattern instance.

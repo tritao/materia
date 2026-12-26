@@ -2,6 +2,8 @@
 
 #include "naming_adapters.hpp"
 
+#include <BRepAdaptor_Curve.hxx>
+#include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
@@ -14,21 +16,39 @@
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
+#include <BRepGProp.hxx>
+#include <BRepGProp_Face.hxx>
+#include <BRepLib.hxx>
+#include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
 #include <BRepPrimAPI_MakeRevol.hxx>
 #include <BRepPrimAPI_MakeSphere.hxx>
+#include <BRepTools.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
+#include <GProp_GProps.hxx>
+#include <GeomAbs_CurveType.hxx>
+#include <GeomAbs_SurfaceType.hxx>
+#include <Geom_BSplineCurve.hxx>
+#include <Geom_BezierCurve.hxx>
+#include <Geom_Surface.hxx>
+#include <NCollection_IndexedDataMap.hxx>
+#include <NCollection_IndexedMap.hxx>
 #include <NCollection_List.hxx>
+#include <TopAbs_Orientation.hxx>
 #include <TopAbs_ShapeEnum.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopLoc_Location.hxx>
+#include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Compound.hxx>
+#include <TopoDS_Edge.hxx>
 #include <TopoDS_Face.hxx>
+#include <TopoDS_Solid.hxx>
 #include <TopoDS_Vertex.hxx>
 #include <TopoDS_Wire.hxx>
 #include <gp_Ax1.hxx>
@@ -260,34 +280,377 @@ cadkit::FeatureGraphStatus run_boolean_op(
     return cadkit::FeatureGraphStatus::success();
 }
 
+bool compute_face_outward_normal(const TopoDS_Face& face, cad_vec3& out_normal) {
+    const BRepAdaptor_Surface adaptor(face);
+    if (adaptor.GetType() == GeomAbs_Plane) {
+        gp_Dir dir = adaptor.Plane().Axis().Direction();
+        if (face.Orientation() == TopAbs_REVERSED) {
+            dir.Reverse();
+        }
+        out_normal = {dir.X(), dir.Y(), dir.Z()};
+        return true;
+    }
+
+    TopLoc_Location location;
+    const auto surface = BRep_Tool::Surface(face, location);
+    if (surface.IsNull()) {
+        return false;
+    }
+    double u_min = 0.0;
+    double u_max = 0.0;
+    double v_min = 0.0;
+    double v_max = 0.0;
+    BRepTools::UVBounds(face, u_min, u_max, v_min, v_max);
+    if (!std::isfinite(u_min) || !std::isfinite(u_max) ||
+        !std::isfinite(v_min) || !std::isfinite(v_max)) {
+        return false;
+    }
+    const double u_mid = u_min + (u_max - u_min) * 0.5;
+    const double v_mid = v_min + (v_max - v_min) * 0.5;
+    gp_Pnt point;
+    gp_Vec du;
+    gp_Vec dv;
+    surface->D1(u_mid, v_mid, point, du, dv);
+    du.Transform(location.Transformation());
+    dv.Transform(location.Transformation());
+    gp_Vec normal = du.Crossed(dv);
+    if (normal.SquareMagnitude() <= 1e-30) {
+        BRepGProp_Face prop_face(face);
+        prop_face.Normal(u_mid, v_mid, point, normal);
+    }
+    if (normal.SquareMagnitude() <= 1e-30) {
+        return false;
+    }
+    normal.Normalize();
+    if (face.Orientation() == TopAbs_REVERSED) {
+        normal.Reverse();
+    }
+    if (!std::isfinite(normal.X()) || !std::isfinite(normal.Y()) || !std::isfinite(normal.Z())) {
+        return false;
+    }
+    out_normal = {normal.X(), normal.Y(), normal.Z()};
+    return true;
+}
+
+bool is_linear_edge_parallel_to_axis(const TopoDS_Edge& edge, const cad_vec3& unit_axis) {
+    const BRepAdaptor_Curve curve(edge);
+    const auto type = curve.GetType();
+    bool is_line = (type == GeomAbs_Line);
+    if (!is_line && type == GeomAbs_BSplineCurve) {
+        const auto bs = curve.BSpline();
+        is_line = !bs.IsNull() && bs->Degree() == 1 && bs->NbPoles() == 2 && !bs->IsPeriodic();
+    } else if (!is_line && type == GeomAbs_BezierCurve) {
+        const auto bz = curve.Bezier();
+        is_line = !bz.IsNull() && bz->Degree() == 1 && bz->NbPoles() == 2;
+    }
+    if (!is_line) {
+        return false;
+    }
+    const double u0 = curve.FirstParameter();
+    const double u1 = curve.LastParameter();
+    if (!std::isfinite(u0) || !std::isfinite(u1) || u1 < u0) {
+        return false;
+    }
+    gp_Pnt pt;
+    gp_Vec tang;
+    curve.D1(u0 + (u1 - u0) * 0.5, pt, tang);
+    if (tang.SquareMagnitude() <= 1e-30) {
+        return false;
+    }
+    tang.Normalize();
+    const double dot = tang.X() * unit_axis.x + tang.Y() * unit_axis.y + tang.Z() * unit_axis.z;
+    return std::isfinite(dot) && std::abs(dot) >= 0.95;
+}
+
 template <typename Builder>
 cadkit::FeatureGraphStatus run_edge_finish_op(
     std::uint32_t op_index,
-    std::uint32_t opcode,
+    const cadkit::FeatureGraphRequest& request,
+    const cad_feature_op& op,
     const naming::NamedShape& source,
-    double amount,
     bool unnamed,
     naming::NamedShape& out_result) {
-    Builder operation(source.shape);
-    bool has_edge = false;
-    for (TopExp_Explorer explorer(source.shape, TopAbs_EDGE); explorer.More(); explorer.Next()) {
-        operation.Add(amount, TopoDS::Edge(explorer.Current()));
-        has_edge = true;
+    const double amount = op.p0;
+    const std::uint32_t flags = op.flags;
+    const std::uint32_t geom_flags = flags & (
+        CAD_FEATURE_EDGE_SELECT_TOP |
+        CAD_FEATURE_EDGE_SELECT_BOTTOM |
+        CAD_FEATURE_EDGE_SELECT_VERTICAL);
+    const bool has_tag_filter = (flags & CAD_FEATURE_EDGE_SELECT_FEATURE_TAG) != 0u;
+
+    std::string target_atom_tag;
+    if (has_tag_filter) {
+        if (unnamed || !source.names || naming::is_unnamed_marker(source.names)) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) +
+                    "feature_tag edge selector requires topological naming (cannot use CAD_FEATURE_GRAPH_FLAG_UNNAMED)");
+        }
+        const auto tag_idx = static_cast<std::size_t>(op.tool);
+        if (tag_idx >= request.feature_tags.size() || request.feature_tags[tag_idx].empty()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) +
+                    "feature_tag edge selector requires non-empty feature_tags for op " + std::to_string(op.tool));
+        }
+        target_atom_tag = naming::atom(request.feature_tags[tag_idx]);
     }
-    if (!has_edge) {
+
+    const cad_vec3 unit_axis = (vec3_len_sq(op.a) > 1e-24)
+        ? vec3_normalize(op.a)
+        : cad_vec3{0.0, 0.0, 1.0};
+
+    Builder operation(source.shape);
+    std::size_t matched_edges = 0u;
+
+    using ShapeIndexMap = NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>;
+    using ShapeListMap = NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>, TopTools_ShapeMapHasher>;
+
+    if (flags == CAD_FEATURE_EDGE_SELECT_ALL) {
+        ShapeIndexMap edge_map;
+        TopExp::MapShapes(source.shape, TopAbs_EDGE, edge_map);
+        for (int e = 1; e <= edge_map.Extent(); ++e) {
+            const TopoDS_Edge edge = TopoDS::Edge(edge_map(e));
+            if (BRep_Tool::Degenerated(edge)) continue;
+            operation.Add(amount, edge);
+            ++matched_edges;
+        }
+    } else {
+        ShapeIndexMap edge_map;
+        ShapeIndexMap face_map;
+        ShapeListMap edge_to_faces;
+        TopExp::MapShapes(source.shape, TopAbs_EDGE, edge_map);
+        TopExp::MapShapes(source.shape, TopAbs_FACE, face_map);
+        TopExp::MapShapesAndAncestors(source.shape, TopAbs_EDGE, TopAbs_FACE, edge_to_faces);
+
+        const int face_count = face_map.Extent();
+        std::vector<bool> face_has_normal(static_cast<std::size_t>(face_count), false);
+        std::vector<cad_vec3> face_normals(static_cast<std::size_t>(face_count), {0.0, 0.0, 0.0});
+        if ((geom_flags & (CAD_FEATURE_EDGE_SELECT_TOP | CAD_FEATURE_EDGE_SELECT_BOTTOM)) != 0u) {
+            for (int f = 1; f <= face_count; ++f) {
+                cad_vec3 n{0.0, 0.0, 0.0};
+                if (compute_face_outward_normal(TopoDS::Face(face_map(f)), n)) {
+                    face_has_normal[static_cast<std::size_t>(f - 1)] = true;
+                    face_normals[static_cast<std::size_t>(f - 1)] = n;
+                }
+            }
+        }
+
+        const std::vector<std::string>* face_names = nullptr;
+        const std::vector<std::string>* edge_names = nullptr;
+        const std::vector<std::vector<std::string>>* face_aliases = nullptr;
+        if (has_tag_filter) {
+            face_names = &source.names->names(source.shape, naming::ElementKind::Face);
+            edge_names = &source.names->names(source.shape, naming::ElementKind::Edge);
+            face_aliases = &source.names->aliases(naming::ElementKind::Face);
+        }
+
+        constexpr double kNormalAlignThreshold = 0.95;
+
+        for (int e = 1; e <= edge_map.Extent(); ++e) {
+            const TopoDS_Edge edge = TopoDS::Edge(edge_map(e));
+            if (BRep_Tool::Degenerated(edge)) continue;
+            if (!edge_to_faces.Contains(edge)) continue;
+
+            std::vector<std::size_t> adj_faces;
+            for (const auto& f_shape : edge_to_faces.FindFromKey(edge)) {
+                const int f_idx = face_map.FindIndex(f_shape);
+                if (f_idx <= 0) continue;
+                const auto zero_idx = static_cast<std::size_t>(f_idx - 1);
+                if (std::find(adj_faces.begin(), adj_faces.end(), zero_idx) == adj_faces.end()) {
+                    adj_faces.push_back(zero_idx);
+                }
+            }
+            // Skip seam edges (both sides on the same face) and open boundary edges.
+            if (adj_faces.size() < 2u) continue;
+
+            bool geom_ok = (geom_flags == 0u);
+            if (!geom_ok) {
+                if ((geom_flags & CAD_FEATURE_EDGE_SELECT_TOP) != 0u) {
+                    for (std::size_t f_idx : adj_faces) {
+                        if (face_has_normal[f_idx]) {
+                            const auto& n = face_normals[f_idx];
+                            const double dot = n.x * unit_axis.x + n.y * unit_axis.y + n.z * unit_axis.z;
+                            if (dot >= kNormalAlignThreshold) {
+                                geom_ok = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!geom_ok && (geom_flags & CAD_FEATURE_EDGE_SELECT_BOTTOM) != 0u) {
+                    for (std::size_t f_idx : adj_faces) {
+                        if (face_has_normal[f_idx]) {
+                            const auto& n = face_normals[f_idx];
+                            const double dot = n.x * unit_axis.x + n.y * unit_axis.y + n.z * unit_axis.z;
+                            if (dot <= -kNormalAlignThreshold) {
+                                geom_ok = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!geom_ok && (geom_flags & CAD_FEATURE_EDGE_SELECT_VERTICAL) != 0u) {
+                    if (is_linear_edge_parallel_to_axis(edge, unit_axis)) {
+                        geom_ok = true;
+                    }
+                }
+            }
+            if (!geom_ok) continue;
+
+            bool tag_ok = !has_tag_filter;
+            if (has_tag_filter) {
+                const auto e_idx = static_cast<std::size_t>(e - 1);
+                if (e_idx < edge_names->size() &&
+                    naming::creator_tag((*edge_names)[e_idx]) == target_atom_tag) {
+                    tag_ok = true;
+                }
+                for (std::size_t f_idx : adj_faces) {
+                    if (tag_ok) break;
+                    if (f_idx < face_names->size() &&
+                        naming::creator_tag((*face_names)[f_idx]) == target_atom_tag) {
+                        tag_ok = true;
+                        break;
+                    }
+                    if (f_idx < face_aliases->size()) {
+                        for (const auto& alias : (*face_aliases)[f_idx]) {
+                            if (naming::creator_tag(alias) == target_atom_tag) {
+                                tag_ok = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!tag_ok) continue;
+
+            operation.Add(amount, edge);
+            ++matched_edges;
+        }
+    }
+
+    if (matched_edges == 0u) {
         return cadkit::FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
-            op_prefix(op_index, opcode) + "edge finish requires at least one edge");
+            op_prefix(op_index, op.opcode) + "edge finish selector matched 0 edges");
     }
     operation.Build();
     if (!operation.IsDone() || operation.Shape().IsNull() || !BRepCheck_Analyzer(operation.Shape()).IsValid()) {
         return cadkit::FeatureGraphStatus::error(
             CAD_ERROR_OPERATION_FAILED,
-            op_prefix(op_index, opcode) + "edge finish produced invalid topology");
+            op_prefix(op_index, op.opcode) + "edge finish produced invalid topology");
     }
     out_result.shape = operation.Shape();
     out_result.unnamed = unnamed;
     out_result.names = unnamed ? naming::unnamed_marker() : operation_names(source, operation);
+    return cadkit::FeatureGraphStatus::success();
+}
+
+cadkit::FeatureGraphStatus build_occt_loft_solid(
+    std::uint32_t op_index,
+    const cad_feature_op& op,
+    const cadkit::FeatureGraphFrame& frame,
+    const std::vector<double>& stations,
+    const std::vector<std::vector<cad_vec2>>& sections,
+    bool ruled,
+    bool unnamed,
+    naming::NamedShape& out_produced) {
+    auto point_3d = [&](const cad_vec2& uv, double z_station) -> gp_Pnt {
+        return gp_Pnt(
+            op.a.x + uv.x * frame.dx.x + uv.y * frame.dy.x + z_station * frame.dz.x,
+            op.a.y + uv.x * frame.dx.y + uv.y * frame.dy.y + z_station * frame.dz.y,
+            op.a.z + uv.x * frame.dx.z + uv.y * frame.dy.z + z_station * frame.dz.z);
+    };
+
+    BRepOffsetAPI_ThruSections loft(true, ruled);
+    loft.CheckCompatibility(true);
+
+    std::vector<naming::NamedShape> named_wires;
+    named_wires.reserve(sections.size());
+    for (std::size_t k = 0; k < sections.size(); ++k) {
+        const auto& loop = sections[k];
+        const double z = stations[k];
+        BRepBuilderAPI_MakePolygon poly;
+        for (const auto& uv : loop) {
+            poly.Add(point_3d(uv, z));
+        }
+        poly.Close();
+        if (!poly.IsDone()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "failed to build closed section wire " + std::to_string(k));
+        }
+        const TopoDS_Wire wire = poly.Wire();
+        loft.AddWire(wire);
+
+        naming::NamedShape named_wire;
+        named_wire.shape = wire;
+        named_wire.unnamed = unnamed;
+        if (unnamed) {
+            named_wire.names = naming::unnamed_marker();
+        } else {
+            auto map = naming::editable_copy(*naming::index_names(wire));
+            naming::ShapeIndex edge_index;
+            naming::ShapeIndex vertex_index;
+            TopExp::MapShapes(wire, TopAbs_EDGE, edge_index);
+            TopExp::MapShapes(wire, TopAbs_VERTEX, vertex_index);
+            const std::size_t n = loop.size();
+            for (int e = 1; e <= edge_index.Extent(); ++e) {
+                TopoDS_Vertex va;
+                TopoDS_Vertex vb;
+                TopExp::Vertices(TopoDS::Edge(edge_index(e)), va, vb);
+                const gp_Pnt pa = BRep_Tool::Pnt(va);
+                const gp_Pnt pb = BRep_Tool::Pnt(vb);
+                for (std::size_t s = 0; s < n; ++s) {
+                    const gp_Pnt p = point_3d(loop[s], z);
+                    const gp_Pnt q = point_3d(loop[(s + 1u) % n], z);
+                    if ((pa.Distance(p) < 1e-6 && pb.Distance(q) < 1e-6) ||
+                        (pa.Distance(q) < 1e-6 && pb.Distance(p) < 1e-6)) {
+                        map->edges[static_cast<std::size_t>(e - 1)] = "seg." + std::to_string(s);
+                        break;
+                    }
+                }
+            }
+            for (int v = 1; v <= vertex_index.Extent(); ++v) {
+                const gp_Pnt pos = BRep_Tool::Pnt(TopoDS::Vertex(vertex_index(v)));
+                for (std::size_t s = 0; s < n; ++s) {
+                    if (pos.Distance(point_3d(loop[s], z)) < 1e-6) {
+                        map->vertices[static_cast<std::size_t>(v - 1)] = "pt." + std::to_string(s);
+                        break;
+                    }
+                }
+            }
+            named_wire.names = map;
+        }
+        named_wires.push_back(std::move(named_wire));
+    }
+
+    loft.Build();
+    if (!loft.IsDone() || loft.Shape().IsNull()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, op.opcode) + "OCCT loft failed");
+    }
+
+    TopoDS_Shape shape = loft.Shape();
+    GProp_GProps vol_props;
+    BRepGProp::VolumeProperties(shape, vol_props);
+    if (vol_props.Mass() < 0.0 && shape.ShapeType() == TopAbs_SOLID) {
+        TopoDS_Solid solid = TopoDS::Solid(shape);
+        BRepLib::OrientClosedSolid(solid);
+        shape = solid;
+        BRepGProp::VolumeProperties(shape, vol_props);
+    }
+
+    if (!BRepCheck_Analyzer(shape).IsValid() || !std::isfinite(vol_props.Mass()) || vol_props.Mass() <= 0.0) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, op.opcode) + "OCCT loft produced invalid or zero-volume topology");
+    }
+
+    out_produced.shape = shape;
+    out_produced.unnamed = unnamed;
+    out_produced.names = unnamed ? naming::unnamed_marker() : naming::loft_names(named_wires, loft);
     return cadkit::FeatureGraphStatus::success();
 }
 
@@ -599,20 +962,20 @@ cadkit::FeatureGraphStatus execute_occt_op(
         return cadkit::FeatureGraphStatus::success();
     }
 
-    case CAD_FEATURE_OP_FILLET_ALL: {
+    case CAD_FEATURE_OP_FILLET: {
         const auto target_idx = static_cast<std::size_t>(op.target);
         auto st = run_edge_finish_op<BRepFilletAPI_MakeFillet>(
-            op_index, op.opcode, results[target_idx], op.p0, unnamed, out_produced);
+            op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 
-    case CAD_FEATURE_OP_CHAMFER_ALL: {
+    case CAD_FEATURE_OP_CHAMFER: {
         const auto target_idx = static_cast<std::size_t>(op.target);
         auto st = run_edge_finish_op<BRepFilletAPI_MakeChamfer>(
-            op_index, op.opcode, results[target_idx], op.p0, unnamed, out_produced);
+            op_index, request, op, results[target_idx], unnamed, out_produced);
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
@@ -744,6 +1107,31 @@ cadkit::FeatureGraphStatus execute_occt_op(
         if (!st.ok()) return st;
         consumed[target_idx] = true;
         maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    case CAD_FEATURE_OP_LOFT: {
+        std::vector<double> stations = cadkit::resolve_loft_stations(request, op);
+        std::vector<std::vector<cad_vec2>> raw_sections =
+            cadkit::extract_loft_section_loops(request, op, loop_offsets);
+        if (stations.size() >= 2u && stations.back() < stations.front()) {
+            std::reverse(stations.begin(), stations.end());
+            std::reverse(raw_sections.begin(), raw_sections.end());
+        }
+        const auto frame = cadkit::build_feature_graph_frame(op.c, &op.b);
+        const bool ruled = (op.flags & CAD_FEATURE_OP_FLAG_LOFT_RULED) != 0u;
+
+        // Use aligned equal-count resampled sections when sections have different vertex
+        // counts or when raw ThruSections fails, so OCCT and Manifold match cleanly with
+        // zero edge cross-twist.
+        const auto aligned_raw = cadkit::align_loft_sections_cyclic(raw_sections);
+        auto st = build_occt_loft_solid(op_index, op, frame, stations, aligned_raw, ruled, unnamed, out_produced);
+        if (!st.ok()) {
+            const auto resampled = cadkit::align_and_resample_loft_sections(raw_sections);
+            st = build_occt_loft_solid(op_index, op, frame, stations, resampled, ruled, unnamed, out_produced);
+            if (!st.ok()) return st;
+        }
+        maybe_stamp(out_produced, tag, {}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 

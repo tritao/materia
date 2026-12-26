@@ -19,15 +19,24 @@ class FeatureGraphOpCode {
   public static inline final TRANSLATE = 7;
   public static inline final TRANSFORM = 8;
   public static inline final SPHERE = 9;
-  public static inline final FILLET_ALL = 10;
-  public static inline final CHAMFER_ALL = 11;
+  public static inline final FILLET = 10;
+  public static inline final CHAMFER = 11;
   public static inline final EXTRUDE = 12;
   public static inline final REVOLVE = 13;
   public static inline final LINEAR_PATTERN = 14;
   public static inline final CIRCULAR_PATTERN = 15;
+  public static inline final MESH_INPUT = 16;
+  public static inline final LOFT = 17;
   public static inline final NO_INPUT = -1;
   public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
+  public static inline final FLAG_LOFT_RULED = 1;
+  public static inline final EDGE_SELECT_ALL = 0;
+  public static inline final EDGE_SELECT_TOP = 1;
+  public static inline final EDGE_SELECT_BOTTOM = 2;
+  public static inline final EDGE_SELECT_VERTICAL = 4;
+  public static inline final EDGE_SELECT_FEATURE_TAG = 8;
   public static inline final MAX_PATTERN_INSTANCES = 256;
+  public static inline final MAX_LOFT_SECTIONS = 64;
   public static inline final DEFAULT_PROFILE_SEGMENTS = 64;
 }
 
@@ -70,6 +79,7 @@ struct FeatureGraphProgramData {
   public final ops:ReadonlyArray<FeatureGraphOpData>;
   public final profileXy:ReadonlyArray<Float>;
   public final profileLoopCounts:ReadonlyArray<Int>;
+  public final profileLoopZ:ReadonlyArray<Float>;
   public final outputOpIndex:Int;
   public final idToOpIndex:Map<String, Int>;
   public final consumed:Map<Int, Bool>;
@@ -118,6 +128,7 @@ class FeatureGraphProgram {
     final ops:Array<FeatureGraphOpData> = [];
     final profileXy:Array<Float> = [];
     final profileLoopCounts:Array<Int> = [];
+    final profileLoopZ:Array<Float> = [];
     final idToOpIndex = new Map<String, Int>();
     final consumed = new Map<Int, Bool>();
     var lastSolidIdx = -1;
@@ -245,29 +256,129 @@ class FeatureGraphProgram {
               ox, oy, oz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, tag));
           }
 
-        case "fillet":
+        case "fillet", "chamfer":
+          final isFillet = kind == "fillet";
           final srcId = readString(fields, ["source", "target"]);
           final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
           if (srcIdx < 0) {
-            return Err('FeatureGraph fillet "${f.id}" missing source feature');
+            return Err('FeatureGraph $kind "${f.id}" missing source feature');
           }
-          final radius = try requireLength(fields, ["radius"], 'feature "${f.id}"');
+          final amount = try requireLength(fields, isFillet ? ["radius"] : ["distance"], 'feature "${f.id}"');
+          final selectorFlags = try readEdgeSelectorFlags(fields, '$kind "${f.id}"');
+          final featureRef = readString(fields, ["feature", "featureTag", "feature_tag"]);
+          var opFlags = selectorFlags;
+          var toolIdx = FeatureGraphOpCode.NO_INPUT;
+          if (featureRef != null && featureRef.trim() != "") {
+            final resolvedTagIdx = idToOpIndex.get(featureRef.trim());
+            if (resolvedTagIdx == null) {
+              return Err('FeatureGraph $kind "${f.id}" unknown feature tag reference "$featureRef"');
+            }
+            toolIdx = resolvedTagIdx;
+            opFlags = opFlags | FeatureGraphOpCode.EDGE_SELECT_FEATURE_TAG;
+          }
+          final hasAxis = fields.exists("axis");
+          final axisDir = if (hasAxis) {
+            try readUnitVec3(fields, ["axis"], {x: 0.0, y: 0.0, z: 1.0}, '$kind "${f.id}" axis');
+          } else {
+            {x: 0.0, y: 0.0, z: 0.0};
+          };
           consumed.set(srcIdx, true);
           opIndex = ops.length;
-          ops.push(makeOp(FeatureGraphOpCode.FILLET_ALL, srcIdx, FeatureGraphOpCode.NO_INPUT,
-            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, radius, 0.0, 0.0, 0.0, 0, 0, 0, tag));
+          ops.push(makeOp(isFillet ? FeatureGraphOpCode.FILLET : FeatureGraphOpCode.CHAMFER, srcIdx, toolIdx,
+            axisDir.x, axisDir.y, axisDir.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, amount, 0.0, 0.0, 0.0, 0, 0, opFlags, tag));
 
-        case "chamfer":
-          final srcId = readString(fields, ["source", "target"]);
-          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
-          if (srcIdx < 0) {
-            return Err('FeatureGraph chamfer "${f.id}" missing source feature');
+        case "loft":
+          final sectionsVal = fields.get("sections");
+          final sectionItems = switch sectionsVal {
+            case List(arr): arr;
+            default: return Err('FeatureGraph loft "${f.id}" requires a sections list of 2..64 profiles');
+          };
+          if (sectionItems.length < 2 || sectionItems.length > FeatureGraphOpCode.MAX_LOFT_SECTIONS) {
+            return Err('FeatureGraph loft "${f.id}" requires between 2 and ${FeatureGraphOpCode.MAX_LOFT_SECTIONS} sections (got ${sectionItems.length})');
           }
-          final distance = try requireLength(fields, ["distance"], 'feature "${f.id}"');
-          consumed.set(srcIdx, true);
+          final loftSegs = try resolveCurveSegments(fields, defaultCurveSegs, 'loft "${f.id}"');
+          final sectionLoops:Array<Array<Pt2>> = [];
+          final explicitStations:Array<Null<Float>> = [];
+          var anyExplicitZ = false;
+          var allExplicitZ = true;
+          for (idx in 0...sectionItems.length) {
+            final secOwner = 'loft "${f.id}" sections[$idx]';
+            switch sectionItems[idx] {
+              case Record(secFields):
+                final loop = try readProfileLoop(secFields, true, loftSegs, secOwner);
+                sectionLoops.push(normalizeLoopWinding(loop, true));
+                final zOpt = readOptionalLength(secFields, ["z", "station", "zStation", "z_station"]);
+                if (zOpt != null) {
+                  anyExplicitZ = true;
+                  explicitStations.push(zOpt);
+                } else {
+                  allExplicitZ = false;
+                  explicitStations.push(null);
+                }
+              case List(_):
+                final loop = try readPoint2DList(sectionItems[idx], secOwner, loftSegs);
+                sectionLoops.push(normalizeLoopWinding(loop, true));
+                allExplicitZ = false;
+                explicitStations.push(null);
+              default:
+                return Err('$secOwner must be a profile record or 2D point list');
+            }
+          }
+          if (anyExplicitZ && !allExplicitZ) {
+            return Err('FeatureGraph loft "${f.id}" must specify z/station on either all sections or none');
+          }
+          final stations:Array<Float> = [];
+          if (anyExplicitZ) {
+            for (z in explicitStations) stations.push(z ?? 0.0);
+          } else {
+            final zStart = readLength(fields, ["zStart", "z_start", "from"], 0.0);
+            final zEndOpt = readOptionalLength(fields, ["zEnd", "z_end", "to"]);
+            final hOpt = readOptionalLength(fields, ["height", "length", "amount"]);
+            final zEnd = if (zEndOpt != null) zEndOpt else if (hOpt != null) zStart + hOpt else {
+              return Err('FeatureGraph loft "${f.id}" requires per-section z or height/zEnd');
+            };
+            if (!Math.isFinite(zStart) || !Math.isFinite(zEnd) || Math.abs(zEnd - zStart) <= 1e-9) {
+              return Err('FeatureGraph loft "${f.id}" requires finite zStart != zEnd');
+            }
+            final nSec = sectionLoops.length;
+            for (k in 0...nSec) {
+              if (k == 0) stations.push(zStart)
+              else if (k == nSec - 1) stations.push(zEnd)
+              else stations.push(zStart + (zEnd - zStart) * (k / (nSec - 1)));
+            }
+          }
+          var inc = true;
+          var dec = true;
+          for (k in 0...(stations.length - 1)) {
+            final dz = stations[k + 1] - stations[k];
+            if (!Math.isFinite(dz)) return Err('FeatureGraph loft "${f.id}" station height overflow');
+            if (!(dz > 1e-9)) inc = false;
+            if (!(dz < -1e-9)) dec = false;
+          }
+          if (!inc && !dec) {
+            return Err('FeatureGraph loft "${f.id}" section stations must be strictly monotonic');
+          }
+          final ox = readLength(fields, ["x", "ox", "origin_x"], 0.0);
+          final oy = readLength(fields, ["y", "oy", "origin_y"], 0.0);
+          final oz = readLength(fields, ["z", "oz", "origin_z"], 0.0);
+          final zDir = try readUnitVec3(fields, ["axis", "zAxis", "z_axis", "normal"], {x: 0.0, y: 0.0, z: 1.0},
+            'loft "${f.id}" axis');
+          final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+          final xDir = if (hasXAxis) {
+            try readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0}, 'loft "${f.id}" xAxis');
+          } else {
+            canonicalPerpendicularX(zDir);
+          };
+          final ruled = readBool(fields, ["ruled"], false);
+          final opFlags = ruled ? FeatureGraphOpCode.FLAG_LOFT_RULED : 0;
+          final loopOffset = profileLoopCounts.length;
+          for (k in 0...sectionLoops.length) {
+            appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, sectionLoops[k], stations[k]);
+          }
           opIndex = ops.length;
-          ops.push(makeOp(FeatureGraphOpCode.CHAMFER_ALL, srcIdx, FeatureGraphOpCode.NO_INPUT,
-            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, distance, 0.0, 0.0, 0.0, 0, 0, 0, tag));
+          ops.push(makeOp(FeatureGraphOpCode.LOFT, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
+            ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z, 0.0, 0.0, 0.0, 0.0, loopOffset,
+            sectionLoops.length, opFlags, tag));
 
         case "extrude":
           final outerLoop = try readProfileLoop(fields, false, defaultCurveSegs, 'extrude "${f.id}"');
@@ -311,9 +422,9 @@ class FeatureGraphProgram {
             canonicalPerpendicularX(zDir);
           };
           final loopOffset = profileLoopCounts.length;
-          appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(outerLoop, true));
+          appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(outerLoop, true), 0.0);
           for (holeLoop in holeLoops)
-            appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(holeLoop, false));
+            appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(holeLoop, false), 0.0);
           opIndex = ops.length;
           ops.push(makeOp(FeatureGraphOpCode.EXTRUDE, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
             ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z, height, 0.0, 0.0, 0.0, loopOffset,
@@ -352,9 +463,9 @@ class FeatureGraphProgram {
             {x: 0.0, y: 0.0, z: 0.0};
           };
           final loopOffset = profileLoopCounts.length;
-          appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(outerLoop, true));
+          appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(outerLoop, true), 0.0);
           for (holeLoop in holeLoops)
-            appendProfileLoop(profileXy, profileLoopCounts, normalizeLoopWinding(holeLoop, false));
+            appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(holeLoop, false), 0.0);
           opIndex = ops.length;
           ops.push(makeOp(FeatureGraphOpCode.REVOLVE, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
             ox, oy, oz, axisDir.x, axisDir.y, axisDir.z, xDir.x, xDir.y, xDir.z, angleDeg, segs, 0.0, 0.0,
@@ -460,7 +571,8 @@ class FeatureGraphProgram {
       outputOpIndex = resolvedOut;
     }
 
-    return Ok(new FeatureGraphProgramData(ops, profileXy, profileLoopCounts, outputOpIndex, idToOpIndex, consumed));
+    return Ok(new FeatureGraphProgramData(ops, profileXy, profileLoopCounts, profileLoopZ, outputOpIndex, idToOpIndex,
+      consumed));
   }
 
   /** Build a single-box fallback program centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`. */
@@ -468,7 +580,7 @@ class FeatureGraphProgram {
       cz:Float):FeatureGraphProgramData {
     final op = makeOp(FeatureGraphOpCode.BOX, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
       cx - sx * 0.5, cy - sy * 0.5, cz - sz * 0.5, sx, sy, sz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, "");
-    return new FeatureGraphProgramData([op], [], [], -1, new Map(), new Map());
+    return new FeatureGraphProgramData([op], [], [], [], -1, new Map(), new Map());
   }
 
   /** Serialize a `FeatureGraphProgramData` into canonical JSON wire fields for browser/Wasm/IPC consumers. */
@@ -495,7 +607,8 @@ class FeatureGraphProgram {
       new JsonField("outputOpIndex", Integer(Int64.ofInt(program.outputOpIndex))),
       new JsonField("ops", List(opsJson)),
       new JsonField("profileXy", List([for (v in program.profileXy) jsonNum(v)])),
-      new JsonField("profileLoopCounts", List([for (c in program.profileLoopCounts) Integer(Int64.ofInt(c))]))
+      new JsonField("profileLoopCounts", List([for (c in program.profileLoopCounts) Integer(Int64.ofInt(c))])),
+      new JsonField("profileLoopZ", List([for (z in program.profileLoopZ) jsonNum(z)]))
     ];
   }
 
@@ -562,8 +675,8 @@ class FeatureGraphProgram {
             b = makeFiniteBounds(op.ax - r, op.ay - r, op.az - r, op.ax + r, op.ay + r, op.az + r);
           }
 
-        case FeatureGraphOpCode.HOLE, FeatureGraphOpCode.CUT, FeatureGraphOpCode.FILLET_ALL,
-          FeatureGraphOpCode.CHAMFER_ALL:
+        case FeatureGraphOpCode.HOLE, FeatureGraphOpCode.CUT, FeatureGraphOpCode.FILLET,
+          FeatureGraphOpCode.CHAMFER:
           if (op.target >= 0 && op.target < i) b = opBounds[op.target];
 
         case FeatureGraphOpCode.FUSE:
@@ -718,6 +831,30 @@ class FeatureGraphProgram {
               }
               b = acc;
             }
+          }
+
+        case FeatureGraphOpCode.LOFT:
+          if (op.profileLoopCount >= 2 && op.profileLoopOffset >= 0
+            && op.profileLoopOffset + op.profileLoopCount <= program.profileLoopCounts.length
+            && op.profileLoopOffset + op.profileLoopCount <= program.profileLoopZ.length) {
+            final frame = buildFrame({x: op.cx, y: op.cy, z: op.cz}, {x: op.bx, y: op.by, z: op.bz});
+            var acc:Null<FeatureGraphBounds> = null;
+            for (l in 0...op.profileLoopCount) {
+              final loopIdx = op.profileLoopOffset + l;
+              final vertCount = program.profileLoopCounts[loopIdx];
+              final baseVert = loopOffsets[loopIdx];
+              final z = program.profileLoopZ[loopIdx];
+              if (vertCount < 3 || (baseVert + vertCount) * 2 > program.profileXy.length || !Math.isFinite(z)) continue;
+              for (v in 0...vertCount) {
+                final u = program.profileXy[(baseVert + v) * 2];
+                final w = program.profileXy[(baseVert + v) * 2 + 1];
+                final px = op.ax + frame.dx.x * u + frame.dy.x * w + frame.dz.x * z;
+                final py = op.ay + frame.dx.y * u + frame.dy.y * w + frame.dz.y * z;
+                final pz = op.az + frame.dx.z * u + frame.dy.z * w + frame.dz.z * z;
+                acc = expandPoint(acc, px, py, pz);
+              }
+            }
+            b = acc;
           }
 
         default:
@@ -906,12 +1043,52 @@ class FeatureGraphProgram {
   }
 
   static function appendProfileLoop(profileXy:Array<Float>, profileLoopCounts:Array<Int>,
-      pts:Array<Pt2>):Void {
+      profileLoopZ:Array<Float>, pts:Array<Pt2>, z:Float):Void {
     profileLoopCounts.push(pts.length);
+    profileLoopZ.push(z);
     for (pt in pts) {
       profileXy.push(pt.x);
       profileXy.push(pt.y);
     }
+  }
+
+  static function parseEdgeSelectorToken(raw:String, owner:String):Result<Int, String> {
+    return switch raw.trim().toLowerCase() {
+      case "", "all": Ok(FeatureGraphOpCode.EDGE_SELECT_ALL);
+      case "top": Ok(FeatureGraphOpCode.EDGE_SELECT_TOP);
+      case "bottom": Ok(FeatureGraphOpCode.EDGE_SELECT_BOTTOM);
+      case "vertical": Ok(FeatureGraphOpCode.EDGE_SELECT_VERTICAL);
+      case "top_bottom", "top-bottom", "ends":
+        Ok(FeatureGraphOpCode.EDGE_SELECT_TOP | FeatureGraphOpCode.EDGE_SELECT_BOTTOM);
+      case other:
+        Err('$owner unknown edge selector "$other" (expected all, top, bottom, vertical, or top_bottom)');
+    };
+  }
+
+  static function readEdgeSelectorFlags(fields:Map<String, Value>, owner:String):Result<Int, String> {
+    for (key in ["edges", "selector", "edgeSelector", "edge_selector"]) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      return switch v {
+        case Text(s):
+          parseEdgeSelectorToken(s, owner);
+        case List(items):
+          if (items.length == 0) return Ok(FeatureGraphOpCode.EDGE_SELECT_ALL);
+          var mask = 0;
+          for (item in items) {
+            if (item is Text(tok)) {
+              final bit = try parseEdgeSelectorToken(tok, owner);
+              mask = mask | bit;
+            } else {
+              return Err('$owner edge selector list must contain strings');
+            }
+          }
+          Ok(mask);
+        default:
+          Err('$owner edge selector must be a string or list of strings');
+      };
+    }
+    return Ok(FeatureGraphOpCode.EDGE_SELECT_ALL);
   }
 
   static function readPoint2DList(value:Value, owner:String, curveSegments:Int):Result<Array<Pt2>, String> {

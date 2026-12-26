@@ -38,6 +38,7 @@
     "cad_feature_batch": "FeatureBatchHandle",
     "cad_feature_opcode": "FeatureOpcode",
     "cad_feature_op": "FeatureOp",
+    "cad_feature_mesh_options": "FeatureMeshOptions",
     "cad_feature_mesh_summary": "FeatureMeshSummary"
   },
   "enumValueNames": {
@@ -100,12 +101,13 @@
       "CAD_FEATURE_OP_TRANSLATE": "Translate",
       "CAD_FEATURE_OP_TRANSFORM": "Transform",
       "CAD_FEATURE_OP_SPHERE": "Sphere",
-      "CAD_FEATURE_OP_FILLET_ALL": "FilletAll",
-      "CAD_FEATURE_OP_CHAMFER_ALL": "ChamferAll",
+      "CAD_FEATURE_OP_FILLET": "Fillet",
+      "CAD_FEATURE_OP_CHAMFER": "Chamfer",
       "CAD_FEATURE_OP_EXTRUDE": "Extrude",
       "CAD_FEATURE_OP_REVOLVE": "Revolve",
       "CAD_FEATURE_OP_LINEAR_PATTERN": "LinearPattern",
-      "CAD_FEATURE_OP_CIRCULAR_PATTERN": "CircularPattern"
+      "CAD_FEATURE_OP_CIRCULAR_PATTERN": "CircularPattern",
+      "CAD_FEATURE_OP_LOFT": "Loft"
     }
   },
   "resultPolicies": {

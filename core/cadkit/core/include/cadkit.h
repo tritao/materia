@@ -1109,10 +1109,16 @@ typedef enum cad_feature_opcode {
     CAD_FEATURE_OP_TRANSFORM = 8,
     /* Sphere centered at a with radius p0 > 0. */
     CAD_FEATURE_OP_SPHERE = 9,
-    /* Constant-radius fillet of all edges of target with radius p0 > 0 (consumes target). */
-    CAD_FEATURE_OP_FILLET_ALL = 10,
-    /* Constant-distance chamfer of all edges of target with distance p0 > 0 (consumes target). */
-    CAD_FEATURE_OP_CHAMFER_ALL = 11,
+    /* Constant-radius fillet of edges of target with radius p0 > 0 (consumes target).
+     * When flags == CAD_FEATURE_EDGE_SELECT_ALL (0), fillets every edge.
+     * Otherwise flags is a bitmask of CAD_FEATURE_EDGE_SELECT_TOP/BOTTOM/VERTICAL/FEATURE_TAG:
+     *   - TOP/BOTTOM/VERTICAL filter geometrically relative to up-axis `a` (default (0,0,1) when zero).
+     *   - FEATURE_TAG intersects with edges/adjacent faces whose ElementMap lineage matches the
+     *     feature tag of non-consuming op index `tool` in [0, i). */
+    CAD_FEATURE_OP_FILLET = 10,
+    /* Constant-distance chamfer of edges of target with distance p0 > 0 (consumes target).
+     * Supports the exact same selective edge flags, up-axis `a`, and tag-lookup `tool` as FILLET. */
+    CAD_FEATURE_OP_CHAMFER = 11,
     /* Extrude a 2D polygon profile (outer CCW loop + optional CW inner hole loops)
      * placed in local right-handed frame (origin a, x_dir b, z_dir c) along +z_dir
      * by nonzero height p0. Profile loops live at [profile_loop_offset,
@@ -1140,17 +1146,33 @@ typedef enum cad_feature_opcode {
     /* Injects a pre-tessellated watertight triangle mesh (supplied via `input_mesh_xyz` and
      * `input_mesh_indices` side-tables) as a Manifold solid for O(1) prefix-cached live-drag
      * evaluation downstream of arbitrary B-Rep operations (fillets, chamfers, shells, lofts). */
-    CAD_FEATURE_OP_MESH_INPUT = 16
+    CAD_FEATURE_OP_MESH_INPUT = 16,
+    /* Multi-section solid loft through `profile_loop_count` (>= 2, <= 64) closed 2D polygon
+     * sections stored at [profile_loop_offset, profile_loop_offset + profile_loop_count) in the
+     * `profile_xy`/`profile_loop_counts` side-table, placed in local right-handed frame
+     * (origin `a`, x_dir `b`, z_dir `c`).
+     * Station heights along +z_dir are supplied per section in `profile_loop_z` at the same loop
+     * range (strictly monotonic, arbitrary uniform or non-uniform spacing for any 2..64 sections).
+     * Set CAD_FEATURE_OP_FLAG_LOFT_RULED for ruled linear loft between consecutive sections. */
+    CAD_FEATURE_OP_LOFT = 17
 } cad_feature_opcode;
 
 #define CAD_FEATURE_GRAPH_FLAG_NONE 0u
 #define CAD_FEATURE_GRAPH_FLAG_UNNAMED 1u
 /* Strict mode for mesh/fast-preview backends: fail with CAD_ERROR_UNSUPPORTED
- * instead of passing through B-Rep-only ops (FilletAll, ChamferAll). */
+ * instead of passing through B-Rep-only ops (Fillet, Chamfer). */
 #define CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS 2u
 /* Per-op flag for CAD_FEATURE_OP_CIRCULAR_PATTERN: translate instances around the
  * orbital circle without rotating each instance's orientation. */
 #define CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT 1u
+/* Per-op flag for CAD_FEATURE_OP_LOFT: ruled linear loft between consecutive sections. */
+#define CAD_FEATURE_OP_FLAG_LOFT_RULED 1u
+/* Per-op edge selector bitflags for CAD_FEATURE_OP_FILLET / CAD_FEATURE_OP_CHAMFER. */
+#define CAD_FEATURE_EDGE_SELECT_ALL 0u
+#define CAD_FEATURE_EDGE_SELECT_TOP 1u
+#define CAD_FEATURE_EDGE_SELECT_BOTTOM 2u
+#define CAD_FEATURE_EDGE_SELECT_VERTICAL 4u
+#define CAD_FEATURE_EDGE_SELECT_FEATURE_TAG 8u
 #define CAD_FEATURE_OP_NO_INPUT (-1)
 
 typedef struct cad_feature_op {
@@ -1184,9 +1206,11 @@ CADKIT_API cad_result cad_feature_graph_execute(
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 
 /* Same as cad_feature_graph_execute, plus flat POD 2D profile side-tables for
- * CAD_FEATURE_OP_EXTRUDE and CAD_FEATURE_OP_REVOLVE ops.
+ * CAD_FEATURE_OP_EXTRUDE, CAD_FEATURE_OP_REVOLVE, and CAD_FEATURE_OP_LOFT ops.
  * `profile_xy` holds flat [x0, y0, x1, y1, ...] pairs (even count);
- * `profile_loop_counts` holds the vertex count (>= 3) of each closed loop. */
+ * `profile_loop_counts` holds the vertex count (>= 3) of each closed loop;
+ * `profile_loop_z` holds per-loop station heights along +z_dir (empty or one double per loop;
+ * required for CAD_FEATURE_OP_LOFT). */
 CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
     const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
     uint32_t op_count,
@@ -1194,6 +1218,8 @@ CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
     uint32_t profile_loop_count,
+    const double* profile_loop_z CADKIT_HXI_IN_ARRAY(profile_loop_z_count),
+    uint32_t profile_loop_z_count,
     const char* feature_tags CADKIT_HXI_UTF8,
     int32_t output_op_index,
     uint32_t flags,
@@ -1220,6 +1246,8 @@ CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
     uint32_t profile_loop_count,
+    const double* profile_loop_z CADKIT_HXI_IN_ARRAY(profile_loop_z_count),
+    uint32_t profile_loop_z_count,
     const char* feature_tags CADKIT_HXI_UTF8,
     int32_t output_op_index,
     uint32_t flags,
@@ -1246,6 +1274,14 @@ CADKIT_API cad_result cad_feature_batch_export_shape_at(
 
 CADKIT_API void cad_feature_batch_destroy(cad_feature_batch batch);
 
+/* Options for mesh-based FeatureGraph execution (fixed 16-byte zero-padding POD). */
+typedef struct cad_feature_mesh_options {
+    int32_t output_op_index;
+    uint32_t flags;
+    uint32_t circular_segments;
+    uint32_t reserved;
+} cad_feature_mesh_options;
+
 /* Summary produced by mesh-based FeatureGraph executors (e.g. Manifold). */
 typedef struct cad_feature_mesh_summary {
     cad_bounds bounds;
@@ -1262,7 +1298,7 @@ typedef struct cad_feature_mesh_summary {
  * copy/query functions and `cad_mesh_destroy`) and mesh summary.
  * `circular_segments`: segments for cylinders/holes/spheres (0 uses default 64).
  * Without CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, B-Rep-only edge finish ops
- * (FilletAll, ChamferAll) pass through unchanged and increment
+ * (Fillet, Chamfer) pass through unchanged and increment
  * `summary.skipped_brep_ops`; with the flag set they fail with
  * CAD_ERROR_UNSUPPORTED. */
 CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
@@ -1282,6 +1318,8 @@ CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_profiles(
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
     uint32_t profile_loop_count,
+    const double* profile_loop_z CADKIT_HXI_IN_ARRAY(profile_loop_z_count),
+    uint32_t profile_loop_z_count,
     int32_t output_op_index,
     uint32_t flags,
     uint32_t circular_segments,
@@ -1298,13 +1336,13 @@ CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_inputs(
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts CADKIT_HXI_IN_ARRAY(profile_loop_count),
     uint32_t profile_loop_count,
+    const double* profile_loop_z CADKIT_HXI_IN_ARRAY(profile_loop_z_count),
+    uint32_t profile_loop_z_count,
     const double* input_mesh_xyz CADKIT_HXI_IN_ARRAY(input_mesh_xyz_count),
     uint32_t input_mesh_xyz_count,
     const uint32_t* input_mesh_indices CADKIT_HXI_IN_ARRAY(input_mesh_index_count),
     uint32_t input_mesh_index_count,
-    int32_t output_op_index,
-    uint32_t flags,
-    uint32_t circular_segments,
+    const cad_feature_mesh_options* options,
     cad_mesh* out_mesh CADKIT_HXI_OUT CADKIT_HXI_OWNED,
     cad_feature_mesh_summary* out_summary CADKIT_HXI_OUT);
 

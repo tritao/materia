@@ -19,13 +19,21 @@ export const CAD_FEATURE_OP_COMMON = 6;
 export const CAD_FEATURE_OP_TRANSLATE = 7;
 export const CAD_FEATURE_OP_TRANSFORM = 8;
 export const CAD_FEATURE_OP_SPHERE = 9;
-export const CAD_FEATURE_OP_FILLET_ALL = 10;
-export const CAD_FEATURE_OP_CHAMFER_ALL = 11;
+export const CAD_FEATURE_OP_FILLET = 10;
+export const CAD_FEATURE_OP_CHAMFER = 11;
 export const CAD_FEATURE_OP_EXTRUDE = 12;
 export const CAD_FEATURE_OP_REVOLVE = 13;
 export const CAD_FEATURE_OP_LINEAR_PATTERN = 14;
 export const CAD_FEATURE_OP_CIRCULAR_PATTERN = 15;
+export const CAD_FEATURE_OP_MESH_INPUT = 16;
+export const CAD_FEATURE_OP_LOFT = 17;
 export const CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT = 1;
+export const CAD_FEATURE_OP_FLAG_LOFT_RULED = 1;
+export const CAD_FEATURE_EDGE_SELECT_ALL = 0;
+export const CAD_FEATURE_EDGE_SELECT_TOP = 1;
+export const CAD_FEATURE_EDGE_SELECT_BOTTOM = 2;
+export const CAD_FEATURE_EDGE_SELECT_VERTICAL = 4;
+export const CAD_FEATURE_EDGE_SELECT_FEATURE_TAG = 8;
 
 function readNullTerminated(memory, address) {
   const bytes = new Uint8Array(memory.buffer);
@@ -169,6 +177,9 @@ function programCacheKey(program, circularSegments) {
   if (program.profileLoopCounts && program.profileLoopCounts.length > 0) {
     parts.push("lc=" + program.profileLoopCounts.join(","));
   }
+  if (program.profileLoopZ && program.profileLoopZ.length > 0) {
+    parts.push("lz=" + program.profileLoopZ.join(","));
+  }
   if (program.profileXy && program.profileXy.length > 0) {
     parts.push("xy=" + program.profileXy.join(","));
   }
@@ -239,11 +250,13 @@ export async function loadManifoldEngine(source) {
     const opCount = program.ops.length;
     const profileXy = Array.isArray(program.profileXy) ? program.profileXy : [];
     const profileLoopCounts = Array.isArray(program.profileLoopCounts) ? program.profileLoopCounts : [];
+    const profileLoopZ = Array.isArray(program.profileLoopZ) ? program.profileLoopZ : [];
     const outputOpIndex = typeof program.outputOpIndex === "number" ? program.outputOpIndex : -1;
 
     const opsPtr = exports.mw_alloc(opCount * FEATURE_OP_STRIDE);
     const xyPtr = profileXy.length > 0 ? exports.mw_alloc(profileXy.length * 8) : 0;
     const lcPtr = profileLoopCounts.length > 0 ? exports.mw_alloc(profileLoopCounts.length * 4) : 0;
+    const lzPtr = profileLoopZ.length > 0 ? exports.mw_alloc(profileLoopZ.length * 8) : 0;
     const metaPtr = exports.mw_alloc(MESH_META_BYTES);
 
     try {
@@ -282,31 +295,24 @@ export async function loadManifoldEngine(source) {
       if (lcPtr) {
         new Uint32Array(exports.memory.buffer, lcPtr, profileLoopCounts.length).set(profileLoopCounts);
       }
+      if (lzPtr) {
+        new Float64Array(exports.memory.buffer, lzPtr, profileLoopZ.length).set(profileLoopZ);
+      }
 
-      const rc =
-        outputOpIndex === -1 && typeof exports.mw_execute_feature_graph === "function"
-          ? exports.mw_execute_feature_graph(
-              opsPtr,
-              opCount,
-              xyPtr,
-              profileXy.length,
-              lcPtr,
-              profileLoopCounts.length,
-              circularSegments,
-              metaPtr
-            )
-          : exports.mw_execute_feature_graph_ex(
-              opsPtr,
-              opCount,
-              xyPtr,
-              profileXy.length,
-              lcPtr,
-              profileLoopCounts.length,
-              outputOpIndex,
-              0,
-              circularSegments,
-              metaPtr
-            );
+      const rc = exports.mw_execute_feature_graph(
+        opsPtr,
+        opCount,
+        xyPtr,
+        profileXy.length,
+        lcPtr,
+        profileLoopCounts.length,
+        lzPtr,
+        profileLoopZ.length,
+        outputOpIndex,
+        0,
+        circularSegments,
+        metaPtr
+      );
 
       if (rc !== 0) {
         throw new Error(`Manifold execution failed (code ${rc}): ${readLastError()}`);
@@ -360,6 +366,7 @@ export async function loadManifoldEngine(source) {
       return { geometry, cacheHit: false, compileMs: nowMs() - t0 };
     } finally {
       exports.mw_free(metaPtr);
+      if (lzPtr) exports.mw_free(lzPtr);
       if (lcPtr) exports.mw_free(lcPtr);
       if (xyPtr) exports.mw_free(xyPtr);
       exports.mw_free(opsPtr);

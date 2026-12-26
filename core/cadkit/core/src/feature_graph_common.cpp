@@ -186,13 +186,14 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_TRANSLATE: return "translate";
     case CAD_FEATURE_OP_TRANSFORM: return "transform";
     case CAD_FEATURE_OP_SPHERE: return "sphere";
-    case CAD_FEATURE_OP_FILLET_ALL: return "fillet_all";
-    case CAD_FEATURE_OP_CHAMFER_ALL: return "chamfer_all";
+    case CAD_FEATURE_OP_FILLET: return "fillet";
+    case CAD_FEATURE_OP_CHAMFER: return "chamfer";
     case CAD_FEATURE_OP_EXTRUDE: return "extrude";
     case CAD_FEATURE_OP_REVOLVE: return "revolve";
     case CAD_FEATURE_OP_LINEAR_PATTERN: return "linear_pattern";
     case CAD_FEATURE_OP_CIRCULAR_PATTERN: return "circular_pattern";
     case CAD_FEATURE_OP_MESH_INPUT: return "mesh_input";
+    case CAD_FEATURE_OP_LOFT: return "loft";
     default: return "unknown";
     }
 }
@@ -260,6 +261,219 @@ std::vector<std::vector<cad_vec2>> extract_oriented_profile_loops(
         loops.push_back(std::move(pts));
     }
     return loops;
+}
+
+std::vector<double> resolve_loft_stations(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op) {
+    std::vector<double> stations;
+    stations.reserve(op.profile_loop_count);
+    for (std::uint32_t k = 0; k < op.profile_loop_count; ++k) {
+        stations.push_back(request.profile_loop_z[op.profile_loop_offset + k]);
+    }
+    return stations;
+}
+
+std::vector<std::vector<cad_vec2>> extract_loft_section_loops(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const std::vector<std::uint64_t>& loop_offsets) {
+    std::vector<std::vector<cad_vec2>> loops;
+    loops.reserve(op.profile_loop_count);
+    for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
+        const std::uint32_t loop_idx = op.profile_loop_offset + l;
+        const std::uint32_t vert_count = request.profile_loop_counts[loop_idx];
+        const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+        const double area = signed_area_2d(xy, vert_count);
+        const bool reverse = (area < 0.0);
+        std::vector<cad_vec2> pts;
+        pts.reserve(vert_count);
+        if (!reverse) {
+            for (std::uint32_t v = 0; v < vert_count; ++v) {
+                pts.push_back({xy[static_cast<std::size_t>(v) * 2u + 0u],
+                               xy[static_cast<std::size_t>(v) * 2u + 1u]});
+            }
+        } else {
+            for (std::uint32_t v = 0; v < vert_count; ++v) {
+                const std::uint32_t src = vert_count - 1u - v;
+                pts.push_back({xy[static_cast<std::size_t>(src) * 2u + 0u],
+                               xy[static_cast<std::size_t>(src) * 2u + 1u]});
+            }
+        }
+        loops.push_back(std::move(pts));
+    }
+    return loops;
+}
+
+namespace {
+
+std::vector<double> compute_loop_cum_lengths(const std::vector<cad_vec2>& loop) {
+    const std::size_t n = loop.size();
+    std::vector<double> cum(n + 1u, 0.0);
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t next = (i + 1u == n) ? 0u : (i + 1u);
+        const double dx = loop[next].x - loop[i].x;
+        const double dy = loop[next].y - loop[i].y;
+        cum[i + 1u] = cum[i] + std::sqrt(dx * dx + dy * dy);
+    }
+    return cum;
+}
+
+cad_vec2 sample_loop_norm(
+    const std::vector<cad_vec2>& loop,
+    const std::vector<double>& cum,
+    double norm_s) {
+    const std::size_t n = loop.size();
+    const double perimeter = cum.back();
+    if (n == 0u || perimeter <= 1e-24) {
+        return n > 0u ? loop[0] : cad_vec2{0.0, 0.0};
+    }
+    double s = norm_s - std::floor(norm_s);
+    if (s < 0.0) s += 1.0;
+    if (s >= 1.0) s = 0.0;
+    const double target = s * perimeter;
+    auto it = std::upper_bound(cum.begin(), cum.end() - 1, target);
+    std::size_t idx = (it == cum.begin()) ? 0u : static_cast<std::size_t>((it - cum.begin()) - 1);
+    if (idx >= n) idx = n - 1u;
+    const std::size_t next = (idx + 1u == n) ? 0u : (idx + 1u);
+    const double seg_len = cum[idx + 1u] - cum[idx];
+    const double t = (seg_len > 1e-24) ? std::clamp((target - cum[idx]) / seg_len, 0.0, 1.0) : 0.0;
+    return {
+        loop[idx].x + (loop[next].x - loop[idx].x) * t,
+        loop[idx].y + (loop[next].y - loop[idx].y) * t
+    };
+}
+
+cad_vec2 loop_centroid_perimeter(
+    const std::vector<cad_vec2>& loop,
+    const std::vector<double>& cum) {
+    const std::size_t n = loop.size();
+    const double perimeter = cum.back();
+    if (n == 0u || perimeter <= 1e-24) return {0.0, 0.0};
+    double cx = 0.0;
+    double cy = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t next = (i + 1u == n) ? 0u : (i + 1u);
+        const double seg = cum[i + 1u] - cum[i];
+        cx += 0.5 * (loop[i].x + loop[next].x) * seg;
+        cy += 0.5 * (loop[i].y + loop[next].y) * seg;
+    }
+    return {cx / perimeter, cy / perimeter};
+}
+
+} // namespace
+
+std::vector<std::vector<cad_vec2>> align_loft_sections_cyclic(
+    const std::vector<std::vector<cad_vec2>>& sections) {
+    if (sections.size() <= 1u) return sections;
+
+    std::vector<std::vector<cad_vec2>> aligned;
+    aligned.reserve(sections.size());
+    aligned.push_back(sections[0]);
+
+    constexpr std::size_t kProbeCount = 64u;
+    for (std::size_t k = 1u; k < sections.size(); ++k) {
+        const auto& prev = aligned.back();
+        const auto& curr = sections[k];
+        const std::size_t n_curr = curr.size();
+        if (n_curr == 0u) {
+            aligned.push_back(curr);
+            continue;
+        }
+        const auto prev_cum = compute_loop_cum_lengths(prev);
+        const auto curr_cum = compute_loop_cum_lengths(curr);
+        const cad_vec2 prev_c = loop_centroid_perimeter(prev, prev_cum);
+        const cad_vec2 curr_c = loop_centroid_perimeter(curr, curr_cum);
+        const double curr_perim = curr_cum.back();
+
+        std::vector<cad_vec2> prev_probes(kProbeCount);
+        for (std::size_t m = 0; m < kProbeCount; ++m) {
+            const cad_vec2 p = sample_loop_norm(prev, prev_cum, static_cast<double>(m) / static_cast<double>(kProbeCount));
+            prev_probes[m] = {p.x - prev_c.x, p.y - prev_c.y};
+        }
+
+        std::size_t best_shift = 0u;
+        double best_score = -std::numeric_limits<double>::infinity();
+        for (std::size_t v = 0; v < n_curr; ++v) {
+            const double shift_s = (curr_perim > 1e-24) ? (curr_cum[v] / curr_perim) : 0.0;
+            double score = 0.0;
+            for (std::size_t m = 0; m < kProbeCount; ++m) {
+                const double s = shift_s + static_cast<double>(m) / static_cast<double>(kProbeCount);
+                const cad_vec2 q = sample_loop_norm(curr, curr_cum, s);
+                const double qx = q.x - curr_c.x;
+                const double qy = q.y - curr_c.y;
+                score += prev_probes[m].x * qx + prev_probes[m].y * qy;
+            }
+            if (score > best_score) {
+                best_score = score;
+                best_shift = v;
+            }
+        }
+
+        std::vector<cad_vec2> rotated;
+        rotated.reserve(n_curr);
+        for (std::size_t i = 0; i < n_curr; ++i) {
+            rotated.push_back(curr[(best_shift + i) % n_curr]);
+        }
+        aligned.push_back(std::move(rotated));
+    }
+    return aligned;
+}
+
+std::vector<std::vector<cad_vec2>> align_and_resample_loft_sections(
+    const std::vector<std::vector<cad_vec2>>& sections) {
+    auto aligned = align_loft_sections_cyclic(sections);
+    if (aligned.size() <= 1u) return aligned;
+
+    const std::size_t first_count = aligned[0].size();
+    bool same_counts = true;
+    for (std::size_t k = 1u; k < aligned.size(); ++k) {
+        if (aligned[k].size() != first_count) {
+            same_counts = false;
+            break;
+        }
+    }
+    if (same_counts) return aligned;
+
+    std::vector<std::vector<double>> cums;
+    cums.reserve(aligned.size());
+    std::vector<double> raw_params;
+    for (const auto& loop : aligned) {
+        auto cum = compute_loop_cum_lengths(loop);
+        const double perim = cum.back();
+        if (perim > 1e-24) {
+            for (std::size_t i = 0; i < loop.size(); ++i) {
+                raw_params.push_back(cum[i] / perim);
+            }
+        }
+        cums.push_back(std::move(cum));
+    }
+    std::sort(raw_params.begin(), raw_params.end());
+
+    constexpr double kParamMergeEps = 1e-5;
+    std::vector<double> merged_params;
+    merged_params.reserve(raw_params.size());
+    for (double s : raw_params) {
+        if (s < 0.0 || s >= 1.0 - kParamMergeEps) continue;
+        if (merged_params.empty() || (s - merged_params.back()) >= kParamMergeEps) {
+            merged_params.push_back(s);
+        }
+    }
+    if (merged_params.size() < 3u) {
+        return aligned;
+    }
+
+    std::vector<std::vector<cad_vec2>> resampled;
+    resampled.reserve(aligned.size());
+    for (std::size_t k = 0; k < aligned.size(); ++k) {
+        std::vector<cad_vec2> pts;
+        pts.reserve(merged_params.size());
+        for (double s : merged_params) {
+            pts.push_back(sample_loop_norm(aligned[k], cums[k], s));
+        }
+        resampled.push_back(std::move(pts));
+    }
+    return resampled;
 }
 
 cad_vec3 resolve_circular_pattern_radial(
@@ -363,6 +577,16 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         return FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
             "profile_loop_counts must not be null when profile_loop_count > 0");
+    }
+    if (request.profile_loop_z_count > 0 && request.profile_loop_z == nullptr) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "profile_loop_z must not be null when profile_loop_z_count > 0");
+    }
+    if (request.profile_loop_z_count > 0 && request.profile_loop_z_count != request.profile_loop_count) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "profile_loop_z_count must be 0 or equal to profile_loop_count");
     }
     if (request.profile_xy_count > 0 && request.profile_xy == nullptr) {
         return FeatureGraphStatus::error(
@@ -686,14 +910,43 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             }
             break;
 
-        case CAD_FEATURE_OP_FILLET_ALL:
-        case CAD_FEATURE_OP_CHAMFER_ALL: {
+        case CAD_FEATURE_OP_FILLET:
+        case CAD_FEATURE_OP_CHAMFER: {
             auto st = require_input(i, op.opcode, op.target, "target");
             if (!st.ok()) return st;
             if (!std::isfinite(op.p0) || op.p0 <= 0.0) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "edge finish amount must be finite and positive");
+            }
+            if ((op.flags & ~kFeatureEdgeSelectValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown edge selector flags " + std::to_string(op.flags));
+            }
+            if (!vec3_finite(op.a)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "edge selector reference axis must be finite");
+            }
+            const double axis_len_sq = vec3_len_sq(op.a);
+            if (!std::isfinite(axis_len_sq) || (axis_len_sq > 0.0 && axis_len_sq <= 1e-24)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "edge selector reference axis magnitude must be > 1e-12 when nonzero");
+            }
+            if ((op.flags & CAD_FEATURE_EDGE_SELECT_FEATURE_TAG) != 0u) {
+                st = require_input(i, op.opcode, op.tool, "feature_tag");
+                if (!st.ok()) return st;
+                if (!request.feature_tags.empty()) {
+                    const auto tag_idx = static_cast<std::size_t>(op.tool);
+                    if (tag_idx >= request.feature_tags.size() || request.feature_tags[tag_idx].empty()) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "feature_tag op " + std::to_string(op.tool) +
+                                " has an empty feature tag");
+                    }
+                }
             }
             break;
         }
@@ -960,6 +1213,126 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     return FeatureGraphStatus::error(
                         CAD_ERROR_INVALID_ARGUMENT,
                         op_prefix(i, op.opcode) + "mesh_input triangle index out of range");
+                }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_LOFT: {
+            if ((op.flags & ~kFeatureLoftValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown loft flags " + std::to_string(op.flags));
+            }
+            const double len_sq_b = vec3_len_sq(op.b);
+            const double len_sq_c = vec3_len_sq(op.c);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c) ||
+                !std::isfinite(len_sq_b) || len_sq_b <= 1e-24 ||
+                !std::isfinite(len_sq_c) || len_sq_c <= 1e-24) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "loft requires finite origin and nonzero x/z axes");
+            }
+            const double dot = vec3_dot(op.b, op.c) / (std::sqrt(len_sq_b) * std::sqrt(len_sq_c));
+            if (!std::isfinite(dot) || std::abs(dot) >= 1e-6) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "loft x and z axes must be perpendicular");
+            }
+            if (op.profile_loop_count < 2u || op.profile_loop_count > kMaxFeatureLoftSections) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "loft requires between 2 and " +
+                        std::to_string(kMaxFeatureLoftSections) + " section loops");
+            }
+            const std::uint64_t end_loop =
+                static_cast<std::uint64_t>(op.profile_loop_offset) +
+                static_cast<std::uint64_t>(op.profile_loop_count);
+            if (end_loop > static_cast<std::uint64_t>(request.profile_loop_count)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "loft section loop range [" +
+                        std::to_string(op.profile_loop_offset) + ", " + std::to_string(end_loop) +
+                        ") exceeds profile_loop_count " + std::to_string(request.profile_loop_count));
+            }
+            if (request.profile_loop_z == nullptr ||
+                end_loop > static_cast<std::uint64_t>(request.profile_loop_z_count)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "loft requires per-section station heights in profile_loop_z");
+            }
+            const auto stations = resolve_loft_stations(request, op);
+            for (double z : stations) {
+                if (!std::isfinite(z)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "loft station heights must be finite");
+                }
+            }
+            bool inc = true;
+            bool dec = true;
+            for (std::size_t k = 0; k + 1u < stations.size(); ++k) {
+                const double dz = stations[k + 1u] - stations[k];
+                if (!std::isfinite(dz)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "loft station delta overflow");
+                }
+                if (!(dz > 1e-9)) inc = false;
+                if (!(dz < -1e-9)) dec = false;
+            }
+            if (!inc && !dec) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "loft station heights must be strictly monotonic");
+            }
+
+            const auto frame = build_feature_graph_frame(op.c, &op.b);
+            for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
+                const std::uint32_t loop_idx = op.profile_loop_offset + l;
+                const std::uint32_t count = request.profile_loop_counts[loop_idx];
+                const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+                for (std::uint32_t v = 0; v < count; ++v) {
+                    const double u = xy[static_cast<std::size_t>(v) * 2u + 0u];
+                    const double w = xy[static_cast<std::size_t>(v) * 2u + 1u];
+                    if (!std::isfinite(u) || !std::isfinite(w)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "loft section " + std::to_string(l) +
+                                " contains non-finite vertex coordinates");
+                    }
+                    const cad_vec3 p3d{
+                        op.a.x + u * frame.dx.x + w * frame.dy.x + stations[l] * frame.dz.x,
+                        op.a.y + u * frame.dx.y + w * frame.dy.y + stations[l] * frame.dz.y,
+                        op.a.z + u * frame.dx.z + w * frame.dy.z + stations[l] * frame.dz.z
+                    };
+                    if (!vec3_finite(p3d)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "loft section " + std::to_string(l) +
+                                " coordinates overflow finite bounds");
+                    }
+                }
+                for (std::uint32_t v = 0; v < count; ++v) {
+                    const std::uint32_t next = (v + 1u == count) ? 0u : (v + 1u);
+                    const double dx = xy[static_cast<std::size_t>(next) * 2u + 0u] -
+                                      xy[static_cast<std::size_t>(v) * 2u + 0u];
+                    const double dy = xy[static_cast<std::size_t>(next) * 2u + 1u] -
+                                      xy[static_cast<std::size_t>(v) * 2u + 1u];
+                    const double seg_len_sq = dx * dx + dy * dy;
+                    if (!std::isfinite(seg_len_sq) || seg_len_sq <= 1e-18) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "loft section " + std::to_string(l) +
+                                " has duplicate or zero-length consecutive vertices");
+                    }
+                }
+                const double area = signed_area_2d(xy, count);
+                if (!std::isfinite(area) || std::abs(area) <= 1e-12) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "loft section " + std::to_string(l) +
+                            " has zero or degenerate area");
                 }
             }
             break;

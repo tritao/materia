@@ -280,7 +280,7 @@ class BlueprintCompiler {
       circularSegments);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     return Ok(new PreparedManifoldGraph(componentId, "preview", componentId, built.ops, built.idToOpIndex,
-      built.profileXy, built.profileLoopCounts, [], [], built.outputOpIndex, flags));
+      built.profileXy, built.profileLoopCounts, built.profileLoopZ, [], [], built.outputOpIndex, flags));
   }
 
   static function executeManifoldFastPreview(componentId:String, version:String, hash:String,
@@ -301,7 +301,7 @@ class BlueprintCompiler {
           summary.get_watertight() != 0));
       }
       final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(built.ops, built.profileXy,
-        built.profileLoopCounts, built.outputOpIndex, flags, circularSegments);
+        built.profileLoopCounts, built.profileLoopZ, built.outputOpIndex, flags, circularSegments);
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;
@@ -573,6 +573,7 @@ class BlueprintCompiler {
     ops:Array<CadKit.FeatureOp>,
     profileXy:Array<Float>,
     profileLoopCounts:Array<Int>,
+    profileLoopZ:Array<Float>,
     tags:Array<String>,
     idToOpIndex:Map<String, Int>,
     consumed:Map<Int, Bool>,
@@ -600,10 +601,12 @@ class BlueprintCompiler {
     }
     final profileXy = [for (v in program.profileXy) v];
     final profileLoopCounts = [for (c in program.profileLoopCounts) c];
+    final profileLoopZ = [for (z in program.profileLoopZ) z];
     return {
       ops: ops,
       profileXy: profileXy,
       profileLoopCounts: profileLoopCounts,
+      profileLoopZ: profileLoopZ,
       tags: tags,
       idToOpIndex: program.idToOpIndex,
       consumed: program.consumed,
@@ -619,6 +622,7 @@ class BlueprintCompiler {
         ops:Array<CadKit.FeatureOp>,
         profileXy:Array<Float>,
         profileLoopCounts:Array<Int>,
+        profileLoopZ:Array<Float>,
         tags:Array<String>,
         idToOpIndex:Map<String, Int>,
         consumed:Map<Int, Bool>,
@@ -685,8 +689,8 @@ class BlueprintCompiler {
     try {
       if (exportIndices.length == 0) {
         final handle = if (hasProfiles) {
-          CadKit.featureGraphExecuteWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts, featureTags,
-            outputOpIndex, 0);
+          CadKit.featureGraphExecuteWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts,
+            built.profileLoopZ, featureTags, outputOpIndex, 0);
         } else {
           CadKit.featureGraphExecuteChecked(ops, featureTags, outputOpIndex, 0);
         };
@@ -698,8 +702,8 @@ class BlueprintCompiler {
       }
 
       final batch = if (hasProfiles) {
-        CadKit.featureGraphExecuteBatchWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts, featureTags,
-          outputOpIndex, 0, exportIndices);
+        CadKit.featureGraphExecuteBatchWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts,
+          built.profileLoopZ, featureTags, outputOpIndex, 0, exportIndices);
       } else {
         CadKit.featureGraphExecuteBatchChecked(ops, featureTags, outputOpIndex, 0, exportIndices);
       };

@@ -353,7 +353,8 @@ class FeatureGraphLowerer {
           registerProfile(prefix, blockPath, node.id, lowered);
           return true;
 
-        case "block", "cylinder", "extrude", "revolve", "hole", "boolean", "linearPattern", "circularPattern":
+        case "block", "cylinder", "extrude", "revolve", "loft", "hole", "boolean", "linearPattern",
+          "circularPattern", "fillet", "chamfer":
           final rec = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
           nodeLookup.set(prefix, rec);
@@ -1025,6 +1026,239 @@ class FeatureGraphLowerer {
           ]));
           consumed.set(sourceId, true);
 
+        case "loft":
+          final secRefs = fieldRefList(node, "sections");
+          if (secRefs == null || secRefs.length < 2 || secRefs.length > FeatureGraphOpCode.MAX_LOFT_SECTIONS) {
+            failed = true;
+            return null;
+          }
+          final seenSec = new Map<String, Bool>();
+          final profiles:Array<LoweredProfile2D> = [];
+          for (key in secRefs) {
+            if (seenSec.exists(key)) {
+              failed = true;
+              return null;
+            }
+            seenSec.set(key, true);
+            final prof = profileLookup.get(key);
+            if (prof == null || prof.holes.length > 0) {
+              failed = true;
+              return null;
+            }
+            profiles.push(prof);
+          }
+
+          final basePlane = profiles[0].plane;
+          final baseOrigin:Vec3 = {x: basePlane.ox, y: basePlane.oy, z: basePlane.oz};
+          final baseX:Vec3 = {x: basePlane.xx, y: basePlane.xy, z: basePlane.xz};
+          final baseY:Vec3 = {x: basePlane.yx, y: basePlane.yy, z: basePlane.yz};
+          final baseN:Vec3 = {x: basePlane.nx, y: basePlane.ny, z: basePlane.nz};
+
+          final sectionValues:Array<Value> = [];
+          final stations:Array<Float> = [];
+          for (prof in profiles) {
+            final p = prof.plane;
+            final pn:Vec3 = {x: p.nx, y: p.ny, z: p.nz};
+            if (Math.abs(dot3(pn, baseN)) < 1.0 - 1e-6) {
+              failed = true;
+              return null;
+            }
+            final rawPts:Array<LoweredPoint2D> = if (prof.outer.length >= 3) {
+              prof.outer;
+            } else if (prof.shapeKind == "rounded_rect") {
+              [for (pt in FeatureGraphProgram.tessellateRoundedRect(prof.width, prof.height, prof.radius)) {
+                x: pt.x,
+                y: pt.y
+              }];
+            } else if (prof.shapeKind == "slot") {
+              [for (pt in FeatureGraphProgram.tessellateSlot(prof.width, prof.height)) {x: pt.x, y: pt.y}];
+            } else if (prof.shapeKind == "circle") {
+              [for (pt in FeatureGraphProgram.tessellateCircle(prof.width)) {x: pt.x, y: pt.y}];
+            } else {
+              [];
+            };
+            if (rawPts.length < 3) {
+              failed = true;
+              return null;
+            }
+            final pOrigin:Vec3 = {x: p.ox, y: p.oy, z: p.oz};
+            final pX:Vec3 = {x: p.xx, y: p.xy, z: p.xz};
+            final pY:Vec3 = {x: p.yx, y: p.yy, z: p.yz};
+            final stationZ = dot3(sub3(pOrigin, baseOrigin), baseN);
+            if (!Math.isFinite(stationZ)) {
+              failed = true;
+              return null;
+            }
+            stations.push(stationZ);
+            final projected:Array<LoweredPoint2D> = [];
+            for (pt in rawPts) {
+              final world = add3(add3(pOrigin, scale3(pX, pt.x)), scale3(pY, pt.y));
+              final rel = sub3(world, baseOrigin);
+              projected.push({x: dot3(rel, baseX), y: dot3(rel, baseY)});
+            }
+            sectionValues.push(Record([
+              "points" => encodePoint2DList(projected),
+              "z" => Number(stationZ, "length")
+            ]));
+          }
+
+          var inc = true;
+          var dec = true;
+          for (k in 0...(stations.length - 1)) {
+            final dz = stations[k + 1] - stations[k];
+            if (!(dz > 1e-9)) inc = false;
+            if (!(dz < -1e-9)) dec = false;
+          }
+          if (!inc && !dec) {
+            failed = true;
+            return null;
+          }
+
+          final ruled = resolveBool(eval, '$prefix.ruled', false);
+          loweredFeatures.push(new BlueprintFeature(featId, "loft", [
+            "sections" => List(sectionValues),
+            "ruled" => Boolean(ruled),
+            "x" => Number(baseOrigin.x, "length"),
+            "y" => Number(baseOrigin.y, "length"),
+            "z" => Number(baseOrigin.z, "length"),
+            "xAxis" => List([Number(baseX.x, ""), Number(baseX.y, ""), Number(baseX.z, "")]),
+            "axis" => List([Number(baseN.x, ""), Number(baseN.y, ""), Number(baseN.z, "")])
+          ]));
+
+        case "fillet", "chamfer":
+          final isFillet = node.kind == "fillet";
+          // Preserve clean Ok(null) fallback to DocumentHxon for explicit edge-ID picks,
+          // edge geometry/count predicates, vertex picks, or variable radius tables.
+          if (node.children.length > 0
+            || node.field("edge_name") != null
+            || node.field("expected_count") != null
+            || node.field("vertex") != null
+            || node.field("vertices") != null
+            || node.field("radii") != null) {
+            failed = true;
+            return null;
+          }
+          if (node.field("edge_geometry") != null) {
+            final geom = resolveText(eval, '$prefix.edge_geometry', "any");
+            if (geom != "any") {
+              failed = true;
+              return null;
+            }
+          }
+          final sourceId = resolveRef(fieldRefId(node, "source"));
+          final amount = resolveOptNum(eval, isFillet ? '$prefix.radius' : '$prefix.distance');
+          if (sourceId == null || amount == null || !Math.isFinite(amount) || !(amount > 0.0)) {
+            failed = true;
+            return null;
+          }
+
+          final finishFields:Map<String, Value> = [
+            "source" => Text(sourceId),
+            (isFillet ? "radius" : "distance") => Number(amount, "length")
+          ];
+          var resolvedAxis:Null<Vec3> = null;
+          final selectorTokens:Array<String> = [];
+
+          // 1. Direct FeatureGraph selector fields (`edges` / `selector`)
+          final edgesKey = node.field("edges") != null
+            ? '$prefix.edges' : (node.field("selector") != null ? '$prefix.selector' : null);
+          if (edgesKey != null) {
+            final edgeList = resolveStringList(eval, edgesKey);
+            if (edgeList != null) {
+              for (tok in edgeList) selectorTokens.push(tok);
+            } else {
+              final edgeStr = resolveText(eval, edgesKey, "");
+              if (edgeStr == "") {
+                failed = true;
+                return null;
+              }
+              selectorTokens.push(edgeStr);
+            }
+          }
+
+          // 2. Standard .part.hxon geometric query fields (`edge_position`, `edge_parallel`, `edge_axis`)
+          if (node.field("edge_position") != null) {
+            switch resolveText(eval, '$prefix.edge_position', "all") {
+              case "all":
+                selectorTokens.push("all");
+              case "max":
+                selectorTokens.push("top");
+              case "min":
+                selectorTokens.push("bottom");
+              case "ends":
+                selectorTokens.push("top");
+                selectorTokens.push("bottom");
+              default:
+                failed = true;
+                return null;
+            }
+          }
+          if (node.field("edge_axis") != null) {
+            final ax = resolveUnitVec3(eval, '$prefix.edge_axis', {x: 0.0, y: 0.0, z: 1.0});
+            if (ax == null) {
+              failed = true;
+              return null;
+            }
+            resolvedAxis = ax;
+          } else if (node.field("axis") != null) {
+            final ax = resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+            if (ax == null) {
+              failed = true;
+              return null;
+            }
+            resolvedAxis = ax;
+          }
+          if (node.field("edge_parallel") != null) {
+            final par = resolveUnitVec3(eval, '$prefix.edge_parallel', {x: 0.0, y: 0.0, z: 1.0});
+            if (par == null) {
+              failed = true;
+              return null;
+            }
+            if (resolvedAxis != null && Math.abs(dot3(resolvedAxis, par)) < 1.0 - 1e-6) {
+              failed = true;
+              return null;
+            }
+            resolvedAxis = par;
+            selectorTokens.push("vertical");
+          }
+
+          // Validate every selector token is supported.
+          for (tok in selectorTokens) {
+            switch tok.trim().toLowerCase() {
+              case "all", "top", "bottom", "vertical", "top_bottom", "top-bottom", "ends":
+              default:
+                failed = true;
+                return null;
+            }
+          }
+          if (selectorTokens.length == 1) {
+            finishFields.set("edges", Text(selectorTokens[0]));
+          } else if (selectorTokens.length > 1) {
+            finishFields.set("edges", List([for (tok in selectorTokens) Text(tok)]));
+          }
+
+          // 3. Optional feature tag lineage filter (`feature` / `feature_tag`)
+          final featRefKey = fieldRefId(node, "feature") ?? fieldRefId(node, "feature_tag");
+          if (node.field("feature") != null || node.field("feature_tag") != null) {
+            final tagTargetId = featRefKey != null ? (idByRef.get(featRefKey) ?? resolveRef(featRefKey)) : null;
+            if (tagTargetId == null) {
+              failed = true;
+              return null;
+            }
+            finishFields.set("feature", Text(tagTargetId));
+          }
+
+          if (resolvedAxis != null) {
+            finishFields.set("axis", List([
+              Number(resolvedAxis.x, ""),
+              Number(resolvedAxis.y, ""),
+              Number(resolvedAxis.z, "")
+            ]));
+          }
+
+          loweredFeatures.push(new BlueprintFeature(featId, isFillet ? "fillet" : "chamfer", finishFields));
+          consumed.set(sourceId, true);
+
         case "boolean":
           final opKind = resolveText(eval, '$prefix.operation', "");
           if (opKind != "fuse" && opKind != "cut" && opKind != "common") {
@@ -1476,6 +1710,25 @@ class FeatureGraphLowerer {
       case Reference(id): id;
       case ReferencePath(id, _): id;
       case Text(id): id;
+      default: null;
+    };
+  }
+
+  static function fieldRefList(block:Block, fieldName:String):Null<Array<String>> {
+    final field = block.field(fieldName);
+    if (field == null) return null;
+    return switch field.expression {
+      case Items(items):
+        final out:Array<String> = [];
+        for (item in items) {
+          switch item {
+            case Reference(id): out.push(id);
+            case ReferencePath(id, _): out.push(id);
+            case Text(id): out.push(id);
+            default: return null;
+          }
+        }
+        out;
       default: null;
     };
   }

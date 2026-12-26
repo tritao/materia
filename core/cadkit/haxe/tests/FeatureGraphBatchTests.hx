@@ -31,12 +31,13 @@ class FeatureGraphBatchTests {
   static inline final OP_TRANSLATE = 7;
   static inline final OP_TRANSFORM = 8;
   static inline final OP_SPHERE = 9;
-  static inline final OP_FILLET_ALL = 10;
-  static inline final OP_CHAMFER_ALL = 11;
+  static inline final OP_FILLET = 10;
+  static inline final OP_CHAMFER = 11;
   static inline final OP_EXTRUDE = 12;
   static inline final OP_REVOLVE = 13;
   static inline final OP_LINEAR_PATTERN = 14;
   static inline final OP_CIRCULAR_PATTERN = 15;
+  static inline final OP_LOFT = 17;
   static inline final NO_INPUT = -1;
 
   static function check(condition:Bool, message:String):Void {
@@ -130,7 +131,7 @@ class FeatureGraphBatchTests {
       near(b.get_max().get_z(), 32.0, "translated max Z", 1e-4);
     }
 
-    // 2. Common + Transform + ChamferAll + FilletAll + Sphere
+    // 2. Common + Transform + Chamfer + Fillet + Sphere
     final commonOps:Array<CadKit.FeatureOp> = [];
     final a = makeOp(OP_BOX);
     a.set_a(Geometry.vec3(0.0, 0.0, 0.0));
@@ -162,13 +163,13 @@ class FeatureGraphBatchTests {
     xform.set_b(Geometry.vec3(0.0, 1.0, 0.0));
     xform.set_c(Geometry.vec3(0.0, 0.0, 1.0));
     finishOps.push(xform);
-    final chamfer = makeOp(OP_CHAMFER_ALL, 1);
+    final chamfer = makeOp(OP_CHAMFER, 1);
     chamfer.set_p0(1.0);
     finishOps.push(chamfer);
     {
       final shape = Shape.fromOwnedHandle(CadKit.featureGraphExecuteChecked(finishOps, "", -1, 0));
       defer shape.close();
-      check(shape.volume() > 7500.0 && shape.volume() < 8000.0, "Transform + ChamferAll volume in range");
+      check(shape.volume() > 7500.0 && shape.volume() < 8000.0, "Transform + Chamfer volume in range");
       final bb = shape.bounds();
       near(bb.get_min().get_x(), 30.0, "rotated box min X", 1e-3);
       near(bb.get_max().get_x(), 50.0, "rotated box max X", 1e-3);
@@ -597,11 +598,11 @@ part "Boss Plate" #bp1 {
       base.set_b(Geometry.vec3(20.0, 30.0, 10.0));
       ops.push(base);
 
-      final fillet = makeOp(OP_FILLET_ALL, 0);
+      final fillet = makeOp(OP_FILLET, 0);
       fillet.set_p0(1.0);
       ops.push(fillet);
 
-      final chamfer = makeOp(OP_CHAMFER_ALL, 1);
+      final chamfer = makeOp(OP_CHAMFER, 1);
       chamfer.set_p0(0.5);
       ops.push(chamfer);
 
@@ -619,7 +620,7 @@ part "Boss Plate" #bp1 {
       // Strict mode must reject B-Rep ops with ErrorUnsupported.
       final strict = CadKit.featureGraphExecuteManifoldMesh(ops, -1, 2, 0);
       check(strict.status == CadKit.Result.ErrorUnsupported,
-        "strict Manifold mode must return ErrorUnsupported on FilletAll/ChamferAll");
+        "strict Manifold mode must return ErrorUnsupported on Fillet/Chamfer");
     }
 
     // 2. BlueprintCompiler.compileFastPreviewMesh on multi-feature servo-like FeatureGraph.
@@ -1586,6 +1587,139 @@ part "Live Pad" #lp1 {
     checkNoHandleLeaks(before, "testPrefixMeshInputAndPreparedGraph");
   }
 
+  /** Verify multi-section Loft OCCT vs Manifold parity, selective top/bottom/vertical/feature_tag
+      Fillet & Chamfer analytical volumes, and `.part.hxon` loft/selective-finish lowering parity. */
+  static function testLoftAndSelectiveFinishesParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+
+    // 1. Square-to-circle transition loft: OCCT vs Manifold parity (< 0.2mm bounds, < 1% volume)
+    {
+      final loftBp = new Blueprint("test/square-to-circle-loft", "1.0.0", FeatureGraph([
+        new BlueprintFeature("duct", "loft", [
+          "ruled" => Boolean(true),
+          "sections" => List([
+            Record([
+              "shape" => Text("rect"),
+              "width" => Units.lengthMm(40.0),
+              "height" => Units.lengthMm(40.0),
+              "z" => Units.lengthMm(0.0)
+            ]),
+            Record([
+              "shape" => Text("circle"),
+              "radius" => Units.lengthMm(15.0),
+              "z" => Units.lengthMm(50.0)
+            ])
+          ])
+        ])
+      ]), [], [], []);
+      final occt = BlueprintCompiler.compile(loftBp).unwrap();
+      defer occt.close();
+      final preview = BlueprintCompiler.compileFastPreviewMesh(loftBp, 64).unwrap();
+      check(preview.watertight && preview.triangleCount > 0, "square-to-circle loft Manifold mesh watertight");
+      near(preview.volume, occt.part.volume(), "square-to-circle loft Manifold vs OCCT volume (< 1%)",
+        occt.part.volume() * 0.01);
+      final pb = preview.bounds;
+      final ob = occt.part.shape.bounds();
+      near(pb.get_min().get_x(), ob.get_min().get_x(), "loft min X", 0.2);
+      near(pb.get_max().get_x(), ob.get_max().get_x(), "loft max X", 0.2);
+      near(pb.get_min().get_z(), ob.get_min().get_z(), "loft min Z", 0.2);
+      near(pb.get_max().get_z(), ob.get_max().get_z(), "loft max Z", 0.2);
+    }
+
+    // 2. Selective VERTICAL fillet & TOP chamfer analytical volume checks via BlueprintCompiler
+    {
+      final w = 60.0;
+      final d = 40.0;
+      final h = 20.0;
+      final r = 3.0;
+      final vFilBp = new Blueprint("test/vertical-fillet", "1.0.0", FeatureGraph([
+        new BlueprintFeature("body", "box", [
+          "x" => Units.lengthMm(w),
+          "y" => Units.lengthMm(d),
+          "z" => Units.lengthMm(h)
+        ]),
+        new BlueprintFeature("vfil", "fillet", [
+          "source" => Text("body"),
+          "radius" => Units.lengthMm(r),
+          "edges" => Text("vertical")
+        ])
+      ]), [], [], []);
+      final occtV = BlueprintCompiler.compile(vFilBp).unwrap();
+      defer occtV.close();
+      final expectedV = w * d * h - 4.0 * (1.0 - Math.PI * 0.25) * r * r * h;
+      near(occtV.part.volume(), expectedV, "VERTICAL fillet analytical volume", 1e-3);
+
+      final c = 2.0;
+      final tChamBp = new Blueprint("test/top-chamfer", "1.0.0", FeatureGraph([
+        new BlueprintFeature("body", "box", [
+          "x" => Units.lengthMm(w),
+          "y" => Units.lengthMm(d),
+          "z" => Units.lengthMm(h)
+        ]),
+        new BlueprintFeature("tcham", "chamfer", [
+          "source" => Text("body"),
+          "distance" => Units.lengthMm(c),
+          "edges" => Text("top")
+        ])
+      ]), [], [], []);
+      final occtT = BlueprintCompiler.compile(tChamBp).unwrap();
+      defer occtT.close();
+      final expectedT = w * d * h - (w + d) * c * c + (4.0 / 3.0) * c * c * c;
+      near(occtT.part.volume(), expectedT, "TOP chamfer analytical volume", 1e-3);
+
+      // FEATURE_TAG + TOP chamfer on a through-hole (countersinks ONLY the hole top rim!)
+      final cskBp = new Blueprint("test/tag-countersink", "1.0.0", FeatureGraph([
+        new BlueprintFeature("base", "box", [
+          "x" => Units.lengthMm(60.0),
+          "y" => Units.lengthMm(40.0),
+          "z" => Units.lengthMm(10.0)
+        ]),
+        new BlueprintFeature("bore", "hole", [
+          "target" => Text("base"),
+          "radius" => Units.lengthMm(5.0),
+          "from" => Units.lengthMm(-2.0),
+          "to" => Units.lengthMm(12.0)
+        ]),
+        new BlueprintFeature("csk", "chamfer", [
+          "source" => Text("bore"),
+          "distance" => Units.lengthMm(1.0),
+          "edges" => Text("top"),
+          "feature" => Text("bore")
+        ])
+      ]), [], [], []);
+      final occtCsk = BlueprintCompiler.compile(cskBp).unwrap();
+      defer occtCsk.close();
+      final expectedCsk = 60.0 * 40.0 * 10.0 - Math.PI * 25.0 * 10.0 - Math.PI * (16.0 / 3.0);
+      near(occtCsk.part.volume(), expectedCsk, "TOP|FEATURE_TAG countersink analytical volume", 1e-3);
+      final previewCsk = BlueprintCompiler.compileFastPreviewMesh(cskBp, 64).unwrap();
+      check(previewCsk.watertight && previewCsk.skippedBrepOps == 1,
+        "TOP|FEATURE_TAG countersink skips cleanly in Manifold preview");
+    }
+
+    // 3. `.part.hxon` multi-section loft (examples/transition.part.hxon) lowers natively & matches DocumentHxon!
+    {
+      final transitionSource = Embed.text("../../examples/transition.part.hxon");
+      final lowered = FeatureGraphLowerer.tryLowerSource(transitionSource).unwrap();
+      if (lowered == null) throw new Exception("transition.part.hxon must lower natively into LOFT");
+      check(lowered.features.length == 1 && lowered.features[0].kind == "loft",
+        "transition.part.hxon lowers to a single loft feature");
+      final bp = PartComponent.describe("test/hxon-transition", transitionSource).unwrap().build(new Map()).unwrap();
+      final occt = BlueprintCompiler.compile(bp).unwrap();
+      defer occt.close();
+      final preview = BlueprintCompiler.compileFastPreviewMesh(bp, 64).unwrap();
+      final legacy = DocumentHxon.parse(transitionSource).unwrap();
+      defer legacy.close();
+      check(preview.watertight && preview.triangleCount > 0, "transition.part.hxon Manifold mesh watertight");
+      near(occt.part.volume(), legacy.result().volume(), "transition.part.hxon OCCT vs DocumentHxon volume (< 1%)",
+        legacy.result().volume() * 0.01);
+      near(preview.volume, legacy.result().volume(), "transition.part.hxon Manifold vs DocumentHxon volume (< 2%)",
+        legacy.result().volume() * 0.02);
+    }
+
+    checkNoHandleLeaks(before, "testLoftAndSelectiveFinishesParity");
+    println("Loft & Selective Fillet/Chamfer parity: PASS!");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -1597,5 +1731,6 @@ part "Live Pad" #lp1 {
     testProfileShapesAndPatternsParity();
     testDatumPlaneAndAxisLoweringParity();
     testPrefixMeshInputAndPreparedGraph();
+    testLoftAndSelectiveFinishesParity();
   }
 }

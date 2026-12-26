@@ -217,6 +217,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts,
     uint32_t profile_loop_count,
+    const double* profile_loop_z,
+    uint32_t profile_loop_z_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -236,6 +238,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
         request.profile_xy_count = profile_xy_count;
         request.profile_loop_counts = profile_loop_counts;
         request.profile_loop_count = profile_loop_count;
+        request.profile_loop_z = profile_loop_z;
+        request.profile_loop_z_count = profile_loop_z_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;
@@ -269,7 +273,7 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute(
     uint32_t flags,
     cad_shape* out_shape) {
     return cad_feature_graph_execute_with_profiles(
-        ops, op_count, nullptr, 0, nullptr, 0, feature_tags, output_op_index, flags, out_shape);
+        ops, op_count, nullptr, 0, nullptr, 0, nullptr, 0, feature_tags, output_op_index, flags, out_shape);
 }
 
 extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
@@ -279,6 +283,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts,
     uint32_t profile_loop_count,
+    const double* profile_loop_z,
+    uint32_t profile_loop_z_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -303,6 +309,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
         request.profile_xy_count = profile_xy_count;
         request.profile_loop_counts = profile_loop_counts;
         request.profile_loop_count = profile_loop_count;
+        request.profile_loop_z = profile_loop_z;
+        request.profile_loop_z_count = profile_loop_z_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;
@@ -338,6 +346,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(
     return cad_feature_graph_execute_batch_with_profiles(
         ops,
         op_count,
+        nullptr,
+        0,
         nullptr,
         0,
         nullptr,

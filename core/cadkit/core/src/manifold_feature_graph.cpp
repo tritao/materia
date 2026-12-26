@@ -1,7 +1,9 @@
 #include "feature_graph_common.hpp"
 
 #include <manifold/manifold.h>
+#include <manifold/polygon.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <exception>
@@ -41,8 +43,8 @@ bool op_uses_target(std::uint32_t opcode) {
     case CAD_FEATURE_OP_COMMON:
     case CAD_FEATURE_OP_TRANSLATE:
     case CAD_FEATURE_OP_TRANSFORM:
-    case CAD_FEATURE_OP_FILLET_ALL:
-    case CAD_FEATURE_OP_CHAMFER_ALL:
+    case CAD_FEATURE_OP_FILLET:
+    case CAD_FEATURE_OP_CHAMFER:
     case CAD_FEATURE_OP_LINEAR_PATTERN:
     case CAD_FEATURE_OP_CIRCULAR_PATTERN:
         return true;
@@ -285,8 +287,8 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 break;
             }
 
-            case CAD_FEATURE_OP_FILLET_ALL:
-            case CAD_FEATURE_OP_CHAMFER_ALL: {
+            case CAD_FEATURE_OP_FILLET:
+            case CAD_FEATURE_OP_CHAMFER: {
                 if (strict_brep_ops) {
                     return FeatureGraphStatus::error(
                         CAD_ERROR_UNSUPPORTED,
@@ -424,6 +426,119 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 produced.solid = manifold::Manifold(mesh_gl);
                 const auto st = check_manifold_status(produced.solid, op_prefix(i, op.opcode));
                 if (!st.ok()) return st;
+                break;
+            }
+
+            case CAD_FEATURE_OP_LOFT: {
+                std::vector<double> stations = resolve_loft_stations(request, op);
+                std::vector<std::vector<cad_vec2>> raw_sections =
+                    extract_loft_section_loops(request, op, loop_offsets);
+                if (stations.size() >= 2u && stations.back() < stations.front()) {
+                    std::reverse(stations.begin(), stations.end());
+                    std::reverse(raw_sections.begin(), raw_sections.end());
+                }
+                const auto sections = align_and_resample_loft_sections(raw_sections);
+                const std::size_t n_sec = sections.size();
+                const std::size_t m = sections[0].size();
+                if (n_sec < 2u || m < 3u) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "loft section alignment produced degenerate sections");
+                }
+
+                manifold::MeshGL64 mesh_gl;
+                mesh_gl.numProp = 3;
+                mesh_gl.vertProperties.reserve(n_sec * m * 3u);
+                for (std::size_t k = 0; k < n_sec; ++k) {
+                    const double z = stations[k];
+                    for (std::size_t j = 0; j < m; ++j) {
+                        mesh_gl.vertProperties.push_back(sections[k][j].x);
+                        mesh_gl.vertProperties.push_back(sections[k][j].y);
+                        mesh_gl.vertProperties.push_back(z);
+                    }
+                }
+
+                auto vtx_idx = [m](std::size_t sec, std::size_t j) -> std::uint64_t {
+                    return static_cast<std::uint64_t>(sec * m + j);
+                };
+
+                auto to_simple_poly = [](const std::vector<cad_vec2>& loop) {
+                    manifold::SimplePolygon poly;
+                    poly.reserve(loop.size());
+                    for (const auto& pt : loop) {
+                        poly.emplace_back(pt.x, pt.y);
+                    }
+                    return poly;
+                };
+
+                // Bottom cap at z_0 (outward normal -Z -> reverse CCW triangles).
+                const auto bottom_tris = manifold::Triangulate(manifold::Polygons{to_simple_poly(sections.front())});
+                // Top cap at z_{N-1} (outward normal +Z -> keep CCW triangles).
+                const auto top_tris = manifold::Triangulate(manifold::Polygons{to_simple_poly(sections.back())});
+                if (bottom_tris.empty() || top_tris.empty()) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "loft cap triangulation produced no triangles");
+                }
+
+                mesh_gl.triVerts.reserve((bottom_tris.size() + top_tris.size() + (n_sec - 1u) * m * 2u) * 3u);
+                for (const auto& tri : bottom_tris) {
+                    mesh_gl.triVerts.push_back(vtx_idx(0u, static_cast<std::size_t>(tri[0])));
+                    mesh_gl.triVerts.push_back(vtx_idx(0u, static_cast<std::size_t>(tri[2])));
+                    mesh_gl.triVerts.push_back(vtx_idx(0u, static_cast<std::size_t>(tri[1])));
+                }
+                for (const auto& tri : top_tris) {
+                    mesh_gl.triVerts.push_back(vtx_idx(n_sec - 1u, static_cast<std::size_t>(tri[0])));
+                    mesh_gl.triVerts.push_back(vtx_idx(n_sec - 1u, static_cast<std::size_t>(tri[1])));
+                    mesh_gl.triVerts.push_back(vtx_idx(n_sec - 1u, static_cast<std::size_t>(tri[2])));
+                }
+
+                // Side wall quads between consecutive sections (k, k + 1).
+                auto dist_sq_3d = [&](std::size_t s0, std::size_t j0, std::size_t s1, std::size_t j1) -> double {
+                    const double dx = sections[s1][j1].x - sections[s0][j0].x;
+                    const double dy = sections[s1][j1].y - sections[s0][j0].y;
+                    const double dz = stations[s1] - stations[s0];
+                    return dx * dx + dy * dy + dz * dz;
+                };
+
+                for (std::size_t k = 0; k + 1u < n_sec; ++k) {
+                    for (std::size_t j = 0; j < m; ++j) {
+                        const std::size_t jn = (j + 1u == m) ? 0u : (j + 1u);
+                        const std::uint64_t a = vtx_idx(k, j);
+                        const std::uint64_t b = vtx_idx(k, jn);
+                        const std::uint64_t c = vtx_idx(k + 1u, jn);
+                        const std::uint64_t d = vtx_idx(k + 1u, j);
+                        if (dist_sq_3d(k, j, k + 1u, jn) <= dist_sq_3d(k, jn, k + 1u, j)) {
+                            mesh_gl.triVerts.push_back(a);
+                            mesh_gl.triVerts.push_back(b);
+                            mesh_gl.triVerts.push_back(c);
+                            mesh_gl.triVerts.push_back(a);
+                            mesh_gl.triVerts.push_back(c);
+                            mesh_gl.triVerts.push_back(d);
+                        } else {
+                            mesh_gl.triVerts.push_back(a);
+                            mesh_gl.triVerts.push_back(b);
+                            mesh_gl.triVerts.push_back(d);
+                            mesh_gl.triVerts.push_back(b);
+                            mesh_gl.triVerts.push_back(c);
+                            mesh_gl.triVerts.push_back(d);
+                        }
+                    }
+                }
+
+                manifold::Manifold solid(mesh_gl);
+                const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                if (solid.IsEmpty() || !(solid.Volume() > 0.0)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "loft produced an empty or non-positive-volume solid");
+                }
+
+                const auto frame = build_feature_graph_frame(op.c, &op.b);
+                const manifold::mat3x4 xform(
+                    to_mvec3(frame.dx), to_mvec3(frame.dy), to_mvec3(frame.dz), to_mvec3(op.a));
+                produced.solid = solid.Transform(xform);
                 break;
             }
 
@@ -568,13 +683,13 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts,
     uint32_t profile_loop_count,
+    const double* profile_loop_z,
+    uint32_t profile_loop_z_count,
     const double* input_mesh_xyz,
     uint32_t input_mesh_xyz_count,
     const uint32_t* input_mesh_indices,
     uint32_t input_mesh_index_count,
-    int32_t output_op_index,
-    uint32_t flags,
-    uint32_t circular_segments,
+    const cad_feature_mesh_options* options,
     cad_mesh* out_mesh,
     cad_feature_mesh_summary* out_summary) {
     using namespace cadkit_internal;
@@ -587,6 +702,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
         *out_summary = {};
     }
 
+    const int32_t output_op_index = options != nullptr ? options->output_op_index : -1;
+    const uint32_t flags = options != nullptr ? options->flags : 0u;
+    const uint32_t circular_segments = options != nullptr ? options->circular_segments : 0u;
+
     cadkit::FeatureGraphMeshOutput output;
     try {
         cadkit::FeatureGraphRequest request;
@@ -596,6 +715,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
         request.profile_xy_count = profile_xy_count;
         request.profile_loop_counts = profile_loop_counts;
         request.profile_loop_count = profile_loop_count;
+        request.profile_loop_z = profile_loop_z;
+        request.profile_loop_z_count = profile_loop_z_count;
         request.input_mesh_xyz = input_mesh_xyz;
         request.input_mesh_xyz_count = input_mesh_xyz_count;
         request.input_mesh_indices = input_mesh_indices;
@@ -637,11 +758,14 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_pr
     uint32_t profile_xy_count,
     const uint32_t* profile_loop_counts,
     uint32_t profile_loop_count,
+    const double* profile_loop_z,
+    uint32_t profile_loop_z_count,
     int32_t output_op_index,
     uint32_t flags,
     uint32_t circular_segments,
     cad_mesh* out_mesh,
     cad_feature_mesh_summary* out_summary) {
+    const cad_feature_mesh_options options = {output_op_index, flags, circular_segments, 0u};
     return cad_feature_graph_execute_manifold_mesh_with_inputs(
         ops,
         op_count,
@@ -649,13 +773,13 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_pr
         profile_xy_count,
         profile_loop_counts,
         profile_loop_count,
+        profile_loop_z,
+        profile_loop_z_count,
         nullptr,
         0,
         nullptr,
         0,
-        output_op_index,
-        flags,
-        circular_segments,
+        &options,
         out_mesh,
         out_summary);
 }
@@ -671,6 +795,8 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh(
     return cad_feature_graph_execute_manifold_mesh_with_profiles(
         ops,
         op_count,
+        nullptr,
+        0,
         nullptr,
         0,
         nullptr,

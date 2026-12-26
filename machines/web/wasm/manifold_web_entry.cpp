@@ -73,14 +73,16 @@ const char* mw_last_error() {
     return g_last_error.c_str();
 }
 
-MW_EXPORT("mw_execute_feature_graph_ex")
-std::int32_t mw_execute_feature_graph_ex(
+MW_EXPORT("mw_execute_feature_graph")
+std::int32_t mw_execute_feature_graph(
     const cad_feature_op* ops_ptr,
     std::uint32_t op_count,
     const double* profile_xy_ptr,
     std::uint32_t profile_xy_count,
     const std::uint32_t* profile_loop_counts_ptr,
     std::uint32_t profile_loop_count,
+    const double* profile_loop_z_ptr,
+    std::uint32_t profile_loop_z_count,
     std::int32_t output_op_index,
     std::uint32_t flags,
     std::uint32_t circular_segments,
@@ -99,6 +101,8 @@ std::int32_t mw_execute_feature_graph_ex(
     request.profile_xy_count = profile_xy_count;
     request.profile_loop_counts = profile_loop_counts_ptr;
     request.profile_loop_count = profile_loop_count;
+    request.profile_loop_z = profile_loop_z_ptr;
+    request.profile_loop_z_count = profile_loop_z_count;
     request.output_op_index = output_op_index;
     request.flags = flags;
 
@@ -140,29 +144,6 @@ std::int32_t mw_execute_feature_graph_ex(
     out_meta_ptr->max_y = output.summary.bounds.max.y;
     out_meta_ptr->max_z = output.summary.bounds.max.z;
     return static_cast<std::int32_t>(CAD_OK);
-}
-
-MW_EXPORT("mw_execute_feature_graph")
-std::int32_t mw_execute_feature_graph(
-    const cad_feature_op* ops_ptr,
-    std::uint32_t op_count,
-    const double* profile_xy_ptr,
-    std::uint32_t profile_xy_count,
-    const std::uint32_t* profile_loop_counts_ptr,
-    std::uint32_t profile_loop_count,
-    std::uint32_t circular_segments,
-    mw_mesh_meta* out_meta_ptr) {
-    return mw_execute_feature_graph_ex(
-        ops_ptr,
-        op_count,
-        profile_xy_ptr,
-        profile_xy_count,
-        profile_loop_counts_ptr,
-        profile_loop_count,
-        -1,
-        0u,
-        circular_segments,
-        out_meta_ptr);
 }
 
 } // extern "C"
