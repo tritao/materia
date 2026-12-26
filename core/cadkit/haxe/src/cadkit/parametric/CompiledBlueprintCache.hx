@@ -56,9 +56,8 @@ class CachedBlueprint {
   public function cloneCompiled():CompiledBlueprint return CompiledBlueprintCache.cloneCompiled(compiled);
 
   /** Borrow the cache-owned `CompiledBlueprint` without cloning. Caller must NOT close it. */
-  @:allow(app.BlueprintAssemblySession, machinekit.assembly.BlueprintIntegrityBridge)
   @:borrowed
-  private function borrowCompiled():CompiledBlueprint return compiled;
+  public function borrowCompiled():CompiledBlueprint return compiled;
 }
 
 private class CacheEntry {
