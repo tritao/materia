@@ -1085,7 +1085,7 @@ extern "C" CADKIT_API cad_result cad_feature_batch_result_shape(
     naming::ElementMapPtr names;
     cad_bounds bounds = {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}};
     bool has_bounds = false;
-    {
+    try {
         std::lock_guard lock(g_feature_batches_mutex);
         auto* entry = lookup_feature_batch_locked(batch);
         if (entry == nullptr) {
@@ -1095,6 +1095,12 @@ extern "C" CADKIT_API cad_result cad_feature_batch_result_shape(
         names = entry->batch->names;
         bounds = entry->batch->bounds;
         has_bounds = entry->batch->has_bounds;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
 
     return insert_shape(
@@ -1114,16 +1120,24 @@ extern "C" CADKIT_API cad_result cad_feature_batch_bounds(
     }
     *out_bounds = {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}};
 
-    std::lock_guard lock(g_feature_batches_mutex);
-    auto* entry = lookup_feature_batch_locked(batch);
-    if (entry == nullptr) {
-        return fail(CAD_ERROR_INVALID_HANDLE, "feature batch handle is invalid or stale");
+    try {
+        std::lock_guard lock(g_feature_batches_mutex);
+        auto* entry = lookup_feature_batch_locked(batch);
+        if (entry == nullptr) {
+            return fail(CAD_ERROR_INVALID_HANDLE, "feature batch handle is invalid or stale");
+        }
+        if (!entry->batch->has_bounds) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "feature batch has no bounds");
+        }
+        *out_bounds = entry->batch->bounds;
+        return CAD_OK;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
-    if (!entry->batch->has_bounds) {
-        return fail(CAD_ERROR_OPERATION_FAILED, "feature batch has no bounds");
-    }
-    *out_bounds = entry->batch->bounds;
-    return CAD_OK;
 }
 
 extern "C" CADKIT_API cad_result cad_feature_batch_export_count(
@@ -1135,16 +1149,24 @@ extern "C" CADKIT_API cad_result cad_feature_batch_export_count(
     }
     *out_count = 0;
 
-    std::lock_guard lock(g_feature_batches_mutex);
-    auto* entry = lookup_feature_batch_locked(batch);
-    if (entry == nullptr) {
-        return fail(CAD_ERROR_INVALID_HANDLE, "feature batch handle is invalid or stale");
+    try {
+        std::lock_guard lock(g_feature_batches_mutex);
+        auto* entry = lookup_feature_batch_locked(batch);
+        if (entry == nullptr) {
+            return fail(CAD_ERROR_INVALID_HANDLE, "feature batch handle is invalid or stale");
+        }
+        if (entry->batch->exported.size() > std::numeric_limits<std::uint32_t>::max()) {
+            return fail(CAD_ERROR_OPERATION_FAILED, "export count exceeds 32-bit range");
+        }
+        *out_count = static_cast<std::uint32_t>(entry->batch->exported.size());
+        return CAD_OK;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
-    if (entry->batch->exported.size() > std::numeric_limits<std::uint32_t>::max()) {
-        return fail(CAD_ERROR_OPERATION_FAILED, "export count exceeds 32-bit range");
-    }
-    *out_count = static_cast<std::uint32_t>(entry->batch->exported.size());
-    return CAD_OK;
 }
 
 extern "C" CADKIT_API cad_result cad_feature_batch_export_shape_at(
@@ -1159,7 +1181,7 @@ extern "C" CADKIT_API cad_result cad_feature_batch_export_shape_at(
 
     TopoDS_Shape shape;
     naming::ElementMapPtr names;
-    {
+    try {
         std::lock_guard lock(g_feature_batches_mutex);
         auto* entry = lookup_feature_batch_locked(batch);
         if (entry == nullptr) {
@@ -1170,25 +1192,31 @@ extern "C" CADKIT_API cad_result cad_feature_batch_export_shape_at(
         }
         shape = entry->batch->exported[index].shape;
         names = entry->batch->exported[index].names;
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
 
     return insert_shape(std::move(shape), out_shape, std::move(names), true);
 }
 
 extern "C" CADKIT_API void cad_feature_batch_destroy(cad_feature_batch batch) {
-    clear_error();
-    std::lock_guard lock(g_feature_batches_mutex);
-    auto* entry = lookup_feature_batch_locked(batch);
-    if (entry == nullptr) {
-        return;
-    }
-    const auto slot = static_cast<std::uint16_t>(batch & kSlotMask);
-    entry->batch.reset();
-    if (advance_generation(entry->generation)) {
-        try {
-            g_free_feature_batch_slots.push_back(slot);
-        } catch (...) {
-            // Retire slot rather than letting an exception cross the C ABI boundary.
+    try {
+        clear_error();
+        std::lock_guard lock(g_feature_batches_mutex);
+        auto* entry = lookup_feature_batch_locked(batch);
+        if (entry == nullptr) {
+            return;
         }
+        const auto slot = static_cast<std::uint16_t>(batch & kSlotMask);
+        entry->batch.reset();
+        if (advance_generation(entry->generation)) {
+            g_free_feature_batch_slots.push_back(slot);
+        }
+    } catch (...) {
+        // Never allow an exception to cross the C ABI boundary.
     }
 }

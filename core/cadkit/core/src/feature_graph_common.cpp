@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,93 @@ double signed_area_2d(const double* xy, std::uint32_t count) {
     return 0.5 * sum;
 }
 
+double point_segment_dist_sq_2d(
+    double px, double py,
+    double ax, double ay,
+    double bx, double by) {
+    const double ex = bx - ax;
+    const double ey = by - ay;
+    const double seg_len_sq = ex * ex + ey * ey;
+    if (!std::isfinite(seg_len_sq) || seg_len_sq <= 1e-24) {
+        const double dx = px - ax;
+        const double dy = py - ay;
+        return dx * dx + dy * dy;
+    }
+    const double proj = (px - ax) * ex + (py - ay) * ey;
+    if (!std::isfinite(proj)) {
+        return std::numeric_limits<double>::infinity();
+    }
+    const double t = std::clamp(proj / seg_len_sq, 0.0, 1.0);
+    const double dx = px - (ax + t * ex);
+    const double dy = py - (ay + t * ey);
+    return dx * dx + dy * dy;
+}
+
+bool segments_touch_or_intersect_2d(
+    double ax, double ay, double bx, double by,
+    double cx, double cy, double dx, double dy,
+    double eps) {
+    const double min_ax = std::min(ax, bx) - eps;
+    const double max_ax = std::max(ax, bx) + eps;
+    const double min_cx = std::min(cx, dx);
+    const double max_cx = std::max(cx, dx);
+    if (max_ax < min_cx || max_cx < min_ax) return false;
+
+    const double min_ay = std::min(ay, by) - eps;
+    const double max_ay = std::max(ay, by) + eps;
+    const double min_cy = std::min(cy, dy);
+    const double max_cy = std::max(cy, dy);
+    if (max_ay < min_cy || max_cy < min_ay) return false;
+
+    const double eps_sq = eps * eps;
+    const double d0 = point_segment_dist_sq_2d(ax, ay, cx, cy, dx, dy);
+    const double d1 = point_segment_dist_sq_2d(bx, by, cx, cy, dx, dy);
+    const double d2 = point_segment_dist_sq_2d(cx, cy, ax, ay, bx, by);
+    const double d3 = point_segment_dist_sq_2d(dx, dy, ax, ay, bx, by);
+    if (!std::isfinite(d0) || !std::isfinite(d1) || !std::isfinite(d2) || !std::isfinite(d3)) {
+        return true;
+    }
+    if (d0 <= eps_sq || d1 <= eps_sq || d2 <= eps_sq || d3 <= eps_sq) {
+        return true;
+    }
+
+    auto orient = [](double px, double py, double qx, double qy, double rx, double ry) {
+        return (qx - px) * (ry - py) - (qy - py) * (rx - px);
+    };
+    const double o1 = orient(ax, ay, bx, by, cx, cy);
+    const double o2 = orient(ax, ay, bx, by, dx, dy);
+    const double o3 = orient(cx, cy, dx, dy, ax, ay);
+    const double o4 = orient(cx, cy, dx, dy, bx, by);
+    if (!std::isfinite(o1) || !std::isfinite(o2) || !std::isfinite(o3) || !std::isfinite(o4)) {
+        return true;
+    }
+    return ((o1 > 0.0) != (o2 > 0.0)) && ((o3 > 0.0) != (o4 > 0.0));
+}
+
+bool loops_touch_or_intersect_2d(
+    const double* a_xy, std::uint32_t a_count,
+    const double* b_xy, std::uint32_t b_count,
+    double eps) {
+    for (std::uint32_t i = 0; i < a_count; ++i) {
+        const std::uint32_t inext = (i + 1u == a_count) ? 0u : (i + 1u);
+        const double ax = a_xy[static_cast<std::size_t>(i) * 2u + 0u];
+        const double ay = a_xy[static_cast<std::size_t>(i) * 2u + 1u];
+        const double bx = a_xy[static_cast<std::size_t>(inext) * 2u + 0u];
+        const double by = a_xy[static_cast<std::size_t>(inext) * 2u + 1u];
+        for (std::uint32_t j = 0; j < b_count; ++j) {
+            const std::uint32_t jnext = (j + 1u == b_count) ? 0u : (j + 1u);
+            const double cx = b_xy[static_cast<std::size_t>(j) * 2u + 0u];
+            const double cy = b_xy[static_cast<std::size_t>(j) * 2u + 1u];
+            const double dx = b_xy[static_cast<std::size_t>(jnext) * 2u + 0u];
+            const double dy = b_xy[static_cast<std::size_t>(jnext) * 2u + 1u];
+            if (segments_touch_or_intersect_2d(ax, ay, bx, by, cx, cy, dx, dy, eps)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool point_strictly_inside_polygon_2d(double px, double py, const double* poly_xy, std::uint32_t count) {
     bool inside = false;
     for (std::uint32_t i = 0, j = count - 1u; i < count; j = i++) {
@@ -60,22 +148,19 @@ bool point_strictly_inside_polygon_2d(double px, double py, const double* poly_x
         const double yj = poly_xy[static_cast<std::size_t>(j) * 2u + 1u];
 
         // Reject points lying directly on a polygon edge.
-        const double ex = xj - xi;
-        const double ey = yj - yi;
-        const double seg_len_sq = ex * ex + ey * ey;
-        if (seg_len_sq > 1e-24) {
-            const double t = std::clamp(((px - xi) * ex + (py - yi) * ey) / seg_len_sq, 0.0, 1.0);
-            const double dx = px - (xi + t * ex);
-            const double dy = py - (yi + t * ey);
-            if (dx * dx + dy * dy <= 1e-16) {
-                return false;
-            }
+        const double dist_sq = point_segment_dist_sq_2d(px, py, xi, yi, xj, yj);
+        if (!std::isfinite(dist_sq) || dist_sq <= 1e-16) {
+            return false;
         }
 
-        const bool crosses = ((yi > py) != (yj > py)) &&
-            (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
-        if (crosses) {
-            inside = !inside;
+        if ((yi > py) != (yj > py)) {
+            const double x_cross = (xj - xi) * (py - yi) / (yj - yi) + xi;
+            if (!std::isfinite(x_cross)) {
+                return false;
+            }
+            if (px < x_cross) {
+                inside = !inside;
+            }
         }
     }
     return inside;
@@ -118,9 +203,13 @@ FeatureGraphFrame build_feature_graph_frame(
     const cad_vec3 dz = vec3_normalize(z_axis);
     if (optional_x_axis != nullptr && vec3_len_sq(*optional_x_axis) > 1e-24) {
         const cad_vec3 raw_dx = vec3_normalize(*optional_x_axis);
-        const cad_vec3 dy = vec3_normalize(vec3_cross(dz, raw_dx));
-        const cad_vec3 dx = vec3_normalize(vec3_cross(dy, dz));
-        return {dx, dy, dz};
+        const cad_vec3 cross = vec3_cross(dz, raw_dx);
+        const double cross_len_sq = vec3_len_sq(cross);
+        if (std::isfinite(cross_len_sq) && cross_len_sq > 1e-24) {
+            const cad_vec3 dy = vec3_normalize(cross);
+            const cad_vec3 dx = vec3_normalize(vec3_cross(dy, dz));
+            return {dx, dy, dz};
+        }
     }
     const cad_vec3 helper = (std::abs(dz.z) < 0.9) ? cad_vec3{0.0, 0.0, 1.0} : cad_vec3{1.0, 0.0, 0.0};
     const double d = vec3_dot(helper, dz);
@@ -286,10 +375,16 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             "profile_xy_count must be even (pairs of x, y coordinates)");
     }
 
+    const std::uint64_t available_verts = static_cast<std::uint64_t>(request.profile_xy_count) / 2u;
+    if (static_cast<std::uint64_t>(request.profile_loop_count) > available_verts / 3u) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "profile_xy buffer too small for profile_loop_count");
+    }
+
     std::vector<std::uint64_t> loop_offsets;
     loop_offsets.reserve(request.profile_loop_count);
     std::uint64_t total_profile_verts = 0;
-    const std::uint64_t available_verts = static_cast<std::uint64_t>(request.profile_xy_count) / 2u;
     for (std::uint32_t k = 0; k < request.profile_loop_count; ++k) {
         const std::uint32_t n = request.profile_loop_counts[k];
         if (n < 3u) {
@@ -393,6 +488,30 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                                 " vertex " + std::to_string(v) + " is not strictly inside outer profile");
                     }
                 }
+                if (loops_touch_or_intersect_2d(xy, count, outer_xy, outer_count, 1e-9)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "hole loop " + std::to_string(l) +
+                            " touches or intersects outer profile");
+                }
+                for (std::uint32_t prev = 1u; prev < l; ++prev) {
+                    const std::uint32_t prev_idx = op.profile_loop_offset + prev;
+                    const std::uint32_t prev_count = request.profile_loop_counts[prev_idx];
+                    const double* prev_xy = request.profile_xy + loop_offsets[prev_idx] * 2u;
+                    if (loops_touch_or_intersect_2d(xy, count, prev_xy, prev_count, 1e-9)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "hole loops " + std::to_string(prev) +
+                                " and " + std::to_string(l) + " touch or overlap");
+                    }
+                    if (point_strictly_inside_polygon_2d(xy[0], xy[1], prev_xy, prev_count) ||
+                        point_strictly_inside_polygon_2d(prev_xy[0], prev_xy[1], xy, count)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "hole loops " + std::to_string(prev) +
+                                " and " + std::to_string(l) + " must not be nested");
+                    }
+                }
             }
         }
         if (op.profile_loop_count > 1u && total_hole_abs_area >= outer_abs_area - 1e-12) {
@@ -435,7 +554,10 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         switch (op.opcode) {
         case CAD_FEATURE_OP_BOX:
             if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
-                op.b.x <= 0.0 || op.b.y <= 0.0 || op.b.z <= 0.0) {
+                op.b.x <= 0.0 || op.b.y <= 0.0 || op.b.z <= 0.0 ||
+                !std::isfinite(op.a.x + op.b.x) ||
+                !std::isfinite(op.a.y + op.b.y) ||
+                !std::isfinite(op.a.z + op.b.z)) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "box requires finite origin and positive dimensions");
@@ -457,6 +579,20 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "cylinder requires positive radius and finite to > from");
             }
+            const cad_vec3 dz = vec3_normalize(op.b);
+            const cad_vec3 p_start{op.a.x + dz.x * op.p0, op.a.y + dz.y * op.p0, op.a.z + dz.z * op.p0};
+            const cad_vec3 p_end{op.a.x + dz.x * op.p1, op.a.y + dz.y * op.p1, op.a.z + dz.z * op.p1};
+            if (!vec3_finite(p_start) || !vec3_finite(p_end) ||
+                !std::isfinite(p_start.x + op.p2) || !std::isfinite(p_start.x - op.p2) ||
+                !std::isfinite(p_start.y + op.p2) || !std::isfinite(p_start.y - op.p2) ||
+                !std::isfinite(p_start.z + op.p2) || !std::isfinite(p_start.z - op.p2) ||
+                !std::isfinite(p_end.x + op.p2) || !std::isfinite(p_end.x - op.p2) ||
+                !std::isfinite(p_end.y + op.p2) || !std::isfinite(p_end.y - op.p2) ||
+                !std::isfinite(p_end.z + op.p2) || !std::isfinite(p_end.z - op.p2)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "cylinder coordinates overflow finite bounds");
+            }
             break;
         }
 
@@ -476,6 +612,20 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "hole requires positive radius and finite to > from");
+            }
+            const cad_vec3 dz = vec3_normalize(op.b);
+            const cad_vec3 p_start{op.a.x + dz.x * op.p0, op.a.y + dz.y * op.p0, op.a.z + dz.z * op.p0};
+            const cad_vec3 p_end{op.a.x + dz.x * op.p1, op.a.y + dz.y * op.p1, op.a.z + dz.z * op.p1};
+            if (!vec3_finite(p_start) || !vec3_finite(p_end) ||
+                !std::isfinite(p_start.x + op.p2) || !std::isfinite(p_start.x - op.p2) ||
+                !std::isfinite(p_start.y + op.p2) || !std::isfinite(p_start.y - op.p2) ||
+                !std::isfinite(p_start.z + op.p2) || !std::isfinite(p_start.z - op.p2) ||
+                !std::isfinite(p_end.x + op.p2) || !std::isfinite(p_end.x - op.p2) ||
+                !std::isfinite(p_end.y + op.p2) || !std::isfinite(p_end.y - op.p2) ||
+                !std::isfinite(p_end.z + op.p2) || !std::isfinite(p_end.z - op.p2)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "hole coordinates overflow finite bounds");
             }
             break;
         }
@@ -526,7 +676,10 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         }
 
         case CAD_FEATURE_OP_SPHERE:
-            if (!vec3_finite(op.a) || !std::isfinite(op.p0) || op.p0 <= 0.0) {
+            if (!vec3_finite(op.a) || !std::isfinite(op.p0) || op.p0 <= 0.0 ||
+                !std::isfinite(op.a.x + op.p0) || !std::isfinite(op.a.x - op.p0) ||
+                !std::isfinite(op.a.y + op.p0) || !std::isfinite(op.a.y - op.p0) ||
+                !std::isfinite(op.a.z + op.p0) || !std::isfinite(op.a.z - op.p0)) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "sphere requires finite center and positive radius");
@@ -568,6 +721,41 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             }
             auto st = validate_profile_loops(i, op, false);
             if (!st.ok()) return st;
+            const auto frame = build_feature_graph_frame(op.c, &op.b);
+            const cad_vec3 extrude_end{
+                op.a.x + frame.dz.x * op.p0,
+                op.a.y + frame.dz.y * op.p0,
+                op.a.z + frame.dz.z * op.p0
+            };
+            if (!vec3_finite(extrude_end)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "extrude coordinates overflow finite bounds");
+            }
+            for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
+                const std::uint32_t loop_idx = op.profile_loop_offset + l;
+                const std::uint32_t count = request.profile_loop_counts[loop_idx];
+                const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+                for (std::uint32_t v = 0; v < count; ++v) {
+                    const double u = xy[static_cast<std::size_t>(v) * 2u + 0u];
+                    const double w = xy[static_cast<std::size_t>(v) * 2u + 1u];
+                    const cad_vec3 p0_3d{
+                        op.a.x + u * frame.dx.x + w * frame.dy.x,
+                        op.a.y + u * frame.dx.y + w * frame.dy.y,
+                        op.a.z + u * frame.dx.z + w * frame.dy.z
+                    };
+                    const cad_vec3 p1_3d{
+                        p0_3d.x + frame.dz.x * op.p0,
+                        p0_3d.y + frame.dz.y * op.p0,
+                        p0_3d.z + frame.dz.z * op.p0
+                    };
+                    if (!vec3_finite(p0_3d) || !vec3_finite(p1_3d)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "extrude profile coordinates overflow finite bounds");
+                    }
+                }
+            }
             break;
         }
 
@@ -611,6 +799,32 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             }
             auto st = validate_profile_loops(i, op, true);
             if (!st.ok()) return st;
+            const cad_vec3* opt_x = (len_sq_c > 1e-24) ? &op.c : nullptr;
+            const auto frame = build_feature_graph_frame(op.b, opt_x);
+            for (std::uint32_t l = 0; l < op.profile_loop_count; ++l) {
+                const std::uint32_t loop_idx = op.profile_loop_offset + l;
+                const std::uint32_t count = request.profile_loop_counts[loop_idx];
+                const double* xy = request.profile_xy + loop_offsets[loop_idx] * 2u;
+                for (std::uint32_t v = 0; v < count; ++v) {
+                    const double r = xy[static_cast<std::size_t>(v) * 2u + 0u];
+                    const double z = xy[static_cast<std::size_t>(v) * 2u + 1u];
+                    const cad_vec3 p_pos{
+                        op.a.x + r * frame.dx.x + z * frame.dz.x,
+                        op.a.y + r * frame.dx.y + z * frame.dz.y,
+                        op.a.z + r * frame.dx.z + z * frame.dz.z
+                    };
+                    const cad_vec3 p_neg{
+                        op.a.x - r * frame.dx.x + z * frame.dz.x,
+                        op.a.y - r * frame.dx.y + z * frame.dz.y,
+                        op.a.z - r * frame.dx.z + z * frame.dz.z
+                    };
+                    if (!vec3_finite(p_pos) || !vec3_finite(p_neg)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "revolve profile coordinates overflow finite bounds");
+                    }
+                }
+            }
             break;
         }
 
@@ -640,6 +854,23 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "linear pattern total instance count exceeds maximum 256");
+            }
+            const double max_k = static_cast<double>(count1 - 1ull);
+            const double max_j = static_cast<double>(count2 - 1ull);
+            const cad_vec3 step1_max{op.a.x * max_k, op.a.y * max_k, op.a.z * max_k};
+            const cad_vec3 step2_max{op.b.x * max_j, op.b.y * max_j, op.b.z * max_j};
+            const cad_vec3 corner1{op.c.x + step1_max.x, op.c.y + step1_max.y, op.c.z + step1_max.z};
+            const cad_vec3 corner2{op.c.x + step2_max.x, op.c.y + step2_max.y, op.c.z + step2_max.z};
+            const cad_vec3 corner12{
+                op.c.x + step1_max.x + step2_max.x,
+                op.c.y + step1_max.y + step2_max.y,
+                op.c.z + step1_max.z + step2_max.z
+            };
+            if (!vec3_finite(step1_max) || !vec3_finite(step2_max) ||
+                !vec3_finite(corner1) || !vec3_finite(corner2) || !vec3_finite(corner12)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "linear pattern instance translation overflows finite bounds");
             }
             break;
         }
@@ -674,6 +905,13 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "circular pattern radius must be finite and >= 0");
+            }
+            const double origin_bound =
+                std::abs(op.a.x) + std::abs(op.a.y) + std::abs(op.a.z) + op.p3;
+            if (!std::isfinite(origin_bound) || !std::isfinite(origin_bound * 2.0)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "circular pattern origin/radius overflows finite bounds");
             }
             if (op.p3 > 0.0) {
                 const double c_len_sq = vec3_len_sq(op.c);

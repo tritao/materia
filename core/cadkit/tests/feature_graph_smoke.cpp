@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <thread>
 #include <vector>
@@ -871,6 +872,222 @@ void test_linear_and_circular_patterns() {
     assert_zero_handles();
 }
 
+void test_presolved_sketch_pad_pocket_and_hardening() {
+    // 1. Pre-solved constrained lug (60x40 rect + R=20 semicircle arc + R=8 bore hole)
+    //    extruded 12mm, plus a face-attached pad (+8mm with 0.01mm fuse nudge) and pocket
+    //    (-4mm with 0.02mm cut nudge), plus mid-history output_op_index targeting base!
+    {
+        std::vector<double> xy;
+        std::vector<std::uint32_t> loop_counts;
+
+        // Loop 0: Lug outer profile: (0,0)->(60,0) + semicircle centered at (60,20) R=20 + (60,40)->(0,40)
+        const std::uint32_t arc_steps = 24u;
+        xy.push_back(0.0); xy.push_back(0.0);
+        for (std::uint32_t s = 0; s <= arc_steps; ++s) {
+            const double ang = -0.5 * kPi + kPi * (static_cast<double>(s) / static_cast<double>(arc_steps));
+            xy.push_back(60.0 + 20.0 * std::cos(ang));
+            xy.push_back(20.0 + 20.0 * std::sin(ang));
+        }
+        xy.push_back(0.0); xy.push_back(40.0);
+        loop_counts.push_back(arc_steps + 3u);
+
+        // Loop 1: Bore hole R=8 centered at (60,20) (CW)
+        const std::uint32_t hole_steps = 24u;
+        for (std::uint32_t s = 0; s < hole_steps; ++s) {
+            const double ang = -2.0 * kPi * (static_cast<double>(s) / static_cast<double>(hole_steps));
+            xy.push_back(60.0 + 8.0 * std::cos(ang));
+            xy.push_back(20.0 + 8.0 * std::sin(ang));
+        }
+        loop_counts.push_back(hole_steps);
+
+        // Loop 2: Rectangular pad boss [8, 38] x [8, 32] (30x24 = 720 mm^2)
+        const double pad_pts[] = {8.0, 8.0, 38.0, 8.0, 38.0, 32.0, 8.0, 32.0};
+        xy.insert(xy.end(), std::begin(pad_pts), std::end(pad_pts));
+        loop_counts.push_back(4u);
+
+        // Loop 3: Rectangular pocket [13, 33] x [13, 27] (20x14 = 280 mm^2)
+        const double pocket_pts[] = {13.0, 13.0, 33.0, 13.0, 33.0, 27.0, 13.0, 27.0};
+        xy.insert(xy.end(), std::begin(pocket_pts), std::end(pocket_pts));
+        loop_counts.push_back(4u);
+
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_EXTRUDE);
+        base.a = {0.0, 0.0, 0.0};
+        base.b = {1.0, 0.0, 0.0};
+        base.c = {0.0, 0.0, 1.0};
+        base.p0 = 12.0;
+        base.profile_loop_offset = 0u;
+        base.profile_loop_count = 2u;
+        ops.push_back(base);
+
+        auto pad_tool = make_op(CAD_FEATURE_OP_EXTRUDE);
+        pad_tool.a = {0.0, 0.0, 12.0 - 0.01};
+        pad_tool.b = {1.0, 0.0, 0.0};
+        pad_tool.c = {0.0, 0.0, 1.0};
+        pad_tool.p0 = 8.0 + 0.01;
+        pad_tool.profile_loop_offset = 2u;
+        pad_tool.profile_loop_count = 1u;
+        ops.push_back(pad_tool);
+
+        auto pad_fuse = make_op(CAD_FEATURE_OP_FUSE);
+        pad_fuse.target = 0;
+        pad_fuse.tool = 1;
+        ops.push_back(pad_fuse);
+
+        auto pocket_tool = make_op(CAD_FEATURE_OP_EXTRUDE);
+        pocket_tool.a = {0.0, 0.0, 20.0 + 0.02};
+        pocket_tool.b = {1.0, 0.0, 0.0};
+        pocket_tool.c = {0.0, 0.0, 1.0};
+        pocket_tool.p0 = -(4.0 + 0.02);
+        pocket_tool.profile_loop_offset = 3u;
+        pocket_tool.profile_loop_count = 1u;
+        ops.push_back(pocket_tool);
+
+        auto pocket_cut = make_op(CAD_FEATURE_OP_CUT);
+        pocket_cut.target = 2;
+        pocket_cut.tool = 3;
+        ops.push_back(pocket_cut);
+
+        // Final output (base + pad - pocket)
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            ops.data(), static_cast<std::uint32_t>(ops.size()),
+            xy.data(), static_cast<std::uint32_t>(xy.size()),
+            loop_counts.data(), static_cast<std::uint32_t>(loop_counts.size()),
+            "hxon-base\nhxon-pad-tool\nhxon-pad\nhxon-pocket-tool\nhxon-pocket",
+            -1, CAD_FEATURE_GRAPH_FLAG_NONE, &out) == CAD_OK);
+
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        const double expected_base_area = 60.0 * 40.0 + 0.5 * kPi * 400.0 - kPi * 64.0;
+        const double expected_final = expected_base_area * 12.0 + 720.0 * 8.0 - 280.0 * 4.0;
+        assert(std::abs(vol - expected_final) / expected_final < 0.01);
+
+        cad_bounds b{};
+        assert(cad_shape_bounds(out, &b) == CAD_OK);
+        assert(near(b.min.z, 0.0, 1e-4));
+        assert(near(b.max.z, 20.0, 1e-4));
+        cad_shape_destroy(out);
+
+        // Mid-history targetOutputId == 0 (base only, height 12mm)
+        cad_shape mid = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            ops.data(), static_cast<std::uint32_t>(ops.size()),
+            xy.data(), static_cast<std::uint32_t>(xy.size()),
+            loop_counts.data(), static_cast<std::uint32_t>(loop_counts.size()),
+            "", 0, CAD_FEATURE_GRAPH_FLAG_UNNAMED, &mid) == CAD_OK);
+        assert(cad_shape_bounds(mid, &b) == CAD_OK);
+        assert(near(b.max.z, 12.0, 1e-4));
+        cad_shape_destroy(mid);
+    }
+
+    // 2. Hardening checks: OOM loop-count DoS, hole crossing concave outer, overlapping/nested holes,
+    //    NaN/Inf & 1e308 overflow in box/sphere/cylinder/extrude/linear/circular pattern.
+    {
+        cad_shape out = 0;
+        std::vector<double> rect_xy = {0.0, 0.0, 20.0, 0.0, 20.0, 20.0, 0.0, 20.0};
+        std::vector<std::uint32_t> one_loop = {4u};
+
+        auto ext = make_op(CAD_FEATURE_OP_EXTRUDE);
+        ext.b = {1.0, 0.0, 0.0};
+        ext.c = {0.0, 0.0, 1.0};
+        ext.p0 = 10.0;
+        ext.profile_loop_offset = 0u;
+        ext.profile_loop_count = 1u;
+
+        // Huge profile_loop_count with tiny profile_xy_count must fail fast with INVALID_ARGUMENT (no OOM!)
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, rect_xy.data(), 8u, one_loop.data(), 0x40000000u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Hole edge crossing concave L-shape notch even though all 4 hole vertices lie inside the L!
+        std::vector<double> concave_cross_xy = {
+            // Concave L outer (6 verts): [0,40]x[0,40] minus [20,40]x[20,40]
+            0.0, 0.0,  40.0, 0.0,  40.0, 20.0,  20.0, 20.0,  20.0, 40.0,  0.0, 40.0,
+            // Hole whose 4 corners are inside the two legs of the L, but diagonal edge crosses the notch!
+            10.0, 30.0,  30.0, 10.0,  32.0, 12.0,  12.0, 32.0
+        };
+        std::vector<std::uint32_t> l_counts = {6u, 4u};
+        ext.profile_loop_count = 2u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, concave_cross_xy.data(), static_cast<std::uint32_t>(concave_cross_xy.size()),
+            l_counts.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Two overlapping holes inside outer box
+        std::vector<double> overlap_holes_xy = {
+            0.0, 0.0,  40.0, 0.0,  40.0, 40.0,  0.0, 40.0,
+            5.0, 5.0,  20.0, 5.0,  20.0, 20.0,  5.0, 20.0,
+            15.0, 15.0,  30.0, 15.0,  30.0, 30.0,  15.0, 30.0
+        };
+        std::vector<std::uint32_t> three_counts = {4u, 4u, 4u};
+        ext.profile_loop_count = 3u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, overlap_holes_xy.data(), static_cast<std::uint32_t>(overlap_holes_xy.size()),
+            three_counts.data(), 3u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Nested hole strictly inside another hole
+        std::vector<double> nested_holes_xy = {
+            0.0, 0.0,  50.0, 0.0,  50.0, 50.0,  0.0, 50.0,
+            5.0, 5.0,  45.0, 5.0,  45.0, 45.0,  5.0, 45.0,
+            15.0, 15.0,  35.0, 15.0,  35.0, 35.0,  15.0, 35.0
+        };
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, nested_holes_xy.data(), static_cast<std::uint32_t>(nested_holes_xy.size()),
+            three_counts.data(), 3u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // NaN / +Inf profile coordinates
+        std::vector<double> nan_xy = {
+            0.0, 0.0, std::numeric_limits<double>::quiet_NaN(), 0.0, 10.0, 10.0, 0.0, 10.0
+        };
+        ext.profile_loop_count = 1u;
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, nan_xy.data(), 8u, one_loop.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        // Overflowing 1e308 coordinates in Box, Sphere, Extrude, LinearPattern, CircularPattern
+        auto big_box = make_op(CAD_FEATURE_OP_BOX);
+        big_box.a = {1e308, 0.0, 0.0};
+        big_box.b = {1e308, 10.0, 10.0};
+        assert(cad_feature_graph_execute(&big_box, 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        auto big_sph = make_op(CAD_FEATURE_OP_SPHERE);
+        big_sph.a = {1e308, 0.0, 0.0};
+        big_sph.p0 = 1e308;
+        assert(cad_feature_graph_execute(&big_sph, 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        ext.a = {0.0, 0.0, 1e308};
+        ext.p0 = 1e308;
+        assert(cad_feature_graph_execute_with_profiles(
+            &ext, 1u, rect_xy.data(), 8u, one_loop.data(), 1u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        auto unit_box = make_op(CAD_FEATURE_OP_BOX);
+        unit_box.b = {10.0, 10.0, 10.0};
+        auto big_lp = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        big_lp.target = 0;
+        big_lp.a = {1e308, 0.0, 0.0};
+        big_lp.p0 = 3.0;
+        std::vector<cad_feature_op> lp_ops = {unit_box, big_lp};
+        assert(cad_feature_graph_execute(lp_ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        auto big_cp = make_op(CAD_FEATURE_OP_CIRCULAR_PATTERN);
+        big_cp.target = 0;
+        big_cp.a = {1e308, 0.0, 0.0};
+        big_cp.b = {0.0, 0.0, 1.0};
+        big_cp.p0 = 4.0;
+        big_cp.p1 = 360.0;
+        big_cp.p3 = 1e308;
+        std::vector<cad_feature_op> cp_ops = {unit_box, big_cp};
+        assert(cad_feature_graph_execute(cp_ops.data(), 2u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -879,6 +1096,7 @@ int main() {
     test_batch_exports_compound();
     test_extrude_and_revolve_profiles();
     test_linear_and_circular_patterns();
+    test_presolved_sketch_pad_pocket_and_hardening();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

@@ -7,6 +7,7 @@
 #include <cstring>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <thread>
 #include <vector>
@@ -980,6 +981,166 @@ void test_linear_and_circular_patterns_parity() {
     assert_zero_handles();
 }
 
+void test_presolved_sketch_pad_pocket_and_hardening() {
+    // 1. Pre-solved constrained lug (60x40 + R=20 semicircle arc + R=8 bore hole) +
+    //    face-attached pad (+8mm with 0.01mm nudge) + pocket (-4mm with 0.02mm nudge)
+    //    verified for OCCT <-> Manifold parity at final output AND mid-history output_op_index!
+    {
+        std::vector<double> xy;
+        std::vector<std::uint32_t> loop_counts;
+
+        const std::uint32_t arc_steps = 24u;
+        xy.push_back(0.0); xy.push_back(0.0);
+        for (std::uint32_t s = 0; s <= arc_steps; ++s) {
+            const double ang = -0.5 * kPi + kPi * (static_cast<double>(s) / static_cast<double>(arc_steps));
+            xy.push_back(60.0 + 20.0 * std::cos(ang));
+            xy.push_back(20.0 + 20.0 * std::sin(ang));
+        }
+        xy.push_back(0.0); xy.push_back(40.0);
+        loop_counts.push_back(arc_steps + 3u);
+
+        const std::uint32_t hole_steps = 24u;
+        for (std::uint32_t s = 0; s < hole_steps; ++s) {
+            const double ang = -2.0 * kPi * (static_cast<double>(s) / static_cast<double>(hole_steps));
+            xy.push_back(60.0 + 8.0 * std::cos(ang));
+            xy.push_back(20.0 + 8.0 * std::sin(ang));
+        }
+        loop_counts.push_back(hole_steps);
+
+        const double pad_pts[] = {8.0, 8.0, 38.0, 8.0, 38.0, 32.0, 8.0, 32.0};
+        xy.insert(xy.end(), std::begin(pad_pts), std::end(pad_pts));
+        loop_counts.push_back(4u);
+
+        const double pocket_pts[] = {13.0, 13.0, 33.0, 13.0, 33.0, 27.0, 13.0, 27.0};
+        xy.insert(xy.end(), std::begin(pocket_pts), std::end(pocket_pts));
+        loop_counts.push_back(4u);
+
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_EXTRUDE);
+        base.a = {0.0, 0.0, 0.0};
+        base.b = {1.0, 0.0, 0.0};
+        base.c = {0.0, 0.0, 1.0};
+        base.p0 = 12.0;
+        base.profile_loop_offset = 0u;
+        base.profile_loop_count = 2u;
+        ops.push_back(base);
+
+        auto pad_tool = make_op(CAD_FEATURE_OP_EXTRUDE);
+        pad_tool.a = {0.0, 0.0, 12.0 - 0.01};
+        pad_tool.b = {1.0, 0.0, 0.0};
+        pad_tool.c = {0.0, 0.0, 1.0};
+        pad_tool.p0 = 8.0 + 0.01;
+        pad_tool.profile_loop_offset = 2u;
+        pad_tool.profile_loop_count = 1u;
+        ops.push_back(pad_tool);
+
+        auto pad_fuse = make_op(CAD_FEATURE_OP_FUSE);
+        pad_fuse.target = 0;
+        pad_fuse.tool = 1;
+        ops.push_back(pad_fuse);
+
+        auto pocket_tool = make_op(CAD_FEATURE_OP_EXTRUDE);
+        pocket_tool.a = {0.0, 0.0, 20.0 + 0.02};
+        pocket_tool.b = {1.0, 0.0, 0.0};
+        pocket_tool.c = {0.0, 0.0, 1.0};
+        pocket_tool.p0 = -(4.0 + 0.02);
+        pocket_tool.profile_loop_offset = 3u;
+        pocket_tool.profile_loop_count = 1u;
+        ops.push_back(pocket_tool);
+
+        auto pocket_cut = make_op(CAD_FEATURE_OP_CUT);
+        pocket_cut.target = 2;
+        pocket_cut.tool = 3;
+        ops.push_back(pocket_cut);
+
+        // Exact polygonal parity on final pad+pocket and mid-history targets (op 0 and op 2)!
+        assert_parity_with_occt_profiles(ops, xy, loop_counts, -1, 1e-4, 1e-4);
+        assert_parity_with_occt_profiles(ops, xy, loop_counts, 0, 1e-4, 1e-4);
+        assert_parity_with_occt_profiles(ops, xy, loop_counts, 2, 1e-4, 1e-4);
+
+        // Mid-history target inside a coalesced cut chain (verifies ref_count preserves shared intermediate)
+        auto second_pocket = make_op(CAD_FEATURE_OP_HOLE);
+        second_pocket.target = 4;
+        second_pocket.a = {23.0, 20.0, 0.0};
+        second_pocket.b = {0.0, 0.0, 1.0};
+        second_pocket.p0 = -5.0;
+        second_pocket.p1 = 25.0;
+        second_pocket.p2 = 3.0;
+        ops.push_back(second_pocket);
+        assert_parity_with_occt_profiles(ops, xy, loop_counts, 4, 1e-4, 1e-4);
+    }
+
+    // 2. Malformed profiles & overflow checks on Manifold path -> CAD_ERROR_INVALID_ARGUMENT + 0 leaks
+    {
+        cad_mesh mesh = 0;
+        cad_feature_mesh_summary summary{};
+        std::vector<double> rect_xy = {0.0, 0.0, 20.0, 0.0, 20.0, 20.0, 0.0, 20.0};
+        std::vector<std::uint32_t> one_loop = {4u};
+
+        auto ext = make_op(CAD_FEATURE_OP_EXTRUDE);
+        ext.b = {1.0, 0.0, 0.0};
+        ext.c = {0.0, 0.0, 1.0};
+        ext.p0 = 10.0;
+        ext.profile_loop_offset = 0u;
+        ext.profile_loop_count = 1u;
+
+        // Huge profile_loop_count OOM guard
+        assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
+            &ext, 1u, rect_xy.data(), 8u, one_loop.data(), 0x40000000u,
+            -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+
+        // Hole crossing concave outer L-profile
+        std::vector<double> concave_cross_xy = {
+            0.0, 0.0,  40.0, 0.0,  40.0, 20.0,  20.0, 20.0,  20.0, 40.0,  0.0, 40.0,
+            10.0, 30.0,  30.0, 10.0,  32.0, 12.0,  12.0, 32.0
+        };
+        std::vector<std::uint32_t> l_counts = {6u, 4u};
+        ext.profile_loop_count = 2u;
+        assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
+            &ext, 1u, concave_cross_xy.data(), static_cast<std::uint32_t>(concave_cross_xy.size()),
+            l_counts.data(), 2u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+
+        // Overlapping holes & nested holes
+        std::vector<double> overlap_holes_xy = {
+            0.0, 0.0,  40.0, 0.0,  40.0, 40.0,  0.0, 40.0,
+            5.0, 5.0,  20.0, 5.0,  20.0, 20.0,  5.0, 20.0,
+            15.0, 15.0,  30.0, 15.0,  30.0, 30.0,  15.0, 30.0
+        };
+        std::vector<std::uint32_t> three_counts = {4u, 4u, 4u};
+        ext.profile_loop_count = 3u;
+        assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
+            &ext, 1u, overlap_holes_xy.data(), static_cast<std::uint32_t>(overlap_holes_xy.size()),
+            three_counts.data(), 3u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+
+        std::vector<double> nested_holes_xy = {
+            0.0, 0.0,  50.0, 0.0,  50.0, 50.0,  0.0, 50.0,
+            5.0, 5.0,  45.0, 5.0,  45.0, 45.0,  5.0, 45.0,
+            15.0, 15.0,  35.0, 15.0,  35.0, 35.0,  15.0, 35.0
+        };
+        assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
+            &ext, 1u, nested_holes_xy.data(), static_cast<std::uint32_t>(nested_holes_xy.size()),
+            three_counts.data(), 3u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+
+        // Overflowing 1e308 linear pattern
+        auto unit_box = make_op(CAD_FEATURE_OP_BOX);
+        unit_box.b = {10.0, 10.0, 10.0};
+        auto big_lp = make_op(CAD_FEATURE_OP_LINEAR_PATTERN);
+        big_lp.target = 0;
+        big_lp.a = {1e308, 0.0, 0.0};
+        big_lp.p0 = 3.0;
+        std::vector<cad_feature_op> lp_ops = {unit_box, big_lp};
+        assert(cad_feature_graph_execute_manifold_mesh(
+            lp_ops.data(), 2u, -1, 0, 0, &mesh, &summary) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(mesh == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -987,6 +1148,7 @@ int main() {
     test_curved_ops_parity();
     test_extrude_and_revolve_parity();
     test_linear_and_circular_patterns_parity();
+    test_presolved_sketch_pad_pocket_and_hardening();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();
