@@ -1,5 +1,6 @@
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
+import framingkit.authoring.FramingAuthoring;
 import projectkit.authoring.DocumentVariant;
 import std.fs.Files;
 import std.process.Environment;
@@ -27,7 +28,7 @@ function main():Void {
     case Ok(text): text;
     case Err(error): throw new Exception(error);
   };
-  final plan = switch Plan.load(source) {
+  final plan = switch Plan.load(source, FramingAuthoring.extension()) {
     case Ok(loaded): loaded;
     case Err(error): throw new Exception('${args[0]}: $error');
   };

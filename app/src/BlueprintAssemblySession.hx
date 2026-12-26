@@ -1,6 +1,7 @@
 package app;
 
 import archkit.AecComponentRegistry;
+import cabinetrykit.KitchenCabinetBlueprint;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.PartComponent;
@@ -188,13 +189,17 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return hasMarker;
   }
 
-  /** Register all built-in mechanical (`MachineKitBlueprints`) and ADR-006 AEC (`AecComponentRegistry`) descriptors. */
+  /** Register all built-in mechanical (`MachineKitBlueprints`), ADR-006 AEC (`AecComponentRegistry`), and cabinetry (`KitchenCabinetBlueprint`) descriptors. */
   public static function registerBuiltinBlueprints(registry:ComponentRegistry):Result<Array<String>, String> {
     _ = try MachineKitBlueprints.registerAll(registry);
     for (descriptor in AecComponentRegistry.descriptors()) {
       if (!registry.has(descriptor.id, descriptor.version)) {
         _ = try registry.register(descriptor);
       }
+    }
+    final cabinet = KitchenCabinetBlueprint.descriptor();
+    if (!registry.has(cabinet.id, cabinet.version)) {
+      _ = try registry.register(cabinet);
     }
     return Ok([for (descriptor in registry.list()) descriptor.id]);
   }

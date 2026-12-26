@@ -96,7 +96,7 @@ class FramingInspector {
     final first = block.fields[0];
     final literal = std.json.Json.print(Text(profile));
     return state.create(archkit.Plan.load(source.getString(0, first.end) + ' $name = $literal'
-      + source.getString(first.end, source.length - first.end)));
+      + source.getString(first.end, source.length - first.end), plan.framing));
   }
 
   /** A code such as `LIP_NOTCH` as words: "Lip notch". */
@@ -333,7 +333,7 @@ class FramingInspector {
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function saveCsv(source:String, path:String, csv:Building->String):Result<Void, String> {
     try {
-      final plan = archkit.Plan.load(source)?;
+      final plan = archkit.Plan.load(source, framingkit.authoring.FramingAuthoring.extension())?;
       return switch Files.writeAtomicText(path, csv(plan.building)) {
         case Ok(): Ok();
         case Err(error): Err(error.describe());

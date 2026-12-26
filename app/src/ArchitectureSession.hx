@@ -785,7 +785,7 @@ class ArchitectureSession implements Observable {
   public function new(session:ProjectDocumentSession, source:String) {
     this.session = session;
     geometry = new ArchitectureGeometry(workbenches);
-    plan = switch Plan.load(source) {
+    plan = switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
       case Ok(loaded): loaded;
       case Err(reason): throw new Exception('Could not load the building: $reason');
     };
@@ -886,7 +886,7 @@ class ArchitectureSession implements Observable {
   }
 
   function resolveDraft():Result<Plan, String>
-    return archkit.OpeningMarks.preserve(plan, try Plan.load(draft));
+    return archkit.OpeningMarks.preserve(plan, try Plan.load(draft, plan.framing));
 
   public function submit():Void {
     pending = false;

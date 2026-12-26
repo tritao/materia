@@ -64,7 +64,7 @@ struct StairGrip {
       final at = block.fields[block.fields.length - 1].end;
       final bytes = std.bytes.Bytes.ofString(base.binding.document.source);
       return Plan.load(bytes.getString(0, at) + ' landingDepth = ${Math.round(size)}mm' + bytes.getString(at,
-        bytes.length - at));
+        bytes.length - at), base.framing);
     }
     if (target == null) return Err("Missing stair field");
     switch target.expression {

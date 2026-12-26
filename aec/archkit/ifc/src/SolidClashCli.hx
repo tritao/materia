@@ -2,6 +2,7 @@ import archkit.Plan;
 import archkit.ServiceLayout;
 import framingkit.MemberPose.Vec3;
 import framingkit.ResolvedFraming;
+import framingkit.authoring.FramingAuthoring;
 import framingkit.geometry.SolidClashReview;
 import framingkit.geometry.SolidClashReview.ServiceVolume;
 import framingkit.geometry.SolidClashReview.SolidClashOptions;
@@ -32,7 +33,7 @@ class SolidClashCli {
   /** Open any `.hxon` building or variant via `DocumentVariant.open` + `Plan.load` and run exact OCCT clash review. */
   public static function checkPath(path:String, ?options:SolidClashOptions):Result<SolidClashReport, String> {
     final source = try DocumentVariant.open(path);
-    final plan = switch Plan.load(source) {
+    final plan = switch Plan.load(source, FramingAuthoring.extension()) {
       case Ok(loaded): loaded;
       case Err(error): return Err('$path: $error');
     };

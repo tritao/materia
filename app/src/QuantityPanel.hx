@@ -118,7 +118,7 @@ class QuantityPanel {
 
   /** Runs on the worker. The cut list reads the building itself, so the worker loads its own from the source. */
   static function saveCabinets(source:String, path:String):Result<Void, String> {
-    final plan = Plan.load(source)?;
+    final plan = Plan.load(source, framingkit.authoring.FramingAuthoring.extension())?;
     return QuantityExport.save(path, BaseCabinets.cutList(plan.building));
   }
 

@@ -12,6 +12,7 @@ import app.SheetInspector;
 import app.editor.AecDeliveryPanel;
 import app.editor.BlueprintInspectorPanel;
 import archkit.AecComponentRegistry;
+import cabinetrykit.KitchenCabinetBlueprint;
 import archkit.DimensionFormat;
 import archkit.NamedElevation;
 import archkit.OpeningSchedule.OpeningQuery;
@@ -196,9 +197,10 @@ class AecProductizationTests {
   static function testAllSevenAecBlueprints():Void {
     final registry = new ComponentRegistry();
     final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry).unwrap();
-    for (aecId in AecComponentRegistry.ids()) {
-      check(registry.has(aecId), 'builtin blueprint registry contains $aecId');
-      check(ids.contains(aecId), 'registerBuiltinBlueprints lists $aecId');
+    final allAecDescriptors = AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()]);
+    for (desc in allAecDescriptors) {
+      check(registry.has(desc.id), 'builtin blueprint registry contains ${desc.id}');
+      check(ids.contains(desc.id), 'registerBuiltinBlueprints lists ${desc.id}');
     }
     check(registry.has(ServoBlueprint.ID), "builtin blueprint registry still includes mechanical blueprints");
 
@@ -208,18 +210,20 @@ class AecProductizationTests {
     session.open(initialSource, registry).unwrap();
 
     final available = BlueprintInspectorPanel.availableComponents(session);
-    for (aecId in AecComponentRegistry.ids()) {
-      check(available.exists(d -> d.id == aecId), 'BlueprintInspectorPanel exposes $aecId');
+    for (desc in allAecDescriptors) {
+      check(available.exists(d -> d.id == desc.id), 'BlueprintInspectorPanel exposes ${desc.id}');
     }
 
     final ui = new UiContext(null, TestPaths.hostFonts());
     final frame = new LayoutFrame(420, 1600);
 
     var index = 0;
-    for (desc in AecComponentRegistry.descriptors()) {
+    var serviceFrameOccId = "";
+    for (desc in allAecDescriptors) {
       final host = BlueprintAssemblySession.defaultHostInputs(desc);
       final opts = new InsertComponentOptions(id: 'aec_$index', x: index * 3000.0, host:);
       final occId = session.insertComponent(desc.id, desc.label, opts).unwrap();
+      if (desc.id == archkit.ServiceFrameBlueprint.ID) serviceFrameOccId = occId;
       final occ = session.occurrence(occId);
       check(occ != null && occ.componentId == desc.id, 'inserted ${desc.id} as #$occId');
       final params = session.inspect(occId).unwrap();
@@ -236,9 +240,9 @@ class AecProductizationTests {
       "BlueprintInspectorPanel overview renders Component Library");
 
     // Verify editing a parameter on the recursive ServiceFrameBlueprint succeeds live
-    final frameOccId = 'aec_${AecComponentRegistry.descriptors().length - 1}';
-    session.setInput(frameOccId, "width", Value.Number(2600.0, "length")).unwrap();
-    final widthState = session.inspectParam(frameOccId, "width").unwrap();
+    check(serviceFrameOccId != "", "ServiceFrameBlueprint occurrence was inserted");
+    session.setInput(serviceFrameOccId, "width", Value.Number(2600.0, "length")).unwrap();
+    final widthState = session.inspectParam(serviceFrameOccId, "width").unwrap();
     check(BlueprintInspectorPanel.formatValue(widthState.value) == "2600 mm",
       "live parameter edit updates ServiceFrame width in BlueprintAssemblySession");
   }

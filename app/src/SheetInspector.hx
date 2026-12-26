@@ -68,7 +68,7 @@ class SheetInspector {
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function savePdf(source:String, id:Null<String>, path:String):Result<Void, String> {
     try {
-      return switch Plan.load(source) {
+      return switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
         case Ok(plan): SheetExport.pdf(plan, id, path);
         case Err(reason): Err("Cannot export PDF: " + reason);
       };
@@ -117,7 +117,7 @@ class SheetInspector {
   /** Runs on the worker, writing a batch PDF ZIP archive for `selection`. */
   static function saveBatchZip(source:String, selection:Array<String>, path:String):Result<Void, String> {
     try {
-      return switch Plan.load(source) {
+      return switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
         case Ok(plan): SheetExport.review(plan, null, selection).write(path);
         case Err(reason): Err("Cannot export batch ZIP: " + reason);
       };
@@ -181,7 +181,7 @@ class SheetInspector {
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function saveIfc(source:String, path:String, framed:Bool):Result<Void, String> {
     try {
-      final plan = switch Plan.load(source) {
+      final plan = switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
         case Ok(loaded): loaded;
         case Err(reason): return Err("Cannot export IFC: " + reason);
       };
