@@ -3,6 +3,9 @@ package simkit.assembly;
 import nativekit.sim.MotionType;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
+import std.units.Angle;
+import std.units.Length;
+import std.units.Mass;
 
 /** Collision policy applied to compiled assembly bodies in SimKit / MuJoCo. */
 enum AssemblyCollisionMode {
@@ -36,6 +39,13 @@ struct AssemblyProxyBox {
   public final halfX:Float;
   public final halfY:Float;
   public final halfZ:Float;
+
+  public inline function halfExtentX():Length return Length.m(halfX);
+  public inline function halfExtentY():Length return Length.m(halfY);
+  public inline function halfExtentZ():Length return Length.m(halfZ);
+  public inline function sizeX():Length return Length.m(halfX * 2.0);
+  public inline function sizeY():Length return Length.m(halfY * 2.0);
+  public inline function sizeZ():Length return Length.m(halfZ * 2.0);
 }
 
 /** Pure-data description of one rigid body compiled from an `EvaluatedAssembly` occurrence or sub-assembly child. */
@@ -51,6 +61,9 @@ struct AssemblyBodySpec {
   public final centerOfMassM:ReadonlyArray<Float>;
   public final inertiaTensorKgM2:ReadonlyArray<Float>;
   public final proxyBox:Null<AssemblyProxyBox>;
+
+  /** Typed physical mass of this body (`Mass`, 0 kg for static bodies). */
+  public inline function massQuantity():Mass return Mass.kg(massKg);
 }
 
 /** Pure-data description of one tree joint compiled from an `AssemblyMate` or sub-assembly weld, strictly in SI. */
@@ -76,11 +89,41 @@ struct AssemblyJointSpec {
 
   public function isActuated():Bool return kind != Fixed;
 
+  /** True when this joint's coordinate is an `Angle` (revolute or continuous). */
+  public inline function isAngular():Bool return kind == Revolute || kind == Continuous;
+
+  /** True when this joint's coordinate is a `Length` (prismatic). */
+  public inline function isLinear():Bool return kind == Prismatic;
+
+  /** Lower angular limit when limited and angular; `null` otherwise. */
+  public function lowerLimitAngle():Null<Angle> return (limited && isAngular()) ? Angle.rad(lowerLimitSi) : null;
+
+  /** Upper angular limit when limited and angular; `null` otherwise. */
+  public function upperLimitAngle():Null<Angle> return (limited && isAngular()) ? Angle.rad(upperLimitSi) : null;
+
+  /** Lower linear travel limit when limited and prismatic; `null` otherwise. */
+  public function lowerLimitLength():Null<Length> return (limited && isLinear()) ? Length.m(lowerLimitSi) : null;
+
+  /** Upper linear travel limit when limited and prismatic; `null` otherwise. */
+  public function upperLimitLength():Null<Length> return (limited && isLinear()) ? Length.m(upperLimitSi) : null;
+
+  /** Initial coordinate as `Angle` for angular joints; `null` otherwise. */
+  public function initialAngle():Null<Angle> return isAngular() ? Angle.rad(initialValueSi) : null;
+
+  /** Initial coordinate as `Length` for prismatic joints; `null` otherwise. */
+  public function initialLength():Null<Length> return isLinear() ? Length.m(initialValueSi) : null;
+
+  /** Home coordinate as `Angle` for angular joints; `null` otherwise. */
+  public function homeAngle():Null<Angle> return isAngular() ? Angle.rad(homeValueSi) : null;
+
+  /** Home coordinate as `Length` for prismatic joints; `null` otherwise. */
+  public function homeLength():Null<Length> return isLinear() ? Length.m(homeValueSi) : null;
+
   /** Converts a joint value from assembly authoring units (deg or mm) to SI (rad or m). */
   public function authoringToSi(value:Float):Float {
     return switch kind {
-      case Revolute, Continuous: value * AssemblyPoseMath.DEG_TO_RAD;
-      case Prismatic: value * AssemblyPoseMath.MM_TO_M;
+      case Revolute, Continuous: Angle.deg(value).toRad();
+      case Prismatic: Length.mm(value).toM();
       case Fixed: 0.0;
     };
   }
@@ -88,8 +131,8 @@ struct AssemblyJointSpec {
   /** Converts a joint value from SI (rad or m) back to assembly authoring units (deg or mm). */
   public function siToAuthoring(value:Float):Float {
     return switch kind {
-      case Revolute, Continuous: value * AssemblyPoseMath.RAD_TO_DEG;
-      case Prismatic: value * AssemblyPoseMath.M_TO_MM;
+      case Revolute, Continuous: Angle.rad(value).toDeg();
+      case Prismatic: Length.m(value).toMm();
       case Fixed: 0.0;
     };
   }
@@ -107,10 +150,16 @@ typedef AssemblySimOptions = {
   ?defaultDensityKgM3:Float,
   /** Minimum dynamic body mass in kg (default `0.25`). */
   ?minMassKg:Float,
+  /** Typed minimum dynamic body mass; takes precedence over `minMassKg` when set. */
+  ?minMass:Mass,
   /** Maximum estimated dynamic body mass in kg (default `500.0`). */
   ?maxMassKg:Float,
+  /** Typed maximum estimated dynamic body mass; takes precedence over `maxMassKg` when set. */
+  ?maxMass:Mass,
   /** Fallback proxy box half-extent in metres when a component exposes no size hints (default `0.04`). */
   ?defaultHalfExtentM:Float,
+  /** Typed fallback proxy box half-extent; takes precedence over `defaultHalfExtentM` when set. */
+  ?defaultHalfExtent:Length,
   /** Passive viscous damping in SI for actuated joints (default `0.05`). */
   ?defaultJointDamping:Float,
   /** Reflected rotor armature in SI for actuated joints (default `0.01`). */

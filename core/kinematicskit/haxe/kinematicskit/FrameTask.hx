@@ -1,6 +1,8 @@
 package kinematicskit;
 
 import spatialkit.Transform3;
+import std.units.Angle;
+import std.units.Length;
 
 /**
  * Moves a point frame rigidly attached to a body (`body · offset`) to a
@@ -90,6 +92,46 @@ class FrameTask implements KinematicTask {
     setTarget(target);
   }
 
+  /** Creates a frame task on `body` using typed `Length` and `Angle` tolerances. */
+  public static function withTolerances(model:KinematicModel,
+      body:Int,
+      offset:Null<Transform3>,
+      target:Transform3,
+      positionTolerance:Length,
+      orientationTolerance:Angle,
+      ?positionAxes:Int = 7,
+      ?orientation:FrameOrientation,
+      ?name:String):FrameTask {
+    return new FrameTask(model,
+      body,
+      offset,
+      target,
+      positionTolerance.toM(),
+      orientationTolerance.toRad(),
+      positionAxes,
+      orientation,
+      name);
+  }
+
+  /** Creates a frame task on model frame `frame` using typed `Length` and `Angle` tolerances. */
+  public static function atFrameWithTolerances(model:KinematicModel,
+      frame:Int,
+      target:Transform3,
+      positionTolerance:Length,
+      orientationTolerance:Angle,
+      ?extraOffset:Transform3,
+      ?positionAxes:Int = 7,
+      ?orientation:FrameOrientation):FrameTask {
+    return atFrame(model,
+      frame,
+      target,
+      positionTolerance.toM(),
+      orientationTolerance.toRad(),
+      extraOffset,
+      positionAxes,
+      orientation);
+  }
+
   /** A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point). */
   public static function atFrame(model:KinematicModel,
       frame:Int,
@@ -152,6 +194,10 @@ class FrameTask implements KinematicTask {
   public function isSoft():Bool return preference;
   public function positionError():Float return lastPositionError;
   public function orientationError():Float return lastOrientationError;
+  /** Last evaluated position error as a typed `Length`. */
+  public inline function positionErrorLength():Length return Length.m(lastPositionError);
+  /** Last evaluated orientation error as a typed `Angle`. */
+  public inline function orientationErrorAngle():Angle return Angle.rad(lastOrientationError);
   public function satisfied():Bool return preference
     || lastPositionError <= positionTolerance && lastOrientationError <= orientationTolerance;
 

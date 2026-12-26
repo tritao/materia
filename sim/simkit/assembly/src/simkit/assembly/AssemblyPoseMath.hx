@@ -2,6 +2,8 @@ package simkit.assembly;
 
 import componentkit.Blueprint.BlueprintPose;
 import spatialkit.Transform3;
+import std.units.Angle;
+import std.units.Length;
 
 /**
  * Pure-math conversions between authoring `BlueprintPose` (millimetres + orthonormal 3x3 basis)
@@ -13,10 +15,23 @@ class AssemblyPoseMath {
   public static inline final DEG_TO_RAD:Float = Math.PI / 180.0;
   public static inline final RAD_TO_DEG:Float = 180.0 / Math.PI;
 
+  /** Converts an authoring millimetre value into a typed `Length`. */
+  public static inline function fromMm(mm:Float):Length return Length.mm(mm);
+
+  /** Converts a typed `Length` into authoring millimetres. */
+  public static inline function toMm(length:Length):Float return length.toMm();
+
+  /** Converts an authoring degree value into a typed `Angle`. */
+  public static inline function fromDeg(deg:Float):Angle return Angle.deg(deg);
+
+  /** Converts a typed `Angle` into authoring degrees. */
+  public static inline function toDeg(angle:Angle):Float return angle.toDeg();
+
   /** Converts a millimetre `BlueprintPose` into an SI metre `Transform3` with normalized xyzw quaternion. */
   public static function blueprintPoseToTransform3(pose:BlueprintPose):Transform3 {
     final q = rotationMatrixToQuat(pose.xx, pose.yx, pose.zx, pose.xy, pose.yy, pose.zy, pose.xz, pose.yz, pose.zz);
-    return new Transform3(pose.ox * MM_TO_M, pose.oy * MM_TO_M, pose.oz * MM_TO_M, q.x, q.y, q.z, q.w);
+    return new Transform3(Length.mm(pose.ox).toM(), Length.mm(pose.oy).toM(), Length.mm(pose.oz).toM(), q.x, q.y, q.z,
+      q.w);
   }
 
   /** Converts an SI metre `Transform3` into a millimetre `BlueprintPose`. */
@@ -30,7 +45,7 @@ class AssemblyPoseMath {
     final xx = x * x, yy = y * y, zz = z * z;
     final xy = x * y, xz = x * z, yz = y * z;
     final wx = w * x, wy = w * y, wz = w * z;
-    return new BlueprintPose(t.x * M_TO_MM, t.y * M_TO_MM, t.z * M_TO_MM,
+    return new BlueprintPose(Length.m(t.x).toMm(), Length.m(t.y).toMm(), Length.m(t.z).toMm(),
       1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy),
       2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx),
       2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy));
@@ -61,11 +76,21 @@ class AssemblyPoseMath {
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
+  /** Typed Euclidean position error (`Length`) between two transforms. */
+  public static function positionErrorLength(a:Transform3, b:Transform3):Length {
+    return Length.m(positionDistanceM(a, b));
+  }
+
   /** Geodesic rotation angle in radians between two transforms' orientations. */
   public static function angularDistanceRad(a:Transform3, b:Transform3):Float {
     var dot = Math.abs(a.qx * b.qx + a.qy * b.qy + a.qz * b.qz + a.qw * b.qw);
     if (dot > 1.0) dot = 1.0;
     return 2.0 * Math.acos(dot);
+  }
+
+  /** Typed geodesic rotation error (`Angle`) between two transforms' orientations. */
+  public static function rotationErrorAngle(a:Transform3, b:Transform3):Angle {
+    return Angle.rad(angularDistanceRad(a, b));
   }
 
   /**

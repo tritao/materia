@@ -2,6 +2,8 @@ package kinematicskit;
 
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.units.Angle;
+import std.units.Length;
 
 /**
  * World poses of every body and frame, and every movable joint's world
@@ -143,6 +145,35 @@ class KinematicSnapshot {
   public function jointValue(joint:Int):Float {
     requireEvaluated();
     return values[joint];
+  }
+
+  /** Evaluated coordinate of a revolute joint (including coupled joints) as a typed `Angle`. */
+  public function jointAngle(joint:Int):Result<Angle, String> {
+    if (!evaluated) return Err("Kinematic snapshot has not been evaluated");
+    if (joint < 0 || joint >= model.jointCount()) return Err('Kinematic joint index $joint is out of range');
+    if (model.jointKind[joint] != JointKind.Revolute)
+      return Err('Kinematic joint "${model.jointIds[joint]}" is not revolute');
+    return Ok(Angle.rad(values[joint]));
+  }
+
+  /** Evaluated travel of a prismatic joint (including coupled joints) as a typed `Length`. */
+  public function jointLength(joint:Int):Result<Length, String> {
+    if (!evaluated) return Err("Kinematic snapshot has not been evaluated");
+    if (joint < 0 || joint >= model.jointCount()) return Err('Kinematic joint index $joint is out of range');
+    if (model.jointKind[joint] != JointKind.Prismatic)
+      return Err('Kinematic joint "${model.jointIds[joint]}" is not prismatic');
+    return Ok(Length.m(values[joint]));
+  }
+
+  /** Evaluated coordinate of a movable joint (including coupled joints) as a typed `JointValue`. */
+  public function jointQuantity(joint:Int):Result<JointValue, String> {
+    if (!evaluated) return Err("Kinematic snapshot has not been evaluated");
+    if (joint < 0 || joint >= model.jointCount()) return Err('Kinematic joint index $joint is out of range');
+    return switch model.jointKind[joint] {
+      case JointKind.Revolute: Ok(JointValue.Revolute(Angle.rad(values[joint])));
+      case JointKind.Prismatic: Ok(JointValue.Prismatic(Length.m(values[joint])));
+      case JointKind.Fixed: Err('Kinematic joint "${model.jointIds[joint]}" is fixed');
+    };
   }
 
   public function bodyPose(body:Int):Transform3 {

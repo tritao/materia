@@ -1,6 +1,8 @@
 package kinematicskit;
 
 import spatialkit.Transform3;
+import std.units.Angle;
+import std.units.Length;
 
 /**
  * An immutable compiled kinematic forest. Bodies are joined by tree joints;
@@ -155,6 +157,87 @@ class KinematicModel {
 
   /** True when the DOF is revolute (its value is an angle). */
   public function dofIsAngular(dof:Int):Bool return jointKind[dofJoint[dof]] == JointKind.Revolute;
+
+  /** True when the DOF is prismatic (its value is a linear travel length). */
+  public function dofIsLinear(dof:Int):Bool return jointKind[dofJoint[dof]] == JointKind.Prismatic;
+
+  /** Lower angular limit of revolute joint `joint` (`Ok(null)` when unbounded). */
+  public function jointLowerAngle(joint:Int):Result<Null<Angle>, String> {
+    if (joint < 0 || joint >= jointIds.length) return Err('Kinematic joint index $joint is out of range');
+    if (jointKind[joint] != JointKind.Revolute)
+      return Err('Kinematic joint "${jointIds[joint]}" is not revolute');
+    final lo = jointLower[joint];
+    return Ok(Math.isFinite(lo) ? Angle.rad(lo) : null);
+  }
+
+  /** Upper angular limit of revolute joint `joint` (`Ok(null)` when unbounded). */
+  public function jointUpperAngle(joint:Int):Result<Null<Angle>, String> {
+    if (joint < 0 || joint >= jointIds.length) return Err('Kinematic joint index $joint is out of range');
+    if (jointKind[joint] != JointKind.Revolute)
+      return Err('Kinematic joint "${jointIds[joint]}" is not revolute');
+    final hi = jointUpper[joint];
+    return Ok(Math.isFinite(hi) ? Angle.rad(hi) : null);
+  }
+
+  /** Lower linear travel limit of prismatic joint `joint` (`Ok(null)` when unbounded). */
+  public function jointLowerLength(joint:Int):Result<Null<Length>, String> {
+    if (joint < 0 || joint >= jointIds.length) return Err('Kinematic joint index $joint is out of range');
+    if (jointKind[joint] != JointKind.Prismatic)
+      return Err('Kinematic joint "${jointIds[joint]}" is not prismatic');
+    final lo = jointLower[joint];
+    return Ok(Math.isFinite(lo) ? Length.m(lo) : null);
+  }
+
+  /** Upper linear travel limit of prismatic joint `joint` (`Ok(null)` when unbounded). */
+  public function jointUpperLength(joint:Int):Result<Null<Length>, String> {
+    if (joint < 0 || joint >= jointIds.length) return Err('Kinematic joint index $joint is out of range');
+    if (jointKind[joint] != JointKind.Prismatic)
+      return Err('Kinematic joint "${jointIds[joint]}" is not prismatic');
+    final hi = jointUpper[joint];
+    return Ok(Math.isFinite(hi) ? Length.m(hi) : null);
+  }
+
+  /** Default coordinate of movable joint `joint` as a typed `JointValue`. */
+  public function jointDefaultValue(joint:Int):Result<JointValue, String> {
+    if (joint < 0 || joint >= jointIds.length) return Err('Kinematic joint index $joint is out of range');
+    return switch jointKind[joint] {
+      case JointKind.Revolute: Ok(JointValue.Revolute(Angle.rad(jointDefault[joint])));
+      case JointKind.Prismatic: Ok(JointValue.Prismatic(Length.m(jointDefault[joint])));
+      case JointKind.Fixed: Err('Kinematic joint "${jointIds[joint]}" is fixed');
+    };
+  }
+
+  /** Effective lower angular limit of revolute DOF `dof` after couplings (`Ok(null)` when unbounded). */
+  public function dofLowerAngle(dof:Int):Result<Null<Angle>, String> {
+    if (dof < 0 || dof >= dofJoint.length) return Err('Kinematic DOF index $dof is out of range');
+    if (!dofIsAngular(dof)) return Err('Kinematic DOF "${dofId(dof)}" is not revolute');
+    final lo = dofLower[dof];
+    return Ok(Math.isFinite(lo) ? Angle.rad(lo) : null);
+  }
+
+  /** Effective upper angular limit of revolute DOF `dof` after couplings (`Ok(null)` when unbounded). */
+  public function dofUpperAngle(dof:Int):Result<Null<Angle>, String> {
+    if (dof < 0 || dof >= dofJoint.length) return Err('Kinematic DOF index $dof is out of range');
+    if (!dofIsAngular(dof)) return Err('Kinematic DOF "${dofId(dof)}" is not revolute');
+    final hi = dofUpper[dof];
+    return Ok(Math.isFinite(hi) ? Angle.rad(hi) : null);
+  }
+
+  /** Effective lower linear limit of prismatic DOF `dof` after couplings (`Ok(null)` when unbounded). */
+  public function dofLowerLength(dof:Int):Result<Null<Length>, String> {
+    if (dof < 0 || dof >= dofJoint.length) return Err('Kinematic DOF index $dof is out of range');
+    if (!dofIsLinear(dof)) return Err('Kinematic DOF "${dofId(dof)}" is not prismatic');
+    final lo = dofLower[dof];
+    return Ok(Math.isFinite(lo) ? Length.m(lo) : null);
+  }
+
+  /** Effective upper linear limit of prismatic DOF `dof` after couplings (`Ok(null)` when unbounded). */
+  public function dofUpperLength(dof:Int):Result<Null<Length>, String> {
+    if (dof < 0 || dof >= dofJoint.length) return Err('Kinematic DOF index $dof is out of range');
+    if (!dofIsLinear(dof)) return Err('Kinematic DOF "${dofId(dof)}" is not prismatic');
+    final hi = dofUpper[dof];
+    return Ok(Math.isFinite(hi) ? Length.m(hi) : null);
+  }
 
   public function frameTransform(frame:Int):Transform3 return Transform3.readFlat(frameOffset, frame * 7);
 

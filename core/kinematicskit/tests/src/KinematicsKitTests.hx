@@ -4,22 +4,24 @@ import kinematicskit.DampedLeastSquares;
 import kinematicskit.FrameOrientation;
 import kinematicskit.FrameTask;
 import kinematicskit.JacobianLayout;
+import kinematicskit.JointKind;
+import kinematicskit.JointValue;
+import kinematicskit.KinematicModel;
+import kinematicskit.KinematicModelBuilder;
+import kinematicskit.KinematicProblem;
+import kinematicskit.KinematicSnapshot;
+import kinematicskit.KinematicState;
+import kinematicskit.KinematicStatus;
+import kinematicskit.LevenbergMarquardt;
 import kinematicskit.LookAtTask;
-import kinematicskit.SolverWorkspace;
-import kinematicskit.SwivelTask;
+import kinematicskit.PostureTask;
+import kinematicskit.PrioritizedSolver;
 import kinematicskit.RootDampingTask;
 import kinematicskit.RootMotion;
 import kinematicskit.SolverSupport;
-import kinematicskit.KinematicProblem;
-import kinematicskit.KinematicStatus;
-import kinematicskit.LevenbergMarquardt;
-import kinematicskit.PostureTask;
-import kinematicskit.PrioritizedSolver;
-import kinematicskit.JointKind;
-import kinematicskit.KinematicModel;
-import kinematicskit.KinematicModelBuilder;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
+import kinematicskit.SolverWorkspace;
+import kinematicskit.StepLimits;
+import kinematicskit.SwivelTask;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.test.Shards;
@@ -65,6 +67,7 @@ class KinematicsKitTests {
     testMobileManipulatorDrivesWhenTheArmCannotReach();
     testFloatingBodyIsPlacedExactly();
     testDampedLeastSquaresChecksItsLastStep();
+    testTypedUnitsBoundary();
   }
 
   static function testTransformAlgebra():Void {
@@ -1547,6 +1550,187 @@ class KinematicsKitTests {
       'a solve whose last step converges reports it (${exact.status} after ${exact.iterations})');
     var short = DampedLeastSquares.solve(problem, seed, needed - 1, 0.02);
     check(short.status == KinematicStatus.IterationLimit, "one step fewer is still the iteration limit");
+  }
+
+  static function testTypedUnitsBoundary():Void {
+    // 1. Build a hybrid revolute + prismatic + coupled + fixed mechanism using typed Angle & Length builders.
+    var builder = new KinematicModelBuilder();
+    var base = builder.addBody("base");
+    var turret = builder.addBody("turret");
+    var carriage = builder.addBody("carriage");
+    var wrist = builder.addBody("wrist");
+    var tool = builder.addBody("tool");
+    var zAxis = new Vec3(0, 0, 1);
+    var xAxis = new Vec3(1, 0, 0);
+
+    var jShoulder = builder.addRevoluteJoint("shoulder",
+      base,
+      turret,
+      Transform3.identity(),
+      Transform3.identity(),
+      zAxis,
+      -90deg,
+      90deg,
+      15deg);
+    var jSlide = builder.addPrismaticJoint("slide",
+      turret,
+      carriage,
+      Transform3.fromTranslation(0.2, 0.0, 0.0),
+      Transform3.identity(),
+      xAxis,
+      0mm,
+      250mm,
+      50mm);
+    var jFollower = builder.addRevoluteJoint("follower",
+      carriage,
+      wrist,
+      Transform3.identity(),
+      Transform3.identity(),
+      zAxis,
+      -60deg,
+      60deg,
+      0deg);
+    var jWeld = builder.addFixedJoint("tool_weld",
+      wrist,
+      tool,
+      Transform3.fromTranslation(0.1, 0.0, 0.0),
+      Transform3.identity());
+    builder.couple("follower", "shoulder", 0.5, 0.0);
+
+    var baseFrame = builder.addFrame("base_origin", base, Transform3.identity());
+    var tipFrame = builder.addFrame("tip", tool, Transform3.identity());
+    var cDist = builder.addDistanceClosure("reach_dist", baseFrame, tipFrame, 300mm, 1mm);
+    var cAngle = builder.addAngleClosure("align_angle", baseFrame, tipFrame, zAxis, 45deg);
+    var model = builder.build();
+
+    check(near(model.closureValue[cDist], 0.3, 1e-12), "distance closure stores 300mm as 0.3m");
+    check(model.closureTolerance[cDist] != null && near(model.closureTolerance[cDist], 0.001, 1e-12),
+      "distance closure tolerance stores 1mm as 0.001m");
+    check(near(model.closureValue[cAngle], Math.PI * 0.25, 1e-12), "angle closure stores 45deg as pi/4 rad");
+
+    // 2. Typed model limit & default accessors (including mismatch rejection).
+    var dShoulder = model.dofIndex("shoulder");
+    var dSlide = model.dofIndex("slide");
+    check(model.dofIsAngular(dShoulder) && !model.dofIsLinear(dShoulder), "shoulder DOF is angular");
+    check(model.dofIsLinear(dSlide) && !model.dofIsAngular(dSlide), "slide DOF is linear");
+
+    var loShoulder = model.jointLowerAngle(jShoulder).unwrap();
+    var hiShoulder = model.jointUpperAngle(jShoulder).unwrap();
+    check(loShoulder != null && loShoulder.approxEqual(-90deg, 1e-9rad), "shoulder lower limit is -90deg");
+    check(hiShoulder != null && hiShoulder.approxEqual(90deg, 1e-9rad), "shoulder upper limit is 90deg");
+    var dofLoShoulder = model.dofLowerAngle(dShoulder).unwrap();
+    var dofHiShoulder = model.dofUpperAngle(dShoulder).unwrap();
+    check(dofLoShoulder != null && dofLoShoulder.approxEqual(-90deg, 1e-9rad), "shoulder DOF lower limit is -90deg");
+    check(dofHiShoulder != null && dofHiShoulder.approxEqual(90deg, 1e-9rad), "shoulder DOF upper limit is 90deg");
+
+    var loSlide = model.jointLowerLength(jSlide).unwrap();
+    var hiSlide = model.jointUpperLength(jSlide).unwrap();
+    check(loSlide != null && loSlide.approxEqual(0mm, 1um), "slide lower limit is 0mm");
+    check(hiSlide != null && hiSlide.approxEqual(250mm, 1um), "slide upper limit is 250mm");
+    var dofLoSlide = model.dofLowerLength(dSlide).unwrap();
+    var dofHiSlide = model.dofUpperLength(dSlide).unwrap();
+    check(dofLoSlide != null && dofLoSlide.approxEqual(0mm, 1um), "slide DOF lower limit is 0mm");
+    check(dofHiSlide != null && dofHiSlide.approxEqual(250mm, 1um), "slide DOF upper limit is 250mm");
+
+    check(model.jointLowerAngle(jSlide).isErr(), "jointLowerAngle rejects prismatic joint");
+    check(model.jointLowerLength(jShoulder).isErr(), "jointLowerLength rejects revolute joint");
+    check(model.jointDefaultValue(jWeld).isErr(), "jointDefaultValue rejects fixed joint");
+    check(model.dofLowerLength(dShoulder).isErr(), "dofLowerLength rejects revolute DOF");
+    check(model.dofUpperAngle(dSlide).isErr(), "dofUpperAngle rejects prismatic DOF");
+
+    switch model.jointDefaultValue(jShoulder).unwrap() {
+      case Revolute(a):
+        check(a.approxEqual(15deg, 1e-9rad), "shoulder default is 15deg");
+      case Prismatic(_):
+        check(false, "shoulder default must be Revolute");
+    }
+    switch model.jointDefaultValue(jSlide).unwrap() {
+      case Prismatic(travel):
+        check(travel.approxEqual(50mm, 1um), "slide default is 50mm");
+      case Revolute(_):
+        check(false, "slide default must be Prismatic");
+    }
+
+    // 3. KinematicState typed setters, getters, and mismatch checks.
+    var state = new KinematicState(model);
+    check(state.angle("shoulder").unwrap().approxEqual(15deg, 1e-9rad), "state starts at 15deg");
+    check(state.length("slide").unwrap().approxEqual(50mm, 1um), "state starts at 50mm");
+
+    check(state.setAngle("slide", 45deg).isErr(), "setAngle rejects prismatic joint");
+    check(state.setLength("shoulder", 100mm).isErr(), "setLength rejects revolute joint");
+    check(state.setAngle("follower", 10deg).isErr(), "setAngle rejects coupled follower joint");
+    check(state.setAngle("tool_weld", 10deg).isErr(), "setAngle rejects fixed joint");
+    check(state.setLength("missing", 10mm).isErr(), "setLength rejects unknown joint");
+    check(state.angle("slide").isErr(), "angle() rejects prismatic joint");
+    check(state.length("shoulder").isErr(), "length() rejects revolute joint");
+    check(state.setJointValue("slide", Revolute(30deg)).isErr(), "setJointValue rejects dimension mismatch");
+    check(state.setJointValue("shoulder", Prismatic(30mm)).isErr(), "setJointValue rejects dimension mismatch");
+
+    state.setAngle("shoulder", 90deg).unwrap();
+    state.setLength("slide", 250mm).unwrap();
+    check(state.angle("shoulder").unwrap().approxEqual(90deg, 1e-9rad), "shoulder updated to 90deg");
+    check(state.length("slide").unwrap().approxEqual(250mm, 1um), "slide updated to 250mm");
+
+    // 4. KinematicSnapshot typed readouts (including coupled follower at 0.5 * 90deg = 45deg).
+    var snapshot = KinematicSnapshot.of(state);
+    check(snapshot.jointAngle(jShoulder).unwrap().approxEqual(90deg, 1e-9rad), "snapshot shoulder is 90deg");
+    check(snapshot.jointAngle(jFollower).unwrap().approxEqual(45deg, 1e-9rad), "snapshot coupled follower is 45deg");
+    check(snapshot.jointLength(jSlide).unwrap().approxEqual(250mm, 1um), "snapshot slide is 250mm");
+    check(snapshot.jointAngle(jSlide).isErr(), "snapshot.jointAngle rejects prismatic joint");
+    check(snapshot.jointLength(jShoulder).isErr(), "snapshot.jointLength rejects revolute joint");
+    check(snapshot.jointQuantity(jWeld).isErr(), "snapshot.jointQuantity rejects fixed joint");
+    switch snapshot.jointQuantity(jFollower).unwrap() {
+      case Revolute(a):
+        check(a.approxEqual(45deg, 1e-9rad), "snapshot jointQuantity on coupled follower is 45deg");
+      case Prismatic(_):
+        check(false, "follower jointQuantity must be Revolute");
+    }
+
+    // 5. Typed IK problem limits, FrameTask tolerances, TaskResult errors, and StepLimits.boundsForTime.
+    var goalState = new KinematicState(model);
+    goalState.setJointValue("shoulder", Revolute(60deg)).unwrap();
+    goalState.setJointValue("slide", Prismatic(150mm)).unwrap();
+    var goalPose = KinematicSnapshot.of(goalState).framePose(tipFrame);
+
+    var problem = new KinematicProblem(model);
+    problem.setAngleLimits("shoulder", -80deg, 80deg).unwrap();
+    problem.setLengthLimits("slide", 10mm, 240mm).unwrap();
+    check(problem.setAngleLimits("slide", -10deg, 10deg).isErr(), "setAngleLimits rejects prismatic joint");
+    check(problem.setLengthLimits("shoulder", 0mm, 100mm).isErr(), "setLengthLimits rejects revolute joint");
+
+    var task = FrameTask.atFrameWithTolerances(model,
+      tipFrame,
+      goalPose,
+      0.5mm,
+      0.2deg,
+      null,
+      FrameTask.ALL_AXES,
+      FrameOrientation.Free);
+    problem.add(task);
+
+    var seed = new KinematicState(model);
+    seed.setAngle("shoulder", 10deg).unwrap();
+    seed.setLength("slide", 40mm).unwrap();
+    var solution = DampedLeastSquares.solve(problem, seed, 200, 0.02);
+    check(solution.converged(), "typed IK problem converges");
+    check(task.positionErrorLength() <= 0.5mm, "FrameTask positionErrorLength within 0.5mm");
+    check(task.orientationErrorAngle() <= 0.2deg, "FrameTask orientationErrorAngle within 0.2deg");
+    check(solution.tasks.length == 1 && solution.tasks[0].positionErrorLength() <= 0.5mm,
+      "TaskResult positionErrorLength within 0.5mm");
+    check(solution.tasks[0].orientationErrorAngle() <= 0.2deg,
+      "TaskResult orientationErrorAngle within 0.2deg");
+    check(solution.state.angle("shoulder").unwrap().approxEqual(60deg, 1deg),
+      "IK solved shoulder near 60deg");
+    check(solution.state.length("slide").unwrap().approxEqual(150mm, 2mm),
+      "IK solved slide near 150mm");
+
+    // StepLimits.boundsForTime with typed Time literal (10ms).
+    var limits = StepLimits.ofVelocity([1.0, 0.5]);
+    var lower = [0.0, 0.0];
+    var upper = [0.0, 0.0];
+    limits.boundsForTime(problem, seed, 10ms, lower, upper);
+    check(near(upper[0], 0.01, 1e-12) && near(lower[0], -0.01, 1e-12), "10ms revolute velocity bound is +/-0.01 rad");
+    check(near(upper[1], 0.005, 1e-12) && near(lower[1], -0.005, 1e-12), "10ms prismatic velocity bound is +/-5mm");
   }
 
   // -- helpers ---------------------------------------------------------

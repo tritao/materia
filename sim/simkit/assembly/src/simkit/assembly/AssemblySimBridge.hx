@@ -25,6 +25,11 @@ import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblySimOptions;
 import spatialkit.Transform3;
+import std.units.Angle;
+import std.units.AngularVelocity;
+import std.units.Length;
+import std.units.Speed;
+import std.units.Time;
 
 /**
  * Live SimKit / MuJoCo simulation bridge built directly from an `EvaluatedAssembly` or `AssemblySimModel`.
@@ -44,13 +49,14 @@ class AssemblySimBridge implements std.Disposable {
   final jointsById:Map<String, Joint>;
   final specsByJointId:Map<String, AssemblyJointSpec>;
   final shapes:Array<Shape>;
+  final worldTimestepSec:Float;
   var totalSteps:Int = 0;
   var simTimeSec:Float = 0.0;
   var disposed:Bool = false;
 
   private function new(model:AssemblySimModel, backend:AssemblyBackend, scene:Scene, world:SimWorld,
       nodesByBodyId:Map<String, NodeId>, bodiesById:Map<String, Body>, jointsById:Map<String, Joint>,
-      specsByJointId:Map<String, AssemblyJointSpec>, shapes:Array<Shape>) {
+      specsByJointId:Map<String, AssemblyJointSpec>, shapes:Array<Shape>, worldTimestepSec:Float) {
     this.model = model;
     this.backend = backend;
     this.scene = scene;
@@ -60,6 +66,7 @@ class AssemblySimBridge implements std.Disposable {
     this.jointsById = jointsById;
     this.specsByJointId = specsByJointId;
     this.shapes = shapes;
+    this.worldTimestepSec = worldTimestepSec;
   }
 
   /** Compiles an `EvaluatedAssembly` and instantiates a live headless SimKit / MuJoCo simulation. */
@@ -179,8 +186,10 @@ class AssemblySimBridge implements std.Disposable {
         joint.setTargetPosition(jointSpec.initialValueSi, jointSpec.maxForceSi);
       }
 
+      final timestepSec = effectiveWorldOpts.timestep != null && Math.isFinite(effectiveWorldOpts.timestep)
+        && effectiveWorldOpts.timestep > 0.0 ? effectiveWorldOpts.timestep : 0.005;
       return Ok(new AssemblySimBridge(model, chosenBackend, liveScene, liveWorld, nodesByBodyId, bodiesById, jointsById,
-        specsByJointId, shapes));
+        specsByJointId, shapes, timestepSec));
     } catch (error:Exception) {
       if (world != null && !world.isDisposed()) world.dispose();
       if (scene != null && !scene.isDisposed()) scene.dispose();
@@ -199,6 +208,28 @@ class AssemblySimBridge implements std.Disposable {
     ensureLive();
     final resolved = resolveActuatedJoint(jointId);
     resolved.joint.setTargetPosition(targetSi, maxForceSi ?? resolved.spec.maxForceSi);
+  }
+
+  /**
+   * Stages a typed angular target (`Angle`) for a revolute or continuous joint.
+   * Rejects prismatic, fixed, or unknown joints without throwing.
+   */
+  public function setJointTargetAngle(jointId:String, target:Angle, ?maxForceSi:Float):Result<Void, String> {
+    if (!target.isFinite()) return Err('Joint "$jointId" angular target must be finite');
+    final resolved = try resolveAngularJoint(jointId);
+    resolved.joint.setTargetPosition(target.toRad(), maxForceSi ?? resolved.spec.maxForceSi);
+    return Ok();
+  }
+
+  /**
+   * Stages a typed linear travel target (`Length`) for a prismatic joint.
+   * Rejects revolute, continuous, fixed, or unknown joints without throwing.
+   */
+  public function setJointTargetLength(jointId:String, target:Length, ?maxForceSi:Float):Result<Void, String> {
+    if (!target.isFinite()) return Err('Joint "$jointId" linear target must be finite');
+    final resolved = try resolveLinearJoint(jointId);
+    resolved.joint.setTargetPosition(target.toM(), maxForceSi ?? resolved.spec.maxForceSi);
+    return Ok();
   }
 
   /** Stages a position target in assembly authoring units (degrees or millimetres). */
@@ -226,6 +257,44 @@ class AssemblySimBridge implements std.Disposable {
     ensureLive();
     final resolved = resolveActuatedJoint(jointId);
     resolved.joint.setState(positionSi, velocitySi);
+  }
+
+  /** Directly places an angular (revolute/continuous) joint at `position`, immediately updating downstream body poses. */
+  public function setJointStateAngle(jointId:String, position:Angle,
+      velocityRadPerSec:Float = 0.0):Result<Void, String> {
+    if (!position.isFinite() || !Math.isFinite(velocityRadPerSec))
+      return Err('Joint "$jointId" angular state must be finite');
+    final resolved = try resolveAngularJoint(jointId);
+    resolved.joint.setState(position.toRad(), velocityRadPerSec);
+    return Ok();
+  }
+
+  /** Directly places a prismatic joint at `position`, immediately updating downstream body poses. */
+  public function setJointStateLength(jointId:String, position:Length,
+      velocityMPerSec:Float = 0.0):Result<Void, String> {
+    if (!position.isFinite() || !Math.isFinite(velocityMPerSec))
+      return Err('Joint "$jointId" linear state must be finite');
+    final resolved = try resolveLinearJoint(jointId);
+    resolved.joint.setState(position.toM(), velocityMPerSec);
+    return Ok();
+  }
+
+  /** Stages a typed angular velocity target (`AngularVelocity`) for a revolute or continuous joint. */
+  public function setJointAngularVelocity(jointId:String, velocity:AngularVelocity,
+      ?maxForceSi:Float):Result<Void, String> {
+    if (!velocity.isFinite()) return Err('Joint "$jointId" angular velocity target must be finite');
+    final resolved = try resolveAngularJoint(jointId);
+    resolved.joint.setTargetVelocity(velocity.toRadPerSec(), maxForceSi ?? resolved.spec.maxForceSi);
+    return Ok();
+  }
+
+  /** Stages a typed linear velocity target (`Speed`) for a prismatic joint. */
+  public function setJointLinearVelocity(jointId:String, velocity:Speed,
+      ?maxForceSi:Float):Result<Void, String> {
+    if (!velocity.isFinite()) return Err('Joint "$jointId" linear velocity target must be finite');
+    final resolved = try resolveLinearJoint(jointId);
+    resolved.joint.setTargetVelocity(velocity.toMps(), maxForceSi ?? resolved.spec.maxForceSi);
+    return Ok();
   }
 
   /** Directly places an actuated joint in authoring units (deg or mm), immediately updating downstream body poses. */
@@ -264,6 +333,79 @@ class AssemblySimBridge implements std.Disposable {
   }
 
   /**
+   * Advances the simulation by at least `dt` simulated time using the world's fixed timestep
+   * (or at least `substeps` fixed ticks when `dt > 0s`).
+   */
+  public function stepDuration(dt:Time, substeps:Int = 1):Void {
+    ensureLive();
+    final sec = dt.toS();
+    if (!Math.isFinite(sec) || sec < 0.0) throw "Simulation step duration must be finite and non-negative";
+    if (substeps < 1) throw "Simulation step substeps must be at least 1";
+    if (sec == 0.0) return;
+    final byTime = Math.ceil(sec / worldTimestepSec - 1e-12);
+    final ticks = byTime > substeps ? byTime : substeps;
+    step(ticks);
+  }
+
+  /**
+   * Commands an angular joint to `target` and steps up to `maxSteps` iterations until settled within `tol`
+   * (default `0.5deg`). Returns the settled `Angle`, or `Err` on kind mismatch, invalid input, or timeout.
+   */
+  public function driveToJointAngle(jointId:String, target:Angle, maxSteps:Int = 400, ?dt:Time,
+      ?tol:Angle):Result<Angle, String> {
+    if (maxSteps < 0) return Err('maxSteps must be non-negative (got $maxSteps)');
+    if (!target.isFinite()) return Err('Joint "$jointId" angular target must be finite');
+    final effectiveTol = tol ?? 0.5deg;
+    if (!effectiveTol.isFinite() || effectiveTol.toRad() <= 0.0)
+      return Err('Joint "$jointId" angular tolerance must be finite and positive');
+    if (dt != null && (!dt.isFinite() || dt.toS() <= 0.0))
+      return Err('Step duration dt must be finite and positive');
+    final resolved = try resolveAngularJoint(jointId);
+    resolved.joint.setTargetPosition(target.toRad(), resolved.spec.maxForceSi);
+    final tolRad = effectiveTol.toRad();
+    var lastPos = Angle.rad(resolved.joint.state().position);
+    for (_ in 0...maxSteps) {
+      if (dt != null) stepDuration(dt);
+      else step(1);
+      final st = resolved.joint.state();
+      lastPos = Angle.rad(st.position);
+      if ((lastPos - target).abs().toRad() <= tolRad && Math.abs(st.velocity) <= tolRad * 10.0) {
+        return Ok(lastPos);
+      }
+    }
+    return Err('Joint "${resolved.spec.id}" did not converge to ${target.toDeg()}deg within $maxSteps steps (last=${lastPos.toDeg()}deg)');
+  }
+
+  /**
+   * Commands a prismatic joint to `target` and steps up to `maxSteps` iterations until settled within `tol`
+   * (default `1mm`). Returns the settled `Length`, or `Err` on kind mismatch, invalid input, or timeout.
+   */
+  public function driveToJointLength(jointId:String, target:Length, maxSteps:Int = 400, ?dt:Time,
+      ?tol:Length):Result<Length, String> {
+    if (maxSteps < 0) return Err('maxSteps must be non-negative (got $maxSteps)');
+    if (!target.isFinite()) return Err('Joint "$jointId" linear target must be finite');
+    final effectiveTol = tol ?? 1mm;
+    if (!effectiveTol.isFinite() || effectiveTol.toM() <= 0.0)
+      return Err('Joint "$jointId" linear tolerance must be finite and positive');
+    if (dt != null && (!dt.isFinite() || dt.toS() <= 0.0))
+      return Err('Step duration dt must be finite and positive');
+    final resolved = try resolveLinearJoint(jointId);
+    resolved.joint.setTargetPosition(target.toM(), resolved.spec.maxForceSi);
+    final tolM = effectiveTol.toM();
+    var lastPos = Length.m(resolved.joint.state().position);
+    for (_ in 0...maxSteps) {
+      if (dt != null) stepDuration(dt);
+      else step(1);
+      final st = resolved.joint.state();
+      lastPos = Length.m(st.position);
+      if ((lastPos - target).abs().toM() <= tolM && Math.abs(st.velocity) <= tolM * 10.0) {
+        return Ok(lastPos);
+      }
+    }
+    return Err('Joint "${resolved.spec.id}" did not converge to ${target.toMm()}mm within $maxSteps steps (last=${lastPos.toMm()}mm)');
+  }
+
+  /**
    * Commands `targetsAuthoring` (deg / mm) and steps up to `maxSteps` until every commanded joint
    * settles within `toleranceSi` (rad / m) and low velocity. Returns `true` if converged.
    */
@@ -298,6 +440,18 @@ class AssemblySimBridge implements std.Disposable {
     return resolveActuatedJoint(jointId).joint.state();
   }
 
+  /** Reads the live angular position (`Angle`) of a revolute or continuous joint. */
+  public function jointAngle(jointId:String):Result<Angle, String> {
+    final resolved = try resolveAngularJoint(jointId);
+    return Ok(Angle.rad(resolved.joint.state().position));
+  }
+
+  /** Reads the live linear position (`Length`) of a prismatic joint. */
+  public function jointLength(jointId:String):Result<Length, String> {
+    final resolved = try resolveLinearJoint(jointId);
+    return Ok(Length.m(resolved.joint.state().position));
+  }
+
   /** Reads the live position of an actuated joint in assembly authoring units (deg or mm). */
   public function jointPositionAuthoring(jointId:String):Float {
     ensureLive();
@@ -330,6 +484,12 @@ class AssemblySimBridge implements std.Disposable {
   }
 
   public function simulationTime():Float return simTimeSec;
+
+  /** Elapsed simulation time as a typed `Time` quantity. */
+  public function simulationTimeQuantity():Time return Time.s(simTimeSec);
+
+  /** Fixed world timestep as a typed `Time` quantity. */
+  public function timestep():Time return Time.s(worldTimestepSec);
 
   public function stepCount():Int return totalSteps;
 
@@ -382,6 +542,26 @@ class AssemblySimBridge implements std.Disposable {
     final joint = jointsById.get(spec.id);
     if (joint == null) throw 'Missing simulation handle for joint "${spec.id}"';
     return {joint: joint, spec: spec};
+  }
+
+  function resolveAngularJoint(jointId:String):Result<{joint:Joint, spec:AssemblyJointSpec}, String> {
+    if (disposed) return Err("AssemblySimBridge has been disposed");
+    final spec = model.joint(jointId);
+    if (spec == null) return Err('Unknown assembly joint "$jointId"');
+    if (!spec.isAngular()) return Err('Joint "${spec.id}" (${spec.kind}) is not angular (revolute/continuous)');
+    final joint = jointsById.get(spec.id);
+    if (joint == null) return Err('Missing simulation handle for joint "${spec.id}"');
+    return Ok({joint: joint, spec: spec});
+  }
+
+  function resolveLinearJoint(jointId:String):Result<{joint:Joint, spec:AssemblyJointSpec}, String> {
+    if (disposed) return Err("AssemblySimBridge has been disposed");
+    final spec = model.joint(jointId);
+    if (spec == null) return Err('Unknown assembly joint "$jointId"');
+    if (!spec.isLinear()) return Err('Joint "${spec.id}" (${spec.kind}) is not linear (prismatic)');
+    final joint = jointsById.get(spec.id);
+    if (joint == null) return Err('Missing simulation handle for joint "${spec.id}"');
+    return Ok({joint: joint, spec: spec});
   }
 
   function ensureLive():Void {
