@@ -524,16 +524,35 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   Expect.that(svgText.startsWith("<svg") && svgText.contains("Isometric") && svgText.contains("</svg>"));
   Expect.that((svgOut.field("edgeCount")?.asInteger()?.toInt() ?? 0) > 0);
 
-  // Full HLR/section/BOM 2D engineering drawing export via `cad.export_drawing` (.svg and .dxf).
+  // Full HLR/section/BOM 2D engineering drawing export via generic `cad.export_drawing` (.svg and .dxf).
   final drwSvgPath = '${directory.path}/plate-drawing.svg';
   final drwDxfPath = '${directory.path}/plate-drawing.dxf';
   final drwSvgRes = call(server, "cad.export_drawing",
     '{"path":"$drwSvgPath","format":"A3","includeSection":true}');
   Expect.equal(drwSvgRes.field("viewCount")?.asInteger()?.toInt() ?? 0, 6);
+  Expect.equal(drwSvgRes.field("sourceKind")?.asText() ?? "", "part");
   Expect.that(Files.readText(drwSvgPath).unwrap().contains("PARTS LIST"));
   _ = call(server, "cad.export_drawing", '{"path":"$drwDxfPath","format":"A3","includeSection":true}');
   final drwDxfText = Files.readText(drwDxfPath).unwrap();
   Expect.that(drwDxfText.contains("AC1009") && drwDxfText.contains("DASHED") && drwDxfText.contains("PARTS LIST"));
+
+  // Generic `.part.hxon` feature authoring commands (`cad.add_hxon_hole`, `cad.add_hxon_fillet`, `cad.add_hxon_chamfer`) + undo.
+  final withHole = call(server, "cad.add_hxon_hole", '{"label":"Side Bore","x":22,"y":0,"diameter":8}');
+  Expect.that((withHole.field("timeline")?.asList()?.length ?? 0) >= 3);
+  final withFillet = call(server, "cad.add_hxon_fillet", '{"label":"Corner Blend","edges":[0],"radius":1.5}');
+  Expect.that((withFillet.field("timeline")?.asList()?.length ?? 0) >= 4);
+  // Pick a sharp long straight outer edge from live topology for chamfering.
+  final afterFilletEdges = call(server, "cad.inspect_topology", '{"maxFaces":4,"maxEdges":64}').field("edges")?.asList() ?? [];
+  final sharpEdge = afterFilletEdges.find(e -> e.field("curve")?.asText() == "line"
+    && (e.field("length")?.asNumber() ?? 0.0) >= 40.0);
+  final sharpIdx = sharpEdge?.field("index")?.asInteger()?.toInt() ?? 4;
+  final withChamfer = call(server, "cad.add_hxon_chamfer",
+    '{"label":"Edge Bevel","edges":[$sharpIdx],"distance":1.0}');
+  Expect.that((withChamfer.field("timeline")?.asList()?.length ?? 0) >= 5);
+  Expect.that(call(server, "cad.read_hxon").field("source")?.asText()?.contains("chamfer") == true);
+  // Undo rolls back chamfer cleanly.
+  _ = call(server, "cad.undo");
+  Expect.that(call(server, "cad.read_hxon").field("source")?.asText()?.contains("chamfer") == false);
 
   final hxonPath = '${directory.path}/plate.part.hxon';
   _ = call(server, "cad.save_document", '{"path":"$hxonPath"}');

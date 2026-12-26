@@ -1,7 +1,6 @@
 import AecMcpCommands.AecCommandHandler;
 import AecMcpCommands.aecCommands;
-import DrawingMcpCommands.DrawingCommandHandler;
-import DrawingMcpCommands.drawingCommands;
+import DrawingMcpCommands.McpDrawingSourceProvider;
 import archkit.ArchCommandHandler;
 import archkit.ArchCommandService.archCommands;
 import archkit.Plan;
@@ -18,6 +17,8 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition;
 import materia.commands.CommandError;
 import materia.commands.CommandRegistry;
+import materia.commands.DrawingCommandHandler;
+import materia.commands.DrawingCommandService.drawingCommands;
 import materia.commands.McpProtocol;
 import materia.commands.ProjectCommandHandler;
 import materia.commands.ProjectCommandService.projectCommands;
@@ -68,7 +69,7 @@ class McpSession implements std.Disposable {
     registry.register(archCommands(arch));
     registry.register(aecCommands(new AecCommandHandler()));
     registry.register(cadCommands(cad));
-    registry.register(drawingCommands(new DrawingCommandHandler(cad)));
+    registry.register(drawingCommands(new DrawingCommandHandler(new McpDrawingSourceProvider(cad, project))));
     registry.register(assemblyCommands(assembly));
     registry.register(cncCommands(cnc));
     registry.register(stockCommands(stock));

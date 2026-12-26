@@ -1,132 +1,86 @@
 import cadkit.Shape;
 import cadkit.commands.CadCommandHandler;
-import cadkit.commands.CadCommandService.CadCommandError;
 import cadkit.commands.CadExportHelpers;
-import drawingkit.Sheet.DrawingRevision;
-import drawingkit.Sheet.SheetDetails;
-import materia.drawing.DrawingProjection;
-import materia.drawing.DrawingProjection.ProjectedDrawingView;
-import materia.drawing.DrawingSvgExporter;
-import materia.drawing.DrawingSvgExporter.DrawingBomRow;
-import materia.drawing.DrawingSvgExporter.MechanicalSheetOptions;
-import std.rpc.ServiceDispatch;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.commands.DrawingCommandHandler.DrawingAssemblyInput;
+import materia.commands.DrawingCommandHandler.DrawingPartInput;
+import materia.commands.DrawingCommandHandler.DrawingSourceProvider;
+import materia.commands.ProjectCommandHandler;
+import materia.commands.ProjectCommandHandler.ProjectDocumentOrigin;
+import materia.project.SceneArtifact.SceneArtifactPart;
 
-/** Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing). */
-@:wire struct ExportDrawingRequest {
-  /** Destination file path ending in `.pdf`, `.svg`, or `.dxf`. */
-  @:minLength(1) public final path:String;
-  /** ISO paper format (`A4`, `A3`, `A2`, `A1`, `A0`). Defaults to `A3`. */
-  public final format:String = "A3";
-  /** Portrait orientation when true; landscape (default) when false. */
-  public final portrait:Bool = false;
-  /** Include Front/Top/Right/Isometric views; optionally include `section` for Section A-A. */
-  public final includeSection:Bool = false;
-  /** Section plane axis when `includeSection` is true: 0 = X, 1 = Y (default), 2 = Z. */
-  public final sectionAxis:Int = 1;
-  /** Show dashed hidden edges (default true). */
-  public final showHiddenLines:Bool = true;
-  /** Show overall view dimensions (default true). */
-  public final showDimensions:Bool = true;
-  /** Include PARTS LIST BOM table (default true). */
-  public final showBom:Bool = true;
-  /** Optional explicit model-to-paper scale factor (<= 0 for automatic best fit). */
-  public final scale:Float = 0.0;
-}
-
-/** Result returned by `cad.export_drawing`. */
-@:wire struct ExportDrawingResult {
-  public final path:String;
-  public final format:String;
-  public final scale:Float;
-  public final viewCount:Int;
-  public final views:Array<String>;
-}
-
-/** Headless 2D mechanical engineering drawing export service over the open CAD part. */
-interface DrawingCommandService {
-  /**
-   * Project the open CAD part into orthographic / isometric / section views with hidden-line
-   * removal, ISO 6410-1 thread callouts, title block, and BOM table, and export to `.pdf`, `.svg`, or `.dxf`.
-   */
-  @:name("cad.export_drawing")
-  public function exportDrawing(request:ExportDrawingRequest):Result<ExportDrawingResult, CadCommandError>;
-}
-
-function drawingCommands(handler:DrawingCommandService):Array<ServiceMethodInfo>
-  return ServiceDispatch.of<DrawingCommandService>(handler);
-
-class DrawingCommandHandler implements DrawingCommandService {
+/**
+ * Thin MCP adapter bridging `CadCommandHandler` and `ProjectCommandHandler` into the
+ * generic `materia.commands.DrawingCommandHandler` (`cad.export_drawing`).
+ */
+class McpDrawingSourceProvider implements DrawingSourceProvider {
   final cad:CadCommandHandler;
+  final project:ProjectCommandHandler;
 
-  public function new(cad:CadCommandHandler) {
+  public function new(cad:CadCommandHandler, project:ProjectCommandHandler) {
     this.cad = cad;
+    this.project = project;
   }
 
-  public function exportDrawing(request:ExportDrawingRequest):Result<ExportDrawingResult, CadCommandError> {
+  public function resolvePart():Null<DrawingPartInput> {
     final doc = cad.document;
-    if (doc == null || doc.isClosed()) {
-      return Err(CadCommandError("no_document", "No CAD document is open"));
-    }
+    if (doc == null || doc.isClosed()) return null;
     final hxon = cad.hxonDocument;
     final shape:Null<Shape> = hxon != null ? hxon.result() : doc.outputFeatureOrNull()?.currentShape();
-    if (shape == null) {
-      return Err(CadCommandError("no_output", "The open CAD document has no evaluated output shape"));
-    }
-
-    final lower = request.path.toLowerCase();
-    if (!lower.endsWith(".pdf") && !lower.endsWith(".svg") && !lower.endsWith(".dxf")) {
-      return Err(CadCommandError("invalid_format",
-        'Unsupported drawing export path "${request.path}" (expected .pdf, .svg, or .dxf)'));
-    }
+    if (shape == null) return null;
 
     final label = hxon != null && hxon.part.header.labels.length > 0
       ? hxon.part.header.labels[0]
       : (hxon?.part?.header?.id ?? "Part");
     final id = hxon?.part?.header?.id ?? label;
     final extracted = CadExportHelpers.shapeToSceneArtifactPart(id, label, shape);
-    final artifact = extracted.part;
-    final center = extracted.boundsCenter;
-
-    final specs = DrawingProjection.standardViewSpecs(center, true, true, true, true, request.includeSection,
-      request.sectionAxis, request.showHiddenLines);
-
-    final views:Array<ProjectedDrawingView> = [];
-    for (spec in specs) {
-      try {
-        views.push(DrawingProjection.project(artifact, doc.metresPerUnit, spec));
-      } catch (failure:Exception) {
-        return Err(CadCommandError("projection_failed", failure.message));
-      }
-    }
-
-    final sheetMat = hxon?.sheetFeature()?.sheet()?.material?.id ?? "";
-    final opts = new MechanicalSheetOptions(sheetId: "M101",
-      project: label,
-      title: label + " · Engineering Drawing",
-      number: "M101",
-      format: request.format,
-      portrait: request.portrait,
-      scale: request.scale > 0.0 ? request.scale : null,
-      details: new SheetDetails("Materia", "", "Issued"),
-      revision: new DrawingRevision("A", "Current", "MCP headless drawing export"),
-      bomTitle: "PARTS LIST",
-      bomRows: request.showBom ? [new DrawingBomRow("1", id, label, "1", sheetMat)] : null,
-      showDimensions: request.showDimensions);
-
-    final built = switch DrawingSvgExporter.toSheetWithScale(views, opts) {
-      case Ok(res): res;
-      case Err(reason): return Err(CadCommandError("layout_failed", reason));
+    return {
+      id: id,
+      title: label,
+      material: hxon?.sheetFeature()?.sheet()?.material?.id ?? "",
+      metresPerUnit: doc.metresPerUnit,
+      boundsCenter: extracted.boundsCenter,
+      artifact: extracted.part
     };
+  }
 
-    return switch DrawingSvgExporter.writeFile(built.sheet, request.path) {
-      case Ok():
-        Ok(ExportDrawingResult(request.path,
-          request.format,
-          built.scale,
-          built.sheet.views.length,
-          [for (v in built.sheet.views) v.id]));
-      case Err(reason):
-        Err(CadCommandError("export_failed", reason));
+  public function resolveAssembly():Null<DrawingAssemblyInput> {
+    final projDoc = project.document;
+    if (projDoc == null) return null;
+    return switch projDoc.origin {
+      case Scene(sceneData):
+        final partById = new Map<String, SceneArtifactPart>();
+        for (p in sceneData.parts) partById.set(p.id, p);
+        final items:Array<{
+          part:SceneArtifactPart,
+          frame:AssemblyFrame,
+          componentId:String,
+          label:String
+        }> = [];
+        for (occ in projDoc.flat.occurrences) {
+          final p = partById.get(occ.definition);
+          if (p == null) continue;
+          final frame = occ.initialPose ?? AssemblyFrames.identity();
+          items.push({
+            part: p,
+            frame: frame,
+            componentId: occ.definition,
+            label: p.name != "" ? p.name : occ.id
+          });
+        }
+        if (items.length == 0) {
+          for (p in sceneData.parts) {
+            items.push({part: p, frame: AssemblyFrames.identity(), componentId: p.id, label: p.name});
+          }
+        }
+        items.length == 0 ? null : {
+          title: items.length == 1 ? items[0].label : "Assembly",
+          metresPerUnit: sceneData.metresPerUnit,
+          items: items
+        };
+      case Hxon(_) | Definition:
+        null;
     };
   }
 }

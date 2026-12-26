@@ -261,6 +261,56 @@ import std.rpc.ServiceDispatch;
   @:min(120) @:max(1800) public final height:Int = 600;
 }
 
+/** Request to append a parametric `hole` feature block into the open `.part.hxon` document. */
+@:wire struct AddHxonHoleRequest {
+  /** Optional explicit block `#id` (auto-generated when omitted). */
+  public final id:Null<String> = null;
+  /** Display label for the hole feature. */
+  public final label:String = "Hole";
+  /** Target solid block `#id` (defaults to the current output feature when omitted). */
+  public final target:Null<String> = null;
+  /** Hole style (`plain`, `counterbore`, `countersink`). */
+  public final style:String = "plain";
+  /** Depth mode (`through-all` or `blind`). */
+  public final mode:String = "through-all";
+  /** X position on the workplane in document length units. */
+  public final x:Float = 0.0;
+  /** Y position on the workplane in document length units. */
+  public final y:Float = 0.0;
+  /** Bore diameter in document length units. */
+  @:min(0.1) @:max(100000) public final diameter:Float;
+  /** Blind depth in document length units (required when `mode == "blind"`). */
+  public final depth:Null<Float> = null;
+}
+
+/** Request to append a parametric `fillet` feature block onto edges of the open `.part.hxon` document. */
+@:wire struct AddHxonFilletRequest {
+  /** Optional explicit block `#id` (auto-generated when omitted). */
+  public final id:Null<String> = null;
+  /** Display label for the fillet feature. */
+  public final label:String = "Fillet";
+  /** Target solid block `#id` (defaults to the current output feature when omitted). */
+  public final target:Null<String> = null;
+  /** 0-based edge indices to round. */
+  public final edges:Array<Int>;
+  /** Fillet radius in document length units. */
+  @:min(0.05) @:max(10000) public final radius:Float;
+}
+
+/** Request to append a parametric `chamfer` feature block onto edges of the open `.part.hxon` document. */
+@:wire struct AddHxonChamferRequest {
+  /** Optional explicit block `#id` (auto-generated when omitted). */
+  public final id:Null<String> = null;
+  /** Display label for the chamfer feature. */
+  public final label:String = "Chamfer";
+  /** Target solid block `#id` (defaults to the current output feature when omitted). */
+  public final target:Null<String> = null;
+  /** 0-based edge indices to bevel. */
+  public final edges:Array<Int>;
+  /** Chamfer distance in document length units. */
+  @:min(0.05) @:max(10000) public final distance:Float;
+}
+
 @:wire struct RenderedViewsSvg {
   public final svg:String;
   public final width:Int;
@@ -341,6 +391,18 @@ interface CadCommandService {
   /** Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure. */
   @:mutating @:name("cad.edit_hxon_field")
   function editHxonField(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>;
+
+  /** Appends a parametric `hole` feature block into the open `.part.hxon` part (undoable, atomic rollback). */
+  @:mutating @:name("cad.add_hxon_hole")
+  function addHxonHole(request:AddHxonHoleRequest):Result<CadHxonSummary, CadCommandError>;
+
+  /** Appends a parametric `fillet` feature block onto edges of the open `.part.hxon` part (undoable, atomic rollback). */
+  @:mutating @:name("cad.add_hxon_fillet")
+  function addHxonFillet(request:AddHxonFilletRequest):Result<CadHxonSummary, CadCommandError>;
+
+  /** Appends a parametric `chamfer` feature block onto edges of the open `.part.hxon` part (undoable, atomic rollback). */
+  @:mutating @:name("cad.add_hxon_chamfer")
+  function addHxonChamfer(request:AddHxonChamferRequest):Result<CadHxonSummary, CadCommandError>;
 
   /** Inspects B-Rep faces and edges (persistent names, normals, areas, curve kinds, lengths) of the evaluated solid. */
   @:readOnly @:name("cad.inspect_topology")
