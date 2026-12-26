@@ -8569,6 +8569,88 @@
    "name": "bimkit.geometry",
    "types": [
     {
+     "name": "CachedBlueprint",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/CompiledBlueprintCache.hx",
+     "doc": "Read-only borrowed view of a cached `CompiledBlueprint` owned by `CompiledBlueprintCache`.\n\nIntentionally does not implement `std.Disposable` and exposes no `close()`/`dispose()` so\ncallers cannot prematurely free a cache-owned native OCCT handle. Call `cloneShape()`,\n`clonePart()`, or `cloneCompiled()` when an independently owned OCCT handle is required.",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprintHash",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Map<String, ResolvedPort>",
+       "final": true
+      },
+      {
+       "name": "facets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintFacet>",
+       "final": true
+      },
+      {
+       "name": "port",
+       "kind": "method",
+       "signature": "(name:String):Null<ResolvedPort>"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "(name:String):Null<BlueprintPose>"
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "bounds",
+       "kind": "method",
+       "signature": "():Bounds"
+      },
+      {
+       "name": "isClosed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the underlying cached native OCCT shape handle has been closed (e.g. after eviction/dispose)."
+      },
+      {
+       "name": "cloneShape",
+       "kind": "method",
+       "signature": "():Shape",
+       "doc": "Return an independently owned OCCT `Shape` clone (`Shape.cloneShape`). Caller owns and must close it."
+      },
+      {
+       "name": "clonePart",
+       "kind": "method",
+       "signature": "():Part",
+       "doc": "Return an independently owned `Part` clone. Caller owns and must close it."
+      },
+      {
+       "name": "cloneCompiled",
+       "kind": "method",
+       "signature": "():CompiledBlueprint",
+       "doc": "Return an independently owned `CompiledBlueprint` clone. Caller owns and must close it."
+      }
+     ]
+    },
+    {
      "name": "CadProjectionHooks",
      "kind": "typedef",
      "file": "aec/bimkit/geometry/src/CadProjection.hx",
@@ -8585,6 +8667,145 @@
       }
      ],
      "doc": "Recompute hook handles registered on a CadKit document by `LiveModel`."
+    },
+    {
+     "name": "CompiledBlueprintCache",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/CompiledBlueprintCache.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Content-hash cache of compiled ADR-006 `CompiledBlueprint` OCCT solids, keyed by\n`BlueprintHash.digest(blueprint)`.\n\nOwnership contract:\n- Entries returned by `get`, `getOrCompile`, and `getOrCompileOpening` are read-only\n`CachedBlueprint` views borrowed from this cache (non-`Disposable`, cannot be closed by callers).\n- Callers that need an independent, caller-owned OCCT handle must call `cloneShape`, `clonePart`,\n`compileOwned`, or `CachedBlueprint.cloneCompiled`.\n- This cache owns every cached `CompiledBlueprint` and closes its native handles on `evict`,\n`retainHashes` / `retainHashList`, `clear`, and `close` / `dispose`.",
+     "fields": [
+      {
+       "name": "hits",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "misses",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "evictions",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "closed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of live compiled blueprints currently retained in this cache."
+      },
+      {
+       "name": "contains",
+       "kind": "method",
+       "signature": "(hash:String):Bool",
+       "doc": "Whether an entry for `hash` is currently cached."
+      },
+      {
+       "name": "hashes",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "All content hashes currently retained in this cache."
+      },
+      {
+       "name": "resetStats",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Reset hit/miss/eviction counters without evicting cached solids."
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(hash:String):Null<CachedBlueprint>",
+       "doc": "Peek a borrowed `CachedBlueprint` by content hash without affecting hit/miss counters."
+      },
+      {
+       "name": "getOrCompile",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CachedBlueprint, String>",
+       "doc": "Return a borrowed `CachedBlueprint` for `blueprint`, compiling via `BlueprintCompiler`\non cache miss. Works for all ADR-006 blueprints (`WindowBlueprint`, `DoorBlueprint`,\n`KitchenCabinetBlueprint`, MEP/sanitary fixtures, and `SubAssembly` blueprints when `registry`\nis supplied)."
+      },
+      {
+       "name": "getOrCompileOpening",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint):Result<CachedBlueprint, String>",
+       "doc": "Return a borrowed `CachedBlueprint` for an architectural opening blueprint\n(`archkit.window` or `archkit.door`), validating its `archkit.wall-opening` `\"opening\"` port\nand positive solid volume once per unique blueprint hash."
+      },
+      {
+       "name": "cloneShape",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<Shape, String>",
+       "doc": "Compile (or hit cache) and return an independently owned `Shape` clone (`Shape.cloneShape`)."
+      },
+      {
+       "name": "clonePart",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<Part, String>",
+       "doc": "Compile (or hit cache) and return an independently owned `Part` clone."
+      },
+      {
+       "name": "compileOwned",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>, ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CompiledBlueprint, String>",
+       "doc": "Compile (or hit cache) and return an independently owned `CompiledBlueprint` clone."
+      },
+      {
+       "name": "cloneCompiled",
+       "kind": "method",
+       "signature": "(source:CompiledBlueprint):CompiledBlueprint",
+       "static": true,
+       "doc": "Create an independently owned `CompiledBlueprint` whose OCCT shapes are cloned via\n`Shape.cloneShape()`. Closing the returned clone never closes `source`."
+      },
+      {
+       "name": "evict",
+       "kind": "method",
+       "signature": "(hash:String):Bool",
+       "doc": "Evict and dispose a single cached blueprint by content hash. Returns true if an entry was evicted."
+      },
+      {
+       "name": "retainHashes",
+       "kind": "method",
+       "signature": "(retained:Map<String, Bool>):Int",
+       "doc": "Dispose and remove every cached entry whose hash is NOT present in `retained` (mirroring\n`BlueprintAssemblySession.disposeUnretained`). Returns the number of evicted entries."
+      },
+      {
+       "name": "retainHashList",
+       "kind": "method",
+       "signature": "(retained:ReadonlyArray<String>):Int",
+       "doc": "Dispose and remove every cached entry whose hash is NOT in `retained`. Returns evicted count."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Dispose all cached entries while keeping the cache open for reuse. Returns evicted count."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Idempotently dispose all retained native OCCT handles and close this cache."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
     },
     {
      "name": "GeometryIndex",
@@ -8626,6 +8847,12 @@
        "final": true
       },
       {
+       "name": "blueprintCache",
+       "kind": "var",
+       "signature": ":CompiledBlueprintCache",
+       "final": true
+      },
+      {
        "name": "building",
        "kind": "var",
        "signature": "(default, null):Building"
@@ -8633,7 +8860,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(initial:Building)"
+       "signature": "(initial:Building, ?blueprintCache:CompiledBlueprintCache)"
+      },
+      {
+       "name": "activeBlueprintHashes",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Content hashes of all opening blueprints currently referenced by live CAD definitions."
       },
       {
        "name": "exportIfc",
@@ -8738,27 +8971,27 @@
       {
        "name": "opening",
        "kind": "method",
-       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, w:Wall, o:Opening, types:Map<String, Definition>):InstanceElement",
+       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, w:Wall, o:Opening, types:Map<String, Definition>, ?cache:CompiledBlueprintCache):InstanceElement",
        "static": true
       },
       {
        "name": "hostedBlueprint",
        "kind": "method",
-       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, along:Float, sill:Float, id:String, label:String, blueprint:Blueprint, types:Map<String, Definition>, ?spec:Opening):Result<InstanceElement, String>",
+       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, along:Float, sill:Float, id:String, label:String, blueprint:Blueprint, types:Map<String, Definition>, ?spec:Opening, ?cache:CompiledBlueprintCache):Result<InstanceElement, String>",
        "static": true,
        "doc": "Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)\nonto `wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity."
       },
       {
        "name": "hostedOpeningBlueprint",
        "kind": "method",
-       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, wallDepth:Float, along:Float, o:Opening, types:Map<String, Definition>, ?wallFace:String):Result<InstanceElement, String>",
+       "signature": "(cad:Document, buildingId:String, storey:Element, wall:Element, wallDepth:Float, along:Float, o:Opening, types:Map<String, Definition>, ?wallFace:String, ?cache:CompiledBlueprintCache):Result<InstanceElement, String>",
        "static": true,
        "doc": "Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `wall`."
       },
       {
        "name": "build",
        "kind": "method",
-       "signature": "(snapshot:Building):Document",
+       "signature": "(snapshot:Building, ?cache:CompiledBlueprintCache):Document",
        "static": true,
        "doc": "Caller owns the returned CadKit document. A failed candidate is closed before propagation."
       }
@@ -8773,23 +9006,23 @@
       {
        "name": "compileBlueprint",
        "kind": "method",
-       "signature": "(blueprint:Blueprint):Result<CompiledBlueprint, String>",
+       "signature": "(blueprint:Blueprint, ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String>",
        "static": true,
-       "doc": "Compile an ADR-006 opening `Blueprint` (`archkit.window` or `archkit.door`) into a CadKit\n`CompiledBlueprint` via `BlueprintCompiler`, verifying solid geometry and wall-opening port."
+       "doc": "Compile an ADR-006 opening `Blueprint` (`archkit.window` or `archkit.door`) into a caller-owned\nCadKit `CompiledBlueprint` via `BlueprintCompiler`, verifying solid geometry and wall-opening port.\nWhen `cache` is provided, identical blueprints hit the cache and return an independently owned clone."
       },
       {
        "name": "fromOpening",
        "kind": "method",
-       "signature": "(document:Document, name:String, opening:Opening, wallDepth:Float, ?wallFace:String):Result<Definition, String>",
+       "signature": "(document:Document, name:String, opening:Opening, wallDepth:Float, ?wallFace:String, ?cache:CompiledBlueprintCache):Result<Definition, String>",
        "static": true,
        "doc": "Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and install a\nBIM-hostable CadKit `Definition`."
       },
       {
        "name": "fromBlueprint",
        "kind": "method",
-       "signature": "(document:Document, name:String, blueprint:Blueprint, ?spec:Opening):Result<Definition, String>",
+       "signature": "(document:Document, name:String, blueprint:Blueprint, ?spec:Opening, ?cache:CompiledBlueprintCache):Result<Definition, String>",
        "static": true,
-       "doc": "Compile an ADR-006 opening `Blueprint` via `BlueprintCompiler` and install a reusable,\nBIM-hostable CadKit `Definition` with both `\"body\"` geometry and `\"opening\"` wall-cut tool."
+       "doc": "Compile an ADR-006 opening `Blueprint` via `BlueprintCompiler` and install a reusable,\nBIM-hostable CadKit `Definition` with both `\"body\"` geometry and `\"opening\"` wall-cut tool.\nWhen `cache` is provided, borrows the cached `CompiledBlueprint` without cloning or closing it."
       },
       {
        "name": "isDoorBlueprint",

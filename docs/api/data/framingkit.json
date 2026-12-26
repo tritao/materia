@@ -7310,6 +7310,13 @@
        "signature": "(width:Float, length:Float)"
       },
       {
+       "name": "stack",
+       "kind": "method",
+       "signature": "(parts:Array<WallBoardBlank>, maxLength:Float):Array<WallBoardBlank>",
+       "static": true,
+       "doc": "Split blanks taller than `maxLength` vertically into stacked courses, conserving exact net area."
+      },
+      {
        "name": "pack",
        "kind": "method",
        "signature": "(parts:Array<WallBoardBlank>, width:Float, length:Float, gap:Float):Result<WallBoardLayout, String>",
@@ -7320,7 +7327,7 @@
        "kind": "method",
        "signature": "(parts:Array<WallBoardBlank>, width:Float, short:Float, length:Float, gap:Float):Result<WallBoardLayout, String>",
        "static": true,
-       "doc": "Minimise purchased area at equal rates per m². Try several strip orders."
+       "doc": "Minimise purchased area at equal rates per m². Try several strip orders and stacked course heights."
       }
      ]
     },

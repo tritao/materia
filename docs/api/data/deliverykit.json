@@ -665,6 +665,18 @@
        "final": true
       },
       {
+       "name": "measures",
+       "kind": "var",
+       "signature": ":HousingMeasures",
+       "final": true
+      },
+      {
+       "name": "rateSheet",
+       "kind": "var",
+       "signature": ":Null<HousingCost>",
+       "final": true
+      },
+      {
        "name": "supplyBudget",
        "kind": "var",
        "signature": ":SupplyBudget",
@@ -803,11 +815,42 @@
        "doc": "Retrieve the summary row for one category, or null when that category has no lines."
       },
       {
+       "name": "isResidential",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true,
+       "doc": "Whether `building` is a framed residential dwelling eligible for residential rate-sheet comparison."
+      },
+      {
+       "name": "teamTotalIncVat",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Team-assembled total inc. VAT (from rate sheet when applicable, otherwise generalized grand total)."
+      },
+      {
+       "name": "hiredTotalIncVat",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Hired-crew total inc. VAT (from rate sheet when applicable, otherwise generalized grand total)."
+      },
+      {
+       "name": "priceWith",
+       "kind": "method",
+       "signature": "(prices:HousingPrices):HousingCost",
+       "doc": "Reprice this building's unified takeoff against an explicit rate-sheet catalogue."
+      },
+      {
+       "name": "supplies",
+       "kind": "method",
+       "signature": "(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String>",
+       "doc": "Build `SupplyMeasures` for `SupplyPlan` (`--shopping`, `--comparison`, `--shipments`) from this budget."
+      },
+      {
        "name": "compute",
        "kind": "method",
        "signature": "(plan:Plan, ?config:BuildingBudgetConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\"):Result<BuildingBudget, String>",
        "static": true,
-       "doc": "Compute a complete materials + waste + labour budget and reconciled QuantityAccount for `plan`."
+       "doc": "Compute a complete materials + waste + labour budget, unified takeoff, and reconciled QuantityAccount for `plan`."
       },
       {
        "name": "csv",
@@ -860,9 +903,15 @@
        "final": true
       },
       {
+       "name": "prices",
+       "kind": "var",
+       "signature": ":Null<HousingPrices>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(?rates:BuildingBudgetRates, ?wallLining:WallLiningConfig, extraLossAllowancePercent:Float = 0.0, revision:String = \"\", option:String = \"general\")"
+       "signature": "(?rates:BuildingBudgetRates, ?wallLining:WallLiningConfig, extraLossAllowancePercent:Float = 0.0, revision:String = \"\", option:String = \"general\", ?prices:HousingPrices)"
       }
      ]
     },
@@ -1305,7 +1354,7 @@
      "name": "HousingBoards",
      "kind": "class",
      "file": "aec/deliverykit/src/HousingBoards.hx",
-     "doc": "Pataias PT16 and PT32. Compare cutting by wall and batching the same stock.",
+     "doc": "Wall board cutting layout across all storeys. Compare cutting by wall and batching the same stock.",
      "fields": [
       {
        "name": "csv",
@@ -1472,7 +1521,7 @@
      "name": "HousingMeasures",
      "kind": "class",
      "file": "aec/deliverykit/src/HousingMeasures.hx",
-     "doc": "Snapshot of the Casa Pátio assembly specification. No live plan references.",
+     "doc": "Snapshot of a building's geometry, framing, enclosure, fitout, and service takeoffs. No live plan references.",
      "fields": [
       {
        "name": "panels",
@@ -1498,9 +1547,16 @@
        "doc": "Measurement basis of one named measure so net and ordered quantities stay distinct."
       },
       {
+       "name": "isResidential",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true,
+       "doc": "Whether a building represents a framed residential dwelling eligible for the Pataias housing rate sheet."
+      },
+      {
        "name": "read",
        "kind": "method",
-       "signature": "(plan:Plan):Result<HousingMeasures, String>",
+       "signature": "(plan:Plan, ?resolved:ResolvedFraming):Result<HousingMeasures, String>",
        "static": true
       }
      ]
@@ -1640,6 +1696,12 @@
        "kind": "var",
        "signature": ":HousingCost",
        "final": true
+      },
+      {
+       "name": "fromPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String>",
+       "static": true
       },
       {
        "name": "read",
