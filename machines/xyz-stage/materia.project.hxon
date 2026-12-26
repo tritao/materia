@@ -2,8 +2,5 @@ project "XYZ Stage" {
   version = 1
   root = #a1
 
-  document "XYZ Stage Assembly" #a1 {
-    kind = "assembly"
-    source = "xyz-stage.assembly.hxon"
-  }
+  document "XYZ Stage Assembly" #a1 { kind = "assembly" source = "xyz-stage.assembly.hxon" }
 }

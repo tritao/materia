@@ -27,11 +27,7 @@ part "MIG Welding Power Source" #mig_psu {
     description = "Power source cabinet height"
   }
 
-  block "Cabinet" #b1 {
-    x = param.width.value
-    y = param.depth.value
-    z = param.height.value
-  }
+  block "Cabinet" #b1 { x = param.width.value y = param.depth.value z = param.height.value }
 
   port "base" #pt_base {
     kind = "machinekit.mount"

@@ -1,17 +1,9 @@
 lockfile {
   version = 1
 
-  package "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
 
-  package "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "linear_stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
 
   occurrence "frame" {
     component = "machinekit:extrusion-frame"

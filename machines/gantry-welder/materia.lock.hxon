@@ -7,17 +7,9 @@ lockfile {
     sourceKind = "assembly"
   }
 
-  package "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
 
-  package "gas_supply" {
-    component = "parts/gas-supply"
-    version = "1.0.0"
-    sourceKind = "hxonPart"
-  }
+  package "gas_supply" { component = "parts/gas-supply" version = "1.0.0" sourceKind = "hxonPart" }
 
   package "power_source" {
     component = "parts/mig-power-source"

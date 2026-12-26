@@ -1,23 +1,11 @@
 lockfile {
   version = 1
 
-  package "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
 
-  package "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "linear_stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
 
-  package "spindle" {
-    component = "machinekit:spindle"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "spindle" { component = "machinekit:spindle" version = "1" sourceKind = "code" }
 
   package "mount_plate" {
     component = "parts/nema-mount-plate"

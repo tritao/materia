@@ -2,25 +2,13 @@
 assembly "Gantry Picker" {
   length_unit = "mm"
 
-  use "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-  }
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
 
-  use "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-  }
+  use "linear_stage" { component = "machinekit:linear-stage" version = "1" }
 
-  use "vacuum_head" {
-    component = "machinekit:vacuum-head"
-    version = "1"
-  }
+  use "vacuum_head" { component = "machinekit:vacuum-head" version = "1" }
 
-  use "vacuum_ejector" {
-    component = "parts/vacuum-ejector"
-    version = "1.0.0"
-  }
+  use "vacuum_ejector" { component = "parts/vacuum-ejector" version = "1.0.0" }
 
   param "pickVacuumKpa" { value = 65 export = true }
 

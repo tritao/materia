@@ -1,23 +1,11 @@
 lockfile {
   version = 1
 
-  package "belt_drive" {
-    component = "machinekit:belt-drive"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "belt_drive" { component = "machinekit:belt-drive" version = "1" sourceKind = "code" }
 
-  package "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
 
-  package "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "linear_stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
 
   occurrence "frame" {
     component = "machinekit:extrusion-frame"

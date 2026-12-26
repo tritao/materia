@@ -2,25 +2,13 @@
 assembly "Desktop CNC Router" {
   length_unit = "mm"
 
-  use "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-  }
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
 
-  use "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-  }
+  use "linear_stage" { component = "machinekit:linear-stage" version = "1" }
 
-  use "mount_plate" {
-    component = "parts/nema-mount-plate"
-    version = "1.0.0"
-  }
+  use "mount_plate" { component = "parts/nema-mount-plate" version = "1.0.0" }
 
-  use "spindle" {
-    component = "machinekit:spindle"
-    version = "1"
-  }
+  use "spindle" { component = "machinekit:spindle" version = "1" }
 
   param "spindlePower" { value = 2200W export = true }
 

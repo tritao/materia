@@ -14,7 +14,6 @@ import archkit.ServiceFrameBlueprint;
 import archkit.ServiceLayout;
 import archkit.ServiceLayout.ServicePoint;
 import bimkit.core.FootprintPart;
-import bimkit.core.Opening;
 import bimkit.core.Space;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;

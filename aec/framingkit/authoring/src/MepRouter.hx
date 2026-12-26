@@ -1023,26 +1023,24 @@ class MepRouter {
         y:Float
       }> {
     final ax = from.point.x, ay = from.point.y, bx = to.point.x, by = to.point.y;
-    switch corridor {
-      case ServiceChase(wallId):
-        final frame = findServiceFrameOnWall(storey, wallId);
-        if (frame != null) {
-          final chaseCoord = serviceFramePipeCoord(frame, radius);
-          if (frame.alongX()) return dedupXY([
-            {x: ax, y: ay},
-            {x: ax, y: chaseCoord},
-            {x: bx, y: chaseCoord},
-            {x: bx, y: by}
-          ]);
-          return dedupXY([{x: ax, y: ay}, {x: chaseCoord, y: ay}, {x: chaseCoord, y: by}, {x: bx, y: by}]);
-        }
-        final wall = storey.walls.find(w -> w.id == wallId || plan.wallBlock(w.id)?.id == wallId);
-        if (wall != null) {
-          final face = wallAt(wall, 0.0, wallDefaultSide(wall), radius + 15.0);
-          if (wall.vertical) return dedupXY([{x: ax, y: ay}, {x: face.x, y: ay}, {x: face.x, y: by}, {x: bx, y: by}]);
-          return dedupXY([{x: ax, y: ay}, {x: ax, y: face.y}, {x: bx, y: face.y}, {x: bx, y: by}]);
-        }
-      default:
+    if (corridor is ServiceChase(wallId)) {
+      final frame = findServiceFrameOnWall(storey, wallId);
+      if (frame != null) {
+        final chaseCoord = serviceFramePipeCoord(frame, radius);
+        if (frame.alongX()) return dedupXY([
+          {x: ax, y: ay},
+          {x: ax, y: chaseCoord},
+          {x: bx, y: chaseCoord},
+          {x: bx, y: by}
+        ]);
+        return dedupXY([{x: ax, y: ay}, {x: chaseCoord, y: ay}, {x: chaseCoord, y: by}, {x: bx, y: by}]);
+      }
+      final wall = storey.walls.find(w -> w.id == wallId || plan.wallBlock(w.id)?.id == wallId);
+      if (wall != null) {
+        final face = wallAt(wall, 0.0, wallDefaultSide(wall), radius + 15.0);
+        if (wall.vertical) return dedupXY([{x: ax, y: ay}, {x: face.x, y: ay}, {x: face.x, y: by}, {x: bx, y: by}]);
+        return dedupXY([{x: ax, y: ay}, {x: ax, y: face.y}, {x: bx, y: face.y}, {x: bx, y: by}]);
+      }
     }
     if (Math.abs(ax - bx) < 0.5 || Math.abs(ay - by) < 0.5) return dedupXY([{x: ax, y: ay}, {x: bx, y: by}]);
     // Choose the orthogonal L-bend that stays cleaner of framing obstacles.
@@ -1787,10 +1785,7 @@ class MepRouter {
   }
 
   function loftPolicy(corridor:RoutingCorridor, overrideLoft:Null<RoutingCorridor>):{drop:Float, clearance:Float} {
-    if (overrideLoft != null) switch overrideLoft {
-      case LoftTrunk(d, c): return {drop: d, clearance: c};
-      default:
-    }
+    if (overrideLoft != null) if (overrideLoft is LoftTrunk(d, c)) return {drop: d, clearance: c};
     return switch corridor {
       case LoftTrunk(d, c): {drop: d, clearance: c};
       default: {drop: DEFAULT_LOFT_DROP, clearance: DEFAULT_GIRDER_CLEARANCE};

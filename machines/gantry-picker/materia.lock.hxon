@@ -1,23 +1,11 @@
 lockfile {
   version = 1
 
-  package "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "frame" { component = "machinekit:extrusion-frame" version = "1" sourceKind = "code" }
 
-  package "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "linear_stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
 
-  package "vacuum_head" {
-    component = "machinekit:vacuum-head"
-    version = "1"
-    sourceKind = "code"
-  }
+  package "vacuum_head" { component = "machinekit:vacuum-head" version = "1" sourceKind = "code" }
 
   package "vacuum_ejector" {
     component = "parts/vacuum-ejector"

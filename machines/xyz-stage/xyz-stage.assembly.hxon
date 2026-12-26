@@ -2,15 +2,9 @@
 assembly "XYZ Stage" {
   length_unit = "mm"
 
-  use "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-  }
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
 
-  use "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-  }
+  use "linear_stage" { component = "machinekit:linear-stage" version = "1" }
 
   param "travelX" { value = 200mm export = true }
   param "travelY" { value = 150mm export = true }

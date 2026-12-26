@@ -11,9 +11,21 @@ Building "Casa Pátio Clean Kit" #1 {
   circuit "Lighting" #cir1 { code = "01" type = "lighting" group = "A" }
   circuit "Sockets" #cir2 { code = "02" type = "sockets" group = "A" }
 
-  serviceRun "Living light feed" #sr1 { system = "electrical" diameter = 20mm path = [#sp_board, #sp_liv_light] }
-  serviceRun "Bath light feed" #sr2 { system = "electrical" diameter = 20mm path = [#sp_board, #sp_bath_light] }
-  serviceRun "Media socket feed" #sr3 { system = "electrical" diameter = 20mm path = [#sp_board, #sp_liv_sock] }
+  serviceRun "Living light feed" #sr1 {
+    system = "electrical"
+    diameter = 20mm
+    path = [#sp_board, #sp_liv_light]
+  }
+  serviceRun "Bath light feed" #sr2 {
+    system = "electrical"
+    diameter = 20mm
+    path = [#sp_board, #sp_bath_light]
+  }
+  serviceRun "Media socket feed" #sr3 {
+    system = "electrical"
+    diameter = 20mm
+    path = [#sp_board, #sp_liv_sock]
+  }
 
   level "Ground" #10 {
     elevation = 0mm
@@ -33,15 +45,58 @@ Building "Casa Pátio Clean Kit" #1 {
       door "Terrace" #d1 { face = "south" along = 1800mm type = #de2 }
       window "South window" #w1 { face = "south" fromEnd = 600mm type = #fe1 }
 
-      furniture "Corner" #corner { face = "north" along = 0mm width = 600mm depth = 600mm role = "corner" }
-      furniture "Prep" #prep { after = #corner width = 600mm depth = 600mm role = "storage" }
-      furniture "Hob" #hob { after = #prep width = 600mm depth = 600mm role = "hob" }
-      furniture "DW" #dw { after = #hob width = 600mm depth = 600mm role = "dishwasher" }
-      furniture "Sink" #sink { after = #dw width = 600mm depth = 600mm role = "sink" }
-      furniture "Pantry" #pantry { face = "west" along = 400mm width = 600mm depth = 600mm role = "pantry" }
-      furniture "Fridge" #fridge { after = #pantry width = 650mm depth = 650mm role = "fridge" }
+      furniture "Corner" #corner {
+        face = "north"
+        along = 0mm
+        width = 600mm
+        depth = 600mm
+        role = "corner"
+      }
+      furniture "Prep" #prep {
+        after = #corner
+        width = 600mm
+        depth = 600mm
+        role = "storage"
+      }
+      furniture "Hob" #hob {
+        after = #prep
+        width = 600mm
+        depth = 600mm
+        role = "hob"
+      }
+      furniture "DW" #dw {
+        after = #hob
+        width = 600mm
+        depth = 600mm
+        role = "dishwasher"
+      }
+      furniture "Sink" #sink {
+        after = #dw
+        width = 600mm
+        depth = 600mm
+        role = "sink"
+      }
+      furniture "Pantry" #pantry {
+        face = "west"
+        along = 400mm
+        width = 600mm
+        depth = 600mm
+        role = "pantry"
+      }
+      furniture "Fridge" #fridge {
+        after = #pantry
+        width = 650mm
+        depth = 650mm
+        role = "fridge"
+      }
 
-      servicePoint "Living light" #sp_liv_light { device = "light" circuit = "01" x = 3m y = 2m drop = 0mm }
+      servicePoint "Living light" #sp_liv_light {
+        device = "light"
+        circuit = "01"
+        x = 3m
+        y = 2m
+        drop = 0mm
+      }
       servicePoint "Media socket" #sp_liv_sock {
         device = "socket"
         circuit = "02"
@@ -72,7 +127,13 @@ Building "Casa Pátio Clean Kit" #1 {
       window "Bath privacy" #w2 { face = "west" along = 900mm type = #fe2 }
       door "Bath door" #d2 { face = "east" along = 500mm type = #de3 }
 
-      servicePoint "Bath light" #sp_bath_light { device = "light" circuit = "01" x = 1300mm y = 1200mm drop = 0mm }
+      servicePoint "Bath light" #sp_bath_light {
+        device = "light"
+        circuit = "01"
+        x = 1300mm
+        y = 1200mm
+        drop = 0mm
+      }
 
       component "Bath wet wall" #sf_bath {
         of = #u_frame

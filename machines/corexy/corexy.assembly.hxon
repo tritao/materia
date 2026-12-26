@@ -2,20 +2,11 @@
 assembly "CoreXY Gantry" {
   length_unit = "mm"
 
-  use "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-  }
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
 
-  use "belt_drive" {
-    component = "machinekit:belt-drive"
-    version = "1"
-  }
+  use "belt_drive" { component = "machinekit:belt-drive" version = "1" }
 
-  use "linear_stage" {
-    component = "machinekit:linear-stage"
-    version = "1"
-  }
+  use "linear_stage" { component = "machinekit:linear-stage" version = "1" }
 
   param "workSpan" { value = 350mm export = true }
 

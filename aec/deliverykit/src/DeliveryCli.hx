@@ -222,7 +222,7 @@ class DeliveryCli {
     if (positional.length != 1)
       return Err("Usage: --site-budget site.hxon [--csv|--summary] [self|hired]");
     final doc = try SiteDocument.load(positional[0]);
-    final budget = try SiteBudget.compute(doc, option: option);
+    final budget = try SiteBudget.compute(doc, option:);
     print(asCsv ? budget.csv() : budget.summary());
     return Ok();
   }

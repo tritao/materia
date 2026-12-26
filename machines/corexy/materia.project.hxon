@@ -2,8 +2,5 @@ project "CoreXY Gantry" {
   version = 1
   root = #a1
 
-  document "CoreXY Gantry Assembly" #a1 {
-    kind = "assembly"
-    source = "corexy.assembly.hxon"
-  }
+  document "CoreXY Gantry Assembly" #a1 { kind = "assembly" source = "corexy.assembly.hxon" }
 }

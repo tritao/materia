@@ -136,7 +136,7 @@ class SiteBudget {
       switch HousingMeasures.read(plan) {
         case Ok(measures):
           final cost = new HousingCost(measures, resolvedPrices);
-          final buildingAccount = try HousingAccounting.read(plan, cost, option: option, revision: revision);
+          final buildingAccount = try HousingAccounting.read(plan, cost, option:, revision:);
           try mergeScoped(account, buildingAccount, placed.id);
           final selfEur = cost.get("self_house");
           final hiredEur = cost.get("hired_house");

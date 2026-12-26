@@ -204,7 +204,7 @@ class Plan {
   public static function load(source:String):Result<Plan, String> return resolve(try bindSource(source));
 
   /** Load an HXON building source along with any `import`ed kit files supplied by `resolve`. */
-  public static function loadWithImports(source:String, @:escaping resolveImport:ImportResolver,
+  public static function loadWithImports(source:String, escaping resolveImport:ImportResolver,
       sourcePath:String = ""):Result<Plan, String>
     return resolve(try bindWithImports(source, resolveImport, sourcePath));
 
@@ -256,7 +256,7 @@ class Plan {
     return bindDocument(doc);
   }
 
-  internal static function bindWithImports(source:String, @:escaping resolveImport:ImportResolver,
+  internal static function bindWithImports(source:String, escaping resolveImport:ImportResolver,
       sourcePath:String = ""):Result<Binding<BuildingInput>, String> {
     final doc = switch Document.parseWithImports(source, resolveImport, sourcePath) {
       case Ok(parsed): parsed;

@@ -43,11 +43,7 @@ part "NEMA 23 Mount Plate" #nema_plate {
     description = "M5 clearance bolt hole diameter"
   }
 
-  block "Plate Stock" #b1 {
-    x = param.width.value
-    y = param.height.value
-    z = param.thickness.value
-  }
+  block "Plate Stock" #b1 { x = param.width.value y = param.height.value z = param.thickness.value }
 
   hole "Pilot Recess" #h_pilot {
     target = #b1

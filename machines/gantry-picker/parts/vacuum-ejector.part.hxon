@@ -27,11 +27,7 @@ part "Vacuum Ejector Manifold" #vac_ejector {
     description = "Manifold body height along Z"
   }
 
-  block "Manifold Body" #b1 {
-    x = param.length.value
-    y = param.width.value
-    z = param.height.value
-  }
+  block "Manifold Body" #b1 { x = param.length.value y = param.width.value z = param.height.value }
 
   port "base" #pt_base {
     kind = "machinekit.mount"

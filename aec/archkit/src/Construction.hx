@@ -436,8 +436,8 @@ internal class Construction {
           });
         }
         for (d in sInput.door) {
-          final id = try Plan.identity(d.header);
-          final assigned = try assignEdge(id, d.face, try Plan.mm(d.width, id, true), d.along, d.fromEnd);
+          final doorId = try Plan.identity(d.header);
+          final assigned = try assignEdge(doorId, d.face, try Plan.mm(d.width, doorId, true), d.along, d.fromEnd);
           var list = hostedDoors.get(assigned.index);
           if (list == null) {
             list = [];
@@ -446,8 +446,8 @@ internal class Construction {
           list.push({door: d, along: assigned.localAlong, inside: assigned.inside});
         }
         for (w in sInput.window) {
-          final id = try Plan.identity(w.header);
-          final assigned = try assignEdge(id, w.face, try Plan.mm(w.width, id, true), w.along, w.fromEnd);
+          final windowId = try Plan.identity(w.header);
+          final assigned = try assignEdge(windowId, w.face, try Plan.mm(w.width, windowId, true), w.along, w.fromEnd);
           var list = hostedWindows.get(assigned.index);
           if (list == null) {
             list = [];

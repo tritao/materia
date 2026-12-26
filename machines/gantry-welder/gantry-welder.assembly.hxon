@@ -2,25 +2,13 @@
 assembly "Gantry Welder" {
   length_unit = "mm"
 
-  use "welder" {
-    component = "machinekit.welding.gantry-welder"
-    version = "1.0.0"
-  }
+  use "welder" { component = "machinekit.welding.gantry-welder" version = "1.0.0" }
 
-  use "frame" {
-    component = "machinekit:extrusion-frame"
-    version = "1"
-  }
+  use "frame" { component = "machinekit:extrusion-frame" version = "1" }
 
-  use "power_source" {
-    component = "parts/mig-power-source"
-    version = "1.0.0"
-  }
+  use "power_source" { component = "parts/mig-power-source" version = "1.0.0" }
 
-  use "gas_supply" {
-    component = "parts/gas-supply"
-    version = "1.0.0"
-  }
+  use "gas_supply" { component = "parts/gas-supply" version = "1.0.0" }
 
   param "torchCurrent" { value = 350A export = true }
 

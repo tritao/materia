@@ -177,12 +177,6 @@ defaults space {
   ceilingHeight = 2650mm
 }
 
-defaults wall {
-  steelRoofHead = true
-  steelBase = "raft"
-}
+defaults wall { steelRoofHead = true steelBase = "raft" }
 
-defaults window {
-  fitted = "workshop"
-  installationGap = 10mm
-}
+defaults window { fitted = "workshop" installationGap = 10mm }

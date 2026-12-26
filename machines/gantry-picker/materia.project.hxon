@@ -2,13 +2,7 @@ project "Gantry Picker" {
   version = 1
   root = #a1
 
-  document "Gantry Picker Assembly" #a1 {
-    kind = "assembly"
-    source = "gantry-picker.assembly.hxon"
-  }
+  document "Gantry Picker Assembly" #a1 { kind = "assembly" source = "gantry-picker.assembly.hxon" }
 
-  document "Vacuum Ejector Manifold" #p1 {
-    kind = "part"
-    source = "parts/vacuum-ejector.part.hxon"
-  }
+  document "Vacuum Ejector Manifold" #p1 { kind = "part" source = "parts/vacuum-ejector.part.hxon" }
 }

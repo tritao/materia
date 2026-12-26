@@ -77,7 +77,7 @@ class SitePackage {
       }
     }
 
-    final budget = try SiteBudget.compute(doc, option: option, revision: rev);
+    final budget = try SiteBudget.compute(doc, option:, revision: rev);
     final checkText = renderCheckReport(siteCheck, buildingChecks);
     final budgetCsv = budget.csv();
     final accountingCsv = budget.account.csv();
