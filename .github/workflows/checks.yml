@@ -961,9 +961,6 @@ jobs:
             aec/archkit/ifc/haxeon.toml
             aec/cabinetrykit/examples/haxeon.toml
             aec/framingkit/examples/haxeon.toml
-            app/haxeon.live.toml
-            app/haxeon.sheet-press.toml
-            app/haxeon.welder-device.toml
             app/scripted/haxeon.toml
             app/tests/performance/haxeon.toml
             app/web/examples/haxeon.toml

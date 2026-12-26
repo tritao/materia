@@ -63,6 +63,7 @@ import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
 import haxeon.ui.widgets.text.Text;
 import materia.project.FileAccess;
+import materia.project.JsonText;
 import robotkit.world.RobotWorld;
 import std.Observable;
 import std.json.Json;
@@ -79,20 +80,47 @@ class Main {
   public static inline var DEFAULT_WINDOW_HEIGHT:Int = 1000;
   @:processWide("the one editor a development host keeps across reloads, on the editor's thread")
   static var liveEditor:Null<ReferenceEditorApp>;
+  @:processWide("the one session the development host drives, all from its own thread")
+  static var liveSession:Null<EditorSession>;
 
   internal static function setLiveEditor(editor:Null<ReferenceEditorApp>):Void liveEditor = editor;
 
-  public static function liveState():String {
+  public static function start(arguments:String):Void {
+    if (liveSession != null) throw new Exception("Materia development session is already active");
+    var values = JsonText.parse(arguments, "the live arguments").asList();
+    if (values == null) throw new Exception("Live arguments must be a JSON array");
+    var parsed:Array<String> = [];
+    for (value in values) {
+      var text = value.asText();
+      if (text == null) throw new Exception("Live arguments must be strings");
+      parsed.push(text);
+    }
+    liveSession = open(parsed);
+  }
+
+  public static function tick():Int {
+    var current = liveSession;
+    if (current == null) return 0;
+    if (current.tick()) return 1;
+    return 0;
+  }
+
+  public static function saveState():String {
     var editor = liveEditor;
     return editor == null ? "" : editor.liveState();
   }
 
-  public static function restoreLiveState(state:String):Void {
+  public static function restoreState(value:String):Void {
     var editor = liveEditor;
-    if (editor != null && state != "") editor.restoreLiveState(state);
+    if (editor != null && value != "") editor.restoreLiveState(value);
   }
 
-  public static function clearLiveEditor():Void liveEditor = null;
+  public static function close():Int {
+    var current = liveSession;
+    liveSession = null;
+    liveEditor = null;
+    return current == null ? 0 : current.close();
+  }
 
   public static function main():Int return EditorLauncher.main();
 

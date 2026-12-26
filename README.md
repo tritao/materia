@@ -92,7 +92,7 @@ This launches the existing build without checking the native and Haxe build
 graph. Rebuild with the command above after source changes. To open a CAD
 project, pass `--project=PATH` to the same launcher.
 
-For an edit and relaunch loop, run:
+For an interactive watch loop with in-process Haxe code updates, run:
 
 ```sh
 ./haxeon/scripts/haxeon run --watch --project app/haxeon.toml -- \
@@ -100,21 +100,12 @@ For an edit and relaunch loop, run:
 ```
 
 Haxeon watches the app and its dependency sources, builds after source edits,
-and relaunches only when the build succeeds. A failed build leaves the running
-app open. This currently restarts the desktop process, so unsaved in-memory
-edits do not survive a code reload.
-
-For in-process Haxe code updates, use the development entry point:
-
-```sh
-./haxeon/scripts/haxeon run --watch --live --project app/haxeon.live.toml \
-  --output build/host/live.hl -- \
-  --project=core/cadkit/examples/modeling/materia.project.hxon
-```
-
-Compatible function edits patch the running module between event pump steps.
-Changes to its structure reload the module and transfer the open document,
-selection, and workspace. Native or manifest changes still restart the process.
+and leaves the running app open when a build fails. Because `app.Main` declares
+the live host entry points (`start`, `tick`, `saveState`, `restoreState`,
+`close`), compatible function edits patch the running module between event pump
+steps, while structural changes reload the module and transfer the open
+document, selection, and workspace. Native or manifest changes still restart the
+process, and passing `--restart` forces a full rebuild-and-relaunch loop.
 Structural reload starts a new undo history and resets the running simulation
 and viewport camera; compatible function patches keep those in-memory states.
 

@@ -64,6 +64,7 @@ class ProjectSourceTests {
       suite("sheet-press", physical, root -> PressBrakeSimulationChecks.run(root, true)),
       suite("press-extraction", physical, root -> PressBrakeSimulationChecks.run(root, false, true)),
       suite("sheet-extraction", physical, root -> PressBrakeSimulationChecks.run(root, true, true)),
+      focused("bending-stroke", physical, _ -> BendingStrokeTests.run()),
       suite("screwdriver-simulation", mixed, _ -> ScrewdriverSimulationTests.run()),
       suite("screwdriver-equipment", mixed, ScrewdrivingProjectTests.checkScrewdrivingEquipment),
       suite("screwdriver-cad", mixed, root -> ScrewdrivingProjectTests.checkScrewdrivingOne(root)),
@@ -238,7 +239,21 @@ class ProjectSourceTests {
       WelderProjectTests.checkRobotWelderOn(root, ApplicationSimulation.MUJOCO, "MuJoCo");
       WelderProjectTests.checkRobotWelderOn(root, ApplicationSimulation.DETERMINISTIC, "test backend");
     }),
-      group("mill", ["bench-mill", "enclosed-mill", "interface"]),
+      focused("welder-device", physical, root -> WelderDeviceTests.run(root)),
+      group("sheet-press-integration", [
+        "bending-stroke",
+        "press-brake",
+        "sheet-press",
+        "press-extraction",
+        "sheet-extraction",
+        "bending-handling",
+        "press-brake-cell"
+      ]),
+      group("mill", [
+        "bench-mill",
+        "enclosed-mill",
+        "interface"
+      ]),
       group("printer", [
         "printer-stiffness",
         "printer-project",

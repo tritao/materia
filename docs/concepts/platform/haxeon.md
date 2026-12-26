@@ -104,7 +104,7 @@ stay the same.
 
 ### Live patching
 
-Under `haxeon run --watch --live`, the program keeps running while you edit.
+Under `haxeon run --watch`, when the entry class declares the live hooks, the program keeps running while you edit.
 The compiler emits a patch of the changed function bodies; the runtime
 validates and JIT-compiles all of it privately, then publishes it at once. A
 bad, stale or incompatible patch is rejected and the program is untouched.
@@ -131,7 +131,7 @@ the source alone (see [Determinism](../foundations/determinism.md)).
 | FFI tools | `haxeon ffi import`, `haxeon ffi audit`, `haxeon ffi sync [--check] --workspace materia.workspace.toml` (declarative `[[ffi.audit]]` in each kit's `haxeon.toml`) |
 | A kit's interface | `core/cadkit/haxe/abi/CadKit.hxi` (generated, `portable`: one file for native and Web builds) and `CadKit.hxmap` (projection) |
 | Packages | `haxeon/packages`: `haxeon-platform`, `-gpu`, `-ui`, `-audio`, `-animation`, `-editor`, `-filesystem`, `-credentials` |
-| Live editor | `app/haxeon.live.toml` with entry `app.DevEntry`; host `src/tools/LiveHost.hx` |
+| Live editor | `app/haxeon.toml` (`app.Main` declares `start`, `tick`, `saveState`, `restoreState`, `close`); host `src/cli/live/LiveHost.hx` |
 | Editor tooling | `haxeon fmt`, the language server (`src/LspMain.hx`), the sampling profiler |
 | Docs | [`haxeon/README.md`](../../../haxeon/README.md), `haxeon/docs/` |
 

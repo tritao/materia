@@ -108,7 +108,7 @@ needs one. `BrowserUiHost` does the same in the browser without blocking.
 
 The host is driven by `open` and then `tick` until it returns false, so a
 development host can own the loop instead of `main`. That is how the editor
-is **reloadable**: under `haxeon run --watch --live`, an entry class exposes
+is **reloadable**: under `haxeon run --watch`, an entry class exposes
 `start`, `tick`, `saveState`, `restoreState` and `close`. Compatible edits
 are patched into the running program; a structural change reloads the module,
 carrying the editor's state across through `saveState` and `restoreState`
@@ -128,7 +128,7 @@ carrying the editor's state across through `saveState` and `restoreState`
 | Widgets | `haxeon.ui.widgets` (controls, collections, text, overlays, docking, `GpuViewport`) |
 | Commands and undo | `CommandRegistry`, `EditHistory`, `EditorDocument`, `PropertyInspector` |
 | Hosts | `haxeon.ui.host`: `UiApplication`, `DesktopUiHost`, `BrowserUiHost`, `UiHostSession` |
-| The editor as an application | `ReferenceEditorApp` in `app/src/Main.hx`; live entry `app/src/DevEntry.hx`, `app/haxeon.live.toml` |
+| The editor as an application | `ReferenceEditorApp` and live entry hooks in `app/src/Main.hx` (`app/haxeon.toml`) |
 | Package readme | [`haxeon/packages/ui`](../../../haxeon/packages/ui/README.md) |
 
 Other NativeKit services have their own Haxeon packages: `haxeon-audio`,
