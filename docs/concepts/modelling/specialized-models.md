@@ -139,7 +139,7 @@ walks into and is never pushed back.
 | Press brake and bend planning | `machinekit.pressbrake`, `machinekit.pressbrake.planning` |
 | Gear teeth, hobs, inspection | `gearkit`: `GearSpec`, `ToothProfile`, `ConjugateRack`, `HobDesign`, `GearMeasurement`, `Iso1328` |
 | Transmission gears as parts | `machinekit.transmission`: `SpurGear`, `HelicalPinion` |
-| BIM façade, vocabulary, IFC | [`bimkit`](../../../aec/bimkit/README.md): `BimDocument`, `BimSchema`, `HostRelationship`, `BimCodec`, `IfcExporter` |
+| BIM model, projection, IFC | [`bimkit.core`](../../../aec/bimkit/core/README.md) (`Building`), [`bimkit.geometry`](../../../aec/bimkit/geometry/README.md) (`Materialize`, `LiveModel`), [`bimkit`](../../../aec/bimkit/README.md) (`BimDocument`, `BimSchema`, `HostRelationship`, `BimCodec`, `IfcExporter`) |
 | GlTF import, clips, blending, IK | [`haxeon/packages/animation`](../../../haxeon/packages/animation/README.md): `AnimationAsset`, `AnimationInstance`, `ClipPlayer` |
 | Standard skeleton and landmarks | `haxeon.animation.rig`: `HumanBone`, `RigMapping`, `HumanoidRig`, `HumanPose` |
 | SceneKit presentation | [`animkit`](../../../sim/animkit/README.md): `animkit.scene.SkinnedModel` |
@@ -182,10 +182,6 @@ walks into and is never pushed back.
   (`manufacturing/machinekit/haxe/src/machinekit/transmission/SpurGear.hx:22`), while
   GearKit's `ToothProfile` has the analytic flank and trochoidal fillet. A
   transmission gear and a hobbed gear of the same spec do not share geometry.
-- **The BimKit README describes a legacy reader.** It says `BimCodec.decode()`
-  imports BimKit format v2 (`aec/bimkit/README.md:3`); the code accepts only the
-  current CadKit document version and throws otherwise
-  (`aec/bimkit/haxe/src/bimkit/BimCodec.hx:12`).
 - **The HumanKit README predates the move to Haxeon.** It lists only the
   Quaternius and Mixamo presets (`sim/humankit/README.md:43`; `RigMapping` also has
   `universal`) and calls the IK "AnimKit's" (`sim/humankit/README.md:82`). The

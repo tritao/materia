@@ -1,5 +1,5 @@
 version = 1
-entry = "BimHxonTests"
+entry = "BimKitSmoke"
 sourceRoots = ["src"]
 outputDir = "build/tests"
 
@@ -10,9 +10,6 @@ name = "bimkit-tests"
 bimkit = { workspace = true }
 bimkit-examples = { workspace = true }
 cadkit = { workspace = true }
-haxeon-document = { workspace = true }
-haxeon-expression = { workspace = true }
-haxeon-schema = { workspace = true }
 
 [format]
 indent = "spaces"

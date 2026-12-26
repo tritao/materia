@@ -2,8 +2,7 @@ package bimkit;
 
 import std.Observable;
 
-import bimkit.BimDoorDefinition;
-import bimkit.BimWindowDefinition;
+import bimkit.BimOpeningDefinition;
 import bimkit.IfcExporter;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -21,7 +20,6 @@ import cadkit.parametric.Placement;
 import cadkit.parametric.PlacementChange;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.Relationship;
-import cadkit.parametric.RelationshipId;
 import cadkit.parametric.TypedProperty;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
@@ -46,7 +44,7 @@ class BimDocument implements Observable implements std.Disposable {
   }
 
   public function createWindowDefinition(name:String,
-      width:Float, height:Float, frameThickness:Float, depth:Float):Definition return BimWindowDefinition.create(cad,
+      width:Float, height:Float, frameThickness:Float, depth:Float):Definition return BimOpeningDefinition.window(cad,
     name,
     width,
     height,
@@ -54,7 +52,7 @@ class BimDocument implements Observable implements std.Disposable {
     depth);
 
   public function createDoorDefinition(name:String,
-      width:Float, height:Float, depth:Float):Definition return BimDoorDefinition.create(cad,
+      width:Float, height:Float, depth:Float):Definition return BimOpeningDefinition.door(cad,
     name,
     width,
     height,
@@ -966,25 +964,6 @@ class BimDocument implements Observable implements std.Disposable {
     cad.trackFeatureCreation(cut);
     wall.setOutput(cut);
     WallLayers.restore(this, wall, layers);
-  }
-
-  public function installRelationship(value:HostRelationship):Void {
-    if (hostRelationshipForOpening(value.openingId)
-      != null) throw new BimError("duplicate host relationship: " + value.openingId.value);
-    var opening = cad.element(value.openingId);
-    if (opening.kind != "instance") throw new BimError("hosted opening is not an instance: " + value.openingId.value);
-    wallRole(value.wallId);
-    var relation = cad.installRelationship(new RelationshipId(),
-      "bim.host",
-      new ElementReference(cad.id, value.openingId),
-      new ElementReference(cad.id, value.wallId));
-    if (opening.property("bim.class") == null) opening.restoreProperty("bim.class",
-      TypedProperty.token("bim.class", BimSchema.Window, BimSchema.ElementClass));
-    storeHostRelationship(relation, value);
-    opening.restorePlacementDerived(true);
-    cad.restoreElementPlacement(opening,
-      new Placement(new Plane(new Vector(value.along, 0, value.sill), Vector.X(), Vector.Z())),
-      new ElementReference(cad.id, value.wallId));
   }
 
   /** Placement authority is derived from host relationships after undo, redo or transaction cancellation. */
