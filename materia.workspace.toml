@@ -38,7 +38,6 @@ framingkit = { path = "aec/framingkit" }
 "framingkit.geometry" = { path = "aec/framingkit/geometry" }
 gearkit = { path = "manufacturing/gearkit" }
 gearkit-tests = { path = "manufacturing/gearkit/tests" }
-geokit = { path = "aec/geokit" }
 haxeon-animation = { path = "haxeon/packages/animation" }
 haxeon-document = { path = "haxeon/packages/document" }
 haxeon-editor = { path = "haxeon/packages/editor" }
@@ -59,6 +58,7 @@ machinekit-bench-mill-example = { path = "manufacturing/machinekit/examples/benc
 machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
 machinekit-cnc-router-example = { path = "manufacturing/machinekit/examples/cnc-router" }
 machinekit-cobot-arm-example = { path = "manufacturing/machinekit/examples/cobot-arm" }
+machinekit-core = { path = "manufacturing/machinekit/core" }
 machinekit-corexy-plotter-example = { path = "manufacturing/machinekit/examples/corexy" }
 machinekit-corexy-printer-example = { path = "manufacturing/machinekit/examples/printer" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
@@ -123,7 +123,6 @@ sensorkit-render = { path = "robotics/sensorkit/render" }
 sensorkit-wire = { path = "robotics/sensorkit/sensor_io" }
 simkit = { path = "sim/simkit" }
 spatialkit = { path = "core/spatialkit" }
-steelkit = { path = "aec/steelkit" }
 stockkit = { path = "manufacturing/stockkit" }
 stockkit-cad = { path = "manufacturing/stockkit/cad" }
 supplykit = { path = "core/supplykit" }
@@ -142,8 +141,8 @@ lineWidth = 120
 # Lowest first. A path entry is the default for its directories ("*" is one level); a package name always wins over a path,
 # so only the packages that differ from their directory's default are named.
 layers = [
-  ["core/*", "geokit", "steelkit", "sensorkit-laser", "sensorkit-wire"],
-  ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
+  ["core/*", "sensorkit-laser", "sensorkit-wire"],
+  ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator", "machinekit-core"],
   ["manufacturing/*", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
   ["robotics/robotkit/*", "archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
@@ -170,6 +169,10 @@ lint-disable = ["no-dynamic", "no-unsafe-cast", "no-untyped"]
 missing-root-package = true
 cross-package-source-roots = true
 redundant-defaults = true
+
+[lint.allow]
+# Pure-data ADR-006 blueprints live in machinekit-core under package machinekit.component for backwards compatibility.
+split-packages = ["machinekit.component"]
 
 [lint.excludeFilesByRule]
 # Validation evidence records the hashes of the single files listed for these three rules.
@@ -235,10 +238,6 @@ name = "materialkit"
 [[projects]]
 path = "core/supplykit/tests/haxeon.toml"
 name = "supplykit"
-
-[[projects]]
-path = "aec/steelkit/tests/haxeon.toml"
-name = "steelkit"
 
 [[projects]]
 path = "sim/animkit/tests/haxeon.toml"

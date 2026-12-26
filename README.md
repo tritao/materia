@@ -18,7 +18,7 @@ start.
 | [`haxeon/vendor/nativekit/`](haxeon/vendor/nativekit) | Windows, surfaces, input, GPU, and native runtime services |
 | [`haxeon/packages/ui/`](haxeon/packages/ui) | Retained UI layout, text, rendering, styles, and Haxe widgets |
 | [`core/`](core) | Core kits: `cadkit`, `collisionkit`, `componentkit`, `drawingkit`, `kinematicskit`, `materialkit`, `projectkit`, `scenekit`, `spatialkit`, `supplykit` |
-| [`aec/`](aec) | AEC kits: `archkit`, `bimkit`, `cabinetrykit`, `codes-pt`, `framingkit`, `geokit`, `steelkit`, `terrainkit` |
+| [`aec/`](aec) | AEC kits: `archkit`, `bimkit`, `cabinetrykit`, `codes-pt`, `framingkit`, `terrainkit` |
 | [`robotics/`](robotics) | Robotics kits: `automationkit`, `motionkit`, `processkit`, `robotkit`, `sensorkit`, `trajectorykit`, `visionkit` |
 | [`sim/`](sim) | Simulation kits: `animkit`, `humankit`, `simkit` |
 | [`manufacturing/`](manufacturing) | Manufacturing kits: `camkit`, `cnckit`, `gearkit`, `machinekit`, `manufacturingkit`, `pcbkit`, `stockkit`, `toolpathkit` |

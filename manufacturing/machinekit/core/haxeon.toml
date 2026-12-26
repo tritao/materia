@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "machinekit"
+
+[package]
+name = "machinekit-core"
+
+[dependencies]
+"componentkit" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

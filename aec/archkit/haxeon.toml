@@ -7,7 +7,6 @@ name = "archkit"
 
 [dependencies]
 "terrainkit" = { workspace = true }
-"geokit" = { workspace = true }
 "componentkit" = { workspace = true }
 "materialkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
