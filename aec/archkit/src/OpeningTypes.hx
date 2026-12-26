@@ -54,8 +54,8 @@ class OpeningTypes {
     return family(block.kind).inherited(schema, block, name, (kind, id) -> [kind, "id_" + id]);
   }
 
-  internal static function contract(source:String):Result<Schema, String> {
-    final schema = try Schema.parse(source);
+  internal static function contract(base:Result<Schema, String>):Result<Schema, String> {
+    final schema = try base;
     for (item in families) _ = try item.check(schema);
     return Ok(schema.withDefaults((block, name) -> contextualDefault(schema, block, name)));
   }
