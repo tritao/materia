@@ -1,0 +1,16 @@
+version = 1
+entry = "MechanismBlueprintsTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "machinekit-mechanisms-tests"
+
+[dependencies]
+"componentkit" = { workspace = true }
+"machinekit-core" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

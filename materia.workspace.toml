@@ -576,3 +576,7 @@ tags = ["cadkit"]
 path = "manufacturing/machinekit/tests/mk2-overlay-integrity/haxeon.toml"
 name = "machinekit-mk2-overlay-integrity"
 tags = ["cadkit"]
+
+[[projects]]
+path = "manufacturing/machinekit/core/tests/mechanisms/haxeon.toml"
+name = "machinekit-mechanisms-tests"
