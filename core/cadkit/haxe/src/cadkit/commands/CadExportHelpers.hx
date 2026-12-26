@@ -154,7 +154,7 @@ class CadExportHelpers {
   }
 
   static function fmt(v:Float):String {
-    final r = Math.round(v * 100.0) / 100.0;
+    final r = Math.fround(v * 100.0) / 100.0;
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 }

@@ -919,5 +919,5 @@ class DrawingProjection {
   };
   static function lerp(a:Point3, b:Point3, t:Float):Point3 return add(a, scale(sub(b, a), t));
   static function distanceSquared(a:Point3, b:Point3):Float return dot(sub(a, b), sub(a, b));
-  static function fmt(value:Float):String return '${Math.round(value * 1000) / 1000}';
+  static function fmt(value:Float):String return '${Math.fround(value * 1000.0) / 1000.0}';
 }

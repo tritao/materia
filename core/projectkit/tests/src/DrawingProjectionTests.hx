@@ -462,6 +462,19 @@ class DrawingProjectionTests {
     check(multiPagePdf.length > pdfBytes.length && multiPageHeader == "%PDF-1.",
       'SheetPdf.render combines multiple mechanical sheets into a valid multi-page PDF');
 
+    var multiDxf = DrawingSvgExporter.dxf([centreView, section, threaded], sheetOptions).unwrap();
+    check(multiDxf.contains("AC1009")
+      && multiDxf.contains("DASHED")
+      && multiDxf.contains("CENTER")
+      && multiDxf.contains("HIDDEN")
+      && multiDxf.contains("SECTION")
+      && multiDxf.contains("HATCH")
+      && multiDxf.contains("PARTS LIST")
+      && multiDxf.contains("EOF"),
+      "DrawingSvgExporter.dxf renders R12 ASCII DXF with engineering layers, dashed linetypes, and BOM text");
+    check(drawingkit.SheetDxf.toR12Ascii("⌖ ∅0.1 ±0.05 90°") == "POS %%C0.1 %%P0.05 90%%D",
+      "SheetDxf.toR12Ascii maps Unicode engineering and GD&T symbols to standard DXF R12 ASCII");
+
     check(DrawingSvgExporter.toSheet([]).isErr(), "toSheet rejects an empty view list");
     check(DrawingSvgExporter.toViewport(threaded, 10, 10, 0).isErr(), "toViewport rejects a non-positive scale");
     check(DrawingSvgExporter.toSheet([threaded], new MechanicalSheetOptions(format: "B99")).isErr(),

@@ -8,6 +8,7 @@ import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.TitleBlock;
 import drawingkit.Sheet.Viewport;
+import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import drawingkit.Table;
@@ -241,6 +242,20 @@ class DrawingSvgExporter {
       ?options:MechanicalSheetOptions):Result<Void, String> {
     final sheet = try toSheet(views, options);
     return SheetPdf.write([sheet], destination);
+  }
+
+  /** Composes views onto a DrawingKit Sheet and renders R12 ASCII DXF text via SheetDxf. */
+  public static function dxf(views:Array<ProjectedDrawingView>,
+      ?options:MechanicalSheetOptions):Result<String, String> {
+    final sheet = try toSheet(views, options);
+    return SheetDxf.render(sheet);
+  }
+
+  /** Composes views onto a DrawingKit Sheet and writes an R12 ASCII DXF file via SheetDxf. */
+  public static function writeDxf(views:Array<ProjectedDrawingView>, destination:String,
+      ?options:MechanicalSheetOptions):Result<Void, String> {
+    final sheet = try toSheet(views, options);
+    return SheetDxf.write(sheet, destination);
   }
 
   static function buildSheetWithScale(views:Array<ProjectedDrawingView>, opts:MechanicalSheetOptions, format:String,
@@ -518,6 +533,6 @@ class DrawingSvgExporter {
     return scale > 1.0 ? fmt(scale) + ":1" : "1:" + fmt(1.0 / scale);
   }
 
-  static function round3(value:Float):Float return Math.round(value * 1000.0) / 1000.0;
+  static function round3(value:Float):Float return Math.fround(value * 1000.0) / 1000.0;
   static function fmt(value:Float):String return '${round3(value)}';
 }
