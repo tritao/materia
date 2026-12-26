@@ -3000,25 +3000,25 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "frameWidth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "frameDepth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -3030,19 +3030,19 @@
       {
        "name": "setback",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "leafThickness",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "thresholdHeight",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -3072,7 +3072,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Float = 900.0, height:Float = 2100.0, frameWidth:Float = 55.0, frameDepth:Float = 0.0, framePosition:String = \"centre\", setback:Float = 0.0, leafThickness:Float = 0.0, thresholdHeight:Float = 0.0, operation:String = \"hinged\", hingeSide:String = \"left\", swing:String = \"inward\", finish:String = \"timber\")",
+       "signature": "(width:Length = 900mm, height:Length = 2100mm, frameWidth:Length = 55mm, frameDepth:Length = 0mm, framePosition:String = \"centre\", setback:Length = 0mm, leafThickness:Length = 0mm, thresholdHeight:Length = 0mm, operation:String = \"hinged\", hingeSide:String = \"left\", swing:String = \"inward\", finish:String = \"timber\")",
        "doc": "Single-source parameter contract for the ADR-006 architectural door component."
       }
      ]
@@ -4095,19 +4095,19 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -4131,7 +4131,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String = \"distribution\", width:Float = 400.0, height:Float = 600.0, depth:Float = 140.0, recessed:Bool = true, circuits:Int = 16, outlets:Int = 8)",
+       "signature": "(kind:String = \"distribution\", width:Length = 400mm, height:Length = 600mm, depth:Length = 140mm, recessed:Bool = true, circuits:Int = 16, outlets:Int = 8)",
        "doc": "Single-source parameter contract for the ADR-006 electrical distribution and ITED ATI cabinet component."
       }
      ]
@@ -5049,25 +5049,25 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "mountingHeight",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -5079,7 +5079,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String = \"indoor\", capacityBtu:Int = 9000, width:Float = 800.0, height:Float = 295.0, depth:Float = 215.0, mountingHeight:Float = 2200.0, finish:String = \"white\")",
+       "signature": "(kind:String = \"indoor\", capacityBtu:Int = 9000, width:Length = 800mm, height:Length = 295mm, depth:Length = 215mm, mountingHeight:Length = 2200mm, finish:String = \"white\")",
        "doc": "Single-source parameter contract for the ADR-006 architectural HVAC split unit component."
       }
      ]
@@ -10185,25 +10185,25 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "mountingHeight",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -10215,7 +10215,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String = \"basin\", width:Float = 600.0, depth:Float = 460.0, height:Float = 850.0, mountingHeight:Float = 0.0, finish:String = \"white_ceramic\")",
+       "signature": "(kind:String = \"basin\", width:Length = 600mm, depth:Length = 460mm, height:Length = 850mm, mountingHeight:Length = 0mm, finish:String = \"white_ceramic\")",
        "doc": "Single-source parameter contract for the ADR-006 sanitary and wet-zone fixture component."
       }
      ]
@@ -10616,19 +10616,19 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -10652,7 +10652,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(layout:String = \"bathroom\", width:Float = 2400.0, depth:Float = 180.0, height:Float = 2400.0, steelProfile:String = \"RHS40x40x2\", pipeSystem:String = \"PEX20\", includeShower:Bool = true)",
+       "signature": "(layout:String = \"bathroom\", width:Length = 2400mm, depth:Length = 180mm, height:Length = 2400mm, steelProfile:String = \"RHS40x40x2\", pipeSystem:String = \"PEX20\", includeShower:Bool = true)",
        "doc": "Single-source parameter contract for the ADR-006 prefabricated wet-wall service frame SubAssembly."
       }
      ]
@@ -13789,31 +13789,31 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "sill",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "frameWidth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "frameDepth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -13825,25 +13825,25 @@
       {
        "name": "setback",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "sillThickness",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "sillProjection",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "lintelHeight",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -13873,7 +13873,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Float = 1200.0, height:Float = 1200.0, sill:Float = 900.0, frameWidth:Float = 55.0, frameDepth:Float = 0.0, framePosition:String = \"centre\", setback:Float = 0.0, sillThickness:Float = 40.0, sillProjection:Float = 50.0, lintelHeight:Float = 0.0, mullions:Int = 0, transoms:Int = 0, operation:String = \"fixed\", frameFinish:String = \"aluminium\")",
+       "signature": "(width:Length = 1200mm, height:Length = 1200mm, sill:Length = 900mm, frameWidth:Length = 55mm, frameDepth:Length = 0mm, framePosition:String = \"centre\", setback:Length = 0mm, sillThickness:Length = 40mm, sillProjection:Length = 50mm, lintelHeight:Length = 0mm, mullions:Int = 0, transoms:Int = 0, operation:String = \"fixed\", frameFinish:String = \"aluminium\")",
        "doc": "Single-source parameter contract for the ADR-006 architectural window component."
       }
      ]

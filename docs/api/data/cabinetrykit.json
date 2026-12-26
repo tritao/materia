@@ -149,25 +149,25 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "plinthHeight",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -185,7 +185,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String = \"base\", width:Float = 600.0, depth:Float = 600.0, height:Float = 720.0, plinthHeight:Float = 150.0, doorStyle:String = \"slab\", facing:String = \"south\")",
+       "signature": "(kind:String = \"base\", width:Length = 600mm, depth:Length = 600mm, height:Length = 720mm, plinthHeight:Length = 150mm, doorStyle:String = \"slab\", facing:String = \"south\")",
        "doc": "Single-source parameter contract for the ADR-006 modular kitchen cabinet component."
       }
      ]

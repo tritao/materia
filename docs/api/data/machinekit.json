@@ -13372,13 +13372,13 @@
       {
        "name": "spanX",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "spanY",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -13396,19 +13396,19 @@
       {
        "name": "headX",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "headY",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spanX:Float = 350.0, spanY:Float = 350.0, beltType:String = \"GT2-6\", pulleyTeeth:Int = 20, headX:Float = 0.0, headY:Float = 0.0)",
+       "signature": "(spanX:Length = 350mm, spanY:Length = 350mm, beltType:String = \"GT2-6\", pulleyTeeth:Int = 20, headX:Length = 0mm, headY:Length = 0mm)",
        "doc": "Single-source parameter struct for the reusable CoreXY belt-drive XY gantry blueprint."
       }
      ]
@@ -15591,19 +15591,19 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -15627,7 +15627,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Float = 800.0, depth:Float = 1000.0, height:Float = 750.0, series:String = \"4040\", hasLevelingFeet:Bool = true, hasCrossBrace:Bool = false)",
+       "signature": "(width:Length = 800mm, depth:Length = 1000mm, height:Length = 750mm, series:String = \"4040\", hasLevelingFeet:Bool = true, hasCrossBrace:Bool = false)",
        "doc": "Single-source parameter struct for the reusable T-slot aluminum extrusion frame blueprint."
       }
      ]
@@ -15772,25 +15772,25 @@
       {
        "name": "spanX",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "travelY",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "zStroke",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "torchAmpRating",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Current",
        "final": true
       },
       {
@@ -15802,7 +15802,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spanX:Float = 1200.0, travelY:Float = 1000.0, zStroke:Float = 600.0, torchAmpRating:Float = 350.0, wireFeed:String = \"integrated\")",
+       "signature": "(spanX:Length = 1200mm, travelY:Length = 1000mm, zStroke:Length = 600mm, torchAmpRating:Current = 350A, wireFeed:String = \"integrated\")",
        "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint."
       }
      ]
@@ -16055,7 +16055,7 @@
       {
        "name": "travel",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -16073,19 +16073,19 @@
       {
        "name": "payloadKg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Mass",
        "final": true
       },
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(travel:Float = 500.0, drive:String = \"ballscrew\", series:String = \"nema23\", payloadKg:Float = 8.0, position:Float = 0.0)",
+       "signature": "(travel:Length = 500mm, drive:String = \"ballscrew\", series:String = \"nema23\", payloadKg:Mass = 8kg, position:Length = 0mm)",
        "doc": "Single-source parameter struct for the reusable linear actuator stage blueprint."
       }
      ]
@@ -18273,13 +18273,13 @@
       {
        "name": "power",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Power",
        "final": true
       },
       {
        "name": "shaft",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -18297,7 +18297,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(series:String = \"60mm\", power:Float = 400.0, shaft:Float = 14.0, sealing:String = \"IP65\", brake:Bool = false)",
+       "signature": "(series:String = \"60mm\", power:Power = 400W, shaft:Length = 14mm, sealing:String = \"IP65\", brake:Bool = false)",
        "doc": "Single-source parameter struct for the ADR-006 coded servo prototype."
       }
      ]
@@ -18626,7 +18626,7 @@
       {
        "name": "powerW",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Power",
        "final": true
       },
       {
@@ -18644,13 +18644,13 @@
       {
        "name": "maxRpm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":AngularVelocity",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(powerW:Float = 2200.0, collet:String = \"ER20\", cooling:String = \"water\", maxRpm:Float = 24000.0)",
+       "signature": "(powerW:Power = 2200W, collet:String = \"ER20\", cooling:String = \"water\", maxRpm:AngularVelocity = 24000rpm)",
        "doc": "Single-source parameter struct for the reusable CNC milling spindle blueprint."
       }
      ]
@@ -18868,13 +18868,13 @@
       {
        "name": "cupDiameterMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "vacuumKpa",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Pressure",
        "final": true
       },
       {
@@ -18886,7 +18886,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(cupCount:Int = 4, cupDiameterMm:Float = 30.0, vacuumKpa:Float = 65.0, hasYawAxis:Bool = false)",
+       "signature": "(cupCount:Int = 4, cupDiameterMm:Length = 30mm, vacuumKpa:Pressure = 65kPa, hasYawAxis:Bool = false)",
        "doc": "Single-source parameter struct for the reusable multi-cup vacuum end-effector blueprint."
       }
      ]
@@ -19023,19 +19023,19 @@
       {
        "name": "travelX",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "travelY",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "travelZ",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -19053,7 +19053,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(travelX:Float = 200.0, travelY:Float = 150.0, travelZ:Float = 100.0, servoSeries:String = \"60mm\", brake:Bool = false)",
+       "signature": "(travelX:Length = 200mm, travelY:Length = 150mm, travelZ:Length = 100mm, servoSeries:String = \"60mm\", brake:Bool = false)",
        "doc": "Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint."
       }
      ]
@@ -26415,19 +26415,19 @@
       {
        "name": "widthMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depthMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "heightMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -26451,7 +26451,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(widthMm:Float = 1400.0, depthMm:Float = 1200.0, heightMm:Float = 1900.0, hasInterlockDoor:Bool = true, hasFumePort:Bool = true, series:String = \"4040\")",
+       "signature": "(widthMm:Length = 1400mm, depthMm:Length = 1200mm, heightMm:Length = 1900mm, hasInterlockDoor:Bool = true, hasFumePort:Bool = true, series:String = \"4040\")",
        "doc": "Single-source parameter struct for the modular machine safety enclosure blueprint."
       }
      ]
@@ -26527,19 +26527,19 @@
       {
        "name": "strokeMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "openingMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "gripForceN",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Force",
        "final": true
       },
       {
@@ -26551,7 +26551,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(strokeMm:Float = 50.0, openingMm:Float = 25.0, gripForceN:Float = 140.0, actuation:String = \"electric\")",
+       "signature": "(strokeMm:Length = 50mm, openingMm:Length = 25mm, gripForceN:Force = 140N, actuation:String = \"electric\")",
        "doc": "Single-source parameter struct for the parallel 2-jaw gripper blueprint."
       }
      ]
@@ -26641,25 +26641,25 @@
       {
        "name": "wireSpanMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "wirePowerW",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Power",
        "final": true
       },
       {
        "name": "wireDiameterMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(wireSpanMm:Float = 1300.0, wirePowerW:Float = 180.0, wireDiameterMm:Float = 0.35)",
+       "signature": "(wireSpanMm:Length = 1300mm, wirePowerW:Power = 180W, wireDiameterMm:Length = 0.35mm)",
        "doc": "Single-source parameter struct for the CNC hotwire foam-cutting bow blueprint."
       }
      ]
@@ -26913,19 +26913,19 @@
       {
        "name": "powerW",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Power",
        "final": true
       },
       {
        "name": "maxRpm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":AngularVelocity",
        "final": true
       },
       {
        "name": "quillTravelMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -26937,7 +26937,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(taper:String = \"BT30\", powerW:Float = 2200.0, maxRpm:Float = 12000.0, quillTravelMm:Float = 120.0, hasDrawbar:Bool = true)",
+       "signature": "(taper:String = \"BT30\", powerW:Power = 2200W, maxRpm:AngularVelocity = 12000rpm, quillTravelMm:Length = 120mm, hasDrawbar:Bool = true)",
        "doc": "Single-source parameter struct for the CNC milling spindle head blueprint."
       }
      ]
@@ -27014,19 +27014,19 @@
       {
        "name": "lengthMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "widthMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "wheelDiameterMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -27038,13 +27038,13 @@
       {
        "name": "payloadKg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Mass",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lengthMm:Float = 700.0, widthMm:Float = 520.0, wheelDiameterMm:Float = 160.0, batteryWh:Float = 600.0, payloadKg:Float = 40.0)",
+       "signature": "(lengthMm:Length = 700mm, widthMm:Length = 520mm, wheelDiameterMm:Length = 160mm, batteryWh:Float = 600.0, payloadKg:Mass = 40kg)",
        "doc": "Single-source parameter struct for the differential-drive mobile robot chassis blueprint."
       }
      ]
@@ -27189,7 +27189,7 @@
       {
        "name": "bendWidthMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -27201,25 +27201,25 @@
       {
        "name": "strokeMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "ramPosMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "vDieOpeningMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bendWidthMm:Float = 1250.0, tonnageT:Float = 35.0, strokeMm:Float = 140.0, ramPosMm:Float = 0.0, vDieOpeningMm:Float = 16.0)",
+       "signature": "(bendWidthMm:Length = 1250mm, tonnageT:Float = 35.0, strokeMm:Length = 140mm, ramPosMm:Length = 0mm, vDieOpeningMm:Length = 16mm)",
        "doc": "Single-source parameter struct for the hydraulic press brake ram blueprint."
       }
      ]
@@ -27467,13 +27467,13 @@
       {
        "name": "reachMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "payloadKg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Mass",
        "final": true
       },
       {
@@ -27491,43 +27491,43 @@
       {
        "name": "j1Deg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Angle",
        "final": true
       },
       {
        "name": "j2Deg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Angle",
        "final": true
       },
       {
        "name": "j3Deg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Angle",
        "final": true
       },
       {
        "name": "j4Deg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Angle",
        "final": true
       },
       {
        "name": "j5Deg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Angle",
        "final": true
       },
       {
        "name": "j6Deg",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Angle",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(reachMm:Float = 850.0, payloadKg:Float = 5.0, armClass:String = \"cobot\", inverted:Bool = false, j1Deg:Float = 0.0, j2Deg:Float = -20.0, j3Deg:Float = 65.0, j4Deg:Float = 0.0, j5Deg:Float = 45.0, j6Deg:Float = 0.0)",
+       "signature": "(reachMm:Length = 850mm, payloadKg:Mass = 5kg, armClass:String = \"cobot\", inverted:Bool = false, j1Deg:Angle = 0deg, j2Deg:Angle = -20deg, j3Deg:Angle = 65deg, j4Deg:Angle = 0deg, j5Deg:Angle = 45deg, j6Deg:Angle = 0deg)",
        "doc": "Single-source parameter struct for the 6-axis industrial / collaborative robot arm blueprint."
       }
      ]
@@ -27664,7 +27664,7 @@
       {
        "name": "maxTorqueNm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Torque",
        "final": true
       },
       {
@@ -27682,13 +27682,13 @@
       {
        "name": "strokeMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(maxTorqueNm:Float = 3.5, screwSize:String = \"M4\", hasVacuumNose:Bool = true, strokeMm:Float = 40.0)",
+       "signature": "(maxTorqueNm:Torque = 3.5Nm, screwSize:String = \"M4\", hasVacuumNose:Bool = true, strokeMm:Length = 40mm)",
        "doc": "Single-source parameter struct for the automated robotic screwdriver head blueprint."
       }
      ]
@@ -27819,19 +27819,19 @@
       {
        "name": "widthMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "depthMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
        "name": "heightMm",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Length",
        "final": true
       },
       {
@@ -27843,7 +27843,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String = \"slotted\", widthMm:Float = 1200.0, depthMm:Float = 800.0, heightMm:Float = 850.0, shelfCount:Int = 2)",
+       "signature": "(kind:String = \"slotted\", widthMm:Length = 1200mm, depthMm:Length = 800mm, heightMm:Length = 850mm, shelfCount:Int = 2)",
        "doc": "Single-source parameter struct for the modular worktable / weld table / storage rack blueprint."
       }
      ]
