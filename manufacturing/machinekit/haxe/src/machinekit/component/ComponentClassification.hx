@@ -25,39 +25,10 @@ class ComponentClassification {
     file(registry, "machinekit.control.safety-relay", "Safety", ComponentKind.Generic);
     file(registry, "machinekit.control.digital-sensor", "Sensors and inputs", ComponentKind.Generic);
     file(registry, "machinekit.control.thermistor-input", "Sensors and inputs", ComponentKind.Generic);
-    // hmi
-    file(registry, "machinekit.hmi.hand-wheel", "Operator controls", ComponentKind.Supplier);
-    file(registry, "machinekit.hmi.emergency-stop", "Operator controls", ComponentKind.Generic);
-    file(registry, "machinekit.hmi.rotary-switch", "Operator controls", ComponentKind.Generic);
-    file(registry, "machinekit.hmi.push-button", "Operator controls", ComponentKind.Generic);
-    file(registry, "machinekit.hmi.oled-module", "Operator controls", ComponentKind.Generic);
     // cover
     file(registry, "machinekit.cover.way-cover-mount", "Cover mounts", ComponentKind.MachinePart);
-    // extrusion
-    file(registry, "machinekit.extrusion.member", "Profiles and frames", ComponentKind.Generic);
-    file(registry, "machinekit.extrusion.slot-nut", "Brackets and fixings", ComponentKind.Generic);
-    file(registry, "machinekit.extrusion.angle-bracket", "Brackets and fixings", ComponentKind.Generic);
-    file(registry, "machinekit.extrusion.end-cap", "Covers and caps", ComponentKind.Generic);
-    // pendant
-    file(registry, "machinekit.pendant.plate", "Panels", ComponentKind.Generic);
-    // hobbing
-    file(registry, "machinekit.hobbing.hob", "Cutting tools", ComponentKind.Generic);
-    file(registry, "machinekit.hobbing.hob-arbor", "Cutting tools", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.expanding-mandrel", "Workholding", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.mandrel-sleeve", "Workholding", ComponentKind.MachinePart);
-    file(registry, "machinekit.hobbing.rotary-clamp", "Workholding", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.spindle-housing", "Spindle and supports", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.bt30-spindle-rotor", "Spindle and supports", ComponentKind.Reference);
     file(registry, "machinekit.motion.spindle-bearing", "Bearings", ComponentKind.Supplier);
-    file(registry, "machinekit.hobbing.outboard-bearing-part", "Spindle and supports", ComponentKind.MachinePart);
-    file(registry, "machinekit.hobbing.outboard-support", "Spindle and supports", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.floating-radial-bearing", "Spindle and supports", ComponentKind.MachinePart);
-    file(registry, "machinekit.hobbing.table-housing", "Rotary table", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.table-platen", "Rotary table", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.hobber-bracket", "Structure", ComponentKind.MachinePart);
     file(registry, "machinekit.standard.panel-hole-plug", "Covers", ComponentKind.Generic);
-    file(registry, "machinekit.hobbing.swivel-housing", "Structure", ComponentKind.Reference);
-    file(registry, "machinekit.hobbing.flexspline-cup-blank", "Workpieces", ComponentKind.MachinePart);
     // motion
     file(registry, "machinekit.motion.linear-rail", "Linear guides", ComponentKind.Supplier);
     file(registry, "machinekit.motion.linear-rail-block", "Linear guides", ComponentKind.Supplier);

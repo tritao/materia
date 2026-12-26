@@ -14,10 +14,16 @@ casting-shop = { workspace = true }
 cnckit = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
+machinekit-electrical = { workspace = true }
 machinekit-enclosure = { workspace = true }
+machinekit-extrusion = { workspace = true }
 machinekit-foam = { workspace = true }
+machinekit-hmi = { workspace = true }
+machinekit-hobbing = { workspace = true }
 machinekit-hydraulic = { workspace = true }
 machinekit-milling = { workspace = true }
+machinekit-operator = { workspace = true }
+machinekit-pendant = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }

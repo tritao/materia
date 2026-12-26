@@ -5,11 +5,27 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.catalog.CatalogMetadata;
+import machinekit.catalog.MotedisCatalog;
+import machinekit.catalog.MotedisCatalog.MotedisProduct;
 
 /** Nominal manufacturer CAD sections. This verifies section geometry, not tolerances,
  * alloy, load ratings, accessory fit certification or a supplier purchasing specification.
  */
 class SupplierExtrusions {
+  /** Only exact product-to-recipe matches are offered as verified native geometry. */
+  public static function geometryPartId(row:MotedisProduct):Null<String> {
+    for (id in SupplierSectionData.ids()) if (SupplierSectionData.info(id).productUrl == row.productUrl)
+      return "profile:"
+      + id;
+    return null;
+  }
+
+  public static function productForPartId(id:String):Null<MotedisProduct> {
+    if (!id.startsWith("profile:MOTEDIS-")) return null;
+    for (row in MotedisCatalog.all()) if (geometryPartId(row) == id) return row;
+    return null;
+  }
+
   public static function has(id:String):Bool return SupplierSectionData.ids().indexOf(id) >= 0;
 
   public static function metadata(id:String):CatalogMetadata {

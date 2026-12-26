@@ -8,10 +8,10 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
-import machinekit.component.MachineKitComponents;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionAccessory;
 import machinekit.extrusion.ExtrusionCatalog;
+import machinekit.extrusion.ExtrusionComponents;
 import machinekit.extrusion.ExtrusionLibrary;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionProfile;
@@ -141,7 +141,7 @@ class ExtrusionTests {
 
   static function frameAssembly():Void {
     var frame = new ExtrusionFrame();
-    var rebuilt = MachineAssembly.decode(frame.encode());
+    var rebuilt = MachineAssembly.decode(frame.encode(), ExtrusionComponents.registry());
     check(rebuilt.components().length == 15, "Assembly saves and reloads all components");
     var poses = rebuilt.solvedPoses(), solids:Array<{id:String, solid:Part}> = [];
     for (entry in rebuilt.components()) {
@@ -219,7 +219,7 @@ class ExtrusionTests {
       }
       body.close();
     }
-    var registry = MachineKitComponents.standard();
+    var registry = ExtrusionComponents.registry();
     check(registry.has("machinekit.extrusion.member") && registry.has("machinekit.extrusion.end-cap"),
       "Built-in registration");
     reject(() -> {

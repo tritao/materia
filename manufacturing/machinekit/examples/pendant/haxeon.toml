@@ -8,3 +8,4 @@ name = "machinekit-pendant-example"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-pendant = { workspace = true }

@@ -1,0 +1,35 @@
+package machinekit.extrusion;
+
+import machinekit.component.ComponentKind;
+import machinekit.component.ComponentRegistry;
+import machinekit.component.ComponentType;
+import machinekit.component.MachineKitComponents;
+
+/** The extrusion package's component recipes and catalogue classification. */
+class ExtrusionComponents {
+  public static function register(registry:ComponentRegistry):Void {
+    add(registry, ExtrusionMember.recipeType(), "Profiles and frames", ComponentKind.Generic);
+    add(registry, ExtrusionAccessory.nutType(), "Brackets and fixings", ComponentKind.Generic);
+    add(registry, ExtrusionAccessory.bracketType(), "Brackets and fixings", ComponentKind.Generic);
+    add(registry, ExtrusionAccessory.capType(), "Covers and caps", ComponentKind.Generic);
+  }
+
+  /** A fresh registry holding MachineKit's built-in recipes plus all extrusion recipes. */
+  public static function registry():ComponentRegistry {
+    var result = MachineKitComponents.standard();
+    register(result);
+    return result;
+  }
+
+  /** Ensures all extrusion recipes are registered in `MachineKitComponents.defaultRegistry()`. */
+  public static function registerDefault():ComponentRegistry {
+    var result = MachineKitComponents.defaultRegistry();
+    register(result);
+    return result;
+  }
+
+  static function add(registry:ComponentRegistry, type:ComponentType, category:String, kind:ComponentKind):Void {
+    registry.include(type);
+    registry.classify(type.id, category, kind);
+  }
+}

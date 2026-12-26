@@ -9,4 +9,5 @@ name = "machinekit-extrusion-frame-example"
 [dependencies]
 cadkit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-extrusion = { workspace = true }
 projectkit = { workspace = true }

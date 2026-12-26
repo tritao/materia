@@ -10,6 +10,7 @@ name = "machinekit-sheet-router-example"
 [dependencies]
 cadkit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-hmi = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-routing = { workspace = true }
 motionkit-robot = { workspace = true }

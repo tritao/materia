@@ -5,7 +5,7 @@ rootPackage = "machinekit.pendant.device"
 name = "machinekit-pendant-native"
 
 [dependencies]
-machinekit = { workspace = true }
+machinekit-operator = { workspace = true }
 projectkit = { workspace = true }
 
 [native]

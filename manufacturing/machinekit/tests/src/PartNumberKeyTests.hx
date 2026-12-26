@@ -51,9 +51,13 @@ class PartNumberKeyTests {
     var defaultFailures:Array<String> = [];
     var namingRegistry = machinekit.component.MachineKitComponents.standard();
     machinekit.enclosure.EnclosureComponents.register(namingRegistry);
+    machinekit.extrusion.ExtrusionComponents.register(namingRegistry);
     machinekit.foam.FoamComponents.register(namingRegistry);
+    machinekit.hmi.HmiComponents.register(namingRegistry);
+    machinekit.hobbing.HobbingComponents.register(namingRegistry);
     machinekit.hydraulic.HydraulicComponents.register(namingRegistry);
     machinekit.milling.MillingComponents.register(namingRegistry);
+    machinekit.pendant.PendantComponents.register(namingRegistry);
     machinekit.pressbrake.PressBrakeComponents.register(namingRegistry);
     machinekit.printing.PrintingComponents.register(namingRegistry);
     machinekit.routing.RoutingComponents.register(namingRegistry);

@@ -8,3 +8,4 @@ name = "machinekit-cable-harness-check"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-electrical = { workspace = true }

@@ -1,0 +1,9 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.operator"
+
+[package]
+name = "machinekit-operator"
+
+[dependencies]
+projectkit = { workspace = true }

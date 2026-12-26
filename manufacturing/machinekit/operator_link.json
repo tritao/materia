@@ -3,7 +3,7 @@
   "lock": "operator_link/schema/operator.lock.json",
   "rust": {},
   "packed_haxe": {
-    "root": "haxe/src/machinekit/operator/wire",
+    "root": "operator/haxe/machinekit/operator/wire",
     "package": "machinekit.operator.wire",
     "schema_label": "operator_link/schema/operator.wire.idl"
   },

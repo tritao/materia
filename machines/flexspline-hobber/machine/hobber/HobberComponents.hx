@@ -8,6 +8,7 @@ import machinekit.component.MachineKitComponents;
 class HobberComponents {
   public static function register(registry:ComponentRegistry):Void {
     machinekit.enclosure.EnclosureComponents.register(registry);
+    machinekit.hobbing.HobbingComponents.register(registry);
     for (recipe in [
       HobberXCarriage.carriageType(),
       HobberDriveBar.barType(),

@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.hobbing"
+
+[package]
+name = "machinekit-hobbing"
+
+[dependencies]
+cadkit = { workspace = true }
+gearkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }

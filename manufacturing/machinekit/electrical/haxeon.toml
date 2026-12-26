@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.electrical"
+
+[package]
+name = "machinekit-electrical"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }

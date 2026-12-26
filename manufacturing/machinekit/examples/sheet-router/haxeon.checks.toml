@@ -12,6 +12,7 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-hmi = { workspace = true }
 machinekit-routing = { workspace = true }
 machinekit-testing = { workspace = true }
 manufacturingkit = { workspace = true }

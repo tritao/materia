@@ -14,6 +14,7 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-foam = { workspace = true }
+machinekit-hmi = { workspace = true }
 machinekit-motion = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }

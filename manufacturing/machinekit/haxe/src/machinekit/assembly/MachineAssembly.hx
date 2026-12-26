@@ -434,7 +434,7 @@ typedef MachineAssemblyMassProperties = {
     flatCache = result;
     return result;
   }
-  @:allow(machinekit.pendant.PendantMachine) @:allow(MachineAssemblyDescriptionTests) @:allow(PendantTests)
+  @:allow(MachineAssemblyDescriptionTests) @:allow(PendantTests)
   function derived():FlatAssembly {
     changed();
     var result = flat();

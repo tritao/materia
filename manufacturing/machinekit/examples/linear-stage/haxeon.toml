@@ -10,4 +10,6 @@ name = "machinekit-linear-stage-example"
 [dependencies]
 cadkit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-operator = { workspace = true }
+machinekit-pendant = { workspace = true }
 projectkit = { workspace = true }

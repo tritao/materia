@@ -95,7 +95,7 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
       }
       var editLock = ExtrusionLibraryPanel.lockReason(app);
       var importLock = editLock != null ? editLock : ExtrusionLibraryPanel.fileReason(app);
-      var nativeId = MotedisCatalog.geometryPartId(product);
+      var nativeId = machinekit.extrusion.SupplierExtrusions.geometryPartId(product);
       var verified = machinekit.extrusion.SupplierHardware.supports(product.id);
       if (nativeId != null) {
         var part = nativeId;

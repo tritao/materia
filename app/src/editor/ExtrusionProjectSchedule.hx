@@ -42,7 +42,8 @@ class ExtrusionProjectSchedule {
       var supplier:Null<machinekit.catalog.MotedisCatalog.MotedisProduct> = null;
       final member = component as? machinekit.extrusion.ExtrusionMember;
       if (member != null) {
-        supplier = machinekit.catalog.MotedisCatalog.productForPartId("profile:" + member.section.spec.designation);
+        supplier =
+          machinekit.extrusion.SupplierExtrusions.productForPartId("profile:" + member.section.spec.designation);
       }
       schedule.add(component, supplier);
       included.set(id, true);

@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.extrusion"
+
+[package]
+name = "machinekit-extrusion"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+projectkit = { workspace = true }

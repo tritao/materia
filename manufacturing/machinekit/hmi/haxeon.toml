@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.hmi"
+
+[package]
+name = "machinekit-hmi"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+materialkit = { workspace = true }
+projectkit = { workspace = true }

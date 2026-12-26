@@ -16,8 +16,8 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 MANIFEST = ROOT / 'manufacturing/machinekit/tools/extrusion/supplier-sections.json'
-OUTPUT = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/extrusion/SupplierSectionData.hx'
-DATA = ROOT / 'manufacturing/machinekit/haxe/src/machinekit/extrusion/supplier-section-data.json'
+OUTPUT = ROOT / 'manufacturing/machinekit/extrusion/haxe/machinekit/extrusion/SupplierSectionData.hx'
+DATA = ROOT / 'manufacturing/machinekit/extrusion/haxe/machinekit/extrusion/supplier-section-data.json'
 
 
 def split(text):

@@ -90,9 +90,13 @@ class ProcurementTests {
     var assumedRecipes = 0;
     var catalogRegistry = machinekit.component.MachineKitComponents.standard();
     machinekit.enclosure.EnclosureComponents.register(catalogRegistry);
+    machinekit.extrusion.ExtrusionComponents.register(catalogRegistry);
     machinekit.foam.FoamComponents.register(catalogRegistry);
+    machinekit.hmi.HmiComponents.register(catalogRegistry);
+    machinekit.hobbing.HobbingComponents.register(catalogRegistry);
     machinekit.hydraulic.HydraulicComponents.register(catalogRegistry);
     machinekit.milling.MillingComponents.register(catalogRegistry);
+    machinekit.pendant.PendantComponents.register(catalogRegistry);
     machinekit.pressbrake.PressBrakeComponents.register(catalogRegistry);
     machinekit.printing.PrintingComponents.register(catalogRegistry);
     machinekit.routing.RoutingComponents.register(catalogRegistry);

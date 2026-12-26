@@ -54,16 +54,24 @@ class RecipeContractTests {
     // Only MachineKit's own recipes (plus extracted leaf domains): applications may register unclassified ones into the default registry.
     var builtIn = MachineKitComponents.standard();
     machinekit.enclosure.EnclosureComponents.register(builtIn);
+    machinekit.extrusion.ExtrusionComponents.register(builtIn);
     machinekit.foam.FoamComponents.register(builtIn);
+    machinekit.hmi.HmiComponents.register(builtIn);
+    machinekit.hobbing.HobbingComponents.register(builtIn);
     machinekit.hydraulic.HydraulicComponents.register(builtIn);
     machinekit.milling.MillingComponents.register(builtIn);
+    machinekit.pendant.PendantComponents.register(builtIn);
     machinekit.pressbrake.PressBrakeComponents.register(builtIn);
     machinekit.printing.PrintingComponents.register(builtIn);
     machinekit.routing.RoutingComponents.register(builtIn);
     machinekit.enclosure.EnclosureComponents.registerDefault();
+    machinekit.extrusion.ExtrusionComponents.registerDefault();
     machinekit.foam.FoamComponents.registerDefault();
+    machinekit.hmi.HmiComponents.registerDefault();
+    machinekit.hobbing.HobbingComponents.registerDefault();
     machinekit.hydraulic.HydraulicComponents.registerDefault();
     machinekit.milling.MillingComponents.registerDefault();
+    machinekit.pendant.PendantComponents.registerDefault();
     machinekit.pressbrake.PressBrakeComponents.registerDefault();
     machinekit.printing.PrintingComponents.registerDefault();
     machinekit.routing.RoutingComponents.registerDefault();

@@ -43,11 +43,11 @@
     "count": 1,
     "reason": "Wraps an imported supplier STEP Shape in Solids.envelope when callers request ComponentDetail.Envelope."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionMount.hx": {
+  "manufacturing/machinekit/extrusion/haxe/machinekit/extrusion/ExtrusionMount.hx": {
     "count": 2,
     "reason": "Transient local cutaway preview fuses an extrusion section and mounted accessory via Solids.building and Solids.union without authoring a MachineComponent."
   },
-  "manufacturing/machinekit/haxe/src/machinekit/hobbing/HobSolid.hx": {
+  "manufacturing/machinekit/hobbing/haxe/machinekit/hobbing/HobSolid.hx": {
     "count": 8,
     "reason": "Cached helical multi-gash cutting-tool solid fast path (Part.cylinderSpan, Part.box, PosedParts.moved, Solids.cut, Solids.union) whose intermediate operation history is unused."
   },

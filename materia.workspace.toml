@@ -64,15 +64,19 @@ machinekit-core = { path = "manufacturing/machinekit/core" }
 machinekit-corexy-plotter-example = { path = "manufacturing/machinekit/examples/corexy" }
 machinekit-corexy-printer-example = { path = "manufacturing/machinekit/examples/printer" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
+machinekit-electrical = { path = "manufacturing/machinekit/electrical" }
 machinekit-enclosure = { path = "manufacturing/machinekit/enclosure" }
 machinekit-enclosure-kit-example = { path = "manufacturing/machinekit/examples/enclosure-kit" }
 machinekit-eoat-example = { path = "manufacturing/machinekit/examples/eoat" }
+machinekit-extrusion = { path = "manufacturing/machinekit/extrusion" }
 machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples/extrusion-frame" }
 machinekit-foam = { path = "manufacturing/machinekit/foam" }
 machinekit-foam-cutter-example = { path = "manufacturing/machinekit/examples/foam-cutter" }
 machinekit-gantry-picker-example = { path = "manufacturing/machinekit/examples/gantry-picker" }
 machinekit-gantry-welder-example = { path = "manufacturing/machinekit/examples/gantry-welder" }
 machinekit-guarding = { path = "manufacturing/machinekit/guarding" }
+machinekit-hmi = { path = "manufacturing/machinekit/hmi" }
+machinekit-hobbing = { path = "manufacturing/machinekit/hobbing" }
 machinekit-hydraulic = { path = "manufacturing/machinekit/hydraulic" }
 machinekit-linear-stage-example = { path = "manufacturing/machinekit/examples/linear-stage" }
 machinekit-machine-tending-example = { path = "manufacturing/machinekit/examples/machine-tending" }
@@ -80,8 +84,10 @@ machinekit-milling = { path = "manufacturing/machinekit/milling" }
 machinekit-mobile-base-example = { path = "manufacturing/machinekit/examples/mobile-base" }
 machinekit-motion = { path = "manufacturing/machinekit/motion" }
 machinekit-motor-shaft-example = { path = "manufacturing/machinekit/examples" }
+machinekit-operator = { path = "manufacturing/machinekit/operator" }
 machinekit-overhead-arm-example = { path = "manufacturing/machinekit/examples/overhead-arm" }
 machinekit-panels = { path = "manufacturing/machinekit/panels" }
+machinekit-pendant = { path = "manufacturing/machinekit/pendant" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
 machinekit-picking-station-example = { path = "manufacturing/machinekit/examples/picking-station" }
 machinekit-press-brake-example = { path = "manufacturing/machinekit/examples/press-brake" }
@@ -153,7 +159,7 @@ lineWidth = 120
 layers = [
   ["core/*", "sensorkit-laser", "sensorkit-wire"],
   ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator", "machinekit-core"],
-  ["manufacturing/*", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
+  ["manufacturing/*", "machinekit-operator", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
   ["robotics/robotkit/*", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
   ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],

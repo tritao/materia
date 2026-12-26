@@ -13,6 +13,7 @@ flexspline-hobber = { workspace = true }
 gearkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-enclosure = { workspace = true }
+machinekit-hobbing = { workspace = true }
 materia-sourcing = { workspace = true }
 processkit = { workspace = true }
 stockkit = { workspace = true }

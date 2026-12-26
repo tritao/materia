@@ -1,6 +1,5 @@
 package machinekit.catalog;
 
-import machinekit.extrusion.SupplierSectionData;
 import materia.project.JsonText;
 import std.collections.ReadonlyArray;
 
@@ -88,20 +87,6 @@ class MotedisCatalog {
       + " " + [for (property in row.properties) property.name + " " + property.value].join(" ")).toLowerCase();
     for (word in words) if (text.indexOf(word) < 0) return false;
     return true;
-  }
-
-  /** Only exact product-to-recipe matches are offered as verified native geometry. */
-  public static function geometryPartId(row:MotedisProduct):Null<String> {
-    for (id in SupplierSectionData.ids()) if (SupplierSectionData.info(id).productUrl == row.productUrl)
-      return "profile:"
-      + id;
-    return null;
-  }
-
-  public static function productForPartId(id:String):Null<MotedisProduct> {
-    if (!id.startsWith("profile:MOTEDIS-")) return null;
-    for (row in all()) if (geometryPartId(row) == id) return row;
-    return null;
   }
 
   public static function checkedDate():String return read().checkedDate;

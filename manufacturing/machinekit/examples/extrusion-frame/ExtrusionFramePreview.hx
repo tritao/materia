@@ -10,6 +10,7 @@ import std.bytes.Bytes;
 /** Editable recipe instances use Materia's existing Inspector and undo history. */
 class ExtrusionFramePreview {
   public static function preview(?savedDocument:String):Bytes {
+    machinekit.extrusion.ExtrusionComponents.registerDefault();
     var frame = new ExtrusionFrame();
     var doc = new Document();
     try {

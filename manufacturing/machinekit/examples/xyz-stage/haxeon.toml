@@ -10,4 +10,5 @@ name = "machinekit-xyz-stage-example"
 [dependencies]
 cadkit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-pendant = { workspace = true }
 projectkit = { workspace = true }

@@ -25,6 +25,7 @@ class ExtrusionLibrary {
 
   public function new(document:Document) {
     if (document == null) throw "Extrusion library needs a document";
+    ExtrusionComponents.registerDefault();
     this.document = document;
   }
 

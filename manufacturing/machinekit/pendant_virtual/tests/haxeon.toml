@@ -8,4 +8,7 @@ name = "machinekit-pendant-native-tests"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-hmi = { workspace = true }
+machinekit-operator = { workspace = true }
+machinekit-pendant = { workspace = true }
 machinekit-pendant-native = { workspace = true }

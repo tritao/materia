@@ -109,9 +109,10 @@ class FoundationIntegrity {
         children = members.filter(part -> part.id == joint.child);
       if (parents.length == 1 && children.length == 1 && ((parents[0].component) is MineralCasting)
         && (((children[0].component) is machinekit.motion.LinearRail)
-        || ((children[0].component) is machinekit.hobbing.TableHousing))) out.error("foundation.precision-mount",
-        joint.id,
-        "Precision mount attaches directly to the casting body");
+        || machinekit.component.PrecisionMountFacet.of(children[0].component) != null))
+        out.error("foundation.precision-mount",
+          joint.id,
+          "Precision mount attaches directly to the casting body");
     }
     return out;
   }

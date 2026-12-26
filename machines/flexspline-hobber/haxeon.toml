@@ -61,6 +61,7 @@ flexspline-hobber-parts = { workspace = true }
 gearkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-enclosure = { workspace = true }
+machinekit-hobbing = { workspace = true }
 manufacturingkit = { workspace = true }
 materia-sourcing = { workspace = true }
 motionkit-robot = { workspace = true }

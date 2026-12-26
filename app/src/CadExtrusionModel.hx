@@ -73,7 +73,7 @@ class CadExtrusionModel extends CadImportedModel {
       document.recompute();
       document.clearHistory();
       var result = new CadExtrusionModel(document);
-      var supplier = machinekit.catalog.MotedisCatalog.productForPartId(partId);
+      var supplier = machinekit.extrusion.SupplierExtrusions.productForPartId(partId);
       if (supplier != null) result.setSupplierProduct(supplier);
       document.clearHistory();
       return result;
@@ -85,6 +85,7 @@ class CadExtrusionModel extends CadImportedModel {
   }
 
   public static function open(graph:String):CadExtrusionModel {
+    machinekit.extrusion.ExtrusionComponents.registerDefault();
     MachineKitRecipes.register();
     var document = DocumentCodec.decode(graph);
     try {

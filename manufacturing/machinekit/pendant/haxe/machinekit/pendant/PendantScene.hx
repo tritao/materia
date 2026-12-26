@@ -39,6 +39,8 @@ class PendantScene {
       ?pose:AssemblyFrame):SceneArtifactData {
     var prefix = machine == null ? "" : machine.prefix;
     var recipeOccurrence = prefix + RECIPE_OCCURRENCE;
+    machinekit.hmi.HmiComponents.registerDefault();
+    PendantComponents.registerDefault();
     MachineKitRecipes.register();
     var recipe = new Document();
     try {

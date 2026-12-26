@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "machinekit.pendant"
+
+[package]
+name = "machinekit-pendant"
+
+[dependencies]
+cadkit = { workspace = true }
+machinekit = { workspace = true }
+machinekit-electrical = { workspace = true }
+machinekit-hmi = { workspace = true }
+machinekit-operator = { workspace = true }
+projectkit = { workspace = true }

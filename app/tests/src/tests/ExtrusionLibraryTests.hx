@@ -343,7 +343,7 @@ class ExtrusionLibraryTests {
     check(machinekit.catalog.MotedisCatalog.search("bearing").length > 0
       && machinekit.catalog.MotedisCatalog.search("motor").length > 0,
       "Catalog extends to machine dynamics and mechanical parts");
-    check(machinekit.catalog.MotedisCatalog.geometryPartId(product) == "profile:MOTEDIS-20x20-I5",
+    check(machinekit.extrusion.SupplierExtrusions.geometryPartId(product) == "profile:MOTEDIS-20x20-I5",
       "Verified geometry maps to the exact real product");
     var fixture = cadkit.modeling.Part.box(10, 20, 30);
     Files.createDirectory(TestPaths.of("build/motedis-product-test")).unwrap();
@@ -493,7 +493,8 @@ class ExtrusionLibraryTests {
             "Both rail ends align with corner hardware");
         }
       }
-      check(machinekit.assembly.MachineAssembly.decode(assembly.encode()).components().length == 100,
+      check(machinekit.assembly.MachineAssembly.decode(assembly.encode(),
+        machinekit.extrusion.ExtrusionComponents.registry()).components().length == 100,
         "Frame assembly is serializable");
     }
     reject(() -> {

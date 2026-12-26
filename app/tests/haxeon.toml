@@ -13,10 +13,12 @@ casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
+machinekit-extrusion = { workspace = true }
 machinekit-foam-cutter-example = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-motion = { workspace = true }
+machinekit-pendant = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }

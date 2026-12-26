@@ -52,9 +52,13 @@ class DocsComponents {
     var entries:Array<JsonValue> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
     machinekit.enclosure.EnclosureComponents.register(registry);
+    machinekit.extrusion.ExtrusionComponents.register(registry);
     machinekit.foam.FoamComponents.register(registry);
+    machinekit.hmi.HmiComponents.register(registry);
+    machinekit.hobbing.HobbingComponents.register(registry);
     machinekit.hydraulic.HydraulicComponents.register(registry);
     machinekit.milling.MillingComponents.register(registry);
+    machinekit.pendant.PendantComponents.register(registry);
     machinekit.pressbrake.PressBrakeComponents.register(registry);
     machinekit.printing.PrintingComponents.register(registry);
     machinekit.routing.RoutingComponents.register(registry);

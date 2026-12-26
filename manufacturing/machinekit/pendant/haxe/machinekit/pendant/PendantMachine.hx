@@ -68,7 +68,7 @@ class PendantMachine {
    * second motor), in the machine's order. An axis is named by its joint's id, with `/` written `.`.
    */
   static function operableJoints(machine:MachineAssembly):Array<{axis:String, joint:String, label:String}> {
-    var definition = machine.derived().definition;
+    var definition = machine.definition();
     var followers:Map<String, Bool> = [];
     if (definition.couplings != null) for (coupling in definition.couplings) followers.set(coupling.target, true);
     var result = [];

@@ -153,6 +153,12 @@ class CastingTests {
       "precision mount requires steel");
     check(!FoundationIntegrity.checkMounts(foundation, [{name: "good", parent: "seat"}]).hasErrors(),
       "steel precision mount");
+    var directTable = new MachineAssembly();
+    directTable.include("foundation", foundation);
+    directTable.addComponent("table", new machinekit.hobbing.TableHousing());
+    directTable.addMate("direct table", "fixed", "foundation/casting", "top", "table", "mount");
+    check(FoundationIntegrity.checkMounts(directTable, []).items.filter(i -> i.subject == "direct table").length == 1,
+      "PrecisionMountFacet rejects TableHousing attached directly to casting body");
     rejects(() -> new MineralFoundation(v, [placements[0], placements[0]]), "duplicate insert ids");
     rejects(() -> new MineralFoundation(v, placements, "missing"), "unknown root insert");
     var restored = MachineAssembly.decode(foundation.encode(), registry);

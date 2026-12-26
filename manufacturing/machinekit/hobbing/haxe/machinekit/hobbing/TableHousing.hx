@@ -35,6 +35,7 @@ class TableHousing extends MachineComponent {
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, parameterNumber("height")));
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, []));
+    addFacet(new PrecisionMountFacet());
 
   }
   override public function hasGeometry():Bool return true;

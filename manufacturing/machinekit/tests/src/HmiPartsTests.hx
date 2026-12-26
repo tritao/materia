@@ -4,7 +4,6 @@ import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentValues;
 import machinekit.catalog.CatalogMetadata;
 import machinekit.component.MachineComponent;
-import machinekit.component.MachineKitComponents;
 import machinekit.component.PanelMountFacet;
 import cadkit.modeling.FootprintGeometry;
 import machinekit.hmi.*;
@@ -93,7 +92,7 @@ class HmiPartsTests {
 
   /** The contract RecipeContractTests applies to every recipe, for these: each option and flag builds a valid solid, and a rebuilt part is identical. */
   static function checkRecipes():Void {
-    var registry = MachineKitComponents.standard();
+    var registry = HmiComponents.registry();
     var checked = 0;
     for (type in registry.all()) {
       if (type.id.indexOf("machinekit.hmi.") != 0) continue;
@@ -149,7 +148,7 @@ class HmiPartsTests {
       text.close();
     }
     checkRecipes();
-    var registry = MachineKitComponents.standard();
+    var registry = HmiComponents.registry();
     for (id in ["hand-wheel", "emergency-stop", "rotary-switch", "push-button", "oled-module"])
       check(registry.category("machinekit.hmi." + id) == "Operator controls",
         'machinekit.hmi.$id is filed under Operator controls');
