@@ -658,12 +658,12 @@ class WeldPathPlanner {
     == WeldCorner.AROUND ? "around the corner" : style == WeldCorner.ARC ? "along the wire's arc" : "by rotation";
 
   static function describeHit(hit:robotkit.manipulation
-    .ClearanceViolation):String return '${hit.a} is ${Math.round(hit.distance * 10000) / 10} mm from ${hit.b} (needs ${Math.round(hit.required * 10000) / 10} mm)';
+    .ClearanceViolation):String return '${hit.a} is ${Math.fround(hit.distance * 10000.0) / 10.0} mm from ${hit.b} (needs ${Math.fround(hit.required * 10000.0) / 10.0} mm)';
 
   static function describe(hit:robotkit.manipulation.ClearanceViolation,
       pose:Transform3):String return describeHit(hit) + ' with the tip at ' + where(pose);
 
-  static function where(pose:Transform3):String return '(${Math.round(pose.x * 10000) / 10}, ${Math.round(pose.y * 10000) / 10}, ${Math.round(pose.z * 10000) / 10}) mm';
+  static function where(pose:Transform3):String return '(${Math.fround(pose.x * 10000.0) / 10.0}, ${Math.fround(pose.y * 10000.0) / 10.0}, ${Math.fround(pose.z * 10000.0) / 10.0}) mm';
 
   function cost(q:Array<Float>, from:Array<Float>):Float {
     var sum = 0.0;

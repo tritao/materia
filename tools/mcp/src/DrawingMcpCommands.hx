@@ -1,7 +1,7 @@
 import cadkit.Shape;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService.CadCommandError;
-import cadkit.threads.Threads;
+import cadkit.commands.CadExportHelpers;
 import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.SheetDetails;
 import materia.drawing.DrawingProjection;
@@ -9,7 +9,6 @@ import materia.drawing.DrawingProjection.ProjectedDrawingView;
 import materia.drawing.DrawingSvgExporter;
 import materia.drawing.DrawingSvgExporter.DrawingBomRow;
 import materia.drawing.DrawingSvgExporter.MechanicalSheetOptions;
-import materia.project.SceneArtifact.SceneArtifactPart;
 import std.rpc.ServiceDispatch;
 
 /** Parameters for `cad.export_drawing` (full HLR/section/ISO-thread/BOM 2D engineering drawing). */
@@ -80,35 +79,13 @@ class DrawingCommandHandler implements DrawingCommandService {
         'Unsupported drawing export path "${request.path}" (expected .pdf, .svg, or .dxf)'));
     }
 
-    final bounds = shape.bounds();
-    final lo = bounds.get_min(), hi = bounds.get_max();
-    final center = [
-      (lo.get_x() + hi.get_x()) * 0.5,
-      (lo.get_y() + hi.get_y()) * 0.5,
-      (lo.get_z() + hi.get_z()) * 0.5
-    ];
     final label = hxon != null && hxon.part.header.labels.length > 0
       ? hxon.part.header.labels[0]
       : (hxon?.part?.header?.id ?? "Part");
     final id = hxon?.part?.header?.id ?? label;
-    final mesh = shape.tessellate(0.08, 0.4);
-    final threads = Threads.renderData(shape);
-    final artifact:SceneArtifactPart = {
-      id: id,
-      name: label,
-      red: 0.55,
-      green: 0.62,
-      blue: 0.70,
-      vertexCount: mesh.vertexCount,
-      indexCount: mesh.indexCount,
-      vertices: mesh.vertices,
-      normals: mesh.normals,
-      indices: mesh.indices,
-      edgeSegments: mesh.edgeSegments,
-      edgeIds: mesh.edgeIds,
-      faceRanges: [],
-      threads: threads.length > 0 ? threads : null
-    };
+    final extracted = CadExportHelpers.shapeToSceneArtifactPart(id, label, shape);
+    final artifact = extracted.part;
+    final center = extracted.boundsCenter;
 
     final specs = DrawingProjection.standardViewSpecs(center, true, true, true, true, request.includeSection,
       request.sectionAxis, request.showHiddenLines);

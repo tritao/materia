@@ -2,6 +2,9 @@ package cadkit.commands;
 
 import cadkit.Mesh;
 import cadkit.Shape;
+import cadkit.threads.Threads;
+import materia.project.SceneArtifact.SceneArtifactPart;
+import materia.project.ThreadRenderData;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 
@@ -151,6 +154,48 @@ class CadExportHelpers {
       views: [for (v in views) v.name],
       edgeCount: segCount
     };
+  }
+
+  /** Wrap an already-tessellated CadKit `Mesh` as a portable `SceneArtifactPart` for 2D projection. */
+  public static function meshToSceneArtifactPart(id:String, label:String, mesh:Mesh,
+      ?threads:Array<ThreadRenderData>):SceneArtifactPart {
+    return {
+      id: id,
+      name: label,
+      red: 0.55,
+      green: 0.62,
+      blue: 0.70,
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      vertices: mesh.vertices,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      edgeSegments: mesh.edgeSegments,
+      edgeIds: mesh.edgeIds,
+      faceRanges: [],
+      threads: (threads != null && threads.length > 0) ? threads : null
+    };
+  }
+
+  /**
+   * Tessellate an exact OCCT `Shape` into a portable `SceneArtifactPart` (with ISO thread packets)
+   * and return its bounding-box center for 2D engineering drawing projection.
+   */
+  public static function shapeToSceneArtifactPart(id:String, label:String, shape:Shape,
+      linearDeflection:Float = 0.08, angularDeflection:Float = 0.4):{
+        part:SceneArtifactPart,
+        boundsCenter:Array<Float>
+      } {
+    final bounds = shape.bounds();
+    final lo = bounds.get_min(), hi = bounds.get_max();
+    final center = [
+      (lo.get_x() + hi.get_x()) * 0.5,
+      (lo.get_y() + hi.get_y()) * 0.5,
+      (lo.get_z() + hi.get_z()) * 0.5
+    ];
+    final mesh = shape.tessellate(linearDeflection, angularDeflection);
+    final threads = Threads.renderData(shape);
+    return {part: meshToSceneArtifactPart(id, label, mesh, threads), boundsCenter: center};
   }
 
   static function fmt(v:Float):String {

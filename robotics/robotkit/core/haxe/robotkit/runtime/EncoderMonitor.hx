@@ -49,13 +49,13 @@ class EncoderFinding {
   }
 
   public function describe():String {
-    var where = 'encoder $encoder on $joint (${Math.round(timeSeconds * 1000.0) / 1000.0} s)';
+    var where = 'encoder $encoder on $joint (${Math.fround(timeSeconds * 1000.0) / 1000.0} s)';
     return kind == EncoderFindingKind.LostSteps
       ? '$where: motor $motor lost about ${Math.round(steps * 10.0) / 10.0} steps (${format(error)} off its command, bound ${format(bound)})'
       : '$where: ${motor == "" ? "joint" : "motor " + motor} is ${format(error)} off its command, bound ${format(bound)}';
   }
 
-  static function format(value:Float):String return '${Math.round(value * 1e6) / 1e6}';
+  static function format(value:Float):String return '${Math.fround(value * 1e6) / 1e6}';
 
   public function toString():String return '$kind: ' + describe();
 }

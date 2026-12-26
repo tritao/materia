@@ -8,8 +8,7 @@ import app.editor.MechanicalDrawingDocument.MechanicalDrawingState;
 import app.editor.MechanicalDrawingGeometry.DrawingSnapTarget;
 import app.editor.MechanicalDrawingGeometry.DrawingViewTransform;
 import cadkit.Mesh;
-import cadkit.Shape;
-import cadkit.threads.Threads;
+import cadkit.commands.CadExportHelpers;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.Mark;
@@ -1029,22 +1028,15 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       final doc = part.current.partDocument;
       if (doc == null) return Err("Open part has no evaluated CAD geometry");
       final shape = doc.result();
-      final bounds = shape.bounds();
-      final lo = bounds.get_min(), hi = bounds.get_max();
-      final center = [
-        (lo.get_x() + hi.get_x()) * 0.5,
-        (lo.get_y() + hi.get_y()) * 0.5,
-        (lo.get_z() + hi.get_z()) * 0.5
-      ];
       final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
       final id = doc.part.header.id ?? label;
-      final artifact = artifactFromShape(id, label, shape);
+      final extracted = CadExportHelpers.shapeToSceneArtifactPart(id, label, shape);
       final sheetMat = doc.sheetFeature()?.sheet()?.material?.id ?? "";
       return Ok({
         key: "hxon:" + part.revision + ":" + id,
-        part: artifact,
+        part: extracted.part,
         metresPerUnit: doc.document.metresPerUnit,
-        boundsCenter: center,
+        boundsCenter: extracted.boundsCenter,
         title: label,
         bomRows: [new DrawingBomRow("1", id, label, "1", sheetMat)]
       });
@@ -1060,12 +1052,17 @@ class MechanicalDrawingSession implements Observable implements Disposable {
           yx:Float, yy:Float, yz:Float,
           zx:Float, zy:Float, zz:Float
         }> = [];
+        final meshesByHash = new Map<String, Mesh>();
         final counts = new Map<String, {partId:String, desc:String, qty:Int}>();
         final order:Array<String> = [];
         for (occ in eval.resolved) {
           final compiled = blueprint.compiled(occ.id);
           if (compiled == null) continue;
-          final mesh = compiled.part.shape.tessellate(0.12, 0.45);
+          var mesh = meshesByHash.get(compiled.blueprintHash);
+          if (mesh == null) {
+            mesh = compiled.part.shape.tessellate(0.12, 0.45);
+            meshesByHash.set(compiled.blueprintHash, mesh);
+          }
           final p = occ.pose;
           items.push({
             mesh: mesh,
@@ -1092,21 +1089,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
             (lo.get_z() + hi.get_z()) * 0.5
           ];
           final title = eval.name;
-          final artifact:SceneArtifactPart = {
-            id: title,
-            name: title,
-            red: 0.55,
-            green: 0.62,
-            blue: 0.70,
-            vertexCount: merged.mesh.vertexCount,
-            indexCount: merged.mesh.indexCount,
-            vertices: merged.mesh.vertices,
-            normals: merged.mesh.normals,
-            indices: merged.mesh.indices,
-            edgeSegments: merged.mesh.edgeSegments,
-            edgeIds: merged.mesh.edgeIds,
-            faceRanges: []
-          };
+          final artifact = CadExportHelpers.meshToSceneArtifactPart(title, title, merged.mesh);
           final bom:Array<DrawingBomRow> = [];
           for (i in 0...order.length) {
             final row = counts.get(order[i]);
@@ -1130,18 +1113,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       final cad = scene.cadSession(selected.id);
       final shape = cad.document.outputFeatureOrNull()?.currentShape();
       if (shape != null) {
-        final bounds = shape.bounds();
-        final lo = bounds.get_min(), hi = bounds.get_max();
-        final center = [
-          (lo.get_x() + hi.get_x()) * 0.5,
-          (lo.get_y() + hi.get_y()) * 0.5,
-          (lo.get_z() + hi.get_z()) * 0.5
-        ];
+        final extracted = CadExportHelpers.shapeToSceneArtifactPart(selected.id, selected.label, shape);
         return Ok({
           key: "cad:" + selected.id + ":" + cad.revision,
-          part: artifactFromShape(selected.id, selected.label, shape),
+          part: extracted.part,
           metresPerUnit: cad.document.metresPerUnit,
-          boundsCenter: center,
+          boundsCenter: extracted.boundsCenter,
           title: selected.label,
           bomRows: [new DrawingBomRow("1", selected.id, selected.label, "1", "")]
         });
@@ -1149,27 +1126,6 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     }
 
     return Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");
-  }
-
-  static function artifactFromShape(id:String, label:String, shape:Shape):SceneArtifactPart {
-    final mesh = shape.tessellate(0.08, 0.4);
-    final threads = Threads.renderData(shape);
-    return {
-      id: id,
-      name: label,
-      red: 0.55,
-      green: 0.62,
-      blue: 0.70,
-      vertexCount: mesh.vertexCount,
-      indexCount: mesh.indexCount,
-      vertices: mesh.vertices,
-      normals: mesh.normals,
-      indices: mesh.indices,
-      edgeSegments: mesh.edgeSegments,
-      edgeIds: mesh.edgeIds,
-      faceRanges: [],
-      threads: threads.length > 0 ? threads : null
-    };
   }
 
   static function formatNum(v:Float):String {

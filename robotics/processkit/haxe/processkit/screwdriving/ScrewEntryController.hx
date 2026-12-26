@@ -223,7 +223,7 @@ class ScrewEntryController {
         if (stalledSeconds >= limits.stallSeconds)
           return fail('spiral made no progress for ${limits.stallSeconds} s: ${millimetres(Math.sqrt(lagU * lagU +
             lagV * lagV))} mm behind its reference at radius ${millimetres(radius)} mm, '
-            + '${Math.round(compressionN * 100) / 100} N compression');
+            + '${Math.fround(compressionN * 100.0) / 100.0} N compression');
       }
       referenceU = targetU + radius * Math.cos(theta);
       referenceV = targetV + radius * Math.sin(theta);
@@ -248,5 +248,5 @@ class ScrewEntryController {
     return new Twist6(0, 0, 0, 0, 0, 0);
   }
 
-  static function millimetres(metres:Float):Float return Math.round(metres * 1e6) / 1e3;
+  static function millimetres(metres:Float):Float return Math.fround(metres * 1e6) / 1e3;
 }

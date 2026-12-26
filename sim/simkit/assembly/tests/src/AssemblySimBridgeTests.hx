@@ -737,6 +737,13 @@ assembly "Parent With Articulated Sub-Assembly" #parent_sub {
     final stats = AssemblyMjcf.validate(model, siteXml).unwrap();
     Expect.equal(stats.bodyCount, model.bodies.length);
     Expect.equal(stats.actuatorCount, model.actuatedJoints.length);
+
+    // Regression: floats > 2147.483647 (e.g., 3000.125 m site offset) must not overflow 32-bit Math.round in fmt().
+    final largeXml = AssemblyMjcf.emit(model, {
+      modelName: "synth-large-float",
+      portsByBodyId: ["base" => ["far" => BlueprintPose.translate(3000125.0, 0.0, 0.0)]]
+    }).unwrap();
+    Expect.that(largeXml.contains('<site name="base_far" pos="3000.125 0 0" quat="1 0 0 0"/>'));
   }
 
   static function testRedundantFixedMateAndCollisionModes():Void {

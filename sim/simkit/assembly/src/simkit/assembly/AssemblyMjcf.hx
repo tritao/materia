@@ -535,7 +535,7 @@ class AssemblyMjcf {
     if (!Math.isFinite(v)) return "0";
     // Snap near-zero values to avoid "-0".
     final clean = Math.abs(v) < 1e-12 ? 0.0 : v;
-    final rounded = Math.round(clean * 1e6) / 1e6;
+    final rounded = Math.fround(clean * 1e6) / 1e6;
     return '${Math.abs(rounded) < 1e-12 ? 0.0 : rounded}';
   }
 

@@ -58,7 +58,7 @@ class Simulation implements std.Disposable {
   public function new(session:SimSession) {
     this.session = session;
     fixedTimestepSeconds = session.fixedTimestep();
-    fixedTimestepNs = Int64.fromFloat(Math.max(1, Math.round(fixedTimestepSeconds * 1e9)));
+    fixedTimestepNs = Math.max(1.0, (fixedTimestepSeconds * 1e9).round()).toInt64();
     var attached = RobotKitSimKit.rk_simulation_create_in_session(session.nativeHandle());
     check(attached.status, "simulation.createInSession");
     owner = attached.out_simulation;

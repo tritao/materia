@@ -167,7 +167,7 @@ class ServoSession implements std.Disposable {
   public function queueEvents(events:Array<ProcessTimedEvent>):Void {
     if (plan == null || !live || nowNs() >= deadlineNs) throw "Servo events require a live plan-stream command";
     if (events == null || pendingEvents.length + events.length > 256) throw "Invalid servo event batch";
-    var periodNs = Int64.fromFloat(Math.round(controlPeriod * 1e9));
+    var periodNs = (controlPeriod * 1e9).round().toInt64();
     for (event in events) if (event == null || event.timeNs < 0 || event.timeNs >= periodNs)
       throw "Servo events must lie within the next control period";
     for (event in events) {
@@ -256,7 +256,7 @@ class ServoSession implements std.Disposable {
       plan.begin([for (j in 0...snapshot.setpointPositions.length) snapshot.setpointPositions.get(j)]);
     }
     if (plan.endedAtRest) return new ServoTick(commanded.copy(), !live, false, null);
-    var periodNs = Int64.fromFloat(Math.round(controlPeriod * 1e9));
+    var periodNs = (controlPeriod * 1e9).round().toInt64();
     var leadNs = Int64.fromFloat(plan.options.leadSeconds * 1e9);
     var executed = active ? snapshot.trajectoryTimeNs : Int64.ofInt(0);
     var step:Null<ServoStep> = null;

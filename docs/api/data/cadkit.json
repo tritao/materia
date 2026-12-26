@@ -3731,6 +3731,20 @@
        "signature": "(shape:Shape, width:Int = 800, height:Int = 600, lengthUnit:String = \"mm\"):{edgeCount:Int, svg:String, views:Array<String>}",
        "static": true,
        "doc": "Render a headless 4-view technical orthographic SVG (`Front`, `Top`, `Right`, `Isometric`)\nfrom a shape's tessellated B-Rep edges and bounding box (zero GPU required)."
+      },
+      {
+       "name": "meshToSceneArtifactPart",
+       "kind": "method",
+       "signature": "(id:String, label:String, mesh:Mesh, ?threads:Array<ThreadRenderData>):SceneArtifactPart",
+       "static": true,
+       "doc": "Wrap an already-tessellated CadKit `Mesh` as a portable `SceneArtifactPart` for 2D projection."
+      },
+      {
+       "name": "shapeToSceneArtifactPart",
+       "kind": "method",
+       "signature": "(id:String, label:String, shape:Shape, linearDeflection:Float = 0.08, angularDeflection:Float = 0.4):{boundsCenter:Array<Float>, part:SceneArtifactPart}",
+       "static": true,
+       "doc": "Tessellate an exact OCCT `Shape` into a portable `SceneArtifactPart` (with ISO thread packets)\nand return its bounding-box center for 2D engineering drawing projection."
       }
      ]
     },
