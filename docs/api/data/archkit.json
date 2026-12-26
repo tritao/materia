@@ -3800,6 +3800,13 @@
        "signature": "(plan:Plan):Result<Plan, String>",
        "static": true,
        "doc": "Adds the missing elevations, a section when there is none, and sheets for the views that no sheet shows yet.\nSheets with views are kept. Untouched blank sheets are replaced, so they do not print as empty pages."
+      },
+      {
+       "name": "createDeliverySet",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Plan, String>",
+       "static": true,
+       "doc": "Builds a complete, generic delivery drawing set for any N-storey building:\none dedicated floor plan sheet per storey (with dimensions), roof plan (when roofs exist),\nfour cardinal elevations, longitudinal and cross sections, and multi-storey room, door,\nand window schedules grouped by storey. Existing user sheets are preserved."
       }
      ]
     },
@@ -12063,6 +12070,12 @@
      "fields": [
       {
        "name": "registerView",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "roofPlanView",
        "kind": "var",
        "signature": ":String",
        "static": true

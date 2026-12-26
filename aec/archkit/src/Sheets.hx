@@ -14,6 +14,7 @@ import std.text.Numbers;
 /** Resolve stable drawing IDs against one immutable building snapshot. */
 class Sheets {
   public static inline var registerView = "drawingRegister";
+  public static inline var roofPlanView = "roofPlan";
 
   public static function isTable(plan:Plan, view:String):Bool
     return view == registerView || Schedules.find(plan, view) != null;
@@ -74,6 +75,10 @@ class Sheets {
           continue;
         }
         if (v.scale <= 0) return Err('Viewport #$id needs a positive scale denominator');
+        if (v.view == roofPlanView) {
+          if (plan.building.roofs.length == 0) return Err('Roof plan viewport #$id requires a roof');
+          continue;
+        }
         if (!plan.levels.exists(l -> l.id == v.view) && NamedSection.find(plan, v.view) == null
           && !plan.building.serviceFrames.exists(f -> f.id == v.view)
           && !plan.building.serviceBoxes.exists(b -> b.id == v.view && b.spaces > 0)
@@ -133,6 +138,11 @@ class Sheets {
         final result = data.summarize(Schedules.query(schedule));
         final table = try ScheduleTable.layout(schedule, result);
         page.views.push(Viewport.paper(v.header.id ?? "", v.x.amount, v.y.amount, table));
+        continue;
+      }
+      if (v.view == roofPlanView) {
+        if (plan.building.roofs.length == 0) return Err('Roof plan viewport #${v.header.id ?? ""} requires a roof');
+        page.views.push(roofPlan(plan, v));
         continue;
       }
       final level = plan.levels.find(l -> l.id == v.view);
@@ -429,6 +439,38 @@ class Sheets {
         final y = NoteBox.clearY(boxes, x, centre, Math.min(limit / 2, 20), 4, view.py(p.north()), view.py(p.y), 1);
         view.label(x, y - 2, plan.roomTag(s.id, plan.roomLabel(level, s)), 3.2, limit);
         view.label(x, y + 2, Numbers.fixed(s.areaM2(), 1) + " m²", 2.7, limit, Sheet.accent);
+      } else if (s.furniture.length > 0 && p.depth / v.scale > 12 && limit > 6) {
+        final obstacles = boxes.copy();
+        for (item in s.furniture) {
+          final b = item.bounds;
+          obstacles.push(new NoteBox(view.px(b.x + b.width / 2), view.py(b.y + b.depth / 2),
+            b.width / v.scale / 2, b.depth / v.scale / 2));
+        }
+        final topY = view.py(p.north()) + 2.0, bottomY = view.py(p.y) - 2.0;
+        final leftX = view.px(p.x) + 2.0, rightX = view.px(p.east()) - 2.0;
+        final roomTitle = plan.roomTag(s.id, plan.roomLabel(level, s));
+        final halfW = Math.min(limit / 2, Math.max(8.0, roomTitle.codePointCount() * 0.9));
+        final halfH = 3.8;
+        final candidatesX = [x, leftX + halfW + 1.0, rightX - halfW - 1.0];
+        var placed = false;
+        for (cx in candidatesX) {
+          if (cx - halfW < leftX || cx + halfW > rightX) continue;
+          final cy = NoteBox.clearY(obstacles, cx, centre, halfW, halfH, topY, bottomY, 0.8);
+          final clear = cy - halfH >= topY && cy + halfH <= bottomY
+            && !obstacles.exists(b -> Math.abs(b.x - cx) < b.halfWidth + halfW + 0.6
+            && Math.abs(b.y - cy) < b.halfHeight + halfH + 0.6);
+          if (clear) {
+            final maxW = Math.min(limit, 2 * Math.min(cx - leftX, rightX - cx));
+            view.label(cx, cy - 1.8, roomTitle, 2.8, maxW);
+            view.label(cx, cy + 1.8, Numbers.fixed(s.areaM2(), 1) + " m²", 2.4, maxW, Sheet.accent);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed && p.depth / v.scale > 16) {
+          view.label(x, centre - 1.8, roomTitle, 2.6, limit);
+          view.label(x, centre + 1.8, Numbers.fixed(s.areaM2(), 1) + " m²", 2.2, limit, Sheet.accent);
+        }
       }
     }
     for (p in pads) view.rect(p.west, p.south, p.east, p.north, "#bbc6d0", 0.15);
@@ -578,6 +620,99 @@ class Sheets {
       view.marks.push(Box(tag.x - DeviceTag.width / 2, tag.y - DeviceTag.height / 2, DeviceTag.width,
         DeviceTag.height, "#ffffff", 0.15));
       view.label(tag.x, tag.y, tag.text, 2.4, DeviceTag.width - 0.5, tag.color);
+    }
+    return view;
+  }
+
+  /** Overhead 2D roof plan showing footprint walls, roof planes, ridge/hip/valley/eave lines, dormers, and penetrations. */
+  static function roofPlan(plan:Plan, v:ViewportInput):Viewport {
+    final ext = PlanDrawing.bounds(plan.levels, plan.building.columns, false);
+    var minX:Float = ext.west, minY:Float = ext.south, maxX:Float = ext.east, maxY:Float = ext.north;
+    for (roof in plan.building.roofs) {
+      minX = Math.min(minX, roof.west);
+      minY = Math.min(minY, roof.south);
+      maxX = Math.max(maxX, roof.east);
+      maxY = Math.max(maxY, roof.north);
+      for (pt in roof.surface.vertices) {
+        minX = Math.min(minX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxX = Math.max(maxX, pt.x);
+        maxY = Math.max(maxY, pt.y);
+      }
+    }
+    final view = frame(v, plan.dimensions, minX, minY, maxX, maxY, {left: minX, right: maxX});
+    final mid = view.height - 5;
+    view.marks.push(Polygon(PlanNorth.arrow(PlanNorth.degrees(plan), 4, mid, 3.6), Sheet.accent, 0));
+    view.label(10, mid, "N", 3, 5);
+    final inset = planInset(view.width);
+    final bar = PlanScale.fit(1.0 / v.scale, inset - 17);
+    final cx = (13 + inset) / 2;
+    view.label(cx, mid - 1.6, bar.label(), 2.5, inset - 14);
+    for (i in 0...4) view.marks.push(Box(cx - bar.span / 2 + i * bar.span / 4, mid + 0.9, bar.span / 4, 1.6,
+      i % 2 == 0 ? Sheet.dark : "#ffffff", 0.15));
+
+    // Faint wall lines of host storeys show overhangs relative to supporting walls.
+    final hostIds:Map<String, Bool> = [];
+    for (roof in plan.building.roofs) hostIds.set(roof.spec.level, true);
+    for (level in plan.levels) if (hostIds.exists(level.id)) {
+      for (w in level.walls) if (w.neighbor == "")
+        view.rect(w.left(), w.bottom(), w.right(), w.top(), "#d6dde3", 0);
+    }
+
+    for (roof in plan.building.roofs) {
+      final pts = roof.surface.vertices;
+      for (face in roof.surface.faces) {
+        view.marks.push(Polygon([for (idx in face) {x: view.px(pts[idx].x), y: view.py(pts[idx].y)}], "#edf2f5", 0));
+      }
+      for (edge in roof.surface.edges) {
+        final a = pts[edge.a], b = pts[edge.b];
+        final style = switch edge.kind {
+          case Ridge: {ink: Sheet.dark, pen: 0.55};
+          case Hip: {ink: Sheet.dark, pen: 0.40};
+          case Valley: {ink: Sheet.accent, pen: 0.45};
+          case Perimeter: {ink: Sheet.dark, pen: 0.35};
+          case Seam: {ink: "#7a8c99", pen: 0.18};
+        };
+        view.marks.push(Line(view.px(a.x), view.py(a.y), view.px(b.x), view.py(b.y), style.ink, style.pen));
+      }
+      for (trim in roof.trim) for (run in trim.runs) {
+        final x1 = run.horizontal ? run.start : run.centre;
+        final y1 = run.horizontal ? run.centre : run.start;
+        final x2 = run.horizontal ? run.end : run.centre;
+        final y2 = run.horizontal ? run.centre : run.end;
+        view.marks.push(Line(view.px(x1), view.py(y1), view.px(x2), view.py(y2), "#4b7699", 0.3));
+      }
+      for (dormer in roof.spec.dormers) {
+        final cut = roof.openings.find(o -> o.id == dormer.id);
+        final poly = cut != null ? cut.polygon() : [
+          {x: dormer.x - dormer.width / 2.0, y: dormer.y - dormer.depth / 2.0, z: 0.0},
+          {x: dormer.x + dormer.width / 2.0, y: dormer.y - dormer.depth / 2.0, z: 0.0},
+          {x: dormer.x + dormer.width / 2.0, y: dormer.y + dormer.depth / 2.0, z: 0.0},
+          {x: dormer.x - dormer.width / 2.0, y: dormer.y + dormer.depth / 2.0, z: 0.0}
+        ];
+        view.marks.push(Polygon([for (p in poly) {x: view.px(p.x), y: view.py(p.y)}], "#d2e0ea", 0.3));
+        view.label(view.px(dormer.x), view.py(dormer.y), dormer.label, 2.2, Math.max(8.0, dormer.width / v.scale));
+      }
+      for (sky in roof.spec.skylights) {
+        final cut = sky.opening();
+        view.rect(cut.left(), cut.south(), cut.right(), cut.north(), "#a7dae3", 0.25);
+      }
+      for (pen in roof.spec.penetrations) {
+        if (pen.round()) {
+          final r = pen.width / 2.0;
+          view.marks.push(Polygon([for (i in 0...16) {
+            x: view.px(pen.x + r * Math.cos(i * Math.PI / 8)),
+            y: view.py(pen.y + r * Math.sin(i * Math.PI / 8))
+          }], "#c89262", 0.25));
+        } else {
+          view.rect(pen.x - pen.width / 2.0, pen.y - pen.sizeY() / 2.0,
+            pen.x + pen.width / 2.0, pen.y + pen.sizeY() / 2.0, "#c89262", 0.25);
+        }
+      }
+      final note = '${roof.spec.form} ${roof.spec.pitch}% · ${Numbers.fixed(roof.netSurfaceM2, 1)} m²';
+      final spanW = (roof.east - roof.west) / v.scale;
+      view.label(view.px((roof.west + roof.east) / 2), view.py((roof.south + roof.north) / 2), note, 2.6,
+        Math.max(16.0, spanW - 4));
     }
     return view;
   }

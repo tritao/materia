@@ -123,7 +123,7 @@ struct ShopPanel {
     final total = steel + layers + glazing;
     return Ok(new ShopPanel(id, run, low, high - low, top, depth, count, steel, layers, glazing, sumX / total - low,
       sumZ / total, openings, outside, inside, fill,
-      frame.anchors.filter(a -> a.run.wall.id == wall.id
+      frame.anchors.filter(a -> a.run.storey.id == run.storey.id && a.run.wall.id == wall.id
       && here((wall.vertical ? a.y - wall.y : a.x - wall.x) - wall.startTrim)).length));
   }
 

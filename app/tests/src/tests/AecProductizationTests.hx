@@ -13,9 +13,11 @@ import app.SheetInspector;
 import app.SiteSession;
 import app.editor.AecDeliveryPanel;
 import app.editor.BlueprintInspectorPanel;
+import app.editor.ExampleCatalog;
+import app.editor.ExampleCatalog.ExampleCategory;
 import archkit.AecComponentRegistry;
-import cabinetrykit.KitchenCabinetBlueprint;
 import archkit.DimensionFormat;
+import archkit.DrawingSet;
 import archkit.NamedElevation;
 import archkit.OpeningSchedule.OpeningQuery;
 import archkit.Plan;
@@ -25,6 +27,7 @@ import archkit.PlanNote.NoteAnchor;
 import archkit.RoomSchedule;
 import archkit.Sheets;
 import archkit.WallDimensions;
+import cabinetrykit.KitchenCabinetBlueprint;
 import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
@@ -695,6 +698,75 @@ class AecProductizationTests {
       "FloorPlanRenderer.planNotesFor resolves authored plan note and leader");
   }
 
+  static function testTwoStoreyHipAppParity():Void {
+    // 1. ExampleCatalog registers Casa Serra T3 under Architecture and resolves on disk.
+    final entry = ExampleCatalog.find("housing-two-storey-hip");
+    check(entry != null && entry.category == ExampleCategory.Architecture,
+      "ExampleCatalog exposes housing-two-storey-hip under Architecture");
+    check(ExampleCatalog.available().exists(e -> e.id == "housing-two-storey-hip"),
+      "housing-two-storey-hip is available in ExampleCatalog");
+
+    // 2. ProjectDocumentSession + ArchitectureSession load and build Casa Serra T3 cleanly.
+    final housePath = RepositoryFiles.resolve("aec/framingkit/examples/housing-two-storey-hip.hxon");
+    final session = new ProjectDocumentSession(false);
+    defer session.dispose();
+    session.open(housePath);
+    final editor = session.architecture
+      ?? throw new Exception("Expected ArchitectureSession for housing-two-storey-hip.hxon");
+    check(editor.plan.levels.length == 2,
+      'expected 2 storeys for housing-two-storey-hip, got ${editor.plan.levels.length}');
+    check(editor.plan.levels[0].spaces.length == 5 && editor.plan.levels[1].spaces.length == 7,
+      "Ground (5) and Upper (7) storeys loaded with all 12 spaces");
+    check(editor.plan.building.stairs.length == 1 && editor.plan.building.roofs.length == 1,
+      "U-stair and L-shaped hip/dormer roof resolved in ArchitectureSession");
+    check(session.scene.records().length > 40,
+      '3D scene populated for two-storey house (${session.scene.records().length} records)');
+
+    // Switching active floor between Ground and Upper updates floorIndex cleanly.
+    editor.showFloor(1);
+    check(editor.floorIndex == 1 && editor.plan.levels[editor.floorIndex].id == "20",
+      "ArchitectureSession switches cleanly to Upper storey");
+    editor.showFloor(0);
+    check(editor.floorIndex == 0 && editor.plan.levels[editor.floorIndex].id == "10",
+      "ArchitectureSession switches cleanly back to Ground storey");
+
+    // Multi-storey delivery drawing set composes cleanly from the editor's Plan.
+    final sheeted = DrawingSet.createDeliverySet(editor.plan).unwrap();
+    check(sheeted.binding.value.sheet.length >= 8,
+      'expected >= 8 delivery sheets for two-storey house, got ${sheeted.binding.value.sheet.length}');
+    for (s in sheeted.binding.value.sheet) {
+      final page = Sheets.compose(sheeted, s.header.id ?? "").unwrap();
+      check(page.problem() == "", 'sheet ${s.number} problem: ${page.problem()}');
+    }
+
+    // 3. Live AecDeliveryState + AecDeliveryPanel render BuildingBudget, reconciled accounting, and lockfile cleanly.
+    editor.setTool("Delivery");
+    final delivery = editor.delivery;
+    check(delivery.hasBuildingReport && !delivery.hasSiteReport,
+      "AecDeliveryState active for housing-two-storey-hip");
+    check(delivery.houseCheck != null && delivery.houseCheckError == null && delivery.problemCount == 0,
+      'HouseCheck passed with 0 problems for housing-two-storey-hip (problems=${delivery.problemCount})');
+    check(delivery.clashCount == 0 && delivery.steelErrorCount == 0 && delivery.rulesFailed == 0,
+      '0 clashes, 0 steel errors, 0 failed PT rules (rules=${delivery.rulesPassed}/${delivery.rulesTotal})');
+    final budget = delivery.buildingBudget;
+    check(budget != null && budget.grandTotalIncVat > 30000.0,
+      "BuildingBudget populated in AecDeliveryState for multi-storey house");
+    check(delivery.accounting != null && delivery.accountedCount > 0 && delivery.unresolvedCount == 0,
+      'Quantity accounting reconciled (${delivery.accountedCount} items, ${delivery.unresolvedCount} unresolved)');
+    check(delivery.kitPinCount > 0, 'KitLockfile discovered ${delivery.kitPinCount} pins on multi-storey house');
+    final captured = delivery.captureKitLockfile(editor.plan).unwrap();
+    check(captured.contains("lockfile") && delivery.kitLockClean,
+      "KitLockfile captured cleanly for housing-two-storey-hip");
+
+    final ui = new UiContext(null, TestPaths.hostFonts());
+    final frame = new LayoutFrame(720, 1400);
+    final tree = ui.submit(AecDeliveryPanel.build(delivery, editor, Theme.light().tokens, housePath), frame);
+    check(UiQuery.find(tree, "House Check") != null, "AecDeliveryPanel renders House Check");
+    check(UiQuery.find(tree, "Budget (inc. VAT)") != null, "AecDeliveryPanel renders BuildingBudget KPI card");
+    check(UiQuery.find(tree, "Reconciled") != null, "AecDeliveryPanel renders Reconciled accounting badge");
+    check(UiQuery.find(tree, "ADR-006 Kit Lockfile") != null, "AecDeliveryPanel renders ADR-006 Kit Lockfile");
+  }
+
   public static function run():Void {
     TestPaths.fromRepository(() -> {
       testVariantSafeSaveGuard();
@@ -703,6 +775,7 @@ class AecProductizationTests {
       testMultiBuildingSiteOpenComposeAndHotReload();
       testAllSevenAecBlueprints();
       testDraftingWavesAToD();
+      testTwoStoreyHipAppParity();
     });
   }
 

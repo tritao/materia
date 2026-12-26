@@ -4,6 +4,7 @@ import archkit.Plan;
 import archkit.ServiceReview;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
+import deliverykit.BuildingBudget;
 import deliverykit.HouseCheck;
 import deliverykit.HousingAccounting;
 import deliverykit.HousingCost;
@@ -46,6 +47,7 @@ class AecDeliveryState implements Observable {
   public private(set) var rulesReview:Int = 0;
   public private(set) var ruleResults:Array<RuleResult> = [];
   public private(set) var housingCost:Null<HousingCost> = null;
+  public private(set) var buildingBudget:Null<BuildingBudget> = null;
   public private(set) var teamHouseCost:Null<Float> = null;
   public private(set) var hiredHouseCost:Null<Float> = null;
   public private(set) var costError:Null<String> = null;
@@ -125,6 +127,7 @@ class AecDeliveryState implements Observable {
     rulesReview = 0;
     ruleResults = [];
     housingCost = null;
+    buildingBudget = null;
     teamHouseCost = null;
     hiredHouseCost = null;
     costError = null;
@@ -190,10 +193,11 @@ class AecDeliveryState implements Observable {
       houseCheckError = e.message;
     }
 
-    clashCount = switch ServiceReview.clashes(plan) {
-      case Ok(found): found.length;
-      case Err(_): 0;
-    };
+    clashCount = switch ServiceReview.clashes(plan,
+      plan.framing ?? framingkit.authoring.FramingAuthoring.extension()) {
+        case Ok(found): found.length;
+        case Err(_): 0;
+      };
 
     try {
       final audit = new ConnectionAudit(new ResolvedFraming(plan.building));
@@ -222,6 +226,7 @@ class AecDeliveryState implements Observable {
     }
 
     housingCost = null;
+    buildingBudget = null;
     teamHouseCost = null;
     hiredHouseCost = null;
     costError = null;
@@ -238,9 +243,17 @@ class AecDeliveryState implements Observable {
           accountingError = reason;
         case Ok(prices):
           switch HousingMeasures.read(plan) {
-            case Err(reason):
-              costError = reason;
-              accountingError = reason;
+            case Err(_):
+              switch BuildingBudget.compute(plan) {
+                case Ok(budget):
+                  buildingBudget = budget;
+                  accounting = budget.account;
+                  accountedCount = budget.account.items.length;
+                  unresolvedCount = budget.account.unresolved().length;
+                case Err(reason):
+                  costError = reason;
+                  accountingError = reason;
+              }
             case Ok(measures):
               final cost = new HousingCost(measures, prices);
               housingCost = cost;

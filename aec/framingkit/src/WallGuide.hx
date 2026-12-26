@@ -39,9 +39,10 @@ class WallGuide {
   public final elevation:Float;
   public private(set) var unlinked = 0;
 
-  public function new(plan:AssemblyPlan, id:String) {
+  public function new(plan:AssemblyPlan, id:String, ?level:String) {
     this.plan = plan;
-    final run = plan.frame.walls.find(r -> r.wall.id == id) ?? throw new Exception('Unknown framed wall "$id"');
+    final run = plan.frame.walls.find(r -> r.wall.id == id && (level == null || r.storey.id == level))
+      ?? throw new Exception('Unknown framed wall "$id"');
     wall = run.wall;
     host = plan.hosts.find(h -> h.id == id && h.level == run.storey.id) ?? throw new Exception("Missing kit host");
     datum = wall.vertical ? wall.bottom() : wall.left();

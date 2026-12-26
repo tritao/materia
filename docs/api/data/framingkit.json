@@ -7480,7 +7480,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:AssemblyPlan, id:String)"
+       "signature": "(plan:AssemblyPlan, id:String, ?level:String)"
       },
       {
        "name": "csv",

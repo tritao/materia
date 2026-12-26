@@ -221,6 +221,11 @@ class AecDeliveryPanel {
     if (state.hiredHouseCost != null) {
       cards.push(new Keyed("hired-cost", metricCard("Hired cost", euros(state.hiredHouseCost), tokens)));
     }
+    final generalBudget = state.buildingBudget;
+    if (state.teamHouseCost == null && state.hiredHouseCost == null && generalBudget != null) {
+      cards.push(new Keyed("building-budget",
+        metricCard("Budget (inc. VAT)", euros(generalBudget.grandTotalIncVat), tokens)));
+    }
     rows.push(new Keyed("hc-kpis", new Row(cards, wrapRowStyle(6.0))));
     if (state.steelSummary != "") {
       rows.push(new Keyed("steel-detail", new Text('Steel audit · ${state.steelSummary}', null,

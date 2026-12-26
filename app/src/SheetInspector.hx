@@ -59,16 +59,24 @@ class SheetInspector {
         }
         editor.reportSheetStatus("");
         final source = editor.accepted;
-        settings.export(dialogs, "Exporting PDF…", () -> savePdf(source, id, path),
+        final sourcePath = editor.sourcePath;
+        settings.export(dialogs, "Exporting PDF…", () -> savePdf(source, id, path, sourcePath),
           result -> finish(editor, plan, path, [], result));
       }
     });
   }
 
+  static function loadPlanForExport(source:String, sourcePath:Null<String>):Result<Plan, String> {
+    final ext = framingkit.authoring.FramingAuthoring.extension();
+    if (sourcePath == null || sourcePath.trim() == "") return Plan.load(source, ext);
+    return Plan.loadWithImports(source,
+      target -> Files.readText(std.fs.Path.of(target)).mapErr(e -> '$e'), sourcePath.replace("\\", "/"), ext);
+  }
+
   /** Runs on the worker, so it takes only values that no edit changes. */
-  static function savePdf(source:String, id:Null<String>, path:String):Result<Void, String> {
+  static function savePdf(source:String, id:Null<String>, path:String, ?sourcePath:String):Result<Void, String> {
     try {
-      return switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
+      return switch loadPlanForExport(source, sourcePath) {
         case Ok(plan): SheetExport.pdf(plan, id, path);
         case Err(reason): Err("Cannot export PDF: " + reason);
       };
@@ -108,16 +116,18 @@ class SheetInspector {
         }
         editor.reportSheetStatus("");
         final source = editor.accepted;
-        settings.export(dialogs, "Exporting batch ZIP…", () -> saveBatchZip(source, selection, path),
+        final sourcePath = editor.sourcePath;
+        settings.export(dialogs, "Exporting batch ZIP…", () -> saveBatchZip(source, selection, path, sourcePath),
           result -> finish(editor, plan, path, [], result));
       }
     });
   }
 
   /** Runs on the worker, writing a batch PDF ZIP archive for `selection`. */
-  static function saveBatchZip(source:String, selection:Array<String>, path:String):Result<Void, String> {
+  static function saveBatchZip(source:String, selection:Array<String>, path:String,
+      ?sourcePath:String):Result<Void, String> {
     try {
-      return switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
+      return switch loadPlanForExport(source, sourcePath) {
         case Ok(plan): SheetExport.review(plan, null, selection).write(path);
         case Err(reason): Err("Cannot export batch ZIP: " + reason);
       };
@@ -157,7 +167,8 @@ class SheetInspector {
         }
         editor.reportSheetStatus("");
         final source = editor.accepted;
-        settings.export(dialogs, "Exporting IFC…", () -> saveIfc(source, path, framed),
+        final sourcePath = editor.sourcePath;
+        settings.export(dialogs, "Exporting IFC…", () -> saveIfc(source, path, framed, sourcePath),
           result -> finish(editor, plan, path, leftOut(plan, framed), result));
       }
     });
@@ -179,9 +190,9 @@ class SheetInspector {
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
-  static function saveIfc(source:String, path:String, framed:Bool):Result<Void, String> {
+  static function saveIfc(source:String, path:String, framed:Bool, ?sourcePath:String):Result<Void, String> {
     try {
-      final plan = switch Plan.load(source, framingkit.authoring.FramingAuthoring.extension()) {
+      final plan = switch loadPlanForExport(source, sourcePath) {
         case Ok(loaded): loaded;
         case Err(reason): return Err("Cannot export IFC: " + reason);
       };
@@ -328,6 +339,8 @@ class SheetInspector {
       rows:Array<Keyed>):String {
     rows.push(new Keyed("viewHeading", new Text("Place a view")));
     final options = [for (l in plan.levels) new SelectOption<String>(l.id, "Plan / " + l.label, l.id)];
+    if (plan.building.roofs.length > 0)
+      options.push(new SelectOption<String>(Sheets.roofPlanView, "Plan / Roof plan", Sheets.roofPlanView));
     for (s in archkit.NamedSection.list(plan))
       options.push(new SelectOption<String>(s.id, "Section / " + s.name, s.id));
     for (v in archkit.NamedElevation.list(plan))

@@ -1,13 +1,20 @@
 package deliverykit;
 
+import archkit.DrawingSet;
+import archkit.OpeningSchedule;
+import archkit.OpeningSchedule.OpeningQuery;
 import archkit.Plan;
+import archkit.RoomSchedule;
+import archkit.RoomSchedule.RoomQuery;
 import archkit.SheetExport;
+import archkit.Sheets;
 import codes.pt.Rule.RuleResult;
 import deliverykit.HousingCost.HousingPrices;
+import drawingkit.Sheet;
 import framingkit.ShopPanels.ShopPanel;
-import framingkit.authoring.FramingPipeline;
-import projectkit.authoring.DocumentVariant;
+import framingkit.authoring.FramingAuthoring;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
@@ -18,20 +25,59 @@ struct PackageFile {
   public final text:String;
 }
 
-/** One review issue of a house. Every file is resolved from the same source, whose hash is the revision. */
+/** Resolved in-memory building delivery bundle ready to inspect or write to disk. */
+class HousingPackageResult {
+  public final revision:String;
+  public final plan:Plan;
+  public final sheets:ReadonlyArray<Sheet>;
+  public final files:ReadonlyArray<PackageFile>;
+  public final index:String;
+
+  public function new(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<PackageFile>, index:String) {
+    this.revision = revision;
+    this.plan = plan;
+    this.sheets = sheets;
+    this.files = files;
+    this.index = index;
+  }
+
+  public function file(name:String):Null<PackageFile> return files.find(f -> f.name == name);
+}
+
+/** One review issue of a building. Every file is resolved from the same source, whose hash is the revision. */
 class HousingPackage {
+  /** Resolves all sheets, schedules, steel registers, budgets, and BOM in memory from `plan`. */
+  public static function build(plan:Plan, revision:String = ""):Result<HousingPackageResult, String> {
+    final rev = revision.trim() != "" ? revision.trim() : computeRevision(plan.binding.document.source);
+    final sheeted = plan.binding.value.sheet.length > 0 ? plan : try DrawingSet.createDeliverySet(plan);
+    final pages:Array<Sheet> = [];
+    for (s in sheeted.binding.value.sheet) {
+      final page = try Sheets.compose(sheeted, s.header.id ?? "");
+      final issue = page.problem();
+      if (issue != "") return Err('Sheet ${s.number}: $issue');
+      pages.push(page);
+    }
+    final files = try registers(sheeted, rev);
+    final idx = index(sheeted, rev, files);
+    return Ok(new HousingPackageResult(rev, sheeted, pages, files, idx));
+  }
+
   public static function write(house:String, directory:String):Result<String, String> {
-    final source = try DocumentVariant.open(house);
-    final plan = try FramingPipeline.load(source);
-    final digest = Sha256.digest(Bytes.ofString(source)).toHex();
-    final revision = "R-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
-    final files = try registers(plan, revision);
+    final plan = try DeliveryCli.loadHouse(house);
+    final revision = computeRevision(plan.binding.document.source);
+    final pkg = try build(plan, revision);
     final out = Path.of(directory);
-    try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
-    try SheetExport.pdf(plan, null, out.join("drawings.pdf").toString());
-    for (f in files) try save(out, f.name, f.text);
-    try save(out, "index.md", index(plan, revision, files));
-    return Ok('$revision: ${plan.binding.value.sheet.length} sheets and ${files.length + 2} files in $directory');
+    if (!Files.metadata(out).isOk())
+      try Files.createDirectory(out).mapErr(e -> 'Cannot create $directory: ${e.describe()}');
+    try SheetExport.pdf(pkg.plan, null, out.join("drawings.pdf").toString());
+    for (f in pkg.files) try save(out, f.name, f.text);
+    try save(out, "index.md", pkg.index);
+    return Ok('$revision: ${pkg.sheets.length} sheets and ${pkg.files.length + 2} files in $directory');
+  }
+
+  static function computeRevision(source:String):String {
+    final digest = Sha256.digest(Bytes.ofString(source)).toHex();
+    return "R-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
   }
 
   static function registers(plan:Plan, revision:String):Result<Array<PackageFile>, String> {
@@ -41,8 +87,10 @@ class HousingPackage {
     final kits = new framingkit.AssemblyPlan(framing, new framingkit.AssemblyPlan.KitLimits(revision:),
       new framingkit.ProductionPlan.ProductionLimits());
     final manual = new framingkit.HouseManual(kits);
-    final measures = try HousingMeasures.read(plan);
-    final cost = new HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
+    final rooms = new RoomSchedule(plan, new RoomQuery());
+    final doors = new OpeningSchedule(plan, new OpeningQuery("doors"));
+    final windows = new OpeningSchedule(plan, new OpeningQuery("windows"));
+
     final result = [
       new PackageFile("assembly-manual.html", "Steel elevations, kits and fixings. Open in a browser", manual.html()),
       new PackageFile("kit-labels.html", "Printable label for each kit and member",
@@ -64,31 +112,63 @@ class HousingPackage {
         framingkit.authoring.CableRun.csv(framingkit.authoring.CableRun.all(plan, wallPanels))),
       new PackageFile("service-frames.csv", "Steel, pipes, fittings and site joints of each water frame",
         framingkit.authoring.WorkshopFrame.csv(plan)),
-      new PackageFile("openings.csv", "Doors and windows for suppliers", archkit.OpeningSchedule.supplierCsv(plan)),
+      new PackageFile("rooms.csv", "Rooms and areas across all storeys", rooms.csv(RoomSchedule.columns())),
+      new PackageFile("doors.csv", "Doors across all storeys", doors.csv(OpeningSchedule.columns("doors"))),
+      new PackageFile("windows.csv", "Windows across all storeys", windows.csv(OpeningSchedule.columns("windows"))),
+      new PackageFile("openings.csv", "Doors and windows for suppliers", OpeningSchedule.supplierCsv(plan)),
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),
-      new PackageFile("wall-boards.csv", "Wall board areas and pieces", try HousingBoards.csv(plan)),
-      new PackageFile("floor-insulation.csv", "Floor insulation cuts", try HousingFloor.cuts(plan)),
-      new PackageFile("services.csv", "Water, waste, extract and rainwater routes", archkit.ServiceLayout.csv(plan)),
-      new PackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan)),
-      new PackageFile("rainwater.csv", "Gutter, downpipe and drain check",
-        try archkit.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA())),
-      new PackageFile("roof-moisture.csv", "Condensation check under the roof panel",
-        try archkit.RoofMoistureReview.csv(plan)),
-      new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures))
+      new PackageFile("services.csv", "Water, waste, extract and rainwater routes",
+        archkit.ServiceLayout.csv(plan, FramingAuthoring.extension())),
+      new PackageFile("electrical.csv", "Devices and circuits", archkit.ElectricalLayout.csv(plan))
     ];
+    if (HousingBoards.csv(plan) is Ok(boardsCsv))
+      result.push(new PackageFile("wall-boards.csv", "Wall board areas and pieces", boardsCsv));
+    if (HousingFloor.cuts(plan) is Ok(floorCuts))
+      result.push(new PackageFile("floor-insulation.csv", "Floor insulation cuts", floorCuts));
+    if (archkit.RainwaterReview.csv(plan, codes.pt.Rainfall.regionA()) is Ok(rainCsv))
+      result.push(new PackageFile("rainwater.csv", "Gutter, downpipe and drain check", rainCsv));
+    if (archkit.RoofMoistureReview.csv(plan) is Ok(moistureCsv))
+      result.push(new PackageFile("roof-moisture.csv", "Condensation check under the roof panel", moistureCsv));
+
+    switch HousingMeasures.read(plan) {
+      case Ok(measures):
+        final cost = new HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
+        result.push(new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures)));
+        if (HousingAccounting.read(plan, cost, revision:) is Ok(account))
+          result.push(new PackageFile("accounting.csv", "Reconciled building quantity account", account.csv()));
+        final panels = measures.panels;
+        if (panels != null)
+          result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
+      case Err(_):
+        final budget = try BuildingBudget.compute(plan, revision:);
+        result.push(new PackageFile("costs.csv", "Materials, waste and labour budget by category", budget.csv()));
+        result.push(new PackageFile("budget.md", "Building budget summary", budget.summary()));
+        result.push(new PackageFile("accounting.csv", "Reconciled building quantity account", budget.account.csv()));
+    }
+
     if (framing.purlins.length > 0)
       result.push(new PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",
         framingkit.PurlinRoof.schedule(framing.purlins)));
+    switch BlueprintBomBridge.fromPlan(plan) {
+      case Ok(bom) if (bom.items.length > 0):
+        result.push(new PackageFile("bom.csv", "Component and opening BOM reconciled across all storeys", bom.csv()));
+      default:
+    }
+    if (plan.components.length > 0) {
+      if (KitLockfile.capturePlan(plan) is Ok(lockText))
+        result.push(new PackageFile("kit-lockfile.hxon", "Deterministic ADR-006 component blueprint lockfile",
+          lockText));
+    }
     result.push(new PackageFile("rules-pt.csv",
       "Portuguese rules for rooms, power and telecom, checked against the model",
       RuleResult.csv(try RuleResult.all(plan))));
-    final board = try archkit.BoardSchedule.resolve(plan);
-    if (board != null)
-      result.push(new PackageFile("board.csv", "Breakers, cable sizes and spaces in the electrical board",
-        board.csv()));
-    final panels = measures.panels;
-    if (panels != null) result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
+    switch archkit.BoardSchedule.resolve(plan) {
+      case Ok(board) if (board != null):
+        result.push(new PackageFile("board.csv", "Breakers, cable sizes and spaces in the electrical board",
+          board.csv()));
+      default:
+    }
     return Ok(result);
   }
 

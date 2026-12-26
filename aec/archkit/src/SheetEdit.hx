@@ -159,9 +159,10 @@ class SheetEdit {
   public static function place(plan:Plan, id:String, view:String, scale:Int):Result<Plan, String> {
     final sheet = plan.binding.document.byId(id);
     final target = plan.binding.document.byId(view);
-    if (sheet == null || sheet.kind != "sheet" || (target == null && view != Sheets.registerView))
+    final special = view == Sheets.registerView || view == Sheets.roofPlanView;
+    if (sheet == null || sheet.kind != "sheet" || (target == null && !special))
       return Err("Missing sheet or view");
-    final title = target == null ? "Drawing register" : target.labels[0];
+    final title = target != null ? target.labels[0] : view == Sheets.roofPlanView ? "Roof plan" : "Drawing register";
     final table = Sheets.isTable(plan, view);
     if (table) scale = 1;
     final key = Authoring.allocator(plan)();

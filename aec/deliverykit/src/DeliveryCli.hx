@@ -23,6 +23,22 @@ import supplykit.SupplyPlan;
 
 /** CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports. */
 class DeliveryCli {
+  /** Default canonical houses checked by `--check-all` when no explicit paths are supplied. */
+  public static final defaultHouses:Array<String> = [
+    "housing-t1.hxon",
+    "housing-t2.hxon",
+    "housing-t3.hxon",
+    "housing-t2-z-roof.hxon",
+    "housing-t2-workshop.hxon",
+    "housing-two-storey-hip.hxon"
+  ];
+
+  /** Resolves `defaultHouses` against either the current examples directory or the repository root. */
+  public static function defaultHousePaths():Array<String> {
+    final base = Files.metadata(defaultHouses[0]).isOk() ? "." : "aec/framingkit/examples";
+    return [for (name in defaultHouses) base == "." ? name : Path.of(base).join(name).toString()];
+  }
+
   /** Every command accepts a complete house or a variant of one. */
   public static function loadHouse(path:String):Result<Plan, String> {
     final variant = try DocumentVariant.load(path);
@@ -303,8 +319,8 @@ class DeliveryCli {
       return Ok();
     }
     if (args.length > 0 && args[0] == "--check-all") {
-      if (args.length < 2) return Err("Usage: --check-all building.hxon ...");
-      if (!checkAll(args.slice(1))) Environment.exit(1);
+      final paths = args.length < 2 ? defaultHousePaths() : args.slice(1);
+      if (!checkAll(paths)) Environment.exit(1);
       return Ok();
     }
     if (args.length > 0 && args[0] == "--check-site") {

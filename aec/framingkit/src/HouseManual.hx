@@ -25,14 +25,13 @@ class HouseManual {
     this.plan = plan;
     final hardware:Map<String, String> = [];
     for (r in plan.frame.walls) for (pin in r.rivets) hardware.set(pin.id, pin.code);
+    for (r in plan.frame.floors) for (pin in r.rivets) hardware.set(pin.id, pin.code);
     for (r in plan.frame.cassettes) for (pin in r.rivets) hardware.set(pin.id, pin.code);
     for (a in plan.frame.anchors) hardware.set(a.id, a.description());
+    for (b in plan.frame.bearings) hardware.set(b.id, b.description());
     final seen:Map<String, HouseJoint> = [];
     for (host in plan.hosts) {
-      if (host.stage == "Base"
-        || host.stage == "Floor"
-        || host.stage == "Ceiling") throw new Exception("House manual supports walls and roof cassettes only");
-      if (host.stage != "Roof") walls.push(new WallGuide(plan, host.id));
+      if (host.stage == "Exterior" || host.stage == "Interior") walls.push(new WallGuide(plan, host.id, host.level));
       for (kit in host.kits) for (i in 0...kit.pieces.length) {
         final tag = kit.tag(i);
         for (op in kit.pieces[i].part.entry.operations) {

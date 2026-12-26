@@ -120,6 +120,9 @@ class AssemblyPlan {
         final supports = [for (seat in unit.bearings) seat.wall.id];
         hosts.push(new AssemblyHost(level.id, unit.id, "Roof cassette " + unit.index, "Roof", supports));
       }
+      for (roofFrame in frame.generalRoofs) if (roofFrame.roof.spec.level == level.id) {
+        hosts.push(new AssemblyHost(level.id, roofFrame.id, roofFrame.roof.spec.label, "Roof", []));
+      }
     }
     final seen:Map<String, Bool> = [];
     for (batch in production.batches) for (piece in batch.pieces) {

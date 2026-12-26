@@ -1211,6 +1211,21 @@
      "doc": "CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports.",
      "fields": [
       {
+       "name": "defaultHouses",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true,
+       "doc": "Default canonical houses checked by `--check-all` when no explicit paths are supplied."
+      },
+      {
+       "name": "defaultHousePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true,
+       "doc": "Resolves `defaultHouses` against either the current examples directory or the repository root."
+      },
+      {
        "name": "loadHouse",
        "kind": "method",
        "signature": "(path:String):Result<Plan, String>",
@@ -1514,13 +1529,68 @@
      "name": "HousingPackage",
      "kind": "class",
      "file": "aec/deliverykit/src/HousingPackage.hx",
-     "doc": "One review issue of a house. Every file is resolved from the same source, whose hash is the revision.",
+     "doc": "One review issue of a building. Every file is resolved from the same source, whose hash is the revision.",
      "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(plan:Plan, revision:String = \"\"):Result<HousingPackageResult, String>",
+       "static": true,
+       "doc": "Resolves all sheets, schedules, steel registers, budgets, and BOM in memory from `plan`."
+      },
       {
        "name": "write",
        "kind": "method",
        "signature": "(house:String, directory:String):Result<String, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "HousingPackageResult",
+     "kind": "class",
+     "file": "aec/deliverykit/src/HousingPackage.hx",
+     "doc": "Resolved in-memory building delivery bundle ready to inspect or write to disk.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Sheet>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<PackageFile>",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<PackageFile>, index:String)"
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(name:String):Null<PackageFile>"
       }
      ]
     },

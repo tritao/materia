@@ -17,6 +17,8 @@ enum ExampleKind {
   Project(path:String);
   /** A document-backed ADR-006 / design project manifest opened directly without code execution. */
   DocumentProject(path:String);
+  /** A standalone HXON building or multi-building site design opened as an editable copy. */
+  DesignFile(path:String);
   /** A registered, compiled setup script (see SetupScriptRegistry). */
   Script(reference:String);
   /** The saved rack-to-table worker document, started in realtime. */
@@ -36,6 +38,7 @@ enum abstract ExampleCategory(String) to String {
   var CadAndDesign = "CAD & design";
   var PeopleAndSimulation = "People & simulation";
   var Machines = "Machines";
+  var Architecture = "Architecture";
 }
 
 typedef ExampleEntry = {
@@ -61,7 +64,8 @@ class ExampleCatalog {
     ExampleCategory.FoamCutting,
     ExampleCategory.CadAndDesign,
     ExampleCategory.PeopleAndSimulation,
-    ExampleCategory.Machines
+    ExampleCategory.Machines,
+    ExampleCategory.Architecture
   ];
 
   public static final entries:Array<ExampleEntry> = [
@@ -565,6 +569,38 @@ class ExampleCatalog {
       tag: "ADR-006 machine",
       category: ExampleCategory.Machines,
       kind: DocumentProject("machines/machine-tending/materia.project.hxon")
+    },
+    {
+      id: "housing-two-storey-hip",
+      title: "Casa Serra T3 (2-storey hip)",
+      description: ["2-storey L-shaped LGS house, U-stair,", "hip/valley dormer roof and 2-storey MEP"],
+      tag: "Multi-storey building",
+      category: ExampleCategory.Architecture,
+      kind: DesignFile("aec/framingkit/examples/housing-two-storey-hip.hxon")
+    },
+    {
+      id: "housing-t2",
+      title: "Casa Pátio T2",
+      description: ["Single-storey LGS house with shared", "kit, Warren roof and routed MEP"],
+      tag: "Building",
+      category: ExampleCategory.Architecture,
+      kind: DesignFile("aec/framingkit/examples/housing-t2.hxon")
+    },
+    {
+      id: "warehouse-500",
+      title: "Warehouse 500 m²",
+      description: ["Industrial steel hall with office core,", "loading doors and BuildingBudget"],
+      tag: "Building",
+      category: ExampleCategory.Architecture,
+      kind: DesignFile("aec/deliverykit/examples/warehouse-500.hxon")
+    },
+    {
+      id: "plot-two-houses-warehouse",
+      title: "Estate plot (2 houses + warehouse)",
+      description: ["Multi-building site with terrain,", "truck access and combined SiteBudget"],
+      tag: "Multi-building site",
+      category: ExampleCategory.Architecture,
+      kind: DesignFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon")
     }
   ];
 
@@ -617,7 +653,7 @@ class ExampleCatalog {
     return BrowserExamples.has(entry.id);
     #else
     return switch (entry.kind) {
-      case Project(path) | DocumentProject(path):
+      case Project(path) | DocumentProject(path) | DesignFile(path):
         RepositoryFiles.exists(path);
       case Script(reference):
         SetupScriptRegistry.references().indexOf(reference) >= 0;
@@ -680,6 +716,10 @@ class ExampleCatalog {
         final selection = app.DesignProject.inspect(resolved);
         if (selection == null) throw 'Not a design project: $resolved';
         app.session.openLinked(selection);
+        app.documentChanged();
+        showModel(app);
+      case DesignFile(path):
+        app.session.openExample(RepositoryFiles.resolve(path));
         app.documentChanged();
         showModel(app);
       case Script(reference):

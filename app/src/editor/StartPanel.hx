@@ -246,6 +246,8 @@ class StartPanel {
     var actionLabel = switch (entry.kind) {
       case Project(_) | DocumentProject(_):
         "Open project";
+      case DesignFile(_):
+        "Open building";
       case Script(_) | WorkerRackToTable | WorkerGallery:
         "Open example";
     };
@@ -426,6 +428,8 @@ class StartPanel {
   static function exampleIcon(entry:ExampleEntry):IconName return switch (entry.kind) {
     case Project(_) | DocumentProject(_):
       IconName.Cube;
+    case DesignFile(_):
+      IconName.Building;
     case Script(_) | WorkerRackToTable | WorkerGallery:
       IconName.Radar;
   };

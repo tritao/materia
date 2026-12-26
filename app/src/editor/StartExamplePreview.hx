@@ -74,7 +74,7 @@ class StartExamplePreview {
   static function savedPicture(entry:ExampleEntry, thumbnails:DocumentThumbnails):Null<Image> {
     if (entry.variantId != null) return null;
     return switch entry.kind {
-      case Project(path) | DocumentProject(path): thumbnails.load(RepositoryFiles.resolve(path));
+      case Project(path) | DocumentProject(path) | DesignFile(path): thumbnails.load(RepositoryFiles.resolve(path));
       default: null;
     };
   }
@@ -222,9 +222,29 @@ class StartExamplePreview {
         workerRackToTable(o, d);
       case "worker-gallery":
         workerGallery(o, d);
+      case "housing-two-storey-hip", "housing-t2", "warehouse-500", "plot-two-houses-warehouse":
+        architectureBuilding(o, d);
       default:
         drawingSheet(o, d);
     }
+  }
+
+  /** Two-storey hip-roof house silhouette with dormer and ground/upper windows. */
+  static function architectureBuilding(o:PreviewPen, d:PreviewPen):Void {
+    o.line([36, 78, 190, 78]);
+    o.line([56, 78, 56, 36, 170, 36, 170, 78]);
+    o.line([48, 36, 86, 14, 140, 14, 178, 36]);
+    d.line([56, 57, 170, 57]);
+    // Dormer on front slope
+    o.line([100, 30, 100, 20, 126, 20, 126, 30]);
+    d.rect(106, 23, 14, 6);
+    // Entry door and windows
+    d.rect(72, 62, 14, 16);
+    d.rect(98, 62, 22, 10);
+    d.rect(134, 62, 22, 10);
+    d.rect(70, 42, 18, 10);
+    d.rect(104, 42, 18, 10);
+    d.rect(138, 42, 18, 10);
   }
 
   /** A rack of addressed bins with pick lights, beside an operator bench with a monitor. */

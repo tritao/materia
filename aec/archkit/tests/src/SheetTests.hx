@@ -432,3 +432,77 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.that(archkit.DimensionFormat.setMarker(base, "invalid").isErr());
   Expect.that(archkit.DimensionFormat.setTextHeight(base, 4.0).isErr());
 }
+
+@:test function roofPlanAndMultiStoreyDeliverySet():Void {
+  // 3-storey building with openings, furniture, stair, and hip roof exercises generic N-storey delivery sheets.
+  final source = 'Building "Three Storey" #1 {\n'
+    + '  exterior = "e0"\n  partition = "e1"\n'
+    + '  assembly "Envelope" #e0 { layer "Exterior" #e01 { thickness = 250mm } }\n'
+    + '  assembly "Partition" #e1 { layer "Interior" #e11 { thickness = 120mm } }\n'
+    + '  assembly "RoofCover" #r0 { layer "Panel" #r01 { thickness = 160mm } }\n'
+    + '  level "Ground" #l0 { elevation = 0mm height = 3000mm slab = 200mm\n'
+    + '    space "Living" #s0 { use = "living" width = 6000mm depth = 5000mm\n'
+    + '      door "Entry" #d0 { face = "south" along = 1000mm width = 900mm height = 2100mm }\n'
+    + '      window "South W1" #w0 { face = "south" along = 3200mm width = 1600mm height = 1400mm sill = 900mm }\n'
+    + '      furniture "Sofa" #f0 { face = "north" along = 300mm width = 2000mm depth = 800mm }\n'
+    + '    }\n'
+    + '    space "Hall" #s1 { use = "hall" x = 6000mm width = 3000mm depth = 5000mm }\n'
+    + '  }\n'
+    + '  level "First" #l1 { elevation = 3000mm height = 3000mm slab = 200mm\n'
+    + '    space "Bedroom 1" #s2 { use = "bedroom" width = 6000mm depth = 5000mm\n'
+    + '      door "Bed 1" #d1 { face = "east" along = 1000mm width = 800mm height = 2100mm }\n'
+    + '      window "South W2" #w1 { face = "south" along = 2000mm width = 1400mm height = 1400mm sill = 900mm }\n'
+    + '      furniture "Wardrobe" #f1 { face = "west" along = 300mm width = 1800mm depth = 600mm }\n'
+    + '    }\n'
+    + '    space "Landing 1" #s3 { use = "hall" x = 6000mm width = 3000mm depth = 5000mm }\n'
+    + '  }\n'
+    + '  level "Second" #l2 { elevation = 6000mm height = 3000mm slab = 200mm\n'
+    + '    space "Studio" #s4 { use = "work" width = 9000mm depth = 5000mm\n'
+    + '      window "East W3" #w2 { face = "east" along = 1500mm width = 1600mm height = 1400mm sill = 900mm }\n'
+    + '    }\n'
+    + '  }\n'
+    + '  stair "Main stair" #st0 { base = "l0" top = "l1" x = 7500mm y = 1200mm direction = "north" run = 2400mm width = 1000mm }\n'
+    + '  roof "Main hip" #rf0 { level = "l2" form = "hip" ridge = "x" pitch = 35 overhang = 400mm assembly = "r0" }\n'
+    + '}\n';
+  final base = Plan.load(source).unwrap();
+  final set = archkit.DrawingSet.createDeliverySet(base).unwrap();
+  expectPrintable(set);
+
+  final sheets = set.binding.value.sheet;
+  // 3 dedicated per-storey floor plans + 1 roof plan + elevations + sections + room/door/window schedules.
+  Expect.that(sheets.exists(s -> s.number == "A101" && s.viewport.length == 1 && s.viewport[0].view == "l0"));
+  Expect.that(sheets.exists(s -> s.number == "A102" && s.viewport.length == 1 && s.viewport[0].view == "l1"));
+  Expect.that(sheets.exists(s -> s.number == "A103" && s.viewport.length == 1 && s.viewport[0].view == "l2"));
+  Expect.that(sheets.exists(s -> s.viewport.exists(v -> v.view == Sheets.roofPlanView)));
+  Expect.equal(archkit.NamedElevation.list(set).length, 4);
+  Expect.equal(archkit.NamedSection.list(set).length, 2);
+
+  // Furnished rooms (Living and Bedroom 1) still display their room labels on their storey plans.
+  final groundSvg = SheetSvg.render(Sheets.compose(set, sheets.find(s -> s.number == "A101")?.header?.id ?? "")
+    .unwrap()).unwrap();
+  Expect.that(groundSvg.contains("Living") && groundSvg.contains("Hall"));
+  final firstSvg = SheetSvg.render(Sheets.compose(set, sheets.find(s -> s.number == "A102")?.header?.id ?? "")
+    .unwrap()).unwrap();
+  Expect.that(firstSvg.contains("Bedroom 1") && firstSvg.contains("Landing 1"));
+
+  // Roof plan renders roof slope summary and roof geometry cleanly.
+  final roofSheet = sheets.find(s -> s.viewport.exists(v -> v.view == Sheets.roofPlanView));
+  Expect.that(roofSheet != null);
+  final roofSvg = SheetSvg.render(Sheets.compose(set, roofSheet?.header?.id ?? "").unwrap()).unwrap();
+  Expect.that(roofSvg.contains("hip 35%"));
+
+  // Multi-storey schedules cover all 3 storeys.
+  final roomSched = set.binding.value.schedule.find(s -> s.type == "rooms");
+  final doorSched = set.binding.value.schedule.find(s -> s.type == "doors");
+  final winSched = set.binding.value.schedule.find(s -> s.type == "windows");
+  Expect.that(roomSched != null && doorSched != null && winSched != null);
+  final roomSchedId = roomSched?.header?.id ?? "";
+  final roomSheetId = sheets.find(s -> s.viewport.exists(v -> v.view == roomSchedId))?.header?.id ?? "";
+  final roomSvg = SheetSvg.render(Sheets.compose(set, roomSheetId).unwrap()).unwrap();
+  Expect.that(roomSvg.contains("Ground") && roomSvg.contains("First") && roomSvg.contains("Second"));
+
+  // Placing a roof plan on a building without roofs is rejected.
+  final noRoof = archkit.SheetEdit.create(Plan.load(Embed.text("../../examples/stack.hxon")).unwrap()).unwrap();
+  final sid = noRoof.binding.value.sheet[0].header.id ?? "";
+  Expect.that(archkit.SheetEdit.place(noRoof, sid, Sheets.roofPlanView, 100).isErr());
+}

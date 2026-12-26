@@ -20,6 +20,7 @@ class HouseFiles {
     "housing-t3-z-roof.hxon" => Embed.text("../../examples/housing-t3-z-roof.hxon"),
     "housing-t3-panels.hxon" => Embed.text("../../examples/housing-t3-panels.hxon"),
     "housing-t3-workshop.hxon" => Embed.text("../../examples/housing-t3-workshop.hxon"),
+    "housing-two-storey-hip.hxon" => Embed.text("../../examples/housing-two-storey-hip.hxon"),
     "housing-z-roof.hxon" => Embed.text("../../examples/housing-z-roof.hxon"),
     "housing-panels.hxon" => Embed.text("../../examples/housing-panels.hxon")
   ];
