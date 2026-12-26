@@ -17,6 +17,7 @@ struct SampleServoParams {
   public final sealing:String = "IP65";
   @:Catalog(true)
   public final frame:String = "60mm";
+  public final poles:Int = 8;
   public final brake:Bool = false;
   @:Quantity("length", "mm")
   public final cableLength:Null<Float> = null;
@@ -117,14 +118,44 @@ struct SampleServoParams {
     ["wallDepth" => Number(400, "length")]).unwrap();
   Expect.that(ok250.hash() != ok400.hash());
 
-  // Contract derivation works cleanly with ComponentContract
+  // Contract derivation works cleanly with ComponentContract (both custom and default block kinds)
   final contract = window.contract("windowType", "window").unwrap();
   Expect.equal(contract.parameters.length, 2);
+  final defaultContract = window.contract().unwrap();
+  Expect.equal(defaultContract.parameters.length, 2);
+}
+
+@:test function descriptorAppliesDynamicDefaultsForUnauthoredFields():Void {
+  final motor = new ComponentDescriptor("acme.motor", "Motor", "1.0", Code, [
+    new InputSpec("series", "String", Text("60mm"), null, new ParameterHints(["40mm", "60mm"], null, null, true)),
+    new InputSpec("power", "quantity:power", Number(400, "power"), "W", new ParameterHints([], 50, 1000))
+  ], [], (inputs, _) -> Ok(new Blueprint("acme.motor", "1.0", FeatureGraph([]), [], [
+    new BlueprintFacet("rating", ["power" => inputs.get("power") ?? Nil])
+  ], [])), (inputs, _) -> {
+    final series = switch inputs.get("series") {
+      case Text(s): s;
+      default: "60mm";
+    };
+    final isSmall = series == "40mm";
+    new InterfaceState([
+      "power" => new FieldControl(new ParameterHints([], isSmall ? 50 : 200, isSmall ? 200 : 1000), true, true,
+        Number(isSmall ? 100 : 400, "power"))
+    ], []);
+  });
+  // Switching series to "40mm" without authoring "power" adopts dynamic default 100 W instead of failing at 400 W
+  final small = motor.build(["series" => Text("40mm")]).unwrap();
+  final rating = small.facet("rating");
+  Expect.that(rating != null);
+  if (rating != null) {
+    Expect.that(rating.fields.get("power").match(Number(100, "power")));
+  }
+  // Explicitly authoring an out-of-range power still fails validation
+  Expect.that(motor.build(["series" => Text("40mm"), "power" => Number(400, "power")]).isErr());
 }
 
 @:test function structDescriptorDerivesInputsAndDecodesTypedStruct():Void {
   final inputs = StructDescriptor.inputsFrom(typeInfo<SampleServoParams>()).unwrap();
-  Expect.equal(inputs.length, 6);
+  Expect.equal(inputs.length, 7);
 
   final byName = new Map<String, InputSpec>();
   for (s in inputs) byName.set(s.name, s);
@@ -154,6 +185,7 @@ struct SampleServoParams {
     "shaft" => Number(19.0, "length"),
     "sealing" => Text("IP67"),
     "frame" => Text("80mm"),
+    "poles" => Number(10.0, ""),
     "brake" => Boolean(true),
     "cableLength" => Number(3000.0, "length")
   ];
@@ -163,6 +195,7 @@ struct SampleServoParams {
   Expect.equal(decoded.shaft, 19.0);
   Expect.equal(decoded.sealing, "IP67");
   Expect.equal(decoded.frame, "80mm");
+  Expect.equal(decoded.poles, 10);
   Expect.that(decoded.brake);
   Expect.that(decoded.cableLength == 3000.0);
 }

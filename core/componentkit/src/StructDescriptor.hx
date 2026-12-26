@@ -3,6 +3,7 @@ package componentkit;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor.InputSpec;
 import runtime.TypeInfo;
+import std.Int64;
 import std.expression.Value;
 import std.json.Json;
 import std.json.JsonField;
@@ -116,7 +117,10 @@ class StructDescriptor {
 
   static function toJsonValue(value:Value):Result<JsonValue, String> {
     return switch value {
-      case Number(amount, _) if (Math.isFinite(amount)): Ok(JsonValue.Number(amount));
+      case Number(amount, _) if (Math.isFinite(amount)):
+        if (Math.floor(amount) == amount && Math.abs(amount) <= 9007199254740991.0)
+          Ok(JsonValue.Integer(Int64.fromFloat(amount)))
+            else Ok(JsonValue.Number(amount));
       case Number(_, _): Err("Cannot encode non-finite number");
       case Text(s): Ok(JsonValue.Text(s));
       case Boolean(b): Ok(JsonValue.Bool(b));

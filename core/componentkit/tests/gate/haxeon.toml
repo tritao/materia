@@ -1,0 +1,22 @@
+version = 1
+entry = "PrototypeGateTests"
+sources = [
+  "src/PrototypeGateTests.hx",
+  "../../../../manufacturing/machinekit/haxe/src/machinekit/component/ServoBlueprint.hx"
+]
+sourceRoots = ["src", "../../../../manufacturing/machinekit/haxe/src"]
+outputDir = "build"
+
+[package]
+name = "componentkit-prototype-gate"
+
+[dependencies]
+"componentkit" = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+"cadkit" = { workspace = true }
+"archkit" = { workspace = true }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

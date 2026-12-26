@@ -220,7 +220,12 @@ class BlueprintCompiler {
     if (features.length == 0) return Err('FeatureGraph for "$componentId" has no features');
     final doc = new Document(null, true, "mm");
     final byId = new Map<String, Feature>();
+    final unconsumed:Array<Feature> = [];
     var lastSolid:Null<Feature> = null;
+
+    function markConsumed(feat:Feature):Void {
+      unconsumed.remove(feat);
+    }
 
     try {
       for (f in features) {
@@ -235,7 +240,7 @@ class BlueprintCompiler {
             final base = doc.add(new BlockFeature(sx, sy, sz, align));
             final ox = readLength(fields, ["ox", "origin_x", "cx"], 0.0);
             final oy = readLength(fields, ["oy", "origin_y", "cy"], 0.0);
-            final oz = readLength(fields, ["oz", "origin_z", "cz"], 0.0);
+            final oz = readLength(fields, ["oz", "origin_z", "cz", "zMin"], 0.0);
             if (ox != 0.0 || oy != 0.0 || oz != 0.0) {
               doc.add(PlaceFeature.offset(base, ox, oy, oz));
             } else {
@@ -249,7 +254,7 @@ class BlueprintCompiler {
               doc.close();
               return Err('FeatureGraph cylinder "${f.id}" requires radius or diameter');
             };
-            final fromVal = readLength(fields, ["from"], 0.0);
+            final fromVal = readLength(fields, ["from", "zMin"], 0.0);
             final toOpt = readOptionalLength(fields, ["to"]);
             final hOpt = readOptionalLength(fields, ["height", "length"]);
             final toVal = if (toOpt != null) toOpt else if (hOpt != null) fromVal + hOpt else {
@@ -275,15 +280,31 @@ class BlueprintCompiler {
             final firstId = readString(fields, ["first", "target"]);
             final secondId = readString(fields, ["second", "tool"]);
             final first = firstId != null ? byId.get(firstId) : lastSolid;
-            final second = secondId != null ? byId.get(secondId) : null;
             if (first == null) {
               doc.close();
               return Err('FeatureGraph $kind "${f.id}" missing base feature');
             }
+            final second:Null<Feature> = if (secondId != null) {
+              byId.get(secondId);
+            } else if (readOptionalLength(fields, ["x", "width"]) != null) {
+              final sx = try requireLength(fields, ["x", "width"], 'feature "${f.id}"');
+              final sy = try requireLength(fields, ["y", "depth"], 'feature "${f.id}"');
+              final sz = try requireLength(fields, ["z", "height", "length"], 'feature "${f.id}"');
+              final align = readStringList(fields, ["align"]) ?? ["centre", "centre", "min"];
+              final toolBase = doc.add(new BlockFeature(sx, sy, sz, align));
+              final ox = readLength(fields, ["ox", "origin_x", "cx"], 0.0);
+              final oy = readLength(fields, ["oy", "origin_y", "cy"], 0.0);
+              final oz = readLength(fields, ["oz", "origin_z", "cz", "zMin"], 0.0);
+              (ox != 0.0 || oy != 0.0 || oz != 0.0) ? doc.add(PlaceFeature.offset(toolBase, ox, oy, oz)) : toolBase;
+            } else {
+              null;
+            };
             if (second == null) {
               doc.close();
               return Err('FeatureGraph $kind "${f.id}" missing tool/second feature "$secondId"');
             }
+            markConsumed(first);
+            markConsumed(second);
             doc.add(new BooleanFeature(first, second, op));
 
           case "hole":
@@ -307,6 +328,7 @@ class BlueprintCompiler {
             final fromVal = readLength(fields, ["from"], depthOpt == null ? -1000.0 : 0.0);
             final toVal = readLength(fields, ["to"], depthOpt ?? 1000.0);
             final tool = doc.add(new CylinderAlongFeature(new Vector(ox, oy, oz), axis, radius, fromVal, toVal));
+            markConsumed(target);
             doc.add(new BooleanFeature(target, tool, BooleanOperation.Cut));
 
           case "place", "translate":
@@ -319,6 +341,7 @@ class BlueprintCompiler {
             final ox = readLength(fields, ["x", "ox", "dx"], 0.0);
             final oy = readLength(fields, ["y", "oy", "dy"], 0.0);
             final oz = readLength(fields, ["z", "oz", "dz"], 0.0);
+            markConsumed(src);
             doc.add(PlaceFeature.offset(src, ox, oy, oz));
 
           default:
@@ -330,6 +353,7 @@ class BlueprintCompiler {
           doc.nameFeature(built, "bp-" + f.id);
           byId.set(f.id, built);
         }
+        unconsumed.push(built);
         lastSolid = built;
       }
 
@@ -339,7 +363,18 @@ class BlueprintCompiler {
       }
       doc.setOutput(lastSolid);
       doc.recompute();
-      final resultShape = doc.result().cloneShape();
+      final resultShape = if (unconsumed.length <= 1) {
+        doc.result().cloneShape();
+      } else {
+        final shapes:Array<Shape> = [];
+        for (u in unconsumed) {
+          final s = u.currentShape();
+          if (s != null) shapes.push(s.cloneShape());
+        }
+        final combined = Shape.compound(shapes);
+        for (s in shapes) s.close();
+        combined;
+      };
       return Ok({document: doc, part: new Part(resultShape), featuresById: byId});
     } catch (error:Exception) {
       if (!doc.isClosed()) doc.close();

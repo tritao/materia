@@ -575,24 +575,33 @@ class ComponentAssembly {
         }
       }
 
-      // Unified ADR-006 precedence: occurrence `set` > variant `set` > descriptor default.
-      final resolvedInputs = new Map<String, Value>();
+      // Unified ADR-006 precedence: occurrence `set` > variant `set` > dynamic describe() default > static default.
+      final explicitInputs = new Map<String, Value>();
       for (spec in descriptor.inputs) {
         final local = authoredInputs.get(spec.name);
         if (local != null) {
-          resolvedInputs.set(spec.name, local.value);
+          explicitInputs.set(spec.name, local.value);
         } else if (linkedVariant != null && linkedVariant.authoredInputs.exists(spec.name)) {
           final inherited = linkedVariant.authoredInputs.get(spec.name);
-          if (inherited != null) resolvedInputs.set(spec.name, inherited.value);
-        } else if (spec.defaultValue != null) {
-          resolvedInputs.set(spec.name, spec.defaultValue);
+          if (inherited != null) explicitInputs.set(spec.name, inherited.value);
         }
       }
 
       final resolvedHost = new Map<String, Value>();
       for (name => assignment in hostInputs) resolvedHost.set(name, assignment.value);
 
-      final interfaceState = descriptor.describe(resolvedInputs, resolvedHost);
+      final interfaceState = descriptor.describe(explicitInputs, resolvedHost);
+      final resolvedInputs = new Map<String, Value>();
+      for (spec in descriptor.inputs) {
+        final explicit = explicitInputs.get(spec.name);
+        if (explicit != null) {
+          resolvedInputs.set(spec.name, explicit);
+        } else {
+          final ctrl = interfaceState.controls.get(spec.name);
+          if (ctrl != null && ctrl.defaultValue != null) resolvedInputs.set(spec.name, ctrl.defaultValue)
+          else if (spec.defaultValue != null) resolvedInputs.set(spec.name, spec.defaultValue);
+        }
+      }
       for (finding in interfaceState.findings) {
         final attributed = new ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id, finding.message,
           finding.severity, finding.offset ?? block.start);
@@ -602,7 +611,7 @@ class ComponentAssembly {
 
       var blueprint:Null<Blueprint> = null;
       var hash:Null<String> = null;
-      switch descriptor.build(resolvedInputs, resolvedHost) {
+      switch descriptor.build(explicitInputs, resolvedHost) {
         case Ok(bp):
           blueprint = bp;
           hash = bp.hash();

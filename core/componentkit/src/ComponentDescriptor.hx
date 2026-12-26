@@ -96,7 +96,7 @@ class ComponentDescriptor {
     return new InterfaceState(controls, dynamicState.findings);
   }
 
-  /** Validate required authored/host inputs, fill defaults, and produce a pure-data Blueprint. */
+  /** Validate required authored/host inputs, fill static & dynamic defaults, and produce a pure-data Blueprint. */
   public function build(authored:Map<String, Value>, ?host:Map<String, Value>):Result<Blueprint, String> {
     final resolved = mergeDefaults(authored);
     for (spec in inputs) {
@@ -110,8 +110,11 @@ class ComponentDescriptor {
     }
     final state = describe(resolved, hostValues);
     for (spec in inputs) {
-      final value = resolved.get(spec.name);
       final control = state.controls.get(spec.name);
+      if (!authored.exists(spec.name) && control != null && control.defaultValue != null) {
+        resolved.set(spec.name, control.defaultValue);
+      }
+      final value = resolved.get(spec.name);
       if (value != null && control != null) {
         switch value {
           case Number(n, _):
@@ -151,9 +154,10 @@ class ComponentDescriptor {
 
   function schemaSource(definitionKind:String, instanceKind:String,
       unitFn:String->Null<String>):Result<String, String> {
+    final rootKind = (definitionKind == "component" || instanceKind == "component") ? "document" : "component";
     final out = new StringBuilder();
-    out.append('schema "component" {\n');
-    out.append('  block "component" { children = ["$definitionKind", "$instanceKind"] }\n');
+    out.append('schema "$rootKind" {\n');
+    out.append('  block "$rootKind" { children = ["$definitionKind", "$instanceKind"] }\n');
     out.append('  block "$definitionKind" {\n    labels = 1\n');
     for (spec in inputs) try appendFieldRule(out, spec, true, unitFn);
     out.append('  }\n');
