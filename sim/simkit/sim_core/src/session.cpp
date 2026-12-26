@@ -673,8 +673,10 @@ void Session::destroy() {
 }
 
 HandleMap<Session> &sessions() {
-    static HandleMap<Session> value;
-    return value;
+    // Immortal handle table: matches frames() and registry() so exiting with a live
+    // nksim_session never tears down sessions during C++ static destruction.
+    static auto *const value = new HandleMap<Session>();
+    return *value;
 }
 
 HandleMap<Frame> &frames() {

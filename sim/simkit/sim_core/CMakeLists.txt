@@ -111,6 +111,16 @@ if(NK_BUILD_TESTS)
     target_link_libraries(nativekit_sim_core_session_tests PRIVATE NativeKit::sim_core)
     add_test(NAME sim_core_session COMMAND nativekit_sim_core_session_tests)
     set_tests_properties(sim_core_session PROPERTIES LABELS "sim;threading" TIMEOUT 30)
+
+    add_executable(nativekit_sim_core_exit_with_live_handles tests/exit_with_live_handles.cpp)
+    target_compile_features(nativekit_sim_core_exit_with_live_handles PRIVATE cxx_std_20)
+    materia_target_warnings(nativekit_sim_core_exit_with_live_handles)
+    target_link_libraries(nativekit_sim_core_exit_with_live_handles PRIVATE NativeKit::sim_core)
+    add_test(NAME sim_core_exit_with_live_handles COMMAND nativekit_sim_core_exit_with_live_handles)
+    set_tests_properties(sim_core_exit_with_live_handles PROPERTIES
+        LABELS "sim;abi"
+        TIMEOUT 30
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
 endif()
 
 install(TARGETS nativekit_sim_core EXPORT NativeKitTargets
