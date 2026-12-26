@@ -164,7 +164,8 @@ inline LadderResult structured_ladder_with_key(const Layers &layers,
             for(const auto &c:current_bounds){bool possible=false;
                 for(const auto &p:prior_bounds)if(c.first!=p.first){bool close=true;
                     for(unsigned j=0;j<s.joints;++j)if(c.second.lo[j]-p.second.hi[j]>s.jump[j]+1e-12 || p.second.lo[j]-c.second.hi[j]>s.jump[j]+1e-12)close=false;
-                    possible=possible || close;}can_flip[c.first]=possible;}
+                    possible=possible || close;}
+                can_flip[c.first]=possible;}
             for(unsigned i=0;i<current.size();++i){
                 const auto &c=current[i];
                 auto consider=[&](unsigned p){

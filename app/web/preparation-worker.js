@@ -20,9 +20,13 @@ function answer(bytes, pointer, sizePointer) {
 }
 const send = (type, fields = {}, transfer = []) => postMessage({version: VERSION, id: job, type, ...fields}, transfer);
 async function initialize() {
-  // Private fixed memory: no SharedArrayBuffer, native libraries, UI host or filesystem.
-  memory = new WebAssembly.Memory({initial: 8192, maximum: 8192});
-  return HaxeonWasmHost.instantiate(fetch("materia_preparation.wasm"), {
+  // Private worker memory: no SharedArrayBuffer, native libraries, UI host or filesystem.
+  // A wasm-gc worker owns and grows its own linear memory from 64 KiB; wasm32 imports a fixed 512 MiB memory.
+  const module = await WebAssembly.compileStreaming(fetch("materia_preparation.wasm"));
+  const importsMemory = WebAssembly.Module.imports(module)
+    .some(entry => entry.module === "env" && entry.name === "memory");
+  memory = importsMemory ? new WebAssembly.Memory({initial: 8192, maximum: 8192}) : null;
+  const guest = await HaxeonWasmHost.instantiate(module, {
     memory, emscripten: {
       _materia_prepare_input: (pointer, size) => { answer(input, pointer, size); return 0; },
       _materia_prepare_phase: pointer => send("progress", {phase: text(pointer)}),
@@ -34,6 +38,8 @@ async function initialize() {
     },
     print: line => console.log(line)
   });
+  memory ??= guest.exports.memory;
+  return guest;
 }
 onmessage = async ({data}) => {
   if (data.version !== VERSION || data.type !== "prepare" || input) return;

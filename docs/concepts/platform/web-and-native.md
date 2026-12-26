@@ -26,7 +26,7 @@ flowchart TB
   guest["Guest<br/>materia_guest.wasm<br/>the editor (Haxe)"]
   host["Host<br/>host/host.wasm (SDK web host)<br/>native kits (C/C++)"]
   worker["Web Worker<br/>project preparation"]
-  memory["One linear memory<br/>host heap, then guest heap"]
+  memory["Shared linear memory<br/>host-managed (wasm-gc) or partitioned (wasm32)"]
   page --> guest
   page --> host
   page --> worker
@@ -47,20 +47,22 @@ In the browser the editor is two WebAssembly modules.
   exports every C function the guest imports, and the memory contract through
   its `haxeon_memory_contract_*` functions.
 
-They share one fixed-size linear memory, split by a **memory contract**: the
-host's heap comes first, the guest's region follows, and the memory never
-grows. The guest is compiled against the contract and carries a copy of it; the
-page checks that the host agrees before it starts the guest, then drives the
-editor from `requestAnimationFrame`.
-
-The guest has two targets, both from the same Haxeon IR:
+They share linear memory under a **memory contract** that the page verifies
+before starting the guest, then drives the editor from `requestAnimationFrame`:
 
 - **wasm-gc** (the default) keeps Haxe objects as WebAssembly GC objects,
-  collected by the browser. It needs a browser with Wasm GC.
-- **wasm32** keeps Haxe objects in the shared memory with Haxeon's own
-  collector. It runs where Wasm GC does not, at several times the frame cost.
+  collected by the browser, and uses contract **v2 (host-managed)**:
+  Emscripten's own native allocator manages a growable linear memory starting
+  at 16 MiB (`ALLOW_MEMORY_GROWTH=1`), without `NativeKit::wasm_host_allocator`.
+  Only FFI scratch buffers and host-owned byte regions use linear memory. It
+  needs a browser with Wasm GC.
+- **wasm32** keeps Haxe objects in a fixed-size shared linear memory split by
+  contract **v1 (partitioned)**: the host's bounded `NativeKit::wasm_host_allocator`
+  heap comes first, the guest's region with Haxeon's own collector follows, and
+  the memory never grows. It runs where Wasm GC does not, at several times the
+  frame cost.
 
-Both call the same host through the same C interfaces. Those interfaces are the
+Both call the host through the same C interfaces. Those interfaces are the
 desktop ones, regenerated for the browser's 32-bit ABI, so a kit's boundary is
 written once.
 
@@ -127,7 +129,7 @@ in the browser with bounded lookahead.
 | Host program and linked kits | `app/web/CMakeLists.txt` (`haxeon_add_web_host`, `haxeon/cmake/sdk/HaxeonWebHost.cmake`) |
 | Build, memory contract, import check | `app/web/build.sh`, `app/web/tools/check-imports.js` |
 | Guest-to-host glue, `HostError` | `haxeon/stdlib/haxeon/wasm/haxeon-host.js`, `HostError.hx` |
-| Host heap allocator | `NativeKit::wasm_host_allocator` |
+| Host heap allocator | Emscripten native allocator (`wasm-gc`, contract v2) or `NativeKit::wasm_host_allocator` (`wasm32`, contract v1) |
 | Published examples | `app/web/build-examples.sh`, `app.editor.ExampleCatalog`, `app.BrowserExamples` |
 | Preparation worker | `app.PreparationWorkerMain`, `app/web/preparation-worker.js` |
 | Browser tests | `app/web/test.sh` (`--tour`, `--examples`, `--missions`) |

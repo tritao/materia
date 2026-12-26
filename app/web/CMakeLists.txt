@@ -98,9 +98,13 @@ if(MATERIA_WEB_OCCT_DIR)
     add_subdirectory("${MATERIA_ROOT}/core/cadkit" cadkit)
 endif()
 
-# The SDK host: the memory contract's exports and the module's entry, linked with the kits. The host heap ends at
-# NK_WASM_HOST_HEAP_LIMIT and the guest's managed heap fills the rest of the fixed memory (HAXEON_WEB_MEMORY_SIZE);
-# build.sh derives both and compiles the guest against the same contract.
+# The SDK host: the memory contract's exports and the module's entry, linked with the kits.
+# For wasm-gc (HAXEON_WEB_MEMORY_MODE=host-managed, contract v2), Emscripten's own native allocator manages
+# growable linear memory without NativeKit::wasm_host_allocator. For wasm32 (partitioned, contract v1), the host
+# heap ends at NK_WASM_HOST_HEAP_LIMIT and the guest's managed heap fills the rest of the fixed memory
+# (HAXEON_WEB_MEMORY_SIZE). build.sh derives the matching contract for the selected guest target.
+set(HAXEON_WEB_MEMORY_MODE "host-managed" CACHE STRING
+    "Web host linear memory mode: host-managed (v2, wasm-gc) or partitioned (v1, wasm32)")
 include("${MATERIA_ROOT}/haxeon/cmake/sdk/HaxeonWebHost.cmake")
 set(materia_web_libraries
     NativeKit::nativekit NativeKit::gpu NativeKit::canvas NativeKit::ui NativeKit::scene NativeKit::scene_render

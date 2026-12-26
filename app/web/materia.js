@@ -8,12 +8,18 @@
 const canvas = document.getElementById("canvas");
 const statusLine = document.getElementById("status");
 const report = window.materia = {state: "loading", frames: 0, error: null, unavailable: [], restoredFiles: 0, nativeAssets: {},
-  // The host heap in bytes (NativeKit's allocator): {arena, inUse, peak, largestFree, freeBlocks}.
+  memoryContract: null,
+  // Linear memory usage in bytes. In host-managed mode (wasm-gc, contract v2), Emscripten grows linear memory
+  // on demand and NativeKit's dlmalloc stats are absent; in partitioned mode (wasm32, contract v1), dlmalloc
+  // arena stats are included alongside the total linear memory size.
   memory: () => {
+    const linearBytes = hostMemory ? hostMemory.buffer.byteLength : 0;
     const statistic = Module._nk_wasm_host_allocator_statistic;
-    if (!statistic) return null;
-    return {arena: statistic(0) >>> 0, inUse: statistic(1) >>> 0, peak: statistic(2) >>> 0,
-      largestFree: statistic(3) >>> 0, freeBlocks: statistic(4) >>> 0};
+    if (typeof statistic === "function") {
+      return {mode: "partitioned", linearBytes, arena: statistic(0) >>> 0, inUse: statistic(1) >>> 0,
+        peak: statistic(2) >>> 0, largestFree: statistic(3) >>> 0, freeBlocks: statistic(4) >>> 0};
+    }
+    return hostMemory ? {mode: "host-managed", linearBytes} : null;
   },
   inspect: () => guest ? guest["app.MainWeb.report"]() : -1,
   toggleWorkbench: index => guest ? guest["app.MainWeb.toggleWorkbench"](index) : -1};
@@ -301,9 +307,10 @@ async function startGuest() {
   buildIdentity = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", identityBytes)),
     value => value.toString(16).padStart(2, "0")).join("");
   if (!/^[a-f0-9]{64}$/.test(buildIdentity)) throw new Error("the guest build identity is invalid");
+  const contract = HaxeonWasmHost.emscriptenContract(Module, hostMemory);
+  report.memoryContract = contract;
   const started = await HaxeonWasmHost.instantiate(fetch("materia_guest.wasm"),
-    {emscripten: Module, memory: hostMemory, contract: HaxeonWasmHost.emscriptenContract(Module, hostMemory),
-      print: printGuest});
+    {emscripten: Module, memory: hostMemory, contract, print: printGuest});
   guest = started.exports;
   report.unavailable = started.unavailable;
   const dark = matchMedia("(prefers-color-scheme: dark)").matches ? 1 : 0;

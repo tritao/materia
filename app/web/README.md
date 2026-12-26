@@ -88,12 +88,19 @@ here when a change concerns them.
 ## Guest target
 
 `build.sh` compiles the guest with Haxeon's `wasm-gc` backend, which keeps Haxe
-values as Wasm GC objects collected by the browser. It needs Wasm GC: Chrome
-119, Firefox 120 or Safari 18.2 and later. `MATERIA_WEB_TARGET=wasm32` builds
-the linear-memory backend instead, which keeps Haxe values in the shared memory
-with Haxeon's own collector and runs where Wasm GC does not.
+values as Wasm GC objects collected by the browser. It uses Haxeon's
+**host-managed** memory contract (v2): Emscripten's own native allocator manages
+a growable linear memory starting at 16 MiB (`-sALLOW_MEMORY_GROWTH=1`), without
+`NativeKit::wasm_host_allocator`, and only FFI scratch buffers and host-owned
+byte regions cross linear memory. It needs Wasm GC: Chrome 119, Firefox 120 or
+Safari 18.2 and later.
 
-Both use the same host and the same C interfaces. Measured on 2026-10-01 in
+`MATERIA_WEB_TARGET=wasm32` builds the linear-memory backend instead, which
+keeps Haxe values in a fixed partitioned linear memory (contract v1, with
+`NativeKit::wasm_host_allocator` below the guest heap) with Haxeon's own
+collector and runs where Wasm GC does not.
+
+Both use the same C interfaces. Measured on 2026-10-01 in
 headless Chrome with software WebGL, a frame while hovering the 3D view took
 3.1 ms on wasm-gc and 25 ms on wasm32; download size (about 5.5 MB gzipped)
 and startup (under half a second to the first frame) were about the same.
