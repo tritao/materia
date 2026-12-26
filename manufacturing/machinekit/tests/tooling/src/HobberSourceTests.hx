@@ -221,7 +221,7 @@ import materia.assembly.AssemblyFrames as F;
       }
       if (kind == Column) {
         var rows = foundation.insertLocations(), site = rows.filter(row -> row.id == "liftRight")[0];
-        var neighbours = new machinekit.tooling.SourceSteel(rows.filter(row -> row.id != site.id)),
+        var neighbours = new machinekit.structural.SourceSteel(rows.filter(row -> row.id != site.id)),
           resin = new machinekit.structural.MineralCasting(HobberSkeleton.reference().foundationBodyValues("column"))
             .geometry();
         var cover = switch site.part.insertSpec().anchorage {
@@ -240,7 +240,8 @@ import materia.assembly.AssemblyFrames as F;
             openings: openings,
             pose: F.compose(site.pose, offset)
           };
-          try machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(moved, neighbours, resin, dimensions, cover)
+          try machinekit.structural.InsertAnchorGeometry.checkSourceClearance(moved, neighbours, resin, dimensions,
+            cover)
           catch (error:Exception) return '$error';
           return "";
         }
@@ -248,13 +249,13 @@ import materia.assembly.AssemblyFrames as F;
           neighbours.close();
           resin.close();
         }
-        machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(site, neighbours, resin, dimensions, cover);
+        machinekit.structural.InsertAnchorGeometry.checkSourceClearance(site, neighbours, resin, dimensions, cover);
         var toward = rejection(F.translation(0, 1, 0), site.openings);
         check(toward.indexOf("Lifting blank lacks casting cover to source") >= 0 && toward.indexOf(rail.id) >= 0,
           "Moving a merged plate 1 mm toward the rails is rejected: " + toward);
         // The rail's anchors end below the plates, so its blank bounds them there. Level with the highest anchor, the plate
         // keeps its cover to that blank and only the heads behind it are too close. It is buried there, so it opens no face of the body.
-        var heads = [for (anchor in machinekit.tooling.InsertAnchorGeometry.components(rail.part.insertSpec()))
+        var heads = [for (anchor in machinekit.structural.InsertAnchorGeometry.components(rail.part.insertSpec()))
           F.compose(rail.pose, anchor.pose).z];
         std.Comparison.sort(heads);
         var level = rejection(F.translation(0, 0, heads[heads.length - 1] - site.pose.z

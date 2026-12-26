@@ -64,7 +64,7 @@ class LiftingSourceTests {
         default:
           throw "Production insert has no source anchors: " + insert.id;
       }
-      for (finding in machinekit.tooling.InsertAnchorGeometry.review(input)) {
+      for (finding in machinekit.tooling.InsertAnchorReview.review(input)) {
         var material = finding.rule.endsWith(".capacity.bearing") || finding.rule.endsWith(".capacity.cone");
         if (material) capacityCount++;
         check(finding.status == (material ? materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending

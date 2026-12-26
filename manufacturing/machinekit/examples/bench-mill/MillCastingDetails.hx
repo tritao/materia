@@ -123,7 +123,8 @@ class MillCastingDetails {
 
   /** A centred clearance bore retains the full policy wall on both sides. */
   public function minimumClearancePadSide(diameterMm:Float, thicknessMm:Float):Float {
-    var minimum = machinekit.tooling.InsertAnchorGeometry.minimumClearancePadSide(diameterMm, thicknessMm, C45Bright);
+    var minimum = machinekit.structural.InsertAnchorGeometry.minimumClearancePadSide(diameterMm, thicknessMm,
+      C45Bright);
     // Source blanks are specified in whole millimetres, outward from the
     // exact geometric floor; tangent bores are not rounded inward.
     return Math.ceil(minimum);

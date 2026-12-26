@@ -170,7 +170,7 @@ class FoamCutterChecks {
     // the frame.
     var integrity = AssemblyIntegrity.check(cutter, {floorZ: 0, electricallyApart: liveApart(cutter)});
     integrity.require();
-    cutter.structuralFrame().requireJoints();
+    machinekit.welding.Weldment.requireStructuralJoints(cutter.structuralFrame());
 
     var model = new AssemblyModel("mm");
     cutter.addTo(model, "");
@@ -291,7 +291,7 @@ class FoamCutterChecks {
     // The aluminium extrusion frame: put together and joined like the steel one, and measured the same way.
     var extrusion = new FoamCutter(null, BoltedAluminium);
     AssemblyIntegrity.check(extrusion, {floorZ: 0, sweepStates: [], electricallyApart: liveApart(extrusion)}).require();
-    extrusion.structuralFrame().requireJoints();
+    machinekit.welding.Weldment.requireStructuralJoints(extrusion.structuralFrame());
     // By the numbers it misses the budget: its open sections twist under the columns' moment. The generic profiles have
     // solid cores, stiffer than real extrusions', so a real frame of these sizes would miss it by more; the welded steel
     // frame is the one chosen.

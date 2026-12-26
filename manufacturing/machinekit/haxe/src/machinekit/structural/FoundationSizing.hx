@@ -62,10 +62,10 @@ class FoundationSizing {
       var part = new CastInsert(prototype.values().copy().setToken("body",
         materia.casting.InsertSpec.InsertBodyCodec.encode(Primitive(Box(width, depth, height)))));
       try {
-        machinekit.tooling.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, 0);
+        InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, 0);
         return width;
       } catch (error:Exception) {
-        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         last = '$error';
       }
     }
@@ -83,7 +83,7 @@ class FoundationSizing {
       for (size in sizes) {
         var single = singleThreadRule(rule, size);
         try return anchors(rows, single, castingValues, false, liftingPoints) catch (error:Exception) {
-          if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+          if ((error is InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
           failures.push('$size' + " mm: " + '$error');
         }
       }
@@ -127,7 +127,7 @@ class FoundationSizing {
         case Catalogue(_):
           row.part;
         case Fabricated(_):
-          machinekit.tooling.InsertAnchorGeometry.derive(row.id, row.part, rule, Casting(body, row.pose, bodyKey), 0);
+          InsertAnchorGeometry.derive(row.id, row.part, rule, Casting(body, row.pose, bodyKey), 0);
       }]);
       for (index in 0...fixedRows.length) fixed.set(fixedRows[index].id, fixedParts[index]);
       // Hardware changes the casting mass. Resolve that known design coupling
@@ -135,7 +135,7 @@ class FoundationSizing {
       for (_ in 0...8) {
         var demand = liftingShare;
         var parts = machinekit.cache.Parallel.all([for (row in rows)() -> fixed.exists(row.id)
-          ? fixed.get(row.id) : machinekit.tooling.InsertAnchorGeometry.derive(row.id, row.part, rule,
+          ? fixed.get(row.id) : InsertAnchorGeometry.derive(row.id, row.part, rule,
           Casting(body, row.pose, bodyKey), demand * shareCount(row.id))]);
         var result:Array<CastInsertPlacement> = [for (index in 0...rows.length) {
           id: rows[index].id, purpose: rows[index].purpose, pose: rows[index].pose, openings: rows[index].openings,

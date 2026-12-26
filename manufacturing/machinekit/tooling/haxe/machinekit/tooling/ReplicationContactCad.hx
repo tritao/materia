@@ -76,7 +76,7 @@ class ReplicationContactCad {
                     var masterPose = F.compose(jig.pose, master.pose);
                     var body = own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(machinekit.structural
                       .CastingSolids.record(b, master.body), masterPose)));
-                    var report = PlanarContactCad.coverage(body,
+                    var report = machinekit.structural.PlanarContactCad.coverage(body,
                       F.compose(masterPose, master.reference),
                       contact,
                       F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry)));

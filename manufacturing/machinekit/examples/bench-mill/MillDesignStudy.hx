@@ -184,7 +184,7 @@ class MillDesignStudy {
     var ribbedI = deckI + depth * 40 * Math.pow(20 - centroid, 2) + 2 * (34 * Math.pow(48, 3) / 12 + 34 * 48 * Math.pow(
       -24 - centroid,
       2));
-    var casting = machinekit.structural.FoundationIntegrity.castingReview(frame.base,
+    var casting = machinekit.tooling.FoundationToolingAdapter.castingReview(frame.base,
       MillMoldSetup.document(frame),
       MillMoldSetup.input(frame).interfaceContext);
     var report = {

@@ -13,7 +13,7 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import machinekit.component.ServoBlueprint;
 import machinekit.component.XyzStageBlueprint;
-import machinekit.welding.GantryWelderBlueprint;
+import machinekit.component.GantryWelderBlueprint;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import std.bytes.Bytes;

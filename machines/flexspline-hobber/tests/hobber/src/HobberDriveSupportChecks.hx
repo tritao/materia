@@ -113,7 +113,7 @@ class HobberDriveSupportChecks {
       defer toolScope.close();
       var tools:Array<Part> = [];
       for (cavity in nonbox) tools.push(toolScope.own(machinekit.structural.CastingCavityCad.part(cavity)));
-      for (anchor in machinekit.tooling.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
+      for (anchor in machinekit.structural.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
         tools.push(toolScope.own(anchor));
       reconstructed = intermediate.subtractAll(tools);
     }

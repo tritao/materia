@@ -1,14 +1,11 @@
-package machinekit.tooling;
+package machinekit.structural;
 
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
-import machinekit.structural.CastInsert;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertSpec;
-import materia.tooling.ToolingValidation;
-import materia.tooling.casting.CastingToolingInput;
 
 class InsertAnchorScreenDefect extends Exception {}
 
@@ -59,15 +56,6 @@ class InsertAnchorGeometry {
       dimensions:Array<Float>,
       minimumClearance:Float):Void
     InsertAnchorCadReview.checkSourceClearance(candidate, neighbours, resin, dimensions, minimumClearance);
-
-  /** Actual source hardware against every realized tooling member. The insert's
-	 * own threaded engagement and its own flange bearing geometry are intentional. */
-  public static function reviewMold(plan:materia.tooling.casting.CastingMoldPlan):Array<ToolingValidation>
-    return InsertAnchorCadReview.reviewMold(plan);
-
-  public static function review(input:CastingToolingInput,
-      ?bearingStrengthMPa:Float, ?tensileStrengthMPa:Float):Array<ToolingValidation>
-    return InsertAnchorCadReview.review(input, bearingStrengthMPa, tensileStrengthMPa);
 
   /** Source authoring: add only the declared back-hole pattern. Existing bought-part
 	 * hole routes remain unchanged, including transfer drilling after casting. */

@@ -253,7 +253,7 @@ class CastingPackageExport {
           point: pt(F.transformPoint(row.pose, 0, 0, topZ)),
           finish: finish
         };
-      var anchors = machinekit.tooling.InsertAnchorGeometry.components(spec), anchorRows:Array<Any> = [];
+      var anchors = machinekit.structural.InsertAnchorGeometry.components(spec), anchorRows:Array<Any> = [];
       for (a in anchors) {
         var ap = F.compose(row.pose, a.pose);
         var moved = cache.posed(a.part, ap);

@@ -1,5 +1,5 @@
 import machinekit.structural.CastInsert;
-import machinekit.tooling.InsertAnchorGeometry;
+import machinekit.structural.InsertAnchorGeometry;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 class ProductionAnchorTests {
@@ -28,7 +28,7 @@ class ProductionAnchorTests {
       recipe: baseDocument.recipe
     };
     var plan = machinekit.tooling.CastingMoldCad.plan(document, MillMoldSetup.options(frame));
-    var interference = machinekit.tooling.InsertAnchorGeometry.reviewMold(plan);
+    var interference = machinekit.tooling.InsertAnchorReview.reviewMold(plan);
     check(interference.length > 0, "production mold checks every derived anchor");
     for (finding in interference) check(finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
       finding.rule + ": " + finding.message);
@@ -307,7 +307,7 @@ class ProductionAnchorTests {
         ?? throw new Exception("Missing foundation datum scheme");
       check(datums != null, "production foundations declare their source datum scheme");
       var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, datums.foundationId, 1);
-      for (finding in machinekit.tooling.InsertAnchorGeometry.review(input)) {
+      for (finding in machinekit.tooling.InsertAnchorReview.review(input)) {
         println(finding.rule + " " + finding.status + " " + finding.message);
         check(finding.rule.indexOf(".capacity.")
           >= 0 ? finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending

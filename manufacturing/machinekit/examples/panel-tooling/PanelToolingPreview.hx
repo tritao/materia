@@ -200,7 +200,7 @@ class PanelToolingPreview {
     };
     std.fs.Files.write(dir + "/panel-joinery.mtrg", SceneArtifact.encode(scene)).unwrap();
     var saved = assembled.encode();
-    MachineAssembly.decode(saved).validate();
+    MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry()).validate();
     std.fs.Files.writeText(dir + "/panel-joinery.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "/review.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

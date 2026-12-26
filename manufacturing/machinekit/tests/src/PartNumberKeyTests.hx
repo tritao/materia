@@ -61,6 +61,7 @@ class PartNumberKeyTests {
     machinekit.pressbrake.PressBrakeComponents.register(namingRegistry);
     machinekit.printing.PrintingComponents.register(namingRegistry);
     machinekit.routing.RoutingComponents.register(namingRegistry);
+    machinekit.tooling.ToolingComponents.register(namingRegistry);
     for (type in namingRegistry.all()) {
       if (sourceDefaults.indexOf(type.id) >= 0) continue;
       // Unexpected construction errors, including overlong designations, must fail the gate.

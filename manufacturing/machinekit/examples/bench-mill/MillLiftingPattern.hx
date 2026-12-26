@@ -2,7 +2,7 @@ import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
 import machinekit.structural.MineralFoundation;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
-import machinekit.tooling.InsertAnchorGeometry;
+import machinekit.structural.InsertAnchorGeometry;
 import machinekit.structural.InsertHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingPatterns;
@@ -71,7 +71,7 @@ class MillLiftingPattern {
         InsertAnchorGeometry.derive(trial.id, trial.part, rule, FootprintOnly, share);
         admissible.push(footprint);
       } catch (error:Exception) {
-        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
       }
     }
     footprints = admissible;
@@ -79,9 +79,9 @@ class MillLiftingPattern {
     var resin = foundation.body.geometry(),
       resinKey = foundation.body.geometryKey(),
       result:Array<CastInsertPlacement> = [];
-    var neighbours:Null<machinekit.tooling.SourceSteel> = null;
+    var neighbours:Null<machinekit.structural.SourceSteel> = null;
     try {
-      neighbours = new machinekit.tooling.SourceSteel(fixed);
+      neighbours = new machinekit.structural.SourceSteel(fixed);
       for (sx in [-1, 1]) for (sy in [-1, 1]) {
         var id = "lift" + (sx < 0 ? "Left" : "Right") + (sy < 0 ? "Front" : "Rear");
         var failures:Array<String> = [], chosen:Null<CastInsertPlacement> = null;
@@ -146,7 +146,7 @@ class MillLiftingPattern {
               chosen = candidate;
               break;
             } catch (error:Exception) {
-              if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+              if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
               failures.push(footprint.width
                 + "x" + footprint.depth + " @ " + seed.x + "," + seed.y + ": " + '$error');
             }

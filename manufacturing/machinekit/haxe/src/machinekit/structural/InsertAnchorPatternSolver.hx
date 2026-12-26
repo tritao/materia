@@ -1,15 +1,12 @@
-package machinekit.tooling;
+package machinekit.structural;
 
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.standard.HexFlangeBolt;
-import machinekit.structural.CastInsert;
-import machinekit.structural.InsertBodies;
-import machinekit.structural.InsertHoles;
-import machinekit.tooling.InsertAnchorGeometry.AnchorWindow;
-import machinekit.tooling.InsertAnchorGeometry.InsertAnchorContext;
-import machinekit.tooling.InsertAnchorGeometry.InsertAnchorDerivation;
-import machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect;
+import machinekit.structural.InsertAnchorGeometry.AnchorWindow;
+import machinekit.structural.InsertAnchorGeometry.InsertAnchorContext;
+import machinekit.structural.InsertAnchorGeometry.InsertAnchorDerivation;
+import machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage;
@@ -17,8 +14,8 @@ import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.casting.InsertSpec;
 
 /** Memoized anchor pattern derivation, window cropping, and native containment confirmation. */
-@:allow(machinekit.tooling.InsertAnchorGeometry)
-@:allow(machinekit.tooling.InsertAnchorHardware)
+@:allow(machinekit.structural.InsertAnchorGeometry)
+@:allow(machinekit.structural.InsertAnchorHardware)
 class InsertAnchorPatternSolver {
   static final derived:machinekit.cache.Memo<InsertAnchorDerivation> =
     new machinekit.cache.Memo<InsertAnchorDerivation>("anchor-derivations", 512);

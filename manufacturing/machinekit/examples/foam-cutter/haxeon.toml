@@ -16,6 +16,7 @@ machinekit = { workspace = true }
 machinekit-foam = { workspace = true }
 machinekit-hmi = { workspace = true }
 machinekit-motion = { workspace = true }
+machinekit-welding = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }

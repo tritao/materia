@@ -124,7 +124,7 @@ class BoxMoldPreview {
     casting.close();
     machinekit.tooling.ToolingReleaseExport.write(p, machinekit.tooling.FormerShopExport.build(p), dir);
     var assembled = BoxMoldCad.assembly(p), saved = assembled.encode();
-    MachineAssembly.decode(saved).validate();
+    MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry()).validate();
     meshes(assembled, dir, "assembled");
     std.fs.Files.writeText(dir + "/mold.assembly.json", saved).unwrap();
     var baseScene = AssemblyPreview.scene(assembled, "box-mold");

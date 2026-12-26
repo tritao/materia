@@ -24,6 +24,7 @@ machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
+machinekit-welding = { workspace = true }
 processkit = { workspace = true }
 processkit-testing = { workspace = true }
 projectkit = { workspace = true }

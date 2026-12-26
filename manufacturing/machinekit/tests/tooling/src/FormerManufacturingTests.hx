@@ -314,7 +314,7 @@ class FormerManufacturingTests {
     machinekit.tooling.FormerShopExport.write(report, directory);
     var encoded = std.fs.Files.readText(directory + "/" + report.formers[0].id + ".assembly.json").unwrap();
     var restored = machinekit.assembly.MachineAssembly.decode(encoded,
-      machinekit.component.MachineKitComponents.standard());
+      machinekit.tooling.ToolingComponents.registry());
     check(restored.components().length == 5, "finished clipped boards restore as a repairable assembly");
 
     var baseDrafted = box("drafted-tall", 111, 110, 120);

@@ -17,6 +17,7 @@ machinekit-guarding = { workspace = true }
 machinekit-milling = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-testing = { workspace = true }
+machinekit-tooling = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }

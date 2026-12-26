@@ -101,7 +101,9 @@ machinekit-robot-welder-example = { path = "manufacturing/machinekit/examples/ro
 machinekit-routing = { path = "manufacturing/machinekit/routing" }
 machinekit-sheet-router-example = { path = "manufacturing/machinekit/examples/sheet-router" }
 machinekit-testing = { path = "manufacturing/machinekit/tests/support" }
+machinekit-tooling = { path = "manufacturing/machinekit/tooling" }
 machinekit-track-arm-example = { path = "manufacturing/machinekit/examples/track-arm" }
+machinekit-welding = { path = "manufacturing/machinekit/welding" }
 machinekit-xyz-stage-example = { path = "manufacturing/machinekit/examples/xyz-stage" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
 manufacturingkit = { path = "manufacturing/manufacturingkit" }
@@ -187,8 +189,8 @@ cross-package-source-roots = true
 redundant-defaults = true
 
 [lint.allow]
-# Pure-data ADR-006 blueprints live in machinekit-core under machinekit.component / machinekit.welding for backwards compatibility.
-split-packages = ["machinekit.component", "machinekit.welding"]
+# Pure-data ADR-006 blueprints live in machinekit-core under machinekit.component for backwards compatibility.
+split-packages = ["machinekit.component"]
 
 [lint.excludeFilesByRule]
 # Validation evidence records the hashes of the single files listed for these three rules.

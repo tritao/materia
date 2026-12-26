@@ -175,4 +175,49 @@ class Weldment {
     local.close();
     return placed;
   }
+
+  /** The welded joints of `frame` as a `Weldment` of its members, its first member the reference. */
+  public static function ofStructuralFrame(frame:machinekit.structural.StructuralFrame):Weldment {
+    var result = new Weldment(frame.members[0], frame.members);
+    for (joint in frame.joints) if (joint.joining is Welded(legSize)) {
+      result.join(joint.a, joint.b, legSize);
+    }
+    return result;
+  }
+
+  /** The seams of every welded joint in `frame`, found in the members' geometry, in the frame's coordinates. */
+  public static function seamsOfStructuralFrame(frame:machinekit.structural.StructuralFrame):WeldmentSeams {
+    var parts = new Map<String, Part>();
+    defer {
+      for (part in parts) part.close();
+    }
+    for (name in frame.members) parts.set(name, frame.frame.geometry(name));
+    var found = ofStructuralFrame(frame).find(parts);
+    return found;
+  }
+
+  /** Throws for a weld whose seam is not there or a bolted joint whose members do not touch (within `contact` mm). */
+  public static function requireStructuralJoints(frame:machinekit.structural.StructuralFrame,
+      contact:Float = 0.05):Void {
+    seamsOfStructuralFrame(frame).require();
+    frame.requireBoltedJoints(contact);
+  }
+
+  /** The welds of `frame` as a `Weldment` of its members, its first member the reference. */
+  public static function ofWeldedFrame(frame:machinekit.structural.WeldedFrame):Weldment {
+    var result = new Weldment(frame.members[0], frame.members);
+    for (weld in frame.welds) result.join(weld.a, weld.b, weld.legSize);
+    return result;
+  }
+
+  /** The seams of every declared weld in `frame`, found in the members' geometry, in the frame's coordinates. */
+  public static function seamsOfWeldedFrame(frame:machinekit.structural.WeldedFrame):WeldmentSeams {
+    var parts = new Map<String, Part>();
+    defer {
+      for (part in parts) part.close();
+    }
+    for (name in frame.members) parts.set(name, frame.frame.geometry(name));
+    var found = ofWeldedFrame(frame).find(parts);
+    return found;
+  }
 }

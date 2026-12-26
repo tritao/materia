@@ -28,7 +28,7 @@ class CastingCavityCad {
     return PartRecordings.evaluate(b -> recordReceiver(b, hole));
   }
 
-  @:allow(machinekit.structural) @:allow(machinekit.tooling)
+  @:allow(machinekit.structural)
   static function recordReceiver(b:DocumentBuilder, hole:materia.casting.InsertHole):Feature {
     return b.placeFrame(b.cylinder(hole.diameter / 2, hole.depth), hole.frame);
   }
@@ -41,8 +41,7 @@ class CastingCavityCad {
     return named;
   }
 
-  @:allow(machinekit.structural) @:allow(machinekit.tooling)
-  static function recordPrism(b:DocumentBuilder, prism:CastingPrism):Feature {
+  public static function recordPrism(b:DocumentBuilder, prism:CastingPrism):Feature {
     var profile = b.polygon([for (point in prism.profile) new Vector(point.x, point.y)]);
     return b.placeFrame(b.extrude(profile, prism.height), prism.pose);
   }

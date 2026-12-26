@@ -1,4 +1,4 @@
-package machinekit.welding;
+package machinekit.component;
 
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;

@@ -3,7 +3,6 @@ package machinekit.component;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import machinekit.mechanisms.MechanismBlueprints;
-import machinekit.welding.GantryWelderBlueprint;
 
 /**
  * Standard registration entry point for all pure-data MachineKit blueprints in `machinekit-core`.

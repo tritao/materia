@@ -1,6 +1,6 @@
 import machinekit.structural.CastInsert;
+import machinekit.structural.InsertAnchorGeometry;
 import machinekit.structural.InsertHoles;
-import machinekit.tooling.InsertAnchorGeometry;
 import manufacturingkit.testing.SpecFixtures;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -215,7 +215,7 @@ class InsertAnchorTests {
     check(input.inserts.length == 1 && materia.tooling.ToolingCodec.canonical(input.inserts[0].anchorage)
       == materia.tooling.ToolingCodec.canonical(spec.anchorage),
       "adapter copies anchor source, not extra dummy inserts");
-    var native = machinekit.tooling.InsertAnchorGeometry.review(input);
+    var native = machinekit.tooling.InsertAnchorReview.review(input);
     check(native.filter(record -> record.rule.indexOf(".cad.") >= 0).length == 6
       && native.filter(record -> record.rule.indexOf(".cad.") >= 0
       && record.status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 0
@@ -229,12 +229,12 @@ class InsertAnchorTests {
         throw "Expected bolted source";
     };
     input = withInputInsert0(input, null, Bolted(withAnchorRules(sourceBolted.rules, 50), sourceBolted.anchors));
-    check(machinekit.tooling.InsertAnchorGeometry.review(input).filter(record -> record.rule.endsWith(".cover")
+    check(machinekit.tooling.InsertAnchorReview.review(input).filter(record -> record.rule.endsWith(".cover")
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail
       && record.affectedIds[0] == "seat").length == 2,
       "casting cover is checked against native boundary faces and reports the insert owner");
     input = withInputInsert0(input, null, Bolted(withAnchorRules(sourceBolted.rules, 8, 1000), sourceBolted.anchors));
-    check(machinekit.tooling.InsertAnchorGeometry.review(input).filter(record -> record.rule.endsWith(".bearing-area")
+    check(machinekit.tooling.InsertAnchorReview.review(input).filter(record -> record.rule.endsWith(".bearing-area")
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 2,
       "bearing area cannot be supplied by nominal flange diameter alone");
     input = withInputInsert0(input, null, Bolted(withAnchorRules(sourceBolted.rules, 8, 20), sourceBolted.anchors));
@@ -284,7 +284,7 @@ class InsertAnchorTests {
       overlapRule: materia.tooling.casting.CastingMoldPlan.OverlapRule.ReservedThenPriority,
       liftingEvidence: []
     };
-    var sourceReview = machinekit.structural.FoundationIntegrity.castingReview(foundation, document, context);
+    var sourceReview = machinekit.tooling.FoundationToolingAdapter.castingReview(foundation, document, context);
     check(sourceReview.validation.filter(record -> record.rule.indexOf(".cad.") >= 0
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 6,
       "native anchor source geometry reaches foundation design diagnostics");
@@ -320,7 +320,7 @@ class InsertAnchorTests {
     check(assessment.plan != null && !assessment.fabrication.ready,
       "panel mold planning retains exact native anchors while non-box fill remains a step-3 requirement");
     var panelPlan = assessment.plan ?? throw new Exception("Missing plan");
-    var interference = machinekit.tooling.InsertAnchorGeometry.reviewMold(panelPlan);
+    var interference = machinekit.tooling.InsertAnchorReview.reviewMold(panelPlan);
     check(interference.length == 2 && interference.filter(record -> record.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 0,
       "source anchor pairs clear every actual mold member");

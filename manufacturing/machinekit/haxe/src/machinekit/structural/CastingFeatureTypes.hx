@@ -117,7 +117,7 @@ class CastingAnchorsFeature extends Feature {
   override public function serializationType():String return "casting-anchors";
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var parts = machinekit.tooling.InsertAnchorGeometry.embeddedParts(anchors);
+    var parts = InsertAnchorGeometry.embeddedParts(anchors);
     if (parts.length == 0) throw new ParametricError("no embedded anchors");
     defer {
       for (part in parts) part.close();

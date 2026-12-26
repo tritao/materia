@@ -86,7 +86,8 @@ class HobberSocketFixture {
     check(releaseChecks.filter(row -> row.status == "fail").length == 0,
       "Socket mold release derives complete coverage without coating its steel sockets");
     validation = validation.concat(releaseChecks);
-    check(MachineAssembly.decode(assembly.encode()).components().length == parts.length,
+    check(MachineAssembly.decode(assembly.encode(), machinekit.tooling.ToolingComponents.registry())
+      .components().length == parts.length,
       "Fixture assembly recipes roundtrip");
     var removal = SocketFixtureCad.check(plan), cavity = SocketFixtureCad.cavity(plan);
     check(removal.removal.removalOrder.length == parts.length - plan.document.input.inserts.length - 1,

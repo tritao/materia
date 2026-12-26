@@ -1,4 +1,4 @@
-package machinekit.tooling;
+package machinekit.structural;
 
 import cadkit.Shape;
 import cadkit.modeling.Part;

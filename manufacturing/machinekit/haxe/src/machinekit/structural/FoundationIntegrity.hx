@@ -50,47 +50,6 @@ class FoundationIntegrity {
     return out;
   }
 
-  /** Source-bound level-1 casting checks enter the same design Diagnostics.
-	 * Capture context independently from the owning assembly, not the document.
-	 * Standalone foundations can omit it.
-	 */
-  public static function castingReview(foundation:MineralFoundation,
-      document:materia.tooling.ToolingDocument,
-      ?context:materia.casting.CastingInterfaceContext):{
-        diagnostics:Diagnostics,
-        metrics:materia.tooling.process.CastabilityAnalysis.CastingDesignMetrics,
-        validation:Array<materia.tooling.ToolingValidation>,
-        proposals:Array<materia.tooling.process.CastabilityAnalysis.CastabilityProposal>,
-        failures:Int,
-        pending:Int,
-        unsupported:Int
-      } {
-    var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation,
-      document.input.id,
-      document.input.revision,
-      context);
-    if (materia.tooling.ToolingCodec.inputFingerprint(input) != materia.tooling
-      .ToolingCodec.inputFingerprint(document.input)) throw "Foundation casting review source differs from document";
-    var review = materia.tooling.process.CastabilityAnalysis.sourceReview(document);
-    var validation = review.validation.concat(machinekit.tooling.InsertAnchorGeometry.review(input));
-    if (foundation.body.collisionHullQualification.status
-      == Unsupported)
-      validation.push(materia.tooling.process.FillAnalysis.check("casting.collision-hull.unsupported." + input.id,
-        [input.id],
-        materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
-        foundation.body.collisionHullQualification.describe(),
-        []));
-    return {
-      metrics: review.metrics,
-      diagnostics: machinekit.tooling.ToolingDiagnostics.fromValidation(validation),
-      validation: validation,
-      proposals: review.proposals,
-      failures: validation.filter(v -> v.status == "fail").length,
-      pending: validation.filter(v -> v.status == "pending").length,
-      unsupported: validation.filter(v -> v.status == "unsupported").length
-    };
-  }
-
   /** Named steel supports; a supplied connection map also checks the actual assembly mates. */
   public static function checkMounts(assembly:MachineAssembly,
       mounts:Array<{name:String, parent:String}>,

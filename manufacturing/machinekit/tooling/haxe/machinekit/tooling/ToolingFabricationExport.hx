@@ -5,7 +5,7 @@ import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.sheetmetal.Segment;
-import machinekit.tooling.InsertAnchorGeometry;
+import machinekit.tooling.InsertAnchorReview;
 import materia.casting.CastingProfileGeometry;
 import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;
@@ -287,9 +287,9 @@ class ToolingFabricationExport {
         inserts:Array<{id:String, pose:materia.assembly.AssemblyRecord.AssemblyFrame, spec:std.json.JsonValue}>,
         validation:Array<materia.tooling.ToolingValidation>
       } {
-    var nativeChecks = InsertAnchorGeometry.review(p.document.input,
+    var nativeChecks = InsertAnchorReview.review(p.document.input,
       spec.mixBearingStressMPa,
-      spec.mixTensileStrengthMPa).concat(InsertAnchorGeometry.reviewMold(p));
+      spec.mixTensileStrengthMPa).concat(InsertAnchorReview.reviewMold(p));
     var checks:Array<materia.tooling.ToolingValidation> = [];
     for (insert in p.document.input.inserts) checks =
       checks.concat(materia.casting.InsertAnchorage.InsertAnchorageChecks.check(insert));

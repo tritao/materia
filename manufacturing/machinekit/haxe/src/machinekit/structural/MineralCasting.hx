@@ -1,7 +1,6 @@
 package machinekit.structural;
 
 import materia.assembly.AssemblyFrames;
-import machinekit.tooling.InsertAnchorGeometry;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;

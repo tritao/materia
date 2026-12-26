@@ -1,6 +1,6 @@
 version = 1
 entry = "RobotWelderPreview"
-sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "ArmWeldingTool.hx", "WeldingCell.hx", "WeldingWorkpiece.hx", "WeldSeamChecks.hx", "RobotWelderPreview.hx", "MobileWeldingRobot.hx", "MobileWelderCell.hx", "MobileWelderPreview.hx", "MobileWeldStations.hx"]
+sources = ["ArmWeldingTool.hx", "WeldingCell.hx", "WeldingWorkpiece.hx", "WeldSeamChecks.hx", "RobotWelderPreview.hx", "MobileWeldingRobot.hx", "MobileWelderCell.hx", "MobileWelderPreview.hx", "MobileWeldStations.hx"]
 sourceRoots = ["."]
 outputDir = "build"
 
@@ -16,6 +16,7 @@ machinekit-mobile-base-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
+machinekit-welding = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
 sensorkit-laser = { workspace = true }

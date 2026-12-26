@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.component.BomRevision;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentNumberKey;
@@ -11,8 +10,6 @@ import machinekit.component.PartNumbers;
 import machinekit.component.ProcurementIntent;
 import machinekit.structural.FrameAssembly.CutListLine;
 import machinekit.structural.WeldedFrame.FrameSeat;
-import machinekit.welding.Weldment;
-import machinekit.welding.Weldment.WeldmentSeams;
 
 /** How two members of a frame are joined. */
 enum FrameJoining {
@@ -34,9 +31,10 @@ typedef FrameJoint = {
  * extrusion frame), in the frame's own coordinates, carrying the seats its design gives the parts that mount on it. A
  * frame is one body, so it is one member of a machine, not a tree of tubes pretending to hold each other up.
  *
- * Its geometry is the members' union and its stock `cutList()`. Its joints are declared: `seams()` finds each weld in
- * the members' geometry (`Weldment`), and `requireJoints()` also checks that each bolted joint's members touch, so a
- * joint declared between members that do not meet is reported, not drawn. `FrameAnalysis.joined` reads the joints.
+ * Its geometry is the members' union and its stock `cutList()`. Its joints are declared: `Weldment.seamsOfStructuralFrame`
+ * finds each weld in the members' geometry, and `Weldment.requireStructuralJoints` / `requireBoltedJoints()` checks that
+ * each joint's members touch, so a joint declared between members that do not meet is reported, not drawn.
+ * `FrameAnalysis.joined` reads the joints.
  */
 class StructuralFrame extends MachineComponent {
   public final frame:FrameAssembly;
@@ -73,29 +71,8 @@ class StructuralFrame extends MachineComponent {
 
   public function cutList():Array<CutListLine> return frame.cutList();
 
-  /** The welded joints as a `Weldment` of the frame's members, its first member the reference. */
-  public function weldment():Weldment {
-    var result = new Weldment(members[0], members);
-    for (joint in joints) if (joint.joining is Welded(legSize)) {
-      result.join(joint.a, joint.b, legSize);
-    }
-    return result;
-  }
-
-  /** The seams of every welded joint, found in the members' geometry, in the frame's coordinates. */
-  public function seams():WeldmentSeams {
-    var parts = new Map<String, Part>();
-    defer {
-      for (part in parts) part.close();
-    }
-    for (name in members) parts.set(name, frame.geometry(name));
-    var found = weldment().find(parts);
-    return found;
-  }
-
-  /** Throws for a weld whose seam is not there or a bolted joint whose members do not touch (within `contact` mm). */
-  public function requireJoints(contact:Float = 0.05):Void {
-    seams().require();
+  /** Throws for a bolted joint whose members do not touch (within `contact` mm). */
+  public function requireBoltedJoints(contact:Float = 0.05):Void {
     for (joint in joints) if (joint.joining.match(Bolted)) {
       var a = frame.geometry(joint.a), b = frame.geometry(joint.b);
       var gap = a.distance(b);

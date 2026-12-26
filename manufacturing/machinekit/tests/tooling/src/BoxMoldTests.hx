@@ -153,7 +153,8 @@ class BoxMoldTests {
           < report.demolding.removalOrder.indexOf("cured-casting"),
           "suspended core removed before lifting casting");
       }
-      var saved = CastingMoldCad.assembly(p).encode(), restored = MachineAssembly.decode(saved);
+      var saved = CastingMoldCad.assembly(p).encode(),
+        restored = MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry());
       restored.validate();
       check(restored.encode() == saved, "saved recipes restore complete assembly");
       check(report.validation.length > 0 && !report.fabrication.ready, "physical qualification pending");

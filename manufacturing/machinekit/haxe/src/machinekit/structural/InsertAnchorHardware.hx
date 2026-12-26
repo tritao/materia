@@ -1,13 +1,10 @@
-package machinekit.tooling;
+package machinekit.structural;
 
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.standard.HexFlangeBolt;
-import machinekit.structural.CastInsert;
-import machinekit.structural.InsertHoles;
-import machinekit.tooling.InsertAnchorGeometry.InsertAnchorComponent;
-import machinekit.tooling.InsertAnchorGeometry.InsertAnchorComponentKind;
-import machinekit.tooling.InsertAnchorGeometry.InsertAnchorContext;
+import machinekit.structural.InsertAnchorGeometry.InsertAnchorComponent;
+import machinekit.structural.InsertAnchorGeometry.InsertAnchorComponentKind;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
@@ -18,9 +15,9 @@ private class HoleClearanceFailure extends Exception {
 }
 
 /** Source back-pattern authoring, screw selection, hole-ligament checks, and embedded anchor solids. */
-@:allow(machinekit.tooling.InsertAnchorGeometry)
-@:allow(machinekit.tooling.InsertAnchorCadReview)
-@:allow(machinekit.tooling.InsertAnchorPatternSolver)
+@:allow(machinekit.structural.InsertAnchorGeometry)
+@:allow(machinekit.structural.InsertAnchorCadReview)
+@:allow(machinekit.structural.InsertAnchorPatternSolver)
 class InsertAnchorHardware {
   static final holeClearance = new machinekit.cache.Memo<Null<String>>("anchor-hole-clearance", 512);
 

@@ -226,7 +226,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         };
         var hardwareCache = new machinekit.assembly.PosedParts();
         defer hardwareCache.close();
-        for (hardware in machinekit.tooling.InsertAnchorGeometry.components(spec)) {
+        for (hardware in machinekit.structural.InsertAnchorGeometry.components(spec)) {
           var placed = scope.own(hardwareCache.posed(hardware.part, hardware.pose));
           placed.shape.setThreadedFaces([]);
           parts.push(placed);

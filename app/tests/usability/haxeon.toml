@@ -9,3 +9,4 @@ name = "app-usability-tests"
 [dependencies]
 app = { workspace = true }
 machinekit-extrusion = { workspace = true }
+machinekit-tooling = { workspace = true }

@@ -53,7 +53,9 @@ machinekit-robot-screwdriver = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-sheet-router-example = { workspace = true }
 machinekit-testing = { workspace = true }
+machinekit-tooling = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
+machinekit-welding = { workspace = true }
 machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }
 materialkit = { workspace = true }

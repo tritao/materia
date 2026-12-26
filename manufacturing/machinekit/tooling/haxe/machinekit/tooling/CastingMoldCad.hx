@@ -1,6 +1,6 @@
 package machinekit.tooling;
 
-import machinekit.tooling.InsertAnchorGeometry;
+import machinekit.structural.InsertAnchorGeometry;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
@@ -97,7 +97,7 @@ class CastingMoldCad {
         interfaces: insert.interfaces,
         anchorage: insert.anchorage
       };
-      for (hardware in machinekit.tooling.InsertAnchorGeometry.components(spec)) {
+      for (hardware in InsertAnchorGeometry.components(spec)) {
         result.push({
           id: insert.id + "-" + hardware.role,
           insertId: insert.id,
@@ -934,7 +934,7 @@ class CastingMoldCad {
         [materia.tooling.casting.CastingMoldPlanner.fingerprint(p)])])
         .concat(ReplicationContactCad.review(p.document.input,
         p.options.replicationJigs)).concat(FoundationJointCad.review(p.document
-        .input)).concat(InsertAnchorGeometry.review(p.document.input)).concat(InsertAnchorGeometry.reviewMold(p));
+        .input)).concat(InsertAnchorReview.review(p.document.input)).concat(InsertAnchorReview.reviewMold(p));
       return {
         fingerprint: materia.tooling.casting.CastingMoldPlanner.fingerprint(p),
         handling: p.handling,

@@ -21,7 +21,7 @@ class FoundationJointDesignChecks {
       out.error("design.foundation-joint." + finding.code,
       id + "/" + finding.subject,
       finding.message);
-    for (contact in machinekit.tooling.FoundationJointCad.contacts(source,
+    for (contact in machinekit.structural.FoundationJointContacts.contacts(source,
       joint, member -> {
         var part = members.get(member);
         if (part == null) throw "Missing joint component: " + member;

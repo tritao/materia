@@ -321,7 +321,8 @@ class FoundationToolingTests {
       "shared plate retains nominal supplier exterior qualification");
     var carrier = machinekit.tooling.InsertFixtureCad.assembly(plate, true);
     check(carrier.validate().length == 0, "shared insert carrier has a complete assembly reference frame");
-    var copiedCarrier = machinekit.assembly.MachineAssembly.decode(carrier.encode());
+    var copiedCarrier = machinekit.assembly.MachineAssembly.decode(carrier.encode(),
+      machinekit.tooling.ToolingComponents.registry());
     check(copiedCarrier.components().length == carrier.components().length,
       "shared carrier source and hardware recipes roundtrip");
     var fixtureReview = machinekit.tooling.InsertFixtureCad.check(plate);

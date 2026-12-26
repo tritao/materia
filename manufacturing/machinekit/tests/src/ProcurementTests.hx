@@ -98,6 +98,7 @@ class ProcurementTests {
     machinekit.milling.MillingComponents.register(catalogRegistry);
     machinekit.pendant.PendantComponents.register(catalogRegistry);
     machinekit.pressbrake.PressBrakeComponents.register(catalogRegistry);
+    machinekit.tooling.ToolingComponents.register(catalogRegistry);
     machinekit.printing.PrintingComponents.register(catalogRegistry);
     machinekit.routing.RoutingComponents.register(catalogRegistry);
     for (recipe in catalogRegistry.all()) {

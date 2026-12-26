@@ -3,7 +3,6 @@ import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.MachineKitComponents;
 import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.PanelKit;
 import machinekit.tooling.SweptRemoval;
@@ -93,7 +92,7 @@ class PanelNativeTests {
             "exact arcs in both existing writers");
         var recipe = component.componentType();
         if (recipe == null) throw "Missing panel recipe";
-        var rebuilt = MachineKitComponents.standard().byId(recipe.id).create(component.values());
+        var rebuilt = machinekit.tooling.ToolingComponents.registry().byId(recipe.id).create(component.values());
         var restored = rebuilt.geometry(), source = ToolingPanel.fromPlan(p).geometry();
         var missing = source.subtractAll([restored]), excess = restored.subtractAll([source]);
         near(missing.volume() + excess.volume(), 0, "recipe symmetric difference");
@@ -113,7 +112,8 @@ class PanelNativeTests {
       var plan = PanelAssemblyPlan.pair(pair), report = PanelKit.check(plan);
       check(report.removalOrder.indexOf(pair.moving.id) < report.removalOrder.indexOf(pair.fixed.id),
         "geometric blocking order");
-      var saved = PanelKit.assembly(plan).encode(), restored = MachineAssembly.decode(saved);
+      var saved = PanelKit.assembly(plan).encode(),
+        restored = MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry());
       check(restored.components().length == 2, "panel assembly reconstruction");
       var restoredPose = restored.solvedPoses().get(pair.moving.id);
       if (restoredPose == null) throw "Missing restored pose";

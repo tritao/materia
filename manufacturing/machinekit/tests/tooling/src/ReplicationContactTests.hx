@@ -15,7 +15,7 @@ class ReplicationContactTests {
   }
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-5,
     message + ": " + actual + " vs " + expected);
-  static function areas(report:machinekit.tooling.PlanarContactCad.PlanarCoverage):{target:Float,
+  static function areas(report:machinekit.structural.PlanarContactCad.PlanarCoverage):{target:Float,
     uncovered:Float} return switch report.areas {
       case Evaluated(target, uncovered):
         {target: target, uncovered: uncovered};
@@ -258,32 +258,32 @@ class ReplicationContactTests {
       }
       var master = own(PartRecordings.evaluate(b -> b.block(10, 10, 2)));
       var target = own(PartRecordings.evaluate(b -> b.translate(b.block(8, 8, 2), 0, 0, -2)));
-      var report = machinekit.tooling.PlanarContactCad.coverage(master, F.identity(), target, F.identity());
+      var report = machinekit.structural.PlanarContactCad.coverage(master, F.identity(), target, F.identity());
       check(report.status == ToolingCheckStatus.Pass, "larger master covers the actual target boundary");
       near(areas(report).target, 64, "exact rectangular contact area");
       near(areas(report).uncovered, 0, "no missing contact area");
       var narrow = own(PartRecordings.evaluate(b -> b.block(7, 12, 2)));
-      report = machinekit.tooling.PlanarContactCad.coverage(narrow, F.identity(), target, F.identity());
+      report = machinekit.structural.PlanarContactCad.coverage(narrow, F.identity(), target, F.identity());
       check(report.status == ToolingCheckStatus.Fail, "narrow master fails finite face coverage");
       near(areas(report).uncovered, 8, "missing edge strips have exact area");
       var disk = own(PartRecordings.evaluate(b -> b.cylinder(5, 2))),
         square = own(master.translated(new Vector(0, 0, -2)));
-      report = machinekit.tooling.PlanarContactCad.coverage(disk, F.identity(), square, F.identity());
+      report = machinekit.structural.PlanarContactCad.coverage(disk, F.identity(), square, F.identity());
       check(report.status == ToolingCheckStatus.Fail,
         "identical bounding boxes do not make a circular master cover square corners");
       near(areas(report).uncovered, 100 - 25 * Math.PI, "circular boundary subtraction retains exact arcs");
       var roundTarget = own(disk.translated(new Vector(0, 0, -2)));
-      report = machinekit.tooling.PlanarContactCad.coverage(master, F.identity(), roundTarget, F.identity());
+      report = machinekit.structural.PlanarContactCad.coverage(master, F.identity(), roundTarget, F.identity());
       check(report.status == ToolingCheckStatus.Pass, "square master covers an exact circular target");
       near(areas(report).target, 25 * Math.PI, "circular target area");
       var ring = own(PartRecordings.evaluate(b -> b.subtract(b.cylinder(5, 2), b.cylinder(2, 2))));
       var solidTarget = own(PartRecordings.evaluate(b -> b.cylinderZ(4, -2, 0)));
-      report = machinekit.tooling.PlanarContactCad.coverage(ring, F.identity(), solidTarget, F.identity());
+      report = machinekit.structural.PlanarContactCad.coverage(ring, F.identity(), solidTarget, F.identity());
       check(report.status == ToolingCheckStatus.Fail,
         "a master hole leaves uncovered target despite enclosing its perimeter");
       near(areas(report).uncovered, 4 * Math.PI, "missing central region is the exact bore area");
       var ringTarget = own(PartRecordings.evaluate(b -> b.subtract(b.cylinderZ(4, -2, 0), b.cylinderZ(2, -2, 0))));
-      report = machinekit.tooling.PlanarContactCad.coverage(ring, F.identity(), ringTarget, F.identity());
+      report = machinekit.structural.PlanarContactCad.coverage(ring, F.identity(), ringTarget, F.identity());
       check(report.status == ToolingCheckStatus.Pass,
         "actual target holes are retained rather than filled by a bounding outline");
       near(areas(report).target, 12 * Math.PI, "annular contact area excludes its hole");
@@ -291,11 +291,11 @@ class ReplicationContactTests {
       var rotatedMaster = own(PartRecordings.evaluate(b -> b.placeFrame(b.block(10, 10, 2), common))),
         rotatedTarget = own(PartRecordings.evaluate(b -> b.placeFrame(b.translate(b.block(8, 8, 2), 0, 0, -2),
           common)));
-      report = machinekit.tooling.PlanarContactCad.coverage(rotatedMaster, common, rotatedTarget, common);
+      report = machinekit.structural.PlanarContactCad.coverage(rotatedMaster, common, rotatedTarget, common);
       check(report.status == ToolingCheckStatus.Pass,
         "exact contact coverage is invariant under a common oblique rigid transform");
       near(areas(report).target, 64, "oblique planar boolean area");
-      report = machinekit.tooling.PlanarContactCad.coverage(master, F.translation(0, 0, 1), target, F.identity());
+      report = machinekit.structural.PlanarContactCad.coverage(master, F.translation(0, 0, 1), target, F.identity());
       check(report.status == ToolingCheckStatus.Fail && report.message.indexOf("actual planar stock boundary") >= 0,
         "interior volume section is rejected as a master boundary");
       check(switch report.areas {
@@ -305,11 +305,11 @@ class ReplicationContactTests {
           false;
       }, "unevaluated coverage areas are not reported as zero");
       var penetrating = own(master.translated(new Vector(0, 0, -2)));
-      report = machinekit.tooling.PlanarContactCad.coverage(penetrating, F.identity(), target, F.identity());
+      report = machinekit.structural.PlanarContactCad.coverage(penetrating, F.identity(), target, F.identity());
       check(report.status == ToolingCheckStatus.Fail && report.message.indexOf("overlaps") >= 0,
         "coplanar faces with solid interpenetration are rejected");
       var separated = own(target.translated(new Vector(0, 0, -0.005)));
-      report = machinekit.tooling.PlanarContactCad.coverage(master,
+      report = machinekit.structural.PlanarContactCad.coverage(master,
         F.identity(),
         separated,
         F.translation(0, 0, -0.005));
@@ -318,7 +318,7 @@ class ReplicationContactTests {
       var bi = F.identity(), error = "";
       var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(bi.x, bi.y, bi.z, bi.qx, bi.qy,
         bi.qz, 0);
-      try machinekit.tooling.PlanarContactCad.coverage(master,
+      try machinekit.structural.PlanarContactCad.coverage(master,
         F.identity(), target, invalid) catch (failure:Exception) error = '$failure';
       check(error.indexOf("finite position and unit rotation") >= 0,
         "invalid reference frames are rejected before native contact operations");

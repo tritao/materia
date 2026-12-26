@@ -18,6 +18,7 @@ machinekit-pendant = { workspace = true }
 machinekit-pressbrake = { workspace = true }
 machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
+machinekit-tooling = { workspace = true }
 
 [format]
 indent = "spaces"

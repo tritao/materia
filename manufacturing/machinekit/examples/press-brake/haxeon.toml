@@ -73,6 +73,7 @@ machinekit-pressbrake = { workspace = true }
 machinekit-machine-tending-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-welding = { workspace = true }
 materialkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }

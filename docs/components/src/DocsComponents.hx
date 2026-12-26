@@ -62,6 +62,7 @@ class DocsComponents {
     machinekit.pressbrake.PressBrakeComponents.register(registry);
     machinekit.printing.PrintingComponents.register(registry);
     machinekit.routing.RoutingComponents.register(registry);
+    machinekit.tooling.ToolingComponents.register(registry);
     var types = registry.all().copy();
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {

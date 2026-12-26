@@ -1,12 +1,9 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.structural.FrameAssembly.CutListLine;
-import machinekit.welding.Weldment;
-import machinekit.welding.Weldment.WeldmentSeams;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A place the frame's design gives a part that mounts on it: a connector frame in the frame's coordinates, its +Z out of the frame. */
@@ -27,8 +24,9 @@ typedef FrameWeld = {
  * coordinates, carrying the seats its design gives the parts that mount on it. A weldment is one body, so it is one
  * member of a machine, not a tree of tubes pretending to hold each other up.
  *
- * Its geometry is the members' union and its stock `cutList()`. Its welds are declared, and `seams()` finds each one in
- * the members' geometry (`Weldment`), so a weld declared between members that do not meet is reported, not drawn.
+ * Its geometry is the members' union and its stock `cutList()`. Its welds are declared, and
+ * `Weldment.seamsOfWeldedFrame` finds each one in the members' geometry, so a weld declared between members that do not
+ * meet is reported, not drawn.
  */
 class WeldedFrame extends MachineComponent {
   public final frame:FrameAssembly;
@@ -67,24 +65,6 @@ class WeldedFrame extends MachineComponent {
   }
 
   public function cutList():Array<CutListLine> return frame.cutList();
-
-  /** The welds as a `Weldment` of the frame's members, its first member the reference. */
-  public function weldment():Weldment {
-    var result = new Weldment(members[0], members);
-    for (weld in welds) result.join(weld.a, weld.b, weld.legSize);
-    return result;
-  }
-
-  /** The seams of every declared weld, found in the members' geometry, in the frame's coordinates. */
-  public function seams():WeldmentSeams {
-    var parts = new Map<String, Part>();
-    defer {
-      for (part in parts) part.close();
-    }
-    for (name in members) parts.set(name, frame.geometry(name));
-    var found = weldment().find(parts);
-    return found;
-  }
 
   /** The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to. */
   public function memberBounds(name:String):{min:Array<Float>, max:Array<Float>} {

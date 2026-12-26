@@ -33,12 +33,7 @@ class MachineKitComponents {
     registry.register(machinekit.structural.MineralCasting.recipeType());
     registry.register(machinekit.structural.CastInsert.recipeType());
     machinekit.structural.LinearMountComponents.register(registry);
-    registry.register(machinekit.tooling.ToolingPanel.recipeType());
-    registry.register(machinekit.tooling.ToolingSourceCasting.recipeType());
-    registry.register(machinekit.tooling.ToolingPin.recipeType());
     registry.register(machinekit.standard.SocketSetScrew.recipeType());
-    registry.register(machinekit.tooling.ToolingBlock.recipeType());
-    registry.register(machinekit.tooling.ToolingVolume.recipeType());
     ComponentClassification.apply(registry);
     return registry;
   }

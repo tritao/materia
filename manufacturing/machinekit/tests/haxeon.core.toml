@@ -78,6 +78,8 @@ machinekit-mobile-base-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-testing = { workspace = true }
+machinekit-tooling = { workspace = true }
+machinekit-welding = { workspace = true }
 machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }
 manufacturingkit-testing = { workspace = true }

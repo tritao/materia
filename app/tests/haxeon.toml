@@ -8,6 +8,7 @@ name = "app-tests"
 
 [dependencies]
 app = { workspace = true }
+machinekit-tooling = { workspace = true }
 provider-fixture = { path = "provider-fixture" }
 casting-shop = { workspace = true }
 flexspline-hobber = { workspace = true }

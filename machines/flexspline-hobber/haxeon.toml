@@ -62,6 +62,7 @@ gearkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-enclosure = { workspace = true }
 machinekit-hobbing = { workspace = true }
+machinekit-tooling = { workspace = true }
 manufacturingkit = { workspace = true }
 materia-sourcing = { workspace = true }
 motionkit-robot = { workspace = true }

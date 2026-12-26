@@ -85,7 +85,7 @@ class HobberFoundationSizing {
           liftingPoints: points
         };
       } catch (error:Exception) {
-        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         failures.push(size + " mm: " + '$error');
       }
     }
@@ -129,7 +129,7 @@ class HobberFoundationSizing {
       // their placed solids, only where they overlap the lifting plate height.
       var posed = new machinekit.assembly.PosedParts();
       defer posed.close();
-      for (hardware in machinekit.tooling.InsertAnchorGeometry.components(rail.part.insertSpec())) {
+      for (hardware in machinekit.structural.InsertAnchorGeometry.components(rail.part.insertSpec())) {
         var solid = posed.posed(hardware.part, F.compose(rail.pose, hardware.pose));
         var b = machinekit.assembly.PosedParts.boxOf(solid);
         solid.close();
@@ -178,14 +178,14 @@ class HobberFoundationSizing {
       });
     }
     var resin = new machinekit.structural.MineralCasting(body).geometry(),
-      steel:Null<machinekit.tooling.SourceSteel> = null;
+      steel:Null<machinekit.structural.SourceSteel> = null;
     defer {
       if (steel != null) steel.close();
       resin.close();
     }
-    steel = new machinekit.tooling.SourceSteel(fixed);
+    steel = new machinekit.structural.SourceSteel(fixed);
     for (candidate in result.filter(row -> row.part.parameterToken("role")
-      == LiftingMount)) machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(candidate,
+      == LiftingMount)) machinekit.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
       steel,
       resin,
       d,
@@ -258,10 +258,10 @@ class HobberFoundationSizing {
     var liftingShareN = mass.mass * rule.gravityMps2 / Math.min(rule.liftingLoadPaths, LIFT_POINT_COUNT);
     function carries(id:String, part:CastInsert):Bool {
       try {
-        machinekit.tooling.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, liftingShareN);
+        machinekit.structural.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, liftingShareN);
         return true;
       } catch (error:Exception) {
-        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         return false;
       }
     }
@@ -278,12 +278,12 @@ class HobberFoundationSizing {
     var casting = new machinekit.structural.MineralCasting(body),
       resin = casting.geometry(),
       resinKey = casting.geometryKey();
-    var neighbours:Null<machinekit.tooling.SourceSteel> = null;
+    var neighbours:Null<machinekit.structural.SourceSteel> = null;
     defer {
       if (neighbours != null) neighbours.close();
       resin.close();
     }
-    neighbours = new machinekit.tooling.SourceSteel(FoundationSizing.anchors(result, rule, body));
+    neighbours = new machinekit.structural.SourceSteel(FoundationSizing.anchors(result, rule, body));
     for (site in sites) {
       var chosen:Null<CastInsertPlacement> = null,
         chosenHardware:Null<CastInsertPlacement> = null,
@@ -306,12 +306,12 @@ class HobberFoundationSizing {
             continue;
           }
           try {
-            machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(candidate,
+            machinekit.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
               neighbours,
               resin,
               d,
               MineralCastBed.SOURCE_STEEL_COVER_MM);
-            var anchored = machinekit.tooling.InsertAnchorGeometry.derive(candidate.id,
+            var anchored = machinekit.structural.InsertAnchorGeometry.derive(candidate.id,
               candidate.part,
               rule,
               Casting(resin, pose, resinKey),
@@ -326,7 +326,7 @@ class HobberFoundationSizing {
             };
             break;
           } catch (error:Exception) {
-            if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect))
+            if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect))
               throw error;
             failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": " + '$error');
           }

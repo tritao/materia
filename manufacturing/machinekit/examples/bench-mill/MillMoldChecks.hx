@@ -151,11 +151,11 @@ class MillMoldChecks {
       check(report.validation.filter(v -> v.rule == "tooling.cad." + name && v.status == "pass").length == 1,
         "CAD review owns its " + name + " evidence");
     var missingContext = "";
-    try machinekit.structural.FoundationIntegrity.castingReview(frame.base,
+    try machinekit.tooling.FoundationToolingAdapter.castingReview(frame.base,
       p.document) catch (error:Exception) missingContext = '$error';
     check(missingContext.indexOf("Foundation casting review source differs from document") >= 0,
       "design review cannot silently trust the mold document's assembly context");
-    var design = machinekit.structural.FoundationIntegrity.castingReview(frame.base,
+    var design = machinekit.tooling.FoundationToolingAdapter.castingReview(frame.base,
       p.document,
       MillMoldSetup.input(frame).interfaceContext);
     check(design.validation.length > 0 && design.metrics.liftingPointCount
@@ -318,8 +318,9 @@ class MillMoldChecks {
       }
     }
     var savedAssembly = CastingMoldCad.assembly(p).encode();
-    var restoredAssembly = machinekit.assembly.MachineAssembly.decode(savedAssembly,
-      machinekit.milling.MillingComponents.registry());
+    var moldRegistry = machinekit.milling.MillingComponents.registry();
+    machinekit.tooling.ToolingComponents.register(moldRegistry);
+    var restoredAssembly = machinekit.assembly.MachineAssembly.decode(savedAssembly, moldRegistry);
     restoredAssembly.validate();
     check(restoredAssembly.encode() == savedAssembly, "full hardware assembly round-trips within connector limits");
     var unknown = "";

@@ -64,6 +64,7 @@ class RecipeContractTests {
     machinekit.pressbrake.PressBrakeComponents.register(builtIn);
     machinekit.printing.PrintingComponents.register(builtIn);
     machinekit.routing.RoutingComponents.register(builtIn);
+    machinekit.tooling.ToolingComponents.register(builtIn);
     machinekit.enclosure.EnclosureComponents.registerDefault();
     machinekit.extrusion.ExtrusionComponents.registerDefault();
     machinekit.foam.FoamComponents.registerDefault();
@@ -75,6 +76,7 @@ class RecipeContractTests {
     machinekit.pressbrake.PressBrakeComponents.registerDefault();
     machinekit.printing.PrintingComponents.registerDefault();
     machinekit.routing.RoutingComponents.registerDefault();
+    machinekit.tooling.ToolingComponents.registerDefault();
     for (type in builtIn.all()) check(builtIn.category(type.id) != null && builtIn.kind(type.id) != null,
       '${type.id}: built-in recipe has no catalogue category (ComponentClassification)');
     // The preview is drawn inside the clearance envelope collision and layout checks use (COMPONENT_GEOMETRY_PLAN G2).

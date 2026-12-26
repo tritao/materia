@@ -1,6 +1,6 @@
 version = 1
 entry = "GantryWelderPreview"
-sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "GantryWelder.hx", "GantryWelderPreview.hx"]
+sources = ["GantryWelder.hx", "GantryWelderPreview.hx"]
 sourceRoots = ["."]
 outputDir = "build"
 
@@ -14,4 +14,5 @@ machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
+machinekit-welding = { workspace = true }
 projectkit = { workspace = true }

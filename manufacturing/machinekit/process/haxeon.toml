@@ -8,6 +8,7 @@ name = "machinekit-process"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-pressbrake = { workspace = true }
+machinekit-welding = { workspace = true }
 materialkit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }

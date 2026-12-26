@@ -8,3 +8,4 @@ name = "machinekit-box-mold-example"
 
 [dependencies]
 machinekit = { workspace = true }
+machinekit-tooling = { workspace = true }
