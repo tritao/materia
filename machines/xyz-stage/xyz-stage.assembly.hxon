@@ -34,10 +34,6 @@ assembly "XYZ Stage" {
 
   component "Y Axis Stage" #y_stage {
     of = "linear_stage"
-    x = 0mm
-    y = 0mm
-    z = 444mm
-    yaw = 90deg
     set "travel" { value = 150mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema17" }
@@ -47,10 +43,6 @@ assembly "XYZ Stage" {
 
   component "Z Axis Stage" #z_stage {
     of = "linear_stage"
-    x = 22mm
-    y = 0mm
-    z = 605mm
-    pitch = -90deg
     set "travel" { value = 100mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema17" }
@@ -68,12 +60,15 @@ assembly "XYZ Stage" {
     from = "x_stage.carriage"
     to = "y_stage.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
 
   mate "Z Stage On Y Carriage" #m_z {
     from = "y_stage.carriage"
     to = "z_stage.left_end"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 180deg
   }
 
   connection "X-Y Motor Power Bus" #conn_xy_power {

@@ -48,7 +48,7 @@ class WireGuideObserver {
       var pair:Array<GuideSeat> = [];
       var towers = [wire.left, wire.right], wanted = [expected.left, expected.right];
       for (side in 0...2) {
-        var mount = towers[side].mount, id = "project:" + mount.occurrence;
+        var mount = towers[side].mount, id = project.assemblySceneId(mount.occurrence);
         var authored = placement.worldConnector(mount.occurrence, mount.connector);
         var point = [
           authored.x * physical.metresPerUnit,

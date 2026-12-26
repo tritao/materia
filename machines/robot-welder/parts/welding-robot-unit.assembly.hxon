@@ -37,10 +37,6 @@ assembly "6-Axis MIG Welding Robot Unit" #rw_unit {
 
   component "350A MIG Torch EOAT" #mig_torch {
     of = "mig_torch"
-    x = 495.486mm
-    y = 0mm
-    z = 1102.772mm
-    pitch = 180deg
     set "flange_diameter" { value = 70mm }
     set "barrel_length" { value = 165mm }
     set "nozzle_diameter" { value = 18mm }
@@ -56,6 +52,7 @@ assembly "6-Axis MIG Welding Robot Unit" #rw_unit {
     from = "arm.flange"
     to = "mig_torch.mount"
     kind = "fixed"
+    align = "face_to_face"
   }
 
   connection "400V Welding Arm Servo Umbilical" #conn_arm_power {

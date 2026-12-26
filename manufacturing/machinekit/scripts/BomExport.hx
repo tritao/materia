@@ -53,7 +53,6 @@ class BomExport {
     new BomExample("track-arm", () -> new TrackWelder()),
     new BomExample("overhead-arm", () -> new OverheadArm()),
     new BomExample("machine-tending", () -> new TendingControllers()),
-    new BomExample("xyz-stage", () -> new XyzStage()),
     new BomExample("linear-stage", () -> LinearStage.axis()),
     new BomExample("cobot-arm", () -> new machinekit.robotics.CobotArm(machinekit.robotics.CobotClass.Reach850)),
     new BomExample("picking-station", pickingStation),

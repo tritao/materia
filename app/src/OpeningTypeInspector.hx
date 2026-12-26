@@ -1,12 +1,12 @@
 package app;
 
+import app.editor.HxonSchemaInspector;
 import archkit.OpeningTypes;
 import bimkit.core.Opening;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
-import haxeon.ui.properties.PropertyValue.PropertyType;
 
 class OpeningTypeInspector {
   public static function append(state:ArchitectureSession, o:Opening, result:Array<PropertyDescriptor>):String {
@@ -15,34 +15,34 @@ class OpeningTypeInspector {
     final block = plan.binding.document.byId(o.id);
     if (block == null) return "";
     final current = OpeningTypes.typeId(block);
-    final choices = new PropertyDescriptorOptions {
-      category = "Opening type",
-      recordHistory = false,
-      readOnly = state.draft != state.accepted
-    };
-    choices.options.push(new PropertyOption(":individual", "Individual"));
-    for (spec in plan.binding.document.roots[0].children) if (spec.kind == o.kind + "Type") {
-      final id = spec.id ?? "";
-      choices.options.push(new PropertyOption(id, spec.labels[0] + " #" + id));
-    }
-    if (current == "") choices.options.push(new PropertyOption(":create", "Create from opening"));
-    choices.commit = (_, value, _) -> switch value {
+    final policy = ArchitectureInspector.schemaPolicy(state, plan, (_, _, _, value) -> switch value {
       case Enum(id):
         if (state.plan != plan || state.revision() != revision
-          || state.draft != state.accepted) Rejected("Select the opening again");
+          || state.draft != state.accepted) PropertyEditResult.Rejected("Select the opening again");
         else {
           final change = id == ":create" ? OpeningTypes.create(plan, o.id, o.label)
             : OpeningTypes.assign(plan, o.id, id == ":individual" ? "" : id);
-          state.create(change) ? Applied : Rejected(state.message);
+          state.create(change) ? PropertyEditResult.Applied : PropertyEditResult.Rejected(state.message);
         }
-      default: Rejected("Choose an opening type");
+      default: PropertyEditResult.Rejected("Choose an opening type");
+    });
+    policy.descriptorIdFor = (_, _, _) -> "opening.type." + o.id;
+    policy.categoryFor = (_, _, _) -> "Opening type";
+    policy.labelFor = (_, _, _, _, isFormula) -> isFormula ? "Type (fx)" : "Type";
+    policy.choicesFor = (b, _, rule) -> {
+      final opts = [new PropertyOption(":individual", "Individual")];
+      for (opt in HxonSchemaInspector.referenceOptions(plan.binding.document, b, rule, o.kind + "Type"))
+        if (opt.key != HxonSchemaInspector.NONE_KEY) opts.push(opt);
+      if (current == "") opts.push(new PropertyOption(":create", "Create from opening"));
+      return opts;
     };
-    result.push(new PropertyDescriptor("opening.type." + o.id, "Type", PropertyType.Enum,
-      () -> PropertyValue.Enum(current == "" ? ":individual" : current), (_, _) -> {}, choices));
+    policy.valueFor = (_, _, _, _, _) -> PropertyValue.Enum(current == "" ? ":individual" : current);
+    final descriptor = HxonSchemaInspector.singleField(block, "type", policy);
+    if (descriptor != null) result.push(descriptor);
     if (current == "") return "";
     final contract = OpeningTypes.parameters(o.kind);
-    for (spec in contract.parameters) {
-      final name = spec.key;
+    for (paramSpec in contract.parameters) {
+      final name = paramSpec.key;
       final field = switch contract.inspect(plan.binding.document, plan.binding.model, o.id, name) {
         case Ok(found): found;
         case Err(reason): throw new Exception('Could not read $name of #${o.id}: $reason');

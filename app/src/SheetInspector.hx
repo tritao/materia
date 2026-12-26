@@ -358,17 +358,22 @@ class SheetInspector {
     rows.push(new Keyed("viewportHeading", new Text("Selected viewport")));
     final items = [new SelectOption<String>("none", "Select a viewport", "")];
     var tableSelected = false;
+    var registerSelected = false;
     for (v in sheet.viewport) {
       final isRegister = v.view == Sheets.registerView;
       final schedule = isRegister ? null : archkit.Schedules.find(plan, v.view);
-      if (v.header.id == settings.selected) tableSelected = isRegister || schedule != null;
+      if (v.header.id == settings.selected) {
+        registerSelected = isRegister;
+        tableSelected = isRegister || schedule != null;
+      }
       final label = isRegister ? "Table / Drawing register"
         : schedule == null ? v.header.labels[0] + "   1:" + v.scale : "Schedule / " + schedule.header.labels[0];
       items.push(new SelectOption<String>(v.header.id ?? "", label, v.header.id ?? ""));
     }
     rows.push(new Keyed("viewports", new Select<String>(items, settings.selected, key -> settings.select(plan, key),
       field(260), accessibilityLabel: "Viewport on sheet")));
-    if (tableSelected) rows.push(new Keyed("removeTable", new Button("Remove table", null,
+    if (tableSelected) rows.push(new Keyed("removeTable",
+      new Button(registerSelected ? "Remove drawing register" : "Remove schedule", null,
       () -> editor.create(SheetEdit.remove(plan, settings.selected)))));
     else if (settings.selected != "") pushRow(rows, "edit", [
       new Keyed("rescale", new Button("Set scale", null, () -> settings.size(editor, false, target))),

@@ -90,7 +90,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
       var center = occurrence.length == 1 ? project.assemblyPreviewCenter(occurrence[0].definition) : null;
       if (center == null) throw 'Preview print has no CAD center for $shown';
       var centerMetres = [for (coordinate in center) coordinate * physical.metresPerUnit];
-      stockObject = "project:" + shown;
+      stockObject = project.assemblySceneId(shown);
       newStock = () -> printGeometry.createStock(centerMetres, filamentDiameter, meltLag, spacing);
     }
     var initial = [for (_ in model.joints) 0.0];
@@ -100,7 +100,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
         center = project.assemblyPreviewCenter(occurrence.definition);
       if (placed == null || center == null) throw 'Preview has no CAD placement for ${occurrence.id}';
       parts.push({
-        id: "project:" + occurrence.id,
+        id: project.assemblySceneId(occurrence.id),
         link: model.links[placed.link].id,
         offset: AssemblyFrames.compose(placed.offset,
           AssemblyFrames.translation(center[0] * physical.metresPerUnit,

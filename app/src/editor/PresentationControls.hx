@@ -121,7 +121,8 @@ class PresentationControls {
   static function appendPartEditControls(viewport:EditorPerspectiveViewport, enabled:Bool, locked:String,
       addStep:Null<Void->Void>, editOffset:Null<Void->Void>, rows:Array<Keyed>):Void {
     var selected = viewport.scene.object(viewport.scene.selectedId);
-    var partSelected = selected != null && selected.id.startsWith("project:");
+    var partSelected = selected != null
+      && (app.ProjectSceneId.isProject(selected.id) || selected.id.startsWith(app.BlueprintScene.OBJECT_PREFIX));
     var needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
     if (editOffset != null) {
       var editing = viewport.presentationOffsetEditing();

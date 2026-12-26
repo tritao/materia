@@ -52,7 +52,7 @@ lockfile {
   occurrence "robot_arm_unit" {
     component = "machines.robot-arm"
     version = "1.0.0"
-    blueprintSha256 = "ee160c8a4aa4448c32cb9ee680ba9c40660a617a4d79fd23ec9c3392f63ba896"
+    blueprintSha256 = "f725209fb803a4b0fef0a32c2549e2554f19b692f53010f494d45679dc754777"
   }
 
   occurrence "tending_drawer" {

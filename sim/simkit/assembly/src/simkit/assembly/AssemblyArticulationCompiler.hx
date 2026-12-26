@@ -13,6 +13,8 @@ import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
 import simkit.assembly.AssemblySimModel.AssemblySimOptions;
 import spatialkit.Transform3;
 import std.expression.Value;
+import std.units.Angle;
+import std.units.Length;
 
 /**
  * Pure-data compiler transforming an `EvaluatedAssembly` directly into an SI `AssemblySimModel`
@@ -32,9 +34,13 @@ class AssemblyArticulationCompiler {
     final expandSub = options?.expandSubAssemblies ?? true;
     final rootMotion = options?.rootMotionType ?? MotionType.Static;
     final density = positiveOr(options?.defaultDensityKgM3, 500.0);
-    final minMass = positiveOr(options?.minMassKg, 0.25);
-    final maxMass = Math.max(minMass, positiveOr(options?.maxMassKg, 500.0));
-    final defaultHalf = Math.max(MIN_HALF_EXTENT_M, positiveOr(options?.defaultHalfExtentM, 0.04));
+    final minMassOpt = options?.minMass;
+    final maxMassOpt = options?.maxMass;
+    final defaultHalfOpt = options?.defaultHalfExtent;
+    final minMass = positiveOr(minMassOpt != null ? minMassOpt.toKg() : options?.minMassKg, 0.25);
+    final maxMass = Math.max(minMass, positiveOr(maxMassOpt != null ? maxMassOpt.toKg() : options?.maxMassKg, 500.0));
+    final defaultHalf = Math.max(MIN_HALF_EXTENT_M,
+      positiveOr(defaultHalfOpt != null ? defaultHalfOpt.toM() : options?.defaultHalfExtentM, 0.04));
     final jointDamping = nonNegOr(options?.defaultJointDamping, 0.05);
     final jointArmature = nonNegOr(options?.defaultJointArmature, 0.01);
     final maxForce = options?.defaultMaxForce ?? 0.0;
@@ -277,20 +283,15 @@ class AssemblyArticulationCompiler {
           final apy = axisParentLen > 1e-12 ? axisParentVec.y / axisParentLen : 0.0;
           final apz = axisParentLen > 1e-12 ? axisParentVec.z / axisParentLen : 1.0;
 
-          final scale = switch incoming.kind {
-            case Revolute, Continuous: AssemblyPoseMath.DEG_TO_RAD;
-            case Prismatic: AssemblyPoseMath.MM_TO_M;
-            case Fixed: 0.0;
-          };
           final hasValidLimits = (incoming.kind == Revolute || incoming.kind == Prismatic)
             && incoming.mate.min != null && incoming.mate.max != null
             && Math.isFinite(incoming.mate.min) && Math.isFinite(incoming.mate.max)
             && incoming.mate.max > incoming.mate.min;
-          final lowerSi = hasValidLimits ? (incoming.mate.min ?? 0.0) * scale : 0.0;
-          final upperSi = hasValidLimits ? (incoming.mate.max ?? 0.0) * scale : 0.0;
+          final lowerSi = hasValidLimits ? authoringValueToSi(incoming.kind, incoming.mate.min ?? 0.0) : 0.0;
+          final upperSi = hasValidLimits ? authoringValueToSi(incoming.kind, incoming.mate.max ?? 0.0) : 0.0;
           final rawInit = useHome ? incoming.mate.home : incoming.mate.value;
-          final initSi = incoming.kind == Fixed ? 0.0 : rawInit * scale;
-          final homeSi = incoming.kind == Fixed ? 0.0 : incoming.mate.home * scale;
+          final initSi = authoringValueToSi(incoming.kind, rawInit);
+          final homeSi = authoringValueToSi(incoming.kind, incoming.mate.home);
 
           final mateId = incoming.mate.id;
           final preferredId = mateId != null && mateId.trim() != ""
@@ -513,12 +514,12 @@ class AssemblyArticulationCompiler {
       return new AssemblyProxyBox(0.0, 0.0, 0.0, defaultHalfM, defaultHalfM, defaultHalfM);
     }
 
-    final cxM = (minX + maxX) * 0.5 * AssemblyPoseMath.MM_TO_M;
-    final cyM = (minY + maxY) * 0.5 * AssemblyPoseMath.MM_TO_M;
-    final czM = (minZ + maxZ) * 0.5 * AssemblyPoseMath.MM_TO_M;
-    final hxM = Math.max(MIN_HALF_EXTENT_M, (maxX - minX) * 0.5 * AssemblyPoseMath.MM_TO_M);
-    final hyM = Math.max(MIN_HALF_EXTENT_M, (maxY - minY) * 0.5 * AssemblyPoseMath.MM_TO_M);
-    final hzM = Math.max(MIN_HALF_EXTENT_M, (maxZ - minZ) * 0.5 * AssemblyPoseMath.MM_TO_M);
+    final cxM = Length.mm((minX + maxX) * 0.5).toM();
+    final cyM = Length.mm((minY + maxY) * 0.5).toM();
+    final czM = Length.mm((minZ + maxZ) * 0.5).toM();
+    final hxM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxX - minX) * 0.5).toM());
+    final hyM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxY - minY) * 0.5).toM());
+    final hzM = Math.max(MIN_HALF_EXTENT_M, Length.mm((maxZ - minZ) * 0.5).toM());
     return new AssemblyProxyBox(cxM, cyM, czM, hxM, hyM, hzM);
   }
 
@@ -630,6 +631,14 @@ class AssemblyArticulationCompiler {
       return [out[0] / len, out[1] / len, out[2] / len];
     }
     return null;
+  }
+
+  static function authoringValueToSi(kind:AssemblyJointKind, value:Float):Float {
+    return switch kind {
+      case Revolute, Continuous: Angle.deg(value).toRad();
+      case Prismatic: Length.mm(value).toM();
+      case Fixed: 0.0;
+    };
   }
 
   static function positiveOr(v:Null<Float>, fallback:Float):Float {

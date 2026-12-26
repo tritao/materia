@@ -2,7 +2,6 @@ package app.editor;
 
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
@@ -45,6 +44,12 @@ class HxonSchemaFieldPolicy {
   /** Optional field filter. Returning false omits the field. */
   public var includeField:Null<(Block, String, FieldRule) -> Bool> = null;
 
+  /** Optional field ordering override. Receives available schema field names and returns the order to emit. */
+  public var fieldOrder:Null<(Block, Array<String>) -> Array<String>> = null;
+
+  /** Optional descriptor ID override (defaults to `blockKey(block) + "." + name`). */
+  public var descriptorIdFor:Null<(Block, String, String) -> String> = null;
+
   /** Optional model lookup key override (for example inheriting a preset value from another block). */
   public var readKey:Null<(Block, String, String) -> String> = null;
 
@@ -57,10 +62,23 @@ class HxonSchemaFieldPolicy {
   /** Optional label override. Defaults to humanized field name plus subtle provenance / formula indicator. */
   public var labelFor:Null<(Block, String, FieldRule, Null<FieldProvenance>, Bool) -> String> = null;
 
+  /** Optional description override. Receives the default schema + provenance description as its last argument. */
+  public var descriptionFor:Null<(Block, String, FieldRule, Null<FieldProvenance>, Bool,
+    Null<String>) -> Null<String>> = null;
+
   /** Optional dropdown choices override. Return null to use schema `values` / `reference:KIND` automatically. */
   public var choicesFor:Null<(Block, String, FieldRule) -> Null<Array<PropertyOption>>> = null;
 
-  /** Optional unit override. Return null to derive from `quantity:*` via `context`. */
+  /** Optional filter for candidate blocks in automatic `reference:KIND` pickers. */
+  public var referenceFilter:Null<(Block, String, FieldRule, Block) -> Bool> = null;
+
+  /** Optional option label formatter for candidate blocks in automatic `reference:KIND` pickers. */
+  public var referenceLabelFor:Null<(Block, String, FieldRule, Block) -> String> = null;
+
+  /** Optional label for the unset `"none"` option in automatic `reference:KIND` pickers. */
+  public var noneLabelFor:Null<(Block, String, FieldRule) -> String> = null;
+
+  /** Optional unit override. Return null to derive from `quantity:*` via `context`, or `""` to omit unit. */
   public var unitFor:Null<(Block, String, FieldRule) -> Null<String>> = null;
 
   /** Optional numeric step override. */
@@ -112,16 +130,18 @@ class HxonSchemaInspector {
     final result = into ?? [];
     final rule = policy.schema.rule(block.kind);
     if (rule == null) return result;
-    final names = [for (name in rule.fields.keys()) name];
-    names.sort((a, b) -> std.Comparison.compare(a, b));
+    final rawNames = [for (name in rule.fields.keys()) name];
+    rawNames.sort((a, b) -> std.Comparison.compare(a, b));
+    final names = policy.fieldOrder != null ? policy.fieldOrder(block, rawNames) : rawNames;
     final prefix = policy.blockKey(block);
     for (name in names) {
       final spec = rule.fields.get(name);
       if (spec == null) continue;
       if (policy.includeField != null && !policy.includeField(block, name, spec)) continue;
       final key = prefix + "." + name;
+      final descriptorId = policy.descriptorIdFor != null ? policy.descriptorIdFor(block, name, key) : key;
       if (policy.customDescriptor != null) {
-        final custom = policy.customDescriptor(block, name, spec, key);
+        final custom = policy.customDescriptor(block, name, spec, descriptorId);
         if (custom != null) {
           result.push(custom);
           continue;
@@ -133,6 +153,14 @@ class HxonSchemaInspector {
     return result;
   }
 
+  /** Look up `name` in `policy.schema` for `block` and project it into a `PropertyDescriptor`. */
+  public static function singleField(block:Block, name:String,
+      policy:HxonSchemaFieldPolicy):Null<PropertyDescriptor> {
+    final spec = policy.schema.fieldRule(block.kind, name);
+    if (spec == null) return null;
+    return fieldDescriptor(block, name, spec, policy.blockKey(block) + "." + name, policy);
+  }
+
   /** Project a single schema field of `block` into a `PropertyDescriptor`, or null for unsupported non-scalar values. */
   public static function fieldDescriptor(block:Block, name:String, spec:FieldRule, key:String,
       policy:HxonSchemaFieldPolicy):Null<PropertyDescriptor> {
@@ -140,11 +168,13 @@ class HxonSchemaInspector {
     final provenance = policy.schema.fieldProvenance(block, name);
     final isFormula = field != null && !isEditableExpression(field.expression);
     final refKind = isListType(spec.type) ? null : Schema.referenceKind(spec.type);
+    final defaultDesc = buildDescription(block, name, spec, provenance, isFormula);
 
     final options = new PropertyDescriptorOptions {
       category = policy.categoryFor != null ? policy.categoryFor(block, name, spec) : defaultCategory(block),
       recordHistory = false,
-      description = buildDescription(block, name, spec, provenance, isFormula)
+      description = policy.descriptionFor != null
+        ? policy.descriptionFor(block, name, spec, provenance, isFormula, defaultDesc) : defaultDesc
     };
 
     final explicitChoices = policy.choicesFor != null ? policy.choicesFor(block, name, spec) : null;
@@ -157,17 +187,40 @@ class HxonSchemaInspector {
         options.options.push(new PropertyOption(optionKey, optionKey));
       }
     } else if (policy.referencePickers && refKind != null) {
-      populateReferenceOptions(policy.document, block, spec, refKind, options.options);
+      final noneLabel = policy.noneLabelFor != null ? policy.noneLabelFor(block, name, spec) : null;
+      final refFilter = policy.referenceFilter;
+      final refLabel = policy.referenceLabelFor;
+      for (opt in referenceOptions(policy.document, block, spec, refKind, noneLabel,
+        refFilter == null ? null : c -> refFilter(block, name, spec, c),
+        refLabel == null ? null : c -> refLabel(block, name, spec, c))) {
+        options.options.push(opt);
+      }
     }
+
+    final lookupKey = policy.readKey != null ? policy.readKey(block, name, key) : key;
+    final resolvedValue = resolveFieldValue(policy.model, lookupKey, field, spec, refKind);
+    if (resolvedValue == null) return null;
 
     final isDropdown = options.options.length > 0;
     final elemType = Schema.elementType(spec.type);
-    final quantityDim = elemType.startsWith("quantity:") ? elemType.removePrefix("quantity:") : null;
+    var quantityDim = elemType.startsWith("quantity:") ? elemType.removePrefix("quantity:") : null;
+    if (quantityDim == null && elemType == "Any") {
+      switch resolvedValue {
+        case Number(_, dim) if (dim != ""): quantityDim = dim;
+        default:
+      }
+    }
     final type = isDropdown ? PropertyType.Enum : switch elemType {
       case "Bool": PropertyType.Bool;
       case "Int": PropertyType.Int;
       case "Float": PropertyType.Float;
       case _ if (quantityDim != null): PropertyType.Float;
+      case "Any":
+        switch resolvedValue {
+          case Number(_, _): PropertyType.Float;
+          case Boolean(_): PropertyType.Bool;
+          default: PropertyType.Text;
+        }
       default: PropertyType.Text;
     };
 
@@ -177,16 +230,12 @@ class HxonSchemaInspector {
     }
     if (policy.unitFor != null) {
       final customUnit = policy.unitFor(block, name, spec);
-      if (customUnit != null) options.unit = customUnit;
+      if (customUnit != null) options.unit = customUnit == "" ? null : customUnit;
     }
     if (policy.stepFor != null) {
       final customStep = policy.stepFor(block, name, spec);
       if (customStep != null) options.step = customStep;
     }
-
-    final lookupKey = policy.readKey != null ? policy.readKey(block, name, key) : key;
-    final resolvedValue = resolveFieldValue(policy.model, lookupKey, field, spec, refKind);
-    if (resolvedValue == null) return null;
 
     final current = projectValue(block, name, spec, resolvedValue, isDropdown, refKind != null, policy);
     if (current == null) return null;
@@ -202,17 +251,47 @@ class HxonSchemaInspector {
 
     wireReset(block, name, spec, provenance, current, isDropdown, refKind != null, options, policy);
 
+    final descriptorId = policy.descriptorIdFor != null ? policy.descriptorIdFor(block, name, key) : key;
     options.commit = (_, value, _) -> policy.onCommit(block, name, spec, value);
-    return new PropertyDescriptor(key, label, type, () -> current, (_, _) -> {}, options);
+    return new PropertyDescriptor(descriptorId, label, type, () -> current, (_, _) -> {}, options);
+  }
+
+  /** Build a read-only derived caption row to accompany schema-backed fields in a `PropertyInspector`. */
+  public static function readOnlyRow(id:String, label:String, value:String, category:String,
+      ?description:String):PropertyDescriptor {
+    final options = new PropertyDescriptorOptions {
+      category,
+      description,
+      readOnly = true,
+      recordHistory = false
+    };
+    return new PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_, _) -> {},
+      options);
   }
 
   /** Render a list of descriptors or sections inside a standard `PropertyInspector` view. */
   public static function render(?descriptors:Array<PropertyDescriptor>, ?sections:Array<PropertyInspectorSection>,
       ?label:String, ?style:LayoutStyle, ?controller:PropertyInspectorController, enabled:Bool = true,
-      labelWidth:Float = 112.0, scrollable:Bool = true):View {
+      labelWidth:Float = 112.0, scrollable:Bool = true):PropertyInspector {
     final inspectorStyle = style ?? new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new PropertyInspector(descriptors, inspectorStyle, null, sections, controller, label ?? "HXON properties",
       enabled:, labelWidth:, scrollable:);
+  }
+
+  /** Build dropdown options for a `reference:KIND` schema field, with optional filtering and label customization. */
+  public static function referenceOptions(document:Document, owner:Block, spec:FieldRule, targetKind:String,
+      ?noneLabel:String, ?filter:Block->Bool, ?labelFor:Block->String):Array<PropertyOption> {
+    final into:Array<PropertyOption> = [];
+    if (!spec.required || isNullableType(spec.type)) into.push(new PropertyOption(NONE_KEY, noneLabel ?? "None"));
+    for (candidate in collectBlocks(document, targetKind)) {
+      if (candidate == owner) continue;
+      if (filter != null && !filter(candidate)) continue;
+      final id = candidate.id ?? "";
+      final label = labelFor != null ? labelFor(candidate)
+        : candidate.labels.length > 0 && candidate.labels[0] != "" ? candidate.labels[0] + " #" + id : "#" + id;
+      into.push(new PropertyOption(id, label));
+    }
+    return into;
   }
 
   /** Convert an edited `PropertyValue` back to `std.expression.Value` according to `spec.type`. */
@@ -330,18 +409,6 @@ class HxonSchemaInspector {
 
   static function isNullableType(type:String):Bool {
     return type.startsWith("Null<");
-  }
-
-  static function populateReferenceOptions(document:Document, owner:Block, spec:FieldRule, targetKind:String,
-      into:Array<PropertyOption>):Void {
-    if (!spec.required || isNullableType(spec.type)) into.push(new PropertyOption(NONE_KEY, "None"));
-    for (candidate in collectBlocks(document, targetKind)) {
-      if (candidate == owner) continue;
-      final id = candidate.id ?? "";
-      final label = candidate.labels.length > 0 && candidate.labels[0] != ""
-        ? candidate.labels[0] + " #" + id : "#" + id;
-      into.push(new PropertyOption(id, label));
-    }
   }
 
   static function resolveFieldValue(model:Evaluator, lookupKey:String, field:Null<Field>, spec:FieldRule,

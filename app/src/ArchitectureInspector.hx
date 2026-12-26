@@ -84,11 +84,23 @@ class ArchitectureInspector {
     else state.write(id, name, scalar);
   }
 
-  /** Reset an explicit optional field back to its inherited `defaults` or schema default by removing it. */
-  static function resetField(state:ArchitectureSession, plan:Plan, id:String, name:String):Void {
+  /** Shared block-key mapping for `archkit.Plan` documents. */
+  public static function blockKey(plan:Plan, block:Block):String
+    return plan.binding.key(block) ?? plan.binding.path(block);
+
+  /** Create a `HxonSchemaFieldPolicy` pre-wired to `plan`'s bound schema, document, evaluator, and draft lock. */
+  public static function schemaPolicy(state:ArchitectureSession, plan:Plan,
+      escaping onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult):HxonSchemaFieldPolicy {
+    final policy = new HxonSchemaFieldPolicy(plan.binding.schema, plan.binding.document, plan.binding.model,
+      plan.binding.context, b -> blockKey(plan, b), onCommit);
+    policy.readOnlyAll = state.draft != state.accepted;
+    return policy;
+  }
+
+  /** Reset an explicit optional field on `block` back to its inherited `defaults` or schema default by removing it. */
+  public static function resetBlockField(state:ArchitectureSession, plan:Plan, block:Block, name:String):Void {
     if (state.plan != plan || state.draft != state.accepted) return;
-    final block = plan.binding.document.byId(id);
-    final field = block?.field(name);
+    final field = block.field(name);
     if (field == null) return;
     final updated = switch plan.binding.document.removeField(field) {
       case Ok(doc): switch plan.binding.rebind(doc) {
@@ -98,6 +110,11 @@ class ArchitectureInspector {
       case Err(problem): Err(problem.describe(plan.binding.document.source));
     };
     _ = state.create(updated);
+  }
+
+  static function resetField(state:ArchitectureSession, plan:Plan, id:String, name:String):Void {
+    final block = plan.binding.document.byId(id);
+    if (block != null) resetBlockField(state, plan, block, name);
   }
 
   /** The authored blocks whose first label is a name. Other labels, such as a layer's material, mean something else. */
@@ -191,16 +208,9 @@ class ArchitectureInspector {
   }
 
   static function reading(result:Array<PropertyDescriptor>, key:String, label:String, text:String,
-      ?category:String, ?description:String):Void {
-    final options = new PropertyDescriptorOptions {
-      category = category ?? "Floor measurements",
-      description,
-      readOnly = true,
-      recordHistory = false
-    };
-    result.push(new PropertyDescriptor("measure." + key, label, PropertyType.Text,
-      () -> PropertyValue.Text(text), (_, _) -> {}, options));
-  }
+      ?category:String, ?description:String):Void
+    result.push(HxonSchemaInspector.readOnlyRow("measure." + key, label, text, category ?? "Floor measurements",
+      description));
 
   static function areaText(value:Float):String return Math.round(value * 1000) / 1000 + " m²";
 
@@ -581,32 +591,40 @@ class ArchitectureInspector {
     final parts = (skirting ? plan.building.skirtings : ceiling
       ? plan.building.roomCeilings : plan.building.floorFinishes).get(room);
     final assigned = parts == null ? null : parts[0].assembly;
-    final options = new PropertyDescriptorOptions {
-      category,
-      recordHistory = false,
-      readOnly = state.draft != state.accepted
-    };
-    options.options.push(new PropertyOption("none",
-      skirting ? "No skirting" : ceiling ? "No ceiling" : "No finish"));
-    for (a in plan.binding.value.assembly) if (a.layer.length > 0 && (!skirting || a.layer.length == 1)
-      && a.wallContribution == "") {
-      var thickness = 0.0;
-      for (layer in a.layer) thickness += layer.thickness.amount;
-      options.options.push(new PropertyOption(a.header.id ?? "", a.header.labels[0] + " · " + thickness + " mm"));
-    }
-    options.commit = (_, value, _) -> {
-      if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the room again");
-      return switch value {
-        case Enum(choice): state.create(archkit.AssemblyEdit.roomAssembly(plan, room, choice == "none" ? "" : choice,
-          field)) ? Applied : Rejected(state.message);
-        default: Rejected("Choose an assembly");
-      };
-    };
     final current = assigned?.id ?? "none";
     // A room shows all three pickers at once, so each says which surface it sets.
     final label = skirting ? "Skirting assembly" : ceiling ? "Ceiling assembly" : "Floor assembly";
-    result.push(new PropertyDescriptor(key, label, PropertyType.Enum, () -> PropertyValue.Enum(current),
-      (_, _) -> {}, options));
+    final block = plan.binding.document.byId(room);
+    if (block != null) {
+      final thicknesses = new Map<String, Float>();
+      for (a in plan.binding.value.assembly) if (a.layer.length > 0 && (!skirting || a.layer.length == 1)
+        && a.wallContribution == "") {
+        var thickness = 0.0;
+        for (layer in a.layer) thickness += layer.thickness.amount;
+        thicknesses.set(a.header.id ?? "", thickness);
+      }
+      final policy = schemaPolicy(state, plan, (_, _, _, value) -> {
+        if (state.plan != plan || state.draft != state.accepted)
+          return PropertyEditResult.Rejected("Select the room again");
+        return switch value {
+          case Enum(choice): state.create(archkit.AssemblyEdit.roomAssembly(plan, room,
+            choice == HxonSchemaInspector.NONE_KEY ? "" : choice, field))
+            ? PropertyEditResult.Applied : PropertyEditResult.Rejected(state.message);
+          default: PropertyEditResult.Rejected("Choose an assembly");
+        };
+      });
+      policy.descriptorIdFor = (_, _, _) -> key;
+      policy.categoryFor = (_, _, _) -> category;
+      policy.labelFor = (_, _, _, _, isFormula) -> label + (isFormula ? " (fx)" : "");
+      policy.noneLabelFor = (_, _, _) -> skirting ? "No skirting" : ceiling ? "No ceiling" : "No finish";
+      policy.referenceFilter = (_, _, _, candidate) -> thicknesses.exists(candidate.id ?? "");
+      policy.referenceLabelFor = (_, _, _, candidate) -> (candidate.labels.length > 0 ? candidate.labels[0] : "")
+        + " · " + (thicknesses.get(candidate.id ?? "") ?? 0.0) + " mm";
+      policy.valueFor = (_, _, _, _, _) -> PropertyValue.Enum(current);
+      policy.onReset = (b, name, _) -> resetBlockField(state, plan, b, name);
+      final descriptor = HxonSchemaInspector.singleField(block, field, policy);
+      if (descriptor != null) result.push(descriptor);
+    }
     if (assigned != null && parts != null) {
       var volume = 0.0;
       for (p in parts) volume += p.volume();
@@ -618,7 +636,7 @@ class ArchitectureInspector {
           unit = "mm",
           step = 10,
           recordHistory = false,
-          readOnly = options.readOnly,
+          readOnly = state.draft != state.accepted,
           commit = (_, value, _) -> {
             if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the room again");
             return switch value {
@@ -852,15 +870,8 @@ class ArchitectureInspector {
     ConstraintInspector.wallDriver(state, l, w, result);
     final network = l.wallNetwork();
     final nodes = network.along(id);
-    function detail(key:String, label:String, text:String):Void {
-      final options = new PropertyDescriptorOptions {
-        category = "Wall connections",
-        readOnly = true,
-        recordHistory = false
-      };
-      result.push(new PropertyDescriptor("connections." + id + "." + key, label, PropertyType.Text,
-        () -> PropertyValue.Text(text), (_, _) -> {}, options));
-    }
+    function detail(key:String, label:String, text:String):Void
+      result.push(HxonSchemaInspector.readOnlyRow("connections." + id + "." + key, label, text, "Wall connections"));
     detail("id", "Wall ID", id);
     for (i in 0...nodes.length) {
       final node = nodes[i];
@@ -907,10 +918,7 @@ class ArchitectureInspector {
     final result:Array<PropertyDescriptor> = [];
     final plan = state.plan;
     final revision = state.revision();
-    final schema = switch Plan.schema() {
-      case Ok(found): found;
-      case Err(reason): throw new Exception('The building schema is invalid: $reason');
-    };
+    final schema = plan.binding.schema;
     final named = nameField(state, selected);
     if (named != null) result.push(named);
     function inspect(id:String):Void inspectBlock(state, plan, schema, revision, result, id);

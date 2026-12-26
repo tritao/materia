@@ -1,5 +1,8 @@
 package kinematicskit;
 
+import std.units.Angle;
+import std.units.Length;
+
 /** One task's errors in a `KinematicSolution`. */
 class TaskResult {
   public final label:String;
@@ -15,4 +18,10 @@ class TaskResult {
     positionError = task.positionError();
     orientationError = task.orientationError();
   }
+
+  /** Position error as a typed `Length`. */
+  public inline function positionErrorLength():Length return Length.m(positionError);
+
+  /** Orientation error as a typed `Angle`. */
+  public inline function orientationErrorAngle():Angle return Angle.rad(orientationError);
 }

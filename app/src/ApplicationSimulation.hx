@@ -631,7 +631,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         || object.dynamicBody) && !assemblyOwned.exists(object.id) && scene.hasCollisionBody(object.id)) {
         if (control != null) control.throwIfCancelled();
         var authoredSheets = session == null ? [] : [for (stock in session.sheets)
-          if (object.id == "project:" + stock.occurrence) stock];
+          if (object.id == session.assemblySceneId(stock.occurrence)) stock];
         if (authoredSheets.length > 0) {
           if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";
           // Sheet stock builds its bodies in its own topology batches, after this one closes.

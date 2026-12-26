@@ -2,6 +2,8 @@ package kinematicskit;
 
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.units.Angle;
+import std.units.Length;
 
 /**
  * Collects bodies, joints, couplings, frames and closures, then compiles
@@ -93,6 +95,62 @@ class KinematicModelBuilder {
     return joints.length - 1;
   }
 
+  /** Typed builder for a revolute joint with `Angle` limits and default coordinate. */
+  public function addRevoluteJoint(id:String,
+      parent:Int,
+      child:Int,
+      parentTJoint:Transform3,
+      jointTChild:Transform3,
+      axis:Vec3,
+      ?lower:Angle,
+      ?upper:Angle,
+      ?defaultValue:Angle,
+      ?continuous:Bool = false):Int {
+    return addJoint(id,
+      JointKind.Revolute,
+      parent,
+      child,
+      parentTJoint,
+      jointTChild,
+      axis,
+      lower != null ? lower.toRad() : null,
+      upper != null ? upper.toRad() : null,
+      defaultValue != null ? defaultValue.toRad() : 0.0,
+      continuous);
+  }
+
+  /** Typed builder for a prismatic joint with `Length` limits and default travel. */
+  public function addPrismaticJoint(id:String,
+      parent:Int,
+      child:Int,
+      parentTJoint:Transform3,
+      jointTChild:Transform3,
+      axis:Vec3,
+      ?lower:Length,
+      ?upper:Length,
+      ?defaultValue:Length):Int {
+    return addJoint(id,
+      JointKind.Prismatic,
+      parent,
+      child,
+      parentTJoint,
+      jointTChild,
+      axis,
+      lower != null ? lower.toM() : null,
+      upper != null ? upper.toM() : null,
+      defaultValue != null ? defaultValue.toM() : 0.0,
+      false);
+  }
+
+  /** Typed builder for a fixed weld joint between `parent` and `child`. */
+  public function addFixedJoint(id:String,
+      parent:Int,
+      child:Int,
+      parentTJoint:Transform3,
+      jointTChild:Transform3):Int {
+    return addJoint(id, JointKind.Fixed, parent, child, parentTJoint, jointTChild);
+  }
+
   /**
    * Drives `target`'s value as `ratio * value(source) + offset`; the target gets no DOF of its own.
    * Coupling a target to several sources sums their terms: `Σ ratioᵢ * value(sourceᵢ) + Σ offsetᵢ`.
@@ -151,6 +209,37 @@ class KinematicModelBuilder {
     closureIndexById.set(id, closures.length);
     closures.push(new ClosureSpec(id, kind, frameA, frameB, ax, ay, az, tolerance, value));
     return closures.length - 1;
+  }
+
+  /** Typed builder for a `ClosureKind.Distance` closure with `Length` target and optional tolerance. */
+  public function addDistanceClosure(id:String,
+      frameA:Int,
+      frameB:Int,
+      distance:Length,
+      ?tolerance:Length):Int {
+    return addClosure(id,
+      ClosureKind.Distance,
+      frameA,
+      frameB,
+      null,
+      tolerance != null ? tolerance.toM() : null,
+      distance.toM());
+  }
+
+  /** Typed builder for a `ClosureKind.Angle` closure with `Angle` target and optional tolerance. */
+  public function addAngleClosure(id:String,
+      frameA:Int,
+      frameB:Int,
+      axis:Vec3,
+      angle:Angle,
+      ?tolerance:Length):Int {
+    return addClosure(id,
+      ClosureKind.Angle,
+      frameA,
+      frameB,
+      axis,
+      tolerance != null ? tolerance.toM() : null,
+      angle.toRad());
   }
 
   public function build():KinematicModel {

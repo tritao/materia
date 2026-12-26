@@ -36,10 +36,6 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
 
   component "Y-Axis Stage" #y_stage {
     of = "stage"
-    x = 0mm
-    y = -140mm
-    z = 240mm
-    yaw = -90deg
     set "travel" { value = 220mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "60mm" }
@@ -49,9 +45,6 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
 
   component "X-Axis Stage" #x_stage {
     of = "stage"
-    x = 0mm
-    y = -140mm
-    z = 302mm
     set "travel" { value = 360mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "60mm" }
@@ -61,11 +54,6 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
 
   component "Z-Axis Stage" #z_stage {
     of = "stage"
-    x = 0mm
-    y = 140mm
-    z = 720mm
-    yaw = 90deg
-    pitch = -90deg
     set "travel" { value = 260mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "80mm" }
@@ -75,10 +63,6 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
 
   component "BT30 Milling Head" #mill_head {
     of = "mill_head"
-    x = 0mm
-    y = 58mm
-    z = 615mm
-    yaw = 180deg
     set "taper" { value = "BT30" }
     set "powerW" { value = param.spindle_power.value }
     set "maxRpm" { value = 12000 }
@@ -90,21 +74,26 @@ assembly "BT30 Mineral-Cast Bench Mill" #bm_asm {
     from = "base.y_stage_mount"
     to = "y_stage.base_mount"
     kind = "fixed"
+    roll = -90deg
   }
   mate "X Stage on Y Carriage" #m_x_on_y {
     from = "y_stage.carriage"
     to = "x_stage.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
   mate "Z Stage on Column" #m_z_column {
     from = "base.z_column_face"
     to = "z_stage.base_mount"
     kind = "fixed"
+    roll = 90deg
   }
   mate "Mill Head on Z Carriage" #m_head_z {
     from = "z_stage.carriage"
     to = "mill_head.mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 90deg
   }
 
   connection "Spindle VFD Power" #conn_spindle_power {

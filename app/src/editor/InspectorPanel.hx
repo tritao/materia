@@ -68,8 +68,8 @@ class InspectorPanel {
     var content:View;
     if (rows.length == 0) content = new Text(title + " • No dimensions", family == null ? null : style);
     else {
-      final inspector = new PropertyInspector(rows, style, null, null,
-        app.inspectorState("part:" + app.session.generation + ":" + (focus?.id ?? "")), title,
+      final inspector = HxonSchemaInspector.render(rows, label: title, style:,
+        controller: app.inspectorState("part:" + app.session.generation + ":" + (focus?.id ?? "")),
         enabled:, labelWidth: 96.0);
       app.sceneInspector = inspector;
       content = inspector;
@@ -413,15 +413,15 @@ class InspectorPanel {
     if (simulation.isActive()) rows.push(new Keyed("simulation-hint",
       HierarchyPanel.simulationLockHint(app, context)));
     var assembly = session.projectAssemblyDefinition;
-    if (assembly != null && selected.id.startsWith("project:")) {
-      var instanceId = selected.id.removePrefix("project:");
+    var instanceId = session.assemblyOccurrenceId(selected.id);
+    if (assembly != null && instanceId != null) {
       var jointLines:Array<String> = [];
       for (joint in assembly.joints) if (joint.parent == instanceId
         || joint.child == instanceId) jointLines.push(joint.id
         + " · " + joint.type + " · " + joint.parentConnector + " → " + joint.childConnector);
       if (jointLines.length > 0) rows.push(new Keyed("assembly-joints", ReferenceEditorApp.textLines(jointLines)));
     }
-    if (selected.id.startsWith("project:")) {
+    if (instanceId != null) {
       // When the part's mates leave it one turn or slide, offer the joint they amount to.
       var mateJoint = session.assemblyMateJoint(selected.id);
       var mateJointType = mateJoint == null ? null : mateJoint.type;
@@ -526,8 +526,9 @@ class InspectorPanel {
     }
     final fields = draft.rows();
     if (fields.length > 0) rows.push(new Keyed("component-fields",
-      new PropertyInspector(fields, new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
-      label: "Component parameters", enabled: available(), labelWidth: 112, scrollable: false)));
+      HxonSchemaInspector.render(fields, label: "Component parameters",
+      style: new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
+      enabled: available(), labelWidth: 112.0, scrollable: false)));
     function current():Bool return available() && session.recipeDraft == draft && draft.live(session);
     rows.push(new Keyed("component-apply", new Button("Apply", null, () -> {
       if (!current()) return;

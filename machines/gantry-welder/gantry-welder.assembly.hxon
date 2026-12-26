@@ -26,9 +26,6 @@ assembly "Gantry Welder" {
 
   component "Welding Worktable Frame" #work_table {
     of = "frame"
-    x = 0mm
-    y = 0mm
-    z = 40mm
     set "width" { value = 900mm }
     set "depth" { value = 600mm }
     set "height" { value = 760mm }
@@ -55,6 +52,7 @@ assembly "Gantry Welder" {
     from = "welder.base_mount"
     to = "work_table.base_center"
     kind = "fixed"
+    offset = 40mm
   }
 
   connection "Shielding Gas Hose" #conn_gas {

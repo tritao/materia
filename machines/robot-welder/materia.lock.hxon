@@ -20,7 +20,7 @@ lockfile {
   occurrence "robot_unit" {
     component = "machines.robot-welder.welding-robot-unit"
     version = "1.0.0"
-    blueprintSha256 = "5977a7338f6d8eb0b4f6ce5ca6fbd2338449632d187012540d67da36b26d5fff"
+    blueprintSha256 = "c9c9b42aca77888924d715e79617b543cdbb2b16cd83faf0397cea0fd8d37369"
   }
 
   occurrence "weld_table" {

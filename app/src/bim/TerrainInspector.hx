@@ -1,11 +1,14 @@
 package app.bim;
 
 import app.ArchitectureGeometry;
+import app.ArchitectureInspector;
 import app.ArchitectureSession;
 import app.DraftInput;
+import app.editor.HxonSchemaInspector;
 import archkit.Plan;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
@@ -175,16 +178,8 @@ class TerrainInspector {
     return true;
   }
 
-  function reading(key:String, label:String, text:String, category:String, ?description:String):Void {
-    final options = new PropertyDescriptorOptions {
-      category,
-      description,
-      readOnly = true,
-      recordHistory = false
-    };
-    result.push(new PropertyDescriptor("measure." + key, label, PropertyType.Text,
-      () -> PropertyValue.Text(text), (_, _) -> {}, options));
-  }
+  function reading(key:String, label:String, text:String, category:String, ?description:String):Void
+    result.push(HxonSchemaInspector.readOnlyRow("measure." + key, label, text, category, description));
 
   static function area(value:Float):String return Math.round(value * 1000) / 1000 + " m²";
 
@@ -334,22 +329,28 @@ class TerrainInspector {
     for (recipe in source.importDXF) {
       final surveyId = recipe.header.id ?? "";
       reading("survey.dxf", "DXF source", recipe.header.labels[0] + " (" + recipe.units + ")", "DXF reimport");
+      final surveyBlock = plan.binding.document.byId(surveyId);
+      final layerBlocks = surveyBlock == null ? [] : surveyBlock.children.filter(c -> c.kind == "dxfLayer");
       for (i in 0...recipe.dxfLayer.length) {
         final entry = recipe.dxfLayer[i];
         final name = entry.header.labels[0];
-        final options = new PropertyDescriptorOptions {category = "DXF reimport", recordHistory = false};
-        for (role in archkit.DxfSurvey.roles)
-          options.options.push(new PropertyOption(role, role));
-        options.commit = (_, value, _) -> {
-          if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the survey again");
-          return switch value {
-            case Enum(role): state.create(archkit.DxfSurvey.setRole(plan, surveyId, name, role))
-              ? Applied : Rejected(state.message);
-            default: Rejected("Choose a layer role");
-          };
-        };
-        result.push(new PropertyDescriptor("survey.dxf." + i, name, PropertyType.Enum,
-          () -> PropertyValue.Enum(entry.role), (_, _) -> {}, options));
+        final layerBlock = layerBlocks.find(c -> c.labels.length > 0 && c.labels[0] == name);
+        if (layerBlock != null) {
+          final policy = ArchitectureInspector.schemaPolicy(state, plan, (_, _, _, value) -> {
+            if (state.plan != plan || state.draft != state.accepted)
+              return PropertyEditResult.Rejected("Select the survey again");
+            return switch value {
+              case Enum(role): state.create(archkit.DxfSurvey.setRole(plan, surveyId, name, role))
+                ? PropertyEditResult.Applied : PropertyEditResult.Rejected(state.message);
+              default: PropertyEditResult.Rejected("Choose a layer role");
+            };
+          });
+          policy.descriptorIdFor = (_, _, _) -> "survey.dxf." + i;
+          policy.categoryFor = (_, _, _) -> "DXF reimport";
+          policy.labelFor = (_, _, _, _, isFormula) -> name + (isFormula ? " (fx)" : "");
+          final descriptor = HxonSchemaInspector.singleField(layerBlock, "role", policy);
+          if (descriptor != null) result.push(descriptor);
+        }
       }
     }
   }

@@ -14,6 +14,8 @@ import simkit.assembly.AssemblySimModel.AssemblyJointKind;
 import spatialkit.Transform3;
 import std.expression.Value;
 import std.test.Expect;
+import std.units.AngularVelocity;
+import std.units.Speed;
 
 /**
  * Pure-data articulation compiler + live headless SimKit/MuJoCo verification tests
@@ -34,11 +36,12 @@ class AssemblySimBridgeTests {
   static function main():Void {
     testPoseMathRoundTrip();
     testSyntheticMultiJointCompileAndSim();
+    testTypedUnitsBoundaryAndErrors();
     testSubAssemblyExpansionAndMotion();
     testRedundantFixedMateAndCollisionModes();
     testRealPickingStationMujoco();
     testRealMachineTendingMujoco();
-    println("SimKit assembly bridge tests PASSED (pose math, synthetic multi-joint, sub-assemblies, picking-station, machine-tending)");
+    println("SimKit assembly bridge tests PASSED (pose math, synthetic multi-joint, typed units, sub-assemblies, picking-station, machine-tending)");
   }
 
   static function approx(a:Float, b:Float, tol:Float, msg:String):Void {
@@ -339,6 +342,174 @@ assembly "Synthetic 4-Joint Kinematic Chain" #synth_chain {
     final coreExpected = evaluated.withJointValues(coreTargets, registry).unwrap();
     for (occ in coreExpected.resolved) {
       assertPosesMatch(coreBridge.bodyPose(occ.id), occ.pose, 1e-3, 2e-3, 'Core backend ${occ.id}');
+    }
+  }
+
+  static function testTypedUnitsBoundaryAndErrors():Void {
+    // 1. AssemblyPoseMath typed unit helpers & suffixed literals.
+    Expect.that(AssemblyPoseMath.fromMm(125.0).approxEqual(125mm, 1um));
+    approx(AssemblyPoseMath.toMm(0.24m), 240.0, 1e-9, "toMm(0.24m)");
+    Expect.that(AssemblyPoseMath.fromDeg(45.0).approxEqual(45deg, 1e-6rad));
+    approx(AssemblyPoseMath.toDeg(90deg), 90.0, 1e-9, "toDeg(90deg)");
+
+    final p0 = AssemblyPoseMath.blueprintPoseToTransform3(BlueprintPose.identity());
+    final p1 = AssemblyPoseMath.blueprintPoseToTransform3(BlueprintPose.translate(1.5, 0.0, 0.0));
+    Expect.that(AssemblyPoseMath.positionErrorLength(p0, p1).approxEqual(1.5mm, 1um));
+    Expect.that(AssemblyPoseMath.positionErrorLength(p0, p1) < 2mm);
+    final rot90 = AssemblyPoseMath.blueprintPoseToTransform3(new BlueprintPose(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0,
+      0.0, 0.0, 0.0, 1.0));
+    Expect.that(AssemblyPoseMath.rotationErrorAngle(p0, rot90).approxEqual(90deg, 1e-6rad));
+
+    // 2. Typed AssemblySimOptions & AssemblySimModel physical accessors.
+    final registry = buildSyntheticRegistry();
+    final evaluated = ComponentAssembly.open(SYNTHETIC_CHAIN_HXON, registry).unwrap();
+    final model = AssemblyArticulationCompiler.compile(evaluated, registry, {
+      minMass: 500g,
+      maxMass: 50kg,
+      defaultHalfExtent: 40mm
+    }).unwrap();
+
+    final linkSpec = model.body("link1");
+    Expect.that(linkSpec != null);
+    if (linkSpec != null) {
+      Expect.that(linkSpec.massQuantity().approxEqual(2.5kg, 1g));
+      Expect.that(linkSpec.proxyBox != null);
+      if (linkSpec.proxyBox != null) {
+        Expect.that(linkSpec.proxyBox.sizeX().approxEqual(300mm, 1um));
+        Expect.that(linkSpec.proxyBox.sizeY().approxEqual(60mm, 1um));
+        Expect.that(linkSpec.proxyBox.halfExtentZ().approxEqual(30mm, 1um));
+      }
+    }
+
+    final jYaw = model.joint("j_yaw");
+    Expect.that(jYaw != null);
+    if (jYaw != null) {
+      Expect.that(jYaw.isAngular());
+      Expect.that(!jYaw.isLinear());
+      final loYaw = jYaw.lowerLimitAngle();
+      final hiYaw = jYaw.upperLimitAngle();
+      final initYaw = jYaw.initialAngle();
+      final homeYaw = jYaw.homeAngle();
+      Expect.that(loYaw != null && loYaw.approxEqual(-90deg, 1e-6rad));
+      Expect.that(hiYaw != null && hiYaw.approxEqual(90deg, 1e-6rad));
+      Expect.that(initYaw != null && initYaw.approxEqual(15deg, 1e-6rad));
+      Expect.that(homeYaw != null && homeYaw.approxEqual(0deg, 1e-6rad));
+      Expect.that(jYaw.lowerLimitLength() == null);
+      Expect.that(jYaw.upperLimitLength() == null);
+      Expect.that(jYaw.initialLength() == null);
+      Expect.that(jYaw.homeLength() == null);
+    }
+
+    final jSlide = model.joint("j_slide");
+    Expect.that(jSlide != null);
+    if (jSlide != null) {
+      Expect.that(jSlide.isLinear());
+      Expect.that(!jSlide.isAngular());
+      final loSlide = jSlide.lowerLimitLength();
+      final hiSlide = jSlide.upperLimitLength();
+      final initSlide = jSlide.initialLength();
+      final homeSlide = jSlide.homeLength();
+      Expect.that(loSlide != null && loSlide.approxEqual(0mm, 1um));
+      Expect.that(hiSlide != null && hiSlide.approxEqual(200mm, 1um));
+      Expect.that(initSlide != null && initSlide.approxEqual(40mm, 1um));
+      Expect.that(homeSlide != null && homeSlide.approxEqual(10mm, 1um));
+      Expect.that(jSlide.lowerLimitAngle() == null);
+      Expect.that(jSlide.upperLimitAngle() == null);
+      Expect.that(jSlide.initialAngle() == null);
+      Expect.that(jSlide.homeAngle() == null);
+    }
+
+    // 3. Live MuJoCo typed driving, reading, stepDuration, and kind-mismatch errors.
+    final bridge = AssemblySimBridge.fromModel(model, AssemblyBackend.Mujoco, null, {
+      timestep: 0.005,
+      physicsSubsteps: 2,
+      gravity: [0.0, 0.0, -9.81]
+    }).unwrap();
+    defer bridge.dispose();
+
+    Expect.that(bridge.timestep().approxEqual(5ms, 1us));
+    bridge.stepDuration(20ms);
+    Expect.equal(bridge.stepCount(), 4);
+    Expect.that(bridge.simulationTimeQuantity().approxEqual(20ms, 1us));
+
+    // Kind-mismatch and invalid-joint rejection checks.
+    Expect.that(bridge.setJointTargetAngle("j_slide", 45deg).isErr());
+    Expect.that(bridge.setJointTargetLength("j_yaw", 125mm).isErr());
+    Expect.that(bridge.setJointStateAngle("j_slide", 30deg).isErr());
+    Expect.that(bridge.setJointStateLength("j_yaw", 50mm).isErr());
+    Expect.that(bridge.setJointAngularVelocity("j_slide", AngularVelocity.degPerSec(30.0)).isErr());
+    Expect.that(bridge.setJointLinearVelocity("j_yaw", Speed.mmps(50.0)).isErr());
+    Expect.that(bridge.jointAngle("j_slide").isErr());
+    Expect.that(bridge.jointLength("j_yaw").isErr());
+    Expect.that(bridge.driveToJointAngle("j_slide", 30deg).isErr());
+    Expect.that(bridge.driveToJointLength("j_yaw", 50mm).isErr());
+    Expect.that(bridge.setJointTargetAngle("m_tool", 10deg).isErr());
+    Expect.that(bridge.setJointTargetLength("nonexistent_joint", 10mm).isErr());
+
+    // Drive revolute (45deg), prismatic (125mm), and continuous (450deg) with typed quantities.
+    final yawSettled = bridge.driveToJointAngle("j_yaw", 45deg, 400, 5ms, 0.5deg).unwrap();
+    final slideSettled = bridge.driveToJointLength("j_slide", 125mm, 400, 5ms, 1mm).unwrap();
+    final spinSettled = bridge.driveToJointAngle("j_spin", 450deg, 600, 5ms, 0.5deg).unwrap();
+
+    Expect.that(yawSettled.approxEqual(45deg, 0.5deg));
+    Expect.that(slideSettled.approxEqual(125mm, 1mm));
+    Expect.that(spinSettled.approxEqual(450deg, 0.5deg));
+    Expect.that(bridge.jointAngle("j_yaw").unwrap().approxEqual(45deg, 0.5deg));
+    Expect.that(bridge.jointLength("j_slide").unwrap().approxEqual(125mm, 1mm));
+    Expect.that(bridge.jointAngle("j_spin").unwrap().approxEqual(450deg, 0.5deg));
+
+    // Verify full FK pose agreement using typed Length (< 2mm) and Angle (< 0.6deg) errors.
+    final expectedEval = evaluated.withJointValues(["j_yaw" => 45.0, "j_slide" => 125.0, "j_spin" => 450.0],
+      registry).unwrap();
+    for (occ in expectedEval.resolved) {
+      final expectedT = AssemblyPoseMath.blueprintPoseToTransform3(occ.pose);
+      final actualT = bridge.bodyPose(occ.id);
+      Expect.that(AssemblyPoseMath.positionErrorLength(actualT, expectedT) < 2mm);
+      Expect.that(AssemblyPoseMath.rotationErrorAngle(actualT, expectedT) < 0.6deg);
+    }
+
+    // Exercise setJointTargetAngle / setJointTargetLength + stepDuration on Core backend via setJointState*.
+    final coreBridge = AssemblySimBridge.fromModel(model, AssemblyBackend.Core).unwrap();
+    defer coreBridge.dispose();
+    coreBridge.setJointStateAngle("j_yaw", -30deg).unwrap();
+    coreBridge.setJointStateLength("j_slide", 0.16m).unwrap();
+    coreBridge.setJointStateAngle("j_spin", 90deg).unwrap();
+    coreBridge.setJointTargetAngle("j_yaw", -30deg).unwrap();
+    coreBridge.setJointTargetLength("j_slide", 0.16m).unwrap();
+    coreBridge.setJointTargetAngle("j_spin", 90deg).unwrap();
+    coreBridge.stepDuration(25ms);
+    Expect.that(coreBridge.isFinite());
+    Expect.that(coreBridge.jointAngle("j_yaw").unwrap().approxEqual(-30deg, 0.5deg));
+    Expect.that(coreBridge.jointLength("j_slide").unwrap().approxEqual(160mm, 1mm));
+    final coreExpected = evaluated.withJointValues(["j_yaw" => -30.0, "j_slide" => 160.0, "j_spin" => 90.0],
+      registry).unwrap();
+    for (occ in coreExpected.resolved) {
+      final expectedT = AssemblyPoseMath.blueprintPoseToTransform3(occ.pose);
+      final actualT = coreBridge.bodyPose(occ.id);
+      Expect.that(AssemblyPoseMath.positionErrorLength(actualT, expectedT) < 2mm);
+      Expect.that(AssemblyPoseMath.rotationErrorAngle(actualT, expectedT) < 0.6deg);
+    }
+
+    // 4. Real picking-station shuttle driven with typed metres (0.24m) and millimetres (125mm).
+    final machinesRegistry = buildMachinesRegistry();
+    final pickingEval = ComponentAssembly.open(PICKING_ASSEMBLY, machinesRegistry).unwrap();
+    final pickingBridge = AssemblySimBridge.fromEvaluated(pickingEval, machinesRegistry, AssemblyBackend.Mujoco, null, {
+      timestep: 0.005,
+      physicsSubsteps: 2,
+      gravity: [0.0, 0.0, -9.81]
+    }).unwrap();
+    defer pickingBridge.dispose();
+
+    Expect.that(pickingBridge.setJointTargetAngle("j_tote_shuttle", 30deg).isErr());
+    final at240 = pickingBridge.driveToJointLength("j_tote_shuttle", 0.24m, 400, 5ms, 1mm).unwrap();
+    Expect.that(at240.approxEqual(240mm, 1mm));
+    final expectedPicking = pickingEval.withJointValues(["j_tote_shuttle" => 240.0], machinesRegistry).unwrap();
+    final expectedTote = expectedPicking.occurrence("tote_shuttle");
+    Expect.that(expectedTote != null);
+    if (expectedTote != null) {
+      final toteT = AssemblyPoseMath.blueprintPoseToTransform3(expectedTote.pose);
+      Expect.that(AssemblyPoseMath.positionErrorLength(pickingBridge.bodyPose("tote_shuttle"), toteT) < 2mm);
+      Expect.that(AssemblyPoseMath.rotationErrorAngle(pickingBridge.bodyPose("tote_shuttle"), toteT) < 0.6deg);
     }
   }
 

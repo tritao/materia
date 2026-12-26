@@ -45,9 +45,6 @@ assembly "CNC Control and Tool-Changer Cabinet" #cab_asm {
 
   component "DIN Mounting Backpanel" #backpanel {
     of = "backpanel"
-    x = 0mm
-    y = 195mm
-    z = 920mm
     set "panel_width" { value = 780mm }
     set "panel_height" { value = 680mm }
     set "panel_thickness" { value = 10mm }
@@ -85,6 +82,8 @@ assembly "CNC Control and Tool-Changer Cabinet" #cab_asm {
     from = "rack.top_surface"
     to = "backpanel.bottom_mount"
     kind = "fixed"
+    align = "face_to_face"
+    offset = [0mm, 260mm, 0mm]
   }
   mate "Drive X on Backpanel Bay 1" #m_drive_x {
     from = "backpanel.drive_bay_1"

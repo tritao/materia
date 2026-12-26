@@ -1,5 +1,6 @@
 package app;
 
+import app.editor.HxonSchemaInspector;
 import bimkit.core.Building;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
@@ -9,6 +10,7 @@ import framingkit.SteelFraming;
 import framingkit.SteelPreset;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
@@ -128,22 +130,121 @@ class FramingInspector {
     return station + " · " + tenths(length) + (step == null ? " mm long" : " × " + tenths(step) + " mm");
   }
 
+  static function appendWallFraming(state:ArchitectureSession, wall:Wall, storey:Storey,
+      result:Array<PropertyDescriptor>):Void {
+    final plan = state.plan;
+    final block = plan.wallBlock(wall.id);
+    final stud = SteelFraming.preset(wall);
+    final studChoices = [
+      for (preset in SteelPreset.studs()) if (wall.assembly.coreThickness > 0
+        ? preset.web == (wall.assembly.coreThickness == 153 ? 150 : wall.assembly.coreThickness)
+        : preset.web <= wall.assembly.thickness) new PropertyOption(preset.profile, preset.profile)
+    ];
+    final trackChoices = [
+      for (s in SteelPreset.catalog()) if (SteelPreset.compatible(stud, s) && s.web <= wall.assembly.thickness
+        && (wall.assembly.coreThickness == 0 || wall.assembly.coreThickness == s.web))
+        new PropertyOption(s.profile, s.profile)
+    ];
+    final hasRoofHead = wall.owner != "" && wall.neighbor == "";
+    final automatic = hasRoofHead && plan.building.roofs.exists(r -> r.spec.form == "mono"
+      && r.spec.cassettePattern != "" && r.heads.exists(wall.id))
+      && framingkit.SteelRoofHead.resolve(plan.building, wall, storey) != null;
+
+    if (block != null) {
+      final policy = ArchitectureInspector.schemaPolicy(state, plan, (_, name, _, value) -> switch name {
+        case "steelPreset":
+          switch value {
+            case Enum(profile) if (setPreset(state, wall.id, profile)): PropertyEditResult.Applied;
+            default: PropertyEditResult.Rejected(state.message);
+          }
+        case "steelTrack":
+          switch value {
+            case Enum(profile) if (setPreset(state, wall.id, profile == stud.profile ? "" : profile, "steelTrack")):
+              PropertyEditResult.Applied;
+            default: PropertyEditResult.Rejected(state.message);
+          }
+        default:
+          switch value {
+            case Bool(enabled) if (plan == state.plan):
+              state.create(archkit.Authoring.fitSteelToRoof(plan, wall, enabled))
+                ? PropertyEditResult.Applied : PropertyEditResult.Rejected(state.message);
+            default: PropertyEditResult.Rejected("Select the current steel wall");
+          }
+      });
+      policy.referencePickers = false;
+      policy.fieldOrder = (_, _) -> hasRoofHead ? ["steelPreset", "steelTrack", "steelRoofHead"]
+        : ["steelPreset", "steelTrack"];
+      policy.includeField = (_, name, _) -> name == "steelPreset" || name == "steelTrack"
+        || (name == "steelRoofHead" && hasRoofHead);
+      policy.descriptorIdFor = (_, name, _) -> switch name {
+        case "steelPreset": "steel.preset";
+        case "steelTrack": "steel.track";
+        default: "steel.roofHead";
+      };
+      policy.categoryFor = (_, _, _) -> "Steel framing";
+      policy.labelFor = (_, name, _, _, _) -> switch name {
+        case "steelPreset": "Stud profile";
+        case "steelTrack": "Track profile";
+        default: automatic ? "Fit steel to roof (automatic)" : "Fit steel to roof";
+      };
+      policy.choicesFor = (_, name, _) -> switch name {
+        case "steelPreset": studChoices;
+        case "steelTrack": trackChoices;
+        default: null;
+      };
+      policy.valueFor = (_, name, _, _, _) -> switch name {
+        case "steelPreset": PropertyValue.Enum(stud.profile);
+        case "steelTrack": PropertyValue.Enum(SteelFraming.track(wall).profile);
+        default: PropertyValue.Bool(automatic || wall.steelRoofHead);
+      };
+      policy.readOnlyFor = (_, name, _, field, _) -> switch name {
+        case "steelRoofHead": automatic || (field != null && !field.expression.match(Boolean(_)));
+        default: field != null && !field.expression.match(Text(_));
+      };
+      policy.onReset = (b, name, _) -> ArchitectureInspector.resetBlockField(state, plan, b, name);
+      HxonSchemaInspector.blockDescriptors(block, policy, result);
+      return;
+    }
+
+    // Fallback for implicit walls that do not yet have an authored `wall` override block.
+    result.push(new PropertyDescriptor("steel.preset", "Stud profile", PropertyType.Enum,
+      () -> PropertyValue.Enum(stud.profile), (_, _) -> {}, new PropertyDescriptorOptions {
+        category = "Steel framing",
+        recordHistory = false,
+        readOnly = true,
+        options = studChoices
+      }));
+    result.push(new PropertyDescriptor("steel.track", "Track profile", PropertyType.Enum,
+      () -> PropertyValue.Enum(SteelFraming.track(wall).profile), (_, _) -> {}, new PropertyDescriptorOptions {
+        category = "Steel framing",
+        recordHistory = false,
+        readOnly = true,
+        options = trackChoices
+      }));
+    if (hasRoofHead) {
+      final fit = new PropertyDescriptorOptions {category = "Steel framing",
+        recordHistory = false,
+        readOnly = automatic || state.draft != state.accepted,
+        commit = (_, value, _) -> switch value {
+          case Bool(enabled) if (plan == state.plan):
+            state.create(archkit.Authoring.fitSteelToRoof(plan, wall, enabled)) ? Applied : Rejected(state.message);
+          default: Rejected("Select the current steel wall");
+        }
+      };
+      result.push(new PropertyDescriptor("steel.roofHead",
+        automatic ? "Fit steel to roof (automatic)" : "Fit steel to roof", PropertyType.Bool,
+        () -> PropertyValue.Bool(automatic || wall.steelRoofHead), (_, _) -> {}, fit));
+    }
+  }
+
   public static function appendProperties(state:ArchitectureSession, selected:String,
       result:Array<PropertyDescriptor>):Void {
     final parent = host(state, selected);
     if (parent != null || floorHost(state, selected) != null || roofHost(state, selected) != null) {
       final audit = FramingInspector.audit(state);
       // The value is the short answer; the description wraps, so it holds the whole sentence.
-      function note(key:String, label:String, value:String, description:String):Void {
-        final options = new PropertyDescriptorOptions {
-          category = "Connection audit",
-          description,
-          readOnly = true,
-          recordHistory = false
-        };
-        result.push(new PropertyDescriptor("steel." + key, label, PropertyType.Text, () -> PropertyValue.Text(value),
-          (_, _) -> {}, options));
-      }
+      function note(key:String, label:String, value:String, description:String):Void
+        result.push(HxonSchemaInspector.readOnlyRow("steel." + key, label, value, "Connection audit", description));
       note("audit", "Building connections", audit.errors + " errors · " + audit.reviews + " reviews", audit.summary());
       final hostId = ArchitectureGeometry.sourceId(selected);
       final parts = selected.split(":derived:");
@@ -154,75 +255,12 @@ class FramingInspector {
       if (finding != null) note("connection", "First finding", words(finding.code), finding.detail);
     }
     if (!selected.contains(":derived:")) {
-      if (parent == null) return;
-      final wall = parent.wall;
-      final block = state.plan.wallBlock(wall.id);
-      final field = block?.field("steelPreset");
-      final options = new PropertyDescriptorOptions {category = "Steel framing", recordHistory = false,
-        readOnly = block == null || state.draft != state.accepted || (field != null && switch field.expression {
-          case Text(_): false;
-          default: true;
-        })};
-      for (preset in SteelPreset.studs()) if (wall.assembly.coreThickness > 0
-        ? preset.web == (wall.assembly.coreThickness == 153 ? 150 : wall.assembly.coreThickness) : preset.web
-        <= wall.assembly.thickness)
-        options.options.push(new PropertyOption(preset.profile, preset.profile));
-      options.commit = (_, value, _) -> switch value {
-        case Enum(profile) if (setPreset(state, wall.id, profile)): Applied;
-        default: Rejected(state.message);
-      };
-      result.push(new PropertyDescriptor("steel.preset", "Stud profile", PropertyType.Enum,
-        () -> PropertyValue.Enum(SteelFraming.preset(wall).profile), (_, _) -> {}, options));
-      final rail = new PropertyDescriptorOptions {category = "Steel framing", recordHistory = false};
-      final trackField = block?.field("steelTrack");
-      rail.readOnly = block == null || state.draft != state.accepted
-        || (trackField != null && switch trackField.expression {
-          case Text(_): false;
-          default: true;
-        });
-      final stud = SteelFraming.preset(wall);
-      for (s in SteelPreset.catalog()) if (SteelPreset.compatible(stud, s) && s.web <= wall.assembly.thickness
-        && (wall.assembly.coreThickness == 0 || wall.assembly.coreThickness == s.web))
-        rail.options.push(new PropertyOption(s.profile, s.profile));
-      rail.commit = (_, value, _) -> switch value {
-        case Enum(profile) if (setPreset(state, wall.id, profile == stud.profile ? "" : profile, "steelTrack"))
-          : Applied;
-        default: Rejected(state.message);
-      };
-      result.push(new PropertyDescriptor("steel.track", "Track profile", PropertyType.Enum,
-        () -> PropertyValue.Enum(SteelFraming.track(wall).profile), (_, _) -> {}, rail));
-      if (wall.owner != "" && wall.neighbor == "") {
-        final plan = state.plan;
-        final fit = new PropertyDescriptorOptions {category = "Steel framing", recordHistory = false};
-        final roofField = block?.field("steelRoofHead");
-        final automatic = plan.building.roofs.exists(r -> r.spec.form == "mono" && r.spec.cassettePattern != ""
-          && r.heads.exists(wall.id)) && framingkit.SteelRoofHead.resolve(plan.building, wall, parent.storey) != null;
-        fit.readOnly = automatic || state.draft != state.accepted || (roofField != null && switch roofField.expression {
-          case Boolean(_): false;
-          default: true;
-        });
-        fit.commit = (_, value, _) -> switch value {
-          case Bool(enabled) if (plan == state.plan):
-            state.create(archkit.Authoring.fitSteelToRoof(plan, wall, enabled)) ? Applied : Rejected(state.message);
-          default: Rejected("Select the current steel wall");
-        };
-        result.push(new PropertyDescriptor("steel.roofHead",
-          automatic ? "Fit steel to roof (automatic)" : "Fit steel to roof", PropertyType.Bool,
-          () -> PropertyValue.Bool(automatic || wall.steelRoofHead), (_, _) -> {}, fit));
-      }
+      if (parent != null) appendWallFraming(state, parent.wall, parent.storey, result);
       return;
     }
     final entry = member(state, selected);
-    function append(key:String, label:String, value:String, ?description:String):Void {
-      final options = new PropertyDescriptorOptions {
-        category = "Steel machining",
-        description,
-        readOnly = true,
-        recordHistory = false
-      };
-      result.push(new PropertyDescriptor("steel." + key, label, PropertyType.Text, () -> PropertyValue.Text(value),
-        (_, _) -> {}, options));
-    }
+    function append(key:String, label:String, value:String, ?description:String):Void
+      result.push(HxonSchemaInspector.readOnlyRow("steel." + key, label, value, "Steel machining", description));
     // A shortened path is given in full below its field.
     function appendPath(key:String, label:String, path:String):Void {
       final shown = pathEnd(path);

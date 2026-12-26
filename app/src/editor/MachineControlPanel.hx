@@ -267,7 +267,7 @@ class MachineControlPanel implements Observable {
       var section = new Button("Clamped section", null, () -> {
         app.simulation.stop();
         cup.inspectCup("clamped");
-        if (viewport != null) inspectSection(viewport, "project:" + cupId);
+        if (viewport != null && cupId != null) inspectSection(viewport, app.session.assemblySceneId(cupId));
         app.invalidateView();
       }, safe);
       rows.push(new Keyed("cup-actions",
@@ -478,7 +478,7 @@ class MachineControlPanel implements Observable {
         try {
           var assembly = app.session.projectAssemblyDefinition;
           if (assembly != null) for (joint in assembly.joints) if (joint.id == id) {
-            inspectSection(viewport, "project:" + joint.child);
+            inspectSection(viewport, app.session.assemblySceneId(joint.child));
             error = null;
             app.invalidateView();
             break;
@@ -556,7 +556,8 @@ class MachineControlPanel implements Observable {
       }
       var selectedJoint:Null<String> = null;
       var definition = app.session.projectAssemblyDefinition, selectedPart = app.scene.selectedId;
-      if (definition != null) for (joint in definition.joints) if ("project:" + joint.child == selectedPart)
+      if (definition != null) for (joint in definition.joints)
+        if (app.session.assemblySceneId(joint.child) == selectedPart)
         selectedJoint = joint.id;
       var linked:Array<{id:String, text:String}> = [];
       for (axis in axes) {

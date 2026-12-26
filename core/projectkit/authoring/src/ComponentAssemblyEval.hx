@@ -295,6 +295,9 @@ internal class ComponentAssemblyEval {
           validatePortRef(from, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
           validatePortRef(to, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
           final parsedAxis = parseMateAxis(model, block, prefix, ownerId, diagnostics);
+          final mateAlign = parseMateAlign(model, block, prefix, ownerId, diagnostics);
+          final mateRoll = resolveMateNumber(model, block, prefix, "roll", "angle", ownerId, diagnostics) ?? 0.0;
+          final parsedOffset = parseMateOffset(model, block, prefix, ownerId, diagnostics);
           final normKind = kind.trim().toLowerCase();
           final expectedDim:Null<String> = switch normKind {
             case "prismatic": "length";
@@ -327,7 +330,8 @@ internal class ComponentAssemblyEval {
             }
           }
           mates.push(new AssemblyMate(block.id, mateLabel, from, to, kind, block.start, parsedAxis.text,
-            parsedAxis.x, parsedAxis.y, parsedAxis.z, minVal, maxVal, value, home));
+            parsedAxis.x, parsedAxis.y, parsedAxis.z, minVal, maxVal, value, home, mateAlign, mateRoll,
+            parsedOffset.x, parsedOffset.y, parsedOffset.z));
 
         case "connection":
           final connLabel = block.labels[0];
@@ -695,6 +699,7 @@ internal class ComponentAssemblyEval {
       toOcc:String,
       fromPose:BlueprintPose,
       toPose:BlueprintPose,
+      alignPose:BlueprintPose,
       fixed:Bool
     }> = [];
     final adj = new Map<String, Array<{
@@ -705,6 +710,7 @@ internal class ComponentAssemblyEval {
       neighbor:String,
       myPort:BlueprintPose,
       neighborPort:BlueprintPose,
+      alignPose:BlueprintPose,
       fixed:Bool,
       reversed:Bool
     }>>();
@@ -717,6 +723,7 @@ internal class ComponentAssemblyEval {
       neighbor:String,
       myPort:BlueprintPose,
       neighborPort:BlueprintPose,
+      alignPose:BlueprintPose,
       fixed:Bool,
       reversed:Bool
     }):Void {
@@ -743,6 +750,7 @@ internal class ComponentAssemblyEval {
       final fromPortPose = datumPortPose(fromOcc, f.portName);
       final toPortPose = datumPortPose(toOcc, t.portName);
       if (fromPortPose == null || toPortPose == null) continue;
+      final alignPose = mateAlignmentPose(m);
 
       edges.push({
         mateIndex: i,
@@ -751,6 +759,7 @@ internal class ComponentAssemblyEval {
         toOcc: t.occId,
         fromPose: fromPortPose,
         toPose: toPortPose,
+        alignPose: alignPose,
         fixed: isFixed
       });
       addAdj(f.occId, {
@@ -761,6 +770,7 @@ internal class ComponentAssemblyEval {
         neighbor: t.occId,
         myPort: fromPortPose,
         neighborPort: toPortPose,
+        alignPose: alignPose,
         fixed: isFixed,
         reversed: false
       });
@@ -773,6 +783,7 @@ internal class ComponentAssemblyEval {
           neighbor: f.occId,
           myPort: toPortPose,
           neighborPort: fromPortPose,
+          alignPose: invertPose(alignPose),
           fixed: true,
           reversed: true
         });
@@ -819,7 +830,8 @@ internal class ComponentAssemblyEval {
           if (step.reversed) continue;
           final nbId = step.neighbor;
           if (!solved.exists(nbId)) {
-            final nbPose = composePose(composePose(curPose, step.myPort), invertPose(step.neighborPort));
+            final nbPose = composePose(composePose(composePose(curPose, step.myPort), step.alignPose),
+              invertPose(step.neighborPort));
             poses.set(nbId, nbPose);
             solved.set(nbId, true);
             usedMate.set(step.mateIndex, true);
@@ -842,7 +854,8 @@ internal class ComponentAssemblyEval {
         for (step in steps) {
           final nbId = step.neighbor;
           if (!solved.exists(nbId)) {
-            final nbPose = composePose(composePose(curPose, step.myPort), invertPose(step.neighborPort));
+            final nbPose = composePose(composePose(composePose(curPose, step.myPort), step.alignPose),
+              invertPose(step.neighborPort));
             poses.set(nbId, nbPose);
             solved.set(nbId, true);
             if (step.reversed) solvedViaReverse.set(nbId, true);
@@ -883,7 +896,7 @@ internal class ComponentAssemblyEval {
       final fromPose = poses.get(edge.fromOcc);
       final toPose = poses.get(edge.toOcc);
       if (fromPose == null || toPose == null) continue;
-      final worldA = composePose(fromPose, edge.fromPose);
+      final worldA = composePose(composePose(fromPose, edge.fromPose), edge.alignPose);
       final worldB = composePose(toPose, edge.toPose);
       if (!posesClose(worldA, worldB)) {
         final ownerId = edge.mate.id ?? (edge.mate.label.trim() != "" ? edge.mate.label : edge.toOcc);
@@ -1228,6 +1241,111 @@ internal class ComponentAssemblyEval {
     final portName = pair.after.trim();
     if (occId == "" || portName == "" || portName.contains(".")) return null;
     return {occId: occId, portName: portName};
+  }
+
+  static function parseMateAlign(model:Evaluator, block:Block, prefix:String, ownerId:String,
+      diagnostics:Array<ComponentDiagnostic>):String {
+    if (block.field("align") == null && !model.hasBinding(prefix + ".align")) return "coincident";
+    return switch model.resolve(prefix + ".align") {
+      case Ok(Text(raw)):
+        final norm = raw.trim().toLowerCase();
+        switch norm {
+          case "coincident": "coincident";
+          case "face_to_face": "face_to_face";
+          default:
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAlign", ownerId,
+              'Invalid mate align "$raw" (expected "coincident" or "face_to_face")', Error, block.start));
+            "coincident";
+        }
+      case Ok(Nil):
+        "coincident";
+      default:
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAlign", ownerId,
+          'Mate "$ownerId" align must be "coincident" or "face_to_face"', Error, block.start));
+        "coincident";
+    };
+  }
+
+  static function parseMateOffset(model:Evaluator, block:Block, prefix:String, ownerId:String,
+      diagnostics:Array<ComponentDiagnostic>):{
+        x:Float,
+        y:Float,
+        z:Float
+      } {
+    var ox = 0.0;
+    var oy = 0.0;
+    var oz = 0.0;
+    if (block.field("offset") != null || model.hasBinding(prefix + ".offset")) {
+      switch model.resolve(prefix + ".offset") {
+        case Ok(Number(n, dim)):
+          if (!Math.isFinite(n)) {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+              'Mate "$ownerId" offset must be finite', Error, block.start));
+          } else {
+            if (dim != "" && dim != "length") {
+              diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+                'Mate "$ownerId" field "offset" has incompatible unit dimension "$dim" (expected "length")', Error,
+                block.start));
+            }
+            oz += n;
+          }
+        case Ok(List(items)) if (items.length == 3):
+          final vals:Array<Float> = [];
+          for (item in items) {
+            switch item {
+              case Number(n, dim) if (Math.isFinite(n)):
+                if (dim != "" && dim != "length") {
+                  diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+                    'Mate "$ownerId" field "offset" component has incompatible unit dimension "$dim" (expected "length")',
+                    Error, block.start));
+                }
+                vals.push(n);
+              default:
+            }
+          }
+          if (vals.length != 3) {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+              'Mate "$ownerId" offset 3-vector must contain 3 finite lengths', Error, block.start));
+          } else {
+            ox += vals[0];
+            oy += vals[1];
+            oz += vals[2];
+          }
+        case Ok(Nil):
+        default:
+          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+            'Mate "$ownerId" offset must be a length (along +Z) or 3-vector [dx, dy, dz]', Error, block.start));
+      }
+    }
+    final oxField = resolveMateNumber(model, block, prefix, "offsetX", "length", ownerId, diagnostics);
+    final oyField = resolveMateNumber(model, block, prefix, "offsetY", "length", ownerId, diagnostics);
+    final ozField = resolveMateNumber(model, block, prefix, "offsetZ", "length", ownerId, diagnostics);
+    if (oxField != null) ox += oxField;
+    if (oyField != null) oy += oyField;
+    if (ozField != null) oz += ozField;
+    return {x: ox, y: oy, z: oz};
+  }
+
+  static function mateAlignmentPose(mate:AssemblyMate):BlueprintPose {
+    final flip = mate.align == "face_to_face";
+    if (!flip && mate.roll == 0.0 && mate.offsetX == 0.0 && mate.offsetY == 0.0 && mate.offsetZ == 0.0) {
+      return BlueprintPose.identity();
+    }
+    final rad = mate.roll * Math.PI / 180.0;
+    final rawC = Math.cos(rad);
+    final rawS = Math.sin(rad);
+    final c = Math.abs(rawC) < 1e-15 ? 0.0 : rawC;
+    final s = Math.abs(rawS) < 1e-15 ? 0.0 : rawS;
+    if (flip) {
+      return new BlueprintPose(mate.offsetX, mate.offsetY, mate.offsetZ,
+        c, s, 0.0,
+        s, -c, 0.0,
+        0.0, 0.0, -1.0);
+    }
+    return new BlueprintPose(mate.offsetX, mate.offsetY, mate.offsetZ,
+      c, s, 0.0,
+      -s, c, 0.0,
+      0.0, 0.0, 1.0);
   }
 
   static function parseMateAxis(model:Evaluator, block:Block, prefix:String, ownerId:String,

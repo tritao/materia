@@ -37,6 +37,7 @@ import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.layout.Stack.StackChild;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import std.Exception;
@@ -208,6 +209,13 @@ class ArchKitPanel {
     ], style);
   }
 
+  static function displayToggle(key:String, label:String, buttonKey:String, shown:Bool, onToggle:Void->Void,
+      tokens:ThemeTokens):Keyed {
+    final value = shown ? "Shown" : "Hidden";
+    return displayRow(key, label, buttonKey, new Button(value, null, onToggle, null, ButtonVariant.Secondary,
+      accessibilityLabel: label + ": " + value), tokens);
+  }
+
   static function displayPopover(state:ArchitectureSession,
       session:ProjectDocumentSession,
       level:bimkit.core.Storey,
@@ -215,7 +223,6 @@ class ArchKitPanel {
       tokens:ThemeTokens):View {
     final headingStyle = TextStyleOverride.text(haxeon.ui.Length.px(11.0), haxeon.ui.Length.px(0.8));
     final rows:Array<Keyed> = [
-      new Keyed("title", new Text("PLAN DISPLAY", null, tokens.textSecondary, headingStyle)),
       displayRow("measure", "Dimensions", "measure-btn",
         new Button(state.clearFaces ? "Clear faces" : "Centrelines", null,
         () -> state.clearFaces = !state.clearFaces, null, ButtonVariant.Secondary), tokens)
@@ -238,9 +245,8 @@ class ArchKitPanel {
         }
       }, PlanToolbars.selectStyle(118.0), accessibilityLabel: "Opening tags"), tokens));
 
-    rows.push(displayRow("constraints", "Constraints", "constraints-btn",
-      new Button(state.showConstraints ? "Shown" : "Hidden", null,
-      () -> state.showConstraints = !state.showConstraints, null, ButtonVariant.Secondary), tokens));
+    rows.push(displayToggle("constraints", "Constraints", "constraints-btn", state.showConstraints,
+      () -> state.showConstraints = !state.showConstraints, tokens));
 
     rows.push(displayRow("dim-unit", "Dimension unit", "dim-unit-select", new Select<String>([
       new SelectOption<String>("mm", "mm", "mm"),
@@ -250,25 +256,20 @@ class ArchKitPanel {
       _ = state.create(archkit.DimensionFormat.setUnit(state.plan, unit));
     }, PlanToolbars.selectStyle(118.0), accessibilityLabel: "Dimension unit"), tokens));
 
-    rows.push(displayRow("north-arrow", "North arrow", "north-arrow-btn",
-      new Button(state.showNorthArrow ? "Shown" : "Hidden", null,
-      () -> state.showNorthArrow = !state.showNorthArrow, null, ButtonVariant.Secondary), tokens));
+    rows.push(displayToggle("north-arrow", "North arrow", "north-arrow-btn", state.showNorthArrow,
+      () -> state.showNorthArrow = !state.showNorthArrow, tokens));
 
-    rows.push(displayRow("scale-bar", "Scale bar", "scale-bar-btn",
-      new Button(state.showScaleBar ? "Shown" : "Hidden", null,
-      () -> state.showScaleBar = !state.showScaleBar, null, ButtonVariant.Secondary), tokens));
+    rows.push(displayToggle("scale-bar", "Scale bar", "scale-bar-btn", state.showScaleBar,
+      () -> state.showScaleBar = !state.showScaleBar, tokens));
 
-    rows.push(displayRow("elev-markers", "Elevation marks", "elev-markers-btn",
-      new Button(state.showElevationMarkers ? "Shown" : "Hidden", null,
-      () -> state.showElevationMarkers = !state.showElevationMarkers, null, ButtonVariant.Secondary), tokens));
+    rows.push(displayToggle("elev-markers", "Elevation marks", "elev-markers-btn", state.showElevationMarkers,
+      () -> state.showElevationMarkers = !state.showElevationMarkers, tokens));
 
-    rows.push(displayRow("pinned-dims", "Pinned wall dims", "pinned-dims-btn",
-      new Button(state.showPinnedDimensions ? "Shown" : "Hidden", null,
-      () -> state.showPinnedDimensions = !state.showPinnedDimensions, null, ButtonVariant.Secondary), tokens));
+    rows.push(displayToggle("pinned-dims", "Pinned wall dims", "pinned-dims-btn", state.showPinnedDimensions,
+      () -> state.showPinnedDimensions = !state.showPinnedDimensions, tokens));
 
-    rows.push(displayRow("plan-notes", "Plan notes", "plan-notes-btn",
-      new Button(state.showPlanNotes ? "Shown" : "Hidden", null,
-      () -> state.showPlanNotes = !state.showPlanNotes, null, ButtonVariant.Secondary), tokens));
+    rows.push(displayToggle("plan-notes", "Plan notes", "plan-notes-btn", state.showPlanNotes,
+      () -> state.showPlanNotes = !state.showPlanNotes, tokens));
 
     if (state.plan.levels.length > 1) {
       final references = [new SelectOption<String>("off", "Off", "")];
@@ -280,13 +281,17 @@ class ArchKitPanel {
     }
 
     if (state.tool == "Stair" || selectedStair != null) {
-      rows.push(displayRow("stair-inset", "Stair 3D", "stair-inset-btn",
-        new Button(state.stairInset ? "Shown" : "Hidden", null,
-        () -> state.stairInset = !state.stairInset, null, ButtonVariant.Secondary), tokens));
+      rows.push(displayToggle("stair-inset", "Stair 3D", "stair-inset-btn", state.stairInset,
+        () -> state.stairInset = !state.stairInset, tokens));
     }
 
-    final card = ViewportOverlayCard.card(rows, tokens, LayoutAxis.grow(0.0, 236.0, 1.0, 0.0),
-      new Insets(10.0, 8.0, 10.0, 10.0), 8.0);
+    final listStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8.0};
+    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit(0.0, 300.0)};
+    final card = ViewportOverlayCard.card([
+      new Keyed("title", new Text("PLAN DISPLAY", null, tokens.textSecondary, headingStyle)),
+      new Keyed("list", new ScrollView(new Column(rows, listStyle), viewport, label: "Plan display options",
+        containScroll: true))
+    ], tokens, LayoutAxis.grow(0.0, 236.0, 1.0, 0.0), new Insets(10.0, 8.0, 10.0, 10.0), 8.0);
     return ViewportOverlayCard.cornerLayer("plan-display-popover", card, LayoutAlignmentX.End,
       LayoutDistribution.Start);
   }

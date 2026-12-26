@@ -25,9 +25,6 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
 
   component "Overhead Robot Mount Plate" #mount_plate {
     of = "mount_plate"
-    x = 0mm
-    y = 0mm
-    z = 1840mm
     set "plate_width" { value = 260mm }
     set "plate_depth" { value = 260mm }
     set "plate_thickness" { value = 20mm }
@@ -49,10 +46,6 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
 
   component "Electric Parallel 2-Jaw Gripper" #gripper {
     of = "gripper"
-    x = 38.558mm
-    y = 0mm
-    z = 905.319mm
-    roll = 180deg
     set "actuation" { value = "electric" }
     set "strokeMm" { value = 60mm }
     set "openingMm" { value = 30mm }
@@ -63,6 +56,7 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
     from = "frame.top_center"
     to = "mount_plate.frame_mount"
     kind = "fixed"
+    offset = -40mm
   }
   mate "Inverted Arm Suspended from Mount Plate" #m_arm_plate {
     from = "mount_plate.arm_mount"
@@ -73,6 +67,7 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
     from = "arm.flange"
     to = "gripper.mount"
     kind = "fixed"
+    align = "face_to_face"
   }
 
   connection "Gantry Column Festoon Power Riser" #conn_gantry_power {

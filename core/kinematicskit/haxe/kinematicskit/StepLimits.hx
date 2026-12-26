@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import std.units.Time;
+
 /**
  * Bounds on one differential step Δ over a period `dt` (one per layout
  * column: the active DOFs, then any moving roots), for servoing and other
@@ -36,6 +38,15 @@ class StepLimits {
   public static function ofVelocity(?velocity:Array<Float>, ?limitGain:Float = 1.0):StepLimits {
     var result = new StepLimits {velocity = velocity == null ? null : velocity.copy(), limitGain};
     return result;
+  }
+
+  /** Writes the step bounds for `state` over typed period `dt` into `lower` and `upper`. */
+  public function boundsForTime(problem:KinematicProblem,
+      state:KinematicState,
+      dt:Time,
+      lower:Array<Float>,
+      upper:Array<Float>):Void {
+    bounds(problem, state, dt.toS(), lower, upper);
   }
 
   /** Writes the step bounds for `state` into `lower` and `upper` (one per layout column). */

@@ -19,7 +19,7 @@ private class ChainAttachment {
   public final connector:AssemblyFrame;
   public var world:AssemblyFrame = F.identity();
   public function new(project:ProjectDocumentSession, robot:AssemblyRobot, end:SceneArtifactChainEnd, scale:Float) {
-    part = robot.part("project:" + end.occurrence);
+    part = robot.part(project.assemblySceneId(end.occurrence));
     var source = project.projectAssemblyDefinition;
     if (source == null) throw "Cable chain visuals need a physical assembly";
     var definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(source);
@@ -40,7 +40,7 @@ private class ChainDisplay {
   public function new(project:ProjectDocumentSession,
       robot:AssemblyRobot, v:SceneArtifactCableChainVisual, scale:Float) {
     visual = v;
-    part = robot.part("project:" + v.occurrence);
+    part = robot.part(project.assemblySceneId(v.occurrence));
     fixed = new ChainAttachment(project, robot, v.fixed, scale);
     moving = new ChainAttachment(project, robot, v.moving, scale);
     chain = new CableChain(new ComponentValues().setNumber("bendRadius", v.bendRadius).setNumber("innerWidth",
@@ -80,7 +80,7 @@ class CableChainVisuals {
   public function reset():Void {
     for (d in displays) {
       d.last = null;
-      project.scene.clearRuntimeGeometry("project:" + d.visual.occurrence);
+      project.scene.clearRuntimeGeometry(project.assemblySceneId(d.visual.occurrence));
     }
   }
   public function present(?poses:SimulationPresentationSnapshot):Void {
@@ -108,14 +108,14 @@ class CableChainVisuals {
       g.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
       g.setIndexBuffer(mesh.indices, mesh.indexCount);
       g.setBounds(mesh.minimum[0], mesh.minimum[1], mesh.minimum[2], mesh.maximum[0], mesh.maximum[1], mesh.maximum[2]);
-      changed.set("project:" + d.visual.occurrence, g);
+      changed.set(project.assemblySceneId(d.visual.occurrence), g);
       d.last = key;
     }
     var count = 0;
     for (_ in changed) count++;
     if (count > 0) {
       try project.scene.setRuntimeGeometries(changed) catch (e:Exception) {
-        for (d in displays) if (changed.exists("project:" + d.visual.occurrence)) d.last = null;
+        for (d in displays) if (changed.exists(project.assemblySceneId(d.visual.occurrence))) d.last = null;
         throw e;
       }
       updates += count;

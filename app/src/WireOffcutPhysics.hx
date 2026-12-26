@@ -1,6 +1,5 @@
 package app;
 
-import std.collections.ReadonlyArray;
 import app.WireCuttingStock.WireStock;
 import app.WireCuttingStock.WireStockPose;
 import app.WireCuttingStock.WireStockSplit;
@@ -12,6 +11,7 @@ import nativekit.sim.SimObjectConfiguration;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import processkit.session.SimulatedTools.GripObject;
+import std.collections.ReadonlyArray;
 import stockkit.StockAxis;
 import stockkit.StockMaterialPrisms;
 import stockkit.StockMaterialPrisms.StockMaterialPrism;
@@ -103,7 +103,7 @@ class WireOffcutPhysics {
     this.cutting = cutting;
     this.session = session;
     for (piece in cutting.stocks) {
-      var matches = [for (object in objects) if (object.id == "project:" + piece.occurrence) object.object];
+      var matches = [for (object in objects) if (object.id == ProjectSceneId.of(piece.occurrence)) object.object];
       if (matches.length != 1) throw 'Wire stock "${piece.occurrence}" needs one native source body';
       for (root in roots) if (root.body == matches[0])
         throw "Wire material sources must have distinct native bodies";

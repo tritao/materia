@@ -77,14 +77,15 @@ class BeltVisuals {
         var component = [for (value in definition.definitions) if (value.id == occurrence.definition) value][0];
         var connector = [for (value in component.connectors) if (value.name == wrap.connector) value][0];
         attachments.push({
-          part: robot.part("project:" + wrap.occurrence),
+          part: robot.part(project.assemblySceneId(wrap.occurrence)),
           x: connector.frame.x * scale,
           y: connector.frame.y * scale,
           z: connector.frame.z * scale
         });
       }
       var driver = [for (i in 0...robot.model.joints.length) if (robot.model.joints[i].id == visual.driverJoint) i][0];
-      displays.push(new BeltDisplay(visual, robot.part("project:" + visual.occurrence), attachments, driver));
+      displays.push(new BeltDisplay(visual, robot.part(project.assemblySceneId(visual.occurrence)), attachments,
+        driver));
     }
   }
 
@@ -92,7 +93,7 @@ class BeltVisuals {
     for (display in displays) {
       display.parts = null;
       display.phase = Math.NaN;
-      project.scene.clearRuntimeGeometry("project:" + display.visual.occurrence);
+      project.scene.clearRuntimeGeometry(project.assemblySceneId(display.visual.occurrence));
     }
   }
 
@@ -131,7 +132,7 @@ class BeltVisuals {
       phase -= visual.pitch * Math.floor(phase / visual.pitch);
       var phaseDelta = Math.abs(phase - display.phase);
       if (!routeChanged && Math.min(phaseDelta, visual.pitch - phaseDelta) <= DISPLAY_TOLERANCE) continue;
-      var id = "project:" + visual.occurrence, parts = display.parts;
+      var id = project.assemblySceneId(visual.occurrence), parts = display.parts;
       try {
         if (routeChanged || parts == null) {
           display.parts = null;
@@ -162,7 +163,8 @@ class BeltVisuals {
 
   /** A failed publication must be retried, even if the physical pose stays unchanged. */
   function forget(moved:Map<String, Map<Int, Transform>>):Void
-    for (display in displays) if (moved.exists("project:" + display.visual.occurrence)) display.phase = Math.NaN;
+    for (display in displays) if (moved.exists(project.assemblySceneId(display.visual.occurrence)))
+      display.phase = Math.NaN;
 
   /** The belt's parts for where its attachments are now. */
   function route(display:BeltDisplay, side:Int):TimingBeltParts {

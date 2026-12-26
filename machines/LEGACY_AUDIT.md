@@ -6,8 +6,8 @@ This audit compares all **20 legacy generator-based examples** under `manufactur
 
 | Classification | Count | Legacy Folders |
 | --- | ---: | --- |
-| **(A) Ready to retire immediately** (0 active test/script/sim/CI callers) | **0** | *(none — deep package & dynamic-caller audit revealed active test & CI `haxeon.scripts.toml` callers on both `xyz-stage` and `gantry-welder`)* |
-| **(B) Coupled to MuJoCo / Play / project-source / BOM / pendant / usability journeys** | **15** | `xyz-stage`, `gantry-welder`, `gantry-picker`, `corexy`, `cnc-router`, `foam-cutter`, `printer`, `mobile-base`, `robot-arm`, `cobot-arm`, `overhead-arm`, `track-arm`, `robot-welder`, `robot-screwdriver`, `picking-station` |
+| **(A) Retired / Ready to retire immediately** (0 active test/script/sim/CI callers) | **1 retired** (`xyz-stage`) | `xyz-stage` retired in favor of ADR-006 `machines/xyz-stage/` after migrating `PendantAttachTests` onto a self-contained `Gantry` fixture and removing `machinekit-xyz-stage-example` from `BomExampleTests`, `BomExport`, and `materia.workspace.toml` |
+| **(B) Coupled to MuJoCo / Play / project-source / BOM / pendant / usability journeys** | **14** | `gantry-welder`, `gantry-picker`, `corexy`, `cnc-router`, `foam-cutter`, `printer`, `mobile-base`, `robot-arm`, `cobot-arm`, `overhead-arm`, `track-arm`, `robot-welder`, `robot-screwdriver`, `picking-station` |
 | **(C) Coupled to heavy domain verification suites** (`haxeon.checks.toml`, FEM Python suites, cross-project imports) | **5** | `bench-mill`, `press-brake`, `sheet-router`, `machine-tending`, `cabinet-assembly` |
 | **Total audited** | **20** | All 20 ADR-006 `machines/<name>/` counterparts verified Pinned & openable in Desktop Start Page |
 
@@ -71,8 +71,8 @@ These legacy folders house deep multi-module domain verification suites (`haxeon
 
 ### Phase 1 — Decouple Legacy `BomExport`, `PendantAttach`, and `SR2` Fixtures (Unblocks `xyz-stage` first)
 - [x] Retired duplicate legacy `gantry-welder` Start Page card (`app/src/editor/ExampleCatalog.hx`, updating `StartPageTests.hx` welding family count from 4 to 3) and pointed `docs/product/gallery.md` to `machines/gantry-welder/materia.project.hxon`.
-- [ ] Migrate `manufacturing/machinekit/tests/src/PendantAttachTests.hx` off `XyzStage`/`XyzStagePreview` onto a self-contained 3-axis test fixture (or ADR-006 `machines/xyz-stage/`), and update `BomExampleTests.hx` / `scripts/BomExport.hx` to stop importing retired legacy examples.
-- [ ] Once zero `machinekit-xyz-stage-example` dependents remain, remove `manufacturing/machinekit/examples/xyz-stage/` and its workspace member entry in `materia.workspace.toml`.
+- [x] Migrated `manufacturing/machinekit/tests/src/PendantAttachTests.hx` off `XyzStage`/`XyzStagePreview` onto a self-contained 3-axis `Gantry` fixture (`PendantStageFixture`), and removed `machinekit-xyz-stage-example` from `BomExampleTests.hx`, `scripts/BomExport.hx`, `haxeon.core.toml`, `haxeon.toml`, and `haxeon.scripts.toml`.
+- [x] Removed `manufacturing/machinekit/examples/xyz-stage/` and its workspace member entry in `materia.workspace.toml` (superseded by ADR-006 `machines/xyz-stage/`).
 
 ### Phase 2 — ADR-006 Simulation & Mission Bridge (Unblocks Category B: 14 remaining folders)
 - [x] Landed `app/src/BlueprintSimulationBridge.hx` and wired ADR-006 `BlueprintAssemblySession` assemblies into `AssemblyDefinition` / `AssemblyPhysicalData` / `MachineControlModel` / `ApplicationSimulation` (MuJoCo Play), verified end-to-end on `machines/picking-station`, `machines/machine-tending`, and `machines/xyz-stage` in `BlueprintEditorTests`.

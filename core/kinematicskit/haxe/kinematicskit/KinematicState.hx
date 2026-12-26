@@ -1,6 +1,8 @@
 package kinematicskit;
 
 import spatialkit.Transform3;
+import std.units.Angle;
+import std.units.Length;
 
 /** DOF values (in `KinematicModel.dofJoint` order) plus optional root-pose overrides. */
 class KinematicState {
@@ -36,5 +38,63 @@ class KinematicState {
     var result = new KinematicState(model, q);
     for (body in 0...rootPoses.length) result.rootPoses[body] = rootPoses[body];
     return result;
+  }
+
+  /** Sets a driving revolute joint's coordinate using a typed `Angle`. */
+  public function setAngle(jointId:String, angle:Angle):Result<Void, String> {
+    if (!angle.isFinite()) return Err('Angle for joint "$jointId" must be finite');
+    final dof = try resolveTypedDof(jointId, JointKind.Revolute);
+    q[dof] = angle.toRad();
+    return Ok();
+  }
+
+  /** Sets a driving prismatic joint's travel using a typed `Length`. */
+  public function setLength(jointId:String, travel:Length):Result<Void, String> {
+    if (!travel.isFinite()) return Err('Length for joint "$jointId" must be finite');
+    final dof = try resolveTypedDof(jointId, JointKind.Prismatic);
+    q[dof] = travel.toM();
+    return Ok();
+  }
+
+  /** Sets a driving joint's coordinate from a typed `JointValue`, verifying its physical dimension matches the joint. */
+  public function setJointValue(jointId:String, value:JointValue):Result<Void, String> {
+    return switch value {
+      case Revolute(a): setAngle(jointId, a);
+      case Prismatic(travel): setLength(jointId, travel);
+    };
+  }
+
+  /** Reads a driving revolute joint's coordinate as a typed `Angle`. */
+  public function angle(jointId:String):Result<Angle, String> {
+    final dof = try resolveTypedDof(jointId, JointKind.Revolute);
+    return Ok(Angle.rad(q[dof]));
+  }
+
+  /** Reads a driving prismatic joint's travel as a typed `Length`. */
+  public function length(jointId:String):Result<Length, String> {
+    final dof = try resolveTypedDof(jointId, JointKind.Prismatic);
+    return Ok(Length.m(q[dof]));
+  }
+
+  /** Reads a driving joint's coordinate as a typed `JointValue`. */
+  public function jointValue(jointId:String):Result<JointValue, String> {
+    final dof = model.dofIndex(jointId);
+    if (dof < 0) return Err('Joint "$jointId" does not drive a DOF of its own');
+    return switch model.jointKind[model.dofJoint[dof]] {
+      case JointKind.Revolute: Ok(JointValue.Revolute(Angle.rad(q[dof])));
+      case JointKind.Prismatic: Ok(JointValue.Prismatic(Length.m(q[dof])));
+      case JointKind.Fixed: Err('Joint "$jointId" is fixed');
+    };
+  }
+
+  function resolveTypedDof(jointId:String, expectedKind:JointKind):Result<Int, String> {
+    final dof = model.dofIndex(jointId);
+    if (dof < 0) return Err('Joint "$jointId" does not drive a DOF of its own');
+    final actualKind = model.jointKind[model.dofJoint[dof]];
+    if (actualKind != expectedKind) {
+      final expectedLabel = expectedKind == JointKind.Revolute ? "revolute" : "prismatic";
+      return Err('Joint "$jointId" is not $expectedLabel');
+    }
+    return Ok(dof);
   }
 }

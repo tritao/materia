@@ -84,73 +84,9 @@ class CartesianIntegrityTests {
     throw new Exception("Could not locate machines/ root directory from current working directory");
   }
 
-  static function readFloat(inputs:Map<String, Value>, key:String, fallback:Float):Float {
-    return switch inputs.get(key) {
-      case Number(n, _): n;
-      default: fallback;
-    };
-  }
-
-  static function registerGantryWelderSubcomponents(registry:ComponentRegistry):Void {
-    registry.register(new ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", "1.0.0", Code, [], [],
-      (inputs, _h) -> {
-        final fx = readFloat(inputs, "footprintX", 1440.0);
-        final fy = readFloat(inputs, "footprintY", 1240.0);
-        Ok(new Blueprint("machinekit.gantry.frame", "1.0.0", FeatureGraph([
-          new BlueprintFeature("base", "box", [
-            "x" => Number(fx, "length"),
-            "y" => Number(fy, "length"),
-            "z" => Number(40.0, "length")
-          ])
-        ]), [
-          BlueprintPort.datum("mount", "machinekit.mount", BlueprintPose.identity())
-        ], [], []));
-      })).unwrap();
-
-    registry.register(new ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", "1.0.0", Code,
-      [], [], (inputs, _h) -> {
-        final travel = readFloat(inputs, "travel", 1000.0);
-        final dia = readFloat(inputs, "screwDiameter", 16.0);
-        Ok(new Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
-          new BlueprintFeature("screw", "cylinder", [
-            "diameter" => Number(dia, "length"),
-            "length" => Number(travel, "length")
-          ])
-        ]), [
-          BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
-        ], [], []));
-      })).unwrap();
-
-    registry.register(new ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", "1.0.0", Code, [],
-      [], (_inputs, _h) -> {
-        Ok(new Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
-          new BlueprintFeature("nozzle", "cylinder", [
-            "diameter" => Number(20.0, "length"),
-            "length" => Number(120.0, "length")
-          ])
-        ]), [
-          BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
-        ], [], []));
-      })).unwrap();
-
-    registry.register(new ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", "1.0.0", Code, [], [],
-      (_inputs, _h) -> {
-        Ok(new Blueprint("machinekit.welding.wire-feeder", "1.0.0", FeatureGraph([
-          new BlueprintFeature("housing", "box", [
-            "x" => Number(160.0, "length"),
-            "y" => Number(120.0, "length"),
-            "z" => Number(140.0, "length")
-          ])
-        ]), [
-          BlueprintPort.datum("wire_out", "welding.wire", BlueprintPose.translate(0.0, 0.0, 70.0))
-        ], [], []));
-      })).unwrap();
-  }
-
   static function buildRegistryFor(machineDir:String, spec:MachineIntegritySpec):ComponentRegistry {
     final registry = new ComponentRegistry();
     MachineKitBlueprints.registerAll(registry).unwrap();
-    registerGantryWelderSubcomponents(registry);
     for (part in spec.parts) {
       final partPath = Path.of(machineDir).join(part.relPath).toString();
       final partSource = Files.readText(partPath).unwrap();

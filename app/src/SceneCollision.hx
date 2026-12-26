@@ -205,7 +205,7 @@ class SceneCollision implements std.Disposable {
     for (part in physical.parts) parts.set(part.id, part);
     var bodyOf = new Map<String, Int>();
     for (occurrence in flat.occurrences) {
-      var id = "project:" + occurrence.id;
+      var id = open.assemblySceneId(occurrence.id);
       var item = scene.object(id);
       if (item == null || !item.collisionEnabled) continue;
       var component = components.get(occurrence.definition);

@@ -12628,6 +12628,13 @@
        "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
        "static": true,
        "doc": "Create a pure-data `ComponentDescriptor` for the coded gantry welder.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
+      },
+      {
+       "name": "subcomponentDescriptors",
+       "kind": "method",
+       "signature": "():Array<ComponentDescriptor>",
+       "static": true,
+       "doc": "Return pure-data subcomponent descriptors referenced by `GantryWelderBlueprint`'s `SubAssembly`."
       }
      ]
     },

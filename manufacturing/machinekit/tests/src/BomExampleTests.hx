@@ -50,7 +50,6 @@ class BomExampleTests {
     check("gantry-welder", new GantryWelder());
     check("track-arm", new TrackWelder());
     check("overhead-arm", new OverheadArm());
-    check("xyz-stage", new XyzStage());
     check("linear-stage", LinearStage.axis());
     check("picking-station", new pickingstation.PickingStation().assembly());
     check("corexy-plotter", new CoreXyPlotter());

@@ -53,11 +53,6 @@ assembly "Enclosed CoreXY 3D Printer" #a0 {
   // Vertical Z ballscrew stage mounted flush to the rear inner frame rail (Y = 280mm, carriage front at Y = 236mm).
   component "Z-Axis Bed Stage" #z_stage {
     of = "z_stage"
-    x = 0mm
-    y = 280mm
-    z = 217mm
-    yaw = 90deg
-    pitch = -90deg
     set "travel" { value = 300mm }
     set "drive" { value = "ballscrew" }
     set "series" { value = "nema17" }
@@ -68,9 +63,6 @@ assembly "Enclosed CoreXY 3D Printer" #a0 {
   // Self-describing .part.hxon heated build plate cantilevered forward from Z carriage (rear face at Y = 236mm).
   component "Heated Print Bed" #print_bed {
     of = "print_bed"
-    x = 0mm
-    y = 61mm
-    z = 211mm
   }
 
   // Structural fixed mates.
@@ -88,11 +80,16 @@ assembly "Enclosed CoreXY 3D Printer" #a0 {
     from = "frame.rear_rail"
     to = "z_stage.base_mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 90deg
+    offset = [0mm, -333mm, -20mm]
   }
   mate "Z Carriage to Heated Print Bed" #m_z_bed {
     from = "z_stage.carriage"
     to = "print_bed.rear_mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = -90deg
   }
 
   // Motor, extruder, and bed heater power connections.

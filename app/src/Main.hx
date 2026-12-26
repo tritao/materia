@@ -667,7 +667,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     };
     onVariantBlocked = () -> documents.blocked() || kinematicPreview != null;
     onMissionSelect = id -> {
-      scene.selectTreeKey("project:" + id);
+      scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
     };
     commands.onInvoked = (id, result) -> {

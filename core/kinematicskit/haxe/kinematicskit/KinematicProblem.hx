@@ -1,6 +1,8 @@
 package kinematicskit;
 
 import std.collections.ReadonlyArray;
+import std.units.Angle;
+import std.units.Length;
 
 /**
  * Tasks to meet, the DOFs a solver may move (all by default; the others stay
@@ -94,6 +96,35 @@ class KinematicProblem {
     lower[dof] = lowerBound;
     upper[dof] = upperBound;
     return this;
+  }
+
+  /** Overrides a revolute DOF's angular limits using typed `Angle` bounds. */
+  public function setAngleLimits(jointId:String, lowerBound:Angle, upperBound:Angle):Result<KinematicProblem, String> {
+    final dof = model.dofIndex(jointId);
+    if (dof < 0) return Err('Joint "$jointId" does not drive a DOF of its own');
+    if (!model.dofIsAngular(dof)) return Err('Joint "$jointId" is not revolute');
+    final lo = lowerBound.toRad();
+    final hi = upperBound.toRad();
+    if (Math.isNaN(lo) || Math.isNaN(hi) || lo > hi)
+      return Err('Kinematic problem angular limits for "$jointId" are invalid');
+    lower[dof] = lo;
+    upper[dof] = hi;
+    return Ok(this);
+  }
+
+  /** Overrides a prismatic DOF's travel limits using typed `Length` bounds. */
+  public function setLengthLimits(jointId:String, lowerBound:Length,
+      upperBound:Length):Result<KinematicProblem, String> {
+    final dof = model.dofIndex(jointId);
+    if (dof < 0) return Err('Joint "$jointId" does not drive a DOF of its own');
+    if (!model.dofIsLinear(dof)) return Err('Joint "$jointId" is not prismatic');
+    final lo = lowerBound.toM();
+    final hi = upperBound.toM();
+    if (Math.isNaN(lo) || Math.isNaN(hi) || lo > hi)
+      return Err('Kinematic problem linear limits for "$jointId" are invalid');
+    lower[dof] = lo;
+    upper[dof] = hi;
+    return Ok(this);
   }
 
   public function rowCount():Int {

@@ -37,9 +37,6 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
 
   component "Reach850 Bin-Picking Cobot" #cobot {
     of = "robot_arm"
-    x = -420mm
-    y = 150mm
-    z = 850mm
     set "armClass" { value = "cobot" }
     set "reachMm" { value = 850mm }
     set "payloadKg" { value = 5kg }
@@ -54,9 +51,6 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
 
   component "4-Cup 65kPa Vacuum Pick Head" #vacuum_head {
     of = "vacuum_head"
-    x = 47.959mm
-    y = 150mm
-    z = 1230.396mm
     set "cupCount" { value = 4 }
     set "cupDiameterMm" { value = 30mm }
     set "vacuumKpa" { value = 65 }
@@ -65,9 +59,6 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
 
   component "250mm Belt Tote-Shuttle Linear Stage" #shuttle_stage {
     of = "linear_stage"
-    x = 120mm
-    y = -180mm
-    z = 850mm
     set "travel" { value = param.shuttle_travel.value }
     set "drive" { value = "belt" }
     set "series" { value = "nema23" }
@@ -87,16 +78,20 @@ assembly "Robotic Bin-Picking Station" #ps_cell {
     from = "bench.top_surface"
     to = "cobot.base_mount"
     kind = "fixed"
+    offset = [-420mm, 150mm, 0mm]
   }
   mate "Vacuum Head on Cobot Flange" #m_vacuum_flange {
     from = "cobot.flange"
     to = "vacuum_head.mount"
     kind = "fixed"
+    align = "face_to_face"
+    roll = 180deg
   }
   mate "Tote Shuttle Stage on Packing Bench" #m_stage_bench {
     from = "bench.top_surface"
     to = "shuttle_stage.base_mount"
     kind = "fixed"
+    offset = [120mm, -180mm, 0mm]
   }
   mate "Tote Shuttle Prismatic X-Axis" #j_tote_shuttle {
     from = "shuttle_stage.carriage"

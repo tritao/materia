@@ -1,12 +1,14 @@
 package app.plugins;
 
 import app.ArchitectureGeometry;
+import app.ArchitectureInspector;
 import app.ArchitectureSession;
 import app.ArchitectureWorkbench;
 import app.EditorScene;
 import app.FramingInspector;
 import app.SceneFileDialogs;
 import app.SceneObjectData;
+import app.editor.HxonSchemaInspector;
 import app.editor.RibbonBar.RibbonTab;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
@@ -26,8 +28,10 @@ import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import std.document.Block;
 import haxeon.ui.style.StyleEnvironment.ScrollbarVisibility;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -509,13 +513,36 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
         rows.unshift(new PropertyDescriptor("lgs." + key, label, PropertyType.Float, () -> Float(current), (_, _) -> {},
           options));
       }
+      function schemaSpacing(key:String, label:String, block:Null<Block>, current:Float,
+          change:Int->Result<archkit.Plan, String>):Void {
+        if (block == null) {
+          distance(key, label, current, change);
+          return;
+        }
+        final policy = ArchitectureInspector.schemaPolicy(state, plan, (_, _, _, value) -> switch value {
+          case Float(n) if (state.plan == plan && n >= 0 && n <= 2147483647 && n == Math.floor(n)):
+            state.create(change((n).toInt())) ? PropertyEditResult.Applied : PropertyEditResult.Rejected(state.message);
+          default: PropertyEditResult.Rejected("Select the current wall and enter whole millimetres");
+        });
+        policy.referencePickers = false;
+        policy.descriptorIdFor = (_, _, _) -> "lgs." + key;
+        policy.categoryFor = (_, _, _) -> "LGS layout";
+        policy.labelFor = (_, _, _, _, isFormula) -> label + (isFormula ? " (fx)" : "");
+        policy.unitFor = (_, _, _) -> "";
+        policy.valueFor = (_, _, _, _, _) -> PropertyValue.Float(current);
+        policy.onReset = (b, name, _) -> ArchitectureInspector.resetBlockField(state, plan, b, name);
+        final descriptor = HxonSchemaInspector.singleField(block, "studSpacing", policy);
+        if (descriptor != null) rows.unshift(descriptor);
+        else distance(key, label, current, change);
+      }
       final linked = SteelTemplates.list(plan).exists(s -> s.id == w.assembly.id);
       if (linked) {
         final system = plan.binding.value.assembly.find(a -> a.header.id == w.assembly.id);
-        if (system != null) distance("systemSpacing", "System spacing (mm)", system.studSpacing.amount,
+        if (system != null) schemaSpacing("systemSpacing", "System spacing (mm)",
+          plan.binding.document.byId(w.assembly.id), system.studSpacing.amount,
           n -> SteelTemplates.spacing(plan, w.assembly.id, n));
       }
-      distance("spacing", linked ? "Wall spacing (mm)" : "Spacing (mm)", w.studSpacing,
+      schemaSpacing("spacing", linked ? "Wall spacing (mm)" : "Spacing (mm)", plan.wallBlock(host), w.studSpacing,
         n -> SteelTemplates.spacing(plan, host, n));
       final entry = FramingInspector.member(state, selected);
       if (entry != null && entry.member.role == "stud" && entry.member.bayEnd != "") {
