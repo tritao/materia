@@ -455,6 +455,41 @@ void test_error_paths_and_concurrency() {
     assert(mesh != 0);
     cad_mesh_destroy(mesh);
 
+    // Unused target/tool fields on primitive or unary ops must be ignored (no OOB ref_count write).
+    {
+        std::vector<cad_feature_op> unused_fields_ops;
+        cad_feature_op b{};
+        b.opcode = CAD_FEATURE_OP_BOX;
+        b.target = 9999;
+        b.tool = 9999;
+        b.b = {20.0, 20.0, 10.0};
+        unused_fields_ops.push_back(b);
+
+        cad_feature_op h{};
+        h.opcode = CAD_FEATURE_OP_HOLE;
+        h.target = 0;
+        h.tool = 9999;
+        h.a = {10.0, 10.0, 0.0};
+        h.b = {0.0, 0.0, 1.0};
+        h.p0 = -5.0;
+        h.p1 = 15.0;
+        h.p2 = 3.0;
+        unused_fields_ops.push_back(h);
+
+        mesh = 0;
+        summary = {};
+        assert(cad_feature_graph_execute_manifold_mesh(
+            unused_fields_ops.data(),
+            static_cast<std::uint32_t>(unused_fields_ops.size()),
+            -1,
+            0,
+            32u,
+            &mesh,
+            &summary) == CAD_OK);
+        validate_mesh_buffers(mesh, summary);
+        cad_mesh_destroy(mesh);
+    }
+
     // Concurrent multi-threaded execution
     constexpr int kThreads = 4;
     constexpr int kIterations = 4;

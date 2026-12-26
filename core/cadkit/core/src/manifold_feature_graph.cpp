@@ -58,6 +58,35 @@ const char* opcode_label(std::uint32_t opcode) {
     }
 }
 
+bool op_uses_target(std::uint32_t opcode) {
+    switch (opcode) {
+    case CAD_FEATURE_OP_HOLE:
+    case CAD_FEATURE_OP_FUSE:
+    case CAD_FEATURE_OP_CUT:
+    case CAD_FEATURE_OP_COMMON:
+    case CAD_FEATURE_OP_TRANSLATE:
+    case CAD_FEATURE_OP_TRANSFORM:
+    case CAD_FEATURE_OP_FILLET_ALL:
+    case CAD_FEATURE_OP_CHAMFER_ALL:
+    case CAD_FEATURE_OP_LINEAR_PATTERN:
+    case CAD_FEATURE_OP_CIRCULAR_PATTERN:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool op_uses_tool(std::uint32_t opcode) {
+    switch (opcode) {
+    case CAD_FEATURE_OP_FUSE:
+    case CAD_FEATURE_OP_CUT:
+    case CAD_FEATURE_OP_COMMON:
+        return true;
+    default:
+        return false;
+    }
+}
+
 manifold::Polygons to_manifold_polygons(const std::vector<std::vector<cad_vec2>>& loops) {
     manifold::Polygons polys;
     polys.reserve(loops.size());
@@ -148,10 +177,10 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
         std::vector<std::uint32_t> ref_count(request.op_count, 0u);
         for (std::uint32_t i = 0; i < request.op_count; ++i) {
             const auto& op = request.ops[i];
-            if (op.target >= 0) {
+            if (op_uses_target(op.opcode) && op.target >= 0) {
                 ++ref_count[static_cast<std::size_t>(op.target)];
             }
-            if (op.tool >= 0) {
+            if (op_uses_tool(op.opcode) && op.tool >= 0) {
                 ++ref_count[static_cast<std::size_t>(op.tool)];
             }
         }
