@@ -1,5 +1,7 @@
 package app;
 
+import app.HxonCodePanel.HxonCodeState;
+import app.HxonSourceLinks.HxonSourceLocation;
 import cadkit.modeling.Vector;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.DocumentHxon.HxonFaceIndex;
@@ -80,6 +82,24 @@ class HxonPartProject implements std.Observable {
     renameStep = null;
     focusedStep = step;
     scene.partFocusChanged();
+    return true;
+  }
+
+  /** Resolve exact HXON source location for a sketch, feature, constraint, or parameter `#id` in this part. */
+  public function sourceLocation(id:String):Null<HxonSourceLocation>
+    return current.sourceLocation(id);
+
+  /** Reverse lookup: authored HXON block `#id` (without `#`) covering 1-based `line` in this part, or null. */
+  public function blockIdAtLine(line:Int):Null<String>
+    return current.blockIdAtLine(line);
+
+  /** Focus a sketch, feature, or parameter `#id` in the part timeline and optionally in `codeState`. */
+  public function focusBlock(id:String, ?codeState:HxonCodeState):Bool {
+    final loc = sourceLocation(id);
+    if (loc == null) return false;
+    final stepIndex = timeline.findIndex(step -> step.id == loc.blockId);
+    if (stepIndex >= 0 && stepIndex <= shownIndex && !editingFeature) _ = focusStep(stepIndex);
+    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, current.previewSource, loc);
     return true;
   }
 

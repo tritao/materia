@@ -1,6 +1,7 @@
 package app;
 
 import app.DraftInput.SizeInput;
+import app.HxonSourceLinks.HxonSourceLocation;
 import app.bim.BuildingChecks;
 import app.editor.ObjectKindRegistry;
 import app.editor.RoomPresets;
@@ -18,33 +19,6 @@ import std.document.Document;
 
 typedef WarningTarget = app.bim.BuildingChecks.WarningTarget;
 typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
-
-/** Resolved HXON source span for an authored building block (main document or imported kit file). */
-struct HxonSourceLocation implements Equatable {
-  public final blockId:String;
-  public final kind:String;
-  public final label:String;
-  public final file:String;
-  public final imported:Bool;
-  public final line:Int;
-  public final column:Int;
-  public final endLine:Int;
-  public final endColumn:Int;
-  public final startByte:Int;
-  public final endByte:Int;
-
-  public function fileName():String {
-    if (file == "") return "";
-    final normalized = file.replace("\\", "/");
-    return normalized.splitOnceLast("/")?.after ?? normalized;
-  }
-
-  public function describe():String {
-    final name = fileName();
-    final loc = name == "" ? '$line:$column' : '$name:$line:$column';
-    return '#$blockId ($loc)';
-  }
-}
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 class ArchitectureSession implements Observable implements std.Disposable {
@@ -226,17 +200,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public function sourceLocation(id:String):Null<HxonSourceLocation> {
     final resolved = resolveSceneRecordId(id);
     if (resolved == null) return null;
-    final doc = plan.binding.document;
-    final block = doc.byId(resolved);
-    if (block == null) return null;
-    final range = block.range();
-    final from = range.from();
-    final to = range.to();
-    final imported = doc.files.length > 0 && block.file != doc.files[0];
-    final file = block.file.path != "" ? block.file.path : (imported ? "" : (sourcePath ?? ""));
-    final label = block.labels.length > 0 ? block.labels[0] : "";
-    return new HxonSourceLocation(block.id ?? resolved, block.kind, label, file, imported, from.line, from.column,
-      to.line, to.column, range.start, range.end);
+    return HxonSourceLinks.sourceLocation(plan.binding.document, resolved, sourcePath);
   }
 
   /** Select the 3D scene record or plan room/level corresponding to authored HXON block `#id`. */
@@ -364,7 +328,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
     final notice = loc.imported
       ? '#${loc.blockId} (${loc.kind}) is defined in imported kit file ${loc.fileName()}:${loc.line}:${loc.column}'
       : "";
-    final focused = code.focusLineInSource(draft, loc.line, loc.blockId, loc.file, loc.imported, loc.column, notice);
+    final focused = HxonSourceLinks.focusLocation(code, draft, loc, notice);
     if (!focused) return false;
     if (loc.imported) status = notice;
     else if (draft == accepted) status = "";
@@ -381,7 +345,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
   }
 
   /** Reverse lookup: block `#id` (without `#`) covering 1-based `line` in the main HXON document, or null. */
-  public function blockIdAtLine(line:Int):Null<String> return code.blockIdAtLine(draft, line);
+  public function blockIdAtLine(line:Int):Null<String>
+    return draft == accepted ? HxonSourceLinks.blockIdAtLine(plan.binding.document, line)
+      : code.blockIdAtLine(draft, line);
 
   /** Reverse navigation: identify the block at 1-based `line` in HXON and select its element in the plan/3D scene. */
   public function selectAtLine(line:Int):Null<String> {

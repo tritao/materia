@@ -1,5 +1,7 @@
 package app;
 
+import app.HxonCodePanel.HxonCodeState;
+import app.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.ParameterKind;
@@ -235,6 +237,54 @@ class HxonDocumentSession implements std.Disposable {
         default: null;
       };
     }
+  }
+
+  /** Active parsed `std.document.Document` snapshot, or null when disposed. */
+  public var parsedDocument:Null<Document> {
+    get {
+      if (isDisposed) return null;
+      return switch backend {
+        case Part(s, _): s.document.document;
+        case Assembly(s, _): s.document.document;
+      };
+    }
+  }
+
+  /**
+   * Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any block `#id`,
+   * 2-segment block path (e.g. `param.reach`), or `part:<id>` scene key.
+   */
+  public function sourceLocation(id:String):Null<HxonSourceLocation> {
+    if (isDisposed) return null;
+    final clean = HxonSourceLinks.normalizeId(id).removePrefix("part:");
+    if (clean == "") return null;
+    return switch backend {
+      case Part(s, _):
+        final hxon = s.document;
+        final block = hxon.findBlock(clean);
+        block == null ? null : HxonSourceLinks.locationOfBlock(hxon.document, block, path, clean);
+      case Assembly(s, _):
+        final hxon = s.document;
+        final block = hxon.findBlock(clean);
+        block == null ? null : HxonSourceLinks.locationOfBlock(hxon.document, block, path, clean);
+    };
+  }
+
+  /** Reverse lookup: authored HXON block `#id` (without `#`) covering 1-based `line` in this document, or null. */
+  public function blockIdAtLine(line:Int):Null<String> {
+    final doc = parsedDocument;
+    return doc == null ? null : HxonSourceLinks.blockIdAtLine(doc, line);
+  }
+
+  /**
+   * Focus an authored `#id` (sketch, feature, constraint, parameter, or block path) in `codeState`
+   * against `previewSource` without modifying the document.
+   */
+  public function focusBlock(id:String, ?codeState:HxonCodeState):Bool {
+    final loc = sourceLocation(id);
+    if (loc == null) return false;
+    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, previewSource, loc);
+    return true;
   }
 
   /** Open a `.part.hxon` parametric CAD document from source text. */

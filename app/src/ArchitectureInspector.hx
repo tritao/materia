@@ -1,6 +1,6 @@
 package app;
 
-import app.ArchitectureSession.HxonSourceLocation;
+import app.HxonSourceLinks.HxonSourceLocation;
 import app.bim.BimEnumSchema;
 import app.bim.TerrainInspector;
 import app.editor.HxonSchemaInspector;

@@ -1,6 +1,8 @@
 package app;
 
 import app.BlueprintQuantityInput.DisplayUnitSystem;
+import app.HxonCodePanel.HxonCodeState;
+import app.HxonSourceLinks.HxonSourceLocation;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
@@ -520,6 +522,71 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     _ = jointPreviewRevision;
     _ = parameterPreviewRevision;
     return assembly;
+  }
+
+  /**
+   * Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any assembly
+   * `component`/`part`/`occurrence`/`mate`/`param`/`variant`/`use` `#id`, scene key, or parameter name.
+   */
+  public function sourceLocation(id:String):Null<HxonSourceLocation> {
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return null;
+    final clean = stripBlueprintPrefix(HxonSourceLinks.normalizeId(id));
+    if (clean == "") return null;
+    final doc = current.document;
+    final direct = HxonSourceLinks.sourceLocation(doc, clean, path);
+    if (direct != null) return direct;
+    final param = current.param(clean);
+    if (param != null) {
+      if (param.id != null) {
+        final byParamId = HxonSourceLinks.sourceLocation(doc, param.id, path);
+        if (byParamId != null) return byParamId;
+      }
+      final paramBlock = findLabeledChild(doc, "param", param.name);
+      if (paramBlock != null) return HxonSourceLinks.locationOfBlock(doc, paramBlock, path, param.name);
+    }
+    final useEntry = current.useByAlias(clean);
+    if (useEntry != null) {
+      final useBlock = findLabeledChild(doc, "use", useEntry.alias);
+      if (useBlock != null) return HxonSourceLinks.locationOfBlock(doc, useBlock, path, useEntry.alias);
+    }
+    final dot = clean.splitOnce(".");
+    if (dot != null && dot.before != "") return HxonSourceLinks.sourceLocation(doc, dot.before, path);
+    return null;
+  }
+
+  /** Reverse lookup: authored HXON block `#id` (without `#`) covering 1-based `line` in this assembly, or null. */
+  public function blockIdAtLine(line:Int):Null<String> {
+    final current = authoredAssembly ?? assembly;
+    if (closed || current == null) return null;
+    return HxonSourceLinks.blockIdAtLine(current.document, line);
+  }
+
+  /**
+   * Focus an authored assembly `#id` (occurrence, mate, parameter, variant, or scene key) in `codeState`
+   * against the assembly HXON source without modifying the document.
+   */
+  public function focusBlock(id:String, ?codeState:HxonCodeState):Bool {
+    final loc = sourceLocation(id);
+    if (loc == null) return false;
+    if (codeState != null) return HxonSourceLinks.focusLocation(codeState, source, loc);
+    return true;
+  }
+
+  static function stripBlueprintPrefix(raw:String):String {
+    if (raw.startsWith(BlueprintScene.OBJECT_PREFIX)) return raw.removePrefix(BlueprintScene.OBJECT_PREFIX);
+    if (raw.startsWith(BlueprintScene.VARIANT_PREFIX)) return raw.removePrefix(BlueprintScene.VARIANT_PREFIX);
+    if (raw.startsWith(BlueprintScene.UNRESOLVED_PREFIX)) return raw.removePrefix(BlueprintScene.UNRESOLVED_PREFIX);
+    return raw;
+  }
+
+  static function findLabeledChild(doc:std.document.Document, kind:String, label:String):Null<std.document.Block> {
+    for (root in doc.roots) {
+      for (child in root.children) {
+        if (child.kind == kind && child.labels.length > 0 && child.labels[0] == label) return child;
+      }
+    }
+    return null;
   }
 
   /** Set the active display unit system (`Metric` or `Imperial`) for inspector formatting and bare-number input. */

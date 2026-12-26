@@ -3,24 +3,33 @@ package tests;
 import app.ArchKitPanel;
 import app.ArchitectureGeometry;
 import app.ArchitectureInspector;
+import app.BlueprintAssemblySession;
 import app.HxonCodePanel.HxonCodeState;
+import app.HxonDocumentSession;
+import app.HxonSourceLinks;
 import app.ProjectDocumentSession;
 import app.RepositoryFiles;
 import app.editor.AecDeliveryPanel;
 import codes.pt.Rule.RuleStatus;
+import deliverykit.SiteDocument;
 import framingkit.ConnectionAudit.AuditFinding;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
+import machinekit.blueprints.ServoBlueprint;
+import std.document.Document;
 import std.fs.Files;
 import std.fs.TempDir;
 
 /**
- * Headless regression suite for bidirectional 3D / Delivery <-> HXON `#id` source navigation:
- *  1. 3D scene record ID -> `#id` -> exact `HxonCodeState` line/span focus (walls, openings, rooms, cabinets, furniture)
- *  2. Reverse lookup (`blockIdAtLine` & `selectAtLine`) from HXON line to building element `#id`
- *  3. Imported kit symbol resolution (`housing-t2.hxon` -> `#fe3`, `#c2`, `#a1` cleanly report imported file & line)
- *  4. `AecDeliveryPanel` clickable source-link actions jump cleanly to `#id` without clobbering unsaved drafts
+ * Headless regression suite for bidirectional 3D / Delivery <-> HXON `#id` source navigation
+ * and shared `HxonSourceLinks` resolution across all HXON document kinds:
+ *  1. Building HXON: 3D scene record ID -> `#id` -> exact `HxonCodeState` line/span focus
+ *  2. Building HXON: reverse lookup (`blockIdAtLine` & `selectAtLine`) + imported kit symbol resolution
+ *  3. Building HXON: `AecDeliveryPanel` clickable source-link actions without clobbering unsaved drafts
+ *  4. Site HXON: `SiteDocument` / `plot-two-houses-warehouse.hxon` lookup, `allBlockIds`, reverse lookup & focus
+ *  5. Mechanical `.part.hxon`: `HxonDocumentSession` feature/sketch/constraint/parameter lookup & `HxonCodeState` focus
+ *  6. Mechanical `.assembly.hxon`: `BlueprintAssemblySession` occurrence/mate/parameter lookup & `HxonCodeState` focus
  */
 class AecSourceLinkTests {
   static function check(ok:Bool, message:String):Void {
@@ -375,11 +384,287 @@ Building "Link House" #1 {
       "focusRange anchor matches focused line in unsaved draft");
   }
 
+  static final SAMPLE_PART =
+    '// Shared source-link test mechanical part
+part "Pivot Lug" #lug_root {
+  param "reach" #p_reach { value = 60mm export = true min = 20 max = 200 }
+  param "thickness" #p_thick { value = 12mm export = true min = 4 max = 40 }
+
+  constrained "Outline" #sk_main {
+    point #10 { x = 0mm y = -20mm }
+    point #11 { x = -56mm y = -20mm }
+    point #12 { x = -56mm y = 20mm }
+    point #13 { x = 0mm y = 20mm }
+    line #21 { start = "10" end = "11" }
+    line #22 { start = "11" end = "12" }
+    line #23 { start = "12" end = "13" }
+    line #24 { start = "13" end = "10" }
+    fixed #31 { point = "10" }
+    fixed #36 { point = "13" }
+    horizontal #32 { line = "21" }
+    horizontal #33 { line = "23" }
+    vertical #34 { line = "22" }
+    vertical #35 { line = "24" }
+    distance "Reach" #c_reach { start = "10" end = "11" length = param.reach.value }
+  }
+
+  extrude "Body" #ext_body {
+    source = "sk_main"
+    amount = param.thickness.value
+  }
+
+  port "base" #pt_base {
+    kind = "cadkit.frame"
+    anchor = "datum"
+    x = -param.reach.value
+    y = 0mm
+    z = 0mm
+    axis = [-1, 0, 0]
+  }
+}
+';
+
+  static final SAMPLE_ASSEMBLY =
+    '// Shared source-link test mechanical assembly
+assembly "Drive Cell" #asm_cell {
+  length_unit = "mm"
+  param "rail_span" #p_span { value = 240mm export = true }
+  use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
+  use "lug" { component = "parts/pivot-lug" version = "1.0.0" }
+
+  component "Drive Motor" #c1 {
+    of = "servo"
+    set "power" { value = 400W }
+  }
+
+  component "Pivot Bracket" #c2 {
+    of = "lug"
+    x = 120mm
+    set "thickness" { value = 16mm }
+  }
+
+  mate "Motor To Bracket" #m1 {
+    from = "c1.flange"
+    to = "c2.base"
+    kind = "fixed"
+  }
+}
+';
+
+  static function testSiteHxonSourceLinks():Void {
+    final sitePath = RepositoryFiles.resolve("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+    final loadedSite = SiteDocument.load(sitePath).unwrap();
+    check(loadedSite.site.buildings.length == 3, "plot-two-houses-warehouse.hxon loads 3 placed buildings");
+
+    final siteSource = Files.readText(sitePath).unwrap();
+    final siteDoc = Document.parse(siteSource).unwrap();
+
+    final ids = HxonSourceLinks.allBlockIds(siteDoc);
+    for (expected in [
+      "estate-1",
+      "plot-terrain",
+      "pad-h1",
+      "pad-wh",
+      "swale-south",
+      "house-1",
+      "house-2",
+      "warehouse-1",
+      "truck-access",
+      "ap3"
+    ]) {
+      check(ids.contains(expected), 'Site allBlockIds includes #$expected');
+    }
+
+    final house2Line = lineOf(siteSource, 'building "Casa Pátio T2 North-Center" #house-2');
+    final warehouseLine = lineOf(siteSource, 'building "Warehouse 500m²" #warehouse-1');
+    final accessLine = lineOf(siteSource, 'access "Heavy Truck Access Drive" #truck-access');
+    final padWhLine = lineOf(siteSource, 'platform "Warehouse Pad" #pad-wh');
+    final ap2Line = lineOf(siteSource, 'point "South Yard Bend" #ap2');
+    final originBodyLine = lineOf(siteSource, "easting = 0m");
+
+    final house2Loc = HxonSourceLinks.sourceLocation(siteDoc, "house-2", sitePath)
+      ?? throw new Exception("Missing sourceLocation for #house-2");
+    check(house2Loc.blockId == "house-2" && house2Loc.kind == "building" && house2Loc.line == house2Line
+      && !house2Loc.imported && house2Loc.fileName() == "plot-two-houses-warehouse.hxon",
+      'unexpected #house-2 location: ${house2Loc.describe()}');
+
+    final warehouseLoc = HxonSourceLinks.sourceLocation(siteDoc, "#warehouse-1", sitePath)
+      ?? throw new Exception("Missing sourceLocation for #warehouse-1");
+    check(warehouseLoc.blockId == "warehouse-1" && warehouseLoc.line == warehouseLine,
+      'expected #warehouse-1 at line $warehouseLine, got ${warehouseLoc.describe()}');
+
+    final padFromDoc = HxonSourceLinks.sourceLocation(siteDoc, "pad-wh", sitePath)
+      ?? throw new Exception("Missing sourceLocation for #pad-wh");
+    final padFromText = HxonSourceLinks.sourceLocationInText(siteSource, "pad-wh", sitePath)
+      ?? throw new Exception("Missing sourceLocationInText for #pad-wh");
+    check(padFromDoc == padFromText && padFromDoc.line == padWhLine,
+      'sourceLocation and sourceLocationInText agree on #pad-wh at line $padWhLine');
+
+    // Reverse line lookups on Site HXON (both Document and raw text helpers)
+    check(HxonSourceLinks.blockIdAtLine(siteDoc, house2Line) == "house-2", "Site header line maps to #house-2");
+    check(HxonSourceLinks.blockIdAtLine(siteDoc, house2Line + 2) == "house-2", "Site body line maps to #house-2");
+    check(HxonSourceLinks.blockIdAtLine(siteDoc, accessLine) == "truck-access", "access line maps to #truck-access");
+    check(HxonSourceLinks.blockIdAtLine(siteDoc, ap2Line) == "ap2", "nested access point line maps to #ap2");
+    check(HxonSourceLinks.blockIdAtLine(siteDoc, originBodyLine) == "plot-terrain",
+      "anonymous origin block line inherits enclosing #plot-terrain");
+    check(HxonSourceLinks.blockIdAtLineInText(siteSource, warehouseLine + 1) == "warehouse-1",
+      "blockIdAtLineInText maps warehouse body line to #warehouse-1");
+
+    // Tolerant fallback on incomplete/unparseable Site draft text
+    final brokenDraft = siteSource + '\n  building "Draft Shed" #draft_shed {\n    x = 1m\n';
+    final draftLoc = HxonSourceLinks.sourceLocationInText(brokenDraft, "draft_shed", sitePath)
+      ?? throw new Exception("Expected tolerant fallback for #draft_shed");
+    check(draftLoc.blockId == "draft_shed" && draftLoc.line == lineOf(brokenDraft, "#draft_shed"),
+      'tolerant sourceLocationInText found #draft_shed (${draftLoc.describe()})');
+    check(HxonSourceLinks.blockIdAtLineInText(brokenDraft, draftLoc.line + 1) == "draft_shed",
+      "tolerant blockIdAtLineInText resolves unclosed #draft_shed body line");
+
+    // Focus a Site block inside HxonCodeState via shared HxonSourceLinks.focusLocation
+    final codeState = new HxonCodeState();
+    check(HxonSourceLinks.focusLocation(codeState, siteSource, warehouseLoc),
+      "focusLocation succeeded for Site #warehouse-1");
+    check(codeState.focusedBlockId == "warehouse-1" && codeState.focusLine == warehouseLine
+      && codeState.focusRange != null && !codeState.focusImported,
+      'HxonCodeState focused Site #warehouse-1 at line $warehouseLine');
+  }
+
+  static function testMechanicalPartSourceLinks():Void {
+    final session = HxonDocumentSession.openPart(SAMPLE_PART, "pivot-lug.part.hxon").unwrap();
+    defer session.dispose();
+
+    final reachLine = lineOf(SAMPLE_PART, 'param "reach" #p_reach');
+    final sketchLine = lineOf(SAMPLE_PART, 'constrained "Outline" #sk_main');
+    final distLine = lineOf(SAMPLE_PART, 'distance "Reach" #c_reach');
+    final extrudeLine = lineOf(SAMPLE_PART, 'extrude "Body" #ext_body');
+    final portLine = lineOf(SAMPLE_PART, 'port "base" #pt_base');
+
+    final parsedDoc = session.parsedDocument ?? throw new Exception("Expected parsedDocument for .part.hxon");
+    final ids = HxonSourceLinks.allBlockIds(parsedDoc);
+    for (expected in ["lug_root", "p_reach", "p_thick", "sk_main", "c_reach", "ext_body", "pt_base"]) {
+      check(ids.contains(expected), '.part.hxon allBlockIds includes #$expected');
+    }
+
+    // Forward lookup by #id, 2-segment block path, and part:<id> scene key
+    final paramLoc = session.sourceLocation("#p_reach") ?? throw new Exception("Missing #p_reach");
+    check(paramLoc.blockId == "p_reach" && paramLoc.kind == "param" && paramLoc.line == reachLine
+      && paramLoc.fileName() == "pivot-lug.part.hxon" && !paramLoc.imported,
+      'unexpected #p_reach location: ${paramLoc.describe()}');
+
+    final paramByPath = session.sourceLocation("param.reach") ?? throw new Exception("Missing param.reach");
+    check(paramByPath == paramLoc, "2-segment path param.reach matches #p_reach location");
+
+    final rootBySceneKey = session.sourceLocation("part:lug_root") ?? throw new Exception("Missing part:lug_root");
+    check(rootBySceneKey.blockId == "lug_root" && rootBySceneKey.kind == "part",
+      'part:lug_root resolved to ${rootBySceneKey.describe()}');
+
+    final sketchLoc = session.sourceLocation("sk_main") ?? throw new Exception("Missing #sk_main");
+    check(sketchLoc.line == sketchLine && sketchLoc.kind == "constrained", "sketch #sk_main matches exact line");
+
+    final distLoc = session.sourceLocation("c_reach") ?? throw new Exception("Missing #c_reach");
+    check(distLoc.line == distLine && distLoc.kind == "distance", "constraint #c_reach matches exact line");
+
+    final extrudeLoc = session.sourceLocation("ext_body") ?? throw new Exception("Missing #ext_body");
+    check(extrudeLoc.line == extrudeLine && extrudeLoc.kind == "extrude", "extrude #ext_body matches exact line");
+
+    // Reverse line lookup
+    check(session.blockIdAtLine(1) == null, "top comment in .part.hxon has no block ID");
+    check(session.blockIdAtLine(reachLine) == "p_reach", "param line maps back to #p_reach");
+    check(session.blockIdAtLine(sketchLine) == "sk_main", "sketch header line maps back to #sk_main");
+    check(session.blockIdAtLine(distLine) == "c_reach", "distance constraint line maps back to #c_reach");
+    check(session.blockIdAtLine(extrudeLine + 1) == "ext_body", "extrude body line maps back to #ext_body");
+    check(session.blockIdAtLine(portLine + 2) == "pt_base", "port body line maps back to #pt_base");
+
+    // Programmatic focus in HxonCodeState
+    final codeState = new HxonCodeState();
+    check(session.focusBlock("ext_body", codeState), "focusBlock succeeded for #ext_body");
+    check(codeState.focusedBlockId == "ext_body" && codeState.focusLine == extrudeLine && codeState.focusRange != null
+      && !codeState.focusImported,
+      'HxonCodeState focused #ext_body at line $extrudeLine');
+    check(HxonCodeState.lineAtOffset(session.source, codeState.focusRange?.anchor ?? 0) == extrudeLine,
+      "part focusRange anchor matches extrude line");
+
+    check(session.focusBlock("p_reach", codeState), "focusBlock succeeded for #p_reach");
+    check(codeState.focusedBlockId == "p_reach" && codeState.focusLine == reachLine,
+      'HxonCodeState focused #p_reach at line $reachLine');
+    check(session.source == SAMPLE_PART, "focusBlock does not mutate .part.hxon source");
+  }
+
+  static function testMechanicalAssemblySourceLinks():Void {
+    final registry = BlueprintAssemblySession.discoverRegistry([ServoBlueprint.descriptor()], null,
+      ["parts/pivot-lug" => SAMPLE_PART]).unwrap();
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+
+    final opened = session.open(SAMPLE_ASSEMBLY, registry).unwrap();
+    session.attachPath("cell.assembly.hxon");
+
+    final spanLine = lineOf(SAMPLE_ASSEMBLY, 'param "rail_span" #p_span');
+    final useServoLine = lineOf(SAMPLE_ASSEMBLY, 'use "servo"');
+    final driveLine = lineOf(SAMPLE_ASSEMBLY, 'component "Drive Motor" #c1');
+    final bracketLine = lineOf(SAMPLE_ASSEMBLY, 'component "Pivot Bracket" #c2');
+    final mateLine = lineOf(SAMPLE_ASSEMBLY, 'mate "Motor To Bracket" #m1');
+
+    final ids = HxonSourceLinks.allBlockIds(opened.document);
+    for (expected in ["asm_cell", "p_span", "c1", "c2", "m1"]) {
+      check(ids.contains(expected), '.assembly.hxon allBlockIds includes #$expected');
+    }
+
+    // Forward lookup by #id, BlueprintScene prefix, port ref, param name, and use alias
+    final c1Loc = session.sourceLocation("c1") ?? throw new Exception("Missing #c1");
+    check(c1Loc.blockId == "c1" && c1Loc.kind == "component" && c1Loc.line == driveLine
+      && c1Loc.fileName() == "cell.assembly.hxon" && !c1Loc.imported,
+      'unexpected #c1 location: ${c1Loc.describe()}');
+
+    final c1ByScene = session.sourceLocation("blueprint:c1") ?? throw new Exception("Missing blueprint:c1");
+    check(c1ByScene == c1Loc, "blueprint:c1 scene key matches #c1 location");
+
+    final c1ByPort = session.sourceLocation("c1.flange") ?? throw new Exception("Missing c1.flange");
+    check(c1ByPort == c1Loc, "port ref c1.flange resolves to #c1 location");
+
+    final mateLoc = session.sourceLocation("#m1") ?? throw new Exception("Missing #m1");
+    check(mateLoc.blockId == "m1" && mateLoc.kind == "mate" && mateLoc.line == mateLine,
+      'expected #m1 at line $mateLine, got ${mateLoc.describe()}');
+
+    final paramLoc = session.sourceLocation("p_span") ?? throw new Exception("Missing #p_span");
+    final paramByName = session.sourceLocation("rail_span") ?? throw new Exception("Missing param rail_span");
+    check(paramLoc.line == spanLine && paramByName == paramLoc,
+      'param #p_span and name rail_span resolve to line $spanLine');
+
+    final useLoc = session.sourceLocation("servo") ?? throw new Exception("Missing use servo");
+    check(useLoc.kind == "use" && useLoc.line == useServoLine,
+      'use alias "servo" resolves to line $useServoLine (got ${useLoc.describe()})');
+
+    // Reverse line lookup
+    check(session.blockIdAtLine(1) == null, "top comment in .assembly.hxon has no block ID");
+    check(session.blockIdAtLine(spanLine) == "p_span", "param line maps back to #p_span");
+    check(session.blockIdAtLine(driveLine) == "c1", "occurrence header line maps back to #c1");
+    check(session.blockIdAtLine(driveLine + 2) == "c1", "occurrence body line maps back to #c1");
+    check(session.blockIdAtLine(bracketLine + 1) == "c2", "second occurrence body line maps back to #c2");
+    check(session.blockIdAtLine(mateLine + 1) == "m1", "mate body line maps back to #m1");
+
+    // Programmatic focus in HxonCodeState
+    final codeState = new HxonCodeState();
+    check(session.focusBlock("m1", codeState), "focusBlock succeeded for mate #m1");
+    check(codeState.focusedBlockId == "m1" && codeState.focusLine == mateLine && codeState.focusRange != null
+      && codeState.focusFile == "cell.assembly.hxon" && !codeState.focusImported,
+      'HxonCodeState focused mate #m1 at line $mateLine');
+    check(HxonCodeState.lineAtOffset(session.source, codeState.focusRange?.anchor ?? 0) == mateLine,
+      "assembly focusRange anchor matches mate line");
+
+    check(session.focusBlock("blueprint:c2", codeState), "focusBlock succeeded for blueprint:c2");
+    check(codeState.focusedBlockId == "c2" && codeState.focusLine == bracketLine,
+      'HxonCodeState focused #c2 at line $bracketLine');
+    check(session.source == SAMPLE_ASSEMBLY, "focusBlock does not mutate .assembly.hxon source");
+  }
+
   public static function run():Void {
     TestPaths.fromRepository(() -> {
       testSceneToHxonAndReverseLookup();
       testImportedKitSymbolResolution();
       testDeliveryPanelSourceLinksAndDraftSafety();
+      testSiteHxonSourceLinks();
+      testMechanicalPartSourceLinks();
+      testMechanicalAssemblySourceLinks();
     });
   }
 
