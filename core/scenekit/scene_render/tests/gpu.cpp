@@ -741,7 +741,7 @@ void contact_edge_regression(nkgpu_renderer renderer) {
                         for(unsigned channel=0;channel<4;++channel)
                             assert(hidden_edged[(y*256+x)*4+channel]==hidden_plain[(y*256+x)*4+channel]);
                     view.set_visibility_override(blocker_node,false);
-                    view.clip_planes = {{{{1,0,0}},0,true}};
+                    view.clip_planes.assign(1, nkscene::ClipPlane{{1,0,0},0,true});
                     mesh.edit_payload().stroke_segments.clear();const auto cut_plain=capture();
                     mesh.edit_payload().stroke_segments={{a,b,1}};const auto cut_edged=capture();
                     for(unsigned y=0;y<192;++y)for(unsigned x=0;x<128;++x)

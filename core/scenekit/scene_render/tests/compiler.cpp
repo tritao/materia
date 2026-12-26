@@ -1067,7 +1067,7 @@ void runtime_pose_overrides_render_and_pick_without_mutating_snapshot() {
     camera_view.camera.view_projection[0] = 0.1f;
     camera_view.camera.view_projection[12] = 0.0f;
     for (const float direction : {1.0f, -1.0f, 1.0f}) {
-        camera_view.clip_planes = {{{direction, 0.0f, 0.0f}, 0.0f, true}};
+        camera_view.clip_planes.assign(1, nkscene::ClipPlane{{direction, 0.0f, 0.0f}, 0.0f, true});
         const auto expected = nkscene::compile(snapshot, camera_view);
         const auto refreshed = nkscene::refresh(camera_plan, snapshot, camera_view);
         assert(!refreshed.plan_rebuilt);

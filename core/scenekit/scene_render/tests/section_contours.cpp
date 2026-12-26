@@ -74,7 +74,7 @@ struct Fixture {
         for(auto node:{left,right}){configure.add_geometry(node,geometry);configure.add_material(node,material);LocalTransform t;t.matrix[12]=node==left?-.4f:.4f;configure.add_transform(node,t);}
         commit(configure);
         view.camera.enabled=true;view.camera.view_projection={1,0,0,0,0,1,0,0,0,0,-1,0,0,0,0,1};
-        view.clip_planes={{{{0,0,-1}},0,true}};
+        view.clip_planes.assign(1, nkscene::ClipPlane{{0,0,-1},0,true});
     }
     void commit(Transaction &t){ChangeSet changes;assert(scene->commit(t,changes)==NKS_OK);t.close();scene->publish();}
     RenderPlan plan(){scene->publish();return compile(scene->snapshot(),view);}

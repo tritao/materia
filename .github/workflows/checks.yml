@@ -362,9 +362,9 @@ jobs:
               sim/simkit/vendor/mujoco-deps/tinyobjloader
               sim/simkit/vendor/mujoco-deps/tinyxml2
     env:
-      SAN_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+      SAN_FLAGS: "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
       SAN_LINK_FLAGS: "-fsanitize=address,undefined"
-      ASAN_OPTIONS: "detect_leaks=1"
+      ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1"
       UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
       CCACHE_NOHASHDIR: "true"
       CCACHE_COMPRESS: "true"
@@ -459,13 +459,14 @@ jobs:
         if: matrix.shard == 'core'
         run: |
           # Upstream coal (v3.0.4) intentionally casts ConvexBase* to dummy tag SmallConvex*
-          # in getSupportFuncTpl for overload dispatch; suppress only that vptr check.
+          # in getSupportFuncTpl for overload dispatch; keep only vptr recoverable so the
+          # suppression matches coal alone while halt_on_error=1 still aborts on any vptr UB elsewhere.
           echo "vptr:core/collisionkit/native/vendor/coal/src/narrowphase/minkowski_difference.cpp" > /tmp/coal_ubsan.supp
           cmake -S core/collisionkit/native -B build/ci-asan/collisionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS -fsanitize-recover=vptr" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DBUILD_TESTING=ON
@@ -607,8 +608,7 @@ jobs:
             -DRK_BUILD_SIMKIT=ON -DRK_BUILD_TESTS=ON \
             -DRK_BUILD_SERIAL_DEVICE=OFF
           cmake --build build/ci-asan/robotkit-simkit --parallel "$(nproc)" --target robotkit_simkit_tests
-          ASAN_OPTIONS="$ASAN_OPTIONS:halt_on_error=1" \
-            ctest --test-dir build/ci-asan/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
+          ctest --test-dir build/ci-asan/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim, sensor_render) (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
@@ -636,6 +636,8 @@ jobs:
         if: matrix.shard == 'mujoco'
         run: |
           # Vendored MuJoCo passes NULL with length 0 to memcpy/memset in mju_copy/mju_zero/mju_copyInt.
+          # Keep only C nonnull-attribute recoverable so the suppression matches those two files alone
+          # while halt_on_error=1 still aborts on any other nonnull-attribute UB.
           cat > /tmp/mujoco_ubsan.supp <<'SUPP'
           nonnull-attribute:sim/simkit/vendor/mujoco/src/engine/engine_util_blas.c
           nonnull-attribute:sim/simkit/vendor/mujoco/src/engine/engine_util_misc.c
@@ -644,7 +646,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS -fsanitize-recover=nonnull-attribute" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
@@ -672,7 +674,7 @@ jobs:
             -DMATERIA_ROOT="$PWD" \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS -fsanitize-recover=nonnull-attribute" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DNK_BUILD_TESTS=OFF -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON \
@@ -681,7 +683,6 @@ jobs:
           cmake --build build/ci-asan/robotkit-mujoco --parallel "$(nproc)" --target \
             robotkit_brake_simulation_tests robotkit_mujoco_tests \
             robotkit_mixed_scene_tests robotkit_mjcf_import
-          ASAN_OPTIONS="$ASAN_OPTIONS:halt_on_error=1" \
           UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/mujoco_ubsan.supp" \
             ctest --test-dir build/ci-asan/robotkit-mujoco --output-on-failure --parallel "$(nproc)" \
               -R '^(robotkit_brake_simulation|robotkit_mujoco|robotkit_mixed_scene|robotkit_mjcf_import)$'
@@ -752,19 +753,20 @@ jobs:
       - name: Build and test cadkit (ASan+UBSan)
         if: ${{ !cancelled() && steps.release.outcome != 'skipped' }}
         env:
-          SAN_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+          SAN_FLAGS: "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
           SAN_LINK_FLAGS: "-fsanitize=address,undefined"
-          ASAN_OPTIONS: "detect_leaks=1"
+          ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1"
           UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
         run: |
           # OCCT itself is the same uninstrumented release build. Its NCollection_IncAllocator packs list nodes without
-          # aligning them, which its inline header code reports here; suppress only alignment, and only in OCCT's headers.
+          # aligning them, which its inline header code reports here; keep only alignment recoverable so the suppression
+          # matches OCCT's headers alone while halt_on_error=1 still aborts on any alignment UB in CadKit.
           echo "alignment:include/opencascade/" > /tmp/occt_ubsan.supp
           cmake -S core/cadkit -B build/ci-asan/cadkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCADKIT_BUILD_TESTS=ON \
             -DMATERIA_WARNINGS_AS_ERRORS=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS -fsanitize-recover=alignment" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS"
           cmake --build build/ci-asan/cadkit --parallel "$(nproc)"

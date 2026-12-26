@@ -328,7 +328,7 @@ constexpr std::size_t source_count = 500;
     print(view_result);
 
     nkscene::SceneView camera_view = presentation_view;
-    camera_view.clip_planes = {{{1.0f, 0.0f, 0.0f}, -150.0f, true}};
+    camera_view.clip_planes.assign(1, nkscene::ClipPlane{{1.0f, 0.0f, 0.0f}, -150.0f, true});
     auto camera_plan = nkscene::compile(presentation_snapshot, camera_view);
     auto shifted_camera_view = camera_view;
     shifted_camera_view.clip_planes.front() = {{-1.0f, 0.0f, 0.0f}, 1.0f, true};
