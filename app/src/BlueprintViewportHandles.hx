@@ -6,6 +6,7 @@ import app.BlueprintQuantityInput;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
 import app.ViewportParameters.ViewportDraft;
 import app.drawing.DrawingSurface;
+import app.editor.ViewportHandleGizmo;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -118,7 +119,7 @@ private enum BlueprintDragMode {
  * (backed by Manifold fast preview) into `EditorPerspectiveViewport`.
  */
 class BlueprintViewportHandles implements ViewportParameters implements ViewportDraft implements std.Disposable {
-  public static inline final FAST_PREVIEW_BADGE:String = "Fast Preview (Manifold)";
+  public static inline final FAST_PREVIEW_BADGE:String = ViewportHandleGizmo.FAST_PREVIEW_BADGE;
   static inline final DIMENSION_HIT_RADIUS_PX:Float = 14.0;
   static inline final HANDLE_SCREEN_PX:Float = 78.0;
   static inline final MIN_HANDLE_LENGTH_M:Float = 0.045;
@@ -292,7 +293,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     paintJointGizmos(canvas, fonts, camera, width, height);
     if (blueprint.portSnapTool.active) paintPortMarkers(canvas, fonts, camera, width, height);
     else paintDimensionHandles(canvas, fonts, camera, width, height);
-    if (blueprint.fastPreviewActive) paintFastPreviewHud(canvas, fonts, width, height);
+    if (blueprint.fastPreviewActive)
+      ViewportHandleGizmo.paintFastPreviewHud(canvas, surface, fonts, width, height, activeDragReadout());
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -452,7 +454,6 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     if (handles.length == 0) return;
 
     final pillBg = Color.rgba(0.08, 0.11, 0.17, 0.88);
-    final white = Color.rgba(1.0, 1.0, 1.0, 1.0);
     final haloColor = Color.rgba(1.0, 1.0, 1.0, 0.35);
 
     for (handle in handles) {
@@ -470,65 +471,12 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       final emphasized = handle.isActive || handle.isHovered;
       final color = axisColor(handle.axisIndex, emphasized);
 
-      // Subtle glow halo when hovered or actively dragging.
-      if (emphasized) {
-        canvas.strokeTransient(new PathBuilder().moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).build(), haloColor, 7.0);
-      }
+      ViewportHandleGizmo.paintArrow(canvas, p0.x, p0.y, p1.x, p1.y, color, emphasized, haloColor, true);
 
-      // Shaft + crisp triangular arrow head.
-      final headLen = emphasized ? 14.0 : 12.0;
-      final headHalfW = emphasized ? 6.5 : 5.5;
-      final baseX = p1.x - ux * headLen;
-      final baseY = p1.y - uy * headLen;
-      canvas.strokeTransient(new PathBuilder().moveTo(p0.x, p0.y).lineTo(baseX, baseY).build(), color,
-        emphasized ? 4.0 : 2.8);
-      final head = new PathBuilder()
-        .moveTo(p1.x, p1.y)
-        .lineTo(baseX - uy * headHalfW, baseY + ux * headHalfW)
-        .lineTo(baseX + uy * headHalfW, baseY - ux * headHalfW)
-        .close()
-        .build();
-      canvas.fillTransient(head, color);
-
-      // Anchor dot on the solid's outer face.
-      final dotR = emphasized ? 4.5 : 3.5;
-      canvas.fillRoundedRect(new Rect(p0.x - dotR, p0.y - dotR, dotR * 2.0, dotR * 2.0), dotR, white);
-      canvas.fillRoundedRect(new Rect(p0.x - (dotR - 1.5), p0.y - (dotR - 1.5), (dotR - 1.5) * 2.0,
-        (dotR - 1.5) * 2.0), dotR - 1.5, color);
-
-      // Formatted quantity label beside the arrow tip.
       final labelText = '${handle.paramName}: ${handle.formattedValue}';
       final pillW = Math.max(82.0, Math.min(210.0, 18.0 + labelText.codePointCount() * 6.8));
-      final pillH = 20.0;
-      final cx = Math.max(pillW * 0.5 + 8.0, Math.min(width - pillW * 0.5 - 8.0, p1.x + ux * (pillW * 0.5 + 10.0)));
-      final cy = Math.max(pillH * 0.5 + 8.0, Math.min(height - pillH * 0.5 - 8.0, p1.y + uy * 16.0));
-      canvas.fillRoundedRect(new Rect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH), 5.0, pillBg);
-      if (emphasized) {
-        canvas.drawRectBorder(new Rect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH), 1.5, color);
-      }
-      surface.label(canvas, fonts, labelText, cx, cy, pillW - 10.0, white, 11.0);
-    }
-  }
-
-  function paintFastPreviewHud(canvas:Canvas, fonts:Null<FontCollection>, width:Float, height:Float):Void {
-    final readout = activeDragReadout();
-    final bg = Color.rgba(0.06, 0.11, 0.18, 0.92);
-    final accent = Color.rgba(0.14, 0.82, 0.94, 1.0);
-    final white = Color.rgba(0.96, 0.98, 1.0, 1.0);
-    final subText = Color.rgba(0.76, 0.92, 0.98, 1.0);
-
-    final badgeW = Math.min(Math.max(196.0, width - 32.0),
-      readout == null ? 204.0 : Math.max(220.0, 32.0 + readout.codePointCount() * 7.2));
-    final badgeH = readout == null ? 28.0 : 48.0;
-    final x = 16.0;
-    final y = Math.min(16.0, Math.max(8.0, height - badgeH - 8.0));
-
-    canvas.fillRoundedRect(new Rect(x, y, badgeW, badgeH), 6.0, bg);
-    canvas.drawRectBorder(new Rect(x, y, badgeW, badgeH), 1.5, accent);
-    canvas.fillRoundedRect(new Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
-    surface.label(canvas, fonts, FAST_PREVIEW_BADGE, x + badgeW * 0.5 + 6.0, y + 14.0, badgeW - 28.0, white, 11.5);
-    if (readout != null) {
-      surface.label(canvas, fonts, readout, x + badgeW * 0.5, y + 34.0, badgeW - 16.0, subText, 12.0);
+      ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, p1.x + ux * (pillW * 0.5 + 10.0),
+        p1.y + uy * 16.0, width, height, labelText, pillBg, emphasized ? color : null, 82.0, 210.0);
     }
   }
 
@@ -725,15 +673,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   }
 
   static function pointToSegmentDistance(x:Float, y:Float, a:PerspectiveScreenPoint,
-      b:PerspectiveScreenPoint):Float {
-    final dx = b.x - a.x;
-    final dy = b.y - a.y;
-    final lenSq = dx * dx + dy * dy;
-    final t = lenSq <= 1e-6 ? 0.0 : Math.max(0.0, Math.min(1.0, ((x - a.x) * dx + (y - a.y) * dy) / lenSq));
-    final px = x - (a.x + t * dx);
-    final py = y - (a.y + t * dy);
-    return Math.sqrt(px * px + py * py);
-  }
+      b:PerspectiveScreenPoint):Float
+    return ViewportHandleGizmo.pointToSegmentDistance(x, y, a.x, a.y, b.x, b.y);
 
   static function axisColor(axisIndex:Int, emphasized:Bool):Color {
     return switch axisIndex {

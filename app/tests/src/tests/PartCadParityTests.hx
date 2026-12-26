@@ -1,16 +1,28 @@
 package tests;
 
+import app.BlueprintViewportHandles;
 import app.HxonPartProject;
 import app.PartHandles;
 import app.PerspectiveCamera;
 import app.editor.SceneAddMenu;
 import app.editor.SelectionReference.PickedFace;
+import app.editor.ViewportClipPlane;
+import app.editor.ViewportClipPlane.SectionClipState;
+import app.editor.ViewportHandleGizmo;
 import app.editor.ViewportOrientationCube;
+import app.editor.ViewportOverlayLayer;
+import app.editor.ViewportOverlayLayer.ViewportOverlayStack;
+import app.model.SceneCadFeatures;
+import cadkit.sheetmetal.SheetMaterial;
+import haxeon.ui.Canvas;
+import haxeon.ui.FontCollection;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
 
 /**
  * End-to-end verification for the four interactive CAD parity tracks:
@@ -359,6 +371,88 @@ class PartCadParityTests {
     filletPart.cancelFeature();
   }
 
+  static function viewportFoundationsTrack():Void {
+    // 1. Shared ViewportHandleGizmo parity, projection, hit-testing, and numeric key parsing.
+    check(PartHandles.FAST_PREVIEW_BADGE == ViewportHandleGizmo.FAST_PREVIEW_BADGE,
+      "PartHandles shares FAST_PREVIEW_BADGE with ViewportHandleGizmo");
+    check(BlueprintViewportHandles.FAST_PREVIEW_BADGE == ViewportHandleGizmo.FAST_PREVIEW_BADGE,
+      "BlueprintViewportHandles shares FAST_PREVIEW_BADGE with ViewportHandleGizmo");
+    near(ViewportHandleGizmo.pointToSegmentDistance(5.0, 3.0, 0.0, 0.0, 10.0, 0.0), 3.0,
+      "pointToSegmentDistance perpendicular", 1e-4);
+    check(ViewportHandleGizmo.hitShaft(60.0, 2.0, 0.0, 0.0, 100.0, 0.0), "hitShaft hits outer shaft");
+    check(!ViewportHandleGizmo.hitShaft(10.0, 2.0, 0.0, 0.0, 100.0, 0.0), "hitShaft ignores near-origin t < 0.25");
+    check(ViewportHandleGizmo.parseNumericKey(UiKey.Value7) == "7", "parseNumericKey parses digits");
+    check(ViewportHandleGizmo.parseNumericKey(UiKey.Period) == ".", "parseNumericKey parses decimal");
+    check(ViewportHandleGizmo.parseNumericKey(UiKey.Minus) == "-", "parseNumericKey parses minus");
+    check(ViewportHandleGizmo.parseNumericKey(UiKey.A) == null, "parseNumericKey ignores letters");
+
+    final cam = new PerspectiveCamera();
+    cam.setAngle(-Math.PI / 4, 0.6);
+    cam.setTarget(0.0, 0.0, 0.0, 0.25);
+    final arrow = ViewportHandleGizmo.projectScreenArrow([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 58.0, cam, 900.0, 650.0);
+    check(arrow != null, "projectScreenArrow projects +Z world axis");
+    final mmPerPx = ViewportHandleGizmo.computeMmPerPixel([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], cam, 900.0, 650.0);
+    check(Math.isFinite(mmPerPx) && mmPerPx > 0.0, "computeMmPerPixel returns positive finite scale");
+
+    // 2. Generalized ViewportClipPlane & SectionClipState.
+    final kept = ViewportClipPlane.keepingBehindCamera(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0);
+    check(kept != null && kept.nz < -0.99, "keepingBehindCamera faces away from +Z camera");
+    final sec = new SectionClipState();
+    check(!sec.active && sec.clipPlane(0.0, 0.0, 0.0) == null, "SectionClipState starts inactive");
+    sec.enable(2, 0.05, false);
+    final rev1 = sec.revision;
+    final p1 = sec.clipPlane(0.0, 0.0, 0.0) ?? throw "Active section clip produces plane";
+    near(p1.nz, -1.0, "unflipped Z section plane keeps -Z side", 1e-4);
+    near(p1.distance, 0.05 + 1e-4, "section plane offset matches +0.05m", 1e-4);
+    sec.flip();
+    check(sec.revision > rev1, "flip increments revision");
+    final p2 = sec.clipPlane(0.0, 0.0, 0.0) ?? throw "Flipped section clip produces plane";
+    near(p2.nz, 1.0, "flipped Z section plane keeps +Z side", 1e-4);
+    sec.disable();
+    check(!sec.active && sec.clipPlane(0.0, 0.0, 0.0) == null, "disable clears active section plane");
+
+    // 3. Composable ViewportOverlayStack key aggregation and lifecycle.
+    final stack = new ViewportOverlayStack();
+    final stub = new StubOverlayLayer();
+    check(stack.count() == 0 && stack.key() == "0", "Empty overlay stack key is 0");
+    stack.add(stub);
+    stack.add(stub); // deduplicated
+    check(stack.count() == 1 && stack.key() == "1|stub:0", "Overlay stack deduplicates and composes keys");
+    stub.rev = 3;
+    check(stack.key() == "1|stub:3", "Overlay stack reflects layer key updates");
+    check(stack.remove(stub) && stack.count() == 0, "Overlay stack removes layer cleanly");
+
+    // 4. Unified SceneCadFeatures sheet-metal routing on `.part.hxon` (retiring legacy cad-part path).
+    final part = HxonPartProject.open(rectSketchSource(), new EditorDocument("test-unified-sheet"));
+    defer part.close();
+    check(SceneCadFeatures.canCreateSheetBase(part.scene), "SceneCadFeatures.canCreateSheetBase works on .part.hxon");
+    final stock = new SheetMaterial("steel.mild", 2.0);
+    check(SceneCadFeatures.createSheetBase(part.scene, stock), "SceneCadFeatures.createSheetBase creates .part.hxon sheetBase");
+    check(part.isSheetPart, "Part becomes sheet-metal via unified SceneCadFeatures");
+    SceneCadFeatures.setSelectedSheetFlatView(part.scene, true);
+    check(part.sheetFlatView, "SceneCadFeatures.setSelectedSheetFlatView toggles .part.hxon flat view");
+    SceneCadFeatures.setSelectedSheetFlatView(part.scene, false);
+    check(!part.sheetFlatView, "SceneCadFeatures.setSelectedSheetFlatView restores folded view");
+
+    final doc = part.current.partDocument ?? throw "Missing sheet doc";
+    final shape = doc.result();
+    var sideFaceIdx = -1;
+    for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      final f = shape.subshape(CadKit.ShapeKind.Face, i);
+      defer f.close();
+      if (f.surfaceKind() == CadKit.SurfaceKind.Plane && f.faceNormal().get_x() > 0.99) {
+        sideFaceIdx = i;
+        break;
+      }
+    }
+    part.scene.select(part.objectId);
+    part.scene.selection.pickedFace = new PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
+    check(SceneCadFeatures.canCreateSheetFlange(part.scene), "SceneCadFeatures.canCreateSheetFlange works on .part.hxon");
+    check(SceneCadFeatures.createSheetFlange(part.scene, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
+      Millimetres.of(2.0)), "SceneCadFeatures.createSheetFlange creates .part.hxon sheetFlange");
+    check(part.sheetBends().length == 1, "Unified SceneCadFeatures flange creates 1 bend");
+  }
+
   public static function run():Void {
     viewCubeTrack();
     partHandlesTrack();
@@ -366,6 +460,17 @@ class PartCadParityTests {
     sheetMetalTrack();
     sketcherUnlocksTrack();
     manifoldLiveDragTrack();
+    viewportFoundationsTrack();
     println("Part CAD parity tests passed");
+  }
+}
+
+private class StubOverlayLayer implements ViewportOverlayLayer {
+  public var rev:Int = 0;
+  public function new() {}
+  public function key():String return "stub:" + rev;
+  public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float):Void {
+    final _ = [canvas != null, fonts != null, camera != null, width > 0, height > 0];
   }
 }

@@ -77,7 +77,21 @@ class SceneCadFeatures {
     return true;
   }
 
+  public static function canCreateSheetBase(scene:EditorScene):Bool {
+    final part = scene.part;
+    if (part != null) return part.canAddSheetBase();
+    return canCreateExtrusion(scene);
+  }
+
   public static function createSheetBase(scene:EditorScene, stock:SheetMaterial):Bool {
+    final part = scene.part;
+    if (part != null) {
+      final kFactor = stock.kFactors != null ? stock.kFactors.at(1.0) : 0.4;
+      return switch part.addSheetBase(stock.thickness, stock.id, kFactor) {
+        case Ok(ok): ok;
+        case Err(reason): throw new Exception(reason);
+      };
+    }
     if (!canCreateExtrusion(scene)) return false;
     var source = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
     if (source == null) return false;
@@ -138,6 +152,8 @@ class SceneCadFeatures {
   }
 
   public static function canCreateSheetFlange(scene:EditorScene):Bool {
+    final part = scene.part;
+    if (part != null) return part.canAddSheetFlange();
     return scene.activeSketchEdit == null
       && scene.selectedCadFace != null && selectedSheetFeature(scene) != null
       && !scene.requireCadSession(scene.selectedId).sheetFlatView;
@@ -146,6 +162,13 @@ class SceneCadFeatures {
   public static function createSheetFlange(scene:EditorScene, length:Millimetres, angle:Radians,
       radius:Millimetres):Bool {
     if (!canCreateSheetFlange(scene)) return false;
+    final part = scene.part;
+    if (part != null) {
+      return switch part.addSheetFlange(length.value, Radians.of(angle.value).toDegrees().value, radius.value) {
+        case Ok(ok): ok;
+        case Err(reason): throw new Exception(reason);
+      };
+    }
     var source = selectedSheetFeature(scene);
     var face = scene.selectedCadFace;
     if (source == null || face == null) return false;
@@ -167,6 +190,11 @@ class SceneCadFeatures {
   }
 
   public static function setSelectedSheetFlatView(scene:EditorScene, flat:Bool):Void {
+    final part = scene.part;
+    if (part != null) {
+      part.setSheetFlatView(flat);
+      return;
+    }
     if (selectedSheetFeature(scene) == null) throw "Select a sheet feature";
     scene.requireCadSession(scene.selectedId).setSheetFlatView(flat);
     scene.clearSelectedCadFace();

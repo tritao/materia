@@ -12,9 +12,14 @@ class SketchDemo {
     scene.sketchPointer(2, x, y, 0.05);
   }
 
-  /** Creates a CAD part, starts a sketch on it and draws the demo geometry. False if the part or sketch could not be made. */
+  /** Starts a sketch on the active `.part.hxon` part (or falls back to a legacy scene CAD part) and draws demo geometry. */
   public static function start(scene:EditorScene, mode:String = ""):Bool {
-    if (!scene.createCadPart() || !scene.createSketch()) return false;
+    final part = scene.part;
+    if (part != null) {
+      if (!part.beginProfile("XY")) return false;
+    } else if (!scene.createCadPart() || !scene.createSketch()) {
+      return false;
+    }
     scene.sketchSetTool("tool:rectangle");
     click(scene, -40, -20);
     click(scene, 40, 20);

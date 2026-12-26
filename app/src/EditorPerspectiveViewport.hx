@@ -10,9 +10,12 @@ import std.collections.ReadonlyMap;
 import std.json.JsonValue;
 
 import app.editor.PresentationController;
+import app.editor.ViewportClipPlane;
+import app.editor.ViewportClipPlane.SectionClipState;
 import app.editor.ViewportFraming;
 import app.editor.ViewportInputController;
 import app.editor.ViewportOrientationCube;
+import app.editor.ViewportOverlayLayer.ViewportOverlayStack;
 import app.editor.ViewportOverlays;
 import app.editor.ViewportPresentation;
 import app.editor.ViewportSketchOverlay;
@@ -96,6 +99,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   #end
   @:unobservable var renderedLightingRevision:Int = -1;
   @:unobservable var renderedSliceRevision:Int = -1;
+  @:unobservable var renderedSectionClipRevision:Int = -1;
   @:unobservable var renderedHoverRevision:Int = -1;
   /** The scene's colliding and near pairs (COLLISION.md CL8b, CL8c), drawn while editing and simulating. */
   var collisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
@@ -117,6 +121,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
   final overlays:ViewportOverlays;
   internal final sketchOverlay:ViewportSketchOverlay;
   internal final orientationCube:ViewportOrientationCube = new ViewportOrientationCube();
+  public final sectionClip:SectionClipState = new SectionClipState();
+  public final overlayLayers:ViewportOverlayStack = new ViewportOverlayStack();
   @:unobservable var savedSketchCamera:Null<Array<Float>> = null;
   @:unobservable internal var benchmarkGeometry:Null<ResolvedLayoutItem>;
   @:unobservable internal var benchmarkDragging = false;
@@ -645,10 +651,11 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** Revision key for state that changes the retained viewport presentation. */
   public function presentationKey():String {
     return scene.visualRevision + ":" + parameterKey() + ":" + camera.revision + ":" + lightingRevision + ":"
-      + sliceRevision + ":"
+      + sliceRevision + ":" + sectionClip.revision + ":"
       + sketchDragRevision + ":" + scene.sketchRevision() + ":" + scene.sketchPreviewRevision() + ":"
       + assemblyDragRevision + ":" + matePickRevision + ":"
-      + presentationRevision + ":" + hoverRevision + ":" + orientationCube.revision + ":orbit:" + orbiting() + ":"
+      + presentationRevision + ":" + hoverRevision + ":" + orientationCube.revision + ":" + overlayLayers.key()
+      + ":orbit:" + orbiting() + ":"
       + gridVisible
       + ":" + gridStep + ":" + sampleCountRequested + ":" + collisionRevision;
   }
@@ -686,9 +693,10 @@ class EditorPerspectiveViewport implements View implements Observable implements
     + presentationRevision + ":" + scene.part?.overlaySketch?.id
     + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":"
     + annotationSourceRevision
-    + ":" + sliceRevision + ":" + sketchDragRevision + ":" + scene.sketchRevision() + ":"
+    + ":" + sliceRevision + ":" + sectionClip.revision + ":" + sketchDragRevision + ":" + scene.sketchRevision() + ":"
     + scene.sketchPreviewRevision()
-    + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + orientationCube.revision + ":" + camera.revision
+    + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + orientationCube.revision + ":"
+    + overlayLayers.key() + ":" + camera.revision
     + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
     + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
 
@@ -730,6 +738,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
       if (!gpuExhausted && activeMatePick() == null && editingEnabled() && offsetOriginal == null
         && parameters != null)
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
+      if (!gpuExhausted && !simulationActive)
+        overlayLayers.paint(canvas, fonts, camera, bounds.width, bounds.height);
       if (!gpuExhausted && !readOnly && !simulationActive)
         orientationCube.paint(canvas, fonts, camera, bounds.width, bounds.height);
     });
@@ -753,7 +763,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (renderedCameraRevision != camera.revision) cameraMovedAt = haxeon.platform.app.PlatformClock.now();
     if (activeRenderer != null && ((surface == null && !gpuExhausted) || renderedRevision != displayRevision
       || renderedCameraRevision != camera.revision || restImageDue() || renderedLightingRevision != lightingRevision
-      || renderedSliceRevision != sliceRevision
+      || renderedSliceRevision != sliceRevision || renderedSectionClipRevision != sectionClip.revision
       || renderedSampleCount != sampleCountRequested || renderedHoverRevision != hoverRevision
       || renderedCollisionRevision != collisionRevision || width != renderedWidth || height != renderedHeight
       || viewportWidth != renderedViewportWidth || viewportHeight != renderedViewportHeight)) {
@@ -785,6 +795,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       renderedMoving = moving;
       renderedLightingRevision = lightingRevision;
       renderedSliceRevision = sliceRevision;
+      renderedSectionClipRevision = sectionClip.revision;
       renderedSampleCount = sampleCountRequested;
       renderedHoverRevision = hoverRevision;
       renderedCollisionRevision = collisionRevision;
@@ -970,7 +981,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       var n = plane.normal, p = plane.point;
       view.addClipPlane(n.x, n.y, n.z, -presentationScale * (n.x * p.x + n.y * p.y + n.z * p.z));
     }
-    applySlice(view);
+    applyClipPlane(view);
     return view;
   }
 
@@ -1053,18 +1064,37 @@ class EditorPerspectiveViewport implements View implements Observable implements
     host.requestFrame();
   }
 
-  function applySlice(view:SceneView):Void {
-    if (!isSliced()) return;
-    var space = scene.sketchSpace();
-    if (space == null) return;
-    var normal = space.worldNormal(), origin = space.toWorld(0, 0);
-    // Kept side: normal . p + distance >= 0. Keep what lies behind the plane as seen from the camera, with a hair of room so the
-    // sketch's own plane (and a face it lies on) is not clipped away.
-    var eye = camera.eyePosition();
-    var facing = (eye[0] - origin.x) * normal.x + (eye[1] - origin.y) * normal.y + (eye[2] - origin.z) * normal.z >= 0
-      ? 1.0 : -1.0;
-    var distance = facing * (normal.x * origin.x + normal.y * origin.y + normal.z * origin.z);
-    view.addClipPlane(-facing * normal.x, -facing * normal.y, -facing * normal.z, distance + 1e-4);
+  /** Enable an interactive world-axis section plane (0=X, 1=Y, 2=Z) around the current view focus. */
+  public function setSectionPlane(axis:Int = 2, offsetMetres:Float = 0.0, flipped:Bool = false):Void {
+    sectionClip.enable(axis, offsetMetres, flipped);
+    host.requestFrame();
+  }
+
+  /** Disable the interactive section plane. */
+  public function clearSectionPlane():Void {
+    sectionClip.disable();
+    host.requestFrame();
+  }
+
+  /** Active GPU clip plane for the current viewport state (sketch Slice takes precedence over section clip). */
+  public function activeClipPlane():Null<ViewportClipPlane> {
+    if (isSliced()) {
+      var space = scene.sketchSpace();
+      if (space == null) return null;
+      var normal = space.worldNormal(), origin = space.toWorld(0, 0);
+      var eye = camera.eyePosition();
+      return ViewportClipPlane.keepingBehindCamera(origin.x, origin.y, origin.z, normal.x, normal.y, normal.z,
+        eye[0], eye[1], eye[2], 1e-4);
+    }
+    if (sectionClip.active) {
+      return sectionClip.clipPlane(camera.targetX, camera.targetY, camera.targetZ);
+    }
+    return null;
+  }
+
+  function applyClipPlane(view:SceneView):Void {
+    final clip = activeClipPlane();
+    if (clip != null) clip.apply(view);
   }
 
   public function isOrthographic():Bool return camera.orthographic;
@@ -1086,7 +1116,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
   function renderViewKey():String {
     return editPoseRevision + ":" + scene.visualRevision + ":" + scene.selectionRevision + ":" + runtimeRevision + ":"
       + simulationActive
-      + ":" + presentationRevision + ":" + lightingRevision + ":" + sliceRevision + ":" + camera.orthographic + ":"
+      + ":" + presentationRevision + ":" + lightingRevision + ":" + sliceRevision + ":" + sectionClip.revision + ":"
+      + camera.orthographic + ":"
       + scene.hasActiveSketchEdit() + ":" + hoverRevision + ":" + collisionRevision
       + ":" + cosmeticThreadsVisible + ":" + readOnly + ":" + gridVisible + ":" + gridStep + ":" + previewKey();
   }
@@ -1554,8 +1585,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** The centre pick's view. Configuring one walks every object, so a camera move only aims the one retained. */
   function prepareFocusView(projection:Transform):SceneView {
     var retained = retainedFocusView, key = renderViewKey();
-    // A slice cuts away the camera's side of its plane, which a camera move can change.
-    if (retained != null && retainedFocusViewKey == key && !isSliced()) return retained.setViewProjection(projection);
+    // A clip plane (sketch slice or section plane) cuts away geometry relative to plane/camera.
+    if (retained != null && retainedFocusViewKey == key && activeClipPlane() == null)
+      return retained.setViewProjection(projection);
     var view = sectionView(scene.configureRenderView(new SceneView(), projection, displayPoses(), null, -1, null,
       cosmeticThreadsVisible));
     retainedFocusView = view;

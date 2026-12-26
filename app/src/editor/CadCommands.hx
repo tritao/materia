@@ -93,7 +93,7 @@ class CadCommands {
     commands.register(new Command("scene.create-sheet-base", "Create sheet base", () -> {
       host.runSceneEdit("Could not create sheet base",
         () -> host.scene.createSheetBase(host.scene.sheetAuthoring.stock(host.session.customMaterials)));
-    }, null, () -> host.canEditObjects() && host.scene.canCreateExtrusion()));
+    }, null, () -> host.canEditObjects() && SceneCadFeatures.canCreateSheetBase(host.scene)));
     commands.register(new Command("scene.create-sheet-flange", "Create edge flange", () -> {
       var input = host.scene.sheetAuthoring;
       host.runSceneEdit("Could not create sheet flange",
