@@ -1,3 +1,5 @@
+import machinekit.assembly.Adr006Bom;
+import machinekit.assembly.BomDocument;
 import machinekit.assembly.MachineAssembly;
 
 /** Exercise real machine exports without the unrelated preview/interference checks. */
@@ -50,6 +52,15 @@ class BomExampleTests {
     check("gantry-welder", new GantryWelder());
     check("track-arm", new TrackWelder());
     check("overhead-arm", new OverheadArm());
+    checkAdr006("xyz-stage", "machines/xyz-stage/xyz-stage.assembly.hxon", [
+      "MK-FRM-4040-600X500X400-FT-CB",
+      "MK-LIN-BS-NEMA17-200",
+      "MK-LIN-BS-NEMA17-150",
+      "MK-LIN-BS-NEMA17-100",
+      "MK-LIM-IND-NPN",
+      "MK-CC-10X20",
+      "MK-DRV-24V-3AX"
+    ]);
     check("linear-stage", LinearStage.axis());
     check("picking-station", new pickingstation.PickingStation().assembly());
     check("corexy-plotter", new CoreXyPlotter());
@@ -69,16 +80,41 @@ class BomExampleTests {
     for (child in node.children) checkNumbers(machine, child);
   }
 
-  static function check(name:String, machine:MachineAssembly):Void {
-    machinekit.assembly.OccurrenceNames
-      .requireReadable([for (occurrence in machine.definition().occurrences) occurrence.id]);
-    var document = machine.bomDocument(name, "test-commit", "2026-01-01T00:00:00Z");
+  static function checkAdr006(name:String, assemblyPath:String, expectedPartNumbers:Array<String>):Void {
+    var document = Adr006Bom.fromAssemblyFile(name, assemblyPath, "test-commit", "2026-01-01T00:00:00Z");
+    checkDocument(name, document);
+    var present = [for (line in document.procurement) line.item.partNumber => true];
+    for (partNumber in expectedPartNumbers) {
+      if (!present.exists(partNumber))
+        throw '$name ADR-006 BOM missing expected part number $partNumber';
+    }
+  }
+
+  static function checkDocument(name:String, document:BomDocument):Void {
     checkNumbers(name, document.assembly);
-    var json = cadkit.parametric.DocumentCodec.parseJsonObject(materia.project.CanonicalJson.write(document));
+    var encoded = materia.project.CanonicalJson.write(document);
+    var parsed = machinekit.component.BomJson.parse(encoded);
+    if (parsed.schema != "machinekit.bom" || parsed.version != 1) throw 'Invalid $name BOM envelope';
+    var json = cadkit.parametric.DocumentCodec.parseJsonObject(encoded);
     if (json.string("schema") != "machinekit.bom" || json.int("version") != 1 || json.string("machineId") != name
       || json.string("sourceCommit") != "test-commit"
       || json.object("assembly")?.string("path") != "") throw 'Invalid $name BOM document';
     if (document.procurement.length == 0) throw 'Empty $name BOM';
+    for (line in document.procurement) {
+      var total = 0.0;
+      for (use in line.uses) {
+        if (use.quantity.unit != line.item.quantity.unit) throw 'Mismatched BOM use unit in $name';
+        total += use.quantity.value;
+      }
+      if (Math.abs(total - line.item.quantity.value) > 0.00000001) throw 'BOM use quantity mismatch in $name';
+    }
+  }
+
+  static function check(name:String, machine:MachineAssembly):Void {
+    machinekit.assembly.OccurrenceNames
+      .requireReadable([for (occurrence in machine.definition().occurrences) occurrence.id]);
+    var document = machine.bomDocument(name, "test-commit", "2026-01-01T00:00:00Z");
+    checkDocument(name, document);
     if (name == "bench-mill") {
       var brakes = [for (line in document.procurement) if (line.item.partNumber.startsWith("BRAKE-ASSUMED-4NM-")) line];
       if (brakes.length != 1 || brakes[0].item.quantity.value != 1)
@@ -154,14 +190,6 @@ class BomExampleTests {
         && line.item.description == "Home switch bracket y") line];
       if (yBracket.length != 1 || yBracket[0].item.quantity.value != 2)
         throw "Identical Y home-switch brackets must roll up to two pieces";
-    }
-    for (line in document.procurement) {
-      var total = 0.0;
-      for (use in line.uses) {
-        if (use.quantity.unit != line.item.quantity.unit) throw 'Mismatched BOM use unit in $name';
-        total += use.quantity.value;
-      }
-      if (Math.abs(total - line.item.quantity.value) > 0.00000001) throw 'BOM use quantity mismatch in $name';
     }
   }
 
