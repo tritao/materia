@@ -1,5 +1,6 @@
 package deliverykit;
 
+import archkit.Plan;
 import componentkit.Blueprint;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly.AssemblyBomItem;
@@ -76,6 +77,21 @@ class BlueprintBomBridge {
     }
     try account.verify();
     return Ok(account);
+  }
+
+  /**
+   * Evaluates all standard modelled AEC component blueprints in `plan` (windows, doors, electrical/ITED
+   * cabinets, HVAC indoor/outdoor units, sanitary fixtures, kitchen cabinets, and prefabricated water
+   * service frames including recursive `SubAssembly` children) and reconciles them into a `QuantityAccount`.
+   */
+  public static function fromPlan(plan:Plan, ?options:BlueprintBomOptions):Result<QuantityAccount, String> {
+    final base = options ?? new BlueprintBomOptions();
+    final reg = base.registry ?? KitLockfile.defaultRegistry();
+    final opts = base.registry != null ? base : new BlueprintBomOptions(reg, base.host, base.catalog, base.supplyPlan,
+      base.supplyLines, base.includedOwners, base.excluded, base.revision, base.option, base.maxDepth);
+    final pins = try KitLockfile.pinsFromPlan(plan, reg);
+    final entries = [for (pin in pins) new BlueprintEntry(pin.id, pin.blueprint)];
+    return fromBlueprints(entries, opts);
   }
 
   /**

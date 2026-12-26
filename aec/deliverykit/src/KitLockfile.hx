@@ -1,8 +1,21 @@
 package deliverykit;
 
 import archkit.AecComponentRegistry;
+import archkit.BuildingInput.CircuitInput;
+import archkit.BuildingInput.ServiceBoxInput;
+import archkit.BuildingInput.ServicePointInput;
+import archkit.ElectricalCabinetBlueprint;
+import archkit.HvacUnitBlueprint;
+import archkit.KitchenCabinetBlueprint;
+import archkit.OpeningBlueprint;
 import archkit.Plan;
-import archkit.WindowBlueprint;
+import archkit.SanitaryFixtureBlueprint;
+import archkit.ServiceFrameBlueprint;
+import archkit.ServiceLayout;
+import archkit.ServiceLayout.ServicePoint;
+import bimkit.core.FootprintPart;
+import bimkit.core.Opening;
+import bimkit.core.Space;
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
@@ -114,46 +127,272 @@ class KitLockfile {
   /** Fresh scoped registry populated with all standard AEC component descriptors. */
   public static function defaultRegistry():ComponentRegistry return AecComponentRegistry.create();
 
-  /** Evaluates every window occurrence in `plan.building` through `registry` as deterministic `KitBlueprintPin`s. */
+  /**
+   * Evaluates every standard modelled AEC component in `plan` through `registry` as deterministic
+   * `KitBlueprintPin`s: windows, doors, electrical/ITED cabinets, HVAC indoor/outdoor units,
+   * sanitary fixtures, kitchen cabinets, and prefabricated water service frames.
+   */
   public static function pinsFromPlan(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String> {
     final reg = registry ?? defaultRegistry();
-    final desc = try reg.resolve(WindowBlueprint.ID);
     final pins:Array<KitBlueprintPin> = [];
+
+    final wallDepthById = new Map<String, Float>();
+    final storeyElevationById = new Map<String, Int>();
+    for (storey in plan.building.storeys) {
+      storeyElevationById.set(storey.id, storey.elevation);
+      for (wall in storey.walls) wallDepthById.set(wall.id, wall.assembly.thickness);
+    }
+
+    function buildPin(pinId:String, componentId:String, inputs:Map<String, Value>,
+        host:Map<String, Value>):Result<KitBlueprintPin, String> {
+      final desc = try reg.resolve(componentId);
+      final bp = try desc.build(inputs, host);
+      if (bp.hasErrors()) {
+        final msg = [for (f in bp.findings) if (f.severity == Error) f.message].join("; ");
+        return Err('Component $pinId ($componentId) failed blueprint validation: $msg');
+      }
+      return Ok(new KitBlueprintPin(pinId, bp, desc.sourceKind, componentId));
+    }
+
+    // 1. Windows & doors hosted on walls and polygon room edges.
     for (storey in plan.building.storeys) {
       for (wall in storey.walls) {
+        final wallFace = wall.face.trim() != "" ? wall.face : null;
         for (opening in wall.openings) {
-          if (opening.kind != "window") continue;
-          final op = opening.operation.trim() == "" ? "fixed" : opening.operation.trim();
-          final inputs:Map<String, Value> = [
-            "width" => Number(opening.width, "length"),
-            "height" => Number(opening.height, "length"),
-            "sill" => Number(opening.sill, "length"),
-            "frameWidth" => Number(opening.frameWidth, "length"),
-            "frameDepth" => Number(opening.frameDepth, "length"),
-            "framePosition" => Text(opening.framePosition),
-            "setback" => Number(opening.setback, "length"),
-            "sillThickness" => Number(opening.sillThickness, "length"),
-            "sillProjection" => Number(opening.sillProjection, "length"),
-            "lintelHeight" => Number(opening.lintelHeight, "length"),
-            "mullions" => Number(opening.mullions, ""),
-            "transoms" => Number(opening.transoms, ""),
-            "operation" => Text(op),
-            "frameFinish" => Text(opening.frameFinish)
-          ];
-          final wallFace = wall.face.trim() != "" ? wall.face : null;
-          final host = WindowBlueprint.host(wall.assembly.thickness, wall.length, storey.clearHeight, wallFace);
-          final bp = try desc.build(inputs, host);
-          if (bp.hasErrors()) {
-            final msg = [for (f in bp.findings) if (f.severity == Error) f.message].join("; ");
-            return Err('Window ${storey.id}/${wall.id}/${opening.id} failed blueprint validation: $msg');
+          if (opening.kind != "window" && opening.kind != "door") continue;
+          final compId = try OpeningBlueprint.componentId(opening);
+          final inputs = try OpeningBlueprint.inputsFor(opening);
+          final host = OpeningBlueprint.hostFor(wall.assembly.thickness, wall.length, storey.clearHeight, wallFace);
+          pins.push(try buildPin('${storey.id}/${wall.id}/${opening.id}', compId, inputs, host));
+        }
+      }
+      for (polygon in storey.polygons) {
+        for (part in polygon.parts) {
+          if (part.floor) continue;
+          for (opening in part.openings) {
+            if (opening.kind != "window" && opening.kind != "door") continue;
+            final compId = try OpeningBlueprint.componentId(opening);
+            final inputs = try OpeningBlueprint.inputsFor(opening);
+            final host = OpeningBlueprint.hostFor(part.depth, part.length(), storey.clearHeight);
+            pins.push(try buildPin('${storey.id}/${part.id}/${opening.id}', compId, inputs, host));
           }
-          final pinId = '${storey.id}/${wall.id}/${opening.id}';
-          pins.push(new KitBlueprintPin(pinId, bp, desc.sourceKind, WindowBlueprint.ID));
         }
       }
     }
+
+    // 2. Electrical distribution boards & ITED ATI telecom cabinets from serviceBox blocks.
+    final input = plan.binding.value;
+    if (plan.building.serviceBoxes.length > 0) {
+      final boxInputsById = new Map<String, ServiceBoxInput>();
+      for (sb in input.serviceBox) boxInputsById.set(try Plan.identity(sb.header), sb);
+      var telecomOutlets = 0;
+      for (sp in input.servicePoint) if (sp.device == "outlet" || sp.device == "main-outlet") telecomOutlets++;
+      final circuitCount = input.circuit.length;
+
+      for (box in plan.building.serviceBoxes) {
+        final raw = boxInputsById.get(box.id);
+        final rawWidth = raw != null ? (try Plan.mm(raw.width, box.id, true)) * 1.0
+          : Math.max(box.width, box.depth) * 1.0;
+        final rawDepth = raw != null ? (try Plan.mm(raw.depth, box.id, true)) * 1.0
+          : Math.min(box.width, box.depth) * 1.0;
+        final rawHeight = raw != null ? (try Plan.mm(raw.height, box.id, true)) * 1.0 : box.height * 1.0;
+        final isDistribution = box.spaces > 0;
+        final circuits = isDistribution
+          ? (circuitCount > 0 ? clampInt(circuitCount, 1, 72) : clampInt(Math.floor(box.spaces / 2), 1, 72)) : 0;
+        final outlets = isDistribution ? 0 : clampInt(telecomOutlets, 0, 48);
+        final inputs:Map<String, Value> = [
+          "kind" => Text(isDistribution ? "distribution" : "ited_ati"),
+          "width" => Number(clampFloat(rawWidth, 200.0, 900.0), "length"),
+          "height" => Number(clampFloat(rawHeight, 250.0, 1200.0), "length"),
+          "depth" => Number(clampFloat(rawDepth, 80.0, 300.0), "length"),
+          "recessed" => Boolean(true),
+          "circuits" => Number(circuits, ""),
+          "outlets" => Number(outlets, "")
+        ];
+        final wallDepth = raw != null ? wallDepthById.get(raw.wall) : null;
+        final host = wallDepth != null ? ElectricalCabinetBlueprint.host(wallDepth) : new Map<String, Value>();
+        pins.push(try buildPin('${box.level}/service_box/${box.id}', ElectricalCabinetBlueprint.ID, inputs, host));
+      }
+    }
+
+    // 3. HVAC indoor split units & outdoor condensers from coordinated service points.
+    if (input.servicePoint.length > 0) {
+      final routes = try ServiceLayout.routes(plan);
+      final circuitsByCode = new Map<String, CircuitInput>();
+      for (c in input.circuit) circuitsByCode.set(c.code, c);
+      final spInputById = new Map<String, ServicePointInput>();
+      for (sp in input.servicePoint) spInputById.set(try Plan.identity(sp.header), sp);
+
+      for (pt in routes.points) {
+        final outdoor = pt.device == "outdoor-unit";
+        final indoor = pt.device == "indoor-unit" || (pt.device == "appliance" && isHvacAppliance(pt, circuitsByCode));
+        if (!outdoor && !indoor) continue;
+        final elev = storeyElevationById.get(pt.level) ?? 0;
+        final mountingHeight = clampFloat(pt.z - elev, 0.0, 3200.0);
+        final capacityBtu = isLivingAreaLabel(pt.label) ? 12000 : 9000;
+        final inputs:Map<String, Value> = [
+          "kind" => Text(outdoor ? "outdoor" : "indoor"),
+          "capacityBtu" => Number(capacityBtu, ""),
+          "width" => Number(outdoor ? 820.0 : (capacityBtu >= 12000 ? 850.0 : 800.0), "length"),
+          "height" => Number(outdoor ? 600.0 : 295.0, "length"),
+          "depth" => Number(outdoor ? 330.0 : 215.0, "length"),
+          "mountingHeight" => Number(mountingHeight, "length"),
+          "finish" => Text(outdoor ? "galvanized" : "white")
+        ];
+        final rawSp = spInputById.get(pt.id);
+        final wallId = rawSp?.wall;
+        final wallDepth = wallId != null ? wallDepthById.get(wallId) : null;
+        final host = wallDepth != null ? HvacUnitBlueprint.host(wallDepth) : new Map<String, Value>();
+        pins.push(try buildPin('${pt.level}/hvac/${pt.id}', HvacUnitBlueprint.ID, inputs, host));
+      }
+    }
+
+    // 4. Sanitary fixtures & modular kitchen cabinets from space furniture roles.
+    for (storey in plan.building.storeys) {
+      for (space in storey.spaces) {
+        for (item in space.furniture) {
+          final role = item.role.trim().toLowerCase().replace("-", "_");
+          if (role == "") continue;
+          final sanitary = sanitaryFixtureSpec(role);
+          if (sanitary != null) {
+            final inputs:Map<String, Value> = [
+              "kind" => Text(sanitary.kind),
+              "width" => Number(clampFloat(item.bounds.width * 1.0, 250.0, 1800.0), "length"),
+              "depth" => Number(clampFloat(item.bounds.depth * 1.0, 80.0, 1200.0), "length"),
+              "height" => Number(sanitary.height, "length"),
+              "mountingHeight" => Number(sanitary.mountingHeight, "length"),
+              "finish" => Text(sanitary.finish)
+            ];
+            pins.push(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', SanitaryFixtureBlueprint.ID, inputs,
+              new Map()));
+            continue;
+          }
+          final cabKind = kitchenCabinetKind(role);
+          if (cabKind != null) {
+            final isWall = cabKind == "wall_unit";
+            final isTall = cabKind == "tall";
+            final minWidth = cabKind == "hob_base" ? 600.0 : (cabKind == "sink_base" ? 450.0 : 300.0);
+            final inputs:Map<String, Value> = [
+              "kind" => Text(cabKind),
+              "width" => Number(clampFloat(item.bounds.width * 1.0, minWidth, 1200.0), "length"),
+              "depth" => Number(clampFloat(item.bounds.depth * 1.0, isWall ? 280.0 : 500.0, isWall ? 420.0 : 700.0),
+                "length"),
+              "height" => Number(isTall ? 2100.0 : 720.0, "length"),
+              "plinthHeight" => Number(isWall ? 0.0 : 150.0, "length"),
+              "doorStyle" => Text("slab"),
+              "facing" => Text(cabinetFacing(space, item.bounds))
+            ];
+            pins.push(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', KitchenCabinetBlueprint.ID, inputs,
+              new Map()));
+          }
+        }
+      }
+    }
+
+    // 5. Prefabricated wet-wall service frames from serviceFrame blocks.
+    for (frame in plan.building.serviceFrames) {
+      final layout = serviceFrameLayout(frame.label);
+      final rawWidth = frame.run() * 1.0;
+      final includeShower = layout == "bathroom" && rawWidth >= 2340.0;
+      final minWidth = switch layout {
+        case "kitchen_laundry": 2380.0;
+        case "utility": 2180.0;
+        default: includeShower ? 2340.0 : 1440.0;
+      };
+      final inputs:Map<String, Value> = [
+        "layout" => Text(layout),
+        "width" => Number(clampFloat(Math.max(rawWidth, minWidth), 1200.0, 4800.0), "length"),
+        "depth" => Number(clampFloat(frame.reach() * 1.0, 120.0, 350.0), "length"),
+        "height" => Number(clampFloat(frame.height * 1.0, 1200.0, 3000.0), "length"),
+        "steelProfile" => Text(mapServiceFrameProfile(frame.profile)),
+        "pipeSystem" => Text("PEX20"),
+        "includeShower" => Boolean(includeShower)
+      ];
+      pins.push(try buildPin('${frame.level}/service_frame/${frame.id}', ServiceFrameBlueprint.ID, inputs, new Map()));
+    }
+
     pins.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return Ok(pins);
+  }
+
+  static function clampFloat(v:Float, lo:Float, hi:Float):Float return v < lo ? lo : (v > hi ? hi : v);
+
+  static function clampInt(v:Int, lo:Int, hi:Int):Int return v < lo ? lo : (v > hi ? hi : v);
+
+  static function isHvacLabel(text:String):Bool {
+    final s = text.trim().toLowerCase();
+    return s.contains("air conditioning") || s.contains("air-conditioning") || s.contains("air conditioner")
+      || s.contains("hvac") || s.contains("split") || s.contains("heat pump");
+  }
+
+  static function isHvacAppliance(pt:ServicePoint, circuits:Map<String, CircuitInput>):Bool {
+    if (isHvacLabel(pt.label)) return true;
+    final circuit = circuits.get(pt.circuit);
+    if (circuit == null) return false;
+    return circuit.type == "air-conditioning" || isHvacLabel(circuit.header.labels[0]);
+  }
+
+  static function isLivingAreaLabel(text:String):Bool {
+    final s = text.trim().toLowerCase();
+    return s.contains("living") || s.contains("lounge") || s.contains("sala");
+  }
+
+  static function sanitaryFixtureSpec(role:String):Null<{kind:String, height:Float, mountingHeight:Float,
+    finish:String}>
+    return switch role {
+      case "wc": {kind: "wc", height: 420.0, mountingHeight: 0.0, finish: "white_ceramic"};
+      case "basin": {kind: "basin", height: 850.0, mountingHeight: 0.0, finish: "white_ceramic"};
+      case "shower": {kind: "shower", height: 2100.0, mountingHeight: 0.0, finish: "matte_white"};
+      case "towel_heater": {kind: "towel_heater", height: 1200.0, mountingHeight: 600.0, finish: "brushed_steel"};
+      case "washer": {kind: "washer", height: 850.0, mountingHeight: 0.0, finish: "matte_white"};
+      case "water_heater": {kind: "water_heater", height: 1200.0, mountingHeight: 400.0, finish: "matte_white"};
+      default: null;
+    };
+
+  static function kitchenCabinetKind(role:String):Null<String> return switch role {
+    case "sink", "sink_base": "sink_base";
+    case "hob", "hob_base": "hob_base";
+    case "pantry", "tall": "tall";
+    case "wall_unit": "wall_unit";
+    case "storage", "corner", "base": "base";
+    default: null;
+  };
+
+  static function cabinetFacing(space:Space, bounds:FootprintPart):String {
+    final distNorth = Math.abs(space.north() - bounds.north());
+    final distSouth = Math.abs(bounds.y - space.y);
+    final distWest = Math.abs(bounds.x - space.x);
+    final distEast = Math.abs(space.east() - bounds.east());
+    var best = distNorth;
+    var facing = "south";
+    if (distSouth < best) {
+      best = distSouth;
+      facing = "north";
+    }
+    if (distWest < best) {
+      best = distWest;
+      facing = "east";
+    }
+    if (distEast < best) {
+      facing = "west";
+    }
+    return facing;
+  }
+
+  static function serviceFrameLayout(label:String):String {
+    final s = label.trim().toLowerCase();
+    if (s.contains("kitchen")) return "kitchen_laundry";
+    if (s.contains("laundry") || s.contains("utility")) return "utility";
+    return "bathroom";
+  }
+
+  static function mapServiceFrameProfile(profile:String):String {
+    final trimmed = profile.trim();
+    if (trimmed == "RHS40x40x2" || trimmed == "RHS50x50x2" || trimmed == "C100x45x1.5") return trimmed;
+    final upper = trimmed.toUpperCase();
+    if (upper.startsWith("C")) return "C100x45x1.5";
+    if (upper.contains("50")) return "RHS50x50x2";
+    return "RHS40x40x2";
   }
 
   /** Captures a canonical `.lock.hxon` directly from an evaluated ADR-006 `ComponentAssembly`. */
