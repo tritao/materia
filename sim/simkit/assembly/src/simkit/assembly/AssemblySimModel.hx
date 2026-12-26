@@ -1,5 +1,6 @@
 package simkit.assembly;
 
+import componentkit.Blueprint.BlueprintPose;
 import nativekit.sim.MotionType;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
@@ -167,7 +168,9 @@ typedef AssemblySimOptions = {
   /** Actuator force/torque ceiling in SI; 0 means unlimited (default `0.0`). */
   ?defaultMaxForce:Float,
   /** Seed actuated joints at `mate.home` instead of `mate.value` (default `false`). */
-  ?useHomeAsInitial:Bool
+  ?useHomeAsInitial:Bool,
+  /** Optional CAD-resolved local port poses keyed by `"<occurrenceId>.<portName>"` (mm) for topology-anchored ports. */
+  ?resolvedPortPoses:Map<String, BlueprintPose>
 };
 
 /** Pure-data compiled SI articulation ready for SimKit / MuJoCo instantiation or inspection. */

@@ -51,21 +51,19 @@ class AssemblyPoseMath {
       2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy));
   }
 
-  /** Composes `parent * child` in millimetre `BlueprintPose` coordinates. */
-  public static function composeBlueprintPose(parent:BlueprintPose, child:BlueprintPose):BlueprintPose {
-    final ox = parent.ox + parent.xx * child.ox + parent.yx * child.oy + parent.zx * child.oz;
-    final oy = parent.oy + parent.xy * child.ox + parent.yy * child.oy + parent.zy * child.oz;
-    final oz = parent.oz + parent.xz * child.ox + parent.yz * child.oy + parent.zz * child.oz;
-    final xx = parent.xx * child.xx + parent.yx * child.xy + parent.zx * child.xz;
-    final xy = parent.xy * child.xx + parent.yy * child.xy + parent.zy * child.xz;
-    final xz = parent.xz * child.xx + parent.yz * child.xy + parent.zz * child.xz;
-    final yx = parent.xx * child.yx + parent.yx * child.yy + parent.zx * child.yz;
-    final yy = parent.xy * child.yx + parent.yy * child.yy + parent.zy * child.yz;
-    final yz = parent.xz * child.yx + parent.yz * child.yy + parent.zz * child.yz;
-    final zx = parent.xx * child.zx + parent.yx * child.zy + parent.zx * child.zz;
-    final zy = parent.xy * child.zx + parent.yy * child.zy + parent.zy * child.zz;
-    final zz = parent.xz * child.zx + parent.yz * child.zy + parent.zz * child.zz;
-    return new BlueprintPose(ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz);
+  /** Composes `parent * child` in millimetre `BlueprintPose` coordinates (delegates to Layer 1 `BlueprintPose.compose`). */
+  public static inline function composeBlueprintPose(parent:BlueprintPose, child:BlueprintPose):BlueprintPose {
+    return parent.compose(child);
+  }
+
+  /** Typed Euclidean position error (`Length`) between two `BlueprintPose` frames via Layer 1 `BlueprintPose.positionError`. */
+  public static inline function blueprintPosePositionError(a:BlueprintPose, b:BlueprintPose):Length {
+    return Length.mm(a.positionError(b));
+  }
+
+  /** Typed geodesic rotation error (`Angle`) between two `BlueprintPose` frames via Layer 1 `BlueprintPose.rotationErrorRad`. */
+  public static inline function blueprintPoseRotationError(a:BlueprintPose, b:BlueprintPose):Angle {
+    return Angle.rad(a.rotationErrorRad(b));
   }
 
   /** Euclidean position error in metres between two transforms. */

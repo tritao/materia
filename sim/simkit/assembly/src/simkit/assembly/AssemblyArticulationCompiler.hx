@@ -24,10 +24,12 @@ import std.units.Length;
 class AssemblyArticulationCompiler {
   static inline final MAX_SUBASSEMBLY_DEPTH = 16;
   static inline final MIN_HALF_EXTENT_M = 0.005;
+  static inline final MIN_OVERRIDE_HALF_EXTENT_M = 0.001;
   static inline final MIN_INERTIA_KG_M2 = 1e-4;
 
   public static function compile(assembly:EvaluatedAssembly, ?registry:ComponentRegistry,
-      ?options:AssemblySimOptions):Result<AssemblySimModel, String> {
+      ?options:AssemblySimOptions,
+      ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>):Result<AssemblySimModel, String> {
     if (assembly.resolved.length == 0)
       return Err('Assembly "${assembly.name}" has no resolved occurrences to simulate');
 
@@ -45,6 +47,7 @@ class AssemblyArticulationCompiler {
     final jointArmature = nonNegOr(options?.defaultJointArmature, 0.01);
     final maxForce = options?.defaultMaxForce ?? 0.0;
     final useHome = options?.useHomeAsInitial ?? false;
+    final resolvedPortPoses = options?.resolvedPortPoses;
 
     final warnings:Array<String> = [];
     if (assembly.unresolved.length > 0) {
@@ -202,7 +205,7 @@ class AssemblyArticulationCompiler {
       }
       for (child in children) {
         final childId = '$parentId/${child.id}';
-        final childWorldBp = AssemblyPoseMath.composeBlueprintPose(parentWorldBpPose, child.pose);
+        final childWorldBp = parentWorldBpPose.compose(child.pose);
         final childWorldT = AssemblyPoseMath.blueprintPoseToTransform3(childWorldBp);
 
         var childBp:Null<Blueprint> = null;
@@ -218,7 +221,8 @@ class AssemblyArticulationCompiler {
         final isContainer = nestedChildren != null && nestedChildren.length > 0;
         final proxy:Null<AssemblyProxyBox> = isContainer
           ? null
-          : deriveProxyBox(childBp, child.inputs, defaultHalf);
+          : (sanitizeProxyBox(compiledBoundsByOccId?.get(childId))
+          ?? deriveProxyBox(childBp, child.inputs, defaultHalf));
         final inertial = deriveInertial(childBp, child.inputs, proxy, MotionType.Dynamic, density, minMass, maxMass);
 
         bodySpecs.push(new AssemblyBodySpec(childId, child.id, child.componentId, parentId, isContainer,
@@ -252,7 +256,8 @@ class AssemblyArticulationCompiler {
       final isContainer = subChildren != null && subChildren.length > 0;
       final proxy:Null<AssemblyProxyBox> = isContainer
         ? null
-        : deriveProxyBox(occ.blueprint, occ.resolvedInputs, defaultHalf);
+        : (sanitizeProxyBox(compiledBoundsByOccId?.get(occ.id))
+        ?? deriveProxyBox(occ.blueprint, occ.resolvedInputs, defaultHalf));
       final inertial = deriveInertial(occ.blueprint, occ.resolvedInputs, proxy, motion, density, minMass, maxMass);
 
       bodySpecs.push(new AssemblyBodySpec(occ.id, occ.label, occ.componentId, incoming?.parentId, isContainer,
@@ -264,7 +269,7 @@ class AssemblyArticulationCompiler {
         final parentT = bodyPoseById.get(incoming.parentId);
         if (parentOcc != null && parentT != null) {
           final jointWorldBp = resolveJointFrame(parentOcc, incoming.parentPort, parentOcc.pose, occ,
-            incoming.childPort, occ.pose);
+            incoming.childPort, occ.pose, resolvedPortPoses);
           final jointWorldT = AssemblyPoseMath.blueprintPoseToTransform3(jointWorldBp);
           final frameA = parentT.inverse().compose(jointWorldT);
           final frameB = worldT.inverse().compose(jointWorldT);
@@ -364,19 +369,34 @@ class AssemblyArticulationCompiler {
   }
 
   static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
-      childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose):BlueprintPose {
+      childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose,
+      ?resolvedPortPoses:Map<String, BlueprintPose>):BlueprintPose {
     final fromPort = parentOcc.blueprint?.port(fromPortName);
     if (fromPort != null) {
       if (fromPort.anchor is DatumFrame(localFrom))
-        return AssemblyPoseMath.composeBlueprintPose(parentPose, localFrom);
+        return parentPose.compose(localFrom);
     }
+    final resolvedFrom = resolvedPortPoses?.get('${parentOcc.id}.$fromPortName');
+    if (resolvedFrom != null) return parentPose.compose(resolvedFrom);
     final toPort = childOcc.blueprint?.port(toPortName);
     if (toPort != null) {
       if (toPort.anchor is DatumFrame(localTo))
-        return AssemblyPoseMath.composeBlueprintPose(childPose, localTo);
+        return childPose.compose(localTo);
     }
+    final resolvedTo = resolvedPortPoses?.get('${childOcc.id}.$toPortName');
+    if (resolvedTo != null) return childPose.compose(resolvedTo);
     return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz, parentPose.xx, parentPose.xy, parentPose.xz,
       parentPose.yx, parentPose.yy, parentPose.yz, parentPose.zx, parentPose.zy, parentPose.zz);
+  }
+
+  static function sanitizeProxyBox(box:Null<AssemblyProxyBox>):Null<AssemblyProxyBox> {
+    if (box == null) return null;
+    if (!Math.isFinite(box.centerX) || !Math.isFinite(box.centerY) || !Math.isFinite(box.centerZ)
+      || !Math.isFinite(box.halfX) || !Math.isFinite(box.halfY) || !Math.isFinite(box.halfZ)) return null;
+    final hx = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfX));
+    final hy = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfY));
+    final hz = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfZ));
+    return new AssemblyProxyBox(box.centerX, box.centerY, box.centerZ, hx, hy, hz);
   }
 
   static function extractSubAssemblyChildren(bp:Null<Blueprint>):Null<std.collections.ReadonlyArray<BlueprintChild>> {

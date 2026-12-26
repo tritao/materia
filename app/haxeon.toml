@@ -62,6 +62,7 @@ sensorkit = { workspace = true }
 sensorkit-laser = { workspace = true }
 sensorkit-render = { workspace = true }
 simkit = { workspace = true }
+simkit-assembly = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }
