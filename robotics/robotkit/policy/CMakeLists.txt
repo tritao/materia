@@ -47,4 +47,24 @@ if(RK_BUILD_TESTS)
         VERBATIM)
     add_test(NAME robotkit_policy COMMAND robotkit_policy_tests)
     set_tests_properties(robotkit_policy PROPERTIES LABELS "robot;policy;onnx" TIMEOUT 60)
+
+    add_executable(robotkit_policy_exit_with_live_handles tests/exit_with_live_handles.cpp)
+    target_compile_features(robotkit_policy_exit_with_live_handles PRIVATE cxx_std_20)
+    materia_target_warnings(robotkit_policy_exit_with_live_handles)
+    if(MSVC)
+        target_compile_options(robotkit_policy_exit_with_live_handles PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(robotkit_policy_exit_with_live_handles PRIVATE -UNDEBUG)
+    endif()
+    target_link_libraries(robotkit_policy_exit_with_live_handles PRIVATE robotkit_policy)
+    target_compile_definitions(robotkit_policy_exit_with_live_handles PRIVATE
+        RK_POLICY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+    set_target_properties(robotkit_policy_exit_with_live_handles PROPERTIES BUILD_RPATH "$ORIGIN")
+    add_custom_command(TARGET robotkit_policy_exit_with_live_handles POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${RK_ONNXRUNTIME_RUNTIME_FILES}
+            "$<TARGET_FILE_DIR:robotkit_policy_exit_with_live_handles>"
+        VERBATIM)
+    add_test(NAME robotkit_policy_exit_with_live_handles COMMAND robotkit_policy_exit_with_live_handles)
+    set_tests_properties(robotkit_policy_exit_with_live_handles PROPERTIES
+        LABELS "robot;policy;onnx;abi" TIMEOUT 60)
 endif()

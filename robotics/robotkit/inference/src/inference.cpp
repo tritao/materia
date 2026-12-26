@@ -53,19 +53,25 @@ struct Session {
   }
 };
 Ort::Env& environment() {
-  static auto* env = new Ort::Env(ORT_LOGGING_LEVEL_WARNING, "robotkit_inference");
+  static auto* const env = new Ort::Env(ORT_LOGGING_LEVEL_WARNING, "robotkit_inference");
   return *env;
 }
-std::mutex registryMutex;
-auto& sessions() {
-  static auto* registry = new std::unordered_map<rk_inference_session, std::shared_ptr<Session>>();
-  return *registry;
+struct SessionTable {
+  std::mutex mutex;
+  std::unordered_map<rk_inference_session, std::shared_ptr<Session>> sessions;
+  rk_inference_session next = 1;
+};
+// Immortal table prevents static-destruction order hazards if the host exits
+// with live inference sessions or active worker threads.
+SessionTable& session_table() noexcept {
+  static auto* const instance = new SessionTable();
+  return *instance;
 }
-rk_inference_session nextSession = 1;
 std::shared_ptr<Session> lookup(rk_inference_session id) {
-  std::lock_guard lock(registryMutex);
-  auto found = sessions().find(id);
-  return found == sessions().end() ? nullptr : found->second;
+  auto& table = session_table();
+  std::lock_guard lock(table.mutex);
+  auto found = table.sessions.find(id);
+  return found == table.sessions.end() ? nullptr : found->second;
 }
 uint32_t elementBytes(uint32_t type) { return type == RK_INFERENCE_FLOAT32 ? 4 : 1; }
 
@@ -274,14 +280,18 @@ rk_result rk_inference_create_checked(const char* path, const char* expectedDige
     if (status != RK_OK) return status;
     rk_inference_session handle;
     {
-      std::lock_guard lock(registryMutex);
-      handle = nextSession++;
-      sessions().emplace(handle, session);
+      auto& table = session_table();
+      std::lock_guard lock(table.mutex);
+      while (table.next == 0 || table.sessions.count(table.next) != 0)
+        ++table.next;
+      handle = table.next++;
+      table.sessions.emplace(handle, session);
     }
     try { session->worker = std::thread(workerMain, session); }
     catch (...) {
-      std::lock_guard lock(registryMutex);
-      sessions().erase(handle);
+      auto& table = session_table();
+      std::lock_guard lock(table.mutex);
+      table.sessions.erase(handle);
       throw;
     }
     *out = handle;
@@ -295,130 +305,149 @@ rk_result rk_inference_create(const char* path, const rk_inference_options* opti
   return rk_inference_create_checked(path, nullptr, options, out);
 }
 void rk_inference_destroy(rk_inference_session id) {
-  std::shared_ptr<Session> session;
-  {
-    std::lock_guard lock(registryMutex);
-    auto found = sessions().find(id);
-    if (found == sessions().end()) return;
-    session = std::move(found->second);
-    sessions().erase(found);
-  }
-  { std::lock_guard lock(session->mutex); session->stopping = true; session->pending.reset(); }
-  session->cv.notify_one();
-  if (session->worker.joinable()) session->worker.join();
+  try {
+    std::shared_ptr<Session> session;
+    {
+      auto& table = session_table();
+      std::lock_guard lock(table.mutex);
+      auto found = table.sessions.find(id);
+      if (found == table.sessions.end()) return;
+      session = std::move(found->second);
+      table.sessions.erase(found);
+    }
+    { std::lock_guard lock(session->mutex); session->stopping = true; session->pending.reset(); }
+    session->cv.notify_one();
+    if (session->worker.joinable()) session->worker.join();
+  } catch (...) {}
 }
 rk_result rk_inference_get_info(rk_inference_session id, rk_inference_info* info) {
   if (!info || info->struct_size < sizeof(*info)) return RK_ERROR_INVALID_ARGUMENT;
-  auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
-  info->input_count = session->inputs.size(); info->output_count = session->outputs.size();
-  info->input_bytes = session->inputBytes; info->output_bytes = session->outputBytes;
-  return RK_OK;
+  try {
+    auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
+    info->input_count = session->inputs.size(); info->output_count = session->outputs.size();
+    info->input_bytes = session->inputBytes; info->output_bytes = session->outputBytes;
+    return RK_OK;
+  } catch (...) { return RK_ERROR_BACKEND; }
 }
 rk_result rk_inference_get_tensor(rk_inference_session id, uint32_t direction,
     uint32_t index, rk_inference_tensor* out) {
   if (!out || out->struct_size < sizeof(*out) || direction > 1) return RK_ERROR_INVALID_ARGUMENT;
-  auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
-  const auto& tensors = direction == RK_INFERENCE_INPUT ? session->inputs : session->outputs;
-  if (index >= tensors.size()) return RK_ERROR_INVALID_ARGUMENT;
-  const auto& tensor = tensors[index];
-  out->element_type = tensor.type; out->rank = tensor.shape.size();
-  out->byte_offset = tensor.offset; out->byte_count = tensor.bytes;
-  std::fill(std::begin(out->shape), std::end(out->shape), 0);
-  std::copy(tensor.shape.begin(), tensor.shape.end(), out->shape);
-  std::memset(out->name, 0, sizeof(out->name));
-  std::memcpy(out->name, tensor.name.data(), tensor.name.size());
-  return RK_OK;
+  try {
+    auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
+    const auto& tensors = direction == RK_INFERENCE_INPUT ? session->inputs : session->outputs;
+    if (index >= tensors.size()) return RK_ERROR_INVALID_ARGUMENT;
+    const auto& tensor = tensors[index];
+    out->element_type = tensor.type; out->rank = tensor.shape.size();
+    out->byte_offset = tensor.offset; out->byte_count = tensor.bytes;
+    std::fill(std::begin(out->shape), std::end(out->shape), 0);
+    std::copy(tensor.shape.begin(), tensor.shape.end(), out->shape);
+    std::memset(out->name, 0, sizeof(out->name));
+    std::memcpy(out->name, tensor.name.data(), tensor.name.size());
+    return RK_OK;
+  } catch (...) { return RK_ERROR_BACKEND; }
 }
 rk_result rk_inference_model_sha256(const char* path, char* digest, uint32_t* size) {
   if (!path || !size) return RK_ERROR_INVALID_ARGUMENT;
   if (!digest || *size < 65) { *size = 65; return RK_ERROR_LIMIT; }
-  std::ifstream file(path, std::ios::binary); if (!file) return RK_ERROR_BACKEND;
-  constexpr size_t bufferBytes = 65536;
-  const std::unique_ptr<char[]> buffer(new (std::nothrow) char[bufferBytes]);
-  if (!buffer) return RK_ERROR_OUT_OF_MEMORY;
-  auto* context = EVP_MD_CTX_new(); if (!context) return RK_ERROR_OUT_OF_MEMORY;
-  bool ok = EVP_DigestInit_ex(context, EVP_sha256(), nullptr) == 1;
-  while (ok && file) {
-    file.read(buffer.get(), bufferBytes);
-    auto count = file.gcount();
-    if (count > 0) ok = EVP_DigestUpdate(context, buffer.get(), count) == 1;
-  }
-  unsigned char raw[32]{}; unsigned int length = 0;
-  ok = ok && !file.bad() && EVP_DigestFinal_ex(context, raw, &length) == 1 && length == 32;
-  EVP_MD_CTX_free(context);
-  if (!ok) return RK_ERROR_BACKEND;
-  constexpr char hex[] = "0123456789abcdef";
-  for (size_t i = 0; i < 32; ++i) { digest[2*i] = hex[raw[i] >> 4]; digest[2*i+1] = hex[raw[i] & 15]; }
-  digest[64] = 0; *size = 65; return RK_OK;
+  try {
+    std::ifstream file(path, std::ios::binary); if (!file) return RK_ERROR_BACKEND;
+    constexpr size_t bufferBytes = 65536;
+    const std::unique_ptr<char[]> buffer(new (std::nothrow) char[bufferBytes]);
+    if (!buffer) return RK_ERROR_OUT_OF_MEMORY;
+    auto* context = EVP_MD_CTX_new(); if (!context) return RK_ERROR_OUT_OF_MEMORY;
+    bool ok = EVP_DigestInit_ex(context, EVP_sha256(), nullptr) == 1;
+    while (ok && file) {
+      file.read(buffer.get(), bufferBytes);
+      auto count = file.gcount();
+      if (count > 0) ok = EVP_DigestUpdate(context, buffer.get(), count) == 1;
+    }
+    unsigned char raw[32]{}; unsigned int length = 0;
+    ok = ok && !file.bad() && EVP_DigestFinal_ex(context, raw, &length) == 1 && length == 32;
+    EVP_MD_CTX_free(context);
+    if (!ok) return RK_ERROR_BACKEND;
+    constexpr char hex[] = "0123456789abcdef";
+    for (size_t i = 0; i < 32; ++i) { digest[2*i] = hex[raw[i] >> 4]; digest[2*i+1] = hex[raw[i] & 15]; }
+    digest[64] = 0; *size = 65; return RK_OK;
+  } catch (const std::bad_alloc&) { return RK_ERROR_OUT_OF_MEMORY; }
+    catch (...) { return RK_ERROR_BACKEND; }
 }
 rk_result rk_inference_run(rk_inference_session id, const uint8_t* input,
     uint32_t inputSize, uint8_t* output, uint32_t* size) {
   if (!size) return RK_ERROR_INVALID_ARGUMENT;
-  auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
-  if (!input || inputSize != session->inputBytes) return RK_ERROR_INVALID_ARGUMENT;
-  if (!output || *size < session->outputBytes) { *size = session->outputBytes; return RK_ERROR_LIMIT; }
-  std::vector<uint8_t> data;
-  auto status = run(session, input, inputSize, data);
-  if (status != RK_OK) return status;
-  std::memcpy(output, data.data(), data.size()); *size = data.size(); return RK_OK;
+  try {
+    auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
+    if (!input || inputSize != session->inputBytes) return RK_ERROR_INVALID_ARGUMENT;
+    if (!output || *size < session->outputBytes) { *size = session->outputBytes; return RK_ERROR_LIMIT; }
+    std::vector<uint8_t> data;
+    auto status = run(session, input, inputSize, data);
+    if (status != RK_OK) return status;
+    std::memcpy(output, data.data(), data.size()); *size = data.size(); return RK_OK;
+  } catch (const std::bad_alloc&) { return RK_ERROR_OUT_OF_MEMORY; }
+    catch (...) { return RK_ERROR_BACKEND; }
 }
 rk_result rk_inference_submit(rk_inference_session id, uint64_t sequence,
     const uint8_t* input, uint32_t inputSize) {
-  auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
-  if (!input || inputSize != session->inputBytes) return RK_ERROR_INVALID_ARGUMENT;
-  Work work; work.sequence = sequence;
-  try { work.data.assign(input, input + inputSize); }
-  catch (const std::bad_alloc&) { return RK_ERROR_OUT_OF_MEMORY; }
-  {
-    std::lock_guard lock(session->mutex);
-    if (session->stopping) return RK_ERROR_INVALID_STATE;
-    if (session->pending) ++session->dropped;
-    session->pending = std::move(work);
-  }
-  session->cv.notify_one(); return RK_OK;
+  try {
+    auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
+    if (!input || inputSize != session->inputBytes) return RK_ERROR_INVALID_ARGUMENT;
+    Work work; work.sequence = sequence;
+    work.data.assign(input, input + inputSize);
+    {
+      std::lock_guard lock(session->mutex);
+      if (session->stopping) return RK_ERROR_INVALID_STATE;
+      if (session->pending) ++session->dropped;
+      session->pending = std::move(work);
+    }
+    session->cv.notify_one(); return RK_OK;
+  } catch (const std::bad_alloc&) { return RK_ERROR_OUT_OF_MEMORY; }
+    catch (...) { return RK_ERROR_BACKEND; }
 }
 rk_result rk_inference_submit_rgb8(rk_inference_session id, uint64_t sequence,
     uint32_t width, uint32_t height, uint32_t stride, const uint8_t* pixels,
     uint32_t pixelBytes, const rk_inference_image_options* options) {
-  auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
-  if (!options || options->struct_size < sizeof(*options) || !pixels || !width || !height ||
-      !options->target_width || !options->target_height ||
-      (options->layout != RK_INFERENCE_NCHW && options->layout != RK_INFERENCE_NHWC) ||
-      !std::isfinite(options->padding_value) || !std::isfinite(options->scale) ||
-      width > UINT32_MAX / 3 || stride < width * 3 ||
-      uint64_t(stride) * height > pixelBytes || session->inputs.size() != 1)
-    return RK_ERROR_INVALID_ARGUMENT;
-  for (int c = 0; c < 3; ++c)
-    if (!std::isfinite(options->mean[c]) || !std::isfinite(options->std[c]) || options->std[c] == 0)
+  try {
+    auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
+    if (!options || options->struct_size < sizeof(*options) || !pixels || !width || !height ||
+        !options->target_width || !options->target_height ||
+        (options->layout != RK_INFERENCE_NCHW && options->layout != RK_INFERENCE_NHWC) ||
+        !std::isfinite(options->padding_value) || !std::isfinite(options->scale) ||
+        width > UINT32_MAX / 3 || stride < width * 3 ||
+        uint64_t(stride) * height > pixelBytes || session->inputs.size() != 1)
       return RK_ERROR_INVALID_ARGUMENT;
-  Work work; work.sequence = sequence; work.width = width; work.height = height;
-  work.stride = stride; work.image = *options;
-  try { work.data.assign(pixels, pixels + uint64_t(stride) * height); }
-  catch (const std::bad_alloc&) { return RK_ERROR_OUT_OF_MEMORY; }
-  {
-    std::lock_guard lock(session->mutex);
-    if (session->stopping) return RK_ERROR_INVALID_STATE;
-    if (session->pending) ++session->dropped;
-    session->pending = std::move(work);
-  }
-  session->cv.notify_one(); return RK_OK;
+    for (int c = 0; c < 3; ++c)
+      if (!std::isfinite(options->mean[c]) || !std::isfinite(options->std[c]) || options->std[c] == 0)
+        return RK_ERROR_INVALID_ARGUMENT;
+    Work work; work.sequence = sequence; work.width = width; work.height = height;
+    work.stride = stride; work.image = *options;
+    work.data.assign(pixels, pixels + uint64_t(stride) * height);
+    {
+      std::lock_guard lock(session->mutex);
+      if (session->stopping) return RK_ERROR_INVALID_STATE;
+      if (session->pending) ++session->dropped;
+      session->pending = std::move(work);
+    }
+    session->cv.notify_one(); return RK_OK;
+  } catch (const std::bad_alloc&) { return RK_ERROR_OUT_OF_MEMORY; }
+    catch (...) { return RK_ERROR_BACKEND; }
 }
 rk_result rk_inference_poll_result(rk_inference_session id, rk_inference_result* result,
     uint8_t* output, uint32_t* size) {
   if (!result || result->struct_size < sizeof(*result) || !size) return RK_ERROR_INVALID_ARGUMENT;
-  auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
-  std::lock_guard lock(session->mutex);
-  // The HXI two-call wrapper may query while the worker is still running.
-  // Report the fixed output capacity even on STALE_STATE so a result arriving
-  // between query and read cannot exceed the allocated buffer.
-  if (!session->result) { *size = session->outputBytes; return RK_ERROR_STALE_STATE; }
-  const auto& ready = *session->result;
-  if (ready.data.size() && (!output || *size < ready.data.size())) {
-    *size = ready.data.size(); return RK_ERROR_LIMIT;
-  }
-  *result = ready.meta; result->dropped = session->dropped;
-  if (!ready.data.empty()) std::memcpy(output, ready.data.data(), ready.data.size());
-  *size = ready.data.size(); session->result.reset(); session->dropped = 0;
-  return RK_OK;
+  try {
+    auto session = lookup(id); if (!session) return RK_ERROR_INVALID_HANDLE;
+    std::lock_guard lock(session->mutex);
+    // The HXI two-call wrapper may query while the worker is still running.
+    // Report the fixed output capacity even on STALE_STATE so a result arriving
+    // between query and read cannot exceed the allocated buffer.
+    if (!session->result) { *size = session->outputBytes; return RK_ERROR_STALE_STATE; }
+    const auto& ready = *session->result;
+    if (ready.data.size() && (!output || *size < ready.data.size())) {
+      *size = ready.data.size(); return RK_ERROR_LIMIT;
+    }
+    *result = ready.meta; result->dropped = session->dropped;
+    if (!ready.data.empty()) std::memcpy(output, ready.data.data(), ready.data.size());
+    *size = ready.data.size(); session->result.reset(); session->dropped = 0;
+    return RK_OK;
+  } catch (...) { return RK_ERROR_BACKEND; }
 }
 }

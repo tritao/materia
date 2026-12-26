@@ -281,22 +281,29 @@ nkscene_result NKS_CALL nkscene_interaction_create(nkscene_interaction *out_inte
     if (!out_interaction)
         return NKS_ERROR_INVALID_ARGUMENT;
     *out_interaction = 0;
-    auto value = std::make_shared<CInteractionState>();
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    const auto handle = state.interactions.create(std::move(value));
-    if (!handle.valid())
+    try {
+        auto value = std::make_shared<CInteractionState>();
+        auto &state = registry();
+        std::lock_guard lock(state.mutex);
+        const auto handle = state.interactions.create(std::move(value));
+        if (!handle.valid())
+            return NKS_ERROR_OUT_OF_MEMORY;
+        *out_interaction = pack_handle(handle);
+        return NKS_OK;
+    } catch (...) {
         return NKS_ERROR_OUT_OF_MEMORY;
-    *out_interaction = pack_handle(handle);
-    return NKS_OK;
+    }
 }
 
 void NKS_CALL nkscene_interaction_destroy(nkscene_interaction interaction) {
-    std::shared_ptr<CInteractionState> value;
-    auto &state = registry();
-    {
-        std::lock_guard lock(state.mutex);
-        value = state.interactions.remove(unpack_handle(interaction));
+    try {
+        std::shared_ptr<CInteractionState> value;
+        auto &state = registry();
+        {
+            std::lock_guard lock(state.mutex);
+            value = state.interactions.remove(unpack_handle(interaction));
+        }
+    } catch (...) {
     }
 }
 
@@ -305,19 +312,23 @@ nkscene_result NKS_CALL nkscene_interaction_request_hover(nkscene_interaction in
                                                           nkscene_render_plan plan,
                                                           nkscene_snapshot snapshot, uint32_t width,
                                                           uint32_t height, uint32_t x, uint32_t y) {
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    if (state->hover_request) {
-        nkscene_render_pick_request_destroy(state->hover_request);
-        state->hover_request = 0;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        if (state->hover_request) {
+            nkscene_render_pick_request_destroy(state->hover_request);
+            state->hover_request = 0;
+        }
+        nkscene_render_pick_request request = 0;
+        const auto result = nkscene_render_executor_pick_pixel_begin(executor, plan, snapshot, width,
+                                                                     height, x, y, &request);
+        if (result == NKS_OK)
+            state->hover_request = request;
+        return result;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
     }
-    nkscene_render_pick_request request = 0;
-    const auto result = nkscene_render_executor_pick_pixel_begin(executor, plan, snapshot, width,
-                                                                 height, x, y, &request);
-    if (result == NKS_OK)
-        state->hover_request = request;
-    return result;
 }
 
 nkscene_result NKS_CALL nkscene_interaction_poll_hover(nkscene_interaction interaction,
@@ -331,44 +342,51 @@ nkscene_result NKS_CALL nkscene_interaction_poll_hover(nkscene_interaction inter
     *out_state = NKS_INTERACTION_HOVER_FAILED;
     *out_error = NKGPU_ERROR_INVALID_HANDLE;
     *out_result = {};
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    if (!state->hover_request) {
-        *out_state = NKS_INTERACTION_HOVER_IDLE;
-        *out_error = NKGPU_OK;
-        return NKS_OK;
-    }
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        if (!state->hover_request) {
+            *out_state = NKS_INTERACTION_HOVER_IDLE;
+            *out_error = NKGPU_OK;
+            return NKS_OK;
+        }
 
-    const auto result = nkscene_render_executor_pick_pixel_poll(
-        executor, state->hover_request, plan, snapshot, out_state, out_error, out_result);
-    if (result != NKS_OK) {
-        nkscene_render_pick_request_destroy(state->hover_request);
-        state->hover_request = 0;
-        return result;
+        const auto result = nkscene_render_executor_pick_pixel_poll(
+            executor, state->hover_request, plan, snapshot, out_state, out_error, out_result);
+        if (result != NKS_OK) {
+            nkscene_render_pick_request_destroy(state->hover_request);
+            state->hover_request = 0;
+            return result;
+        }
+        if (*out_state == NKS_INTERACTION_HOVER_READY) {
+            if (out_result->node.value != 0)
+                state->hovered = *out_result;
+            else
+                state->hovered.reset();
+            nkscene_render_pick_request_destroy(state->hover_request);
+            state->hover_request = 0;
+        } else if (*out_state == NKS_INTERACTION_HOVER_STALE ||
+                   *out_state == NKS_INTERACTION_HOVER_FAILED) {
+            nkscene_render_pick_request_destroy(state->hover_request);
+            state->hover_request = 0;
+        }
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
     }
-    if (*out_state == NKS_INTERACTION_HOVER_READY) {
-        if (out_result->node.value != 0)
-            state->hovered = *out_result;
-        else
-            state->hovered.reset();
-        nkscene_render_pick_request_destroy(state->hover_request);
-        state->hover_request = 0;
-    } else if (*out_state == NKS_INTERACTION_HOVER_STALE ||
-               *out_state == NKS_INTERACTION_HOVER_FAILED) {
-        nkscene_render_pick_request_destroy(state->hover_request);
-        state->hover_request = 0;
-    }
-    return NKS_OK;
 }
 
 void NKS_CALL nkscene_interaction_cancel_hover(nkscene_interaction interaction) {
-    const auto state = resolve(interaction);
-    if (!state)
-        return;
-    if (state->hover_request)
-        nkscene_render_pick_request_destroy(state->hover_request);
-    state->hover_request = 0;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return;
+        if (state->hover_request)
+            nkscene_render_pick_request_destroy(state->hover_request);
+        state->hover_request = 0;
+    } catch (...) {
+    }
 }
 
 nkscene_result NKS_CALL nkscene_interaction_apply_pick(nkscene_interaction interaction,
@@ -379,15 +397,19 @@ nkscene_result NKS_CALL nkscene_interaction_apply_pick(nkscene_interaction inter
     nkscene::SelectionMode ignored;
     if (!nkscene::selection_mode(mode, ignored))
         return NKS_ERROR_INVALID_ARGUMENT;
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    if (pick->node.value != 0)
-        state->hovered = *pick;
-    else
-        state->hovered.reset();
-    apply_selection(state->selected, pick->node, mode);
-    return NKS_OK;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        if (pick->node.value != 0)
+            state->hovered = *pick;
+        else
+            state->hovered.reset();
+        apply_selection(state->selected, pick->node, mode);
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
+    }
 }
 
 nkscene_result NKS_CALL nkscene_interaction_select(nkscene_interaction interaction,
@@ -396,42 +418,53 @@ nkscene_result NKS_CALL nkscene_interaction_select(nkscene_interaction interacti
     nkscene::SelectionMode ignored;
     if (node.value == 0 || !nkscene::selection_mode(mode, ignored))
         return NKS_ERROR_INVALID_ARGUMENT;
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    apply_selection(state->selected, node, mode);
-    return NKS_OK;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        apply_selection(state->selected, node, mode);
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
+    }
 }
 
 void NKS_CALL nkscene_interaction_clear_selection(nkscene_interaction interaction) {
-    const auto state = resolve(interaction);
-    if (state)
-        state->selected.clear();
+    try {
+        const auto state = resolve(interaction);
+        if (state)
+            state->selected.clear();
+    } catch (...) {
+    }
 }
 
 nkscene_result NKS_CALL nkscene_interaction_synchronize(nkscene_interaction interaction,
                                                         nkscene_snapshot snapshot) {
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    std::uint64_t count = 0;
-    if (nkscene_snapshot_get_node_count(snapshot, &count) != NKS_OK)
-        return NKS_ERROR_INVALID_HANDLE;
-    std::unordered_set<std::uint64_t> live;
-    live.reserve(static_cast<std::size_t>(count));
-    for (std::uint64_t index = 0; index < count; ++index) {
-        nkscene_snapshot_node value = {};
-        value.struct_size = sizeof(value);
-        if (nkscene_snapshot_get_node(snapshot, index, &value) != NKS_OK)
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
             return NKS_ERROR_INVALID_HANDLE;
-        live.insert(value.node.value);
+        std::uint64_t count = 0;
+        if (nkscene_snapshot_get_node_count(snapshot, &count) != NKS_OK)
+            return NKS_ERROR_INVALID_HANDLE;
+        std::unordered_set<std::uint64_t> live;
+        live.reserve(static_cast<std::size_t>(count));
+        for (std::uint64_t index = 0; index < count; ++index) {
+            nkscene_snapshot_node value = {};
+            value.struct_size = sizeof(value);
+            if (nkscene_snapshot_get_node(snapshot, index, &value) != NKS_OK)
+                return NKS_ERROR_INVALID_HANDLE;
+            live.insert(value.node.value);
+        }
+        std::erase_if(state->selected, [&live](nkscene_node_id node) {
+            return !live.contains(node.value);
+        });
+        if (state->hovered && !live.contains(state->hovered->node.value))
+            state->hovered.reset();
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
     }
-    std::erase_if(state->selected, [&live](nkscene_node_id node) {
-        return !live.contains(node.value);
-    });
-    if (state->hovered && !live.contains(state->hovered->node.value))
-        state->hovered.reset();
-    return NKS_OK;
 }
 
 nkscene_result NKS_CALL nkscene_interaction_get_hover(nkscene_interaction interaction,
@@ -441,25 +474,33 @@ nkscene_result NKS_CALL nkscene_interaction_get_hover(nkscene_interaction intera
         return NKS_ERROR_INVALID_ARGUMENT;
     *out_has_hover = 0;
     *out_result = {};
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    if (state->hovered) {
-        *out_has_hover = 1;
-        *out_result = *state->hovered;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        if (state->hovered) {
+            *out_has_hover = 1;
+            *out_result = *state->hovered;
+        }
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
     }
-    return NKS_OK;
 }
 
 nkscene_result NKS_CALL nkscene_interaction_get_selection_count(nkscene_interaction interaction,
                                                                 uint64_t *out_count) {
     if (!out_count)
         return NKS_ERROR_INVALID_ARGUMENT;
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    *out_count = state->selected.size();
-    return NKS_OK;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        *out_count = state->selected.size();
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
+    }
 }
 
 nkscene_result NKS_CALL nkscene_interaction_get_selected(nkscene_interaction interaction,
@@ -467,13 +508,17 @@ nkscene_result NKS_CALL nkscene_interaction_get_selected(nkscene_interaction int
                                                          nkscene_node_id *out_node) {
     if (!out_node)
         return NKS_ERROR_INVALID_ARGUMENT;
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    if (index >= state->selected.size())
-        return NKS_ERROR_INVALID_ARGUMENT;
-    *out_node = state->selected[static_cast<std::size_t>(index)];
-    return NKS_OK;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        if (index >= state->selected.size())
+            return NKS_ERROR_INVALID_ARGUMENT;
+        *out_node = state->selected[static_cast<std::size_t>(index)];
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
+    }
 }
 
 nkscene_result NKS_CALL nkscene_interaction_is_selected(nkscene_interaction interaction,
@@ -481,16 +526,20 @@ nkscene_result NKS_CALL nkscene_interaction_is_selected(nkscene_interaction inte
                                                         uint32_t *out_selected) {
     if (!out_selected)
         return NKS_ERROR_INVALID_ARGUMENT;
-    const auto state = resolve(interaction);
-    if (!state)
-        return NKS_ERROR_INVALID_HANDLE;
-    *out_selected = std::any_of(state->selected.begin(), state->selected.end(),
-                                [node](nkscene_node_id value) {
-                                    return value.value == node.value;
-                                })
-                        ? 1u
-                        : 0u;
-    return NKS_OK;
+    try {
+        const auto state = resolve(interaction);
+        if (!state)
+            return NKS_ERROR_INVALID_HANDLE;
+        *out_selected = std::any_of(state->selected.begin(), state->selected.end(),
+                                    [node](nkscene_node_id value) {
+                                        return value.value == node.value;
+                                    })
+                            ? 1u
+                            : 0u;
+        return NKS_OK;
+    } catch (...) {
+        return NKS_ERROR_OUT_OF_MEMORY;
+    }
 }
 
 } // extern "C"

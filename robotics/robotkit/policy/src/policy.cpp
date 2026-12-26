@@ -26,20 +26,30 @@ struct Policy {
     std::mutex run_mutex;
 };
 
-// One process-wide environment: sessions may outlive any single policy.
+// Process-lifetime environment and handle table prevent static-destruction order
+// hazards (especially Ort::Env tearing down before live Ort::Session handles) if
+// the host exits with active policies.
 Ort::Env &environment() {
-    static Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "robotkit_policy");
-    return env;
+    static auto *const env = new Ort::Env(ORT_LOGGING_LEVEL_WARNING, "robotkit_policy");
+    return *env;
 }
 
-std::mutex registry_mutex;
-std::unordered_map<rk_policy, std::shared_ptr<Policy>> registry;
-rk_policy next_handle = 1;
+struct PolicyTable {
+    std::mutex mutex;
+    std::unordered_map<rk_policy, std::shared_ptr<Policy>> entries;
+    rk_policy next_handle = 1;
+};
+
+PolicyTable &policy_table() noexcept {
+    static auto *const instance = new PolicyTable();
+    return *instance;
+}
 
 std::shared_ptr<Policy> resolve(rk_policy handle) {
-    std::lock_guard lock(registry_mutex);
-    const auto found = registry.find(handle);
-    return found == registry.end() ? nullptr : found->second;
+    auto &table = policy_table();
+    std::lock_guard lock(table.mutex);
+    const auto found = table.entries.find(handle);
+    return found == table.entries.end() ? nullptr : found->second;
 }
 
 // Reads the static shape of a float tensor. A dynamic leading dimension is a batch of one.
@@ -97,9 +107,12 @@ rk_result rk_policy_create(const char *path, rk_policy *out_policy) {
         rk_result status = build(false, policy->inputs, policy->input_values);
         if (status == RK_OK) status = build(true, policy->outputs, policy->output_values);
         if (status != RK_OK) return status;
-        std::lock_guard lock(registry_mutex);
-        const rk_policy handle = next_handle++;
-        registry.emplace(handle, std::move(policy));
+        auto &table = policy_table();
+        std::lock_guard lock(table.mutex);
+        while (table.next_handle == RK_INVALID_POLICY || table.entries.count(table.next_handle) != 0)
+            ++table.next_handle;
+        const rk_policy handle = table.next_handle++;
+        table.entries.emplace(handle, std::move(policy));
         *out_policy = handle;
         return RK_OK;
     } catch (const Ort::Exception &error) {
@@ -107,27 +120,37 @@ rk_result rk_policy_create(const char *path, rk_policy *out_policy) {
         return RK_ERROR_BACKEND;
     } catch (const std::bad_alloc &) {
         return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
     }
 }
 
 void rk_policy_destroy(rk_policy policy) {
-    std::shared_ptr<Policy> released;
-    std::lock_guard lock(registry_mutex);
-    const auto found = registry.find(policy);
-    if (found == registry.end()) return;
-    released = std::move(found->second);
-    registry.erase(found);
+    try {
+        std::shared_ptr<Policy> released;
+        auto &table = policy_table();
+        std::lock_guard lock(table.mutex);
+        const auto found = table.entries.find(policy);
+        if (found == table.entries.end()) return;
+        released = std::move(found->second);
+        table.entries.erase(found);
+    } catch (...) {
+    }
 }
 
 rk_result rk_policy_get_info(rk_policy policy, rk_policy_info *out_info) {
     if (!out_info || out_info->struct_size < sizeof(rk_policy_info)) return RK_ERROR_INVALID_ARGUMENT;
-    const auto value = resolve(policy);
-    if (!value) return RK_ERROR_INVALID_HANDLE;
-    out_info->input_count = static_cast<uint32_t>(value->inputs.size());
-    out_info->output_count = static_cast<uint32_t>(value->outputs.size());
-    out_info->input_values = value->input_values;
-    out_info->output_values = value->output_values;
-    return RK_OK;
+    try {
+        const auto value = resolve(policy);
+        if (!value) return RK_ERROR_INVALID_HANDLE;
+        out_info->input_count = static_cast<uint32_t>(value->inputs.size());
+        out_info->output_count = static_cast<uint32_t>(value->outputs.size());
+        out_info->input_values = value->input_values;
+        out_info->output_values = value->output_values;
+        return RK_OK;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
 }
 
 rk_result rk_policy_get_tensor(rk_policy policy, uint32_t direction, uint32_t index,
@@ -135,22 +158,26 @@ rk_result rk_policy_get_tensor(rk_policy policy, uint32_t direction, uint32_t in
     if (!out_tensor || out_tensor->struct_size < sizeof(rk_policy_tensor) ||
         (direction != RK_POLICY_INPUT && direction != RK_POLICY_OUTPUT))
         return RK_ERROR_INVALID_ARGUMENT;
-    const auto value = resolve(policy);
-    if (!value) return RK_ERROR_INVALID_HANDLE;
-    const auto &specs = direction == RK_POLICY_INPUT ? value->inputs : value->outputs;
-    if (index >= specs.size()) return RK_ERROR_INVALID_ARGUMENT;
-    out_tensor->elements = specs[index].elements;
-    out_tensor->offset = specs[index].offset;
-    std::memset(out_tensor->name, 0, sizeof(out_tensor->name));
-    std::memcpy(out_tensor->name, specs[index].name.c_str(), specs[index].name.size());
-    return RK_OK;
+    try {
+        const auto value = resolve(policy);
+        if (!value) return RK_ERROR_INVALID_HANDLE;
+        const auto &specs = direction == RK_POLICY_INPUT ? value->inputs : value->outputs;
+        if (index >= specs.size()) return RK_ERROR_INVALID_ARGUMENT;
+        out_tensor->elements = specs[index].elements;
+        out_tensor->offset = specs[index].offset;
+        std::memset(out_tensor->name, 0, sizeof(out_tensor->name));
+        std::memcpy(out_tensor->name, specs[index].name.c_str(), specs[index].name.size());
+        return RK_OK;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
 }
 
 rk_result rk_policy_run(rk_policy policy, rk_policy_io *io) {
     if (!io || io->struct_size < sizeof(rk_policy_io)) return RK_ERROR_INVALID_ARGUMENT;
-    const auto value = resolve(policy);
-    if (!value) return RK_ERROR_INVALID_HANDLE;
     try {
+        const auto value = resolve(policy);
+        if (!value) return RK_ERROR_INVALID_HANDLE;
         std::lock_guard lock(value->run_mutex);
         std::vector<float> input_data(value->input_values), output_data(value->output_values);
         for (uint32_t i = 0; i < value->input_values; ++i) input_data[i] = static_cast<float>(io->inputs[i]);
@@ -177,6 +204,8 @@ rk_result rk_policy_run(rk_policy policy, rk_policy_io *io) {
         return RK_ERROR_BACKEND;
     } catch (const std::bad_alloc &) {
         return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
     }
 }
 

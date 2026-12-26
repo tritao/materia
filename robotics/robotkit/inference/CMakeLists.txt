@@ -43,4 +43,23 @@ if(RK_BUILD_TESTS)
             "$<TARGET_FILE_DIR:robotkit_inference_tests>" VERBATIM)
     add_test(NAME robotkit_inference COMMAND robotkit_inference_tests)
     set_tests_properties(robotkit_inference PROPERTIES LABELS "robot;inference;onnx" TIMEOUT 60)
+
+    add_executable(robotkit_inference_exit_with_live_handles tests/exit_with_live_handles.cpp)
+    target_compile_features(robotkit_inference_exit_with_live_handles PRIVATE cxx_std_20)
+    materia_target_warnings(robotkit_inference_exit_with_live_handles)
+    if(MSVC)
+        target_compile_options(robotkit_inference_exit_with_live_handles PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(robotkit_inference_exit_with_live_handles PRIVATE -UNDEBUG)
+    endif()
+    target_link_libraries(robotkit_inference_exit_with_live_handles PRIVATE robotkit_inference)
+    target_compile_definitions(robotkit_inference_exit_with_live_handles PRIVATE
+        RK_INFERENCE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/detector.onnx")
+    set_target_properties(robotkit_inference_exit_with_live_handles PROPERTIES BUILD_RPATH "$ORIGIN")
+    add_custom_command(TARGET robotkit_inference_exit_with_live_handles POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${RK_ONNXRUNTIME_RUNTIME_FILES}
+            "$<TARGET_FILE_DIR:robotkit_inference_exit_with_live_handles>" VERBATIM)
+    add_test(NAME robotkit_inference_exit_with_live_handles COMMAND robotkit_inference_exit_with_live_handles)
+    set_tests_properties(robotkit_inference_exit_with_live_handles PROPERTIES
+        LABELS "robot;inference;onnx;abi" TIMEOUT 60)
 endif()
