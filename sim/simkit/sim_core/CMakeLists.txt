@@ -62,6 +62,12 @@ if(NK_BUILD_TESTS)
     add_test(NAME sim_convex_overlap COMMAND nativekit_sim_convex_overlap_tests)
     set_tests_properties(sim_convex_overlap PROPERTIES LABELS "sim;geometry" TIMEOUT 30)
 
+    add_executable(nativekit_sim_hull_planes_tests tests/hull_planes.cpp)
+    target_compile_features(nativekit_sim_hull_planes_tests PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_hull_planes_tests PRIVATE Threads::Threads)
+    add_test(NAME sim_hull_planes COMMAND nativekit_sim_hull_planes_tests)
+    set_tests_properties(sim_hull_planes PROPERTIES LABELS "sim;geometry" TIMEOUT 30)
+
     add_executable(nativekit_sim_core_benchmark bench/benchmark.cpp)
     target_compile_features(nativekit_sim_core_benchmark PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_core_benchmark PRIVATE NativeKit::sim_core)

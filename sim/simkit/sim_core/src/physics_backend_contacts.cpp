@@ -1,4 +1,5 @@
 #include "physics_backend_internal.hpp"
+#include "hull_plane_cache.hpp"
 
 namespace nksim::test_backend {
 
@@ -493,7 +494,7 @@ TestPhysicsBackend::ForceHull TestPhysicsBackend::force_hull(const std::vector<d
     ForceHull hull;
     for (std::size_t i = 0; i + 2 < coordinates.size(); i += 3)
         hull.vertices.push_back({coordinates[i], coordinates[i + 1], coordinates[i + 2]});
-    for (const auto &plane : geometry::hull_planes(coordinates)) {
+    for (const auto &plane : geometry::HullPlaneCache::shared().planes(coordinates)) {
         Vec3 normal{plane[0], plane[1], plane[2]}, center{};
         std::vector<std::size_t> face;
         for (std::size_t i = 0; i < hull.vertices.size(); ++i)

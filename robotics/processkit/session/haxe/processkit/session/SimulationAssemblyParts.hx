@@ -225,7 +225,7 @@ class SimulationAssemblyParts {
     this.project = project;
     var assembly = project.assemblyDefinition();
     if (assembly == null) throw "Simulated assembly parts require an assembly";
-    var flat = AssemblyDefinitionFlattener.flatten(assembly);
+    var flat = AssemblyDefinitionFlattener.flattenView(assembly);
     for (occurrence in flat.occurrences) definitions.set("project:" + occurrence.id, occurrence.definition);
     for (component in flat.definitions) components.set(component.id, component);
   }

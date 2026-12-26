@@ -731,7 +731,8 @@
        "name": "flatten",
        "kind": "method",
        "signature": "(source:AssemblyDefinition):AssemblyDefinition",
-       "static": true
+       "static": true,
+       "doc": "An independent flat copy, for a caller that edits it or outlives edits to `source`. Read through flattenView."
       },
       {
        "name": "copyActuator",

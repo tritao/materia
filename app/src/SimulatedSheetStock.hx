@@ -42,7 +42,7 @@ class SimulatedSheetStock implements SessionMember {
     var assembly = project.projectAssemblyDefinition, physical = project.projectPhysical;
     if (object.id != id || !object.dynamicBody || assembly == null || physical == null)
       throw "Physical sheet stock needs its dynamic project occurrence and material data";
-    var occurrences = [for (item in AssemblyDefinitionFlattener.flatten(assembly).occurrences)
+    var occurrences = [for (item in AssemblyDefinitionFlattener.flattenView(assembly).occurrences)
       if (item.id == record.occurrence) item];
     if (occurrences.length != 1) throw 'Physical sheet stock "$id" has no unique occurrence';
     var definition = occurrences[0].definition;

@@ -854,16 +854,25 @@ import spatialkit.LengthUnit;
       () -> applyAssemblyDependentJoints(session, beforeIds)));
   }
 
+  /**
+   * A configuration of the session's assembly at `record`, independent of the one shown. Coordinates change without
+   * the topology, so it shares the shown configuration's compiled model while that is still `definition`'s.
+   */
+  public static function assemblyStateAt(session:ProjectDocumentSession,
+      definition:AssemblyDefinition,
+      record:Null<AssemblyStateRecord>):AssemblyState {
+    var runtime = session.assemblyRuntime;
+    return runtime == null || session.assemblyRuntimeDefinition != definition ? new AssemblyState(definition,
+      record) : AssemblyState.fromModel(runtime.model,
+      record);
+  }
+
   static function evaluateAssemblyJointCoordinate(session:ProjectDocumentSession,
       stateRecord:AssemblyStateRecord,
       jointId:String, value:Float):AssemblyStateRecord {
     var definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
-    // Coordinate edits keep topology unchanged; configurations own their mutable state.
-    var runtime = session.assemblyRuntime;
-    var candidate = runtime == null || session.assemblyRuntimeDefinition != definition ? new AssemblyState(definition,
-      stateRecord) : AssemblyState.fromModel(runtime.model,
-      stateRecord);
+    var candidate = assemblyStateAt(session, definition, stateRecord);
     candidate.setJoint(jointId, value);
     return evaluateAssemblyConfigurationState(session, candidate, assemblyDependentJointIds(session));
   }
@@ -899,11 +908,7 @@ import spatialkit.LengthUnit;
     var centers = session.assemblyLocalCentersByDefinition;
     if (definition == null || centers == null
       || session.suspendedAssembly != null) throw "Assembly placement data is unavailable";
-    // Coordinate edits keep topology unchanged; configurations own their mutable state.
-    var runtime = session.assemblyRuntime;
-    var candidate = runtime == null || session.assemblyRuntimeDefinition != definition ? new AssemblyState(definition,
-      stateRecord) : AssemblyState.fromModel(runtime.model,
-      stateRecord);
+    var candidate = assemblyStateAt(session, definition, stateRecord);
     var transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
     for (occurrence in definition.occurrences) {
       var center = centers.get(occurrence.definition);

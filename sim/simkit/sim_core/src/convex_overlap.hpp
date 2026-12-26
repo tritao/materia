@@ -20,37 +20,71 @@ inline Point subtract(const Point &a, const Point &b) {
 }
 
 /** Outward support planes, derived once for a bounded hull of at most 64
- * vertices. Coplanar triangles share a plane; degenerate hulls have none. */
+ * vertices. Coplanar triangles share a plane; degenerate hulls have none.
+ *
+ * Every triple of vertices is a candidate, and nearly all are settled by one of two shortcuts. Each only drops a
+ * triple that the full test below would drop too, so the planes, their order and their bits do not depend on them. */
 inline std::vector<std::array<double, 4>> hull_planes(const std::vector<double> &coordinates) {
+    using Plane = std::array<double, 4>;
     std::vector<Point> points;
-    for (std::size_t i = 0; i < coordinates.size(); i += 3)
+    double reach = 0.0; // The largest |x| + |y| + |z|, which bounds how far a rounded or nudged plane moves at a point.
+    for (std::size_t i = 0; i < coordinates.size(); i += 3) {
         points.push_back({coordinates[i], coordinates[i + 1], coordinates[i + 2]});
-    std::vector<std::array<double, 4>> planes;
+        reach = std::max(reach, std::abs(points.back()[0]) + std::abs(points.back()[1]) + std::abs(points.back()[2]));
+    }
+    // A point this far from a candidate, before normalising, is beyond 1e-10 of it after, whatever the rounding.
+    const double clear = 2e-10 + 1e-13 * reach, clear_squared = clear * clear;
+    // Planes within 1e-10 of each other in every term agree on which side a point this deep is.
+    const double deep = 4e-10 * (1.0 + reach);
+    const auto same = [](const Plane &plane, const Point &normal, double offset) {
+        return std::abs(plane[0] - normal[0]) < 1e-10 && std::abs(plane[1] - normal[1]) < 1e-10 &&
+               std::abs(plane[2] - normal[2]) < 1e-10 && std::abs(plane[3] - offset) < 1e-10;
+    };
+    std::vector<Plane> planes;
+    std::vector<bool> thick; // Whether the hull reaches deep behind each plane.
+    std::size_t above = 0, below = 0; // The points last seen on each side of a candidate; they usually split the next.
+    std::size_t recent = 0; // The plane the last coplanar triple was on.
     for (std::size_t a = 0; a < points.size(); ++a)
         for (std::size_t b = a + 1; b < points.size(); ++b)
             for (std::size_t c = b + 1; c < points.size(); ++c) {
                 const auto u = subtract(points[b], points[a]), v = subtract(points[c], points[a]);
                 Point normal{u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
                              u[0] * v[1] - u[1] * v[0]};
-                const double length = std::sqrt(dot(normal, normal));
+                const double squared = dot(normal, normal);
+                // An interior plane: one point is clearly above it and another clearly below.
+                const double base = dot(normal, points[a]);
+                const double first = dot(normal, points[above]) - base, second = dot(normal, points[below]) - base;
+                if (first * second < 0.0 && first * first > squared * clear_squared &&
+                    second * second > squared * clear_squared) continue;
+                const double length = std::sqrt(squared);
                 if (length <= 1e-14) continue;
                 for (double &value : normal) value /= length;
                 double offset = dot(normal, points[a]);
+                // On a plane already found, facing either way: the triple is that plane again, or is interior.
+                const Point reversed{-normal[0], -normal[1], -normal[2]};
+                const auto found = [&](std::size_t index) {
+                    return thick[index] && (same(planes[index], normal, offset) || same(planes[index], reversed, -offset));
+                };
+                if (recent < planes.size() && found(recent)) continue;
+                bool known = false;
+                for (std::size_t index = 0; index < planes.size() && !known; ++index)
+                    if (found(index)) {known = true; recent = index;}
+                if (known) continue;
                 bool positive = false, negative = false;
-                for (const auto &point : points) {
-                    const double side = dot(normal, point) - offset;
-                    positive = positive || side > 1e-10;
-                    negative = negative || side < -1e-10;
+                double farthest = 0.0;
+                for (std::size_t index = 0; index < points.size() && !(positive && negative); ++index) {
+                    const double side = dot(normal, points[index]) - offset;
+                    if (side > 1e-10) {positive = true; above = index;}
+                    if (side < -1e-10) {negative = true; below = index;}
+                    farthest = std::max(farthest, std::abs(side));
                 }
                 if (positive == negative) continue; // An interior plane or a flat hull.
-                if (positive) {for (double &value : normal) value = -value; offset = -offset;}
+                if (positive) {normal = reversed; offset = -offset;}
                 bool duplicate = false;
-                for (const auto &plane : planes)
-                    if (std::abs(plane[0] - normal[0]) < 1e-10 &&
-                        std::abs(plane[1] - normal[1]) < 1e-10 &&
-                        std::abs(plane[2] - normal[2]) < 1e-10 &&
-                        std::abs(plane[3] - offset) < 1e-10) duplicate = true;
-                if (!duplicate) planes.push_back({normal[0], normal[1], normal[2], offset});
+                for (const auto &plane : planes) duplicate = duplicate || same(plane, normal, offset);
+                if (duplicate) continue;
+                planes.push_back({normal[0], normal[1], normal[2], offset});
+                thick.push_back(farthest > deep);
             }
     return planes;
 }

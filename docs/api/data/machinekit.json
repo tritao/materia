@@ -15701,6 +15701,113 @@
      ]
     },
     {
+     "name": "GantryWelderBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/component/GantryWelderBlueprint.hx",
+     "doc": "ADR-006 Order of Work #4: Coded Gantry Welder Blueprint (pure data, zero CadKit/collisionkit imports).\n\nRepresents ONLY the calculated gantry machine (bridge, carriage, Z column, CA welding head, and\noptional on-bridge wire feeder). User-authored cell items — work table, fixtures, gas cylinder,\nwelding power source, hoses, power cables, and consumables — live alongside this single occurrence\nin the fixed-grammar `.assembly.hxon` file with zero overlay reconciliation.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "wireFeedChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "requiresWaterCooling",
+       "kind": "method",
+       "signature": "(torchCurrent:Current):Bool",
+       "static": true,
+       "doc": "Whether the torch current rating requires water cooling (`> 350 A`)."
+      },
+      {
+       "name": "nominalArcPower",
+       "kind": "method",
+       "signature": "(torchCurrent:Current):Power",
+       "static": true,
+       "doc": "Nominal continuous MIG arc power at 28 V (`NOMINAL_ARC_VOLTAGE * torchCurrent`)."
+      },
+      {
+       "name": "workEnvelopeVolume",
+       "kind": "method",
+       "signature": "(spanX:Length, travelY:Length, zStroke:Length):Volume",
+       "static": true,
+       "doc": "Usable welding work envelope volume `spanX * travelY * zStroke`."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the coded gantry welder.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
+      }
+     ]
+    },
+    {
+     "name": "GantryWelderParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/component/GantryWelderBlueprint.hx",
+     "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint.",
+     "fields": [
+      {
+       "name": "spanX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "travelY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zStroke",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "torchAmpRating",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wireFeed",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spanX:Float = 1200.0, travelY:Float = 1000.0, zStroke:Float = 600.0, torchAmpRating:Float = 350.0, wireFeed:String = \"integrated\")",
+       "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint."
+      }
+     ]
+    },
+    {
      "name": "GeometryFidelity",
      "kind": "abstract",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/GeometryFidelity.hx",
@@ -60072,6 +60179,29 @@
    "name": "machinekit.structural",
    "types": [
     {
+     "name": "AnchorWindow",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorGeometry.hx",
+     "fields": [
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":{x:Float, y:Float, z:Float}"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":{x:Float, y:Float, z:Float}"
+      },
+      {
+       "name": "region",
+       "kind": "var",
+       "signature": ":Part"
+      }
+     ],
+     "doc": "The cropped casting around one insert's possible anchors, and the window's box in the insert's frame."
+    },
+    {
      "name": "Angle",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/structural/Angle.hx",
@@ -60468,6 +60598,12 @@
        "doc": "One prism, its faces named by the prism's id (an envelope's prisms share profiles, so their walls would otherwise repeat)."
       },
       {
+       "name": "recordPrism",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, prism:CastingPrism):Feature",
+       "static": true
+      },
+      {
        "name": "key",
        "kind": "method",
        "signature": "(cavity:FinishedCastingCavity):Null<String>",
@@ -60734,6 +60870,12 @@
        "name": "part",
        "kind": "method",
        "signature": "(body:CastingSolid):Part",
+       "static": true
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, body:CastingSolid):Feature",
        "static": true
       }
      ]
@@ -61219,18 +61361,25 @@
        "static": true
       },
       {
-       "name": "castingReview",
-       "kind": "method",
-       "signature": "(foundation:MineralFoundation, document:ToolingDocument, ?context:CastingInterfaceContext):{diagnostics:Diagnostics, failures:Int, metrics:CastingDesignMetrics, pending:Int, proposals:Array<CastabilityProposal>, unsupported:Int, validation:Array<ToolingValidation>}",
-       "static": true,
-       "doc": "Source-bound level-1 casting checks enter the same design Diagnostics.\nCapture context independently from the owning assembly, not the document.\nStandalone foundations can omit it."
-      },
-      {
        "name": "checkMounts",
        "kind": "method",
        "signature": "(assembly:MachineAssembly, mounts:Array<{name:String, parent:String}>, ?jointIds:Map<String, String>):Diagnostics",
        "static": true,
        "doc": "Named steel supports; a supplied connection map also checks the actual assembly mates."
+      }
+     ]
+    },
+    {
+     "name": "FoundationJointContacts",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/FoundationJointContacts.hx",
+     "doc": "Finite tip-bearing coverage from actual source components.",
+     "fields": [
+      {
+       "name": "contacts",
+       "kind": "method",
+       "signature": "(source:FoundationJointSources, joint:FoundationJoint, local:(String) -> Part, pose:(String) -> AssemblyFrame):Array<{id:String, report:PlanarCoverage}>",
+       "static": true
       }
      ]
     },
@@ -61774,6 +61923,216 @@
      "doc": "One ground stock size: a plate or flat bar whose faces are ground, so a face that only needs to be flat and parallel\nneeds no machining. `thicknessTolerance` is the symmetric deviation of the ground thickness (mm); `flatness` and\n`parallelism` are over any 100 mm; `roughnessRa` in micrometres. They are the tolerances of the stock **as bought**: a\nface that needs better is ground after cutting and says so on its `ManufacturingRoute` machined faces. The values are\ncatalogue-typical (`assumed`) until a supplier's row replaces them."
     },
     {
+     "name": "InsertAnchorCadReview",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorCadReview.hx",
+     "doc": "Native CAD clearance, embedment, and boundary helpers for `InsertAnchorGeometry`."
+    },
+    {
+     "name": "InsertAnchorComponent",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorGeometry.hx",
+     "fields": [
+      {
+       "name": "anchorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":InsertAnchorComponentKind"
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":MachineComponent"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "InsertAnchorComponentKind",
+     "kind": "abstract",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorGeometry.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "Bolt",
+       "kind": "var",
+       "signature": ":InsertAnchorComponentKind",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "InsertAnchorContext",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorGeometry.hx",
+     "fields": [
+      {
+       "name": "FootprintOnly",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Casting",
+       "kind": "case",
+       "signature": "(body:Part, pose:AssemblyFrame, bodyKey:Null<String>)",
+       "doc": "`bodyKey` names `body`'s geometry, as `MachineComponent.geometryKey` of the casting it was realized from: equal\nkeys must mean equal solids. A derivation in a keyed casting is remembered; null derives every time."
+      }
+     ]
+    },
+    {
+     "name": "InsertAnchorDerivation",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorGeometry.hx",
+     "doc": "A remembered derivation: the anchored source's values, or why no pattern fits.",
+     "fields": [
+      {
+       "name": "Built",
+       "kind": "case",
+       "signature": "(values:ComponentValues)"
+      },
+      {
+       "name": "Failed",
+       "kind": "case",
+       "signature": "(reason:String)"
+      }
+     ]
+    },
+    {
+     "name": "InsertAnchorGeometry",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorGeometry.hx",
+     "doc": "Native checks of source hardware. Strength, locking evidence and tooling\ninterference remain separate; source shape bounds never substitute for solids.",
+     "fields": [
+      {
+       "name": "checkSourceClearance",
+       "kind": "method",
+       "signature": "(candidate:CastInsertPlacement, neighbours:SourceSteel, resin:Part, dimensions:Array<Float>, minimumClearance:Float):Void",
+       "static": true,
+       "doc": "Proud steel is permitted only beyond the declared casting face. Inside\nthe envelope it must remain in resin and clear all other source inserts,\n`neighbours`, whose steel is built once for every candidate tried."
+      },
+      {
+       "name": "backPattern",
+       "kind": "method",
+       "signature": "(source:CastInsert, thread:ThreadSpec, rules:InsertAnchorRules, points:Array<InsertBackAnchorChoice>):CastInsert",
+       "static": true,
+       "doc": "Source authoring: add only the declared back-hole pattern. Existing bought-part\nhole routes remain unchanged, including transfer drilling after casting."
+      },
+      {
+       "name": "demand",
+       "kind": "method",
+       "signature": "(spec:InsertSpec, ruleId:String, factor:Float, liftingShareN:Float, anchorHoleIds:Array<String>):InsertAnchorDemand",
+       "static": true
+      },
+      {
+       "name": "choose",
+       "kind": "method",
+       "signature": "(spec:InsertSpec, rules:InsertAnchorRules, choices:Array<InsertAnchorChoice>):InsertAnchorage",
+       "static": true
+      },
+      {
+       "name": "components",
+       "kind": "method",
+       "signature": "(spec:InsertSpec):Array<InsertAnchorComponent>",
+       "static": true
+      },
+      {
+       "name": "requiredHoleLigament",
+       "kind": "method",
+       "signature": "(a:InsertHole, b:InsertHole):Float",
+       "static": true,
+       "doc": "Both holes must retain their declared material wall. Screw diametral\nclearance alone cannot protect the steel between intersecting bore spans."
+      },
+      {
+       "name": "axialEmbedment",
+       "kind": "method",
+       "signature": "(point:{x:Float, y:Float, z:Float}, direction:{x:Float, y:Float, z:Float}, bulk:Part):Float",
+       "static": true,
+       "doc": "Exact ray exit to the exposed composite-casting boundary. Steel/resin\ninterfaces do not substitute for that surface. Used by source sizing and\nits independent tooling review; source geometry is borrowed."
+      },
+      {
+       "name": "minimumClearancePadSide",
+       "kind": "method",
+       "signature": "(diameter:Float, thickness:Float, material:InsertMaterial):Float",
+       "static": true,
+       "doc": "Square land for a central clearance bore and corner anchors. Both bore\nwalls survive: the corner bore must lie wholly outside the central wall."
+      },
+      {
+       "name": "minimumOuterLand",
+       "kind": "method",
+       "signature": "(id:String, source:CastInsert, rule:InsertAnchorPatternRule, liftingShareN:Float):{x:Float, y:Float}",
+       "static": true,
+       "doc": "Resin land for the demand-admitted back pattern. Use the same footprint\nrule as the final native selection, rather than the smallest catalogue\nthread. Final casting containment and cover remain mandatory."
+      },
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(id:String, source:CastInsert, rule:InsertAnchorPatternRule, context:InsertAnchorContext, liftingShareN:Float):CastInsert",
+       "static": true
+      },
+      {
+       "name": "planarBoundary",
+       "kind": "method",
+       "signature": "(body:Part):Array<AnchorFace>",
+       "static": true,
+       "doc": "Copy exact trimmed planar boundaries once per selector invocation. The\nbody already comes from the shared finished-cavity realization; no local\nclipping, tessellation or bounding-box cavity substitution occurs here."
+      },
+      {
+       "name": "embeddedSolids",
+       "kind": "method",
+       "signature": "(rows:Array<EmbeddedInsertAnchors>, screws:PosedParts):Array<KeyedSolid>",
+       "static": true,
+       "doc": "`embeddedParts` as solids named by the screw's recipe and pose, built on demand from `screws` (which the caller closes\nonce the solids are used), for integrals that already know most of them."
+      },
+      {
+       "name": "embeddedParts",
+       "kind": "method",
+       "signature": "(rows:Array<EmbeddedInsertAnchors>):Array<Part>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "InsertAnchorHardware",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorHardware.hx",
+     "doc": "Source back-pattern authoring, screw selection, hole-ligament checks, and embedded anchor solids."
+    },
+    {
+     "name": "InsertAnchorPatternSolver",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorPatternSolver.hx",
+     "doc": "Memoized anchor pattern derivation, window cropping, and native containment confirmation."
+    },
+    {
+     "name": "InsertAnchorScreenDefect",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertAnchorGeometry.hx",
+     "extends": [
+      "Exception"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(message:String, ?previous:Exception, ?native:Dynamic)"
+      }
+     ]
+    },
+    {
      "name": "InsertBodies",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/structural/InsertBodies.hx",
@@ -61783,6 +62142,12 @@
        "name": "part",
        "kind": "method",
        "signature": "(body:InsertBody):Part",
+       "static": true
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, body:InsertBody):Feature",
        "static": true
       }
      ]
@@ -63125,6 +63490,59 @@
      "doc": "A load at a node: a force (N) and a moment (N mm), in world axes."
     },
     {
+     "name": "PlanarContactCad",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/PlanarContactCad.hx",
+     "doc": "Exact nominal planar face coverage, with the real boundaries and holes.\nA volume section through an interior plane is not a boundary contact.\nPhysical hardware, alignment evidence and replication chemistry stay separate.",
+     "fields": [
+      {
+       "name": "coverage",
+       "kind": "method",
+       "signature": "(support:Part, supportFrame:AssemblyFrame, target:Part, targetFrame:AssemblyFrame):PlanarCoverage",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlanarCoverage",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/PlanarContactCad.hx",
+     "fields": [
+      {
+       "name": "areas",
+       "kind": "var",
+       "signature": ":PlanarCoverageAreas"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":ToolingCheckStatus"
+      }
+     ]
+    },
+    {
+     "name": "PlanarCoverageAreas",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/PlanarContactCad.hx",
+     "fields": [
+      {
+       "name": "NotEvaluated",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Evaluated",
+       "kind": "case",
+       "signature": "(targetMm2:Float, uncoveredMm2:Float)"
+      }
+     ]
+    },
+    {
      "name": "PlateSeat",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/structural/SeatedPlate.hx",
@@ -63939,13 +64357,64 @@
      "doc": "Undimensioned exterior choices belong to the source setup, never the supplier data."
     },
     {
+     "name": "SourceSteel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/SourceSteel.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "The placed source steel a candidate insert is checked against (`InsertAnchorGeometry.checkSourceClearance`): each\nneighbouring insert's blank fused with its anchor hardware, at its pose, with its bounds. A sizing loop tries many\ncandidates against the same neighbours, and most are settled by the bounds alone: each neighbour's bounds are taken\nwhen it is added (its blank's and its screws' boxes carried to the pose, which contain the fused solid), and its solid\nis built the first time a candidate comes near it, then kept. The solids are native and belong to this object: close\nit when the loop is done.",
+     "fields": [
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Array<CastInsertPlacement>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rows:Array<CastInsertPlacement>)"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(row:CastInsertPlacement):Void",
+       "doc": "A neighbour placed after construction, such as a lifting insert just chosen."
+      },
+      {
+       "name": "solid",
+       "kind": "method",
+       "signature": "(index:Int):Part",
+       "doc": "Neighbour `index` (as in `rows`), placed: kept by this object, do not close it."
+      },
+      {
+       "name": "box",
+       "kind": "method",
+       "signature": "(index:Int):PartBox",
+       "doc": "Bounds containing `solid(index)`, including its anchor hardware."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "StructuralFrame",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/structural/StructuralFrame.hx",
      "extends": [
       "MachineComponent"
      ],
-     "doc": "A structural frame: members of a `FrameAssembly` joined into one rigid part, welded (a weldment) or bolted (an\nextrusion frame), in the frame's own coordinates, carrying the seats its design gives the parts that mount on it. A\nframe is one body, so it is one member of a machine, not a tree of tubes pretending to hold each other up.\n\nIts geometry is the members' union and its stock `cutList()`. Its joints are declared: `seams()` finds each weld in\nthe members' geometry (`Weldment`), and `requireJoints()` also checks that each bolted joint's members touch, so a\njoint declared between members that do not meet is reported, not drawn. `FrameAnalysis.joined` reads the joints.",
+     "doc": "A structural frame: members of a `FrameAssembly` joined into one rigid part, welded (a weldment) or bolted (an\nextrusion frame), in the frame's own coordinates, carrying the seats its design gives the parts that mount on it. A\nframe is one body, so it is one member of a machine, not a tree of tubes pretending to hold each other up.\n\nIts geometry is the members' union and its stock `cutList()`. Its joints are declared: `Weldment.seamsOfStructuralFrame`\nfinds each weld in the members' geometry, and `Weldment.requireStructuralJoints` / `requireBoltedJoints()` checks that\neach joint's members touch, so a joint declared between members that do not meet is reported, not drawn.\n`FrameAnalysis.joined` reads the joints.",
      "fields": [
       {
        "name": "frame",
@@ -63982,22 +64451,10 @@
        "signature": "():Array<CutListLine>"
       },
       {
-       "name": "weldment",
-       "kind": "method",
-       "signature": "():Weldment",
-       "doc": "The welded joints as a `Weldment` of the frame's members, its first member the reference."
-      },
-      {
-       "name": "seams",
-       "kind": "method",
-       "signature": "():WeldmentSeams",
-       "doc": "The seams of every welded joint, found in the members' geometry, in the frame's coordinates."
-      },
-      {
-       "name": "requireJoints",
+       "name": "requireBoltedJoints",
        "kind": "method",
        "signature": "(contact:Float = 0.05):Void",
-       "doc": "Throws for a weld whose seam is not there or a bolted joint whose members do not touch (within `contact` mm)."
+       "doc": "Throws for a bolted joint whose members do not touch (within `contact` mm)."
       },
       {
        "name": "memberBounds",
@@ -64976,7 +65433,7 @@
      "extends": [
       "MachineComponent"
      ],
-     "doc": "A welded structural frame: members of a `FrameAssembly` cut and welded into one rigid part, in the frame's own\ncoordinates, carrying the seats its design gives the parts that mount on it. A weldment is one body, so it is one\nmember of a machine, not a tree of tubes pretending to hold each other up.\n\nIts geometry is the members' union and its stock `cutList()`. Its welds are declared, and `seams()` finds each one in\nthe members' geometry (`Weldment`), so a weld declared between members that do not meet is reported, not drawn.",
+     "doc": "A welded structural frame: members of a `FrameAssembly` cut and welded into one rigid part, in the frame's own\ncoordinates, carrying the seats its design gives the parts that mount on it. A weldment is one body, so it is one\nmember of a machine, not a tree of tubes pretending to hold each other up.\n\nIts geometry is the members' union and its stock `cutList()`. Its welds are declared, and\n`Weldment.seamsOfWeldedFrame` finds each one in the members' geometry, so a weld declared between members that do not\nmeet is reported, not drawn.",
      "fields": [
       {
        "name": "frame",
@@ -65011,18 +65468,6 @@
        "name": "cutList",
        "kind": "method",
        "signature": "():Array<CutListLine>"
-      },
-      {
-       "name": "weldment",
-       "kind": "method",
-       "signature": "():Weldment",
-       "doc": "The welds as a `Weldment` of the frame's members, its first member the reference."
-      },
-      {
-       "name": "seams",
-       "kind": "method",
-       "signature": "():WeldmentSeams",
-       "doc": "The seams of every declared weld, found in the members' geometry, in the frame's coordinates."
       },
       {
        "name": "memberBounds",
@@ -65263,2649 +65708,6 @@
       },
       {
        "name": "volumeMm3",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "machinekit.tooling",
-   "types": [
-    {
-     "name": "AnchorWindow",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
-     "fields": [
-      {
-       "name": "max",
-       "kind": "var",
-       "signature": ":{x:Float, y:Float, z:Float}"
-      },
-      {
-       "name": "min",
-       "kind": "var",
-       "signature": ":{x:Float, y:Float, z:Float}"
-      },
-      {
-       "name": "region",
-       "kind": "var",
-       "signature": ":Part"
-      }
-     ],
-     "doc": "The cropped casting around one insert's possible anchors, and the window's box in the insert's frame."
-    },
-    {
-     "name": "BoxMoldCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/BoxMoldCad.hx",
-     "doc": "CAD realization consumes the neutral plan. Loose screws/clamps are released first;\nadhesive joints are released explicitly. Cores and supports participate in the\nappropriate bed/fill withdrawal graph; EPS breakup remains a manual operation.",
-     "fields": [
-      {
-       "name": "reconstructed",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):Part",
-       "static": true
-      },
-      {
-       "name": "source",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):Part",
-       "static": true
-      },
-      {
-       "name": "presentation",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, definition:AssemblyDefinition):AssemblyPresentation",
-       "static": true
-      },
-      {
-       "name": "assembly",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):MachineAssembly",
-       "static": true
-      },
-      {
-       "name": "penetrations",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):Void",
-       "static": true
-      },
-      {
-       "name": "review",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):BoxMoldReview",
-       "static": true
-      },
-      {
-       "name": "commonReview",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):CastingMoldReview",
-       "static": true,
-       "doc": "Expose the existing exact case review through the common review record.\nThe single-pocket shop report keeps its existing delivered layout."
-      }
-     ]
-    },
-    {
-     "name": "BoxMoldReview",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/BoxMoldCad.hx",
-     "fields": [
-      {
-       "name": "assembly",
-       "kind": "var",
-       "signature": ":ToolingSweepReport"
-      },
-      {
-       "name": "assemblyGroups",
-       "kind": "var",
-       "signature": ":Array<{id:String, members:Array<String>}>"
-      },
-      {
-       "name": "assemblyPlan",
-       "kind": "var",
-       "signature": ":MoldAssemblyPlan"
-      },
-      {
-       "name": "demolding",
-       "kind": "var",
-       "signature": ":ToolingSweepReport"
-      },
-      {
-       "name": "demoldingMotions",
-       "kind": "var",
-       "signature": ":Array<{id:String, x:Float, y:Float, z:Float}>"
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":FabricationReadiness"
-      },
-      {
-       "name": "rigidGroups",
-       "kind": "var",
-       "signature": ":Array<{id:String, members:Array<String>}>"
-      },
-      {
-       "name": "symmetricDifferenceMm3",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "validation",
-       "kind": "var",
-       "signature": ":Array<ToolingValidation>"
-      }
-     ]
-    },
-    {
-     "name": "CastingFillAnalysis",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingFillAnalysis.hx",
-     "doc": "The native BREP backend of the shared flat-free-surface process model.\nInput parts are borrowed. Pocket geometry names an exact source component,\nnever a box approximation. Additional output levels cannot affect trap IDs.",
-     "fields": [
-      {
-       "name": "fromPlan",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, settings:FillSourceSettings):FillAssessment",
-       "static": true,
-       "doc": "Bridge actual source and actual mold members into the one process pipeline."
-      },
-      {
-       "name": "analyze",
-       "kind": "method",
-       "signature": "(sourceId:String, source:Part, fillHeight:Float, settings:FillSourceSettings, ?boundaries:Array<NativeFillPart>, ?blockers:Array<NativeFillPart>, ?coreParts:Array<NativeFillPart>):FillReport",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "CastingFillGeometry",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingFillGeometry.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Native geometry backend for the existing critical-level fill analysis.\nBounds size the clipping tools only. Every returned region, section and volume\nis an exact BREP Boolean; neither voxels nor sampled levels are introduced.\nThe caller owns returned parts and closes this backend independently.",
-     "fields": [
-      {
-       "name": "sourceId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(sourceId:String, part:Part)"
-      },
-      {
-       "name": "heightInterval",
-       "kind": "method",
-       "signature": "():Array<Float>",
-       "doc": "Exact global height interval. Bounds only place enclosing planes; native\nshape distance determines the actual extrema, including curved edges."
-      },
-      {
-       "name": "criticalHeights",
-       "kind": "method",
-       "signature": "():ReadonlyArray<Float>",
-       "doc": "The complete height extrema of each conic/straight boundary edge, plus\nits vertices. Finite planes enclose the whole XY projection, so exact\nshape distance measures height rather than a distance to a plane edge.\nHigher-order boundary curves need a stationary-point solver; never use\ntheir bounds as a claimed critical level."
-      },
-      {
-       "name": "clipAboveRegion",
-       "kind": "method",
-       "signature": "(region:Part, height:Float):Part",
-       "doc": "Clip an existing monotone region from below at `height`: exact `region ∩ [height, ∞)`."
-      },
-      {
-       "name": "solidComponents",
-       "kind": "method",
-       "signature": "(region:Part):Array<Part>",
-       "static": true,
-       "doc": "Extract sorted positive-volume solid air components from an already-clipped `above` region."
-      },
-      {
-       "name": "belowVolumes",
-       "kind": "method",
-       "signature": "(heights:ReadonlyArray<Float>):Array<Float>",
-       "doc": "Exact BREP volumes below every height in ascending `heights` via parallel binary-split slab integration."
-      },
-      {
-       "name": "ventedAboveScreen",
-       "kind": "method",
-       "signature": "(open:Model, heights:ReadonlyArray<Float>):Array<Bool>",
-       "doc": "Exact BREP air-escape screen above every height in ascending `heights`: true when `above(h)` has\neither no solids or a single connected positive-volume solid touching `open` over area > EPS."
-      },
-      {
-       "name": "below",
-       "kind": "method",
-       "signature": "(height:Float):Part"
-      },
-      {
-       "name": "above",
-       "kind": "method",
-       "signature": "(height:Float):Part"
-      },
-      {
-       "name": "section",
-       "kind": "method",
-       "signature": "(height:Float):Model"
-      },
-      {
-       "name": "airComponents",
-       "kind": "method",
-       "signature": "(height:Float):Array<Part>",
-       "doc": "Boolean solids preserve positive-area connectivity. A mere point or edge\nat an event plane cannot join two air volumes into one solid."
-      },
-      {
-       "name": "componentKey",
-       "kind": "method",
-       "signature": "(part:Part):String",
-       "static": true,
-       "doc": "Geometry identity within one fingerprinted source/level. A duplicate key\namong disconnected components is rejected by the fill analysis rather\nthan resolved by native topology order. Rounding is for identity only."
-      },
-      {
-       "name": "highestPoint",
-       "kind": "method",
-       "signature": "():Vector"
-      },
-      {
-       "name": "projectedOpening",
-       "kind": "method",
-       "signature": "(height:Float):Model",
-       "doc": "Project all tooling at/above the fill plane, including a contacting face.\nThe existing exact swept-volume construction supplies the projection."
-      },
-      {
-       "name": "ceilingWidths",
-       "kind": "method",
-       "signature": "(opening:Model):Array<{face:Model, widthMm:Float}>",
-       "doc": "Conservative projected widths of potential ceiling patches. Refinement\njoins same-domain faces before measuring, so Boolean seams cannot turn a\nbroad roof into apparently narrow strips. A non-axial curved face uses\nits full projected width; it may overestimate its upward-facing portion."
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "CastingMoldAssessment",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingMoldCad.hx",
-     "fields": [
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":Diagnostics"
-      },
-      {
-       "name": "geometry",
-       "kind": "var",
-       "signature": ":Null<CastingMoldReview>"
-      }
-     ]
-    },
-    {
-     "name": "CastingMoldCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingMoldCad.hx",
-     "doc": "CAD bridge for neutral multi-core box plans. Frames and exact operations remain authoritative.",
-     "fields": [
-      {
-       "name": "plan",
-       "kind": "method",
-       "signature": "(document:ToolingDocument, options:CastingMoldOptions):CastingMoldPlan",
-       "static": true,
-       "doc": "Native planning entry point; pure ManufacturingKit callers can retain\nthe exact box algebra or supply a different exact kernel explicitly."
-      },
-      {
-       "name": "source",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):Part",
-       "static": true,
-       "doc": "Real source resin, including the exact standard anchor occupancy."
-      },
-      {
-       "name": "anchorComponents",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, ?owner:String):Array<{anchorId:String, id:String, insertId:String, part:MachineComponent, pose:AssemblyFrame}>",
-       "static": true
-      },
-      {
-       "name": "reconstructed",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):Part",
-       "static": true,
-       "doc": "Merge coplanar patches left by access tooling touching the casting boundary.\nFinalize before STEP, mesh and review derive their surface identities."
-      },
-      {
-       "name": "steel",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, id:String):Part",
-       "static": true
-      },
-      {
-       "name": "assess",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):CastingMoldAssessment",
-       "static": true
-      },
-      {
-       "name": "threadedMask",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, h:SupportHardware):Bool",
-       "static": true
-      },
-      {
-       "name": "looseHardware",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, h:SupportHardware):Bool",
-       "static": true
-      },
-      {
-       "name": "steps",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, order:Array<String>):Array<MoldDemoldingStep>",
-       "static": true
-      },
-      {
-       "name": "presentation",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, definition:AssemblyDefinition):AssemblyPresentation",
-       "static": true
-      },
-      {
-       "name": "assembly",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):MachineAssembly",
-       "static": true
-      },
-      {
-       "name": "corePanelFit",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):Array<ToolingValidation>",
-       "static": true,
-       "doc": "Check the delivered foam, including its neck and external flange, against\nthe actual machined receiver. Bounds and contour endpoints cannot prove a\nfit: a router-relief arc can extend beyond every stored endpoint."
-      },
-      {
-       "name": "review",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan):CastingMoldReview",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "CastingMoldExport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingMoldExport.hx",
-     "doc": "Review outputs only. Existing CadKit writers render the exact panel operations.",
-     "fields": [
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, dir:String, review:CastingMoldReview):Void",
-       "static": true
-      },
-      {
-       "name": "artifact",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan):Bytes",
-       "static": true,
-       "doc": "Viewport-only generation shares the exported scene, without writing a kit."
-      }
-     ]
-    },
-    {
-     "name": "CastingMoldReview",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingMoldCad.hx",
-     "fields": [
-      {
-       "name": "assembly",
-       "kind": "var",
-       "signature": ":ToolingSweepReport"
-      },
-      {
-       "name": "assemblyGroups",
-       "kind": "var",
-       "signature": ":Array<{id:String, members:Array<String>}>"
-      },
-      {
-       "name": "assemblyMotions",
-       "kind": "var",
-       "signature": ":Array<{id:String, x:Float, y:Float, z:Float}>"
-      },
-      {
-       "name": "assemblyPlan",
-       "kind": "var",
-       "signature": ":MoldAssemblyPlan"
-      },
-      {
-       "name": "demolding",
-       "kind": "var",
-       "signature": ":ToolingSweepReport"
-      },
-      {
-       "name": "demoldingMotions",
-       "kind": "var",
-       "signature": ":Array<{id:String, x:Float, y:Float, z:Float}>"
-      },
-      {
-       "name": "demoldingSteps",
-       "kind": "var",
-       "signature": ":Array<MoldDemoldingStep>"
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":FabricationReadiness"
-      },
-      {
-       "name": "fingerprint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "handling",
-       "kind": "var",
-       "signature": ":HandlingPlan"
-      },
-      {
-       "name": "permanentGroups",
-       "kind": "var",
-       "signature": ":Array<{id:String, members:Array<String>}>"
-      },
-      {
-       "name": "reconstructedVolumeMm3",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sourceVolumeMm3",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "symmetricDifferenceMm3",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "validation",
-       "kind": "var",
-       "signature": ":Array<ToolingValidation>"
-      }
-     ]
-    },
-    {
-     "name": "CastingMoldView",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingMoldView.hx",
-     "doc": "A reference rendering of the casting, separate from physical mold members.",
-     "fields": [
-      {
-       "name": "REFERENCE_ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
-      },
-      {
-       "name": "AS_POURED_ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
-      },
-      {
-       "name": "LIFTING_ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(scene:SceneArtifactData, body:SceneArtifactPart):Void",
-       "static": true,
-       "doc": "Add before generating presentations so their evidence fingerprints include\nthe complete scene. This reference contributes no extra mass or collision."
-      },
-      {
-       "name": "presentation",
-       "kind": "method",
-       "signature": "(scene:SceneArtifactData, embedded:Array<String>, moldToService:AssemblyFrame, liftingIds:Array<String>):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "CastingSectionContours",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingSectionContours.hx",
-     "doc": "Exact BREP sections in the declared plane's XY coordinates, shared by\ndrawings and machining. Only straight/circular boundaries become line/arc\nrecords; unsupported curves and ambiguous junctions never become polygons.",
-     "fields": [
-      {
-       "name": "normalFrame",
-       "kind": "method",
-       "signature": "(direction:{x:Float, y:Float, z:Float}, sourceId:String):AssemblyFrame",
-       "static": true,
-       "doc": "Right-handed section frame with local Z along a declared unit normal."
-      },
-      {
-       "name": "section",
-       "kind": "method",
-       "signature": "(part:Part, plane:AssemblyFrame, sourceId:String):Array<CastingSectionContour>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "CastingWallReview",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingWallReview.hx",
-     "doc": "Source geometry only. Bounds cull queries and locate findings; native BREP\ndistances and Boolean material prisms determine every reported thickness.",
-     "fields": [
-      {
-       "name": "fromPlan",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, limits:CastabilityLimits):AggregateReport",
-       "static": true
-      },
-      {
-       "name": "sourceObstacles",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, scope:Scope):Array<WallObstacle>",
-       "static": true
-      },
-      {
-       "name": "measure",
-       "kind": "method",
-       "signature": "(sourceId:String, source:Part, obstacles:Array<WallObstacle>, limits:CastabilityLimits, scope:Scope, ?body:Part, ?coverage:Array<ToolingValidation>):Array<AggregateGap>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "DemoldingStepKind",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingMoldCad.hx",
-     "underlying": "String",
-     "fields": [
-      {
-       "name": "ReleaseHardware",
-       "kind": "var",
-       "signature": ":DemoldingStepKind",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Withdraw",
-       "kind": "var",
-       "signature": ":DemoldingStepKind",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "FlipToService",
-       "kind": "var",
-       "signature": ":DemoldingStepKind",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "BreakoutEPS",
-       "kind": "var",
-       "signature": ":DemoldingStepKind",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "ReleaseEPSBonds",
-       "kind": "var",
-       "signature": ":DemoldingStepKind",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "FormerBoardJob",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerShopExport.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "machining",
-       "kind": "var",
-       "signature": ":Null<FormerMachiningPlan>"
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "programs",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "reasons",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "region",
-       "kind": "var",
-       "signature": ":CastingRegion"
-      },
-      {
-       "name": "sealingFaces",
-       "kind": "var",
-       "signature": ":Array<FormerSealFace>"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":PanelStockSpec"
-      }
-     ]
-    },
-    {
-     "name": "FormerManufacturing",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerManufacturing.hx",
-     "doc": "Declared board construction; the finished former remains the authoritative\ncavity-shaping envelope used by the existing release/removal checks.",
-     "fields": [
-      {
-       "name": "machining",
-       "kind": "method",
-       "signature": "(id:String, region:CastingRegion, pose:AssemblyFrame, stock:PanelStockSpec, draftDegrees:Float, recipe:ToolingRecipe):FormerMachiningPlan",
-       "static": true,
-       "doc": "A work frame is selected from the two board faces by exact accessibility,\nnot by sampled tool poses. Every zero-draft band is proved to be a prism."
-      },
-      {
-       "name": "boardRegion",
-       "kind": "method",
-       "signature": "(former:MoldFormer, member:PanelPlacement):CastingRegion",
-       "static": true
-      },
-      {
-       "name": "plan",
-       "kind": "method",
-       "signature": "(former:MoldFormer, recipe:ToolingRecipe, ?resin:Part, ?castingEnvelope:CastingRegion):FormerConstructionPlan",
-       "static": true
-      },
-      {
-       "name": "boxEvidence",
-       "kind": "method",
-       "signature": "(former:MoldFormer, construction:FormerConstructionPlan, minimumWall:Float, ?resin:Part):{differenceMm3:Float, interior:CastingRegion, minimumWallMm:Float, seals:CastingRegion}",
-       "static": true,
-       "doc": "Exact reconstruction includes the open air volume and only the declared\nrabbet gaps as seal material. It cannot excuse an arbitrary missing board."
-      },
-      {
-       "name": "panelTargets",
-       "kind": "method",
-       "signature": "(former:MoldFormer, construction:FormerConstructionPlan):Array<{id:String, part:Part, pose:AssemblyFrame}>",
-       "static": true,
-       "doc": "Actual board pieces are clipped to the finished envelope, preserving its\nsealing neck, flanges and insert clearances. The remainder must be explained\nby the declared interior and the existing rabbet sealing gaps."
-      }
-     ]
-    },
-    {
-     "name": "FormerSealFace",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerShopExport.hx",
-     "fields": [
-      {
-       "name": "areaMm2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bounds",
-       "kind": "var",
-       "signature": ":Box3"
-      },
-      {
-       "name": "faceIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "faced",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "FormerShopExport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerShopExport.hx",
-     "doc": "Board construction, exact sections and sealing instructions. CAM stays in\nCamKit; this exporter consumes the same neutral machining records it draws.",
-     "fields": [
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan):FormerShopReport",
-       "static": true
-      },
-      {
-       "name": "applyValidation",
-       "kind": "method",
-       "signature": "(report:FormerShopReport, f:FabricationPlan, plan:CastingMoldPlan):FabricationPlan",
-       "static": true
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(report:FormerShopReport, dir:String):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "FormerShopItem",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerShopExport.hx",
-     "fields": [
-      {
-       "name": "boards",
-       "kind": "var",
-       "signature": ":Array<FormerBoardJob>"
-      },
-      {
-       "name": "construction",
-       "kind": "var",
-       "signature": ":FormerConstructionPlan"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "minimumInteriorCoverMm",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "reconstructionDifferenceMm3",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "sourceIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ]
-    },
-    {
-     "name": "FormerShopReport",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerShopExport.hx",
-     "fields": [
-      {
-       "name": "format",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "formers",
-       "kind": "var",
-       "signature": ":Array<FormerShopItem>"
-      },
-      {
-       "name": "pocketScrews",
-       "kind": "var",
-       "signature": ":Array<{access:String, choice:FormerPocketScrew, fixedBoard:String, formerId:String, jointId:String, movingBoard:String, qualification:String, sitesMm:Array<Float>}>"
-      },
-      {
-       "name": "releaseSystem",
-       "kind": "var",
-       "signature": ":JsonValue"
-      },
-      {
-       "name": "sealSpec",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sourceFingerprint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "validation",
-       "kind": "var",
-       "signature": ":Array<ToolingValidation>"
-      },
-      {
-       "name": "version",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "FoundationAssemblyContext",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FoundationAssemblyContext.hx",
-     "doc": "Explicit instance bindings preserve source ownership across assembly nesting.\nThis copies declared interface/axis facts, not casting strategies or tolerances.",
-     "fields": [
-      {
-       "name": "snapshot",
-       "kind": "method",
-       "signature": "(assembly:MachineAssembly, bodyMember:String, inserts:Array<{id:String, member:String}>):CastingInterfaceContext",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "FoundationJointCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FoundationJointCad.hx",
-     "doc": "Finite tip-bearing coverage from actual source components. This checks nominal\ncontact only: stability, strength, tightening and measured fit remain separate.",
-     "fields": [
-      {
-       "name": "contacts",
-       "kind": "method",
-       "signature": "(source:FoundationJointSources, joint:FoundationJoint, local:(String) -> Part, pose:(String) -> AssemblyFrame):Array<{id:String, report:PlanarCoverage}>",
-       "static": true
-      },
-      {
-       "name": "review",
-       "kind": "method",
-       "signature": "(input:CastingToolingInput):Array<ToolingValidation>",
-       "static": true,
-       "doc": "Reconstruct only standard/source geometry recorded in the fingerprint."
-      }
-     ]
-    },
-    {
-     "name": "FoundationToolingAdapter",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/FoundationToolingAdapter.hx",
-     "doc": "Detached copy of source design records and the authoritative hole facet.",
-     "fields": [
-      {
-       "name": "snapshot",
-       "kind": "method",
-       "signature": "(foundation:MineralFoundation, id:String, revision:Int, ?context:CastingInterfaceContext):CastingToolingInput",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "HardwareClassification",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingFabricationExport.hx",
-     "underlying": "String",
-     "fields": [
-      {
-       "name": "NonHardware",
-       "kind": "var",
-       "signature": ":HardwareClassification",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "SupportedHardware",
-       "kind": "var",
-       "signature": ":HardwareClassification",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "UnsupportedHardware",
-       "kind": "var",
-       "signature": ":HardwareClassification",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "HardwareDimensions",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingFabricationExport.hx",
-     "fields": [
-      {
-       "name": "classification",
-       "kind": "var",
-       "signature": ":HardwareClassification"
-      },
-      {
-       "name": "diameterMm",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "lengthMm",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      }
-     ]
-    },
-    {
-     "name": "InsertAnchorCadReview",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorCadReview.hx",
-     "doc": "Native CAD clearance, mold interference, cover/embedment, and boundary helpers for `InsertAnchorGeometry`."
-    },
-    {
-     "name": "InsertAnchorComponent",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
-     "fields": [
-      {
-       "name": "anchorId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":InsertAnchorComponentKind"
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":MachineComponent"
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "role",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "InsertAnchorComponentKind",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
-     "underlying": "String",
-     "fields": [
-      {
-       "name": "Bolt",
-       "kind": "var",
-       "signature": ":InsertAnchorComponentKind",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "InsertAnchorContext",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
-     "fields": [
-      {
-       "name": "FootprintOnly",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Casting",
-       "kind": "case",
-       "signature": "(body:Part, pose:AssemblyFrame, bodyKey:Null<String>)",
-       "doc": "`bodyKey` names `body`'s geometry, as `MachineComponent.geometryKey` of the casting it was realized from: equal\nkeys must mean equal solids. A derivation in a keyed casting is remembered; null derives every time."
-      }
-     ]
-    },
-    {
-     "name": "InsertAnchorDerivation",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
-     "doc": "A remembered derivation: the anchored source's values, or why no pattern fits.",
-     "fields": [
-      {
-       "name": "Built",
-       "kind": "case",
-       "signature": "(values:ComponentValues)"
-      },
-      {
-       "name": "Failed",
-       "kind": "case",
-       "signature": "(reason:String)"
-      }
-     ]
-    },
-    {
-     "name": "InsertAnchorGeometry",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
-     "doc": "Native checks of source hardware. Strength, locking evidence and tooling\ninterference remain separate; source shape bounds never substitute for solids.",
-     "fields": [
-      {
-       "name": "checkSourceClearance",
-       "kind": "method",
-       "signature": "(candidate:CastInsertPlacement, neighbours:SourceSteel, resin:Part, dimensions:Array<Float>, minimumClearance:Float):Void",
-       "static": true,
-       "doc": "Proud steel is permitted only beyond the declared casting face. Inside\nthe envelope it must remain in resin and clear all other source inserts,\n`neighbours`, whose steel is built once for every candidate tried."
-      },
-      {
-       "name": "reviewMold",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan):Array<ToolingValidation>",
-       "static": true,
-       "doc": "Actual source hardware against every realized tooling member. The insert's\nown threaded engagement and its own flange bearing geometry are intentional."
-      },
-      {
-       "name": "review",
-       "kind": "method",
-       "signature": "(input:CastingToolingInput, ?bearingStrengthMPa:Float, ?tensileStrengthMPa:Float):Array<ToolingValidation>",
-       "static": true
-      },
-      {
-       "name": "backPattern",
-       "kind": "method",
-       "signature": "(source:CastInsert, thread:ThreadSpec, rules:InsertAnchorRules, points:Array<InsertBackAnchorChoice>):CastInsert",
-       "static": true,
-       "doc": "Source authoring: add only the declared back-hole pattern. Existing bought-part\nhole routes remain unchanged, including transfer drilling after casting."
-      },
-      {
-       "name": "demand",
-       "kind": "method",
-       "signature": "(spec:InsertSpec, ruleId:String, factor:Float, liftingShareN:Float, anchorHoleIds:Array<String>):InsertAnchorDemand",
-       "static": true
-      },
-      {
-       "name": "choose",
-       "kind": "method",
-       "signature": "(spec:InsertSpec, rules:InsertAnchorRules, choices:Array<InsertAnchorChoice>):InsertAnchorage",
-       "static": true
-      },
-      {
-       "name": "components",
-       "kind": "method",
-       "signature": "(spec:InsertSpec):Array<InsertAnchorComponent>",
-       "static": true
-      },
-      {
-       "name": "requiredHoleLigament",
-       "kind": "method",
-       "signature": "(a:InsertHole, b:InsertHole):Float",
-       "static": true,
-       "doc": "Both holes must retain their declared material wall. Screw diametral\nclearance alone cannot protect the steel between intersecting bore spans."
-      },
-      {
-       "name": "axialEmbedment",
-       "kind": "method",
-       "signature": "(point:{x:Float, y:Float, z:Float}, direction:{x:Float, y:Float, z:Float}, bulk:Part):Float",
-       "static": true,
-       "doc": "Exact ray exit to the exposed composite-casting boundary. Steel/resin\ninterfaces do not substitute for that surface. Used by source sizing and\nits independent tooling review; source geometry is borrowed."
-      },
-      {
-       "name": "minimumClearancePadSide",
-       "kind": "method",
-       "signature": "(diameter:Float, thickness:Float, material:InsertMaterial):Float",
-       "static": true,
-       "doc": "Square land for a central clearance bore and corner anchors. Both bore\nwalls survive: the corner bore must lie wholly outside the central wall."
-      },
-      {
-       "name": "minimumOuterLand",
-       "kind": "method",
-       "signature": "(id:String, source:CastInsert, rule:InsertAnchorPatternRule, liftingShareN:Float):{x:Float, y:Float}",
-       "static": true,
-       "doc": "Resin land for the demand-admitted back pattern. Use the same footprint\nrule as the final native selection, rather than the smallest catalogue\nthread. Final casting containment and cover remain mandatory."
-      },
-      {
-       "name": "derive",
-       "kind": "method",
-       "signature": "(id:String, source:CastInsert, rule:InsertAnchorPatternRule, context:InsertAnchorContext, liftingShareN:Float):CastInsert",
-       "static": true
-      },
-      {
-       "name": "planarBoundary",
-       "kind": "method",
-       "signature": "(body:Part):Array<AnchorFace>",
-       "static": true,
-       "doc": "Copy exact trimmed planar boundaries once per selector invocation. The\nbody already comes from the shared finished-cavity realization; no local\nclipping, tessellation or bounding-box cavity substitution occurs here."
-      },
-      {
-       "name": "embeddedSolids",
-       "kind": "method",
-       "signature": "(rows:Array<EmbeddedInsertAnchors>, screws:PosedParts):Array<KeyedSolid>",
-       "static": true,
-       "doc": "`embeddedParts` as solids named by the screw's recipe and pose, built on demand from `screws` (which the caller closes\nonce the solids are used), for integrals that already know most of them."
-      },
-      {
-       "name": "embeddedParts",
-       "kind": "method",
-       "signature": "(rows:Array<EmbeddedInsertAnchors>):Array<Part>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "InsertAnchorHardware",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorHardware.hx",
-     "doc": "Source back-pattern authoring, screw selection, hole-ligament checks, and embedded anchor solids."
-    },
-    {
-     "name": "InsertAnchorPatternSolver",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorPatternSolver.hx",
-     "doc": "Memoized anchor pattern derivation, window cropping, and native containment confirmation."
-    },
-    {
-     "name": "InsertAnchorScreenDefect",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
-     "extends": [
-      "Exception"
-     ],
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(message:String, ?previous:Exception, ?native:Dynamic)"
-      }
-     ]
-    },
-    {
-     "name": "InsertDrawing",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertDrawing.hx",
-     "doc": "Nominal orthographic body views and source hole-entry projections, not CAM\ncontours. The hole schedule retains entry frames, depth, thread and route.\nCadKit's existing exporters render the same Drawing2D in both formats.",
-     "fields": [
-      {
-       "name": "review",
-       "kind": "method",
-       "signature": "(insert:CastingToolingInsert):InsertDrawingReview",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "InsertDrawingReview",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertDrawing.hx",
-     "fields": [
-      {
-       "name": "drawing",
-       "kind": "var",
-       "signature": ":Drawing2D"
-      },
-      {
-       "name": "validation",
-       "kind": "var",
-       "signature": ":ToolingValidation"
-      }
-     ]
-    },
-    {
-     "name": "InsertFixtureCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertFixtureCad.hx",
-     "doc": "Shared CAD realization of a source-hole carrier: all steel comes from the source input.",
-     "fields": [
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan):InsertFixtureReview",
-       "static": true,
-       "doc": "Exact removal graph after the explicitly required unscrewing operations.\nInsert/casting solids are stationary obstacles; only tooling is swept."
-      },
-      {
-       "name": "checkAssembly",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan, assembly:MachineAssembly, additional:Array<{direction:Vector, id:String}>):InsertFixtureReview",
-       "static": true
-      },
-      {
-       "name": "assembly",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan, cured:Bool = false):MachineAssembly",
-       "static": true,
-       "doc": "Explicit fastener release precedes the translation checks; the insert stays in the casting."
-      }
-     ]
-    },
-    {
-     "name": "InsertFixtureReview",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/InsertFixtureCad.hx",
-     "fields": [
-      {
-       "name": "directions",
-       "kind": "var",
-       "signature": ":Array<{id:String, x:Float, y:Float, z:Float}>"
-      },
-      {
-       "name": "releaseBeforeTranslation",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "removal",
-       "kind": "var",
-       "signature": ":ToolingSweepReport"
-      }
-     ]
-    },
-    {
-     "name": "MissingToolingInput",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingPackageManifest.hx",
-     "fields": [
-      {
-       "name": "artifacts",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "checks",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "reason",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "MoldDemoldingStep",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingMoldCad.hx",
-     "fields": [
-      {
-       "name": "dependsOn",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":DemoldingStepKind"
-      },
-      {
-       "name": "memberIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":ToolingCheckStatus"
-      }
-     ]
-    },
-    {
-     "name": "MoldPlayback",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldPlayback.hx",
-     "doc": "Static snapshots of checked steps, never a new motion/adhesion/flip simulation.",
-     "fields": [
-      {
-       "name": "frames",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, review:CastingMoldReview, memberIds:Array<String>):Array<MoldPlaybackFrame>",
-       "static": true
-      },
-      {
-       "name": "scene",
-       "kind": "method",
-       "signature": "(parts:Array<SceneArtifactPart>, id:String, frame:MoldPlaybackFrame, liftedEPS:Array<String>):SceneArtifactData",
-       "static": true,
-       "doc": "Static presentation scenes have no collision proxies or dynamics. Exact validation\nlives in the fingerprint-bound CAD review, not approximate viewer boxes."
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, review:CastingMoldReview, dir:String):Array<MoldPlaybackFrame>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "MoldPlaybackAction",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldPlayback.hx",
-     "underlying": "String",
-     "fields": [
-      {
-       "name": "Install",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Confirm",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "FitLooseHardware",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "ReleaseLooseHardware",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "WithdrawMember",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "ReorientCasting",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "ReleaseCoreBonds",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "BreakoutCore",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "MoldPlaybackFrame",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldPlayback.hx",
-     "fields": [
-      {
-       "name": "action",
-       "kind": "var",
-       "signature": ":MoldPlaybackAction"
-      },
-      {
-       "name": "activeMemberIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "castingPose",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "phase",
-       "kind": "var",
-       "signature": ":MoldPlaybackPhase"
-      },
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":ToolingCheckStatus"
-      },
-      {
-       "name": "stepId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "visibleMemberIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ]
-    },
-    {
-     "name": "MoldPlaybackPhase",
-     "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldPlayback.hx",
-     "underlying": "String",
-     "fields": [
-      {
-       "name": "Assembly",
-       "kind": "var",
-       "signature": ":MoldPlaybackPhase",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "Demolding",
-       "kind": "var",
-       "signature": ":MoldPlaybackPhase",
-       "static": true,
-       "final": true
-      }
-     ]
-    },
-    {
-     "name": "MoldSceneSources",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldSceneSources.hx",
-     "doc": "Scene ownership and provenance come from the same plan as physical tooling.",
-     "fields": [
-      {
-       "name": "features",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, casting:Part):Array<SceneSourceFeature>",
-       "static": true
-      },
-      {
-       "name": "attach",
-       "kind": "method",
-       "signature": "(data:SceneArtifactData, plan:CastingMoldPlan, features:Array<SceneSourceFeature>):SceneArtifactData",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "NativeCastingMoldKernel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/NativeCastingMoldKernel.hx",
-     "implements": [
-      "CastingMoldKernel"
-     ],
-     "doc": "Exact CAD queries used by non-box planning. Caches retain numbers only;\nevery native resource closes before a query returns, including throw paths.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "bounds",
-       "kind": "method",
-       "signature": "(region:CastingRegion, affectedId:String):Box3",
-       "doc": "Actual extrema for manufacturing stock selection, after all subtractions."
-      },
-      {
-       "name": "moments",
-       "kind": "method",
-       "signature": "(region:CastingRegion):CastingRegionMoments"
-      },
-      {
-       "name": "section",
-       "kind": "method",
-       "signature": "(region:CastingRegion, plane:AssemblyFrame, affectedId:String):Array<CastingSectionContour>"
-      },
-      {
-       "name": "prismaticSection",
-       "kind": "method",
-       "signature": "(region:CastingRegion, direction:{x:Float, y:Float, z:Float}, toleranceMm3:Float, affectedId:String):Null<CastingPrismSection>",
-       "doc": "A candidate section is accepted only when its complete extrusion has\nsymmetric difference within tolerance of the source solid. Null means\nthe source is not a representable line/arc prism along this direction."
-      },
-      {
-       "name": "prismaticBands",
-       "kind": "method",
-       "signature": "(region:CastingRegion, width:Float, depth:Float, height:Float, id:String):Array<CastingSectionBand>",
-       "doc": "Geometry bands only; machining access and wire-stock limits remain separate."
-      },
-      {
-       "name": "castingMass",
-       "kind": "method",
-       "signature": "(document:ToolingDocument):CastingMassProperties"
-      },
-      {
-       "name": "resinIntersections",
-       "kind": "method",
-       "signature": "(document:ToolingDocument, regions:Array<CastingRegion>):Array<Float>",
-       "doc": "True interior intersections with one source resin solid, clipped at the\ndeclared fill plane. Results retain query order; no qualification is cached."
-      }
-     ]
-    },
-    {
-     "name": "NativeFillPart",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingFillAnalysis.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":Part"
-      },
-      {
-       "name": "sourceIds",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      }
-     ],
-     "doc": "Boundary owners supplement the globally unique member ID. Anchor IDs are\nlocal to their insert, so both source IDs accompany the hardware member."
-    },
-    {
-     "name": "PanelCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/PanelCad.hx",
-     "doc": "Exact neutral-to-CadKit conversion shared by solid realization and drawings.",
-     "fields": [
-      {
-       "name": "segment",
-       "kind": "method",
-       "signature": "(s:CastingSegment):Segment",
-       "static": true
-      },
-      {
-       "name": "curves",
-       "kind": "method",
-       "signature": "(op:PanelOperation):Array<Segment>",
-       "static": true
-      },
-      {
-       "name": "prism",
-       "kind": "method",
-       "signature": "(op:PanelOperation, z0:Float, z1:Float):Part",
-       "static": true
-      },
-      {
-       "name": "recordPrism",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, op:PanelOperation, z0:Float, z1:Float):Feature",
-       "static": true,
-       "doc": "What `prism` builds, recorded in `b`."
-      },
-      {
-       "name": "contourPrism",
-       "kind": "method",
-       "signature": "(contour:Array<CastingSegment>, z0:Float, z1:Float):Part",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PanelDrawing",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/PanelDrawing.hx",
-     "doc": "Rendering stays in MachineKit; existing CadKit SVG/DXF writers consume Drawing2D.",
-     "fields": [
-      {
-       "name": "drawing",
-       "kind": "method",
-       "signature": "(source:PanelPlan):Drawing2D",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PanelKit",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/PanelKit.hx",
-     "fields": [
-      {
-       "name": "presentation",
-       "kind": "method",
-       "signature": "(plan:PanelAssemblyRecord, definition:AssemblyDefinition):AssemblyPresentation",
-       "static": true
-      },
-      {
-       "name": "assembly",
-       "kind": "method",
-       "signature": "(plan:PanelAssemblyRecord, material:String = \"birch plywood\", ?finishedComponents:Map<String, MachineComponent>):MachineAssembly",
-       "static": true
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(plan:PanelAssemblyRecord):ToolingSweepReport",
-       "static": true
-      },
-      {
-       "name": "checkToolAccess",
-       "kind": "method",
-       "signature": "(plan:PanelAssemblyRecord, accesses:Array<{clearance:Part, id:String}>, contactVolumeToleranceMm3:Float = 1e-5):Void",
-       "static": true,
-       "doc": "Borrowed free-approach tool envelopes; contact/engagement belongs outside them."
-      }
-     ]
-    },
-    {
-     "name": "PlanarContactCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/PlanarContactCad.hx",
-     "doc": "Exact nominal planar face coverage, with the real boundaries and holes.\nA volume section through an interior plane is not a boundary contact.\nPhysical hardware, alignment evidence and replication chemistry stay separate.",
-     "fields": [
-      {
-       "name": "coverage",
-       "kind": "method",
-       "signature": "(support:Part, supportFrame:AssemblyFrame, target:Part, targetFrame:AssemblyFrame):PlanarCoverage",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PlanarCoverage",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/PlanarContactCad.hx",
-     "fields": [
-      {
-       "name": "areas",
-       "kind": "var",
-       "signature": ":PlanarCoverageAreas"
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":ToolingCheckStatus"
-      }
-     ]
-    },
-    {
-     "name": "PlanarCoverageAreas",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/PlanarContactCad.hx",
-     "fields": [
-      {
-       "name": "NotEvaluated",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Evaluated",
-       "kind": "case",
-       "signature": "(targetMm2:Float, uncoveredMm2:Float)"
-      }
-     ]
-    },
-    {
-     "name": "ReleaseGeometryPart",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingReleaseExport.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":Part"
-      },
-      {
-       "name": "sourceIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":Null<ReleaseStockFrame>"
-      },
-      {
-       "name": "substrate",
-       "kind": "var",
-       "signature": ":ReleaseSubstrate"
-      }
-     ]
-    },
-    {
-     "name": "ReleaseStockFrame",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingReleaseExport.hx",
-     "fields": [
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":PanelStockSpec"
-      }
-     ]
-    },
-    {
-     "name": "RemovalMember",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/SweptRemoval.hx",
-     "fields": [
-      {
-       "name": "direction",
-       "kind": "var",
-       "signature": ":Vector"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":Part"
-      }
-     ]
-    },
-    {
-     "name": "RemovalReport",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/SweptRemoval.hx",
-     "alias": "ToolingSweepReport"
-    },
-    {
-     "name": "ReplicationContactCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ReplicationContactCad.hx",
-     "doc": "Native replication qualification uses the shared finite boundary checker.",
-     "fields": [
-      {
-       "name": "review",
-       "kind": "method",
-       "signature": "(input:CastingToolingInput, jigs:Array<ReplicationJig>):Array<ToolingValidation>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SocketFixtureCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/SocketFixtureCad.hx",
-     "doc": "Coupon review walls around the common source-insert fixture; no socket specification is duplicated here.",
-     "fields": [
-      {
-       "name": "panels",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan):PanelAssemblyRecord",
-       "static": true
-      },
-      {
-       "name": "cavity",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan):Box3",
-       "static": true,
-       "doc": "This review enclosure deliberately accepts one exact rectangular casting envelope."
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan):InsertFixtureReview",
-       "static": true
-      },
-      {
-       "name": "presentation",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan, definition:AssemblyDefinition):AssemblyPresentation",
-       "static": true,
-       "doc": "Views refer to the single engineering assembly, in its length unit."
-      },
-      {
-       "name": "assembly",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan, cured:Bool = false):MachineAssembly",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SourceSteel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/SourceSteel.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "The placed source steel a candidate insert is checked against (`InsertAnchorGeometry.checkSourceClearance`): each\nneighbouring insert's blank fused with its anchor hardware, at its pose, with its bounds. A sizing loop tries many\ncandidates against the same neighbours, and most are settled by the bounds alone: each neighbour's bounds are taken\nwhen it is added (its blank's and its screws' boxes carried to the pose, which contain the fused solid), and its solid\nis built the first time a candidate comes near it, then kept. The solids are native and belong to this object: close\nit when the loop is done.",
-     "fields": [
-      {
-       "name": "rows",
-       "kind": "var",
-       "signature": ":Array<CastInsertPlacement>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(rows:Array<CastInsertPlacement>)"
-      },
-      {
-       "name": "add",
-       "kind": "method",
-       "signature": "(row:CastInsertPlacement):Void",
-       "doc": "A neighbour placed after construction, such as a lifting insert just chosen."
-      },
-      {
-       "name": "solid",
-       "kind": "method",
-       "signature": "(index:Int):Part",
-       "doc": "Neighbour `index` (as in `rows`), placed: kept by this object, do not close it."
-      },
-      {
-       "name": "box",
-       "kind": "method",
-       "signature": "(index:Int):PartBox",
-       "doc": "Bounds containing `solid(index)`, including its anchor hardware."
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "SweptRemoval",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/SweptRemoval.hx",
-     "doc": "Exact straight-translation sweeps. Inputs remain borrowed; every temporary is closed.\nStandalone swept solids require supported boundary surfaces. Relation checks\nmay also certify the same predicate from rigorous inner/outer bounds.",
-     "fields": [
-      {
-       "name": "sweep",
-       "kind": "method",
-       "signature": "(part:Part, delta:Vector):Part",
-       "static": true
-      },
-      {
-       "name": "intersectionVolume",
-       "kind": "method",
-       "signature": "(a:Part, b:Part):Float",
-       "static": true
-      },
-      {
-       "name": "analyze",
-       "kind": "method",
-       "signature": "(members:Array<RemovalMember>, contactVolumeToleranceMm3:Float = 1e-5):RemovalReport",
-       "static": true,
-       "doc": "Full-set diagonal clears every possible projected bound along a unit direction."
-      }
-     ]
-    },
-    {
-     "name": "ToolingBlock",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingBlock.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Rebuildable block in stock coordinates [0,w] x [0,d] x [0,h].\nVisual material is explicit; supplier/process evidence remains in CastingMoldCore.",
-     "fields": [
-      {
-       "name": "fromBox",
-       "kind": "method",
-       "signature": "(b:Box3, material:String):ToolingBlock",
-       "static": true
-      },
-      {
-       "name": "placedBox",
-       "kind": "method",
-       "signature": "(b:Box3):Part",
-       "static": true
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?input:ComponentValues)"
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "ToolingDiagnostics",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingDiagnostics.hx",
-     "doc": "Use the same code/subject/severity vocabulary as machinekit.design.",
-     "fields": [
-      {
-       "name": "fromValidation",
-       "kind": "method",
-       "signature": "(records:Array<ToolingValidation>):Diagnostics",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingExplode",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingExplode.hx",
-     "doc": "Converts producer review displacements to the presentation's parent-frame coordinates.",
-     "fields": [
-      {
-       "name": "presentation",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, producer:String, displacements:Map<String, AssemblyVector>):AssemblyPresentation",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingFabricationExport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingFabricationExport.hx",
-     "doc": "Lists and shop-review drawings from neutral records. No alternative SVG/DXF writers.",
-     "fields": [
-      {
-       "name": "classify",
-       "kind": "method",
-       "signature": "(component:MachineComponent):HardwareDimensions",
-       "static": true
-      },
-      {
-       "name": "panels",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, f:FabricationPlan):Array<PanelPlan>",
-       "static": true
-      },
-      {
-       "name": "insertAnchorageReport",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, sourceFingerprint:String, spec:FabricationSpec):{format:String, inputFingerprint:String, inserts:Array<{id:String, pose:AssemblyFrame, spec:JsonValue}>, materialInputs:{mixBearingStressMPa:Null<Float>, mixTensileStrengthMPa:Null<Float>}, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
-       "static": true
-      },
-      {
-       "name": "foundationJointReport",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, sourceFingerprint:String):{format:String, inputFingerprint:String, processes:Array<FoundationJointProcess>, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
-       "static": true
-      },
-      {
-       "name": "replicationReport",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, sourceFingerprint:String):{format:String, inputFingerprint:String, jigs:Array<JsonValue>, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
-       "static": true
-      },
-      {
-       "name": "coreSupportRecords",
-       "kind": "method",
-       "signature": "(cores:Array<CastingMoldCore>, panels:Array<PanelPlacement>):Array<{coreId:String, featureId:String, removal:CoreRemoval, support:CoreSupport, ?withdrawal:Null<{x:Float, y:Float, z:Float}>}>",
-       "static": true,
-       "doc": "Manual breakup does not claim an intact removal vector."
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, f:FabricationPlan, dir:String, ?formerReport:FormerShopReport):Array<ToolingValidation>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingFastenerFit",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingFastenerFit.hx",
-     "doc": "Nominal geometric engagement from the actual selected components. This does\nnot establish tightening, strip strength, load capacity or physical evidence.",
-     "fields": [
-      {
-       "name": "nutOverlap",
-       "kind": "method",
-       "signature": "(screw:SocketHeadCapScrew, screwPose:AssemblyFrame, nut:HexNut, nutPose:AssemblyFrame):Float",
-       "static": true,
-       "doc": "Exact coaxial interval overlap, using the screw's full threaded length\nmeasured from its tip. Nut CAD runs from local Z=0 to Z=height; screw CAD\nruns toward -Z from its head bearing face. Reversed nut placement is valid."
-      },
-      {
-       "name": "requireNut",
-       "kind": "method",
-       "signature": "(screw:SocketHeadCapScrew, screwPose:AssemblyFrame, nut:HexNut, nutPose:AssemblyFrame, id:String):Void",
-       "static": true,
-       "doc": "Require the entire nominal nut thickness to be on full screw thread.\nThis deliberately does not use the insert-steel engagement policy: the\nselected standard nut is a different component and its strength is separate."
-      }
-     ]
-    },
-    {
-     "name": "ToolingFiles",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingFiles.hx",
-     "doc": "Generated output trees also work in fresh checkouts with no prior tooling build.",
-     "fields": [
-      {
-       "name": "directory",
-       "kind": "method",
-       "signature": "(path:String):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingHardwareCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingHardwareCad.hx",
-     "doc": "Nominal metric stack from the plan's selected screw diameter.",
-     "fields": [
-      {
-       "name": "throughBolt",
-       "kind": "method",
-       "signature": "(a:MachineAssembly, id:String, diameter:Float, grip:Float, pose:AssemblyFrame):Void",
-       "static": true
-      },
-      {
-       "name": "purchasableFixtureLength",
-       "kind": "method",
-       "signature": "(hole:InsertHole, plannedLength:Float):Float",
-       "static": true,
-       "doc": "A planned fixture screw length is a derived number (panel grip plus the thread's minimum insertion). The screw\nthat is bought is the shortest ISO 4762 length that reaches it, so the part number names a purchasable item.\nThe result excludes the washer, like the planned length."
-      },
-      {
-       "name": "fixtureScrew",
-       "kind": "method",
-       "signature": "(a:MachineAssembly, id:String, hole:InsertHole, length:Float, pose:AssemblyFrame, holePose:AssemblyFrame):Void",
-       "static": true,
-       "doc": "A nominal study screw into a real source hole. Length excludes its washer.\nValidate the actual standard component before mutating the assembly."
-      },
-      {
-       "name": "fixtureStud",
-       "kind": "method",
-       "signature": "(a:MachineAssembly, id:String, hole:InsertHole, length:Float, pose:AssemblyFrame, holePose:AssemblyFrame):Void",
-       "static": true,
-       "doc": "A stud through a grip no standard screw reaches: threaded rod into the source hole, with a washer and nut where the\nscrew's head would bear. `length` is the planned grip plus insertion, so the tip stops exactly where it was planned\nand rounding the cut to whole millimetres only lengthens the end outside the nut."
-      }
-     ]
-    },
-    {
-     "name": "ToolingInsertCad",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingInsertCad.hx",
-     "doc": "A copy back into the common source component: no inferred holes, roles or dimensions.",
-     "fields": [
-      {
-       "name": "component",
-       "kind": "method",
-       "signature": "(insert:CastingToolingInsert):CastInsert",
-       "static": true
-      },
-      {
-       "name": "serviceComponent",
-       "kind": "method",
-       "signature": "(insert:CastingToolingInsert):CastInsert",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingPackageManifest",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingPackageManifest.hx",
-     "doc": "Deterministic inventory of a freshly generated directory, excluding this manifest itself.",
-     "fields": [
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(dir:String, f:FabricationPlan, checks:Array<ToolingValidation>, plan:CastingMoldPlan, ?process:CastingProcessSpec):Void",
-       "static": true
-      },
-      {
-       "name": "missingInputs",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, f:FabricationPlan, checks:Array<ToolingValidation>, ?process:CastingProcessSpec):Array<MissingToolingInput>",
-       "static": true,
-       "doc": "Presentation only: collect typed unresolved values and their existing Pending\ndependencies. This does not rerun checks or change their status/readiness."
-      },
-      {
-       "name": "statusText",
-       "kind": "method",
-       "signature": "(checks:Array<ToolingValidation>, missing:Array<MissingToolingInput>, files:Array<String>):String",
-       "static": true
-      },
-      {
-       "name": "verify",
-       "kind": "method",
-       "signature": "(dir:String):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingPanel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingPanel.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Rebuildable exact panel; material is an explicit CAD/BOM material selection.",
-     "fields": [
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "fromPlan",
-       "kind": "method",
-       "signature": "(plan:PanelPlan, material:String = \"birch plywood\"):ToolingPanel",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?input:ComponentValues)"
-      },
-      {
-       "name": "plan",
-       "kind": "method",
-       "signature": "():PanelPlan"
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "ToolingPin",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingPin.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Nominal locating pins and stepped bore masks; supplier fits need qualification.",
-     "fields": [
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?input:ComponentValues)"
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "setMaterial",
-       "kind": "method",
-       "signature": "(spec:String):Void"
-      },
-      {
-       "name": "boreSeat",
-       "kind": "method",
-       "signature": "(mask:MachineComponent):AssemblyFrame",
-       "static": true,
-       "doc": "A bore mask's frame in its hole's frame (z = 0 at the entry, +z into the bore): a pin already runs along\n+z; a threaded mask is a set screw, which is turned so its socket stays at the entry."
-      },
-      {
-       "name": "boreMask",
-       "kind": "method",
-       "signature": "(hole:InsertHole, ?plugLength:Float):MachineComponent",
-       "static": true
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "ToolingPresentation",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingPresentation.hx",
-     "doc": "Adapts planner order and world withdrawal directions; the viewer never sorts the steps.",
-     "fields": [
-      {
-       "name": "socket",
-       "kind": "method",
-       "signature": "(plan:InsertPlatePlan, artifact:SceneArtifactData, review:InsertFixtureReview, retainedScrewVolume:Float):AssemblyPresentation",
-       "static": true
-      },
-      {
-       "name": "box",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, artifact:SceneArtifactData, review:BoxMoldReview):AssemblyPresentation",
-       "static": true
-      },
-      {
-       "name": "casting",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, artifact:SceneArtifactData, review:CastingMoldReview):AssemblyPresentation",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingProcessExport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingProcessExport.hx",
-     "doc": "Neutral process results enter the same fabrication manifest/readiness gate.",
-     "fields": [
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, spec:CastingProcessSpec, gravityMps2:Float, dir:String, review:Null<CastingMoldReview>, ?fabrication:FabricationSpec, ?foundation:MineralFoundation, ?existing:CastingProcessReport, ?interfaceContext:CastingInterfaceContext):Array<ToolingValidation>",
-       "static": true
-      },
-      {
-       "name": "writeAggregate",
-       "kind": "method",
-       "signature": "(p:CastingMoldPlan, report:AggregateReport, dir:String):{groups:Array<Array<String>>, witnesses:Array<Array<String>>}",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingReleaseExport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingReleaseExport.hx",
-     "doc": "Actual face/solid intersections define wet tooling and steel bond surfaces.\nBounds only cull impossible masking contacts; surviving pairs use exact CAD\ndistance. Native resources remain owned until the final contact query closes.",
-     "fields": [
-      {
-       "name": "fromGeometry",
-       "kind": "method",
-       "signature": "(sourceId:String, system:ReleaseSystem, coveringThicknessMm:Float, resin:Part, parts:Array<ReleaseGeometryPart>):ReleasePlan",
-       "static": true,
-       "doc": "Borrowed geometry; a single exact surface query serves mold and fixture\nassemblies. Each contact query uses its own copies and closes on throw."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, shop:FormerShopReport):ReleasePlan",
-       "static": true
-      },
-      {
-       "name": "fromAssembly",
-       "kind": "method",
-       "signature": "(document:ToolingDocument, assembly:MachineAssembly):ReleasePlan",
-       "static": true,
-       "doc": "Fixture assemblies supply their already-built source casting and parts.\nSurface extraction and process planning are the same path as mold tooling."
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan, shop:FormerShopReport, dir:String, ?chemical:ToolingValidation):Array<ToolingValidation>",
-       "static": true
-      },
-      {
-       "name": "writeAssembly",
-       "kind": "method",
-       "signature": "(document:ToolingDocument, assembly:MachineAssembly, dir:String):Array<ToolingValidation>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingSectionDrawing",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSectionDrawing.hx",
-     "doc": "Nominal section sheets from actual finished tooling, without stock-bound\nsilhouettes or cutter compensation. Existing CadKit exporters own text output.",
-     "fields": [
-      {
-       "name": "sheet",
-       "kind": "method",
-       "signature": "(volume:MoldVolume, frame:AssemblyFrame, levels:Array<Float>):ToolingSectionSheet",
-       "static": true
-      },
-      {
-       "name": "byDirection",
-       "kind": "method",
-       "signature": "(volume:MoldVolume, direction:{x:Float, y:Float, z:Float}):ToolingSectionSheet",
-       "static": true,
-       "doc": "Reference sections along a declared removal direction. Actual extrema,\nnot bounding-box faces, determine the end sections."
-      },
-      {
-       "name": "draw",
-       "kind": "method",
-       "signature": "(part:Part, id:String, frame:AssemblyFrame, levels:Array<Float>):ToolingSectionSheet",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingSectionRecord",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSectionReview.hx",
-     "fields": [
-      {
-       "name": "geometryFingerprint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sections",
-       "kind": "var",
-       "signature": ":Array<CastingSection>"
-      },
-      {
-       "name": "validation",
-       "kind": "var",
-       "signature": ":ToolingValidation"
-      }
-     ]
-    },
-    {
-     "name": "ToolingSectionReview",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSectionReview.hx",
-     "doc": "Finished-tooling drawing evidence, separate from machining and physical fit.",
-     "fields": [
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(plan:CastingMoldPlan):ToolingSectionReviewResult",
-       "static": true
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(review:ToolingSectionReviewResult, sourceFingerprint:String):{drawings:Array<ToolingSectionRecord>, format:String, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
-       "static": true
-      },
-      {
-       "name": "filename",
-       "kind": "method",
-       "signature": "(id:String):String",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ToolingSectionReviewResult",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSectionReview.hx",
-     "fields": [
-      {
-       "name": "records",
-       "kind": "var",
-       "signature": ":Array<ToolingSectionRecord>"
-      },
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": ":Array<{id:String, sheet:ToolingSectionSheet}>"
-      },
-      {
-       "name": "validation",
-       "kind": "var",
-       "signature": ":Array<ToolingValidation>"
-      }
-     ]
-    },
-    {
-     "name": "ToolingSectionSheet",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSectionDrawing.hx",
-     "fields": [
-      {
-       "name": "drawing",
-       "kind": "var",
-       "signature": ":Drawing2D"
-      },
-      {
-       "name": "sections",
-       "kind": "var",
-       "signature": ":Array<CastingSection>"
-      }
-     ]
-    },
-    {
-     "name": "ToolingSourceCasting",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSourceCasting.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "A detached casting source, with one strict neutral encoding and exact cavities.",
-     "fields": [
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "fromInput",
-       "kind": "method",
-       "signature": "(input:CastingToolingInput):ToolingSourceCasting",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(values:ComponentValues)"
-      },
-      {
-       "name": "input",
-       "kind": "method",
-       "signature": "():CastingToolingInput"
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "setMaterial",
-       "kind": "method",
-       "signature": "(spec:String):Void"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The source casting as recorded steps, as a `MineralCasting` records: its envelope, one cavity per feature, and its bolted anchors."
-      }
-     ]
-    },
-    {
-     "name": "ToolingVolume",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingVolume.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Rebuildable exact finished tooling volume, in mold coordinates (mm).",
-     "fields": [
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "fromVolume",
-       "kind": "method",
-       "signature": "(v:MoldVolume, ?materialSpec:String):ToolingVolume",
-       "static": true
-      },
-      {
-       "name": "fromCoreCutting",
-       "kind": "method",
-       "signature": "(id:String, cutting:CoreCutting):ToolingVolume",
-       "static": true,
-       "doc": "Realize finished foam, never the rectangular cutting blank. Placement is\nthe record's stockToMold frame, supplied by the assembly caller."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?input:ComponentValues)"
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      },
-      {
-       "name": "geometryOf",
-       "kind": "method",
-       "signature": "(v:MoldVolume):Part",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "WallObstacle",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingWallReview.hx",
-     "fields": [
-      {
-       "name": "assemblyIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "box",
-       "kind": "var",
-       "signature": ":Box3"
-      },
-      {
-       "name": "featureIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "ids",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "insert",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":Part"
-      },
-      {
-       "name": "tooling",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ]
-    },
-    {
-     "name": "WallPlane",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingWallReview.hx",
-     "fields": [
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "box",
-       "kind": "var",
-       "signature": ":Box3"
-      },
-      {
-       "name": "coordinate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":Model"
-      },
-      {
-       "name": "normal",
        "kind": "var",
        "signature": ":Float"
       }
@@ -70631,7 +68433,7 @@
     {
      "name": "ArcTorchFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/ArcTorchFacet.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/ArcTorchFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -70682,116 +68484,9 @@
      ]
     },
     {
-     "name": "GantryWelderBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/welding/GantryWelderBlueprint.hx",
-     "doc": "ADR-006 Order of Work #4: Coded Gantry Welder Blueprint (pure data, zero CadKit/collisionkit imports).\n\nRepresents ONLY the calculated gantry machine (bridge, carriage, Z column, CA welding head, and\noptional on-bridge wire feeder). User-authored cell items — work table, fixtures, gas cylinder,\nwelding power source, hoses, power cables, and consumables — live alongside this single occurrence\nin the fixed-grammar `.assembly.hxon` file with zero overlay reconciliation.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "wireFeedChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "requiresWaterCooling",
-       "kind": "method",
-       "signature": "(torchCurrent:Current):Bool",
-       "static": true,
-       "doc": "Whether the torch current rating requires water cooling (`> 350 A`)."
-      },
-      {
-       "name": "nominalArcPower",
-       "kind": "method",
-       "signature": "(torchCurrent:Current):Power",
-       "static": true,
-       "doc": "Nominal continuous MIG arc power at 28 V (`NOMINAL_ARC_VOLTAGE * torchCurrent`)."
-      },
-      {
-       "name": "workEnvelopeVolume",
-       "kind": "method",
-       "signature": "(spanX:Length, travelY:Length, zStroke:Length):Volume",
-       "static": true,
-       "doc": "Usable welding work envelope volume `spanX * travelY * zStroke`."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the coded gantry welder.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
-      }
-     ]
-    },
-    {
-     "name": "GantryWelderParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/welding/GantryWelderBlueprint.hx",
-     "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint.",
-     "fields": [
-      {
-       "name": "spanX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "travelY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "zStroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "torchAmpRating",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "wireFeed",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(spanX:Float = 1200.0, travelY:Float = 1000.0, zStroke:Float = 600.0, torchAmpRating:Float = 350.0, wireFeed:String = \"integrated\")",
-       "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint."
-      }
-     ]
-    },
-    {
      "name": "GasCylinder",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/GasCylinder.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/GasCylinder.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -70849,7 +68544,7 @@
     {
      "name": "JointType",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeam.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeam.hx",
      "doc": "How the two members of a seam meet, found from the faces' geometry (see `WeldSeams`).",
      "fields": [
       {
@@ -70881,7 +68576,7 @@
     {
      "name": "RecipeWire",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingRecipe.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingRecipe.hx",
      "fields": [
       {
        "name": "depositionEfficiency",
@@ -70904,7 +68599,7 @@
     {
      "name": "SeamCandidate",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeams.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeams.hx",
      "fields": [
       {
        "name": "a",
@@ -70947,7 +68642,7 @@
     {
      "name": "SeamChain",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeams.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeams.hx",
      "fields": [
       {
        "name": "closed",
@@ -70965,7 +68660,7 @@
     {
      "name": "SeamEdge",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeams.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeams.hx",
      "doc": "One edge of a member's B-rep, for seam finding.",
      "fields": [
       {
@@ -71003,7 +68698,7 @@
     {
      "name": "SeamFace",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeam.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeam.hx",
      "fields": [
       {
        "name": "face",
@@ -71021,7 +68716,7 @@
     {
      "name": "SeamFrame",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeam.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeam.hx",
      "doc": "The pose a torch holds at one place on a seam. All vectors are unit and expressed in the frame the\nseam is in (the workpiece's, until `transformed` moves it).",
      "fields": [
       {
@@ -71079,7 +68774,7 @@
     {
      "name": "SeamMember",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeams.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeams.hx",
      "fields": [
       {
        "name": "id",
@@ -71097,7 +68792,7 @@
     {
      "name": "SeamSolid",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeams.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeams.hx",
      "doc": "A member's faces and edges with their adjacency, read once from its part.",
      "fields": [
       {
@@ -71129,7 +68824,7 @@
     {
      "name": "SeamSurface",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeams.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeams.hx",
      "doc": "One face of a member's B-rep, for seam finding.",
      "fields": [
       {
@@ -71193,7 +68888,7 @@
     {
      "name": "TorchPlace",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingMission.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingMission.hx",
      "fields": [
       {
        "name": "position",
@@ -71211,7 +68906,7 @@
     {
      "name": "WeldAccess",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingMission.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingMission.hx",
      "doc": "Whether a seam can be welded where the weldment stands: reachable by the robot with the torch at the seam's frames, and the\ntorch and arm clear of the workpiece, fixtures, table and equipment (but for the wire tip at the seam). It belongs to\nwhoever knows the robot and its cell, so the generator asks it per seam and does not know how it decides.",
      "fields": [
       {
@@ -71225,7 +68920,7 @@
     {
      "name": "WeldJoint",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/Weldment.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/Weldment.hx",
      "fields": [
       {
        "name": "a",
@@ -71263,7 +68958,7 @@
     {
      "name": "WeldMetal",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldMetal.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldMetal.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -71309,7 +69004,7 @@
     {
      "name": "WeldProbeFace",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbeGeometry.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbeGeometry.hx",
      "doc": "A polygonal CAD face available to touch sensing, expressed in the weldment reference frame.",
      "fields": [
       {
@@ -71398,7 +69093,7 @@
     {
      "name": "WeldProbeGeometry",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbeGeometry.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbeGeometry.hx",
      "doc": "CAD-only contact patches and nominal visibility; runtime owns reach, motion and observations.",
      "fields": [
       {
@@ -71456,7 +69151,7 @@
     {
      "name": "WeldProbeObservedBounds",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbeUncertainty.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbeUncertainty.hx",
      "implements": [
       "WeldProbeUncertainty"
      ],
@@ -71477,7 +69172,7 @@
     {
      "name": "WeldProbeParkingBounds",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbeParkingBounds.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbeParkingBounds.hx",
      "implements": [
       "WeldProbeUncertainty"
      ],
@@ -71503,7 +69198,7 @@
     {
      "name": "WeldProbePatterns",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbePatterns.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbePatterns.hx",
      "doc": "Select geometrically observable contact patterns from patches large enough for the current uncertainty.",
      "fields": [
       {
@@ -71517,7 +69212,7 @@
     {
      "name": "WeldProbeRegionBounds",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbeParkingBounds.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbeParkingBounds.hx",
      "doc": "Conservative plane-intersection uncertainty in the CAD model's length unit.",
      "fields": [
       {
@@ -71560,7 +69255,7 @@
     {
      "name": "WeldProbeStage",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbePatterns.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbePatterns.hx",
      "doc": "A CAD-derived stage of a 3–2–1 registration sequence, before arm-motion feasibility checks.",
      "fields": [
       {
@@ -71604,7 +69299,7 @@
     {
      "name": "WeldProbeUncertainty",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldProbeUncertainty.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldProbeUncertainty.hx",
      "doc": "Search-ray intersection bounds in the CAD model's length unit, for the current probe placement.",
      "fields": [
       {
@@ -71617,7 +69312,7 @@
     {
      "name": "WeldRun",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingMission.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingMission.hx",
      "doc": "One weld of the mission: seams that run on from one another, in the order and direction they are welded.",
      "fields": [
       {
@@ -71665,7 +69360,7 @@
     {
      "name": "WeldSeam",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeam.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeam.hx",
      "doc": "A weld seam found where two members meet: a straight edge between a face of each, in the frame of the\nworkpiece. It is never authored. The faces are named by their topological names, so the seam keeps\nits name, and follows its edge, as the members are edited.\n\nThe torch frame comes from the geometry. The tangent runs along the edge; the torch axis is the\nbisector of the two faces' outward normals (the open side of the corner), then tilted by the work angle\nabout the tangent and by the travel angle about the work-angled axis. A positive travel angle pushes\n(the wire points ahead of the torch, in the direction of travel); a negative one drags. A positive work\nangle leans the axis toward the first face's side.",
      "fields": [
       {
@@ -71825,7 +69520,7 @@
     {
      "name": "WeldSeams",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldSeams.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldSeams.hx",
      "doc": "Finds weld seams where two members meet, from their geometry alone.\n\nTwo kinds of contact are looked for, both between planar faces:\n- **Edge on face (fillet, lap).** An edge of one member lies on a face of the other, and the member's face\nthat holds that edge lies flat against it (opposite normals). That face is the contact; the member's\nother face on the edge is the side face. The seam is the stretch of that edge where the other member's\nface continues past it, on the side the side face looks toward: the open side of the corner. Where the\nface stops (a flush end, or the edge of a plate), there is no corner and so no seam. Only edges on the\ncontact face's outer boundary count, so the inside of a hollow section is left alone. The joint is a\nfillet when the contact is narrower than the side face is tall (a T-joint) and a lap when it is wider.\n- **Edge to edge (butt, corner).** An edge of each member coincides, and the faces on either side that\nmeet flat against each other are the contact. The seam is the groove the two other faces make.\n\nEach seam runs between one face of each member, named by the two faces' topological names. A tube\nsection's perimeter is one seam per side, since each side lies between a different pair of faces;\n`chains` joins the sides that run on from one another.",
      "fields": [
       {
@@ -71854,7 +69549,7 @@
     {
      "name": "WeldingControlInterface",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingControlInterface.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingControlInterface.hx",
      "doc": "How a controller drives a welding power source.",
      "fields": [
       {
@@ -71874,7 +69569,7 @@
     {
      "name": "WeldingEquipment",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingEquipment.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingEquipment.hx",
      "doc": "Reads the welding equipment of an assembly from its parts' capabilities and its connections.\n\nGrounded work is derived, never listed: the power source's work lead (`weldNegative`) is traced\nto the work clamp it is connected to, and the clamp's mates say what it sits on. The weld\ncircuit returns through that member and through every member welded to it (a `Weldment`'s\nmembers are one conductor: welded joints carry current, and a seam's two sides are the same\nmetal). A mate does not make a conductor: a workpiece lying on a table is positioned there, not\nbonded to it, so the table stays outside the circuit unless the clamp is on the table.",
      "fields": [
       {
@@ -71889,7 +69584,7 @@
     {
      "name": "WeldingEquipmentData",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingEquipment.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingEquipment.hx",
      "fields": [
       {
        "name": "depositionEfficiency",
@@ -71932,7 +69627,7 @@
     {
      "name": "WeldingInterfaces",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingInterfaces.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingInterfaces.hx",
      "doc": "The service interfaces welding equipment shares, so a torch, feeder, power source and cylinder\nmate only through the connections a real set-up has.",
      "fields": [
       {
@@ -71975,7 +69670,7 @@
     {
      "name": "WeldingMission",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingMission.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingMission.hx",
      "doc": "The mission that welds a whole weldment, generated from the seams its declared joints have (`Weldment.find`), so that adding\na member adds its seams. Nothing in it is authored: the seams come from the members' geometry, the process from the leg and\nthe wire (`WeldingRecipe`), and what a seam needs of the robot is asked of a `WeldAccess`.\n\n- **One step per run.** `WeldSeams.chains` joins the sides that meet end to end (a tube's four sides), and each chain is one\n`weld` step, welded with the arc up from corner to corner. A chain whose seams ask for different legs is split where the\nleg changes, since a step has one process.\n- **Order.** The runs are ordered to keep the torch from travelling and turning through the air: a greedy nearest-neighbour\ntour. From where the torch is (`home`, the ready pose) the next run is the one, and the way of welding it, whose start is\nnearest to where the torch ended, measured as the distance between the two places plus `TURN_COST` millimetres per radian\nof the angle between the two wire directions (reorienting the torch is slower than moving it). The way of welding is each\nrun's choice of direction (the run, or its seams, reversed) and, for a closed run, of the corner it starts at. A greedy\ntour is not the shortest, but the runs of a weldment are few and the cost is only the air time between them; the tour\nand its totals are reported (`airTravel`, `turned`) so that a better order can be told from a worse.\n- **Every seam must be weldable.** A joint with no seam, a seam of a joint type that is not deposited yet (only fillets\nare), and a seam the robot cannot reach or cannot weld clear of the work are errors in `diagnostics`, each naming the seam\nand why, and the mission is then not generated (`steps` is empty; `require` throws). The weldment is the cell's own CAD,\nwhich we can change, so a joint that cannot be welded is a fault in the design to be fixed, not something to skip silently\nand weld around. A seam is judged in both directions it can be welded in: it is unweldable only if neither works.",
      "fields": [
       {
@@ -72041,7 +69736,7 @@
     {
      "name": "WeldingPassRecipe",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingRecipe.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingRecipe.hx",
      "fields": [
       {
        "name": "edgeDwell",
@@ -72089,7 +69784,7 @@
     {
      "name": "WeldingPowerSource",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingPowerSource.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingPowerSource.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -72160,7 +69855,7 @@
     {
      "name": "WeldingProcess",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingProcess.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingProcess.hx",
      "doc": "An arc process a welding power source can run.",
      "fields": [
       {
@@ -72185,7 +69880,7 @@
     {
      "name": "WeldingRecipe",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingRecipe.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingRecipe.hx",
      "doc": "How a weld is run, derived from the seam and the wire: the settings of a MIG fillet in solid steel wire that lay a leg\nof the size the weldment asks for. Nothing in it is a seam's geometry; that comes from the CAD (`WeldSeam`). The\nrecipe is the generator's inverse of what the simulated welder does: it picks a wire speed for the leg, the voltage\nthat goes with it, and the travel speed at which that wire speed deposits the cross-section of an equal-leg fillet,\n`area = leg² / 2`. It assumes the wire's deposition efficiency, which the CAD gives with the wire. The leg the weld then\nreaches is measured, not derived: the player compares the bead the welder laid with the leg asked for, so a wrong\nefficiency, a wire that is not the one assumed, or a torch that does not hold the speed shows as a leg that is off.\n\n- The wire speed grows with the leg (`1.5 · leg + 0.5` metres per minute, clamped), and must be one the feeder can\nfeed: a leg that needs more is refused.\n- The voltage follows the wire speed on a synergic line, `15 + 1.1 · wire speed` volts, rounded to half a volt.\n- The travel speed is `wire speed · wire area · efficiency / area`.",
      "fields": [
       {
@@ -72287,7 +69982,7 @@
     {
      "name": "WeldingServiceStock",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingServiceStock.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingServiceStock.hx",
      "doc": "Provisional, individually purchased welding leads; ratings and terminations remain selection inputs.",
      "fields": [
       {
@@ -72319,7 +70014,7 @@
     {
      "name": "WeldingSupplyFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingSupplyFacet.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingSupplyFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -72378,7 +70073,7 @@
     {
      "name": "WeldingTorch",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingTorch.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingTorch.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -72505,7 +70200,7 @@
     {
      "name": "WeldingTorchNeck",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingTorchNeck.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingTorchNeck.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -72544,7 +70239,7 @@
     {
      "name": "WeldingTorchNozzle",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WeldingTorchNozzle.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WeldingTorchNozzle.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -72577,7 +70272,7 @@
     {
      "name": "Weldment",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/Weldment.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/Weldment.hx",
      "doc": "The welded joints of a workpiece. It names the members that make up the workpiece and the pairs of them\nthat are welded, with the leg size and passes for each. It does not say where: the seams come from the\nmembers' geometry (`WeldSeams`), so they follow the members as they are edited and a pair that does not\ntouch is reported rather than skipped.\n\nThe seams are expressed in the workpiece's own frame, the pose of its `reference` member. A robot's\nprogram gets the seam frames there and places them with the workpiece's pose in the world, so a\ncorrection to that pose (the part lay a little off, or touch sensing found it) moves every seam.",
      "fields": [
       {
@@ -72628,13 +70323,48 @@
        "kind": "method",
        "signature": "(assembly:MachineAssembly, poses:Map<String, AssemblyFrame>):WeldmentSeams",
        "doc": "Finds the seams in an assembly that contains the members, from their geometry at `poses` (`assembly.solvedPoses()`,\nor the state a robot is simulated in). They come out in the workpiece's frame, so they stay put when the\nworkpiece is moved as a whole."
+      },
+      {
+       "name": "ofStructuralFrame",
+       "kind": "method",
+       "signature": "(frame:StructuralFrame):Weldment",
+       "static": true,
+       "doc": "The welded joints of `frame` as a `Weldment` of its members, its first member the reference."
+      },
+      {
+       "name": "seamsOfStructuralFrame",
+       "kind": "method",
+       "signature": "(frame:StructuralFrame):WeldmentSeams",
+       "static": true,
+       "doc": "The seams of every welded joint in `frame`, found in the members' geometry, in the frame's coordinates."
+      },
+      {
+       "name": "requireStructuralJoints",
+       "kind": "method",
+       "signature": "(frame:StructuralFrame, contact:Float = 0.05):Void",
+       "static": true,
+       "doc": "Throws for a weld whose seam is not there or a bolted joint whose members do not touch (within `contact` mm)."
+      },
+      {
+       "name": "ofWeldedFrame",
+       "kind": "method",
+       "signature": "(frame:WeldedFrame):Weldment",
+       "static": true,
+       "doc": "The welds of `frame` as a `Weldment` of its members, its first member the reference."
+      },
+      {
+       "name": "seamsOfWeldedFrame",
+       "kind": "method",
+       "signature": "(frame:WeldedFrame):WeldmentSeams",
+       "static": true,
+       "doc": "The seams of every declared weld in `frame`, found in the members' geometry, in the frame's coordinates."
       }
      ]
     },
     {
      "name": "WeldmentSeams",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/Weldment.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/Weldment.hx",
      "doc": "What `Weldment.find` found: the seams, and an error for every declared joint that has none.",
      "fields": [
       {
@@ -72677,7 +70407,7 @@
     {
      "name": "WireFeedFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WireFeedFacet.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WireFeedFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -72730,7 +70460,7 @@
     {
      "name": "WireFeeder",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WireFeeder.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WireFeeder.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -72806,7 +70536,7 @@
     {
      "name": "WorkClamp",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WorkClamp.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WorkClamp.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -72863,7 +70593,7 @@
     {
      "name": "WorkReturnFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/welding/WorkReturnFacet.hx",
+     "file": "manufacturing/machinekit/welding/haxe/machinekit/welding/WorkReturnFacet.hx",
      "implements": [
       "ComponentFacet"
      ],

@@ -9,8 +9,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactPlace;
-import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.AssemblyRobot;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.MissionPlayer;
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.execution.ProcessChannelDeclaration;
@@ -19,8 +19,8 @@ import robotkit.model.CollisionApproximation;
 import robotkit.model.CollisionShape.ShapeContact;
 import robotkit.model.RobotModel;
 import robotkit.model.Transmission;
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.Simulation;
@@ -59,7 +59,7 @@ class AssemblyRobotBuilder {
     var mobile = session.mobileBase;
     if (mobile != null && mobile.robot != null) {
       var prefix = mobile.robot + "/";
-      for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flatten(assembly).occurrences)
+      for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flattenView(assembly).occurrences)
         if (!occurrence.id.startsWith(prefix)) result.set(occurrence.id,
           true);
     }
@@ -71,7 +71,7 @@ class AssemblyRobotBuilder {
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
     var free = new Map<String, Bool>();
-    for (occurrence in AssemblyDefinitionFlattener.flatten(assembly).occurrences) {
+    for (occurrence in AssemblyDefinitionFlattener.flattenView(assembly).occurrences) {
       var record = sceneParts.get(ProjectSceneId.of(occurrence.id));
       if (record != null && record.dynamicBody) free.set(occurrence.id, true);
     }
@@ -182,7 +182,7 @@ class AssemblyRobotBuilder {
     }
     var ownedJoints = control == null || floating != null ? null : control.joints;
     if (ownedJoints != null) {
-      var movable = [for (joint in AssemblyDefinitionFlattener.flatten(assembly).joints) if ('${joint.role}'
+      var movable = [for (joint in AssemblyDefinitionFlattener.flattenView(assembly).joints) if ('${joint.role}'
         == "tree" && '${joint.type}' != "fixed") joint.id];
       if (ownerProgram != null && ownerProgram.toolChanger != null)
         ownedJoints = [for (joint in ownedJoints) if (movable.indexOf(joint) >= 0) joint];

@@ -3,9 +3,8 @@ package app;
 import NativeKitScene;
 import processkit.session.AssemblyRobot;
 
-import processkit.session.AssemblyRobot.AssemblyPart;
-import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingBelt;
+import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingBeltParts;
 import machinekit.transmission.TimingBeltParts.BeltPartMesh;
 import machinekit.transmission.TimingBeltParts.BeltPlacement;
@@ -14,6 +13,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactBeltVisual;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Transform;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import robotkit.simulation.SimulationPresentationSnapshot;
 
 private typedef BeltAttachment = {
@@ -68,7 +68,7 @@ class BeltVisuals {
     driverPositions = [for (_ in 0...robot.model.joints.length) 0.0];
     var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
     if (definition == null || physical == null) throw "Belt visuals need a physical assembly";
-    definition = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
+    definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     scale = physical.metresPerUnit;
     for (visual in belts) {
       var attachments:Array<BeltAttachment> = [];
