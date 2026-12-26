@@ -131,10 +131,18 @@ double outside_distance(const double *vertices, uint32_t vertex_count, const int
     for (uint32_t t = 0; t + 2 < index_count; t += 3) {
         const Vec a = vertex(indices[t]), b = vertex(indices[t + 1]), c = vertex(indices[t + 2]);
         const double longest = std::max({norm(sub(b, a)), norm(sub(c, a)), norm(sub(c, b))});
-        const int n = std::max(1, int(std::ceil(longest / spacing)));
-        for (int i = 0; i <= n; ++i)
-            for (int j = 0; i + j <= n; ++j) {
-                const Vec p = add(a, add(scale(sub(b, a), double(i) / n), scale(sub(c, a), double(j) / n)));
+        int64_t n = 1;
+        if (std::isfinite(spacing) && spacing > 0.0 && std::isfinite(longest) && longest > 0.0) {
+            const double steps = std::ceil(longest / spacing);
+            if (std::isfinite(steps) && steps > 1.0) {
+                constexpr double kMaxSteps = static_cast<double>(std::numeric_limits<int32_t>::max() / 2);
+                n = static_cast<int64_t>(std::min(steps, kMaxSteps));
+            }
+        }
+        for (int64_t i = 0; i <= n; ++i)
+            for (int64_t j = 0; j <= n - i; ++j) {
+                const Vec p = add(a, add(scale(sub(b, a), double(i) / double(n)),
+                                         scale(sub(c, a), double(j) / double(n))));
                 double nearest = std::numeric_limits<double>::infinity();
                 for (const Piece &piece : pieces) {
                     if (piece.bound(p) >= nearest) continue;

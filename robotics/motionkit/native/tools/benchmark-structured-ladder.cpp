@@ -5,7 +5,7 @@
 using namespace motionkit;
 struct TrackLayers {
     unsigned count;
-    mutable std::array<LadderLayer,2> cache;
+    mutable std::array<LadderLayer,2> cache{};
     mutable double generation_seconds=0;
     mutable std::array<unsigned,2> cached{{UINT32_MAX,UINT32_MAX}};
     unsigned size()const{return count;}
