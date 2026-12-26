@@ -18,6 +18,7 @@ import componentkit.Blueprint.BlueprintPose;
 import componentkit.Blueprint.PortAnchor;
 import componentkit.Blueprint.TopologyKind;
 import componentkit.Blueprint.TopologySelector;
+import componentkit.ComponentRegistry;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.LengthUnit;
@@ -42,9 +43,11 @@ class CompiledBlueprint implements std.Disposable {
   public final document:Null<Document>;
   public final ports:Map<String, ResolvedPort>;
   public final facets:ReadonlyArray<BlueprintFacet>;
+  public final children:Map<String, CompiledBlueprint>;
 
   public function new(componentId:String, version:String, blueprintHash:String, part:Part,
-      document:Null<Document>, ports:Map<String, ResolvedPort>, facets:ReadonlyArray<BlueprintFacet>) {
+      document:Null<Document>, ports:Map<String, ResolvedPort>, facets:ReadonlyArray<BlueprintFacet>,
+      ?children:Map<String, CompiledBlueprint>) {
     this.componentId = componentId;
     this.version = version;
     this.blueprintHash = blueprintHash;
@@ -52,6 +55,7 @@ class CompiledBlueprint implements std.Disposable {
     this.document = document;
     this.ports = ports;
     this.facets = facets;
+    this.children = children ?? new Map();
   }
 
   public function port(name:String):Null<ResolvedPort> return ports.get(name);
@@ -69,20 +73,41 @@ class CompiledBlueprint implements std.Disposable {
   public function close():Void {
     part.close();
     if (document != null && !document.isClosed()) document.close();
+    for (child in children) child.close();
   }
 
   public function dispose():Void close();
 }
 
 /**
- * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, or `PinnedAsset`)
- * into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s (`DatumFrame` and
- * `TopologyAnchor`) into concrete 3D frames.
+ * Compiles pure-data ADR-006 `Blueprint`s (`HxonPart`, `FeatureGraph`, `PinnedAsset`, or
+ * recursive `SubAssembly`) into CadKit B-rep solids (`Part`) and resolves all `BlueprintPort`s
+ * (`DatumFrame` and `TopologyAnchor`) into concrete 3D frames.
  */
 class BlueprintCompiler {
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
       ?assetResolver:String->Result<String, String>):Result<CompiledBlueprint, String> {
+    return compileInternal(blueprint, null, assetResolver, 16, []);
+  }
+
+  /** Compile any `Blueprint` (including recursive `SubAssembly` trees resolved via `registry`)
+      into a CadKit `Part` and concrete 3D port frames. */
+  public static function compileWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
+      ?assetResolver:String->Result<String, String>, maxDepth:Int = 16):Result<CompiledBlueprint, String> {
+    return compileInternal(blueprint, registry, assetResolver, maxDepth, []);
+  }
+
+  static function compileInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
+      assetResolver:Null<String->Result<String, String>>, maxDepth:Int,
+      activeStack:Array<String>):Result<CompiledBlueprint, String> {
+    if (maxDepth < 0)
+      return Err('Blueprint "${blueprint.componentId}" exceeded maximum SubAssembly recursion depth');
+    final componentKey = blueprint.componentId + "@" + blueprint.version;
+    if (activeStack.contains(componentKey)) {
+      final cyclePath = activeStack.concat([componentKey]).join(" -> ");
+      return Err('Circular SubAssembly reference detected: $cyclePath');
+    }
     if (blueprint.hasErrors()) {
       final messages = [for (f in blueprint.findings) if (f.severity == Error) f.describe()];
       return Err('Blueprint "${blueprint.componentId}" has validation errors: ' + messages.join("; "));
@@ -93,6 +118,22 @@ class BlueprintCompiler {
     var compiledDoc:Null<Document> = null;
     var mmPerUnit = 1.0;
     final featuresById = new Map<String, Feature>();
+    final compiledChildren = new Map<String, CompiledBlueprint>();
+    final resolvedPorts = new Map<String, ResolvedPort>();
+    final transformedShapes:Array<Shape> = [];
+    final transformedByChild = new Map<String, Shape>();
+
+    function closeOwned():Void {
+      final p = compiledPart;
+      if (p != null) p.close();
+      final d = compiledDoc;
+      if (d != null && !d.isClosed()) d.close();
+      for (child in compiledChildren) child.close();
+    }
+
+    defer {
+      for (shape in transformedShapes) shape.close();
+    }
 
     try {
       switch blueprint.body {
@@ -128,30 +169,95 @@ class BlueprintCompiler {
             case Err(e): return Err(e);
           };
 
-        case SubAssembly(_):
-          return Err('Blueprint "${blueprint.componentId}" has a SubAssembly body; compile child blueprints individually');
+        case SubAssembly(childSpecs):
+          if (registry == null) {
+            return Err('Blueprint "${blueprint.componentId}" has a SubAssembly body; use compileWithRegistry(...) to compile sub-assemblies');
+          }
+          if (maxDepth <= 0) {
+            return Err('Blueprint "${blueprint.componentId}" exceeded maximum SubAssembly recursion depth');
+          }
+          if (childSpecs.length == 0) {
+            return Err('SubAssembly blueprint "${blueprint.componentId}" has no children');
+          }
+
+          final nextStack = activeStack.concat([componentKey]);
+          for (child in childSpecs) {
+            if (child.id.trim() == "") {
+              closeOwned();
+              return Err('SubAssembly "${blueprint.componentId}" contains a child with an empty id');
+            }
+            if (compiledChildren.exists(child.id)) {
+              closeOwned();
+              return Err('SubAssembly "${blueprint.componentId}" has duplicate child id "${child.id}"');
+            }
+            if (!child.pose.isValid()) {
+              closeOwned();
+              return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" has an invalid pose');
+            }
+            var childFrame:AssemblyFrame;
+            try {
+              childFrame = poseToFrame(child.pose);
+            } catch (error:Exception) {
+              closeOwned();
+              return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" has an invalid pose: ${error.message}');
+            }
+
+            final descriptor = switch registry.resolve(child.componentId, child.version) {
+              case Ok(d): d;
+              case Err(e):
+                closeOwned();
+                return Err('SubAssembly "${blueprint.componentId}" child "${child.id}": $e');
+            };
+            final childBp = switch descriptor.build(child.inputs) {
+              case Ok(bp): bp;
+              case Err(e):
+                closeOwned();
+                return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" build failed: $e');
+            };
+            final childCompiled = switch compileInternal(childBp, registry, assetResolver, maxDepth - 1, nextStack) {
+              case Ok(c): c;
+              case Err(e):
+                closeOwned();
+                return Err(e);
+            };
+            compiledChildren.set(child.id, childCompiled);
+
+            final placedShape = PlacementFrames.fromAssemblyFrame(childFrame).location.apply(childCompiled.part.shape);
+            transformedShapes.push(placedShape);
+            transformedByChild.set(child.id, placedShape);
+
+            for (portName => childPort in childCompiled.ports) {
+              final worldFrame = AssemblyFrames.compose(childFrame, childPort.frame);
+              final worldPose = frameToPose(worldFrame);
+              final qualifiedName = child.id + "." + portName;
+              resolvedPorts.set(qualifiedName,
+                new ResolvedPort(qualifiedName, childPort.kind, worldPose, worldFrame, childPort.metadata));
+            }
+          }
+
+          compiledPart = new Part(Shape.compound(transformedShapes));
       }
 
       final part = compiledPart;
-      if (part == null) return Err('Blueprint "${blueprint.componentId}" produced no geometry');
+      if (part == null) {
+        closeOwned();
+        return Err('Blueprint "${blueprint.componentId}" produced no geometry');
+      }
 
-      final resolvedPorts = new Map<String, ResolvedPort>();
       for (bpPort in blueprint.ports) {
-        final resolved = switch resolvePort(bpPort, part.shape, featuresById, mmPerUnit) {
+        final resolved = switch resolvePort(bpPort, part.shape, featuresById, transformedByChild, mmPerUnit) {
           case Ok(rp): rp;
           case Err(e):
-            part.close();
-            if (compiledDoc != null && !compiledDoc.isClosed()) compiledDoc.close();
+            closeOwned();
             return Err('Blueprint "${blueprint.componentId}" port "${bpPort.name}": $e');
         };
         resolvedPorts.set(bpPort.name, resolved);
       }
 
       return Ok(new CompiledBlueprint(blueprint.componentId, blueprint.version, hash, part, compiledDoc,
-        resolvedPorts, blueprint.facets));
+        resolvedPorts, blueprint.facets, compiledChildren));
     } catch (error:Exception) {
-      if (compiledPart != null) compiledPart.close();
-      if (compiledDoc != null && !compiledDoc.isClosed()) compiledDoc.close();
+      closeOwned();
       return Err('Blueprint "${blueprint.componentId}" compile failed: ${error.message}');
     }
   }
@@ -383,7 +489,7 @@ class BlueprintCompiler {
   }
 
   static function resolvePort(bpPort:BlueprintPort, partShape:Shape, featuresById:Map<String, Feature>,
-      mmPerUnit:Float):Result<ResolvedPort, String> {
+      childShapesById:Map<String, Shape>, mmPerUnit:Float):Result<ResolvedPort, String> {
     return switch bpPort.anchor {
       case DatumFrame(pose):
         if (!pose.isValid()) return Err("datum pose is invalid");
@@ -393,10 +499,15 @@ class BlueprintCompiler {
       case TopologyAnchor(target):
         final sourceShape = if (target.feature != "") {
           final feat = featuresById.get(target.feature);
-          if (feat == null) return Err('unknown feature "${target.feature}"');
-          final s = feat.currentShape();
-          if (s == null) return Err('feature "${target.feature}" produced no shape');
-          s;
+          if (feat != null) {
+            final s = feat.currentShape();
+            if (s == null) return Err('feature "${target.feature}" produced no shape');
+            s;
+          } else {
+            final childShape = childShapesById.get(target.feature);
+            if (childShape == null) return Err('unknown feature or child "${target.feature}"');
+            childShape;
+          }
         } else {
           partShape;
         };

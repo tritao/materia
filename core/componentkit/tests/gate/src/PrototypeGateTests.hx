@@ -1,11 +1,19 @@
+import CadKit;
 import archkit.WindowBlueprint;
 import cadkit.Shape;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
+import componentkit.Blueprint.BlueprintBody;
+import componentkit.Blueprint.BlueprintFeature;
+import componentkit.Blueprint.BlueprintPort;
+import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentContract.ParameterSource;
+import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import machinekit.component.ServoBlueprint;
+import machinekit.component.XyzStageBlueprint;
+import machinekit.welding.GantryWelderBlueprint;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import std.bytes.Bytes;
@@ -27,7 +35,8 @@ import std.test.Expect;
 class PrototypeGateTests {
   static function main():Void {
     runUnifiedFourComponentGate();
-    println("ADR-006 Prototype Gate PASSED (all 4 components verified end-to-end)");
+    runSubAssemblyCompilationGate();
+    println("ADR-006 Prototype Gate PASSED (all 4 components + recursive SubAssembly compilation verified end-to-end)");
   }
 
   static function runUnifiedFourComponentGate():Void {
@@ -127,7 +136,7 @@ class PrototypeGateTests {
     Expect.that(lugLenState.canReset);
 
     // 8. Verify ONE CadKit BlueprintCompiler compiles ALL FOUR component kinds to real B-rep solids + 3D ports
-    final resolver = (asset:String) -> Result.Ok(tmpDir + "/" + asset);
+    final resolver = (asset:String) -> std.Result.Ok(tmpDir + "/" + asset);
 
     final lugBp = evaluated.blueprint("c1");
     Expect.that(lugBp != null);
@@ -238,5 +247,218 @@ class PrototypeGateTests {
     Expect.equal(driftedEval.occurrence("c1")?.hash ?? "", evaluated.occurrence("c1")?.hash ?? "x");
     Expect.equal(driftedEval.occurrence("c2")?.hash ?? "", evaluated.occurrence("c2")?.hash ?? "x");
     Expect.equal(driftedEval.occurrence("c4")?.hash ?? "", evaluated.occurrence("c4")?.hash ?? "x");
+  }
+
+  static function readFloat(inputs:Map<String, Value>, key:String, fallback:Float):Float {
+    return switch inputs.get(key) {
+      case Number(n, _): n;
+      default: fallback;
+    };
+  }
+
+  static function runSubAssemblyCompilationGate():Void {
+    final beforeCounts = CadKit.resourceCountsGetChecked();
+
+    // 1. Real XyzStageBlueprint (3 posed ServoBlueprint drives) compiled via BlueprintCompiler.compileWithRegistry
+    final stageRegistry = new ComponentRegistry();
+    stageRegistry.register(ServoBlueprint.descriptor("1.0.0")).unwrap();
+    stageRegistry.register(XyzStageBlueprint.descriptor("1.0.0")).unwrap();
+
+    final servoBp = ServoBlueprint.descriptor("1.0.0").build([
+      "series" => Text("60mm"),
+      "power" => Number(400.0, "power"),
+      "shaft" => Number(14.0, "length"),
+      "sealing" => Text("IP65"),
+      "brake" => Boolean(false)
+    ]).unwrap();
+    var singleServoVol = 0.0;
+    {
+      final compiledServo = BlueprintCompiler.compile(servoBp).unwrap();
+      defer compiledServo.close();
+      singleServoVol = compiledServo.part.volume();
+      Expect.that(singleServoVol > 100000.0);
+    }
+
+    final stageDesc = XyzStageBlueprint.descriptor("1.0.0");
+    final stageBpDefault = stageDesc.build([
+      "travelX" => Number(200.0, "length"),
+      "travelY" => Number(150.0, "length"),
+      "travelZ" => Number(100.0, "length"),
+      "servoSeries" => Text("60mm"),
+      "brake" => Boolean(false)
+    ]).unwrap();
+
+    var defaultXDriveShaftX = 0.0;
+    var defaultXDriveShaftY = 0.0;
+    var defaultXDriveShaftZ = 0.0;
+    var defaultYDriveShaftX = 0.0;
+    var defaultZDriveShaftX = 0.0;
+    {
+      final compiledStage = BlueprintCompiler.compileWithRegistry(stageBpDefault, stageRegistry).unwrap();
+      defer compiledStage.close();
+
+      Expect.that(compiledStage.children.exists("x_drive"));
+      Expect.that(compiledStage.children.exists("y_drive"));
+      Expect.that(compiledStage.children.exists("z_drive"));
+      // Total compiled B-rep volume must equal 3x single servo volume!
+      Expect.that(Math.abs(compiledStage.part.volume() - 3.0 * singleServoVol) < 1.0);
+
+      // Parent ports and qualified child servo ports must all be resolved.
+      Expect.that(compiledStage.port("base_mount") != null);
+      Expect.that(compiledStage.port("tool_head") != null);
+      Expect.that(compiledStage.port("power_in") != null);
+
+      final xShaft = compiledStage.port("x_drive.shaft");
+      final yShaft = compiledStage.port("y_drive.shaft");
+      final zShaft = compiledStage.port("z_drive.shaft");
+      Expect.that(xShaft != null && yShaft != null && zShaft != null);
+      if (xShaft != null && yShaft != null && zShaft != null) {
+        // 60mm servo shaftLength = 30mm; endMargin = 40 + 80/2 = 80mm -> footprintX = 360mm, footprintY = 310mm.
+        // x_drive sits at x=360 pointing along -X -> shaft tip at x=330, zx=-1.
+        Expect.that(Math.abs(xShaft.frame.x - 330.0) < 0.05);
+        Expect.that(Math.abs(xShaft.pose.zx - (-1.0)) < 1e-4);
+        Expect.that(Math.abs(yShaft.pose.zy - (-1.0)) < 1e-4);
+        Expect.that(Math.abs(zShaft.pose.zz - (-1.0)) < 1e-4);
+        defaultXDriveShaftX = xShaft.frame.x;
+        defaultXDriveShaftY = xShaft.frame.y;
+        defaultXDriveShaftZ = xShaft.frame.z;
+        defaultYDriveShaftX = yShaft.frame.x;
+        defaultZDriveShaftX = zShaft.frame.x;
+      }
+    }
+
+    // Increase travelX by +100mm (200mm -> 300mm): verify child servo world port positions shift accurately!
+    final stageBpWide = stageDesc.build([
+      "travelX" => Number(300.0, "length"),
+      "travelY" => Number(150.0, "length"),
+      "travelZ" => Number(100.0, "length"),
+      "servoSeries" => Text("60mm"),
+      "brake" => Boolean(false)
+    ]).unwrap();
+    {
+      final compiledWide = BlueprintCompiler.compileWithRegistry(stageBpWide, stageRegistry).unwrap();
+      defer compiledWide.close();
+
+      Expect.that(Math.abs(compiledWide.part.volume() - 3.0 * singleServoVol) < 1.0);
+      final xShaftWide = compiledWide.port("x_drive.shaft");
+      final yShaftWide = compiledWide.port("y_drive.shaft");
+      final zShaftWide = compiledWide.port("z_drive.shaft");
+      Expect.that(xShaftWide != null && yShaftWide != null && zShaftWide != null);
+      if (xShaftWide != null && yShaftWide != null && zShaftWide != null) {
+        Expect.that(Math.abs((xShaftWide.frame.x - defaultXDriveShaftX) - 100.0) < 0.05);
+        Expect.that(Math.abs(xShaftWide.frame.y - defaultXDriveShaftY) < 0.05);
+        Expect.that(Math.abs(xShaftWide.frame.z - defaultXDriveShaftZ) < 0.05);
+        Expect.that(Math.abs((yShaftWide.frame.x - defaultYDriveShaftX) - 50.0) < 0.05);
+        Expect.that(Math.abs((zShaftWide.frame.x - defaultZDriveShaftX) - 50.0) < 0.05);
+      }
+    }
+
+    // 2. Real GantryWelderBlueprint compiled via BlueprintCompiler.compileWithRegistry
+    final welderRegistry = new ComponentRegistry();
+    welderRegistry.register(GantryWelderBlueprint.descriptor("1.0.0")).unwrap();
+    welderRegistry.register(new ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame", "1.0.0", Code, [], [],
+      (inputs, _h) -> {
+        final fx = readFloat(inputs, "footprintX", 1440.0);
+        final fy = readFloat(inputs, "footprintY", 1240.0);
+        Ok(new Blueprint("machinekit.gantry.frame", "1.0.0", FeatureGraph([
+          new BlueprintFeature("base", "box", [
+            "x" => Number(fx, "length"),
+            "y" => Number(fy, "length"),
+            "z" => Number(40.0, "length")
+          ])
+        ]), [
+          BlueprintPort.datum("mount", "machinekit.mount", BlueprintPose.identity())
+        ], [], []));
+      })).unwrap();
+    welderRegistry.register(new ComponentDescriptor("machinekit.gantry.ball-screw-axis", "Ball Screw Axis", "1.0.0",
+      Code, [], [], (inputs, _h) -> {
+        final travel = readFloat(inputs, "travel", 1000.0);
+        final dia = readFloat(inputs, "screwDiameter", 16.0);
+        Ok(new Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
+          new BlueprintFeature("screw", "cylinder", [
+            "diameter" => Number(dia, "length"),
+            "length" => Number(travel, "length")
+          ])
+        ]), [
+          BlueprintPort.datum("drive_end", "machinekit.shaft", BlueprintPose.identity())
+        ], [], []));
+      })).unwrap();
+    welderRegistry.register(new ComponentDescriptor("machinekit.welding.ca-torch-head", "CA Torch Head", "1.0.0",
+      Code, [], [], (_inputs, _h) -> {
+        Ok(new Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
+          new BlueprintFeature("nozzle", "cylinder", [
+            "diameter" => Number(20.0, "length"),
+            "length" => Number(120.0, "length")
+          ])
+        ]), [
+          BlueprintPort.datum("tcp", "welding.tcp", BlueprintPose.translate(0.0, 0.0, 120.0))
+        ], [], []));
+      })).unwrap();
+    welderRegistry.register(new ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder", "1.0.0", Code,
+      [], [], (_inputs, _h) -> {
+        Ok(new Blueprint("machinekit.welding.wire-feeder", "1.0.0", FeatureGraph([
+          new BlueprintFeature("housing", "box", [
+            "x" => Number(160.0, "length"),
+            "y" => Number(120.0, "length"),
+            "z" => Number(140.0, "length")
+          ])
+        ]), [
+          BlueprintPort.datum("wire_out", "welding.wire", BlueprintPose.translate(0.0, 0.0, 70.0))
+        ], [], []));
+      })).unwrap();
+
+    final welderDesc = GantryWelderBlueprint.descriptor("1.0.0");
+    final welderBpDefault = welderDesc.build(new Map()).unwrap();
+    var defaultTorchTcpX = 0.0;
+    {
+      final compiledWelder = BlueprintCompiler.compileWithRegistry(welderBpDefault, welderRegistry).unwrap();
+      defer compiledWelder.close();
+
+      Expect.that(compiledWelder.children.exists("gantry_frame"));
+      Expect.that(compiledWelder.children.exists("x_bridge"));
+      Expect.that(compiledWelder.children.exists("y_carriage"));
+      Expect.that(compiledWelder.children.exists("z_torch_head"));
+      Expect.that(compiledWelder.children.exists("wire_feeder"));
+
+      var sumChildVol = 0.0;
+      for (child in compiledWelder.children) sumChildVol += child.part.volume();
+      Expect.that(compiledWelder.part.volume() > 0.0);
+      Expect.that(Math.abs(compiledWelder.part.volume() - sumChildVol) < 1.0);
+
+      Expect.that(compiledWelder.port("torch_tip") != null);
+      Expect.that(compiledWelder.port("wire_feeder.wire_out") != null);
+      final headTcp = compiledWelder.port("z_torch_head.tcp");
+      Expect.that(headTcp != null);
+      if (headTcp != null) {
+        // torchTipPose has origin=(720, 740, 1100) and Z=(0, 0, -1) -> local (0,0,120) maps to (720, 740, 980).
+        Expect.that(Math.abs(headTcp.frame.x - 720.0) < 0.05);
+        Expect.that(Math.abs(headTcp.frame.z - 980.0) < 0.05);
+        defaultTorchTcpX = headTcp.frame.x;
+      }
+    }
+
+    // Resize spanX 1200mm -> 1800mm and switch wireFeed to external (4 children, +300mm X shift).
+    final welderBpWide = welderDesc.build([
+      "spanX" => Number(1800.0, "length"),
+      "wireFeed" => Text("external")
+    ]).unwrap();
+    {
+      final compiledWelderWide = BlueprintCompiler.compileWithRegistry(welderBpWide, welderRegistry).unwrap();
+      defer compiledWelderWide.close();
+
+      Expect.that(!compiledWelderWide.children.exists("wire_feeder"));
+      Expect.that(compiledWelderWide.children.exists("z_torch_head"));
+      final wideHeadTcp = compiledWelderWide.port("z_torch_head.tcp");
+      Expect.that(wideHeadTcp != null);
+      if (wideHeadTcp != null) {
+        Expect.that(Math.abs((wideHeadTcp.frame.x - defaultTorchTcpX) - 300.0) < 0.05);
+      }
+    }
+
+    // 3. Verify zero OCCT handle leaks!
+    final afterCounts = CadKit.resourceCountsGetChecked();
+    Expect.equal(afterCounts.get_shapeCount(), beforeCounts.get_shapeCount());
+    Expect.equal(afterCounts.get_meshCount(), beforeCounts.get_meshCount());
+    Expect.equal(afterCounts.get_operationCount(), beforeCounts.get_operationCount());
   }
 }
