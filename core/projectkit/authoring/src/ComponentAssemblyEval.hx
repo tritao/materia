@@ -151,11 +151,13 @@ internal class ComponentAssemblyEval {
     final unresolved:Array<UnresolvedOccurrence> = [];
     final resolvedById = new Map<String, ResolvedOccurrence>();
     final unresolvedById = new Map<String, UnresolvedOccurrence>();
+    final occOffsets = new Map<String, Int>();
 
     for (block in root.children) {
       if (block.kind != "component") continue;
       final prefix = pathFn(block);
       final id = block.id ?? ("at_" + block.start);
+      occOffsets.set(id, block.start);
       if (block.id == null) {
         diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
           'Component "${block.labels[0]}" is missing an #id', Error, block.start));
@@ -164,6 +166,7 @@ internal class ComponentAssemblyEval {
       final alias = resolveOptionalString(model, block, prefix, "of") ?? "";
       final rawVariant = resolveOptionalString(model, block, prefix, "variant");
       final variantId = (rawVariant != null && rawVariant.trim() != "") ? rawVariant : null;
+      final explicitPose = hasAuthoredPose(block);
       final pose = evaluatePose(model, prefix);
       final authoredInputs = collectAssignments(block, "set", pathFn, model, id, diagnostics);
       final hostInputs = collectAssignments(block, "host", pathFn, model, id, diagnostics);
@@ -269,7 +272,7 @@ internal class ComponentAssemblyEval {
 
       final occ = new ResolvedOccurrence(id, label, alias, descriptor.id, descriptor.version, descriptor.sourceKind,
         variantId, pose, descriptor, authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState,
-        blueprint, hash, occDiagnostics);
+        blueprint, hash, occDiagnostics, explicitPose);
       resolved.push(occ);
       resolvedById.set(id, occ);
     }
@@ -380,9 +383,18 @@ internal class ComponentAssemblyEval {
       }
     }
 
-    // Pass 4: record authored rest poses, apply non-zero kinematic mates, then resolve promoted ports.
+    // Pass 4: solve rigid port-to-port mates for occurrences that omit an explicit pose,
+    // record solved rest poses, apply non-zero kinematic mates, then resolve promoted ports.
+    final rigidResult = solveRigidMates(resolved, mates, occOffsets, diagnostics);
+    final rigidResolved:Array<ResolvedOccurrence> = [];
     final restPoses = new Map<String, BlueprintPose>();
-    for (occ in resolved) restPoses.set(occ.id, occ.pose);
+    for (occ in resolved) {
+      final solvedPose = rigidResult.poses.get(occ.id) ?? occ.pose;
+      restPoses.set(occ.id, solvedPose);
+      final updated = occ.withPose(solvedPose);
+      rigidResolved.push(updated);
+      resolvedById.set(updated.id, updated);
+    }
 
     var hasActiveKinematic = false;
     for (m in mates) {
@@ -393,11 +405,11 @@ internal class ComponentAssemblyEval {
     }
 
     final finalResolved:Array<ResolvedOccurrence> = if (!hasActiveKinematic) {
-      resolved;
+      rigidResolved;
     } else {
-      final shiftedPoses = applyKinematicMates(resolved, mates, restPoses);
+      final shiftedPoses = applyKinematicMates(rigidResolved, mates, restPoses, null, rigidResult.rigidChildren);
       final updatedList:Array<ResolvedOccurrence> = [];
-      for (occ in resolved) {
+      for (occ in rigidResolved) {
         final nextPose = shiftedPoses.get(occ.id) ?? occ.pose;
         final updatedOcc = occ.withPose(nextPose);
         updatedList.push(updatedOcc);
@@ -413,7 +425,7 @@ internal class ComponentAssemblyEval {
     }
 
     return Ok(new EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, finalResolved,
-      unresolved, mates, connections, bomItems, ports, diagnostics, restPoses));
+      unresolved, mates, connections, bomItems, ports, diagnostics, restPoses, rigidResult.rigidChildren));
   }
 
   internal static function withJointValues(assembly:EvaluatedAssembly, overrides:Map<String, Float>,
@@ -469,7 +481,8 @@ internal class ComponentAssemblyEval {
       if (!matchedOverride.exists(key)) return Err('Unknown kinematic mate "$key"');
     }
 
-    final nextPoses = applyKinematicMates(assembly.resolved, nextMates, assembly.restPosesById);
+    final nextPoses = applyKinematicMates(assembly.resolved, nextMates, assembly.restPosesById, null,
+      assembly.rigidChildrenById);
     final nextResolved:Array<ResolvedOccurrence> = [];
     final nextResolvedById = new Map<String, ResolvedOccurrence>();
     for (occ in assembly.resolved) {
@@ -490,7 +503,8 @@ internal class ComponentAssemblyEval {
     return Ok(new EvaluatedAssembly(assembly.name, assembly.lengthUnit, assembly.source, assembly.document,
       [for (u in assembly.uses) u], [for (p in assembly.params) p], [for (v in assembly.variants) v], nextResolved,
       [for (u in assembly.unresolved) u], nextMates, [for (c in assembly.connections) c],
-      [for (b in assembly.bomItems) b], nextPorts, nextDiagnostics, assembly.restPosesById));
+      [for (b in assembly.bomItems) b], nextPorts, nextDiagnostics, assembly.restPosesById,
+      assembly.rigidChildrenById));
   }
 
   internal static function asDescriptor(id:String, version:String, source:String, registry:ComponentRegistry,
@@ -651,9 +665,210 @@ internal class ComponentAssemblyEval {
     return Ok(descriptor);
   }
 
+  /**
+   * Topological BFS rigid port-to-port mate solver for occurrences that omit an explicit pose.
+   *
+   * - Wave 1 seeds every occurrence with `hasExplicitPose == true` at its authored pose and solves
+   *   connected un-posed occurrences via `child.pose = parent.pose * parent.portB * invert(child.portA)`.
+   * - Wave 2 seeds remaining in-degree 0 roots at their default identity pose and propagates BFS.
+   * - Wave 3 emits `assembly.rigidMateCycle` diagnostics for any ungrounded cycle without looping.
+   * - Conflicting redundant fixed mates on an auto-solved occurrence emit `assembly.overConstrainedMate`.
+   * - Explicit authored poses are never overwritten.
+   */
+  static function solveRigidMates(resolved:ReadonlyArray<ResolvedOccurrence>, mates:ReadonlyArray<AssemblyMate>,
+      occOffsets:Map<String, Int>, diagnostics:Array<ComponentDiagnostic>):{
+        poses:Map<String, BlueprintPose>,
+        rigidChildren:Map<String, Array<String>>
+      } {
+    final poses = new Map<String, BlueprintPose>();
+    final rigidChildren = new Map<String, Array<String>>();
+    final occById = new Map<String, ResolvedOccurrence>();
+    for (occ in resolved) {
+      occById.set(occ.id, occ);
+      poses.set(occ.id, occ.pose);
+    }
+
+    final edges:Array<{
+      mateIndex:Int,
+      mate:AssemblyMate,
+      fromOcc:String,
+      toOcc:String,
+      fromPose:BlueprintPose,
+      toPose:BlueprintPose,
+      fixed:Bool
+    }> = [];
+    final adj = new Map<String, Array<{
+      mateIndex:Int,
+      mate:AssemblyMate,
+      fromOcc:String,
+      toOcc:String,
+      neighbor:String,
+      myPort:BlueprintPose,
+      neighborPort:BlueprintPose,
+      fixed:Bool
+    }>>();
+
+    function addAdj(owner:String, entry:{
+      mateIndex:Int,
+      mate:AssemblyMate,
+      fromOcc:String,
+      toOcc:String,
+      neighbor:String,
+      myPort:BlueprintPose,
+      neighborPort:BlueprintPose,
+      fixed:Bool
+    }):Void {
+      var list = adj.get(owner);
+      if (list == null) {
+        list = [];
+        adj.set(owner, list);
+      }
+      list.push(entry);
+    }
+
+    for (i in 0...mates.length) {
+      final m = mates[i];
+      final normKind = m.kind.trim().toLowerCase();
+      final isFixed = normKind == "fixed";
+      final isKin = m.isKinematic();
+      if (!isFixed && !isKin) continue;
+      final f = splitPortRef(m.from);
+      final t = splitPortRef(m.to);
+      if (f == null || t == null || f.occId == t.occId) continue;
+      final fromOcc = occById.get(f.occId);
+      final toOcc = occById.get(t.occId);
+      if (fromOcc == null || toOcc == null) continue;
+      final fromPortPose = datumPortPose(fromOcc, f.portName);
+      final toPortPose = datumPortPose(toOcc, t.portName);
+      if (fromPortPose == null || toPortPose == null) continue;
+
+      edges.push({
+        mateIndex: i,
+        mate: m,
+        fromOcc: f.occId,
+        toOcc: t.occId,
+        fromPose: fromPortPose,
+        toPose: toPortPose,
+        fixed: isFixed
+      });
+      addAdj(f.occId, {
+        mateIndex: i,
+        mate: m,
+        fromOcc: f.occId,
+        toOcc: t.occId,
+        neighbor: t.occId,
+        myPort: fromPortPose,
+        neighborPort: toPortPose,
+        fixed: isFixed
+      });
+      if (isFixed) {
+        addAdj(t.occId, {
+          mateIndex: i,
+          mate: m,
+          fromOcc: f.occId,
+          toOcc: t.occId,
+          neighbor: f.occId,
+          myPort: toPortPose,
+          neighborPort: fromPortPose,
+          fixed: true
+        });
+      }
+    }
+
+    if (edges.length == 0) return {poses: poses, rigidChildren: rigidChildren};
+
+    final solved = new Map<String, Bool>();
+    final usedMate = new Map<Int, Bool>();
+    final checkedMate = new Map<Int, Bool>();
+
+    function recordRigidChild(parentId:String, childId:String):Void {
+      var list = rigidChildren.get(parentId);
+      if (list == null) {
+        list = [];
+        rigidChildren.set(parentId, list);
+      }
+      if (!list.contains(childId)) list.push(childId);
+    }
+
+    function runBfs(seeds:Array<String>):Void {
+      final queue:Array<String> = [];
+      for (id in seeds) {
+        final occ = occById.get(id);
+        if (occ == null || solved.exists(id)) continue;
+        solved.set(id, true);
+        poses.set(id, occ.pose);
+        queue.push(id);
+      }
+      var head = 0;
+      while (head < queue.length) {
+        final curId = queue[head++];
+        final curPose = poses.get(curId);
+        final curOcc = occById.get(curId);
+        if (curPose == null || curOcc == null) continue;
+        final steps = adj.get(curId);
+        if (steps == null) continue;
+        for (step in steps) {
+          final nbId = step.neighbor;
+          final nbOcc = occById.get(nbId);
+          if (nbOcc == null) continue;
+          if (!solved.exists(nbId)) {
+            final nbPose = composePose(composePose(curPose, step.myPort), invertPose(step.neighborPort));
+            poses.set(nbId, nbPose);
+            solved.set(nbId, true);
+            usedMate.set(step.mateIndex, true);
+            recordRigidChild(curId, nbId);
+            queue.push(nbId);
+          } else if (step.fixed && !usedMate.exists(step.mateIndex) && !checkedMate.exists(step.mateIndex)) {
+            checkedMate.set(step.mateIndex, true);
+            if (!curOcc.hasExplicitPose || !nbOcc.hasExplicitPose) {
+              final nbPose = poses.get(nbId);
+              if (nbPose != null) {
+                final worldA = composePose(curPose, step.myPort);
+                final worldB = composePose(nbPose, step.neighborPort);
+                if (!posesClose(worldA, worldB)) {
+                  final ownerId = step.mate.id
+                    ?? (step.mate.label.trim() != "" ? step.mate.label : step.toOcc);
+                  diagnostics.push(new ComponentDiagnostic("assembly.overConstrainedMate", ownerId,
+                    'Fixed mate "$ownerId" conflicts with already-solved rigid pose between #${step.fromOcc} and #${step.toOcc}',
+                    Warning, step.mate.offset));
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Wave 1: seed occurrences that explicitly author a pose.
+    final explicitSeeds = [for (occ in resolved) if (occ.hasExplicitPose) occ.id];
+    runBfs(explicitSeeds);
+
+    // Wave 2: seed remaining ungrounded roots (in-degree 0 in the unsolved mate subgraph) at identity.
+    final inDeg = new Map<String, Int>();
+    for (edge in edges) {
+      if (!solved.exists(edge.fromOcc) && !solved.exists(edge.toOcc)) {
+        inDeg.set(edge.toOcc, (inDeg.get(edge.toOcc) ?? 0) + 1);
+      }
+    }
+    final rootSeeds = [for (occ in resolved) if (!solved.exists(occ.id) && (inDeg.get(occ.id) ?? 0) == 0) occ.id];
+    runBfs(rootSeeds);
+
+    // Wave 3: any occurrence still unsolved is blocked by an ungrounded rigid mate cycle.
+    for (occ in resolved) {
+      if (!solved.exists(occ.id)) {
+        poses.set(occ.id, occ.pose);
+        diagnostics.push(new ComponentDiagnostic("assembly.rigidMateCycle", occ.id,
+          'Occurrence #${occ.id} is part of an ungrounded rigid mate cycle and has no explicit pose', Error,
+          occOffsets.get(occ.id)));
+      }
+    }
+
+    return {poses: poses, rigidChildren: rigidChildren};
+  }
+
   internal static function applyKinematicMates(resolved:ReadonlyArray<ResolvedOccurrence>,
       mates:ReadonlyArray<AssemblyMate>, ?restPoses:Map<String, BlueprintPose>,
-      ?jointOverrides:Map<String, Float>):Map<String, BlueprintPose> {
+      ?jointOverrides:Map<String, Float>, ?rigidChildren:Map<String, Array<String>>):Map<String, BlueprintPose> {
     final poses = new Map<String, BlueprintPose>();
     final occById = new Map<String, ResolvedOccurrence>();
     final occIndex = new Map<String, Int>();
@@ -702,14 +917,20 @@ internal class ComponentAssemblyEval {
         toOcc: t.occId,
         toPort: t.portName
       });
-      var list = childrenByOcc.get(f.occId);
+      // If a fixed mate was solved in reverse (toOcc -> fromOcc) during rigid mate solving,
+      // orient its downstream propagation edge along the solved parent -> child direction.
+      final reversedFixed = !m.isKinematic() && rigidChildren != null
+        && (rigidChildren.get(t.occId)?.contains(f.occId) == true);
+      final edgeParent = reversedFixed ? t.occId : f.occId;
+      final edgeChild = reversedFixed ? f.occId : t.occId;
+      var list = childrenByOcc.get(edgeParent);
       if (list == null) {
         list = [];
-        childrenByOcc.set(f.occId, list);
+        childrenByOcc.set(edgeParent, list);
       }
-      if (!list.contains(t.occId)) {
-        list.push(t.occId);
-        inDegree.set(t.occId, (inDegree.get(t.occId) ?? 0) + 1);
+      if (!list.contains(edgeChild)) {
+        list.push(edgeChild);
+        inDegree.set(edgeChild, (inDegree.get(edgeChild) ?? 0) + 1);
       }
       if (m.isKinematic() && effectiveValue(m, t.occId) != 0.0) hasActive = true;
     }
@@ -802,6 +1023,20 @@ internal class ComponentAssemblyEval {
       map.set(name, new AuthoredAssignment(name, value, valField.text(), formula, child.start));
     }
     return map;
+  }
+
+  static function hasAuthoredPose(block:Block):Bool {
+    return block.field("x") != null || block.field("y") != null || block.field("z") != null
+      || block.field("yaw") != null || block.field("pitch") != null || block.field("roll") != null;
+  }
+
+  static function datumPortPose(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose> {
+    final port = occ.blueprint?.port(portName);
+    if (port == null) return null;
+    return switch port.anchor {
+      case DatumFrame(pose): pose;
+      case TopologyAnchor(_): null;
+    };
   }
 
   static function evaluatePose(model:Evaluator, prefix:String):BlueprintPose {
@@ -1102,6 +1337,20 @@ internal class ComponentAssemblyEval {
       }
     }
     return out;
+  }
+
+  static function invertPose(p:BlueprintPose):BlueprintPose {
+    final ox = -(p.xx * p.ox + p.xy * p.oy + p.xz * p.oz);
+    final oy = -(p.yx * p.ox + p.yy * p.oy + p.yz * p.oz);
+    final oz = -(p.zx * p.ox + p.zy * p.oy + p.zz * p.oz);
+    return new BlueprintPose(ox, oy, oz, p.xx, p.yx, p.zx, p.xy, p.yy, p.zy, p.xz, p.yz, p.zz);
+  }
+
+  static function posesClose(a:BlueprintPose, b:BlueprintPose, posTol:Float = 1e-3, rotTol:Float = 1e-3):Bool {
+    return Math.abs(a.ox - b.ox) <= posTol && Math.abs(a.oy - b.oy) <= posTol && Math.abs(a.oz - b.oz) <= posTol
+      && Math.abs(a.xx - b.xx) <= rotTol && Math.abs(a.xy - b.xy) <= rotTol && Math.abs(a.xz - b.xz) <= rotTol
+      && Math.abs(a.yx - b.yx) <= rotTol && Math.abs(a.yy - b.yy) <= rotTol && Math.abs(a.yz - b.yz) <= rotTol
+      && Math.abs(a.zx - b.zx) <= rotTol && Math.abs(a.zy - b.zy) <= rotTol && Math.abs(a.zz - b.zz) <= rotTol;
   }
 
   static function composePose(parent:BlueprintPose, child:BlueprintPose):BlueprintPose {

@@ -90,6 +90,7 @@ class ResolvedOccurrence {
   public final sourceKind:ComponentSourceKind;
   public final variantId:Null<String>;
   public final pose:BlueprintPose;
+  public final hasExplicitPose:Bool;
   public final descriptor:ComponentDescriptor;
   public final authoredInputs:Map<String, AuthoredAssignment>;
   public final resolvedInputs:Map<String, Value>;
@@ -104,7 +105,8 @@ class ResolvedOccurrence {
       sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor,
       authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>,
       hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState,
-      blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>) {
+      blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>,
+      hasExplicitPose:Bool = true) {
     this.id = id;
     this.label = label;
     this.alias = alias;
@@ -113,6 +115,7 @@ class ResolvedOccurrence {
     this.sourceKind = sourceKind;
     this.variantId = variantId;
     this.pose = pose;
+    this.hasExplicitPose = hasExplicitPose;
     this.descriptor = descriptor;
     this.authoredInputs = authoredInputs;
     this.resolvedInputs = resolvedInputs;
@@ -127,7 +130,7 @@ class ResolvedOccurrence {
   internal function withPose(nextPose:BlueprintPose):ResolvedOccurrence {
     return new ResolvedOccurrence(id, label, alias, componentId, version, sourceKind, variantId, nextPose, descriptor,
       authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState, blueprint, hash,
-      [for (d in diagnostics) d]);
+      [for (d in diagnostics) d], hasExplicitPose);
   }
 }
 
@@ -305,12 +308,13 @@ class EvaluatedAssembly {
   final resolvedById:Map<String, ResolvedOccurrence>;
   internal final unresolvedById:Map<String, UnresolvedOccurrence>;
   internal final restPosesById:Map<String, BlueprintPose>;
+  internal final rigidChildrenById:Map<String, Array<String>>;
 
   internal function new(name:String, lengthUnit:String, source:String, document:Document, uses:Array<AssemblyUse>,
       params:Array<AssemblyParam>, variants:Array<AssemblyVariant>, resolved:Array<ResolvedOccurrence>,
       unresolved:Array<UnresolvedOccurrence>, mates:Array<AssemblyMate>, connections:Array<AssemblyConnection>,
       bomItems:Array<AssemblyBomItem>, ports:Array<AssemblyPromotedPort>, diagnostics:Array<ComponentDiagnostic>,
-      ?restPoses:Map<String, BlueprintPose>) {
+      ?restPoses:Map<String, BlueprintPose>, ?rigidChildren:Map<String, Array<String>>) {
     this.name = name;
     this.lengthUnit = lengthUnit;
     this.source = source;
@@ -340,6 +344,10 @@ class EvaluatedAssembly {
       for (k => p in restPoses) restPosesById.set(k, p);
     } else {
       for (r in resolved) restPosesById.set(r.id, r.pose);
+    }
+    rigidChildrenById = new Map();
+    if (rigidChildren != null) {
+      for (k => kids in rigidChildren) rigidChildrenById.set(k, kids.copy());
     }
   }
 
@@ -709,8 +717,8 @@ class ComponentAssembly {
    */
   public static function applyKinematicMates(resolved:ReadonlyArray<ResolvedOccurrence>,
       mates:ReadonlyArray<AssemblyMate>, ?restPoses:Map<String, BlueprintPose>,
-      ?jointOverrides:Map<String, Float>):Map<String, BlueprintPose> {
-    return ComponentAssemblyEval.applyKinematicMates(resolved, mates, restPoses, jointOverrides);
+      ?jointOverrides:Map<String, Float>, ?rigidChildren:Map<String, Array<String>>):Map<String, BlueprintPose> {
+    return ComponentAssemblyEval.applyKinematicMates(resolved, mates, restPoses, jointOverrides, rigidChildren);
   }
 
   /**

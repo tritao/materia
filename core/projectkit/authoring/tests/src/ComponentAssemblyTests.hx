@@ -1235,3 +1235,288 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.that(badOverride.hasErrors());
   Expect.that(badOverride.diagnostics.exists(d -> d.code == "assembly.mateValueOutOfRange"));
 }
+
+@:test function rigidPortToPortMateSolvingMultiHopParametricKinematicAndDiagnostics():Void {
+  final reg = new ComponentRegistry();
+
+  // Parametric column/frame whose `top` port moves with `height` and is rotated +90deg around Z
+  // (local X -> +Y, local Y -> -X, local Z -> +Z) at (10, 20, height).
+  final frameDesc = new ComponentDescriptor("rigid.frame", "Parametric Frame", "1.0", Code, [
+    new InputSpec("height", "quantity:length", Number(100.0, "length"), "mm")
+  ], [], (inputs, _) -> {
+    final h = switch inputs.get("height") {
+      case Number(n, _): n;
+      default: 100.0;
+    };
+    final topPose = new BlueprintPose(10.0, 20.0, h, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    Ok(new Blueprint("rigid.frame", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
+      BlueprintPort.datum("top", "rigid.mount", topPose),
+      BlueprintPort.datum("side", "rigid.mount", BlueprintPose.translate(50.0, 0.0, h / 2.0))
+    ], [], []));
+  });
+
+  // Adapter with NON-IDENTITY `mount` port at (5, -10, 15) rotated +90deg around Z, and `out` port at (5, -10, 55)
+  // with identity orientation.
+  final adapterDesc = new ComponentDescriptor("rigid.adapter", "Offset Adapter", "1.0", Code, [], [], (_, _) -> {
+    final mountPose = new BlueprintPose(5.0, -10.0, 15.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    final outPose = BlueprintPose.translate(5.0, -10.0, 55.0);
+    Ok(new Blueprint("rigid.adapter", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("mount", "rigid.mount", mountPose),
+      BlueprintPort.datum("out", "rigid.mount", outPose)
+    ], [], []));
+  });
+
+  // Sensor with base at (0, 0, -5) and tip at (0, 0, 25).
+  final sensorDesc = new ComponentDescriptor("rigid.sensor", "End Sensor", "1.0", Code, [], [], (_, _) -> {
+    Ok(new Blueprint("rigid.sensor", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.translate(0.0, 0.0, -5.0)),
+      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(0.0, 0.0, 25.0))
+    ], [], []));
+  });
+
+  // Rigid link for kinematic + rigid mate composition.
+  final linkDesc = new ComponentDescriptor("rigid.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
+    Ok(new Blueprint("rigid.link", "1.0", FeatureGraph([]), [
+      BlueprintPort.datum("base", "rigid.mount", BlueprintPose.identity()),
+      BlueprintPort.datum("tip", "rigid.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
+    ], [], []));
+  });
+
+  reg.register(frameDesc).unwrap();
+  reg.register(adapterDesc).unwrap();
+  reg.register(sensorDesc).unwrap();
+  reg.register(linkDesc).unwrap();
+
+  // 1. Multi-hop rigid chain (frame -> adapter -> sensor) with rotated/translated parent AND child ports,
+  //    plus a reversed fixed mate (from = side_sensor.base, to = frame.side) and an explicit-pose override!
+  final chainSource =
+    'assembly "Rigid Mate Chain" {
+  length_unit = "mm"
+  use "frame" { component = "rigid.frame" version = "1.0" }
+  use "adapter" { component = "rigid.adapter" version = "1.0" }
+  use "sensor" { component = "rigid.sensor" version = "1.0" }
+
+  component "Frame" #frame {
+    of = "frame"
+    x = 100mm
+    y = 50mm
+    z = 10mm
+    set "height" { value = 100mm }
+  }
+
+  component "Adapter" #adapter {
+    of = "adapter"
+  }
+
+  component "Top Sensor" #sensor {
+    of = "sensor"
+  }
+
+  component "Side Sensor Reversed" #side_sensor {
+    of = "sensor"
+  }
+
+  component "Manual Override Sensor" #manual_sensor {
+    of = "sensor"
+    x = 500mm
+    y = 600mm
+    z = 700mm
+  }
+
+  mate "FrameToAdapter" #m1 {
+    from = "frame.top"
+    to = "adapter.mount"
+    kind = "fixed"
+  }
+
+  mate "AdapterToSensor" #m2 {
+    from = "adapter.out"
+    to = "sensor.base"
+    kind = "fixed"
+  }
+
+  mate "ReversedFixedMate" #m3 {
+    from = "side_sensor.base"
+    to = "frame.side"
+    kind = "fixed"
+  }
+
+  mate "IgnoredBecauseExplicitPose" #m4 {
+    from = "frame.top"
+    to = "manual_sensor.base"
+    kind = "fixed"
+  }
+
+  port "sensor_tip" { target = "sensor.tip" }
+}';
+
+  final eval1 = ComponentAssembly.open(chainSource, reg).unwrap();
+  Expect.that(!eval1.hasErrors());
+  Expect.equal(eval1.diagnostics.length, 0);
+
+  // Verify frame explicit pose flag vs auto-solved occurrences.
+  Expect.that(eval1.occurrence("frame")?.hasExplicitPose == true);
+  Expect.that(eval1.occurrence("adapter")?.hasExplicitPose == false);
+  Expect.that(eval1.occurrence("sensor")?.hasExplicitPose == false);
+  Expect.that(eval1.occurrence("manual_sensor")?.hasExplicitPose == true);
+
+  // Math check for adapter:
+  //   frame.pose = T(100, 50, 10)
+  //   frame.top  = T(10, 20, 100) * Rz(90) -> world = T(110, 70, 110) * Rz(90)
+  //   adapter.mount = T(5, -10, 15) * Rz(90)
+  //   inv(adapter.mount) = Rz(-90) * T(-5, 10, -15)
+  //   adapter.pose = T(110, 70, 110) * Rz(90) * Rz(-90) * T(-5, 10, -15) = T(105, 80, 95) * I!
+  final adapterP = eval1.occurrence("adapter")?.pose ?? throw new Exception("Missing adapter pose");
+  Expect.that(Math.abs(adapterP.ox - 105.0) < 1e-6);
+  Expect.that(Math.abs(adapterP.oy - 80.0) < 1e-6);
+  Expect.that(Math.abs(adapterP.oz - 95.0) < 1e-6);
+  Expect.that(Math.abs(adapterP.xx - 1.0) < 1e-6 && Math.abs(adapterP.yy - 1.0) < 1e-6
+    && Math.abs(adapterP.zz - 1.0) < 1e-6);
+
+  // Math check for sensor (grandchild):
+  //   adapter.out in world = T(105, 80, 95) * T(5, -10, 55) = T(110, 70, 150)
+  //   sensor.base = T(0, 0, -5) -> inv = T(0, 0, +5)
+  //   sensor.pose = T(110, 70, 155)!
+  final sensorP = eval1.occurrence("sensor")?.pose ?? throw new Exception("Missing sensor pose");
+  Expect.that(Math.abs(sensorP.ox - 110.0) < 1e-6);
+  Expect.that(Math.abs(sensorP.oy - 70.0) < 1e-6);
+  Expect.that(Math.abs(sensorP.oz - 155.0) < 1e-6);
+
+  // Promoted sensor_tip port (+25mm Z from sensor.pose) -> (110, 70, 180)!
+  final tip1 = eval1.ports[0].resolved;
+  Expect.that(tip1 != null);
+  if (tip1 != null) switch tip1.anchor {
+    case DatumFrame(tp):
+      Expect.that(Math.abs(tp.ox - 110.0) < 1e-6 && Math.abs(tp.oy - 70.0) < 1e-6 && Math.abs(tp.oz - 180.0) < 1e-6);
+    default: Expect.that(false);
+  }
+
+  // Reversed fixed mate (`side_sensor.base -> frame.side`):
+  //   frame.side in world = (100+50, 50, 10+50) = (150, 50, 60); sensor.base = (0,0,-5) -> (150, 50, 65).
+  final sideP = eval1.occurrence("side_sensor")?.pose ?? throw new Exception("Missing side_sensor pose");
+  Expect.that(Math.abs(sideP.ox - 150.0) < 1e-6);
+  Expect.that(Math.abs(sideP.oy - 50.0) < 1e-6);
+  Expect.that(Math.abs(sideP.oz - 65.0) < 1e-6);
+
+  // Explicit pose override stays untouched at (500, 600, 700)!
+  final manualP = eval1.occurrence("manual_sensor")?.pose ?? throw new Exception("Missing manual_sensor pose");
+  Expect.that(Math.abs(manualP.ox - 500.0) < 1e-6 && Math.abs(manualP.oy - 600.0) < 1e-6
+    && Math.abs(manualP.oz - 700.0) < 1e-6);
+
+  // 2. Parametric change propagates automatically through the entire chain with ZERO manual pose math!
+  final tallerSource = ComponentAssembly.setInput(chainSource, "frame", "height", Number(240.0, "length")).unwrap();
+  final evalTaller = ComponentAssembly.open(tallerSource, reg).unwrap();
+  Expect.that(!evalTaller.hasErrors());
+  final tallAdapterP = evalTaller.occurrence("adapter")?.pose ?? throw new Exception("Missing tall adapter");
+  final tallSensorP = evalTaller.occurrence("sensor")?.pose ?? throw new Exception("Missing tall sensor");
+  final tallSideP = evalTaller.occurrence("side_sensor")?.pose ?? throw new Exception("Missing tall side sensor");
+  Expect.that(Math.abs(tallAdapterP.oz - 235.0) < 1e-6); // shifted +140mm automatically!
+  Expect.that(Math.abs(tallSensorP.oz - 295.0) < 1e-6); // grandchild shifted +140mm automatically!
+  Expect.that(Math.abs(tallSideP.oz - 135.0) < 1e-6); // frame.side at height/2=120 -> 10+120+5 = 135!
+
+  // 3. Ungrounded root chain (all occurrences omit pose): root with in-degree 0 grounds at identity!
+  final ungroundedRootSrc =
+    'assembly "Ungrounded Root Chain" {
+  use "link" { component = "rigid.link" version = "1.0" }
+  component "A" #a { of = "link" }
+  component "B" #b { of = "link" }
+  component "C" #c { of = "link" }
+  mate #m1 { from = "a.tip" to = "b.base" kind = "fixed" }
+  mate #m2 { from = "b.tip" to = "c.base" kind = "fixed" }
+}';
+  final rootEval = ComponentAssembly.open(ungroundedRootSrc, reg).unwrap();
+  Expect.that(!rootEval.hasErrors());
+  Expect.that(Math.abs((rootEval.occurrence("a")?.pose?.ox ?? -1.0) - 0.0) < 1e-6);
+  Expect.that(Math.abs((rootEval.occurrence("b")?.pose?.ox ?? -1.0) - 100.0) < 1e-6);
+  Expect.that(Math.abs((rootEval.occurrence("c")?.pose?.ox ?? -1.0) - 200.0) < 1e-6);
+
+  // 4. Rigid fixed mates downstream of a kinematic joint (including omitted poses & reversed fixed mate)
+  //    follow `withJointValues` FK updates automatically!
+  final kinRigidSrc =
+    'assembly "Kinematic Plus Rigid Mates" {
+  use "link" { component = "rigid.link" version = "1.0" }
+  component "Base" #base { of = "link" x = 0mm y = 0mm z = 0mm }
+  component "Arm" #arm { of = "link" }
+  component "Tool" #tool { of = "link" }
+  component "Cap" #cap { of = "link" }
+
+  mate "Pivot" #j_pivot {
+    from = "base.tip"
+    to = "arm.base"
+    kind = "revolute"
+    axis = "z"
+    min = -90deg
+    max = 90deg
+    value = 0deg
+  }
+  mate "ToolMount" #m_tool { from = "arm.tip" to = "tool.base" kind = "fixed" }
+  mate "CapReversed" #m_cap { from = "cap.base" to = "tool.tip" kind = "fixed" }
+  port "cap_tip" { target = "cap.tip" }
+}';
+  final krEval = ComponentAssembly.open(kinRigidSrc, reg).unwrap();
+  Expect.that(!krEval.hasErrors());
+  // Rest poses solved automatically: base=(0,0,0), arm=(100,0,0), tool=(200,0,0), cap=(300,0,0).
+  Expect.that(Math.abs((krEval.occurrence("arm")?.pose?.ox ?? -1.0) - 100.0) < 1e-6);
+  Expect.that(Math.abs((krEval.occurrence("tool")?.pose?.ox ?? -1.0) - 200.0) < 1e-6);
+  Expect.that(Math.abs((krEval.occurrence("cap")?.pose?.ox ?? -1.0) - 300.0) < 1e-6);
+
+  // Rotate j_pivot to +90deg around (100, 0, 0):
+  //   arm=(100, 0, 0, X->+Y), tool=(100, 100, 0, X->+Y), cap=(100, 200, 0, X->+Y), cap_tip=(100, 300, 0)!
+  final krRotated = krEval.withJointValues(["j_pivot" => 90.0], reg).unwrap();
+  Expect.that(!krRotated.hasErrors());
+  final rTool = krRotated.occurrence("tool")?.pose ?? throw new Exception("Missing rotated tool");
+  final rCap = krRotated.occurrence("cap")?.pose ?? throw new Exception("Missing rotated cap");
+  Expect.that(Math.abs(rTool.ox - 100.0) < 1e-6 && Math.abs(rTool.oy - 100.0) < 1e-6);
+  Expect.that(Math.abs(rCap.ox - 100.0) < 1e-6 && Math.abs(rCap.oy - 200.0) < 1e-6);
+  Expect.that(Math.abs(rCap.xy - 1.0) < 1e-6);
+  final rotTip = krRotated.ports[0].resolved;
+  Expect.that(rotTip != null);
+  if (rotTip != null) switch rotTip.anchor {
+    case DatumFrame(tp):
+      Expect.that(Math.abs(tp.ox - 100.0) < 1e-6 && Math.abs(tp.oy - 300.0) < 1e-6);
+    default: Expect.that(false);
+  }
+
+  // 5. Ungrounded cycle A <-> B fails gracefully with `assembly.rigidMateCycle` (no infinite loop, no crash).
+  final cycleSrc =
+    'assembly "Rigid Cycle" {
+  use "link" { component = "rigid.link" version = "1.0" }
+  component "A" #a { of = "link" }
+  component "B" #b { of = "link" }
+  mate #m1 { from = "a.tip" to = "b.base" kind = "fixed" }
+  mate #m2 { from = "b.tip" to = "a.base" kind = "fixed" }
+}';
+  final cycleEval = ComponentAssembly.open(cycleSrc, reg).unwrap();
+  Expect.that(cycleEval.hasErrors());
+  Expect.that(cycleEval.diagnostics.exists(d -> d.code == "assembly.rigidMateCycle"));
+
+  // 6. Conflicting over-constrained fixed mates on an un-posed occurrence emit `assembly.overConstrainedMate`.
+  final overConstrainedSrc =
+    'assembly "Overconstrained" {
+  use "link" { component = "rigid.link" version = "1.0" }
+  component "A" #a { of = "link" x = 0mm y = 0mm z = 0mm }
+  component "B" #b { of = "link" x = 0mm y = 500mm z = 0mm }
+  component "C" #c { of = "link" }
+  mate #m1 { from = "a.tip" to = "c.base" kind = "fixed" }
+  mate #m2 { from = "b.tip" to = "c.base" kind = "fixed" }
+}';
+  final overEval = ComponentAssembly.open(overConstrainedSrc, reg).unwrap();
+  Expect.that(overEval.diagnostics.exists(d -> d.code == "assembly.overConstrainedMate"));
+  // First solved pose from A is deterministically preserved.
+  Expect.that(Math.abs((overEval.occurrence("c")?.pose?.ox ?? -1.0) - 100.0) < 1e-6);
+  Expect.that(Math.abs((overEval.occurrence("c")?.pose?.oy ?? -1.0) - 0.0) < 1e-6);
+
+  // 7. Missing port on a fixed mate emits `assembly.mateMissingPort` cleanly without crashing.
+  final missingPortSrc =
+    'assembly "Missing Port" {
+  use "link" { component = "rigid.link" version = "1.0" }
+  component "A" #a { of = "link" x = 0mm y = 0mm z = 0mm }
+  component "B" #b { of = "link" }
+  mate #m1 { from = "a.does_not_exist" to = "b.base" kind = "fixed" }
+}';
+  final missingEval = ComponentAssembly.open(missingPortSrc, reg).unwrap();
+  Expect.that(missingEval.hasErrors());
+  Expect.that(missingEval.diagnostics.exists(d -> d.code == "assembly.mateMissingPort"));
+  Expect.that(!missingEval.diagnostics.exists(d -> d.code == "assembly.rigidMateCycle"));
+}
