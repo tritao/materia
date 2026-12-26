@@ -4,10 +4,10 @@ import framingkit.FabricationSheets;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.SteelEdit;
 import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function overrideSource():String return Embed.text("../../examples/stud-overrides.hxon");
 

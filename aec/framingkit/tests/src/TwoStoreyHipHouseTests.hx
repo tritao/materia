@@ -9,7 +9,6 @@ import framingkit.ConnectionAudit;
 import framingkit.GeneralRoofFraming.RoofConnectionKind;
 import framingkit.GeneralRoofFraming.RoofMemberRole;
 import framingkit.ManufacturingAudit;
-import framingkit.ResolvedFraming;
 import framingkit.authoring.FramingPipeline;
 import std.expression.Value;
 import std.fs.Files;

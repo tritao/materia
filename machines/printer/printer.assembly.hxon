@@ -61,9 +61,7 @@ assembly "Enclosed CoreXY 3D Printer" #a0 {
   }
 
   // Self-describing .part.hxon heated build plate cantilevered forward from Z carriage (rear face at Y = 236mm).
-  component "Heated Print Bed" #print_bed {
-    of = "print_bed"
-  }
+  component "Heated Print Bed" #print_bed { of = "print_bed" }
 
   // Structural fixed mates.
   mate "Enclosure to Inner Frame" #m_enc_frame {

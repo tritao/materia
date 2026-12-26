@@ -1,8 +1,6 @@
 import CadKit;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.PartComponent;
-import componentkit.Blueprint;
-import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
 import machinekit.assembly.BlueprintIntegrityBridge;
 import machinekit.blueprints.MachineKitBlueprints;

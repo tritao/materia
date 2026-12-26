@@ -1,6 +1,6 @@
 import framingkit.DeckRaftReview;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function terraceChecksOverlapAndFaceContact():Void {
   final src = HouseFiles.source("housing-t2.hxon");

@@ -1,4 +1,3 @@
-import archkit.Plan;
 import archkit.ServiceReview;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;

@@ -1,8 +1,8 @@
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function baseSupportsAndMatchingOperations():Void {
   final floor = Embed.text("../../examples/wall-floor.hxon");

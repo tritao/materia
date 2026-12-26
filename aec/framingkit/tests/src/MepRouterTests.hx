@@ -3,6 +3,7 @@ import archkit.ServiceLayout;
 import archkit.ServiceReview;
 import framingkit.PurlinRoof;
 import framingkit.ResolvedFraming;
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.MepIntent.CircuitIntent;
 import framingkit.authoring.MepIntent.CircuitTopology;
 import framingkit.authoring.MepIntent.ManualRunIntent;
@@ -13,7 +14,6 @@ import framingkit.authoring.MepIntent.PipeIntent;
 import framingkit.authoring.MepIntent.RoutingCorridor;
 import framingkit.authoring.MepRouter;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 /** Two-room steel-framed house with doors, windows, hollow cable skirting, and dropped ceiling. */
 final twoRoomHouse = 'Building "Two-room MEP router test" #1 {

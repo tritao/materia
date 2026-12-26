@@ -2,7 +2,6 @@ package app;
 
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.WorkbenchRegistry;
-import archkit.Plan;
 import bimkit.core.Site;
 import bimkit.core.Site.PlacedBuilding;
 import bimkit.geometry.LiveModel;
@@ -275,7 +274,7 @@ class SiteSession implements Observable implements std.Disposable {
       if (w <= 1.0 || h <= 1.0 || d <= 1.0) return;
       out.push(new SceneObjectData {
         id = "hxon:" + id,
-        label = label,
+        label,
         type = "rectangle",
         x = (minX + maxX) / 2000.0,
         y = (minY + maxY) / 2000.0,
@@ -283,9 +282,9 @@ class SiteSession implements Observable implements std.Disposable {
         width = w / 1000.0,
         height = h / 1000.0,
         depth = d / 1000.0,
-        red = red,
-        green = green,
-        blue = blue,
+        red,
+        green,
+        blue,
         visible = true,
         mass = 0.0,
         dynamicBody = false,
@@ -542,8 +541,8 @@ class SiteSession implements Observable implements std.Disposable {
     if (lenMm < 1.0) return;
     final yawDeg = Math.atan2(dy, dx) * 180.0 / Math.PI;
     out.push(new SceneObjectData {
-      id = id,
-      label = label,
+      id,
+      label,
       type = "rectangle",
       x = (axMm + bxMm) / 2000.0,
       y = (ayMm + byMm) / 2000.0,
@@ -551,9 +550,9 @@ class SiteSession implements Observable implements std.Disposable {
       width = lenMm / 1000.0,
       height = stripWidthM,
       depth = stripDepthM,
-      red = red,
-      green = green,
-      blue = blue,
+      red,
+      green,
+      blue,
       visible = true,
       mass = 0.0,
       dynamicBody = false,

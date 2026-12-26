@@ -68,9 +68,7 @@ assembly "Gantry Picker" {
     set "hasYawAxis" { value = false }
   }
 
-  component "Vacuum Ejector Manifold" #vacuum_ejector {
-    of = "vacuum_ejector"
-  }
+  component "Vacuum Ejector Manifold" #vacuum_ejector { of = "vacuum_ejector" }
 
   mate "Y Stage On Left Frame Rail" #m_y {
     from = "frame.top_rail_left"

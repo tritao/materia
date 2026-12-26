@@ -4,8 +4,8 @@ import bimkit.core.QuantitySchedule;
 import framingkit.ResolvedFraming;
 import framingkit.RoofCassette;
 import framingkit.WallSheathing;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001);
 

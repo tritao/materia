@@ -8,7 +8,6 @@ import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import componentkit.QuantityUnits;
 import std.collections.ReadonlyArray;
-import std.document.Block;
 import std.document.Document;
 import std.expression.Context;
 import std.expression.Value;
@@ -1001,12 +1000,5 @@ class ComponentAssembly {
   /** Encode any evaluated HXON Value (scalars, quantities, null, lists, records) as valid HXON source text. */
   public static function encodeValue(value:Value):Result<String, String> {
     return ComponentAssemblyEdits.encodeValue(value);
-  }
-
-  /**
-   * Hierarchical block path callback compatible with both `Schema.validate` and `Document.restructure`.
-   */
-  internal static function blockPaths():Block->String {
-    return ComponentAssemblyEdits.blockPaths();
   }
 }

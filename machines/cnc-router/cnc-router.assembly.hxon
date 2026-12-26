@@ -34,15 +34,9 @@ assembly "Desktop CNC Router" {
     set "hasCrossBrace" { value = true }
   }
 
-  component "Left Y Axis Stage" #y_left {
-    of = "linear_stage"
-    variant = "v_y_stage"
-  }
+  component "Left Y Axis Stage" #y_left { of = "linear_stage" variant = "v_y_stage" }
 
-  component "Right Y Axis Stage" #y_right {
-    of = "linear_stage"
-    variant = "v_y_stage"
-  }
+  component "Right Y Axis Stage" #y_right { of = "linear_stage" variant = "v_y_stage" }
 
   component "X Axis Gantry Bridge" #x_gantry {
     of = "linear_stage"
@@ -67,9 +61,7 @@ assembly "Desktop CNC Router" {
     set "position" { value = 100mm }
   }
 
-  component "Machined NEMA Mount Plate" #mount_plate {
-    of = "mount_plate"
-  }
+  component "Machined NEMA Mount Plate" #mount_plate { of = "mount_plate" }
 
   component "2.2kW Water-Cooled Spindle" #spindle {
     of = "spindle"

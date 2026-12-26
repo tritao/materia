@@ -1,9 +1,9 @@
 import archkit.WallEdit;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
+import framingkit.authoring.FramingPipeline;
 import std.json.Json;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function mm(value:Float):Int return Math.round(value * 1000);
 

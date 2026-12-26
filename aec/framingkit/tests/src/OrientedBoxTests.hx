@@ -1,7 +1,7 @@
 import framingkit.OrientedBox;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function joistsFillTheFloorDepth():Void {
   final building = FramingPipeline.load(Embed.text("../../examples/floor.hxon")).unwrap().building;

@@ -1,8 +1,8 @@
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function nestedTrackUsesClearanceInsteadOfSwage():Void {
   final frame = new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/sections.hxon")).unwrap().building);

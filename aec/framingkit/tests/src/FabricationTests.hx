@@ -3,8 +3,8 @@ import drawingkit.Sheet;
 import drawingkit.SheetSvg;
 import framingkit.FabricationSheets;
 import framingkit.SteelFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function marks(sheet:Sheet):Array<String> {
   final list:Array<String> = [];

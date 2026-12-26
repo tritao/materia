@@ -41,15 +41,9 @@ assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
   }
 
   // Twin Y-axis linear stages riding atop top_rail_left and top_rail_right (Z = 760..842mm).
-  component "Left Y-Axis Stage" #y_left {
-    of = "stage"
-    variant = "y_axis"
-  }
+  component "Left Y-Axis Stage" #y_left { of = "stage" variant = "y_axis" }
 
-  component "Right Y-Axis Stage" #y_right {
-    of = "stage"
-    variant = "y_axis"
-  }
+  component "Right Y-Axis Stage" #y_right { of = "stage" variant = "y_axis" }
 
   // Wide X-bridge linear stage spanning flush across both Y carriages at Z = 842mm, carriage facing -Y (Y = -31mm).
   component "Wide X-Axis Gantry Bridge" #x_bridge {
@@ -76,9 +70,7 @@ assembly "Full-Sheet 1220x2440 CNC Router" #a0 {
   }
 
   // Self-describing .part.hxon spindle carriage plate bridging Z carriage (Y = -89mm) and spindle clamp (Y = -105mm).
-  component "Spindle Carriage Plate" #spindle_plate {
-    of = "spindle_plate"
-  }
+  component "Spindle Carriage Plate" #spindle_plate { of = "spindle_plate" }
 
   // 2.2 kW ER20 water-cooled CNC spindle mated flush to spindle_plate front face (Y = -105mm, tool tip at Z = 807mm).
   component "2.2kW ER20 Water-Cooled Spindle" #spindle {

@@ -1,4 +1,3 @@
-import archkit.Plan;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import framingkit.ResolvedFraming;

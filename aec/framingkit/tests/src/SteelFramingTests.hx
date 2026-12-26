@@ -1,10 +1,10 @@
 import archkit.Plan;
 import framingkit.SteelFraming;
+import framingkit.authoring.FramingPipeline;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function example():Plan return FramingPipeline.load(Embed.text("../../examples/wall.hxon")).unwrap();
 

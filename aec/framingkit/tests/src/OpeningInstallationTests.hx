@@ -1,6 +1,6 @@
 import framingkit.OpeningInstallation;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function installationPartsFollowTheLinedOpening():Void {
   final level = HouseFiles.load("housing-t2.hxon").building.storeys[0];

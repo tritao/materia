@@ -5,8 +5,8 @@ import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function panelExample():Plan return FramingPipeline.load(Embed.text("../../examples/panel-break.hxon")).unwrap();
 

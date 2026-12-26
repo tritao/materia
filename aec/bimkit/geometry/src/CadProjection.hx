@@ -110,22 +110,6 @@ internal class CadProjection {
   public static function createColumn(cad:Document, name:String, width:Float, depth:Float, height:Float):Element
     return createBox(cad, name, BimSchema.Column, width, depth, height);
 
-  public static function createWall(cad:Document, name:String, length:Float, thickness:Float, height:Float):Element {
-    final tx = cad.hasActiveTransaction() ? null : cad.beginTransaction();
-    try {
-      final body = cad.add(BlockFeature.corner(length, thickness, height));
-      cad.trackFeatureCreation(body);
-      final wall = cad.createElement(name, body);
-      installWall(cad, wall.id, body);
-      if (tx != null) cad.recompute();
-      if (tx != null) tx.commit();
-      return wall;
-    } catch (error:Exception) {
-      if (tx != null) tx.cancel();
-      throw error;
-    }
-  }
-
   static function createBox(cad:Document, name:String, kind:String, width:Float, depth:Float, height:Float):Element {
     final tx = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {

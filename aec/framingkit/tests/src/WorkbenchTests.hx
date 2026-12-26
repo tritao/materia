@@ -1,7 +1,7 @@
 import framingkit.ResolvedFraming;
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.SteelEdit;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 @:test function frameStandardWalls():Void {
   final plan = FramingPipeline.load(Embed.text("../../examples/wall-workbench.hxon")).unwrap();

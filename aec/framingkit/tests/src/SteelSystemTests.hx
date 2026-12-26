@@ -1,8 +1,8 @@
 import archkit.Plan;
 import framingkit.ResolvedFraming;
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function systems():String return Embed.text("../../examples/wall-systems.hxon");
 function panel(plan:Plan, id:String):bimkit.core.Wall

@@ -47,7 +47,7 @@ class KitchenCabinetBlueprint {
     return switch kind {
       case "wall_unit": new KitchenCabinetBlueprintParams(kind: "wall_unit", depth: 350mm, plinthHeight: 0mm);
       case "tall": new KitchenCabinetBlueprintParams(kind: "tall", height: 2100mm);
-      default: new KitchenCabinetBlueprintParams(kind: kind);
+      default: new KitchenCabinetBlueprintParams(kind:);
     };
   }
 

@@ -4,9 +4,9 @@ import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.SteelPreset;
 import framingkit.WallSheathing;
+import framingkit.authoring.FramingPipeline;
 import std.json.Json;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function latticeSource():String return Embed.text("../../examples/lattice.hxon");
 

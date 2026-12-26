@@ -2,8 +2,8 @@ import framingkit.BaseAnchor;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import framingkit.WallSheathing;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function floorAnchorsCarryRoofRoutes():Void {
   final input = Embed.text("../../examples/roof-to-foundation.hxon");

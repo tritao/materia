@@ -2,7 +2,6 @@ package machinekit.pneumatic;
 
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
-import cadkit.parametric.HoleSpec;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
 import machinekit.fluid.FluidBodies;

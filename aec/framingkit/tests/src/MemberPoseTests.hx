@@ -2,9 +2,8 @@ import framingkit.MemberPose;
 import framingkit.MemberPose.Vec3;
 import framingkit.PurlinRoof;
 import framingkit.ResolvedFraming;
-import projectkit.authoring.DocumentVariant;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function nearVec(a:Vec3, b:Vec3, tol:Float = 1e-6):Void {
   Expect.that(Math.abs(a.x - b.x) < tol);

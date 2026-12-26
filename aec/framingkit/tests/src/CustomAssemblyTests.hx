@@ -1,8 +1,8 @@
 import archkit.AssemblyEdit;
 import framingkit.WallSheathing;
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 @:test function expandSteelPresetAndEditLayers():Void {
   final plan = FramingPipeline.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap();

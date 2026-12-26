@@ -10,9 +10,8 @@ import framingkit.MemberPose;
 import framingkit.MemberPose.Vec3;
 import framingkit.PieceIdentity;
 import framingkit.ResolvedFraming;
-import projectkit.authoring.DocumentVariant;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function near(a:Float, b:Float, tol:Float = 1e-6):Void Expect.that(Math.abs(a - b) < tol);
 

@@ -2,8 +2,8 @@ import framingkit.ResolvedFraming;
 import framingkit.SteelAssembly;
 import framingkit.SteelRoofHead;
 import framingkit.WallSheathing;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function closeTo(a:Float, b:Float):Void {
   if (Math.abs(a - b) > 0.00001) throw new Exception('Expected $b, got $a');

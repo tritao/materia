@@ -3,9 +3,9 @@ import framingkit.ResolvedFraming;
 import framingkit.RoofCassette;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
+import framingkit.authoring.FramingPipeline;
 import std.json.Json;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function cassetteSource():String return Embed.text("../../examples/cassettes.hxon");
 

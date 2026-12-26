@@ -1240,9 +1240,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   function recordHistoryStep(label:String, before:SessionSnapshot, after:SessionSnapshot):Void {
-    final bytes = (before.source.length + after.source.length) * 2
-      + (before.lockfileSource == null ? 0 : before.lockfileSource.length * 2)
-      + (after.lockfileSource == null ? 0 : after.lockfileSource.length * 2);
+    final bytes = before.source.byteLength() + after.source.byteLength()
+      + (before.lockfileSource == null ? 0 : before.lockfileSource.byteLength())
+      + (after.lockfileSource == null ? 0 : after.lockfileSource.byteLength());
     history.record(new EditOperation(label, () -> restoreSnapshot(after), () -> restoreSnapshot(before),
       estimatedRetainedBytes: bytes));
   }

@@ -2,8 +2,8 @@ import bimkit.core.QuantitySchedule;
 import bimkit.core.Section;
 import deliverykit.HousingMeasures;
 import framingkit.RoomCourse;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function raftEdgeCoursesWrapTheRaftUnderTheFacade():Void {
   final building = HouseFiles.load("housing-t2.hxon").building;

@@ -1,8 +1,8 @@
 import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function monoPitchFitsBothPanelsAndRetainsMarksAfterRoofEdit():Void {
   final source = Embed.text("../../examples/sloped-wall.hxon");

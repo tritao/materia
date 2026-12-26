@@ -19,7 +19,7 @@ typedef WarningTarget = app.bim.BuildingChecks.WarningTarget;
 typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
-class ArchitectureSession implements Observable {
+class ArchitectureSession implements Observable implements std.Disposable {
   public final live:LiveModel;
   public private(set) var sourcePath:Null<String>;
   public var frameSelection:Null<Void->Void>;

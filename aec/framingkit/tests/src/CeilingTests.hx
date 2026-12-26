@@ -3,9 +3,9 @@ import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
+import framingkit.authoring.FramingPipeline;
 import std.json.Json;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function studio():String return Embed.text("../../examples/ceiling.hxon");
 

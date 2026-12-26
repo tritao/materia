@@ -1,6 +1,6 @@
 import archkit.ServiceLayout;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function housingServiceRoutesFollowFixtures():Void {
   final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")).unwrap();

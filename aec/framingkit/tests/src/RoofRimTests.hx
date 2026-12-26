@@ -1,7 +1,7 @@
 import archkit.RoofMoistureReview;
 import deliverykit.HousingMeasures;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function moisture(source:String):Array<Array<String>> {
   final rows = RoofMoistureReview.csv(FramingPipeline.load(source).unwrap()).unwrap().trim().split("\n");

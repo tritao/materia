@@ -1,7 +1,7 @@
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function ceilingToFoundation():Void {
   final source = Embed.text("../../examples/frame-bearings.hxon");

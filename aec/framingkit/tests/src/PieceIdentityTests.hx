@@ -4,9 +4,8 @@ import framingkit.ManufacturingAudit;
 import framingkit.PieceIdentity;
 import framingkit.ResolvedFraming;
 import framingkit.WallSheathing.SheathingPiece;
-import projectkit.authoring.DocumentVariant;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function loadVariant(entry:String):Plan return HouseFiles.load(entry);
 

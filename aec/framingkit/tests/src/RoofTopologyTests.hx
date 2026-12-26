@@ -4,8 +4,8 @@ import framingkit.RoofTopology;
 import framingkit.RoofTopology.RoofEdgeRole;
 import framingkit.RoofTopology.RoofFaceNode;
 import framingkit.RoofTopology.RoofOpeningKind;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function near(a:Float, b:Float, tol:Float = 1e-6):Void Expect.that(Math.abs(a - b) < tol);
 

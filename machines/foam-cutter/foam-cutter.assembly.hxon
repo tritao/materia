@@ -43,26 +43,14 @@ assembly "4-Axis Hot-Wire Foam Cutter" #a0 {
   }
 
   // Twin horizontal long-axis stages seated flush on top_surface (Z = 750mm, top carriage at Z = 808mm).
-  component "Left X-Axis Stage" #stage_x {
-    of = "stage"
-    variant = "horiz_axis"
-  }
+  component "Left X-Axis Stage" #stage_x { of = "stage" variant = "horiz_axis" }
 
-  component "Right U-Axis Stage" #stage_u {
-    of = "stage"
-    variant = "horiz_axis"
-  }
+  component "Right U-Axis Stage" #stage_u { of = "stage" variant = "horiz_axis" }
 
   // Twin vertical tower stages mounted upright on X/U carriages (left_end at Z = 808mm, carriages at Y = +-608mm, Z = 1125mm).
-  component "Left Y-Axis Tower" #tower_y {
-    of = "stage"
-    variant = "vert_tower"
-  }
+  component "Left Y-Axis Tower" #tower_y { of = "stage" variant = "vert_tower" }
 
-  component "Right V-Axis Tower" #tower_v {
-    of = "stage"
-    variant = "vert_tower"
-  }
+  component "Right V-Axis Tower" #tower_v { of = "stage" variant = "vert_tower" }
 
   // Hot-wire cutting bow spanning flush between left (-608mm) and right (+608mm) tower carriages.
   component "NiCr Hot-Wire Bow" #bow {

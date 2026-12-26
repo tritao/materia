@@ -13,7 +13,6 @@ import bimkit.examples.HostedWall;
 import bimkit.examples.RepeatedHostedWindows;
 import bimkit.geometry.LiveModel;
 import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.InstanceElement;
 
 class BimKitSmoke {
   static function check(value:Bool, message:String):Void {

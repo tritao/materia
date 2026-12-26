@@ -3,8 +3,8 @@ import drawingkit.SheetSvg;
 import framingkit.FabricationSheets;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function backingSource():String return Embed.text("../../examples/backing-stud.hxon");
 

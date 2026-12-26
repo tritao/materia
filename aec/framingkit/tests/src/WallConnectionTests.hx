@@ -1,8 +1,8 @@
 import archkit.WallEdit;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function cornerAndOpposedTeesUseTheActualGauges():Void {
   final plan = FramingPipeline.load(Embed.text("../../examples/junction-framing.hxon")).unwrap();
