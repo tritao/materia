@@ -2,6 +2,7 @@ package app;
 
 import archkit.Plan;
 import archkit.ServiceReview;
+import archkit.ServiceReview.ServiceClash;
 import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import deliverykit.BuildingBudget;
@@ -16,6 +17,7 @@ import deliverykit.SiteCheck;
 import deliverykit.SiteDocument;
 import deliverykit.WallLiningBudget;
 import framingkit.ConnectionAudit;
+import framingkit.ConnectionAudit.AuditFinding;
 import framingkit.ResolvedFraming;
 import std.Exception;
 import std.Observable;
@@ -35,7 +37,9 @@ class AecDeliveryState implements Observable {
   // House check (clashes, steel audit, Portuguese rules, cost)
   public private(set) var houseCheck:Null<HouseCheck> = null;
   public private(set) var houseCheckError:Null<String> = null;
+  public private(set) var serviceClashes:Array<ServiceClash> = [];
   public private(set) var clashCount:Int = 0;
+  public private(set) var steelFindings:Array<AuditFinding> = [];
   public private(set) var steelErrorCount:Int = 0;
   public private(set) var steelWarningCount:Int = 0;
   public private(set) var steelSummary:String = "";
@@ -115,7 +119,9 @@ class AecDeliveryState implements Observable {
     sourcePath = null;
     houseCheck = null;
     houseCheckError = null;
+    serviceClashes = [];
     clashCount = 0;
+    steelFindings = [];
     steelErrorCount = 0;
     steelWarningCount = 0;
     steelSummary = "";
@@ -191,18 +197,22 @@ class AecDeliveryState implements Observable {
       houseCheckError = e.message;
     }
 
-    clashCount = switch ServiceReview.clashes(plan,
+    serviceClashes = switch ServiceReview.clashes(plan,
       plan.framing ?? framingkit.authoring.FramingAuthoring.extension()) {
-        case Ok(found): found.length;
-        case Err(_): 0;
+        case Ok(found): found;
+        case Err(_): [];
       };
+    clashCount = serviceClashes.length;
 
     try {
       final audit = new ConnectionAudit(new ResolvedFraming(plan.building));
+      steelFindings = audit.findings.filter(f -> f.severity == "error" || f.severity == "warning"
+        || f.severity == "review");
       steelErrorCount = audit.errors;
       steelWarningCount = audit.findings.filter(f -> f.severity == "warning").length;
       steelSummary = audit.summary();
     } catch (e:Exception) {
+      steelFindings = [];
       steelErrorCount = 0;
       steelWarningCount = 0;
       steelSummary = e.message;

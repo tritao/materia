@@ -1,10 +1,19 @@
 package app;
 
+import app.ArchitectureSession.HxonSourceLocation;
 import app.bim.BimEnumSchema;
 import app.bim.TerrainInspector;
 import app.editor.HxonSchemaInspector;
 import app.editor.HxonSchemaInspector.HxonSchemaFieldPolicy;
 import archkit.Plan;
+import haxeon.ui.CornerRadii;
+import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.Length;
+import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
@@ -12,6 +21,13 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyInspectorSection;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import haxeon.ui.theme.ThemeTokens;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
+import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.layout.SizedBox;
+import haxeon.ui.widgets.text.MiddleEllipsisText;
 import std.Exception;
 import std.document.Block;
 import std.document.Field;
@@ -25,6 +41,46 @@ class ArchitectureInspector {
 
   /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
   internal static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
+
+  /** Resolve the HXON source block backing the currently selected element, or null when viewing the overview. */
+  public static function sourceLinkTarget(state:ArchitectureSession, selected:String):Null<HxonSourceLocation> {
+    if (selected == "scene") {
+      final treeKey = state.currentScene().treeSelectionKey();
+      if (treeKey != "scene") {
+        final fromTree = state.sourceLocation(treeKey);
+        if (fromTree != null) return fromTree;
+      }
+      return state.code.localRoom == "" ? null : state.sourceLocation(state.code.localRoom);
+    }
+    return state.sourceLocation(selected);
+  }
+
+  /** Compact "Show in HXON" action bar for the currently selected wall, opening, room, furniture, or component. */
+  public static function sourceLinkView(state:ArchitectureSession, selected:String, tokens:ThemeTokens,
+      ?openCode:Void->Void):Null<View> {
+    final loc = sourceLinkTarget(state, selected);
+    if (loc == null) return null;
+    final caption = loc.imported ? '${loc.describe()} · imported' : loc.describe();
+    final rowStyle = new LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit(),
+      padding = new Insets(8.0, 5.0, 8.0, 5.0),
+      childGap = 8.0,
+      childAlignY = LayoutAlignmentY.Center,
+      background = tokens.surfaceRaised,
+      radius = CornerRadii.all(tokens.radiusSmall)
+    };
+    final buttonStyle = new LayoutStyle {height = LayoutAxis.fixed(24.0), padding = new Insets(8.0, 0.0, 8.0, 0.0)};
+    return new Row([new Keyed("source-label", new SizedBox(new MiddleEllipsisText(caption, false,
+      TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.0)),
+      TextStyleOverride.foreground(tokens.textSecondary))),
+      LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
+      new Keyed("show-in-hxon", new Button("Show in HXON", buttonStyle, () -> {
+        final open = openCode;
+        final jumped = state.focusBlock(loc.blockId, open == null);
+        if (jumped && open != null) open();
+      }, true, ButtonVariant.Secondary))], rowStyle);
+  }
 
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
     final block = state.plan.binding.document.byId(id);
@@ -921,6 +977,9 @@ class ArchitectureInspector {
     final schema = plan.binding.schema;
     final named = nameField(state, selected);
     if (named != null) result.push(named);
+    final sourceLoc = sourceLinkTarget(state, selected);
+    if (sourceLoc != null)
+      reading(result, "source." + sourceLoc.blockId, "HXON source", sourceLoc.describe(), "Identity");
     function inspect(id:String):Void inspectBlock(state, plan, schema, revision, result, id);
     state.workbenches.collectInspectorProperties(state.workbenchContext(), selected, result);
     final id = ArchitectureGeometry.sourceId(selected);

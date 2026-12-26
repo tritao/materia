@@ -62,16 +62,164 @@ class HxonCodeState implements Observable {
   public private(set) var showProblem:Bool = false;
   /** Moves by one codepoint with every request, since the field scrolls only to an offset that changed. */
   public private(set) var problemReveal:Int = 0;
+  /** Programmatic source-link target (from 3D scene, Inspector, or Delivery diagnostics). */
+  public private(set) var focusedBlockId:Null<String> = null;
+  public private(set) var focusLine:Null<Int> = null;
+  public private(set) var focusColumn:Int = 1;
+  public private(set) var focusFile:String = "";
+  public private(set) var focusImported:Bool = false;
+  public private(set) var focusRange:Null<TextSelection> = null;
+  public private(set) var focusNotice:String = "";
+  /** Moves by one codepoint on repeated focus requests so TextField always scrolls to the target line. */
+  public private(set) var focusReveal:Int = 0;
   @:unobservable var lastSelection:Null<String>;
   @:unobservable var revealOffset:Null<Int>;
   public var localRoom:String = "";
 
   public function new() {}
 
+  public function clearFocus():Void {
+    focusedBlockId = null;
+    focusLine = null;
+    focusColumn = 1;
+    focusFile = "";
+    focusImported = false;
+    focusRange = null;
+    focusNotice = "";
+  }
+
   public function clearJump():Void {
     jump = null;
     inserted = null;
     showProblem = false;
+    clearFocus();
+  }
+
+  static function fileNameOf(path:String):String {
+    if (path == "") return "";
+    final normalized = path.replace("\\", "/");
+    return normalized.splitOnceLast("/")?.after ?? normalized;
+  }
+
+  /** Codepoint selection covering 1-based `line` in `source`, or null when out of range. */
+  public static function lineSelection(source:String, line:Int):Null<TextSelection> {
+    if (line < 1) return null;
+    var current = 1;
+    var start = 0;
+    for (row in source.split("\n")) {
+      final end = start + row.codePointCount();
+      if (current == line) return new TextSelection(start, row.endsWith("\r") ? end - 1 : end, 0, 0);
+      start = end + 1;
+      current++;
+    }
+    return null;
+  }
+
+  /** Codepoint start offset of 1-based `line` in `source`. */
+  public static function offsetAtLine(source:String, line:Int):Int {
+    if (line <= 1) return 0;
+    var current = 1;
+    var start = 0;
+    for (row in source.split("\n")) {
+      if (current == line) return start;
+      start += row.codePointCount() + 1;
+      current++;
+    }
+    return source.codePointCount();
+  }
+
+  /** Codepoint offset of the first non-space/tab character on 1-based `line`, or null if out of range. */
+  public static function firstNonSpaceAtLine(source:String, line:Int):Null<Int> {
+    if (line < 1) return null;
+    var current = 1;
+    var start = 0;
+    for (row in source.split("\n")) {
+      final len = row.codePointCount();
+      if (current == line) {
+        var indent = 0;
+        var cursor = row.startIndex();
+        final endIdx = row.endIndex();
+        while (cursor.isBefore(endIdx)) {
+          final next = row.indexAfter(cursor);
+          final ch = row.slice(cursor, next);
+          if (ch == " " || ch == "\t") indent++;
+          else break;
+          cursor = next;
+        }
+        final cleanLen = row.endsWith("\r") ? len - 1 : len;
+        return start + indent.min(cleanLen);
+      }
+      start += len + 1;
+      current++;
+    }
+    return null;
+  }
+
+  /** 1-based line number containing codepoint `offset` in `source`. */
+  public static function lineAtOffset(source:String, offset:Int):Int {
+    if (offset <= 0) return 1;
+    var line = 1;
+    var start = 0;
+    for (row in source.split("\n")) {
+      final end = start + row.codePointCount();
+      if (offset <= end) return line;
+      start = end + 1;
+      line++;
+    }
+    return line > 1 ? line - 1 : 1;
+  }
+
+  /** Reverse lookup: block `#id` (without `#`) covering 1-based `line` in `source`, or null. */
+  public function blockIdAtLine(source:String, line:Int):Null<String> {
+    final at = firstNonSpaceAtLine(source, line);
+    if (at == null) return null;
+    var block = index(source).blockAt(at);
+    while (block != null) {
+      final token = block.id;
+      if (token != null) return token.text.removePrefix("#");
+      block = block.parent;
+    }
+    return null;
+  }
+
+  /**
+   * Programmatically focus and highlight a target line/block in `source` without modifying `source`.
+   * When `imported` is true, records the imported kit location and notice without jumping to a wrong main-file line.
+   */
+  public function focusLineInSource(source:String, line:Int, ?blockId:String, file:String = "",
+      imported:Bool = false, column:Int = 1, ?notice:String):Bool {
+    jump = null;
+    inserted = null;
+    showProblem = false;
+    focusedBlockId = blockId;
+    focusFile = file;
+    focusImported = imported;
+    focusColumn = column < 1 ? 1 : column;
+    if (imported) {
+      focusLine = line;
+      focusRange = null;
+      final name = fileNameOf(file);
+      final tag = blockId == null || blockId == "" ? "Block" : '#$blockId';
+      focusNotice = notice != null && notice != "" ? notice
+        : '$tag is defined in imported file ${name == "" ? file : name}:$line:${focusColumn}';
+      return true;
+    }
+    var targetLine = line;
+    if (blockId != null && blockId != "") {
+      final liveBlock = index(source).definition(blockId);
+      if (liveBlock != null) {
+        targetLine = lineAtOffset(source, liveBlock.header.start);
+        final lineStart = offsetAtLine(source, targetLine);
+        focusColumn = liveBlock.header.start - lineStart + 1;
+      }
+    }
+    final range = lineSelection(source, targetLine);
+    if (range == null) return false;
+    focusLine = targetLine;
+    focusRange = range;
+    focusNotice = notice ?? "";
+    focusReveal = 1 - focusReveal;
+    return true;
   }
 
   /** The text with a suggestion in it. The caret goes after the suggestion. */
@@ -162,16 +310,13 @@ class HxonCodePanel implements View {
   function selectedSource(index:HxonCodeIndex):Null<HxonCodeBlock> {
     final selected = session.scene.selectedId;
     if (selected == "scene") return index.definition(state.code.localRoom);
-    if (!selected.startsWith("hxon:")) return null;
-    final id = ArchitectureGeometry.sourceId(selected);
-    final direct = index.definition(id);
-    if (direct != null) return direct;
-    for (level in state.plan.levels) {
-      for (panel in level.slabs) if (panel.id == id)
-        return index.definition(panel.part.id) ?? index.definition(panel.space.id);
-      for (wall in level.walls) if (wall.id == id) return index.definition(wall.owner);
+    final resolved = state.resolveSceneRecordId(selected);
+    if (resolved != null) {
+      final found = index.definition(resolved);
+      if (found != null) return found;
     }
-    return null;
+    if (!selected.startsWith("hxon:")) return null;
+    return index.definition(ArchitectureGeometry.sourceId(selected));
   }
 
   function selectBlock(block:Null<HxonCodeBlock>):Void {
@@ -179,34 +324,7 @@ class HxonCodePanel implements View {
       final token = block.id;
       if (token != null) {
         final id = token.text.removePrefix("#");
-        final key = "hxon:" + id;
-        if (session.scene.object(key) != null) {
-          state.code.localRoom = "";
-          final selected = session.scene.selectedId;
-          if (!selected.startsWith("hxon:") || ArchitectureGeometry.sourceId(selected) != id) session.scene.select(key);
-          return;
-        }
-        for (i in 0...state.plan.levels.length) {
-          final level = state.plan.levels[i];
-          if (block.header.text == "level" && level.id == id) {
-            state.showFloor(i);
-            state.code.localRoom = "";
-            session.scene.select("scene");
-            return;
-          }
-          final panel = level.slabs.find(p -> p.part.id == id || p.space.id == id);
-          if (panel != null) {
-            state.code.localRoom = "";
-            session.scene.select("hxon:" + panel.id);
-            return;
-          }
-          if (level.spaces.exists(space -> space.id == id)) {
-            state.showFloor(i);
-            state.code.localRoom = id;
-            session.scene.select("scene");
-            return;
-          }
-        }
+        if (state.selectElementForBlock(id)) return;
       }
       block = block.parent;
     }
@@ -228,15 +346,20 @@ class HxonCodePanel implements View {
     final problemLine = problem == "" ? null : code.problemLine(source, problem);
     final shownProblem = code.showProblem ? problemLine : null;
     final inserted = code.inserted;
-    final selection = shownProblem ?? (targetId != null ? new TextSelection(targetId.start, targetId.end, 0, 0)
+    final focusRange = code.focusImported ? null : code.focusRange;
+    final selection = shownProblem ?? (focusRange != null ? focusRange
+      : targetId != null ? new TextSelection(targetId.start, targetId.end, 0, 0)
       : inserted == null ? null : new TextSelection(inserted, inserted, 0, 0));
-    final revealOffset = shownProblem == null
-      ? targetId?.start ?? reveal : (shownProblem.anchor + code.problemReveal).min(shownProblem.focus);
+    final revealOffset:Null<Int> = if (shownProblem != null)
+      (shownProblem.anchor + code.problemReveal).min(shownProblem.focus)
+      else if (focusRange != null)(focusRange.anchor + code.focusReveal).min(focusRange.focus)
+      else targetId?.start ?? reveal;
     final marks:Array<TextDecoration> = [];
     function markLine(offset:Int, color:Color, alpha:Float):Void
       marks.push(new TextDecoration(offset, offset, Color.rgba(color.red, color.green, color.blue, alpha),
         WholeLineBackground));
-    if (selected != null) markLine(selected.header.start, tokens.accent, 0.13);
+    if (focusRange != null) markLine(focusRange.anchor, tokens.accent, 0.22);
+    else if (selected != null) markLine(selected.header.start, tokens.accent, 0.13);
     if (problemLine != null) markLine(problemLine.anchor, tokens.danger, 0.2);
 
     final toolbar = new LayoutStyle {
@@ -294,6 +417,7 @@ class HxonCodePanel implements View {
     } else if (state.restoredDraft) rows.push(new Keyed("restored",
       messageText("Undo or Redo brought this text back. Choose Apply to use it, or Revert to drop it.",
       tokens.textSecondary)));
+    if (code.focusNotice != "") rows.push(new Keyed("focus-notice", messageText(code.focusNotice, tokens.accent)));
     if (state.status != "") rows.push(new Keyed("message", messageText(state.status, tokens.textPrimary)));
 
     function selectCaret(caret:TextSelection):Void {
@@ -314,7 +438,7 @@ class HxonCodePanel implements View {
       final id = index.tokenAt(position)?.target;
       if (id == null) return false;
       final definition = index.definition(id);
-      if (definition == null) return false;
+      if (definition == null) return state.focusBlock(id, false);
       selectBlock(definition);
       code.clearJump();
       code.jumpSelection = selectedKey();

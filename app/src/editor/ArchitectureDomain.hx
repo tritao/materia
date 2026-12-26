@@ -88,6 +88,10 @@ class ArchitectureDomain implements EditorDomain {
       viewport:EditorPerspectiveViewport):Void {
     final editing = session.architecture;
     if (editing == null) return;
+    editing.openCodePanel = () -> {
+      EditorWorkspaceLayout.syncDrawingPanels(workspace, true);
+      workspace.open("hxon-source", "floor-plan");
+    };
     workspace.activate(editing.tool == "Room" ? "floor-plan" : "perspective");
     viewport.fitAll();
   }

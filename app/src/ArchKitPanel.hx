@@ -676,6 +676,9 @@ class ArchKitPanel {
     if (selected == null && (level.spaces.length > 0 || level.polygons.length > 0))
       bodyRows.push(buildingKpiRow(state, level, tokens));
 
+    final sourceLink = ArchitectureInspector.sourceLinkView(state, scene.selectedId, tokens, openCode);
+    if (sourceLink != null) bodyRows.push(new Keyed("source-link", sourceLink));
+
     bodyRows.push(new Keyed("inspector",
       HxonSchemaInspector.render(sections: ArchitectureInspector.sections(state, scene.selectedId),
       label: "HXON properties", labelWidth: 112.0)));

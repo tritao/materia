@@ -19,6 +19,33 @@ import std.document.Document;
 typedef WarningTarget = app.bim.BuildingChecks.WarningTarget;
 typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
 
+/** Resolved HXON source span for an authored building block (main document or imported kit file). */
+struct HxonSourceLocation implements Equatable {
+  public final blockId:String;
+  public final kind:String;
+  public final label:String;
+  public final file:String;
+  public final imported:Bool;
+  public final line:Int;
+  public final column:Int;
+  public final endLine:Int;
+  public final endColumn:Int;
+  public final startByte:Int;
+  public final endByte:Int;
+
+  public function fileName():String {
+    if (file == "") return "";
+    final normalized = file.replace("\\", "/");
+    return normalized.splitOnceLast("/")?.after ?? normalized;
+  }
+
+  public function describe():String {
+    final name = fileName();
+    final loc = name == "" ? '$line:$column' : '$name:$line:$column';
+    return '#$blockId ($loc)';
+  }
+}
+
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 class ArchitectureSession implements Observable implements std.Disposable {
   public final live:LiveModel;
@@ -26,6 +53,8 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public private(set) var sourcePath:Null<String>;
   public var frameSelection:Null<Void->Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
+  /** Optional UI hook to reveal/activate the HXON Code dock tab when focusing a block. */
+  public var openCodePanel:Null<Void->Void> = null;
   public private(set) var plan:Plan;
   internal final session:ProjectDocumentSession;
 
@@ -85,6 +114,280 @@ class ArchitectureSession implements Observable implements std.Disposable {
       }
     }
     return false;
+  }
+
+  /**
+   * Resolve an authored HXON block `#id` from any building element ID, `#id` token, generated wall/slab ID,
+   * steel framing host (`host/member`), or derived MEP run ID.
+   */
+  public function resolveBlockId(rawId:String):Null<String> {
+    final clean = rawId.trim().removePrefix("#");
+    if (clean == "") return null;
+    final doc = plan.binding.document;
+    if (doc.byId(clean) != null) return clean;
+    final overrideId = plan.wallBlock(clean)?.id;
+    if (overrideId != null) return overrideId;
+    for (level in plan.levels) {
+      for (panel in level.slabs) if (panel.id == clean) {
+        if (doc.byId(panel.part.id) != null) return panel.part.id;
+        if (doc.byId(panel.space.id) != null) return panel.space.id;
+      }
+      for (panel in level.ceilings) if (panel.id == clean) {
+        final src = panel.ceiling?.source;
+        if (src != null && doc.byId(src) != null) return src;
+      }
+      for (wall in level.walls) if (wall.id == clean) {
+        final blockId = plan.wallBlock(wall.id)?.id;
+        if (blockId != null) return blockId;
+        if (wall.owner != "" && doc.byId(wall.owner) != null) return wall.owner;
+      }
+      for (polygon in level.polygons) if (polygon.id == clean || polygon.parts.exists(p -> p.id == clean)) {
+        if (doc.byId(polygon.id) != null) return polygon.id;
+      }
+      for (space in level.spaces) for (item in space.furniture) if (item.bounds.id == clean) {
+        if (doc.byId(space.id) != null) return space.id;
+      }
+    }
+    final raft = plan.building.raft;
+    if (raft != null && raft.id == clean && doc.byId(raft.spec.level) != null) return raft.spec.level;
+    final strip = plan.building.foundation;
+    if (strip != null && strip.id == clean && doc.byId(strip.spec.level) != null) return strip.spec.level;
+    for (pad in plan.building.pads) if (pad.id == clean && doc.byId(pad.column.id) != null) return pad.column.id;
+    final slash = clean.splitOnce("/");
+    if (slash != null && slash.before != "" && slash.before != clean) {
+      final head = resolveBlockId(slash.before);
+      if (head != null) return head;
+    }
+    final colon = clean.splitOnce(":");
+    if (colon != null && colon.before != "" && colon.before != clean) {
+      final prefix = resolveBlockId(colon.before);
+      if (prefix != null) return prefix;
+    }
+    final input = plan.binding.value;
+    function matchMepId(blockId:Null<String>):Bool
+      return blockId != null && blockId != "" && (clean == blockId || clean.startsWith(blockId + "_"));
+    for (c in input.mepCircuit) if (matchMepId(c.header.id)) return c.header.id;
+    for (p in input.mepPipe) if (matchMepId(p.header.id)) return p.header.id;
+    for (lvl in input.level) {
+      for (c in lvl.mepCircuit) if (matchMepId(c.header.id)) return c.header.id;
+      for (p in lvl.mepPipe) if (matchMepId(p.header.id)) return p.header.id;
+    }
+    return null;
+  }
+
+  /** Map a 3D scene record ID or semantic hierarchy tree key back to its authored HXON block `#id`. */
+  public function resolveSceneRecordId(recordId:String):Null<String> {
+    final trimmed = recordId.trim();
+    if (trimmed == "") return null;
+    if (trimmed == "scene") return code.localRoom == "" ? null : resolveBlockId(code.localRoom);
+    if (trimmed.startsWith("arch:storey:")) return resolveBlockId(trimmed.removePrefix("arch:storey:"));
+    if (trimmed.startsWith("arch:space:")) {
+      final id = trimmed.splitOnceLast(":")?.after ?? "";
+      return resolveBlockId(id);
+    }
+    if (trimmed.startsWith("arch:cabinet:")) {
+      final rest = trimmed.removePrefix("arch:cabinet:");
+      return resolveBlockId(rest.splitOnce(":")?.before ?? rest);
+    }
+    if (trimmed.startsWith("arch:service-frame:")) return resolveBlockId(trimmed.removePrefix("arch:service-frame:"));
+    if (trimmed.startsWith("arch:service:")) return resolveBlockId(trimmed.removePrefix("arch:service:"));
+    if (trimmed.startsWith("arch:guard:")) return resolveBlockId(trimmed.removePrefix("arch:guard:"));
+    if (trimmed.startsWith("arch:finish:")) return resolveBlockId(trimmed.removePrefix("arch:finish:"));
+    if (trimmed.startsWith("arch:skirting:")) return resolveBlockId(trimmed.removePrefix("arch:skirting:"));
+    if (trimmed.startsWith("arch:ceiling:")) return resolveBlockId(trimmed.removePrefix("arch:ceiling:"));
+    if (trimmed.startsWith("arch:cassette:")) {
+      final rest = trimmed.removePrefix("arch:cassette:");
+      return resolveBlockId(rest.splitOnce(":")?.before ?? rest);
+    }
+    if (trimmed.startsWith("hxon:")) {
+      final rest = trimmed.removePrefix("hxon:");
+      final derived = rest.splitOnce(":derived:");
+      if (derived != null) {
+        final hostId = derived.before;
+        final suffix = derived.after;
+        for (level in plan.levels) for (wall in level.walls) if (wall.id == hostId) {
+          final run = wall.cabinetRun;
+          if (run != null && suffix.startsWith(run.id + "/")) {
+            final resolvedRun = resolveBlockId(run.id);
+            if (resolvedRun != null) return resolvedRun;
+          }
+        }
+        return resolveBlockId(hostId);
+      }
+      return resolveBlockId(rest);
+    }
+    return resolveBlockId(trimmed);
+  }
+
+  /**
+   * Resolve exact HXON source location (`file`, `line`, `column`, `blockId`) for any block `#id` or 3D scene record ID
+   * using `plan.binding.document` (covering both the main document and imported kit files).
+   */
+  public function sourceLocation(id:String):Null<HxonSourceLocation> {
+    final resolved = resolveSceneRecordId(id);
+    if (resolved == null) return null;
+    final doc = plan.binding.document;
+    final block = doc.byId(resolved);
+    if (block == null) return null;
+    final range = block.range();
+    final from = range.from();
+    final to = range.to();
+    final imported = doc.files.length > 0 && block.file != doc.files[0];
+    final file = block.file.path != "" ? block.file.path : (imported ? "" : (sourcePath ?? ""));
+    final label = block.labels.length > 0 ? block.labels[0] : "";
+    return new HxonSourceLocation(block.id ?? resolved, block.kind, label, file, imported, from.line, from.column,
+      to.line, to.column, range.start, range.end);
+  }
+
+  /** Select the 3D scene record or plan room/level corresponding to authored HXON block `#id`. */
+  public function selectElementForBlock(id:String):Bool {
+    final clean = id.trim().removePrefix("#");
+    if (clean == "") return false;
+    final directKey = "hxon:" + clean;
+    if (session.scene.object(directKey) != null) {
+      code.localRoom = "";
+      final selected = session.scene.selectedId;
+      if (!selected.startsWith("hxon:") || ArchitectureGeometry.sourceId(selected) != clean)
+        _ = session.scene.select(directKey);
+      return true;
+    }
+    final block = plan.binding.document.byId(clean);
+    for (i in 0...plan.levels.length) {
+      final level = plan.levels[i];
+      if ((block == null || block.kind == "level") && level.id == clean) {
+        showFloor(i);
+        code.localRoom = "";
+        _ = session.scene.select("scene");
+        return true;
+      }
+      for (wall in level.walls) {
+        if (wall.id == clean || plan.wallBlock(wall.id)?.id == clean) {
+          showFloor(i);
+          code.localRoom = "";
+          final wallKey = "hxon:" + wall.id;
+          if (session.scene.object(wallKey) != null) {
+            _ = session.scene.select(wallKey);
+            return true;
+          }
+          final derived = session.scene.records().find(r -> r.id.startsWith(wallKey + ":derived:"));
+          if (derived != null) {
+            _ = session.scene.select(derived.id);
+            return true;
+          }
+        }
+        final run = wall.cabinetRun;
+        if (run != null && run.id == clean) {
+          showFloor(i);
+          code.localRoom = "";
+          final cabPrefix = "hxon:" + wall.id + ":derived:" + run.id + "/";
+          final cabRec = session.scene.records().find(r -> r.id.startsWith(cabPrefix));
+          if (cabRec != null) {
+            _ = session.scene.select(cabRec.id);
+            return true;
+          }
+          if (session.scene.object("hxon:" + wall.id) != null) {
+            _ = session.scene.select("hxon:" + wall.id);
+            return true;
+          }
+        }
+      }
+      final panel = level.slabs.find(p -> p.part.id == clean || p.space.id == clean);
+      if (panel != null) {
+        showFloor(i);
+        code.localRoom = "";
+        _ = session.scene.select("hxon:" + panel.id);
+        return true;
+      }
+      for (ceiling in level.ceilings) if (ceiling.ceiling?.source == clean) {
+        showFloor(i);
+        code.localRoom = "";
+        if (session.scene.object("hxon:" + ceiling.id) != null) {
+          _ = session.scene.select("hxon:" + ceiling.id);
+          return true;
+        }
+      }
+      for (space in level.spaces) {
+        if (space.id == clean || space.furniture.exists(f -> f.bounds.id == clean)) {
+          showFloor(i);
+          final spaceSlab = level.slabs.find(p -> p.space.id == space.id);
+          if (spaceSlab != null && session.scene.object("hxon:" + spaceSlab.id) != null) {
+            code.localRoom = "";
+            _ = session.scene.select("hxon:" + spaceSlab.id);
+          } else {
+            code.localRoom = space.id;
+            _ = session.scene.select("scene");
+          }
+          return true;
+        }
+      }
+    }
+    final services = shownServices();
+    if (services != null) {
+      for (seg in services.segments) if (seg.id == clean || seg.id.startsWith(clean + "_")) {
+        final segKey = ServiceRouteGeometry.segmentId(seg);
+        if (session.scene.object(segKey) != null) {
+          selectFloor(seg.a.level);
+          code.localRoom = "";
+          _ = session.scene.select(segKey);
+          return true;
+        }
+      }
+    }
+    for (frame in plan.building.serviceFrames) if (frame.id == clean) {
+      final prefix = "hxon:" + frame.id + ":derived:";
+      final rec = session.scene.records().find(r -> r.id.startsWith(prefix));
+      if (rec != null) {
+        selectFloor(frame.level);
+        code.localRoom = "";
+        _ = session.scene.select(rec.id);
+        return true;
+      }
+    }
+    final derivedRec = session.scene.records().find(r -> r.id.startsWith("hxon:" + clean + ":derived:"));
+    if (derivedRec != null) {
+      code.localRoom = "";
+      _ = session.scene.select(derivedRec.id);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Focus an authored HXON block `#id` (or scene record ID): selects its building element in the plan/3D scene,
+   * positions/highlights the matching block line in `HxonCodeState` (without clobbering any unsaved draft),
+   * cleanly reports imported kit locations, and optionally reveals the Code tab.
+   */
+  public function focusBlock(id:String, revealCode:Bool = true):Bool {
+    final loc = sourceLocation(id);
+    if (loc == null) return false;
+    _ = selectElementForBlock(loc.blockId);
+    final notice = loc.imported
+      ? '#${loc.blockId} (${loc.kind}) is defined in imported kit file ${loc.fileName()}:${loc.line}:${loc.column}'
+      : "";
+    final focused = code.focusLineInSource(draft, loc.line, loc.blockId, loc.file, loc.imported, loc.column, notice);
+    if (!focused) return false;
+    if (loc.imported) status = notice;
+    else if (draft == accepted) status = "";
+    final open = openCodePanel;
+    if (revealCode && open != null) open();
+    return true;
+  }
+
+  /** Focus the HXON block backing a 3D scene record ID or hierarchy key. */
+  public function focusSceneRecord(recordId:String, revealCode:Bool = true):Bool {
+    final blockId = resolveSceneRecordId(recordId);
+    if (blockId == null) return false;
+    return focusBlock(blockId, revealCode);
+  }
+
+  /** Reverse lookup: block `#id` (without `#`) covering 1-based `line` in the main HXON document, or null. */
+  public function blockIdAtLine(line:Int):Null<String> return code.blockIdAtLine(draft, line);
+
+  /** Reverse navigation: identify the block at 1-based `line` in HXON and select its element in the plan/3D scene. */
+  public function selectAtLine(line:Int):Null<String> {
+    final id = blockIdAtLine(line);
+    if (id != null) _ = selectElementForBlock(id);
+    return id;
   }
 
   /** What Code shows and a refused save reports: the draft's own problem before any tool status. */
