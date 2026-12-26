@@ -11511,6 +11511,28 @@
      ]
     },
     {
+     "name": "FeatureGraphLowerer",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
+     "doc": "Lowers supported `.part.hxon` documents (`block`, `cylinder`, plain `hole`, `boolean`) into\npure-data `BlueprintFeature` IR so `BlueprintCompiler` evaluates them through the exact same\nsingle-call native C++ batch executor as procedural `FeatureGraph` blueprints.\n\nDocuments containing advanced B-Rep operations not yet in the flat batch IR (sketches,\nextrudes, revolves, fillets, chamfers, sweeps, lofts, shells, drafts, mirrors, patterns,\ncounterbored/countersunk holes, non-mm units, or suppressed features) return `null` and fall\nback cleanly to `DocumentHxon`.",
+     "fields": [
+      {
+       "name": "tryLowerSource",
+       "kind": "method",
+       "signature": "(source:String):Result<Null<LoweredFeatureGraph>, String>",
+       "static": true,
+       "doc": "Parse a `.part.hxon` source string and attempt to lower it into `FeatureGraph` IR.\nReturns `Ok(null)` when the document requires the full `DocumentHxon` B-Rep pipeline."
+      },
+      {
+       "name": "tryLowerDocument",
+       "kind": "method",
+       "signature": "(hxon:HxonDocument<HxonPart>):Null<LoweredFeatureGraph>",
+       "static": true,
+       "doc": "Attempt to lower an already-bound `HxonDocument<HxonPart>` into `FeatureGraph` IR."
+      }
+     ]
+    },
+    {
      "name": "FeatureId",
      "kind": "abstract",
      "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureId.hx",
@@ -12713,6 +12735,102 @@
        "name": "topOffset",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "LoweredBoxMeta",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "faceHoles",
+       "kind": "var",
+       "signature": ":Map<String, Array<LoweredFaceHole>>"
+      },
+      {
+       "name": "xmax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "xmin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ymax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ymin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zmax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zmin",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "LoweredFaceHole",
+     "kind": "typedef",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
+     "fields": [
+      {
+       "name": "r",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "u",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "v",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "LoweredFeatureGraph",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/FeatureGraphLowerer.hx",
+     "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR.",
+     "fields": [
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintFeature>",
+       "final": true
+      },
+      {
+       "name": "outputFeatureId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "tagPrefix",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(features:ReadonlyArray<BlueprintFeature>, outputFeatureId:String, tagPrefix:String)",
+       "doc": "Pure-data result of lowering a `.part.hxon` document into unified `FeatureGraph` IR."
       }
      ]
     },

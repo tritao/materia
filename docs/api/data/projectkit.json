@@ -13250,6 +13250,36 @@
        "final": true
       },
       {
+       "name": "align",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "isKinematic",
        "kind": "method",
        "signature": "():Bool"
@@ -13267,7 +13297,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Null<String>, label:String, from:String, to:String, kind:String, offset:Int, axis:String = \"z\", axisX:Float = 0.0, axisY:Float = 0.0, axisZ:Float = 1.0, min:Null<Float> = null, max:Null<Float> = null, value:Float = 0.0, home:Float = 0.0)",
+       "signature": "(id:Null<String>, label:String, from:String, to:String, kind:String, offset:Int, axis:String = \"z\", axisX:Float = 0.0, axisY:Float = 0.0, axisZ:Float = 1.0, min:Null<Float> = null, max:Null<Float> = null, value:Float = 0.0, home:Float = 0.0, align:String = \"coincident\", roll:Float = 0.0, offsetX:Float = 0.0, offsetY:Float = 0.0, offsetZ:Float = 0.0)",
        "doc": "One port-to-port mate connecting two occurrences (fixed or kinematic joint)."
       }
      ]
@@ -13315,9 +13345,15 @@
        "final": true
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, value:Null<Value>, exported:Bool, formula:Bool, expression:Null<String>, offset:Int)"
+       "signature": "(name:String, value:Null<Value>, exported:Bool, formula:Bool, expression:Null<String>, offset:Int, ?id:String)"
       }
      ]
     },
@@ -13695,6 +13731,27 @@
        "signature": "(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float, ?roll:Float):Result<String, String>",
        "static": true,
        "doc": "Losslessly update the pose fields (`x`, `y`, `z`, and optional `yaw`/`pitch`/`roll`) on component `#occurrenceId`."
+      },
+      {
+       "name": "clearPose",
+       "kind": "method",
+       "signature": "(source:String, occurrenceId:String):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove authored `x`/`y`/`z`/`yaw`/`pitch`/`roll` fields from component `#occurrenceId`\nso the rigid port-to-port mate solver (`solveRigidMates`) owns its placement."
+      },
+      {
+       "name": "snapMate",
+       "kind": "method",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<{id:String, poseCleared:Bool, source:String}, String>",
+       "static": true,
+       "doc": "Atomically insert a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields\non `#toInstance` (when `autoClearPose` is true and `#toInstance` is not already constrained by another mate),\nso `solveRigidMates` immediately snaps `#toInstance` flush onto `fromInstance.fromPort` with 0.000mm gap."
+      },
+      {
+       "name": "setMateValues",
+       "kind": "method",
+       "signature": "(source:String, overrides:Map<String, Float>):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly persist kinematic joint `value` overrides (keyed by mate `#id`, target occurrence, or label)\ninto the `.assembly.hxon` source with canonical units (`mm` for prismatic, `deg` for revolute/continuous)."
       },
       {
        "name": "addMate",
@@ -14086,6 +14143,11 @@
        "signature": "(name:String):Null<AssemblyParam>"
       },
       {
+       "name": "paramById",
+       "kind": "method",
+       "signature": "(id:String):Null<AssemblyParam>"
+      },
+      {
        "name": "variant",
        "kind": "method",
        "signature": "(id:String):Null<AssemblyVariant>"
@@ -14156,6 +14218,18 @@
        "kind": "method",
        "signature": "(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float, ?roll:Float):Result<String, String>",
        "doc": "Losslessly update the pose fields (`x`, `y`, `z`, and optional rotation) of component `#occurrenceId`."
+      },
+      {
+       "name": "clearPose",
+       "kind": "method",
+       "signature": "(occurrenceId:String):Result<String, String>",
+       "doc": "Losslessly remove authored pose fields (`x`/`y`/`z`/`yaw`/`pitch`/`roll`) on `#occurrenceId` for auto-solving."
+      },
+      {
+       "name": "snapMate",
+       "kind": "method",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?label:String, ?id:String, autoClearPose:Bool = true):Result<String, String>",
+       "doc": "Atomically add a `fixed` mate `fromInstance.fromPort -> toInstance.toPort` and clear manual pose fields\non `#toInstance` (when `autoClearPose` is true and `#toInstance` is not otherwise constrained) so rigid\nmate solving immediately snaps `#toInstance` flush onto `fromInstance.fromPort`."
       },
       {
        "name": "addMate",
@@ -14419,6 +14493,88 @@
      ]
     },
     {
+     "name": "LockOccurrenceSchemaInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Typed schema contract for one `occurrence` block inside `.lock.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blueprintSha256",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, component:String, version:String, blueprintSha256:String)",
+       "doc": "Typed schema contract for one `occurrence` block inside `.lock.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "LockPackageSchemaInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Typed schema contract for one `package` block inside `.lock.hxon`.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assetSha256",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, component:String, version:String, sourceKind:String, assetSha256:Null<String>)",
+       "doc": "Typed schema contract for one `package` block inside `.lock.hxon`."
+      }
+     ]
+    },
+    {
      "name": "LockTransition",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
@@ -14648,6 +14804,44 @@
      ]
     },
     {
+     "name": "LockfileSchemaInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ComponentLockfile.hx",
+     "doc": "Root typed schema contract for ADR-006 `.lock.hxon` lockfiles (`lockfile.schema.hxon`).",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "packages",
+       "kind": "var",
+       "signature": ":Array<LockPackageSchemaInput>",
+       "final": true
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":Array<LockOccurrenceSchemaInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, version:Int, packages:Array<LockPackageSchemaInput>, occurrence:Array<LockOccurrenceSchemaInput>)",
+       "doc": "Root typed schema contract for ADR-006 `.lock.hxon` lockfiles (`lockfile.schema.hxon`)."
+      }
+     ]
+    },
+    {
      "name": "ProjectContent",
      "kind": "enum",
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
@@ -14661,6 +14855,42 @@
        "name": "Generator",
        "kind": "case",
        "signature": "(build:ProjectGenerator)"
+      }
+     ]
+    },
+    {
+     "name": "ProjectDocumentSchema",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "family",
+       "kind": "var",
+       "signature": ":Array<ProjectFamilySchema>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, kind:String, source:String, family:Array<ProjectFamilySchema>)"
       }
      ]
     },
@@ -14735,6 +14965,54 @@
      ]
     },
     {
+     "name": "ProjectEntrypointSchema",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "module",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "method",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "documentInput",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "reconcilesSavedRecipe",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, module:String, method:String, cache:Bool = false, documentInput:Bool = false, reconcilesSavedRecipe:Bool = false)"
+      }
+     ]
+    },
+    {
      "name": "ProjectFamily",
      "kind": "typedef",
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
@@ -14751,6 +15029,36 @@
       }
      ],
      "doc": "A declaration only. The consuming kit reads the parameters and builds the family."
+    },
+    {
+     "name": "ProjectFamilySchema",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":Array<ProjectInputParamSchema>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, base:Bool = false, input:Array<ProjectInputParamSchema>)"
+      }
+     ]
     },
     {
      "name": "ProjectFiles",
@@ -14864,6 +15172,30 @@
      ]
     },
     {
+     "name": "ProjectInputParamSchema",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "param",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, param:String)"
+      }
+     ]
+    },
+    {
      "name": "ProjectLink",
      "kind": "typedef",
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
@@ -14943,6 +15275,12 @@
        "static": true
       },
       {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():Schema",
+       "static": true
+      },
+      {
        "name": "parse",
        "kind": "method",
        "signature": "(path:String, source:String):Result<ProjectModel, String>",
@@ -14965,6 +15303,92 @@
        "kind": "method",
        "signature": "(source:String):Result<ProjectGenerator, String>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "ProjectSchemaInput",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "doc": "Root typed schema contract for `.project.hxon` manifests (`project.schema.hxon`).",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "manifest",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "defaultEntrypoint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "defaultVariant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "dynamicParts",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true
+      },
+      {
+       "name": "robotMotions",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Array<ProjectDocumentSchema>",
+       "final": true
+      },
+      {
+       "name": "entrypoint",
+       "kind": "var",
+       "signature": ":Array<ProjectEntrypointSchema>",
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Array<ProjectVariantSchema>",
+       "final": true
+      },
+      {
+       "name": "uiExtension",
+       "kind": "var",
+       "signature": ":Array<ProjectUiExtensionSchema>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, version:Int, root:Null<String>, manifest:Null<String>, defaultEntrypoint:Null<String>, defaultVariant:Null<String>, dynamicParts:Null<Array<String>>, robotMotions:Null<String>, document:Array<ProjectDocumentSchema>, entrypoint:Array<ProjectEntrypointSchema>, variant:Array<ProjectVariantSchema>, uiExtension:Array<ProjectUiExtensionSchema>)",
+       "doc": "Root typed schema contract for `.project.hxon` manifests (`project.schema.hxon`)."
       }
      ]
     },
@@ -14992,6 +15416,48 @@
        "name": "protocol",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "ProjectUiExtensionSchema",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "protocol",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "manifest",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "command",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, kind:String, protocol:String, manifest:String, command:String)"
       }
      ]
     },
@@ -15024,6 +15490,48 @@
        "name": "summary",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "ProjectVariantSchema",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "entrypoint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, label:String, entrypoint:String, kind:String = \"configuration\", summary:String)"
       }
      ]
     },

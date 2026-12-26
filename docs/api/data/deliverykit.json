@@ -2621,7 +2621,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, width:Quantity, minWidth:Quantity, turningRadius:Quantity, target:String, apronX:Null<Quantity>, apronY:Null<Quantity>, path:String, point:Array<SiteAccessPointInput>)"
+       "signature": "(header:BlockHeader, width:Quantity, minWidth:Quantity, turningRadius:Quantity, target:String = \"\", apronX:Null<Quantity>, apronY:Null<Quantity>, path:String = \"\", point:Array<SiteAccessPointInput>)"
       }
      ]
     },
@@ -2976,7 +2976,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, source:String, x:Quantity, y:Quantity, elevation:Quantity, rotation:Float, label:String, excavationClearance:Null<Quantity>)"
+       "signature": "(header:BlockHeader, source:String, x:Quantity, y:Quantity, elevation:Quantity, rotation:Float = 0, label:String = \"\", excavationClearance:Null<Quantity>)"
       }
      ]
     },
@@ -3361,7 +3361,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, label:String, title:String, excavationClearance:Null<Quantity>, earthworkStage:String, minBuildingSeparation:Quantity, terrain:Array<SiteTerrainInput>, building:Array<SiteBuildingInput>, access:Array<SiteAccessInput>)"
+       "signature": "(header:BlockHeader, label:String = \"\", title:String = \"\", excavationClearance:Null<Quantity>, earthworkStage:String = \"excavation\", minBuildingSeparation:Quantity, terrain:Array<SiteTerrainInput>, building:Array<SiteBuildingInput>, access:Array<SiteAccessInput>)"
       }
      ]
     },
@@ -3403,7 +3403,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, easting:Quantity, northing:Quantity, datum:Quantity, gridAngle:Float)"
+       "signature": "(header:BlockHeader, easting:Quantity, northing:Quantity, datum:Quantity, gridAngle:Float = 0)"
       }
      ]
     },
@@ -3708,7 +3708,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, elevation:Quantity, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, rings:String, slopeX:Float, slopeY:Float, edge:String, batter:Float, wallThickness:Quantity, wallBase:Bool, wallBaseThickness:Quantity, wallToe:Quantity, wallHeel:Quantity, pitBatter:Float)"
+       "signature": "(header:BlockHeader, elevation:Quantity, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, rings:String = \"\", slopeX:Float = 0, slopeY:Float = 0, edge:String = \"vertical\", batter:Float = 2, wallThickness:Quantity, wallBase:Bool = false, wallBaseThickness:Quantity, wallToe:Quantity, wallHeel:Quantity, pitBatter:Float = 0)"
       }
      ]
     },
@@ -3750,7 +3750,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, easting:Quantity, northing:Quantity, elevation:Quantity, code:String)"
+       "signature": "(header:BlockHeader, easting:Quantity, northing:Quantity, elevation:Quantity, code:String = \"\")"
       }
      ]
     },
@@ -3870,7 +3870,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, interval:Quantity, crs:String, faces:String, siteBoundary:String, breaklines:String, surveyExclusions:String, showRunoff:Bool, channelWidth:Null<Quantity>, channelDepth:Null<Quantity>, channelBatter:Float, origin:Array<SiteOriginInput>, surveyPoint:Array<SiteSurveyPointInput>, benchmark:Array<SiteBenchmarkInput>, parcel:Array<SiteParcelInput>, platform:Array<SitePlatformInput>, channel:Array<SiteChannelInput>, outlet:Array<SiteOutletInput>)"
+       "signature": "(header:BlockHeader, interval:Quantity, crs:String = \"\", faces:String = \"\", siteBoundary:String = \"\", breaklines:String = \"\", surveyExclusions:String = \"\", showRunoff:Bool = false, channelWidth:Null<Quantity>, channelDepth:Null<Quantity>, channelBatter:Float = 0, origin:Array<SiteOriginInput>, surveyPoint:Array<SiteSurveyPointInput>, benchmark:Array<SiteBenchmarkInput>, parcel:Array<SiteParcelInput>, platform:Array<SitePlatformInput>, channel:Array<SiteChannelInput>, outlet:Array<SiteOutletInput>)"
       }
      ]
     },

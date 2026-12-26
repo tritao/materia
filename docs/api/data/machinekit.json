@@ -2010,6 +2010,28 @@
    "name": "machinekit.assembly",
    "types": [
     {
+     "name": "Adr006Bom",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/Adr006Bom.hx",
+     "doc": "Exports a schema-v1 `BomDocument` directly from an ADR-006 `.assembly.hxon` file.",
+     "fields": [
+      {
+       "name": "fromAssemblyFile",
+       "kind": "method",
+       "signature": "(machineId:String, assemblyPath:String, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument",
+       "static": true,
+       "doc": "Evaluates `assemblyPath` (relative to the repository root or direct) and builds its BOM document."
+      },
+      {
+       "name": "fromEvaluated",
+       "kind": "method",
+       "signature": "(machineId:String, evaluated:EvaluatedAssembly, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument",
+       "static": true,
+       "doc": "Converts an already-evaluated ADR-006 assembly into a schema-v1 `BomDocument`."
+      }
+     ]
+    },
+    {
      "name": "AllowanceEdit",
      "kind": "enum",
      "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/AllowanceEdit.hx",
