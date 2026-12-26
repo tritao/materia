@@ -1,15 +1,26 @@
 package supplykit;
 
+import runtime.TypeInfo;
+import runtime.TypeInfo.TypeInfoNode;
 import std.document.ImportResolver;
 import std.expression.Context;
 import std.schema.BlockHeader;
 import std.schema.Hxon;
-import std.schema.Quantity;
+import std.schema.Quantity as QuantityValue;
 import std.schema.Schema;
+import std.schema.meta.Block;
+import std.schema.meta.Default;
+import std.schema.meta.Doc;
+import std.schema.meta.Labels;
+import std.schema.meta.Quantity;
+import std.schema.meta.Reference;
 import std.time.DateTime;
+import std.wire.JsonSchema;
 
 /** Units of a foreign currency that one euro buys. */
+@:Labels(1)
 struct CurrencyInput {
+  @:Labels(1)
   public final header:BlockHeader;
   public final perEuro:Float;
   public final date:String;
@@ -17,12 +28,18 @@ struct CurrencyInput {
 }
 
 /** A full load that several offers share, such as a container. */
+@:Labels(1)
 struct ShipmentInput {
+  @:Labels(1)
   public final header:BlockHeader;
+  @:Doc("One full load, in the shipment's currency.")
   public final freight:Float;
-  public final currency:String;
-  public final charges:Float;
+  public final currency:String = "EUR";
+  @:Doc("Euros for each load: port, customs clearance and transport to the site.")
+  public final charges:Float = 0;
+  @:Doc("Cubic metres that really fit in one load.")
   public final volume:Float;
+  @:Doc("Kilograms that one load can carry.")
   public final mass:Float;
   public final date:String;
   public final basis:String;
@@ -30,13 +47,15 @@ struct ShipmentInput {
   public function name():String return header.labels[0];
 }
 
+@:Labels(1)
 struct SupplierInput {
+  @:Labels(1)
   public final header:BlockHeader;
   public final country:String;
-  public final site:String;
-  public final sells:String;
-  public final contact:String;
-  public final note:String;
+  public final site:String = "";
+  public final sells:String = "";
+  public final contact:String = "";
+  public final note:String = "";
 
   public function name():String return header.labels[0];
 
@@ -48,27 +67,39 @@ struct SupplierInput {
 }
 
 /** What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet. */
+@:Labels(1)
 struct OfferInput {
+  @:Labels(1)
   public final header:BlockHeader;
+  @:Reference("supplier")
   public final supplier:String;
-  public final width:Null<Quantity>;
-  public final length:Null<Quantity>;
+  @:Quantity("length")
+  @:Doc("One sheet, for a product sold per m².")
+  public final width:Null<QuantityValue>;
+  @:Quantity("length")
+  @:Doc("One sheet, for a product sold per m².")
+  public final length:Null<QuantityValue>;
+  @:Doc("Product units for the price. Without it, one sheet or one unit.")
   public final pack:Null<Float>;
   public final price:Null<Float>;
-  public final currency:String;
+  public final currency:String = "EUR";
   public final vat:Null<Float>;
-  public final date:String;
-  public final link:String;
-  public final delivery:String;
+  public final date:String = "";
+  public final link:String = "";
+  public final delivery:String = "";
   public final freight:Null<Float>;
   public final duty:Null<Float>;
+  @:Reference("shipment")
+  @:Doc("The shared shipment that carries it. It replaces freight.")
   public final shipment:Null<String>;
+  @:Doc("Packed cubic metres of one pack.")
   public final volume:Null<Float>;
+  @:Doc("Packed kilograms of one pack.")
   public final mass:Null<Float>;
-  public final minimum:Int;
-  public final suitable:Bool;
-  public final origin:String;
-  public final note:String;
+  public final minimum:Int = 1;
+  public final suitable:Bool = true;
+  public final origin:String = "";
+  public final note:String = "";
 
   public function name():String return header.labels[0];
 
@@ -88,30 +119,40 @@ struct OfferInput {
   }
 }
 
+@:Labels(1)
 struct ProductInput {
+  @:Labels(1)
   public final header:BlockHeader;
   public final unit:String;
-  public final note:String;
+  public final note:String = "";
   public final offer:Array<OfferInput>;
 
   public function name():String return header.labels[0];
   public function id():String return header.id ?? "";
 }
 
+@:Labels(1)
 struct CategoryInput {
+  @:Labels(1)
   public final header:BlockHeader;
   public final product:Array<ProductInput>;
 }
 
 /** A general need: `amount` product units, waste included, for each unit of the measure `per`. */
+@:Labels(1)
 struct SupplyItemInput {
+  @:Labels(1)
   public final header:BlockHeader;
+  @:Reference("product")
   public final product:String;
+  @:Reference("product")
+  @:Default("[]")
   public final alternatives:Array<String>;
-  public final per:String;
+  public final per:String = "fixed";
   public final amount:Float;
-  public final cover:String;
-  public final basis:String;
+  @:Doc("The measure, in millimetres, that a sheet spans when it needs no joint.")
+  public final cover:String = "";
+  public final basis:String = "";
 
   public function name():String return header.labels[0];
 }
@@ -120,23 +161,28 @@ struct SupplyItemInput {
  * One part of the bill of materials. With a `cost` line it can be compared with that line of a budget, where labour and
  * sundries (small items without offers) are gross euros per unit and the rest is materials.
  */
+@:Labels(1)
 struct SupplyPartInput {
+  @:Labels(1)
   public final header:BlockHeader;
-  public final cost:String;
-  public final labour:Float;
-  public final sundries:Float;
-  public final basis:String;
-  public final contract:Bool;
+  public final cost:String = "";
+  public final labour:Float = 0;
+  public final sundries:Float = 0;
+  public final basis:String = "";
+  public final contract:Bool = true;
   public final item:Array<SupplyItemInput>;
 
   public function name():String return header.labels[0];
 }
 
+@:Block("SupplyCatalog")
+@:Labels(1)
 struct SupplyCatalogInput {
+  @:Labels(1)
   public final header:BlockHeader;
-  public final vat:Float;
-  public final contractVat:Float;
-  public final maxAgeDays:Int;
+  public final vat:Float = 23;
+  public final contractVat:Float = 6;
+  public final maxAgeDays:Int = 90;
   public final currency:Array<CurrencyInput>;
   public final shipment:Array<ShipmentInput>;
   public final supplier:Array<SupplierInput>;
@@ -149,7 +195,63 @@ class SupplyCatalog {
   internal static final customsUnion =
     "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK"
     .split(" ");
-  static final contract = Schema.parse(Embed.text("../schemas/supply-catalog.schema.hxon"));
+  static final contract = deriveSchema();
+
+  static function deriveSchema():Result<Schema, String> {
+    final info = typeInfo<SupplyCatalogInput>();
+    final enriched:TypeInfo = {
+      version: info.version,
+      name: info.name,
+      type: info.type,
+      sourceKind: info.sourceKind,
+      interfaces: info.interfaces,
+      flat: info.flat,
+      portable: info.portable,
+      size: info.size,
+      alignment: info.alignment,
+      annotations: info.annotations,
+      annotationValues: info.annotationValues,
+      fields: [for (field in info.fields) propagateHeaderAnnotations(field)],
+      arguments: info.arguments,
+      hash: info.hash
+    };
+    return Schema.fromStruct(enriched, "SupplyCatalog", JsonSchema.of<SupplyCatalogInput>());
+  }
+
+  // `TypeInfo` attaches struct-level metadata only to the root descriptor; nested child structs carry `@:Labels(...)` on `header`.
+  static function propagateHeaderAnnotations(node:TypeInfoNode):TypeInfoNode {
+    final fields = [for (f in node.fields) propagateHeaderAnnotations(f)];
+    final arguments = [for (a in node.arguments) propagateHeaderAnnotations(a)];
+    var annotations = node.annotations;
+    var annotationValues = node.annotationValues;
+    if (annotationValues.length == 0) {
+      for (f in fields) {
+        if (f.name == "header"
+          && (f.type == "class:std.schema.BlockHeader<>" || f.type == "class:BlockHeader<>")
+          && f.annotationValues.length > 0) {
+          annotations = f.annotations;
+          annotationValues = f.annotationValues;
+          break;
+        }
+      }
+    }
+    return {
+      name: node.name,
+      type: node.type,
+      flat: node.flat,
+      portable: node.portable,
+      size: node.size,
+      alignment: node.alignment,
+      offset: node.offset,
+      defaultValue: node.defaultValue,
+      annotations: annotations,
+      annotationValues: annotationValues,
+      fields: fields,
+      arguments: arguments,
+      recursive: node.recursive,
+      quantity: node.quantity
+    };
+  }
 
   public final input:SupplyCatalogInput;
   final suppliers:Map<String, SupplierInput> = [];
@@ -158,6 +260,8 @@ class SupplyCatalog {
   function new(input:SupplyCatalogInput) {
     this.input = input;
   }
+
+  public static function schema():Result<Schema, String> return contract;
 
   public function supplier(id:String):Null<SupplierInput> return suppliers.get(id);
   public function shipment(id:String):Null<ShipmentInput>

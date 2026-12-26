@@ -1,3 +1,4 @@
+import std.schema.Schema;
 import std.test.Expect;
 import std.time.DateTime;
 import supplykit.ShipmentPlan;
@@ -400,4 +401,30 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   Expect.equal(compared.length, 2);
   final md = SupplyBudget.renderAllowances(plan, compared);
   Expect.that(md.contains("PT32") && md.contains("Best PT/ES"));
+}
+
+@:test function supplyCatalogSchemaHasZeroDriftFromStructs():Void {
+  final derived = SupplyCatalog.schema().unwrap();
+  final exported = Schema.exportHxon(derived);
+  final checkedIn = Embed.text("../../schemas/supply-catalog.schema.hxon");
+  Expect.equal(exported, checkedIn);
+  final reparsed = Schema.parse(checkedIn).unwrap();
+  Expect.equal(reparsed.root, "SupplyCatalog");
+  Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
+  for (kind in derived.kinds()) {
+    final a = derived.rule(kind), b = reparsed.rule(kind);
+    Expect.that(a != null && b != null, kind);
+    if (a == null || b == null) continue;
+    Expect.equal(a.labels, b.labels);
+    Expect.equal(a.children.join(","), b.children.join(","));
+    for (name => field in a.fields) {
+      final other = b.fields.get(name);
+      Expect.that(other != null, '$kind.$name');
+      if (other == null) continue;
+      Expect.equal(field.type, other.type);
+      Expect.equal(field.required, other.required);
+      Expect.equal(field.values?.join(",") ?? "", other.values?.join(",") ?? "");
+      Expect.equal(field.description ?? "", other.description ?? "");
+    }
+  }
 }

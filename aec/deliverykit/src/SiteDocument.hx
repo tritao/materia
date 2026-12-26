@@ -8,14 +8,20 @@ import bimkit.core.Site.PlacedBuilding;
 import bimkit.core.Site.SiteBenchmark;
 import geokit.SurveyFrame;
 import projectkit.authoring.DocumentVariant;
-import std.document.Block;
+import std.document.Block as DocumentBlock;
 import std.expression.Context;
 import std.fs.Files;
 import std.fs.Path;
 import std.schema.BlockHeader;
 import std.schema.Hxon;
-import std.schema.Quantity;
+import std.schema.Quantity as QuantityValue;
 import std.schema.Schema;
+import std.schema.meta.Block;
+import std.schema.meta.Choice;
+import std.schema.meta.Default;
+import std.schema.meta.Doc;
+import std.schema.meta.Quantity;
+import std.schema.meta.Reference;
 import terrainkit.ChannelCut.ChannelProfile;
 import terrainkit.Drainage.DrainSpec;
 import terrainkit.Grading;
@@ -28,32 +34,48 @@ import terrainkit.Terrain.Vertex;
 
 struct SiteOriginInput {
   public final header:BlockHeader;
-  public final easting:Quantity;
-  public final northing:Quantity;
-  public final datum:Quantity;
-  public final gridAngle:Float;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final easting:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final northing:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final datum:QuantityValue;
+  public final gridAngle:Float = 0;
 }
 
 struct SiteSurveyPointInput {
   public final header:BlockHeader;
-  public final easting:Quantity;
-  public final northing:Quantity;
-  public final elevation:Quantity;
-  public final code:String;
+  @:Quantity("length")
+  public final easting:QuantityValue;
+  @:Quantity("length")
+  public final northing:QuantityValue;
+  @:Quantity("length")
+  public final elevation:QuantityValue;
+  public final code:String = "";
 }
 
 struct SiteBenchmarkInput {
   public final header:BlockHeader;
-  public final easting:Quantity;
-  public final northing:Quantity;
-  public final elevation:Quantity;
+  @:Quantity("length")
+  public final easting:QuantityValue;
+  @:Quantity("length")
+  public final northing:QuantityValue;
+  @:Quantity("length")
+  public final elevation:QuantityValue;
 }
 
 struct SiteParcelCornerInput {
   public final header:BlockHeader;
-  public final x:Quantity;
-  public final y:Quantity;
-  public final setback:Quantity;
+  @:Quantity("length")
+  public final x:QuantityValue;
+  @:Quantity("length")
+  public final y:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final setback:QuantityValue;
 }
 
 struct SiteParcelInput {
@@ -63,49 +85,75 @@ struct SiteParcelInput {
 
 struct SitePlatformInput {
   public final header:BlockHeader;
-  public final elevation:Quantity;
-  public final x:Quantity;
-  public final y:Quantity;
-  public final width:Quantity;
-  public final depth:Quantity;
-  public final rings:String;
-  public final slopeX:Float;
-  public final slopeY:Float;
-  public final edge:String;
-  public final batter:Float;
-  public final wallThickness:Quantity;
-  public final wallBase:Bool;
-  public final wallBaseThickness:Quantity;
-  public final wallToe:Quantity;
-  public final wallHeel:Quantity;
-  public final pitBatter:Float;
+  @:Quantity("length")
+  public final elevation:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final x:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final y:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final width:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final depth:QuantityValue;
+  public final rings:String = "";
+  public final slopeX:Float = 0;
+  public final slopeY:Float = 0;
+  @:Choice("vertical,batter,retained")
+  public final edge:String = "vertical";
+  public final batter:Float = 2;
+  @:Quantity("length")
+  @:Default("200mm")
+  public final wallThickness:QuantityValue;
+  public final wallBase:Bool = false;
+  @:Quantity("length")
+  @:Default("250mm")
+  public final wallBaseThickness:QuantityValue;
+  @:Quantity("length")
+  @:Default("250mm")
+  public final wallToe:QuantityValue;
+  @:Quantity("length")
+  @:Default("500mm")
+  public final wallHeel:QuantityValue;
+  public final pitBatter:Float = 0;
 }
 
 struct SiteChannelInput {
   public final header:BlockHeader;
+  @:Reference("surveyPoint")
   public final points:Array<String>;
-  public final width:Null<Quantity>;
-  public final depth:Null<Quantity>;
+  @:Quantity("length")
+  public final width:Null<QuantityValue>;
+  @:Quantity("length")
+  public final depth:Null<QuantityValue>;
   public final batter:Null<Float>;
 }
 
 struct SiteOutletInput {
   public final header:BlockHeader;
+  @:Reference("surveyPoint")
   public final point:String;
 }
 
 struct SiteTerrainInput {
   public final header:BlockHeader;
-  public final interval:Quantity;
-  public final crs:String;
-  public final faces:String;
-  public final siteBoundary:String;
-  public final breaklines:String;
-  public final surveyExclusions:String;
-  public final showRunoff:Bool;
-  public final channelWidth:Null<Quantity>;
-  public final channelDepth:Null<Quantity>;
-  public final channelBatter:Float;
+  @:Quantity("length")
+  @:Default("500mm")
+  public final interval:QuantityValue;
+  public final crs:String = "";
+  public final faces:String = "";
+  public final siteBoundary:String = "";
+  public final breaklines:String = "";
+  public final surveyExclusions:String = "";
+  public final showRunoff:Bool = false;
+  @:Quantity("length")
+  public final channelWidth:Null<QuantityValue>;
+  @:Quantity("length")
+  public final channelDepth:Null<QuantityValue>;
+  public final channelBatter:Float = 0;
   public final origin:Array<SiteOriginInput>;
   public final surveyPoint:Array<SiteSurveyPointInput>;
   public final benchmark:Array<SiteBenchmarkInput>;
@@ -117,40 +165,73 @@ struct SiteTerrainInput {
 
 struct SiteBuildingInput {
   public final header:BlockHeader;
+  @:Doc("Path to a building or variant .hxon file, resolved relative to the site document.")
   public final source:String;
-  public final x:Quantity;
-  public final y:Quantity;
-  public final elevation:Quantity;
-  public final rotation:Float;
-  public final label:String;
-  public final excavationClearance:Null<Quantity>;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final x:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final y:QuantityValue;
+  @:Quantity("length")
+  @:Default("0mm")
+  public final elevation:QuantityValue;
+  @:Doc("Counterclockwise rotation in degrees.")
+  public final rotation:Float = 0;
+  public final label:String = "";
+  @:Quantity("length")
+  public final excavationClearance:Null<QuantityValue>;
 }
 
 struct SiteAccessPointInput {
   public final header:BlockHeader;
-  public final x:Quantity;
-  public final y:Quantity;
+  @:Quantity("length")
+  public final x:QuantityValue;
+  @:Quantity("length")
+  public final y:QuantityValue;
 }
 
 struct SiteAccessInput {
   public final header:BlockHeader;
-  public final width:Quantity;
-  public final minWidth:Quantity;
-  public final turningRadius:Quantity;
-  public final target:String;
-  public final apronX:Null<Quantity>;
-  public final apronY:Null<Quantity>;
-  public final path:String;
+  @:Quantity("length")
+  @:Default("4000mm")
+  @:Doc("Clear driveable corridor width along the truck access centreline.")
+  public final width:QuantityValue;
+  @:Quantity("length")
+  @:Default("3500mm")
+  @:Doc("Minimum permissible clear corridor width for truck access.")
+  public final minWidth:QuantityValue;
+  @:Quantity("length")
+  @:Default("9000mm")
+  @:Doc("Required clear turning apron radius at the loading zone terminus.")
+  public final turningRadius:QuantityValue;
+  @:Doc("Optional placed building ID served by this access route.")
+  public final target:String = "";
+  @:Quantity("length")
+  @:Doc("Optional explicit turning apron centre X coordinate (defaults to last route point).")
+  public final apronX:Null<QuantityValue>;
+  @:Quantity("length")
+  @:Doc("Optional explicit turning apron centre Y coordinate (defaults to last route point).")
+  public final apronY:Null<QuantityValue>;
+  @:Doc("Optional semicolon-separated x,y waypoints in metres (or explicit mm/m units) when point child blocks are omitted.")
+  public final path:String = "";
   public final point:Array<SiteAccessPointInput>;
 }
 
+@:Block("Site")
 struct SiteInput {
   public final header:BlockHeader;
-  public final label:String;
-  public final title:String;
-  public final excavationClearance:Null<Quantity>;
-  public final earthworkStage:String;
-  public final minBuildingSeparation:Quantity;
+  public final label:String = "";
+  public final title:String = "";
+  @:Quantity("length")
+  @:Doc("Default working clearance around building foundations when a building does not override it.")
+  public final excavationClearance:Null<QuantityValue>;
+  @:Choice("excavation,finished")
+  public final earthworkStage:String = "excavation";
+  @:Quantity("length")
+  @:Default("0mm")
+  @:Doc("Minimum clear horizontal separation between placed building footprints.")
+  public final minBuildingSeparation:QuantityValue;
   public final terrain:Array<SiteTerrainInput>;
   public final building:Array<SiteBuildingInput>;
   public final access:Array<SiteAccessInput>;
@@ -179,7 +260,7 @@ struct SiteAccessRoute {
 
 /** Authored multi-building site document resolved into a validated bimkit.core.Site. */
 class SiteDocument {
-  static final contract = Schema.parse(Embed.text("../schemas/site.schema.hxon"));
+  static final contract = Schema.fromStruct(typeInfo<SiteInput>(), "Site");
 
   public final site:Site;
   public final input:SiteInput;
@@ -470,7 +551,7 @@ class SiteDocument {
     return id == null || id.trim() == "" ? fallback : id;
   }
 
-  static function blockPath(block:Block):String {
+  static function blockPath(block:DocumentBlock):String {
     final id = block.id;
     return id == null ? '${block.kind}_${block.start}' : '${block.kind}.id_$id';
   }

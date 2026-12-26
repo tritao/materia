@@ -193,7 +193,7 @@ class Plan {
     return id == null ? "missing_" + block.start : block.kind + ".id_" + id;
   }
 
-  static final contract = OpeningTypes.contract(Embed.text("../schemas/building.schema.hxon"));
+  static final contract = OpeningTypes.contract(BuildingInput.buildingSchema());
 
   public static function schema():Result<Schema, String> return contract;
 
