@@ -6,6 +6,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | --- | --- | --- |
 | `project.*` | `materia.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
 | `arch.*` | `archkit.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
+| `aec.*` | `AecMcpCommands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.site_check` |
 | `cad.*` | `cadkit.commands.CadCommandService` | `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |
 | `cnc.*` | `cnckit.commands.CncCommandService` | `cnc.read_gcode`, `cnc.save_gcode` |
@@ -34,6 +35,13 @@ calls the handlers itself passes a `ProgressReporter`, which gets typed events.
 
 An edit of an assembly opened from HXON needs a `#id` on the source block it changes. A scene takes new occurrences only of
 components it has geometry for. The simulation is a simplified one without contacts, for diagnosis only.
+
+The `aec.*` commands run headless AEC verification, budgeting, sheet export, and multi-building site checks directly on `.hxon` files or inline sources (with optional `source_path` for resolving `import` statements):
+
+- `aec.check_house` (`path` or `source`, optional `source_path`): loads the building with structural framing enabled and runs `HouseCheck`, `ResolvedFraming`, `ServiceReview.clashes`, `ConnectionAudit`, and Portuguese building-code checks (`codes-pt`). Returns `building`, `framing`, `clashes`, `steel_audit`, `codes_pt`, `problems`, and `ok`.
+- `aec.budget` (`path` or `source`, optional `source_path`, optional `catalog_path`): computes the reconciled `BuildingBudget` (and residential team-vs-hired rate-sheet totals when present, plus optional `SupplyCatalog` / `SupplyPlan` pricing). Returns `grand_total_ex_vat`, `grand_total_inc_vat`, `team_total_inc_vat`, `hired_total_inc_vat`, `accounted_count`, `unresolved_count`, `reconciled`, and per-chapter `chapters`.
+- `aec.export_sheets` (`path` or `source`, `output_path` or `output_dir`, `format`: `"pdf" | "svg" | "dxf"`, optional `sheet_id`, optional `source_path`): auto-generates delivery sheets via `DrawingSet.createDeliverySet` when the building has no authored sheets, composes them with `Sheets.compose`, and writes a single sheet (`sheet_id` → `output_path`) or full set (multi-page PDF or per-sheet `.svg`/`.dxf` files in `output_dir`). Returns `format`, `sheet_count`, `sheet_ids`, `sheet_numbers`, and `files`.
+- `aec.site_check` (`path` or `source`, optional `source_path`): loads a multi-building `Site` `.hxon` document via `SiteDocument` and runs `SiteCheck` and `SiteBudget`. Returns `buildings` (`id`, `label`, `x`, `y`, `z`, `yaw`), `problems`, `ok`, `coverage_ratio`, `budget_inc_vat`, and `earthworks`.
 
 The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:
 

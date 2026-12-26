@@ -7,14 +7,21 @@ name = "materia-mcp"
 
 [dependencies]
 archkit = { workspace = true }
+"bimkit.core" = { workspace = true }
 cadkit = { workspace = true }
 cnckit = { workspace = true }
+codes-pt = { workspace = true }
+deliverykit = { workspace = true }
+drawingkit = { workspace = true }
+framingkit = { workspace = true }
+"framingkit.authoring" = { workspace = true }
 haxeon-platform = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
+supplykit = { workspace = true }
 toolpathkit = { workspace = true }
 
 [native]

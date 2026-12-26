@@ -1,3 +1,5 @@
+import AecMcpCommands.AecCommandHandler;
+import AecMcpCommands.aecCommands;
 import DrawingMcpCommands.DrawingCommandHandler;
 import DrawingMcpCommands.drawingCommands;
 import archkit.ArchCommandHandler;
@@ -64,6 +66,7 @@ class McpSession implements std.Disposable {
     final registry = new CommandRegistry();
     registry.register(projectCommands(project));
     registry.register(archCommands(arch));
+    registry.register(aecCommands(new AecCommandHandler()));
     registry.register(cadCommands(cad));
     registry.register(drawingCommands(new DrawingCommandHandler(cad)));
     registry.register(assemblyCommands(assembly));

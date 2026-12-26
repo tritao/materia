@@ -66,6 +66,10 @@ private class TextOutput implements Writer {
   for (name in [
     "project.compile_assembly_hxon",
     "arch.resize_room",
+    "aec.check_house",
+    "aec.budget",
+    "aec.export_sheets",
+    "aec.site_check",
     "cad.add_box",
     "assembly.set_mate",
     "cnc.open_gcode",
@@ -576,4 +580,201 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   ].join("\n")), output).isOk());
   // The step under way ran to its end; the next message was not read.
   Expect.equal(session.simulation.inspect().unwrap().ticks, 50);
+}
+
+function repoFile(relative:String):String {
+  for (prefix in ["", "../", "../../", "../../../"]) {
+    final candidate = prefix + relative;
+    if (Files.metadata(candidate).isOk()) return candidate;
+  }
+  throw new Exception('Cannot locate repo fixture "$relative" from ${Files.workingDirectory()}');
+}
+
+function jsonText(text:String):String return Json.print(Text(text));
+
+@:test function aecCheckHouseEvaluatesSingleAndTwoStoreyBuildings():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  // Refuses cleanly when neither path nor source is given.
+  Expect.equal(refusal(server, "aec.check_house", "{}"), "missing_input");
+
+  // 1. Canonical T2 house (`housing-t2.hxon`): 0 clashes, 0 steel errors, 0 PT failures.
+  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final t2 = call(server, "aec.check_house", '{"path":${jsonText(t2Path)}}');
+  Expect.that(t2.field("ok")?.asBool() == true);
+  Expect.equal(t2.field("problems")?.asList()?.length ?? -1, 0);
+  Expect.equal(t2.field("building")?.field("storeys")?.asInteger()?.toInt() ?? 0, 1);
+  Expect.that((t2.field("building")?.field("spaces")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((t2.field("building")?.field("total_floor_area_m2")?.asNumber() ?? 0.0) > 50.0);
+  Expect.that((t2.field("building")?.field("walls")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((t2.field("building")?.field("openings")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((t2.field("building")?.field("roofs")?.asInteger()?.toInt() ?? 0) >= 1);
+  Expect.that((t2.field("framing")?.field("member_count")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((t2.field("framing")?.field("total_steel_kg")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that((t2.field("framing")?.field("hosts")?.field("total")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.equal(t2.field("clashes")?.field("count")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.equal(t2.field("steel_audit")?.field("errors")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.equal(t2.field("codes_pt")?.field("failed")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.that((t2.field("codes_pt")?.field("total")?.asInteger()?.toInt() ?? 0) > 0);
+
+  // 2. Two-storey hip house (`housing-two-storey-hip.hxon`): 2 storeys, 12 spaces, 0 clashes, 0 PT failures.
+  final hipPath = repoFile("aec/framingkit/examples/housing-two-storey-hip.hxon");
+  final hip = call(server, "aec.check_house", '{"path":${jsonText(hipPath)}}');
+  Expect.that(hip.field("ok")?.asBool() == true);
+  Expect.equal(hip.field("building")?.field("storeys")?.asInteger()?.toInt() ?? 0, 2);
+  Expect.equal(hip.field("building")?.field("spaces")?.asInteger()?.toInt() ?? 0, 12);
+  Expect.equal(hip.field("clashes")?.field("count")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.equal(hip.field("steel_audit")?.field("errors")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.equal(hip.field("codes_pt")?.field("failed")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.that((hip.field("framing")?.field("member_count")?.asInteger()?.toInt() ?? 0) > 0);
+  Expect.that((hip.field("framing")?.field("total_steel_kg")?.asNumber() ?? 0.0) > 0.0);
+
+  // 3. Inline `source` + `source_path` produces the same verified building summary.
+  final hipSource = Files.readText(hipPath).unwrap();
+  final hipInline = call(server, "aec.check_house",
+    '{"source":${jsonText(hipSource)},"source_path":${jsonText(hipPath)}}');
+  Expect.that(hipInline.field("ok")?.asBool() == true);
+  Expect.equal(hipInline.field("building")?.field("storeys")?.asInteger()?.toInt() ?? 0, 2);
+  Expect.equal(hipInline.field("building")?.field("spaces")?.asInteger()?.toInt() ?? 0, 12);
+}
+
+@:test function aecBudgetComputesResidentialWarehouseAndCatalogBudgets():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  // 1. Residential T2 house (`housing-t2.hxon`): reconciled, positive totals, residential team & hired totals.
+  final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
+  final t2 = call(server, "aec.budget", '{"path":${jsonText(t2Path)}}');
+  Expect.that(t2.field("is_residential")?.asBool() == true);
+  Expect.that(t2.field("reconciled")?.asBool() == true);
+  Expect.equal(t2.field("unresolved_count")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.that((t2.field("accounted_count")?.asInteger()?.toInt() ?? 0) > 0);
+  final t2Ex = t2.field("grand_total_ex_vat")?.asNumber() ?? 0.0;
+  final t2Inc = t2.field("grand_total_inc_vat")?.asNumber() ?? 0.0;
+  final t2Team = t2.field("team_total_inc_vat")?.asNumber() ?? 0.0;
+  final t2Hired = t2.field("hired_total_inc_vat")?.asNumber() ?? 0.0;
+  Expect.that(t2Ex > 0.0 && t2Inc > t2Ex);
+  Expect.that(t2Team > 0.0 && t2Hired >= t2Team);
+  Expect.that((t2.field("chapters")?.asList()?.length ?? 0) >= 3);
+
+  // 2. Industrial warehouse (`warehouse-500.hxon`): reconciled, non-residential, positive totals.
+  final whPath = repoFile("aec/deliverykit/examples/warehouse-500.hxon");
+  final wh = call(server, "aec.budget", '{"path":${jsonText(whPath)}}');
+  Expect.that(wh.field("is_residential")?.asBool() == false);
+  Expect.that(wh.field("reconciled")?.asBool() == true);
+  Expect.equal(wh.field("unresolved_count")?.asInteger()?.toInt() ?? -1, 0);
+  Expect.that((wh.field("accounted_count")?.asInteger()?.toInt() ?? 0) > 0);
+  final whEx = wh.field("grand_total_ex_vat")?.asNumber() ?? 0.0;
+  final whInc = wh.field("grand_total_inc_vat")?.asNumber() ?? 0.0;
+  Expect.that(whEx > 0.0 && whInc > whEx);
+  Expect.that((wh.field("chapters")?.asList()?.length ?? 0) >= 3);
+
+  // 3. Optional `catalog_path` integrates `SupplyCatalog` & `SupplyPlan`.
+  final catalogPath = repoFile("core/supplykit/examples/supplies.hxon");
+  final withCatalog = call(server, "aec.budget",
+    '{"path":${jsonText(t2Path)},"catalog_path":${jsonText(catalogPath)}}');
+  Expect.that(withCatalog.field("catalog_applied")?.asBool() == true);
+  Expect.that(withCatalog.field("reconciled")?.asBool() == true);
+  Expect.that((withCatalog.field("grand_total_inc_vat")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that((withCatalog.field("supply_plan")?.field("parts")?.asInteger()?.toInt() ?? 0) > 0);
+}
+
+@:test function aecExportSheetsWritesPdfSvgAndDxfDeliverySets():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  final hipPath = repoFile("aec/framingkit/examples/housing-two-storey-hip.hxon");
+
+  // 1. Multi-page PDF export to `output_path`.
+  final pdfPath = '${directory.path}/hip-drawings.pdf';
+  final pdfRes = call(server, "aec.export_sheets",
+    '{"path":${jsonText(hipPath)},"output_path":${jsonText(pdfPath)},"format":"pdf"}');
+  Expect.equal(pdfRes.field("format")?.asText() ?? "", "pdf");
+  final sheetCount = pdfRes.field("sheet_count")?.asInteger()?.toInt() ?? 0;
+  Expect.that(sheetCount >= 4);
+  Expect.equal(pdfRes.field("files")?.asList()?.length ?? 0, 1);
+  final pdfBytes = Files.read(pdfPath).unwrap();
+  Expect.that(pdfBytes.length > 1024 && pdfBytes.getString(0, 7) == "%PDF-1.");
+
+  // 2. Full delivery set SVG export to `output_dir`.
+  final svgDir = '${directory.path}/svg';
+  final svgRes = call(server, "aec.export_sheets",
+    '{"path":${jsonText(hipPath)},"output_dir":${jsonText(svgDir)},"format":"svg"}');
+  Expect.equal(svgRes.field("format")?.asText() ?? "", "svg");
+  Expect.equal(svgRes.field("sheet_count")?.asInteger()?.toInt() ?? 0, sheetCount);
+  final svgFiles = svgRes.field("files")?.asList() ?? [];
+  Expect.equal(svgFiles.length, sheetCount);
+  for (entry in svgFiles) {
+    final text = Files.readText(entry.asText() ?? "").unwrap();
+    Expect.that(text.startsWith("<svg") && text.contains("</svg>"));
+  }
+
+  // 3. Full delivery set DXF R12 export to `output_dir`, plus single `sheet_id` -> `output_path`.
+  final dxfDir = '${directory.path}/dxf';
+  final dxfRes = call(server, "aec.export_sheets",
+    '{"path":${jsonText(hipPath)},"output_dir":${jsonText(dxfDir)},"format":"dxf"}');
+  Expect.equal(dxfRes.field("format")?.asText() ?? "", "dxf");
+  Expect.equal(dxfRes.field("sheet_count")?.asInteger()?.toInt() ?? 0, sheetCount);
+  final dxfFiles = dxfRes.field("files")?.asList() ?? [];
+  Expect.equal(dxfFiles.length, sheetCount);
+  for (entry in dxfFiles) {
+    final text = Files.readText(entry.asText() ?? "").unwrap();
+    Expect.that(text.contains("AC1009") && text.contains("ENTITIES") && text.contains("EOF"));
+  }
+
+  final firstSheetId = dxfRes.field("sheet_ids")?.at(0)?.asText() ?? "";
+  Expect.that(firstSheetId != "");
+  final singleDxfPath = '${directory.path}/single.dxf';
+  final singleRes = call(server, "aec.export_sheets",
+    '{"path":${jsonText(hipPath)},"output_path":${jsonText(singleDxfPath)},"format":"dxf","sheet_id":${jsonText(firstSheetId)}}');
+  Expect.equal(singleRes.field("sheet_count")?.asInteger()?.toInt() ?? 0, 1);
+  final singleText = Files.readText(singleDxfPath).unwrap();
+  Expect.that(singleText.contains("ENTITIES") && singleText.contains("EOF"));
+
+  // Multi-sheet DXF to a single `output_path` without `sheet_id` refuses cleanly.
+  Expect.equal(refusal(server, "aec.export_sheets",
+    '{"path":${jsonText(hipPath)},"output_path":${jsonText('${directory.path}/bad.dxf')},"format":"dxf"}'),
+    "multiple_sheets");
+}
+
+@:test function aecSiteCheckVerifiesMultiBuildingEstatePlot():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+
+  final sitePath = repoFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+  final res = call(server, "aec.site_check", '{"path":${jsonText(sitePath)}}');
+  Expect.that(res.field("ok")?.asBool() == true);
+  Expect.equal(res.field("problems")?.asList()?.length ?? -1, 0);
+
+  final buildings = res.field("buildings")?.asList() ?? [];
+  Expect.equal(buildings.length, 3);
+  final ids = [for (b in buildings) b.field("id")?.asText() ?? ""];
+  Expect.that(ids.contains("house-1") && ids.contains("house-2") && ids.contains("warehouse-1"));
+  for (b in buildings) {
+    Expect.that((b.field("label")?.asText() ?? "") != "");
+    Expect.that(b.field("x")?.asNumber() != null);
+    Expect.that(b.field("y")?.asNumber() != null);
+    Expect.that(b.field("z")?.asNumber() != null);
+    Expect.that(b.field("yaw")?.asNumber() != null);
+  }
+
+  final coverage = res.field("coverage_ratio")?.asNumber() ?? 0.0;
+  Expect.that(coverage > 0.0 && coverage < 1.0);
+  Expect.that((res.field("budget_inc_vat")?.asNumber() ?? 0.0) > 0.0);
+  Expect.that(res.field("earthworks")?.field("present")?.asBool() == true);
+  Expect.that((res.field("earthworks")?.field("total_excavation_m3")?.asNumber() ?? 0.0) > 0.0);
+
+  // Inline `source` + `source_path` resolves relative building references cleanly.
+  final siteSource = Files.readText(sitePath).unwrap();
+  final inlineRes = call(server, "aec.site_check",
+    '{"source":${jsonText(siteSource)},"source_path":${jsonText(sitePath)}}');
+  Expect.that(inlineRes.field("ok")?.asBool() == true);
+  Expect.equal(inlineRes.field("buildings")?.asList()?.length ?? 0, 3);
 }
