@@ -257,6 +257,8 @@ struct FrameFixingInput {
 
 struct LevelInput {
   public final component:Array<ComponentInput>;
+  public final mepCircuit:Array<MepCircuitInput>;
+  public final mepPipe:Array<MepPipeInput>;
   public final frameFixing:Array<FrameFixingInput>;
   public final floorSupport:Array<CeilingSupportInput>;
   public final floorVoid:Array<CeilingVoidInput>;
@@ -489,6 +491,34 @@ struct ServiceRunInput {
   public final path:Array<String>;
 }
 
+struct MepCircuitInput {
+  public final header:BlockHeader;
+  public final system:String;
+  public final source:String;
+  public final targets:Array<String>;
+  public final diameter:Quantity;
+  public final corridor:String;
+  public final topology:String;
+  public final circuit:String;
+  public final skirtingHeight:Null<Quantity>;
+  public final loftDrop:Null<Quantity>;
+  public final girderClearance:Null<Quantity>;
+  public final maxPoints:Int;
+}
+
+struct MepPipeInput {
+  public final header:BlockHeader;
+  public final system:String;
+  public final from:String;
+  public final to:String;
+  public final diameter:Quantity;
+  public final corridor:String;
+  public final wall:Null<String>;
+  public final minSlope:Float;
+  public final loftDrop:Null<Quantity>;
+  public final underSlabDepth:Null<Quantity>;
+}
+
 struct ServiceFrameInput {
   public final header:BlockHeader;
   public final wall:String;
@@ -543,6 +573,8 @@ struct BuildingInput {
   public final component:Array<ComponentInput>;
   public final servicePoint:Array<ServicePointInput>;
   public final serviceRun:Array<ServiceRunInput>;
+  public final mepCircuit:Array<MepCircuitInput>;
+  public final mepPipe:Array<MepPipeInput>;
   public final serviceFrame:Array<ServiceFrameInput>;
   public final serviceBox:Array<ServiceBoxInput>;
   public final circuit:Array<CircuitInput>;

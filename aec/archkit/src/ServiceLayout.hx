@@ -1,10 +1,22 @@
 package archkit;
 
+import archkit.BuildingInput.MepCircuitInput;
+import archkit.BuildingInput.MepPipeInput;
 import archkit.BuildingInput.ServicePointInput;
 import bimkit.core.PolygonRoom;
 import bimkit.core.Storey;
 import std.schema.Quantity;
 import std.text.Format;
+
+/** Authored service point resolved to building coordinates together with its hosting metadata. */
+struct ResolvedServicePoint {
+  public final point:ServicePoint;
+  public final wallId:Null<String>;
+  public final wallSide:Int;
+  public final wallAlong:Float;
+  public final wallOffset:Float;
+  public final spaceId:Null<String>;
+}
 
 struct ServicePoint {
   public final device:String;
@@ -84,13 +96,18 @@ private class ServicePoints {
   final inputs:Map<String, OwnedPoint> = [];
   final order:Array<String> = [];
   final found:Map<String, ServicePoint> = [];
+  final details:Map<String, ResolvedServicePoint> = [];
   final open:Array<String> = [];
   /** What is above each point, which is the ceiling of the room in front for a point inside a wall. */
   final overhead:Map<String, Float> = [];
 
   public function new(plan:Plan) this.plan = plan;
 
-  public function resolve():Result<{byId:Map<String, ServicePoint>, order:Array<String>}, String> {
+  public function resolve():Result<{
+    byId:Map<String, ServicePoint>,
+    details:Map<String, ResolvedServicePoint>,
+    order:Array<String>
+  }, String> {
     final value = plan.binding.value;
     function register(p:ServicePointInput, parentLevel:Null<String>, parentSpace:Null<String>,
         parentWall:Null<String>):Result<Void, String> {
@@ -113,7 +130,7 @@ private class ServicePoints {
       }
     }
     for (id in order) _ = try point(id);
-    return Ok({byId: found, order: order});
+    return Ok({byId: found, details: details, order: order});
   }
 
   function point(id:String):Result<ServicePoint, String> {
@@ -135,15 +152,17 @@ private class ServicePoints {
     final effSpace = p.space ?? (p.from == null && p.fixture == null ? owned.parentSpace : null);
     try check(p, id, effWall, effSpace);
     final from = p.from;
-    final result = try (from != null ? offset(p, id, from)
+    final resolved = try (from != null ? offset(p, id, from)
       : p.face != "" ? onSpaceFace(p, id, effSpace ?? "")
       : effWall != null ? onWall(p, id, effWall, effSpace)
       : effSpace != null ? inSpace(p, id, effSpace)
       : onGrid(p, id, effLevel));
+    final result = resolved.point;
     if (effLevel != null && effLevel != result.level)
       return Err('Service point #$id is on level #${result.level}, not #$effLevel');
     _ = open.pop();
     found.set(id, result);
+    details.set(id, resolved);
     return Ok(result);
   }
 
@@ -194,7 +213,7 @@ private class ServicePoints {
     return Ok(level.elevation * 1.0 + (try length(p.z ?? p.height, id)));
   }
 
-  function onGrid(p:ServicePointInput, id:String, effLevel:Null<String>):Result<ServicePoint, String> {
+  function onGrid(p:ServicePointInput, id:String, effLevel:Null<String>):Result<ResolvedServicePoint, String> {
     final level = plan.levels.find(l -> l.id == effLevel);
     if (level == null) return Err('Unknown level for service point #$id');
     var x:Float = try Plan.mm(p.x, id), y:Float = try Plan.mm(p.y, id);
@@ -206,23 +225,26 @@ private class ServicePoints {
       x += b.x + b.width / 2;
       y += b.y + b.depth / 2;
     }
-    return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
+    final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
+    return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, roomAt(level, x, y)));
   }
 
-  function offset(p:ServicePointInput, id:String, from:String):Result<ServicePoint, String> {
+  function offset(p:ServicePointInput, id:String, from:String):Result<ResolvedServicePoint, String> {
     final origin = try point(from), x = origin.x + (try length(p.dx, id)), y = origin.y + (try length(p.dy, id));
     final level = plan.levels.find(l -> l.id == origin.level);
     if (level == null) return Err('Unknown level for service point #$id');
     final z = try elevation(p, id, level, x, y, overhead.get(from));
-    return Ok(placed(p, id, level.id, x, y,
-      p.height != null || p.drop != null ? z : origin.z + (try length(p.dz, id))));
+    final pt = placed(p, id, level.id, x, y,
+      p.height != null || p.drop != null ? z : origin.z + (try length(p.dz, id)));
+    return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, roomAt(level, x, y)));
   }
 
-  function inSpace(p:ServicePointInput, id:String, space:String):Result<ServicePoint, String> {
+  function inSpace(p:ServicePointInput, id:String, space:String):Result<ResolvedServicePoint, String> {
     for (level in plan.levels) for (room in level.spaces) if (room.id == space) {
       // Like furniture, a point is measured from the corner of the primary rectangle.
       final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id)), y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
-      return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
+      final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
+      return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
     }
     for (level in plan.levels) for (room in level.polygons) if (room.id == space) {
       // The corner of the box around the room, which is the corner of the room itself when it is a rectangle.
@@ -232,7 +254,8 @@ private class ServicePoints {
       // The box is larger than the room. A point can still be in one of its walls.
       if (!PolygonRoom.contains(room.outer, x, y))
         return Err('Service point #$id is outside space #$space. Its x and y are from the south-west corner of the box around the room');
-      return Ok(placed(p, id, level.id, x, y, try elevation(p, id, level, x, y)));
+      final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
+      return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
     }
     return Err('Unknown space #$space for service point #$id');
   }
@@ -241,7 +264,7 @@ private class ServicePoints {
   static function roomAt(level:Storey, x:Float, y:Float):Null<String>
     return PlanDrawing.room(level, x, y)?.id ?? level.polygons.find(r -> PolygonRoom.contains(r.corners, x, y))?.id;
 
-  function onSpaceFace(p:ServicePointInput, id:String, spaceId:String):Result<ServicePoint, String> {
+  function onSpaceFace(p:ServicePointInput, id:String, spaceId:String):Result<ResolvedServicePoint, String> {
     final along = p.along == null ? null : try Plan.mm(p.along, id);
     final fromEnd = p.fromEnd == null ? null : try Plan.mm(p.fromEnd, id);
     final hosted = try WallFace.onSpaceFace(plan.levels, spaceId, p.face, along, fromEnd, 0, id);
@@ -252,11 +275,13 @@ private class ServicePoints {
     final side = hosted.wall.owner == spaceId ? wf.side : -wf.side;
     final q = wf.at(hosted.along, side, offset);
     final front = wf.at(hosted.along, side, 1), probe = offset > 0 ? q : front;
-    return Ok(placed(p, id, hosted.level.id, q.x, q.y,
-      try elevation(p, id, hosted.level, probe.x, probe.y, covering(hosted.level, front.x, front.y))));
+    final pt = placed(p, id, hosted.level.id, q.x, q.y,
+      try elevation(p, id, hosted.level, probe.x, probe.y, covering(hosted.level, front.x, front.y)));
+    return Ok(new ResolvedServicePoint(pt, hosted.wall.id, side, hosted.along * 1.0, offset * 1.0, spaceId));
   }
 
-  function onWall(p:ServicePointInput, id:String, wall:String, effSpace:Null<String>):Result<ServicePoint, String> {
+  function onWall(p:ServicePointInput, id:String, wall:String,
+      effSpace:Null<String>):Result<ResolvedServicePoint, String> {
     final offset = try length(p.offset, id), back = p.fromEnd;
     for (level in plan.levels) {
       final face = face(level, wall);
@@ -275,8 +300,12 @@ private class ServicePoints {
       final q = face.at(along, side, offset);
       // On the face or inside the wall, the ceiling is the one of the room in front.
       final front = face.at(along, side, 1), probe = offset > 0 ? q : front;
-      return Ok(placed(p, id, level.id, q.x, q.y,
-        try elevation(p, id, level, probe.x, probe.y, covering(level, front.x, front.y))));
+      final pt = placed(p, id, level.id, q.x, q.y,
+        try elevation(p, id, level, probe.x, probe.y, covering(level, front.x, front.y)));
+      final straight = level.walls.find(w -> w.id == wall || plan.wallBlock(w.id)?.id == wall);
+      final detectedSpace = effSpace ?? roomAt(level, front.x, front.y);
+      return Ok(new ResolvedServicePoint(pt, straight?.id, straight == null ? 0 : side, straight == null ? 0.0 : along,
+        straight == null ? 0.0 : offset * 1.0, detectedSpace));
     }
     return Err('Unknown wall #$wall for service point #$id');
   }
@@ -312,50 +341,214 @@ class ServiceLayout {
   public static function resolve(plan:Plan):Result<Array<ServiceSegment>, String>
     return routes(plan).map(found -> found.segments);
 
+  /** Resolve authored `servicePoint` blocks with wall/space hosting metadata without running MEP intent routing. */
+  public static function authoredPoints(plan:Plan):Result<Array<ResolvedServicePoint>, String> {
+    final resolved = try new ServicePoints(plan).resolve();
+    final out:Array<ResolvedServicePoint> = [];
+    for (id in resolved.order) {
+      final item = resolved.details.get(id);
+      if (item != null) out.push(item);
+    }
+    return Ok(out);
+  }
+
   /** The runs with every point, also the ones that no run uses yet. */
   public static function routes(plan:Plan):Result<ServiceRoutes, String> {
+    final ext = FramingHooks.current();
+    final cached = plan.cachedServiceRoutes;
+    if (cached != null && plan.cachedServiceExt == ext) return Ok(cached);
+
     final input = plan.binding.value;
     final resolved = try new ServicePoints(plan).resolve();
     final points = resolved.byId;
+    final order = resolved.order.copy();
     final result:Array<ServiceSegment> = [];
     final systems:Map<String, String> = [];
     final edges:Map<String, Bool> = [];
+    final runIds:Map<String, Bool> = [];
+
+    function appendSegment(runId:String, label:String, system:String, diameter:Int, index:Int, prior:ServicePoint,
+        p:ServicePoint):Result<Void, String> {
+      final edge = prior.id < p.id ? prior.id + "/" + p.id : p.id + "/" + prior.id;
+      if (edges.exists(edge)) return Err('Repeated service segment on #$runId');
+      edges.set(edge, true);
+      final segment = new ServiceSegment(runId, label, system, diameter, index, prior, p);
+      if (p.level != prior.level || segment.length() == 0) return Err('Invalid service span on #$runId');
+      if (["waste", "rain", "condensate"].contains(system) && p.z >= prior.z) {
+        final afterFirst = system.indexAfter(system.startIndex());
+        final name = system.slice(system.startIndex(), afterFirst).toUpperCase() + system.slice(afterFirst);
+        return Err('$name run #$runId must descend towards its outlet');
+      }
+      result.push(segment);
+      return Ok();
+    }
+
+    function registerSystem(key:String, system:String):Result<Void, String> {
+      if (systems.exists(key) && systems.get(key) != system)
+        return Err('Different systems share service point #$key');
+      systems.set(key, system);
+      return Ok();
+    }
+
     for (run in input.serviceRun) {
       final id = try Plan.identity(run.header);
+      if (runIds.exists(id)) return Err('Duplicate service run #$id');
+      runIds.set(id, true);
       final diameter = try Plan.mm(run.diameter, id, true);
       if (run.path.length < 2) return Err('Service run #$id needs two or more points');
       var prior:Null<ServicePoint> = null;
       for (i in 0...run.path.length) {
         final key = run.path[i], p = points.get(key);
         if (p == null) return Err('Unknown service point #$key on #$id');
-        if (systems.exists(key)
-          && systems.get(key) != run.system) return Err('Different systems share service point #$key');
-        systems.set(key, run.system);
-        if (prior != null) {
-          final edge = prior.id < key ? prior.id + "/" + key : key + "/" + prior.id;
-          if (edges.exists(edge)) return Err('Repeated service segment on #$id');
-          edges.set(edge, true);
-          final segment = new ServiceSegment(id, run.header.labels[0], run.system, diameter, i, prior, p);
-          if (p.level != prior.level || segment.length() == 0) return Err('Invalid service span on #$id');
-          if (["waste", "rain", "condensate"].contains(run.system) && p.z >= prior.z) {
-            final afterFirst = run.system.indexAfter(run.system.startIndex());
-            final label = run.system.slice(run.system.startIndex(), afterFirst).toUpperCase()
-              + run.system.slice(afterFirst);
-            return Err('$label run #$id must descend towards its outlet');
-          }
-          result.push(segment);
-        }
+        try registerSystem(key, run.system);
+        if (prior != null) try appendSegment(id, run.header.labels[0], run.system, diameter, i, prior, p);
         prior = p;
       }
     }
+
+    final circuits:Array<{input:MepCircuitInput, level:Null<String>}> = [
+      for (c in input.mepCircuit) {input: c, level: null}
+    ];
+    final pipes:Array<{input:MepPipeInput, level:Null<String>}> = [for (p in input.mepPipe) {input: p, level: null}];
+    for (lvl in input.level) {
+      final lvlId = try Plan.identity(lvl.header);
+      for (c in lvl.mepCircuit) circuits.push({input: c, level: lvlId});
+      for (p in lvl.mepPipe) pipes.push({input: p, level: lvlId});
+    }
+
+    if (circuits.length > 0 || pipes.length > 0) {
+      try validateMepIntent(circuits, pipes, points, runIds);
+      // Inherit `circuit` code from declarative `mepCircuit` blocks onto target devices that omit `circuit`.
+      for (entry in circuits) {
+        final c = entry.input;
+        if (c.circuit == "") continue;
+        for (tid in c.targets) {
+          final dst = points.get(tid);
+          if (dst != null && dst.circuit == "" && dst.device != "board" && dst.device != "spare")
+            points.set(tid, new ServicePoint(dst.device, c.circuit, dst.label, dst.id, dst.level, dst.fixture, dst.x,
+              dst.y, dst.z, dst.joint));
+        }
+      }
+      if (ext != null) {
+        final derived = try ext.routeMepIntent(plan);
+        for (spec in derived) {
+          if (spec.points.length < 2) return Err('Derived service run #${spec.id} needs two or more points');
+          if (spec.diameter <= 0) return Err('Derived service run #${spec.id} diameter must be positive');
+          var prior:Null<ServicePoint> = null;
+          for (i in 0...spec.points.length) {
+            final raw = spec.points[i];
+            final existing = points.get(raw.id);
+            final pt = existing ?? raw;
+            if (existing == null) {
+              points.set(pt.id, pt);
+              order.push(pt.id);
+            }
+            try registerSystem(pt.id, spec.system);
+            if (prior != null) try appendSegment(spec.id, spec.label, spec.system, spec.diameter, i, prior, pt);
+            prior = pt;
+          }
+        }
+      } else {
+        // Logical 2-point fallback when running pure archkit without a framing/routing extension registered.
+        for (entry in circuits) {
+          final c = entry.input;
+          final id = try Plan.identity(c.header);
+          final diameter = try Plan.mm(c.diameter, id, true);
+          final src = points.get(c.source);
+          if (src == null) return Err('Unknown source service point #${c.source} on #$id');
+          try registerSystem(src.id, c.system);
+          for (k in 0...c.targets.length) {
+            final tid = c.targets[k];
+            final dst = points.get(tid);
+            if (dst == null) return Err('Unknown target service point #$tid on #$id');
+            try registerSystem(dst.id, c.system);
+            final runId = c.targets.length == 1 ? id : '${id}_${k + 1}';
+            try appendSegment(runId, c.header.labels[0], c.system, diameter, 1, src, dst);
+          }
+        }
+        for (entry in pipes) {
+          final p = entry.input;
+          final id = try Plan.identity(p.header);
+          final diameter = try Plan.mm(p.diameter, id, true);
+          final src = points.get(p.from);
+          final dst = points.get(p.to);
+          if (src == null) return Err('Unknown start service point #${p.from} on #$id');
+          if (dst == null) return Err('Unknown end service point #${p.to} on #$id');
+          try registerSystem(src.id, p.system);
+          try registerSystem(dst.id, p.system);
+          try appendSegment(id, p.header.labels[0], p.system, diameter, 1, src, dst);
+        }
+      }
+    }
+
     _ = try ElectricalLayout.validate(points, systems, result);
     try boxes(plan, points);
     final placed:Array<ServicePoint> = [];
-    for (id in resolved.order) {
+    for (id in order) {
       final point = points.get(id);
       if (point != null) placed.push(point);
     }
-    return Ok(new ServiceRoutes(placed, result));
+    final built = new ServiceRoutes(placed, result);
+    plan.cachedServiceRoutes = built;
+    plan.cachedServiceExt = ext;
+    return Ok(built);
+  }
+
+  static function validateMepIntent(circuits:Array<{input:MepCircuitInput, level:Null<String>}>,
+      pipes:Array<{input:MepPipeInput, level:Null<String>}>, points:Map<String, ServicePoint>,
+      runIds:Map<String, Bool>):Result<Void, String> {
+    for (entry in circuits) {
+      final c = entry.input;
+      final id = try Plan.identity(c.header);
+      if (runIds.exists(id)) return Err('Duplicate service run or circuit #$id');
+      runIds.set(id, true);
+      _ = try Plan.mm(c.diameter, id, true);
+      if (c.skirtingHeight != null) _ = try Plan.mm(c.skirtingHeight, '#$id.skirtingHeight');
+      if (c.loftDrop != null) _ = try Plan.mm(c.loftDrop, '#$id.loftDrop');
+      if (c.girderClearance != null) _ = try Plan.mm(c.girderClearance, '#$id.girderClearance');
+      if (c.maxPoints < 0) return Err('Circuit #$id maxPoints must not be negative');
+      if (c.targets.length == 0) return Err('Circuit #$id requires at least one target');
+      if (c.maxPoints > 0 && c.targets.length > c.maxPoints)
+        return Err('Circuit #$id has ${c.targets.length} targets, exceeding maxPoints=${c.maxPoints}');
+      final src = points.get(c.source);
+      if (src == null) return Err('Unknown source service point #${c.source} on circuit #$id');
+      if (entry.level != null && src.level != entry.level)
+        return Err('Circuit #$id source #${src.id} is on level #${src.level}, not #${entry.level}');
+      for (tid in c.targets) {
+        final dst = points.get(tid);
+        if (dst == null) return Err('Unknown target service point #$tid on circuit #$id');
+        if (dst.level != src.level)
+          return Err('Circuit #$id target #$tid is on level #${dst.level}, expected #${src.level}');
+        if (entry.level != null && dst.level != entry.level)
+          return Err('Circuit #$id target #$tid is on level #${dst.level}, not #${entry.level}');
+        if (c.circuit != "" && dst.circuit != "" && dst.circuit != c.circuit)
+          return Err('Circuit #$id target #$tid circuit "${dst.circuit}" conflicts with "${c.circuit}"');
+      }
+    }
+    for (entry in pipes) {
+      final p = entry.input;
+      final id = try Plan.identity(p.header);
+      if (runIds.exists(id)) return Err('Duplicate service run or pipe #$id');
+      runIds.set(id, true);
+      _ = try Plan.mm(p.diameter, id, true);
+      if (p.loftDrop != null) _ = try Plan.mm(p.loftDrop, '#$id.loftDrop');
+      if (p.underSlabDepth != null) _ = try Plan.mm(p.underSlabDepth, '#$id.underSlabDepth');
+      if (p.minSlope < 0) return Err('Pipe #$id minSlope must not be negative');
+      final src = points.get(p.from);
+      if (src == null) return Err('Unknown start service point #${p.from} on pipe #$id');
+      final dst = points.get(p.to);
+      if (dst == null) return Err('Unknown end service point #${p.to} on pipe #$id');
+      if (src.level != dst.level)
+        return Err('Pipe #$id spans levels #${src.level} and #${dst.level}');
+      if (entry.level != null && src.level != entry.level)
+        return Err('Pipe #$id is on level #${src.level}, not #${entry.level}');
+      if (["waste", "condensate"].contains(p.system) && dst.z >= src.z) {
+        final afterFirst = p.system.indexAfter(p.system.startIndex());
+        final name = p.system.slice(p.system.startIndex(), afterFirst).toUpperCase() + p.system.slice(afterFirst);
+        return Err('$name pipe #$id must descend towards its outlet');
+      }
+    }
+    return Ok();
   }
 
   /** A box belongs to the board or cabinet inside it. */
