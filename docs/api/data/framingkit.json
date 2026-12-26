@@ -7914,6 +7914,11 @@
        "name": "serviceFrameViewport",
        "kind": "method",
        "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>"
+      },
+      {
+       "name": "routeMepIntent",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<ServiceRunSpec>, String>"
       }
      ]
     },
@@ -9331,6 +9336,32 @@
      ]
     },
     {
+     "name": "BuiltRoofMember",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/GeneralRoofGeometry.hx",
+     "doc": "Built 3D CadKit/OCCT world solid paired with its originating `RoofFrameMember`.",
+     "fields": [
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":RoofFrameMember",
+       "final": true
+      },
+      {
+       "name": "solid",
+       "kind": "var",
+       "signature": ":Part",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(member:RoofFrameMember, solid:Part)",
+       "doc": "Built 3D CadKit/OCCT world solid paired with its originating `RoofFrameMember`."
+      }
+     ]
+    },
+    {
      "name": "CassetteGeometry",
      "kind": "class",
      "file": "aec/framingkit/geometry/src/CassetteGeometry.hx",
@@ -9395,6 +9426,11 @@
        "name": "RoofSteel",
        "kind": "case",
        "signature": "(part:RoofSteelPart)"
+      },
+      {
+       "name": "GeneralRoofMember",
+       "kind": "case",
+       "signature": "(member:RoofFrameMember)"
       }
      ]
     },
@@ -9445,6 +9481,70 @@
        "kind": "method",
        "signature": "(pieceId:String, storeyId:String, hostId:String, memberId:String, role:String, kind:FramingSolidKind)",
        "doc": "One steel framing member eligible for broadphase + exact solid clash review."
+      }
+     ]
+    },
+    {
+     "name": "GeneralRoofGeometry",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/GeneralRoofGeometry.hx",
+     "doc": "CadKit/OCCT 3D solid builder for headless `GeneralRoofFraming` members.\nIn each member's local `MemberPose` frame, `x` spans `[-flange/2, +flange/2]` across the\nflange width, `y` spans `[0, length]` along the member axis, and `z` spans `[0, web]`\nalong the structural depth (`pose.normal`). Plumb, mitre and compound-bevel end cuts\ntrim cleanly inside `[0, length]`.",
+     "fields": [
+      {
+       "name": "isTrackRole",
+       "kind": "method",
+       "signature": "(role:RoofMemberRole):Bool",
+       "static": true,
+       "doc": "True when `role` uses a plain U-track section (zero return lip) rather than a lipped C-channel."
+      },
+      {
+       "name": "profileOf",
+       "kind": "method",
+       "signature": "(member:RoofFrameMember):Result<RoofMemberProfile, String>",
+       "static": true,
+       "doc": "Validate and resolve the cross-section dimensions used to build `member`."
+      },
+      {
+       "name": "worldBounds",
+       "kind": "method",
+       "signature": "(member:RoofFrameMember):Result<WorldBounds, String>",
+       "static": true,
+       "doc": "Conservative world-space AABB for `member` derived directly from its `MemberPose` and section bounds."
+      },
+      {
+       "name": "geometryKey",
+       "kind": "method",
+       "signature": "(member:RoofFrameMember):String",
+       "static": true,
+       "doc": "Deterministic representation key for IFC4 mesh deduplication across identical member shapes."
+      },
+      {
+       "name": "localSolid",
+       "kind": "method",
+       "signature": "(member:RoofFrameMember):Result<Part, String>",
+       "static": true,
+       "doc": "Build the trimmed 3D OCCT solid for `member` in its local `MemberPose` coordinate frame."
+      },
+      {
+       "name": "solid",
+       "kind": "method",
+       "signature": "(member:RoofFrameMember):Result<Part, String>",
+       "static": true,
+       "doc": "Build the trimmed 3D OCCT solid for `member` placed in building world coordinates via `member.pose`."
+      },
+      {
+       "name": "buildAll",
+       "kind": "method",
+       "signature": "(framing:GeneralRoofFraming):Result<Array<BuiltRoofMember>, String>",
+       "static": true,
+       "doc": "Build world-coordinate OCCT solids for every member in `framing`. Cleans up all solids on error."
+      },
+      {
+       "name": "closeAll",
+       "kind": "method",
+       "signature": "(items:Array<BuiltRoofMember>):Void",
+       "static": true,
+       "doc": "Close an array of built roof members."
       }
      ]
     },
@@ -9647,6 +9747,56 @@
        "signature": "(part:RoofSteelPart):Part",
        "static": true,
        "doc": "Swept section in building coordinates."
+      }
+     ]
+    },
+    {
+     "name": "RoofMemberProfile",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/GeneralRoofGeometry.hx",
+     "doc": "Validated cross-section dimensions for a `RoofFrameMember` in its local `MemberPose` frame.",
+     "fields": [
+      {
+       "name": "web",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flange",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lip",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "track",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(web:Float, flange:Float, lip:Float, thickness:Float, length:Float, track:Bool)",
+       "doc": "Validated cross-section dimensions for a `RoofFrameMember` in its local `MemberPose` frame."
       }
      ]
     },
@@ -9889,6 +10039,12 @@
        "final": true
       },
       {
+       "name": "includeGeneralRoofs",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "includePurlins",
        "kind": "var",
        "signature": ":Bool",
@@ -9910,7 +10066,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(volumeTolerance:Float = 0.000001, broadphaseMargin:Float = 0.0, includeWalls:Bool = true, includeFloors:Bool = true, includeCassettes:Bool = true, includePurlins:Bool = true, includeServiceFrames:Bool = true, verifyMachiningClearance:Bool = true)",
+       "signature": "(volumeTolerance:Float = 0.000001, broadphaseMargin:Float = 0.0, includeWalls:Bool = true, includeFloors:Bool = true, includeCassettes:Bool = true, includeGeneralRoofs:Bool = true, includePurlins:Bool = true, includeServiceFrames:Bool = true, verifyMachiningClearance:Bool = true)",
        "doc": "Configuration for a solid clash review run."
       }
      ]
@@ -10014,6 +10170,12 @@
        "name": "wallTargets",
        "kind": "method",
        "signature": "(run:ResolvedWallFraming):Array<FramingSolidSpec>",
+       "static": true
+      },
+      {
+       "name": "generalRoofTargets",
+       "kind": "method",
+       "signature": "(roof:GeneralRoofFraming):Array<FramingSolidSpec>",
        "static": true
       },
       {

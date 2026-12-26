@@ -1374,6 +1374,18 @@
        "final": true
       },
       {
+       "name": "mepCircuit",
+       "kind": "var",
+       "signature": ":Array<MepCircuitInput>",
+       "final": true
+      },
+      {
+       "name": "mepPipe",
+       "kind": "var",
+       "signature": ":Array<MepPipeInput>",
+       "final": true
+      },
+      {
        "name": "serviceFrame",
        "kind": "var",
        "signature": ":Array<ServiceFrameInput>",
@@ -1508,7 +1520,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(northAngle:Float, dimensionUnit:String, dimensionPrecision:Int, dimensionMarker:String, dimensionTextHeight:Quantity, use:Array<UseInput>, component:Array<ComponentInput>, servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, serviceFrame:Array<ServiceFrameInput>, serviceBox:Array<ServiceBoxInput>, circuit:Array<CircuitInput>, ceilingHatch:Array<CeilingHatchInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+       "signature": "(northAngle:Float, dimensionUnit:String, dimensionPrecision:Int, dimensionMarker:String, dimensionTextHeight:Quantity, use:Array<UseInput>, component:Array<ComponentInput>, servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, mepCircuit:Array<MepCircuitInput>, mepPipe:Array<MepPipeInput>, serviceFrame:Array<ServiceFrameInput>, serviceBox:Array<ServiceBoxInput>, circuit:Array<CircuitInput>, ceilingHatch:Array<CeilingHatchInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
       }
      ]
     },
@@ -4612,6 +4624,11 @@
        "name": "serviceFrameViewport",
        "kind": "method",
        "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>"
+      },
+      {
+       "name": "routeMepIntent",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<ServiceRunSpec>, String>"
       }
      ]
     },
@@ -5333,6 +5350,18 @@
        "final": true
       },
       {
+       "name": "mepCircuit",
+       "kind": "var",
+       "signature": ":Array<MepCircuitInput>",
+       "final": true
+      },
+      {
+       "name": "mepPipe",
+       "kind": "var",
+       "signature": ":Array<MepPipeInput>",
+       "final": true
+      },
+      {
        "name": "frameFixing",
        "kind": "var",
        "signature": ":Array<FrameFixingInput>",
@@ -5575,7 +5604,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(component:Array<ComponentInput>, frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String, ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, note:Array<NoteInput>, dimension:Array<DimensionInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:Null<String>, floorProfile:String, joistSpacing:Quantity, latticePattern:String, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, raftEdgeAssembly:Null<String>, raftExposure:Quantity, padFootings:Bool, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String, stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
+       "signature": "(component:Array<ComponentInput>, mepCircuit:Array<MepCircuitInput>, mepPipe:Array<MepPipeInput>, frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String, ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, note:Array<NoteInput>, dimension:Array<DimensionInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:Null<String>, floorProfile:String, joistSpacing:Quantity, latticePattern:String, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, raftEdgeAssembly:Null<String>, raftExposure:Quantity, padFootings:Bool, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String, stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
       }
      ]
     },
@@ -5827,6 +5856,162 @@
      "file": "aec/archkit/src/MaterialSchedules.hx",
      "alias": "Schedules",
      "doc": "Compatibility name for the original material-only schedule API."
+    },
+    {
+     "name": "MepCircuitInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "corridor",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "topology",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "circuit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "skirtingHeight",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "loftDrop",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "girderClearance",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "maxPoints",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, system:String, source:String, targets:Array<String>, diameter:Quantity, corridor:String, topology:String, circuit:String, skirtingHeight:Null<Quantity>, loftDrop:Null<Quantity>, girderClearance:Null<Quantity>, maxPoints:Int)"
+      }
+     ]
+    },
+    {
+     "name": "MepPipeInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "corridor",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "minSlope",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "loftDrop",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "underSlabDepth",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, system:String, from:String, to:String, diameter:Quantity, corridor:String, wall:Null<String>, minSlope:Float, loftDrop:Null<Quantity>, underSlabDepth:Null<Quantity>)"
+      }
+     ]
     },
     {
      "name": "MoveStudInput",
@@ -8886,6 +9071,56 @@
      ]
     },
     {
+     "name": "ResolvedServicePoint",
+     "kind": "class",
+     "file": "aec/archkit/src/ServiceLayout.hx",
+     "doc": "Authored service point resolved to building coordinates together with its hosting metadata.",
+     "fields": [
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":ServicePoint",
+       "final": true
+      },
+      {
+       "name": "wallId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "wallSide",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wallAlong",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wallOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "spaceId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(point:ServicePoint, wallId:Null<String>, wallSide:Int, wallAlong:Float, wallOffset:Float, spaceId:Null<String>)",
+       "doc": "Authored service point resolved to building coordinates together with its hosting metadata."
+      }
+     ]
+    },
+    {
      "name": "RevisionInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -10603,6 +10838,13 @@
        "static": true
       },
       {
+       "name": "authoredPoints",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<ResolvedServicePoint>, String>",
+       "static": true,
+       "doc": "Resolve authored `servicePoint` blocks with wall/space hosting metadata without running MEP intent routing."
+      },
+      {
        "name": "routes",
        "kind": "method",
        "signature": "(plan:Plan):Result<ServiceRoutes, String>",
@@ -10965,6 +11207,50 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, system:String, diameter:Quantity, path:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "ServiceRunSpec",
+     "kind": "class",
+     "file": "aec/archkit/src/FramingHooks.hx",
+     "doc": "Derived MEP conduit or pipe run with resolved 3D vertices returned by `FramingExtension.routeMepIntent`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<ServicePoint>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, system:String, diameter:Int, points:Array<ServicePoint>)",
+       "doc": "Derived MEP conduit or pipe run with resolved 3D vertices returned by `FramingExtension.routeMepIntent`."
       }
      ]
     },

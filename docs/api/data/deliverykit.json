@@ -5,6 +5,127 @@
    "name": "deliverykit",
    "types": [
     {
+     "name": "AccessCorridorCheck",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteCheck.hx",
+     "doc": "Result of checking one truck/vehicle access corridor and loading apron against parcel and buildings.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minRequiredWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "turningRadiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "routeLengthM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "insideParcel",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "minParcelClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minBuildingClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "closestBuildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "closestBuildingLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "apronInsideParcel",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "apronClear",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "apronClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "servedDoorCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "nearestDoorGapMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "issues",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "compliant",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, widthMm:Float, minRequiredWidthMm:Float, turningRadiusMm:Float, routeLengthM:Float, insideParcel:Bool, minParcelClearanceMm:Float, minBuildingClearanceMm:Float, closestBuildingId:String, closestBuildingLabel:String, apronInsideParcel:Bool, apronClear:Bool, apronClearanceMm:Float, servedDoorCount:Int, nearestDoorGapMm:Float, issues:Array<String>)",
+       "doc": "Result of checking one truck/vehicle access corridor and loading apron against parcel and buildings."
+      }
+     ]
+    },
+    {
      "name": "AllowanceComparison",
      "kind": "class",
      "file": "aec/deliverykit/src/HousingSupplies.hx",
@@ -322,6 +443,490 @@
      ]
     },
     {
+     "name": "BudgetCategory",
+     "kind": "enum",
+     "file": "aec/deliverykit/src/BuildingBudget.hx",
+     "doc": "Top-level cost category inside a generalized, Pataias-independent BuildingBudget.",
+     "fields": [
+      {
+       "name": "StructuralSteel",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "FoundationsAndSlabs",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "FloorFinishes",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "RoofAndCladding",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "WallLinings",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Openings",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<BudgetCategory>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "BudgetCategorySummary",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BuildingBudget.hx",
+     "doc": "Per-category rollup inside a `BuildingBudget`.",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":BudgetCategory",
+       "final": true
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lineCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(category:BudgetCategory, title:String, lineCount:Int, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float, labourExVat:Float, labourVat:Float, labourIncVat:Float, totalExVat:Float, totalIncVat:Float)",
+       "doc": "Per-category rollup inside a `BuildingBudget`."
+      }
+     ]
+    },
+    {
+     "name": "BudgetLineItem",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BuildingBudget.hx",
+     "doc": "One priced budget line item with explicit net vs ordered quantities, waste %, materials, and labour.",
+     "fields": [
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":BudgetCategory",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "netQuantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orderedQuantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":QuantityBasis",
+       "final": true
+      },
+      {
+       "name": "materialRateExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourRateExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "materialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "labourIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "supplyLine",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(category:BudgetCategory, id:String, label:String, unit:String, netQuantity:Float, orderedQuantity:Float, wastePercent:Float, basis:QuantityBasis, materialRateExVat:Float, labourRateExVat:Float, materialsExVat:Float, materialsVat:Float, materialsIncVat:Float, labourExVat:Float, labourVat:Float, labourIncVat:Float, totalExVat:Float, totalIncVat:Float, supplyLine:String)",
+       "doc": "One priced budget line item with explicit net vs ordered quantities, waste %, materials, and labour."
+      }
+     ]
+    },
+    {
+     "name": "BuildingBudget",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BuildingBudget.hx",
+     "doc": "Generalized, Pataias-independent materials + waste + explicit labour budget for both residential\nand industrial/warehouse buildings. Covers structural steel framing (shop + bought-in roof purlins/beams\n+ general roof framing), foundations & concrete slabs, floor finishes, roof panels & exterior cladding,\ninterior wall linings (delegated to `WallLiningBudget`), and doors/windows, reconciled into a single\nverified `supplykit.SupplyAccounting.QuantityAccount`.",
+     "fields": [
+      {
+       "name": "buildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "buildingLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "floorAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BudgetLineItem>",
+       "final": true
+      },
+      {
+       "name": "byCategory",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BudgetCategorySummary>",
+       "final": true
+      },
+      {
+       "name": "wallLining",
+       "kind": "var",
+       "signature": ":Null<WallLiningBudget>",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
+       "final": true
+      },
+      {
+       "name": "shopSteelKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roofSteelKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalSteelKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalConcreteM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalFloorFinishM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalRoofAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalWallCladdingM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalWallLiningM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalOpenings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalMaterialsIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalLabourIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grandTotalExVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grandTotalIncVat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "category",
+       "kind": "method",
+       "signature": "(kind:BudgetCategory):Null<BudgetCategorySummary>",
+       "doc": "Retrieve the summary row for one category, or null when that category has no lines."
+      },
+      {
+       "name": "compute",
+       "kind": "method",
+       "signature": "(plan:Plan, ?config:BuildingBudgetConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\"):Result<BuildingBudget, String>",
+       "static": true,
+       "doc": "Compute a complete materials + waste + labour budget and reconciled QuantityAccount for `plan`."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a deterministic CSV breakdown of all line items, category totals, and grand total."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a human-readable Markdown summary of materials, waste, labour, and totals."
+      }
+     ]
+    },
+    {
+     "name": "BuildingBudgetConfig",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BuildingBudget.hx",
+     "doc": "Configuration for `BuildingBudget.compute`.",
+     "fields": [
+      {
+       "name": "rates",
+       "kind": "var",
+       "signature": ":BuildingBudgetRates",
+       "final": true
+      },
+      {
+       "name": "wallLining",
+       "kind": "var",
+       "signature": ":WallLiningConfig",
+       "final": true
+      },
+      {
+       "name": "extraLossAllowancePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?rates:BuildingBudgetRates, ?wallLining:WallLiningConfig, extraLossAllowancePercent:Float = 0.0, revision:String = \"\", option:String = \"general\")"
+      }
+     ]
+    },
+    {
      "name": "BuildingBudgetEntry",
      "kind": "class",
      "file": "aec/deliverykit/src/SiteBudget.hx",
@@ -406,9 +1011,15 @@
        "final": true
       },
       {
+       "name": "buildingBudget",
+       "kind": "var",
+       "signature": ":Null<BuildingBudget>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:BuildingBudgetKind, footprintM2:Float, floorAreaM2:Float, cost:Null<HousingCost>, wallLining:Null<WallLiningBudget>, selfHouseEur:Float, hiredHouseEur:Float, wallLiningIncVatEur:Float, steelKg:Float, concreteM3:Float, note:String)",
+       "signature": "(id:String, label:String, kind:BuildingBudgetKind, footprintM2:Float, floorAreaM2:Float, cost:Null<HousingCost>, wallLining:Null<WallLiningBudget>, selfHouseEur:Float, hiredHouseEur:Float, wallLiningIncVatEur:Float, steelKg:Float, concreteM3:Float, note:String, buildingBudget:Null<BuildingBudget> = null)",
        "doc": "Per-building budget and quantity rollup inside a SiteBudget."
       }
      ]
@@ -429,7 +1040,7 @@
        "name": "General",
        "kind": "case",
        "signature": "",
-       "doc": "Non-housing building rolled up from wall-lining budgets (when present) and QuantitySchedule quantities."
+       "doc": "General or industrial building priced via generalized materials + waste + labour BuildingBudget."
       },
       {
        "name": "rawValue",
@@ -443,6 +1054,163 @@
        "signature": "(raw:String):Null<BuildingBudgetKind>",
        "static": true,
        "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "BuildingBudgetRates",
+     "kind": "class",
+     "file": "aec/deliverykit/src/BuildingBudget.hx",
+     "doc": "Generic materials, waste, and explicit labour unit rates (ex-VAT in EUR).",
+     "fields": [
+      {
+       "name": "steelSupplyPerKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "steelLabourPerKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "steelWastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "concreteSupplyPerM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "concreteLabourPerM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "concreteWastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "floorFinishSupplyPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "floorFinishLabourPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "floorFinishWastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roofPanelSupplyPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roofPanelLabourPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "roofPanelWastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wallCladdingSupplyPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wallCladdingLabourPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wallCladdingWastePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "windowSupplyPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "windowLabourPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorInternalSupplyPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorExternalSupplyPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorIndustrialSupplyPerM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorLabourPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorIndustrialLabourPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "vatPercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "valid",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(steelSupplyPerKg:Float = 2.85, steelLabourPerKg:Float = 1.65, steelWastePercent:Float = 5.0, concreteSupplyPerM3:Float = 125.0, concreteLabourPerM3:Float = 55.0, concreteWastePercent:Float = 5.0, floorFinishSupplyPerM2:Float = 24.0, floorFinishLabourPerM2:Float = 18.0, floorFinishWastePercent:Float = 8.0, roofPanelSupplyPerM2:Float = 46.0, roofPanelLabourPerM2:Float = 22.0, roofPanelWastePercent:Float = 7.0, wallCladdingSupplyPerM2:Float = 38.0, wallCladdingLabourPerM2:Float = 20.0, wallCladdingWastePercent:Float = 7.0, windowSupplyPerM2:Float = 260.0, windowLabourPerUnit:Float = 95.0, doorInternalSupplyPerUnit:Float = 380.0, doorExternalSupplyPerUnit:Float = 680.0, doorIndustrialSupplyPerM2:Float = 220.0, doorLabourPerUnit:Float = 120.0, doorIndustrialLabourPerUnit:Float = 480.0, vatPercent:Float = 23.0)",
+       "doc": "Generic materials, waste, and explicit labour unit rates (ex-VAT in EUR)."
       }
      ]
     },
@@ -1884,6 +2652,208 @@
      ]
     },
     {
+     "name": "SiteAccessInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "minWidth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "turningRadius",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "apronX",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "apronY",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Array<SiteAccessPointInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, width:Quantity, minWidth:Quantity, turningRadius:Quantity, target:String, apronX:Null<Quantity>, apronY:Null<Quantity>, path:String, point:Array<SiteAccessPointInput>)"
+      }
+     ]
+    },
+    {
+     "name": "SiteAccessPoint",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "doc": "One centreline waypoint along a site vehicle/truck access drive (mm in site coordinates).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, x:Float, y:Float)",
+       "doc": "One centreline waypoint along a site vehicle/truck access drive (mm in site coordinates)."
+      }
+     ]
+    },
+    {
+     "name": "SiteAccessPointInput",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, x:Quantity, y:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "SiteAccessRoute",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteDocument.hx",
+     "doc": "Authored vehicle/truck access corridor and turning apron in site coordinates (mm).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "turningRadiusMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetBuildingId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "apronX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "apronY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<SiteAccessPoint>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, widthMm:Float, minWidthMm:Float, turningRadiusMm:Float, targetBuildingId:String, apronX:Float, apronY:Float, points:Array<SiteAccessPoint>)",
+       "doc": "Authored vehicle/truck access corridor and turning apron in site coordinates (mm)."
+      }
+     ]
+    },
+    {
      "name": "SiteBenchmarkInput",
      "kind": "class",
      "file": "aec/deliverykit/src/SiteDocument.hx",
@@ -2018,7 +2988,7 @@
       {
        "name": "compute",
        "kind": "method",
-       "signature": "(doc:SiteDocument, ?prices:HousingPrices, option:String = \"self\", ?wallConfig:WallLiningConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\"):Result<SiteBudget, String>",
+       "signature": "(doc:SiteDocument, ?prices:HousingPrices, option:String = \"self\", ?wallConfig:WallLiningConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\", ?buildingConfig:BuildingBudgetConfig):Result<SiteBudget, String>",
        "static": true,
        "doc": "Compute a site-wide budget and unified reconciled QuantityAccount for a loaded SiteDocument."
       },
@@ -2151,6 +3121,30 @@
      "doc": "Summary and problem report for a multi-building Site.",
      "fields": [
       {
+       "name": "MIN_TRUCK_WIDTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Absolute statutory minimum clear width (3.5 m) for truck/emergency vehicle access."
+      },
+      {
+       "name": "MAX_LOADING_DOOR_APPROACH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Maximum gap between turning apron perimeter and served loading door face (6.0 m)."
+      },
+      {
+       "name": "INDUSTRIAL_DOOR_MIN_WIDTH_MM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Minimum door width (3.0 m) classified as an industrial truck loading door."
+      },
+      {
        "name": "site",
        "kind": "var",
        "signature": ":Site",
@@ -2160,6 +3154,12 @@
        "name": "problems",
        "kind": "var",
        "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "accessChecks",
+       "kind": "var",
+       "signature": ":Array<AccessCorridorCheck>",
        "final": true
       },
       {
@@ -2225,7 +3225,13 @@
       {
        "name": "read",
        "kind": "method",
-       "signature": "(site:Site):SiteCheck",
+       "signature": "(site:Site, ?accessRoutes:Array<SiteAccessRoute>):SiteCheck",
+       "static": true
+      },
+      {
+       "name": "forDocument",
+       "kind": "method",
+       "signature": "(doc:SiteDocument):SiteCheck",
        "static": true
       },
       {
@@ -2263,6 +3269,12 @@
        "name": "plans",
        "kind": "var",
        "signature": ":Map<String, Plan>",
+       "final": true
+      },
+      {
+       "name": "accessRoutes",
+       "kind": "var",
+       "signature": ":Array<SiteAccessRoute>",
        "final": true
       },
       {
@@ -2433,9 +3445,15 @@
        "final": true
       },
       {
+       "name": "access",
+       "kind": "var",
+       "signature": ":Array<SiteAccessInput>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, label:String, title:String, excavationClearance:Null<Quantity>, earthworkStage:String, minBuildingSeparation:Quantity, terrain:Array<SiteTerrainInput>, building:Array<SiteBuildingInput>)"
+       "signature": "(header:BlockHeader, label:String, title:String, excavationClearance:Null<Quantity>, earthworkStage:String, minBuildingSeparation:Quantity, terrain:Array<SiteTerrainInput>, building:Array<SiteBuildingInput>, access:Array<SiteAccessInput>)"
       }
      ]
     },
