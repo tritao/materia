@@ -1,30 +1,114 @@
 {
- "machines/flexspline-hobber/studies/CastingAggregateReview.hx": 1,
- "machines/flexspline-hobber/studies/HobberSocketFixture.hx": 1,
- "machines/flexspline-hobber/tests/hobber/src/FeaturePartEquivalence.hx": 1,
- "machines/flexspline-hobber/tests/hobber/src/HobberInterferenceChecks.hx": 1,
- "manufacturing/machinekit/examples/bench-mill/DrillTapHousingProgram.hx": 1,
- "manufacturing/machinekit/examples/bench-mill/DrillTapLayout.hx": 1,
- "manufacturing/machinekit/examples/bench-mill/DrillTapScene.hx": 1,
- "manufacturing/machinekit/examples/bench-mill/MillScrewDrivePlacementChecks.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/assembly/AssemblyIntegrity.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/component/Solids.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/component/SupplierCadComponent.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionMount.hx": 2,
- "manufacturing/machinekit/haxe/src/machinekit/hobbing/HobSolid.hx": 8,
- "manufacturing/machinekit/haxe/src/machinekit/milling/MillSpindleIntegrity.hx": 2,
- "manufacturing/machinekit/haxe/src/machinekit/milling/MillXYStageIntegrity.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/milling/ZppComponent.hx": 2,
- "manufacturing/machinekit/haxe/src/machinekit/structural/FrameAssembly.hx": 3,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingFillAnalysis.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingSectionContours.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingWallReview.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerManufacturing.hx": 4,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerShopExport.hx": 2,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/FoundationJointCad.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldPlayback.hx": 3,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldSceneSources.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/NativeCastingMoldKernel.hx": 2,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingProcessExport.hx": 1,
- "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSectionDrawing.hx": 1
+  "machines/flexspline-hobber/studies/CastingAggregateReview.hx": {
+    "count": 1,
+    "reason": "Inverse-poses an evaluated molded casting Part into the source frame (PosedParts.moved) before clipping for aggregate review."
+  },
+  "machines/flexspline-hobber/studies/HobberSocketFixture.hx": {
+    "count": 1,
+    "reason": "Poses an evaluated insert exterior Part into the mold frame (PosedParts.moved) for socket fixture checks."
+  },
+  "machines/flexspline-hobber/tests/hobber/src/FeaturePartEquivalence.hx": {
+    "count": 1,
+    "reason": "Equivalence snapshot test poses each evaluated component Preview Part into its solved assembly frame (PosedParts.moved) to compare mass, bounds, and faces."
+  },
+  "machines/flexspline-hobber/tests/hobber/src/HobberInterferenceChecks.hx": {
+    "count": 1,
+    "reason": "Inverse-poses an evaluated intersection Part into the hobber work frame (PosedParts.moved) for interference reporting."
+  },
+  "manufacturing/machinekit/examples/bench-mill/DrillTapHousingProgram.hx": {
+    "count": 1,
+    "reason": "Transforms an evaluated housing Part into the machining setup frame (PosedParts.moved) for CAM program checks."
+  },
+  "manufacturing/machinekit/examples/bench-mill/DrillTapLayout.hx": {
+    "count": 1,
+    "reason": "Poses an evaluated housing Part into an indexer setup frame (PosedParts.moved) to measure swing-clearance bounds."
+  },
+  "manufacturing/machinekit/examples/bench-mill/DrillTapScene.hx": {
+    "count": 1,
+    "reason": "Transforms an evaluated in-process housing Part relative to the workpiece bar frame (PosedParts.moved) for preview target geometry."
+  },
+  "manufacturing/machinekit/examples/bench-mill/MillScrewDrivePlacementChecks.hx": {
+    "count": 1,
+    "reason": "Poses an evaluated local cut-tool Part into the cut frame (PosedParts.moved) for placement verification."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/assembly/AssemblyIntegrity.hx": {
+    "count": 1,
+    "reason": "Poses an evaluated local flange-probe tool Part into the host face frame (PosedParts.moved) during assembly integrity checks."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/component/Solids.hx": {
+    "count": 1,
+    "reason": "Core Solids.envelope infrastructure builds a conservative bounding prism via Part.prism for collision envelopes."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/component/SupplierCadComponent.hx": {
+    "count": 1,
+    "reason": "Wraps an imported supplier STEP Shape in Solids.envelope when callers request ComponentDetail.Envelope."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/extrusion/ExtrusionMount.hx": {
+    "count": 2,
+    "reason": "Transient local cutaway preview fuses an extrusion section and mounted accessory via Solids.building and Solids.union without authoring a MachineComponent."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/hobbing/HobSolid.hx": {
+    "count": 8,
+    "reason": "Cached helical multi-gash cutting-tool solid fast path (Part.cylinderSpan, Part.box, PosedParts.moved, Solids.cut, Solids.union) whose intermediate operation history is unused."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/milling/MillSpindleIntegrity.hx": {
+    "count": 2,
+    "reason": "Poses evaluated local motor axial-envelope Parts into the solved spindle/motor frame (PosedParts.moved) for removal and clearance sweeps."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/milling/MillXYStageIntegrity.hx": {
+    "count": 1,
+    "reason": "Poses an evaluated measured linear-rail section Part (PosedParts.moved) for XY-stage integrity checking."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/milling/ZppComponent.hx": {
+    "count": 2,
+    "reason": "Poses pinned supplier STEP sub-solids (PosedParts.moved) and computes Solids.envelope when ComponentDetail.Envelope is requested."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/structural/FrameAssembly.hx": {
+    "count": 3,
+    "reason": "Immediate FrameAssembly.geometry fallback (Solids.building, Part.cylinderSpan, Solids.cut) for non-RecordedProfile frame members; recorded members use recordMember."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingFillAnalysis.hx": {
+    "count": 1,
+    "reason": "Poses evaluated casting cavity Parts from source to mold frame (PosedParts.moved) for fill analysis."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingSectionContours.hx": {
+    "count": 1,
+    "reason": "Inverse-poses an evaluated Part into the section-plane frame (PosedParts.moved) to slice planar casting contours."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/CastingWallReview.hx": {
+    "count": 1,
+    "reason": "Poses evaluated casting cavity Parts from source to mold frame (PosedParts.moved) for wall-thickness obstacle review."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerManufacturing.hx": {
+    "count": 4,
+    "reason": "Transforms evaluated casting, air-volume, and panel Parts between mold, stock, and board-local frames (PosedParts.moved) during former manufacturing."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/FormerShopExport.hx": {
+    "count": 2,
+    "reason": "Poses evaluated source casting into mold space and board regions into board-local space (PosedParts.moved) for former shop export."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/FoundationJointCad.hx": {
+    "count": 1,
+    "reason": "Poses cached evaluated foundation-joint member Parts into their solved joint frames (PosedParts.moved)."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldPlayback.hx": {
+    "count": 3,
+    "reason": "Transient demolding playback fuses evaluated casting and steel inserts (Solids.building, Solids.union) and poses the combined solid in world space (PosedParts.moved)."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/MoldSceneSources.hx": {
+    "count": 1,
+    "reason": "Poses evaluated casting cavity Parts from source to mold frame (PosedParts.moved) to match mold scene faces."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/NativeCastingMoldKernel.hx": {
+    "count": 2,
+    "reason": "Inverse-poses evaluated casting source Parts into plane/axis-local frames (PosedParts.moved) for native mold kernel queries."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingProcessExport.hx": {
+    "count": 1,
+    "reason": "Poses an evaluated as-cast foundation Part into the mold frame (PosedParts.moved) to verify resin fill volume on export."
+  },
+  "manufacturing/machinekit/haxe/src/machinekit/tooling/ToolingSectionDrawing.hx": {
+    "count": 1,
+    "reason": "Inverse-poses an evaluated tooling volume Part into the section-drawing frame (PosedParts.moved) to extract drawing levels."
+  }
 }
