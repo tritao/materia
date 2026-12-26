@@ -150,10 +150,7 @@ class PresentationEvaluator {
     function move(select:PartSelector, direction:AssemblyVector, scale:Float):Void {
       var parent:Null<String> = null;
       for (joint in flat.joints) if (joint.child == select.occurrence && joint.role == "tree") parent = joint.parent;
-      if (parent == null) {
-        var slash = select.occurrence.findLast("/");
-        if (slash != null) parent = select.occurrence.slice(select.occurrence.startIndex(), slash);
-      }
+      if (parent == null) parent = select.occurrence.splitOnceLast("/")?.before;
       var rotation = parent == null ? null : scopePoses.get(parent);
       var delta = rotation == null ? direction : AssemblyVector.of(AssemblyFrames.transformVector(rotation,
         direction.x,

@@ -21,8 +21,8 @@ abstract InstancePath(String) to String {
 
   public function parent():Null<InstancePath> {
     var value:String = this;
-    var at = value.findLast("/");
-    return at == null ? null : of(value.slice(value.startIndex(), at));
+    var split = value.splitOnceLast("/");
+    return split == null ? null : of(split.before);
   }
 
   public function child(name:String):InstancePath return of((this:String) + "/" + segment(name));

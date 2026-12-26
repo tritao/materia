@@ -184,12 +184,11 @@ class MachineAssemblySensors {
   public static function presenceConnector(assembly:MachineAssembly, name:String):MachineAssemblyConnector {
     if (name == null) throw "Presence sensor needs an exposed or member connector";
     if (assembly.connectorNames().indexOf(name) >= 0) return assembly.connector(name);
-    var at = name.findLast("/");
-    if (at == null || at.equals(name.startIndex()) || name.indexAfter(at).equals(name.endIndex()))
+    var split = name.splitOnceLast("/");
+    if (split == null || split.before == "" || split.after == "")
       throw 'Presence sensor connector "$name" must name occurrence/connector';
-    var instance = name.slice(name.startIndex(), at), connectorName = name.slice(name.indexAfter(at));
-    assembly.requireConnector(instance, connectorName);
-    return {instanceId: instance, connectorName: connectorName};
+    assembly.requireConnector(split.before, split.after);
+    return {instanceId: split.before, connectorName: split.after};
   }
 
   /** Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch. */

@@ -377,12 +377,11 @@ class ToolingPackageManifest {
   /** Normalize only the generated STEP timestamp, never its geometry. */
   static function reproducibleStep(path:String):Void {
     var s = FileAccess.readText(path), prefix = "FILE_NAME('Open CASCADE Shape Model','";
-    var prefixIdx = s.find(prefix);
-    if (prefixIdx == null) throw "Generated STEP has an unsupported header";
-    var afterPrefix = s.slice(prefixIdx).removePrefix(prefix);
-    var end = afterPrefix.find("'");
-    if (end == null) throw "Generated STEP has an invalid header";
-    var normalized = s.slice(s.startIndex(), prefixIdx) + prefix + "1970-01-01T00:00:00" + afterPrefix.slice(end);
+    var header = s.splitOnce(prefix);
+    if (header == null) throw "Generated STEP has an unsupported header";
+    var rest = header.after.splitOnce("'");
+    if (rest == null) throw "Generated STEP has an invalid header";
+    var normalized = header.before + prefix + "1970-01-01T00:00:00'" + rest.after;
     if (normalized != s) FileAccess.writeText(path, normalized);
   }
 

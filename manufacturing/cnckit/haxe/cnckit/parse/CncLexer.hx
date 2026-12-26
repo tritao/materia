@@ -24,14 +24,11 @@ class CncLexer {
       if (line.trim() == "%") continue;
       try {
         var block = printer ? lexPrinterLine(line, index + 1) : lexLine(line, index + 1);
-        var slash = line.find("/");
-        if (slash != null) {
-          var beforeSlash = line.slice(line.startIndex(), slash);
-          if (beforeSlash.trim() == "") diagnostics.push(new CncDiagnostic(Warning,
-            "CNC_BLOCK_DELETE_IGNORED",
-            new Provenance(index + 1, beforeSlash.byteLength() + 1, 1),
-            "block-delete marker ignored; block executed"));
-        }
+        var slash = line.splitOnce("/");
+        if (slash != null && slash.before.trim() == "") diagnostics.push(new CncDiagnostic(Warning,
+          "CNC_BLOCK_DELETE_IGNORED",
+          new Provenance(index + 1, slash.before.byteLength() + 1, 1),
+          "block-delete marker ignored; block executed"));
         if (block.words.length > 0 || block.command != null || block.comments.length > 0) blocks.push(block);
       } catch (error:CncDiagnostic) {
         diagnostics.push(error);
@@ -105,16 +102,15 @@ class CncLexer {
         new Provenance(lineNumber, semicolon + 1, len - semicolon)));
       var arguments = new Map<String, String>();
       for (token in splitArguments(body)) {
-        var equals = token.find("=");
-        if (equals == null || equals.equals(token.startIndex())) {
+        var pair = token.splitOnce("=");
+        if (pair == null || pair.before == "") {
           fail(lineNumber,
             index + 1,
             len - index,
             'extended command $command argument "$token" is not KEY=value');
           continue;
         }
-        arguments.set(token.slice(token.startIndex(), equals).toUpperCase(),
-          unquote(token.slice(token.indexAfter(equals))));
+        arguments.set(pair.before.toUpperCase(), unquote(pair.after));
       }
       return new CncBlock([], new Provenance(lineNumber, 1, len), comments, command, arguments);
     }

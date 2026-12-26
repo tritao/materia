@@ -56,9 +56,9 @@ class FramingInspector {
 
   public static function member(state:ArchitectureSession, selected:String):Null<MemberSchedule> {
     final parent = host(state, selected);
-    final split = selected.find(":derived:");
-    if (split == null) return null;
-    final id = selected.slice(split).removePrefix(":derived:");
+    final pair = selected.splitOnce(":derived:");
+    if (pair == null) return null;
+    final id = pair.after;
     final building = state.plan.building;
     final connected = framingkit.ResolvedFraming.connected(building)
       ? resolved(state) : null;

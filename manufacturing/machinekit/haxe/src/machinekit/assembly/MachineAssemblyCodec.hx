@@ -292,14 +292,14 @@ class MachineAssemblyCodec {
     for (occurrence in entry.occurrences) if (occurrence.id == path && occurrence.assembly == null) direct = true;
     var occurrence = path, inner = connector;
     if (!direct) {
-      var slash = path.find("/");
-      if (slash == null) throw 'Missing nested member "$path"';
-      occurrence = path.slice(path.startIndex(), slash);
+      var split = path.splitOnce("/");
+      if (split == null) throw 'Missing nested member "$path"';
+      occurrence = split.before;
       var nested:Null<AssemblySubdefinition> = null;
       for (candidate in entry.occurrences) if (candidate.id == occurrence
         && candidate.assembly != null) for (item in table) if (item.id == candidate.assembly) nested = item;
       if (nested == null) throw 'Missing nested member "$path"';
-      inner = expose(nested, table, path.slice(path.indexAfter(slash)), connector);
+      inner = expose(nested, table, split.after, connector);
     }
     var exposedConnectors = entry.exposedConnectors;
     if (exposedConnectors == null) throw 'Missing exposedConnectors on subassembly "${entry.id}"';

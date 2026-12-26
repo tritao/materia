@@ -199,7 +199,7 @@ class CncWriter {
     }
     if (fraction == 0) return sign + '$whole';
     var digits = '$fraction'.padStart(6, "0");
-    while (digits.endsWith("0")) digits = digits.slice(digits.startIndex(), digits.indexBefore(digits.endIndex()));
+    while (digits.endsWith("0")) digits = digits.removeSuffix("0");
     return sign + '$whole' + "." + digits;
   }
 }

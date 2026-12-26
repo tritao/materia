@@ -339,18 +339,11 @@ class SiteDocument {
 
   static function parseCoordMm(raw:String, routeId:String):Result<Float, String> {
     final s = raw.trim();
-    final factor = if (s.endsWith("mm")) 1.0 else if (s.endsWith("cm")) 10.0 else if (s.endsWith("m")) 1000.0
-      else 1000.0;
-    final numText = if (s.endsWith("mm")) {
-      final cut = s.findLast("mm");
-      cut == null ? s : s.slice(s.startIndex(), cut);
-    } else if (s.endsWith("cm")) {
-      final cut = s.findLast("cm");
-      cut == null ? s : s.slice(s.startIndex(), cut);
-    } else if (s.endsWith("m")) {
-      final cut = s.findLast("m");
-      cut == null ? s : s.slice(s.startIndex(), cut);
-    } else s;
+    final factor = if (s.endsWith("mm")) 1.0 else if (s.endsWith("cm")) 10.0 else 1000.0;
+    final numText = if (s.endsWith("mm")) s.removeSuffix("mm")
+      else if (s.endsWith("cm")) s.removeSuffix("cm")
+      else if (s.endsWith("m")) s.removeSuffix("m")
+      else s;
     final parsed = try Float.parse(numText.trim())
       .mapErr(error -> 'Invalid coordinate "$raw" on access route #$routeId: $error');
     if (!parsed.isFinite()) return Err('Non-finite coordinate "$raw" on access route #$routeId');

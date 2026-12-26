@@ -1134,9 +1134,9 @@ internal class ComponentAssemblyEval {
     if (a == b) return true;
     if (b.endsWith("." + a) || a.endsWith("." + b)) return true;
     if (a.startsWith(b + ".") || b.startsWith(a + ".")) return true;
-    final aDot = a.find(".");
-    if (aDot != null && !aDot.equals(a.startIndex())) {
-      final aRoot = a.slice(a.startIndex(), aDot);
+    final aSplit = a.splitOnce(".");
+    if (aSplit != null && aSplit.before != "") {
+      final aRoot = aSplit.before;
       if (b == aRoot || b.endsWith("." + aRoot)) return true;
     }
     return false;
@@ -1182,12 +1182,10 @@ internal class ComponentAssemblyEval {
   }
 
   internal static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
-    final dot = ref.find(".");
-    if (dot == null || dot.equals(ref.startIndex())) return null;
-    final afterDot = ref.indexAfter(dot);
-    if (afterDot.equals(ref.endIndex())) return null;
-    final occId = ref.slice(ref.startIndex(), dot).trim();
-    final portName = ref.slice(afterDot).trim();
+    final pair = ref.splitOnce(".");
+    if (pair == null || pair.before == "" || pair.after == "") return null;
+    final occId = pair.before.trim();
+    final portName = pair.after.trim();
     if (occId == "" || portName == "" || portName.contains(".")) return null;
     return {occId: occId, portName: portName};
   }

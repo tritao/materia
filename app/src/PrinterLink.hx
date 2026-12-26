@@ -121,28 +121,26 @@ class PrinterLink {
     var text = endpoint.trim();
     if (text == "") throw "The printer's address is empty";
     if (text.startsWith("[")) {
-      var close = text.find("]");
-      var rest = close == null ? "" : text.slice(text.indexAfter(close));
-      final hostStart = text.indexAfter(text.startIndex());
-      if (close == null || !hostStart.isBefore(close)
-        || (rest != "" && !rest.startsWith(":"))) throw 'The printer address "$text" is not [ipv6] or [ipv6]:port';
-      var number:Null<Int> = rest == "" ? DEFAULT_PORT : (switch Int.parse(rest.removePrefix(":").trim()) {
+      var pair = text.removePrefix("[").splitOnce("]");
+      if (pair == null || pair.before == ""
+        || (pair.after != "" && !pair.after.startsWith(":")))
+        throw 'The printer address "$text" is not [ipv6] or [ipv6]:port';
+      var number:Null<Int> = pair.after == "" ? DEFAULT_PORT : (switch Int.parse(pair.after.removePrefix(":").trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
       if (number == null || number <= 0 || number > 65535) throw 'The printer address "$text" has no valid port';
-      return {host: text.slice(hostStart, close), port: number};
+      return {host: pair.before, port: number};
     }
-    final firstColon = text.find(":");
-    final colon = text.findLast(":");
-    if (firstColon == null || colon == null || !firstColon.equals(colon)) return {host: text, port: DEFAULT_PORT};
-    var port = (switch Int.parse(text.slice(text.indexAfter(colon)).trim()) {
+    final pair = text.splitOnce(":");
+    if (pair == null || pair.after.contains(":")) return {host: text, port: DEFAULT_PORT};
+    var port = (switch Int.parse(pair.after.trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });
-    if (colon.equals(text.startIndex())
+    if (pair.before == ""
       || port == null || port <= 0 || port > 65535) throw 'The printer address "$text" is not host or host:port';
-    return {host: text.slice(text.startIndex(), colon), port: port};
+    return {host: pair.before, port: port};
   }
 
   /** The link is open and the printer has answered on it. */

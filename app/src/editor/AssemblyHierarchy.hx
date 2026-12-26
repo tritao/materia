@@ -37,10 +37,10 @@ class AssemblyHierarchy {
   function ensureGroup(path:String):Void {
     var id = key(path);
     if (groups.exists(id)) return;
-    var slash = path.findLast("/");
-    var parentPath = slash == null ? "" : path.slice(path.startIndex(), slash);
+    var pair = path.splitOnceLast("/");
+    var parentPath = pair == null ? "" : pair.before;
     if (path != "") ensureGroup(parentPath);
-    var label = path == "" ? definition.id : slash == null ? path : path.slice(path.indexAfter(slash));
+    var label = path == "" ? definition.id : pair == null ? path : pair.after;
     groups.set(id, {label: AssemblyBodies.displayName(label), path: path});
     children.set(id, []);
     var parent = path == "" ? "scene" : key(parentPath);

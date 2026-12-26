@@ -11,10 +11,7 @@ class XmlElement {
   public var text = "";
 
   public function new(name:String) this.name = name;
-  public function localName():String {
-    final colon = name.find(":");
-    return colon == null ? name : name.slice(name.indexAfter(colon));
-  }
+  public function localName():String return name.splitOnce(":")?.after ?? name;
   public function get(key:String):Null<String> return attrs.get(key);
   public function elements(local:String):Array<XmlElement>
     return [for (child in children) if (child.localName() == local) child];

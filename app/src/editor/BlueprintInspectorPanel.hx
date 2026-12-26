@@ -765,8 +765,8 @@ class BlueprintInspectorPanel {
   static function parseInputValue(raw:String, typeName:String, current:Null<Value>):Null<Value> {
     final trimmed = raw.trim();
     if (typeName.startsWith("Null<") && (trimmed == "" || trimmed == "null")) return Value.Nil;
-    final inner = typeName.startsWith("Null<") && typeName.endsWith(">") ? typeName.removePrefix("Null<") : null;
-    final baseType = inner == null ? typeName : inner.slice(inner.startIndex(), inner.indexBefore(inner.endIndex()));
+    final baseType = typeName.startsWith("Null<") && typeName.endsWith(">")
+      ? typeName.removePrefix("Null<").removeSuffix(">") : typeName;
     if (baseType.startsWith("quantity:")) {
       final dim = baseType.removePrefix("quantity:");
       return switch Float.parse(trimmed) {

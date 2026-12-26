@@ -215,8 +215,8 @@ class EndEffectorControls {
           var bitMembers = [for (candidate in configuration.components()) if (candidate.component
             == driver.bit) candidate.id];
           if (bitMembers.length != 1) throw 'Screwdriver "${member.id}" lost its unique CAD bit occurrence';
-          var slash = name.findLast("/");
-          var scope = slash == null ? "" : name.slice(name.startIndex(), name.indexAfter(slash));
+          var parent = name.splitOnceLast("/")?.before;
+          var scope = parent == null ? "" : parent + "/";
           controls.push(Driver('$name.drive',
             '$name.direction',
             '$name.program',

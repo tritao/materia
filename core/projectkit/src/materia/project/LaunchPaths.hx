@@ -38,8 +38,7 @@ class LaunchPaths {
     if (path == null || path == "") return "";
     var absolute = Path.of(path).isAbsolute() ? path : Path.of(invokedFrom()).join(path).toString();
     var result = normalize(absolute);
-    while (result != "/" && result.endsWith("/")) result = result.slice(result.startIndex(),
-      result.indexBefore(result.endIndex()));
+    while (result != "/" && result.endsWith("/")) result = result.removeSuffix("/");
     return result;
   }
 

@@ -55,12 +55,10 @@ class ProjectFiles {
   /** Read a design inside the project directory, with the files that a variant builds on. */
   static function readDesign(root:Root, directory:Path, source:String, ?template:String):Result<Design, String> {
     final path = directory.join(source).toString();
-    final prefix = path.endsWith(source)
-      ? path.slice(path.startIndex(), path.utf8Bytes().textIndex(path.byteLength() - source.byteLength())) : "";
+    final prefix = path.endsWith(source) ? path.removeSuffix(source) : "";
     final variant = try DocumentVariant.load(path, file -> {
       if (file == path && template != null) return Ok(template);
-      final cursor = new std.text.TextCursor(file);
-      final name = cursor.skipText(prefix) ? file.slice(cursor.index()) : file;
+      final name = file.removePrefix(prefix);
       return readFile(root, name).mapErr(e -> file == path ? e : '$name: $e');
     });
     final text = variant != null ? variant.source : template == null ? (try readFile(root, source)) : template;

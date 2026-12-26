@@ -81,11 +81,11 @@ class MachineAssemblyQueries {
   public static function constructionPose(assembly:MachineAssembly, id:String):AssemblyFrame {
     var own = assembly.mechanical.member(id);
     if (own != null) return own.pose;
-    var slash = id.find("/");
-    if (slash == null) throw 'Missing construction member "$id"';
-    var included = assembly.mechanical.subassembly(id.slice(id.startIndex(), slash));
+    var split = id.splitOnce("/");
+    if (split == null) throw 'Missing construction member "$id"';
+    var included = assembly.mechanical.subassembly(split.before);
     if (included == null) throw 'Missing construction assembly "$id"';
-    var local = solvedPoses(included.assembly).get(id.slice(id.indexAfter(slash)));
+    var local = solvedPoses(included.assembly).get(split.after);
     if (local == null) throw 'Missing included construction pose "$id"';
     return AssemblyFrames.compose(included.pose == null ? AssemblyFrames.identity() : included.pose, local);
   }
@@ -135,10 +135,10 @@ class MachineAssemblyQueries {
     if (path == null) return null;
     var own = assembly.mechanical.member(path);
     if (own != null) return own.component;
-    var slash = path.find("/");
-    if (slash == null) return null;
-    var entry = assembly.mechanical.subassembly(path.slice(path.startIndex(), slash));
-    return entry == null ? null : memberAt(entry.assembly, path.slice(path.indexAfter(slash)));
+    var split = path.splitOnce("/");
+    if (split == null) return null;
+    var entry = assembly.mechanical.subassembly(split.before);
+    return entry == null ? null : memberAt(entry.assembly, split.after);
   }
 
   /** Connector `name` of the member at `path` as this level sees it, or null. */
@@ -150,10 +150,10 @@ class MachineAssemblyQueries {
       for (connector in own.component.connectors()) if (connector.name == name) return connector.frame;
       return null;
     }
-    var slash = path.find("/");
-    if (slash == null) return null;
-    var entry = assembly.mechanical.subassembly(path.slice(path.startIndex(), slash));
-    return entry == null ? null : connectorFrame(entry.assembly, path.slice(path.indexAfter(slash)), name);
+    var split = path.splitOnce("/");
+    if (split == null) return null;
+    var entry = assembly.mechanical.subassembly(split.before);
+    return entry == null ? null : connectorFrame(entry.assembly, split.after, name);
   }
 
   public static function requireMember(assembly:MachineAssembly, path:String):MachineComponent {

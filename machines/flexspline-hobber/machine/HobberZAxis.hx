@@ -146,8 +146,7 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
   }
   public function attach(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     if ((component is machinekit.cover.WayCoverSection)) {
-      var dash = id.findLast("-");
-      var prefix = dash == null ? "" : id.slice(id.startIndex(), dash);
+      var prefix = id.splitOnceLast("-")?.before ?? "";
       group("Protection/" + prefix + "/" + (id.endsWith("-fixed") ? "Fixed end" : "Moving end"));
       component = new HobberZBellowsPart(component.values());
     }
@@ -156,8 +155,7 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
   }
   public function hang(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     if ((component is machinekit.cover.WayCoverSection)) {
-      var dash = id.findLast("-");
-      var prefix = dash == null ? "" : id.slice(id.startIndex(), dash);
+      var prefix = id.splitOnceLast("-")?.before ?? "";
       group("Protection/" + prefix + "/Folds");
       component = new HobberZBellowsPart(component.values());
     }

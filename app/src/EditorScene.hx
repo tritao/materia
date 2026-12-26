@@ -796,9 +796,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   @:borrowed function selectedCadFeature(id:String):Null<Feature> {
     var key = selectedFeatureKey;
     if (selectedId != id || key == null) return null;
-    var marker = key.find(":feature:");
-    if (marker == null || key.slice(key.startIndex(), marker) != id) return null;
-    var index = (switch Int.parse(key.slice(marker).removePrefix(":feature:").trim()) {
+    var pair = key.splitOnce(":feature:");
+    if (pair == null || pair.before != id) return null;
+    var index = (switch Int.parse(pair.after.trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });

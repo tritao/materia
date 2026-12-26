@@ -76,8 +76,7 @@ class AssemblyBodies {
     var base = new Map<String, String>();
     var counts = new Map<String, Int>();
     for (id in ids) {
-      var slash = id.findLast("/");
-      var label = displayName(slash == null ? id : id.slice(id.indexAfter(slash)));
+      var label = displayName(id.splitOnceLast("/")?.after ?? id);
       base.set(id, label);
       var count = counts.get(label);
       counts.set(label, count == null ? 1 : count + 1);

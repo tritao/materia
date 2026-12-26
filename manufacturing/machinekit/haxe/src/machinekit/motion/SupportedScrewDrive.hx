@@ -99,10 +99,9 @@ class SupportedScrewDrive {
       couplingLength,
       couplingClamps);
     var bearing = floating.bearing;
-    var zzEnd = bearing.endsWith("ZZ") ? bearing.findLast("ZZ") : null;
-    if (zzEnd == null) throw "Floating support needs a shielded deep-groove bearing";
+    if (!bearing.endsWith("ZZ")) throw "Floating support needs a shielded deep-groove bearing";
     floatingEnd = HzMotionDrawingScrew.floatingEndFor(endProfile) - DeepGrooveBearing.catalog()
-      .get(bearing.slice(bearing.startIndex(), zzEnd)).width / 2;
+      .get(bearing.removeSuffix("ZZ")).width / 2;
     var holes = floating.footHoles();
     if (holes.length != 2
       || holes[0].z != holes[1].z || holes[0].x != -holes[1].x) throw "Floating support needs one symmetric bolt pair";

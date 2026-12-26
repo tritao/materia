@@ -371,8 +371,7 @@ class AssemblyPreview {
       final routed = entry.component as? machinekit.gantry.GantryCableChain;
       if (routed == null) continue;
       var chain = routed.chain;
-      var slash = entry.id.findLast("/"),
-        prefix = slash == null ? "" : entry.id.slice(entry.id.startIndex(), entry.id.indexAfter(slash));
+      var parent = entry.id.splitOnceLast("/")?.before, prefix = parent == null ? "" : parent + "/";
       chains.push({
         occurrence: entry.id,
         fixed: {occurrence: prefix + routed.fixedHost, connector: routed.endConnector},

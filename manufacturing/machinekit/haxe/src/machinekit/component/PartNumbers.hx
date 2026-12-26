@@ -11,8 +11,7 @@ class PartNumbers {
     var available = PartNumberLint.MAX_LENGTH - prefix.byteLength() - 10;
     if (available < 1) throw "Part-number family leaves no room for a role";
     purpose = takePrefix(purpose, available);
-    while (purpose.endsWith("-")) purpose = purpose.slice(purpose.startIndex(),
-      purpose.indexBefore(purpose.endIndex()));
+    while (purpose.endsWith("-")) purpose = purpose.removeSuffix("-");
     if (purpose == "") throw "Part-number role must not be empty";
     var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(definingKey)).toHex();
     return prefix + "-" + purpose + "-"
@@ -26,7 +25,7 @@ class PartNumbers {
   public static function bounded(readable:String):String {
     if (readable.byteLength() <= PartNumberLint.MAX_LENGTH) return readable;
     var start = takePrefix(readable, PartNumberLint.MAX_LENGTH - 9);
-    while (start.endsWith("-")) start = start.slice(start.startIndex(), start.indexBefore(start.endIndex()));
+    while (start.endsWith("-")) start = start.removeSuffix("-");
     var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(readable)).toHex();
     return start + "-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(8)).toUpperCase();
   }

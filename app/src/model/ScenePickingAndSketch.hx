@@ -184,9 +184,9 @@ class ScenePickingAndSketch {
   static function selectedCadFeatureIndex(s:EditorScene, id:String):Int {
     var key = s.selectedFeatureKey;
     if (s.selectedId != id || key == null) return -1;
-    var marker = key.find(":feature:");
-    if (marker == null || key.slice(key.startIndex(), marker) != id) return -1;
-    var index = (switch Int.parse(key.slice(marker).removePrefix(":feature:").trim()) {
+    var pair = key.splitOnce(":feature:");
+    if (pair == null || pair.before != id) return -1;
+    var index = (switch Int.parse(pair.after.trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });
@@ -201,8 +201,8 @@ class ScenePickingAndSketch {
     if (map == null) return null;
     for (feature in map.features) {
       if (feature.id != sourceId) continue;
-      var objectId = "project:" + feature.occurrence, hash = sourceId.findLast("#");
-      var featureId = hash == null ? null : (switch Int.parse(sourceId.slice(sourceId.indexAfter(hash)).trim()) {
+      var objectId = "project:" + feature.occurrence, pair = sourceId.splitOnceLast("#");
+      var featureId = pair == null ? null : (switch Int.parse(pair.after.trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
@@ -350,9 +350,9 @@ class ScenePickingAndSketch {
   public static function canBeginSelectedSketchEdit(s:EditorScene):Bool {
     var key = s.selectedFeatureKey;
     if (s.activeSketchEdit != null || key == null) return false;
-    var marker = key.find(":feature:");
-    if (marker == null) return false;
-    var index = (switch Int.parse(key.slice(marker).removePrefix(":feature:").trim()) {
+    var pair = key.splitOnce(":feature:");
+    if (pair == null) return false;
+    var index = (switch Int.parse(pair.after.trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });
@@ -369,9 +369,9 @@ class ScenePickingAndSketch {
     if (!canBeginSelectedSketchEdit(s)) return false;
     var key = s.selectedFeatureKey;
     if (key == null) return false;
-    var marker = key.find(":feature:");
-    if (marker == null) return false;
-    var index = (switch Int.parse(key.slice(marker).removePrefix(":feature:").trim()) {
+    var pair = key.splitOnce(":feature:");
+    if (pair == null) return false;
+    var index = (switch Int.parse(pair.after.trim()) {
       case Ok(v): (v:Null<Int>);
       case Err(_): null;
     });

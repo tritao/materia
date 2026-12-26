@@ -74,8 +74,7 @@ class SceneWireJson {
     if (raw == null) throw "Scene wire field ID is missing";
     switch raw {
       case Text(label):
-        var colon = label.find(":");
-        var prefix = colon == null ? label : label.slice(label.startIndex(), colon);
+        var prefix = label.splitOnce(":")?.before ?? label;
         final pBytes = prefix.utf8Bytes();
         if (pBytes.length == 0
           || (pBytes.length > 1 && pBytes.get(0) == 48)) throw "Scene wire field ID is not decimal";
@@ -115,8 +114,8 @@ class SceneWireJson {
     for (pair in pairs(canonical)) {
       var label = pair[0].asText();
       if (label == null) continue;
-      var colon = label.find(":");
-      if (colon != null && names.indexOf(label.slice(label.indexAfter(colon))) >= 0) ids.push(fieldId(pair[0]));
+      var split = label.splitOnce(":");
+      if (split != null && names.indexOf(split.after) >= 0) ids.push(fieldId(pair[0]));
     }
     if (ids.length != names.length) throw "Scene wire integer fields are missing from the current codec";
     for (pair in pairs(raw)) if (ids.indexOf(fieldId(pair[0])) >= 0) integer(pair[1]);

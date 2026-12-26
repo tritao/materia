@@ -383,11 +383,10 @@ class MachineAssemblyMechanical {
       instanceId: MachineAssembly.join(prefix, entry.instanceId),
       connectorName: entry.connectorName
     };
-    var slash = name.find("/");
-    if (slash != null && !slash.equals(name.startIndex())) {
-      var entry = assembly.mechanical.subassembly(name.slice(name.startIndex(), slash));
-      if (entry != null) return connector(entry.assembly, name.slice(name.indexAfter(slash)),
-        MachineAssembly.join(prefix, entry.id));
+    var split = name.splitOnce("/");
+    if (split != null && split.before != "") {
+      var entry = assembly.mechanical.subassembly(split.before);
+      if (entry != null) return connector(entry.assembly, split.after, MachineAssembly.join(prefix, entry.id));
     }
     throw 'Missing assembly connector "$name"';
   }

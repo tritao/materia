@@ -264,8 +264,7 @@ class ExtrusionBrowser implements Observable {
       {suffix: "m", scale: 1000.0},
       {suffix: "in", scale: 25.4}
     ]) if (text.endsWith(unit.suffix)) {
-      text = text.slice(text.startIndex(),
-        text.utf8Bytes().textIndex(text.byteLength() - unit.suffix.byteLength())).trim();
+      text = text.removeSuffix(unit.suffix).trim();
       scale = unit.scale;
       break;
     }

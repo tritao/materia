@@ -39,10 +39,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
     var derivedByHost:Map<String, Array<String>> = [];
     for (id in objectIds) {
       if (!id.startsWith("hxon:")) continue;
-      var raw = id.removePrefix("hxon:");
-      var sep = raw.find(":derived:");
-      if (sep == null) continue;
-      var hostId = raw.slice(raw.startIndex(), sep);
+      var pair = id.removePrefix("hxon:").splitOnce(":derived:");
+      if (pair == null) continue;
+      var hostId = pair.before;
       var list = derivedByHost.get(hostId);
       if (list == null) {
         list = [];
@@ -95,8 +94,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
 
     function derivedLeafLabel(objectId:String):String {
       var full = labelOf(objectId);
-      var slash = full.findLast(" / ");
-      return slash != null ? full.slice(slash).removePrefix(" / ") : full;
+      return full.splitOnceLast(" / ")?.after ?? full;
     }
 
     function attachDerived(hostRawId:String, parent:String, ?labelFn:String->Null<String>):Void {
@@ -116,9 +114,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       final prefix = "hxon:" + wall.id + ":derived:" + run.id + "/cabinet/";
       for (id in ids) {
         if (!id.startsWith(prefix)) continue;
-        final rest = id.removePrefix(prefix), slash = rest.find("/");
-        if (slash == null || slash.equals(rest.startIndex())) continue;
-        final number = rest.slice(rest.startIndex(), slash), name = "Cabinet " + number;
+        final pair = id.removePrefix(prefix).splitOnce("/");
+        if (pair == null || pair.before == "") continue;
+        final number = pair.before, name = "Cabinet " + number;
         final group = "arch:cabinet:" + run.id + ":" + number;
         ensureGroup(group, name, path + "/" + name, parent, "Cabinet", IconName.Hierarchy);
         attach(id, group, derivedLeafLabel(id));
@@ -339,10 +337,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
           for (id in derived) {
             var suffix = id.removePrefix("hxon:" + roof.spec.id + ":derived:");
             if (suffix.startsWith("cassette/")) {
-              var rest = suffix.removePrefix("cassette/");
-              var slash = rest.find("/");
-              if (slash != null && !slash.equals(rest.startIndex())) {
-                var idx = rest.slice(rest.startIndex(), slash);
+              var pair = suffix.removePrefix("cassette/").splitOnce("/");
+              if (pair != null && pair.before != "") {
+                var idx = pair.before;
                 var cassetteKey = "arch:cassette:" + roof.spec.id + ":" + idx;
                 ensureGroup(cassetteKey, "Cassette " + idx, "Roofs/" + roof.spec.label + "/Cassette " + idx,
                   roofParent, "Group", IconName.Hierarchy, false);

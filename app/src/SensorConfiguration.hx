@@ -416,12 +416,10 @@ class SensorConfiguration implements Observable implements std.Disposable {
     selectedIndex = model.sensors.length == 0 ? -1 : 0;
     nextId = 1;
     for (sensor in model.sensors) {
-      var slash = sensor.id.findLast("/");
-      var suffix =
-        (switch Int.parse((slash == null ? sensor.id : sensor.id.slice(sensor.id.indexAfter(slash))).trim()) {
-          case Ok(v): (v:Null<Int>);
-          case Err(_): null;
-        });
+      var suffix = (switch Int.parse((sensor.id.splitOnceLast("/")?.after ?? sensor.id).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       if (suffix != null && suffix >= nextId) nextId = suffix + 1;
     }
     // An invalid sensor does not cost the user the scene: `diagnostics` reports it, and a simulation refuses it.

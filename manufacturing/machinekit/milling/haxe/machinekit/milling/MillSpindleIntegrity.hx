@@ -149,9 +149,8 @@ class MillSpindleIntegrity {
   }
 
   static function removedMember(id:String, removed:Array<String>):Bool {
-    for (entry in removed) if (entry.endsWith("*")
-      ? id.startsWith(entry.slice(entry.startIndex(), entry.indexBefore(entry.endIndex())))
-      : id == entry) return true;
+    for (entry in removed)
+      if (entry.endsWith("*") ? id.startsWith(entry.removeSuffix("*")) : id == entry) return true;
     return false;
   }
 

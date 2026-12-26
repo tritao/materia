@@ -660,8 +660,7 @@ class WallLiningBudget {
         final days = date.secondsSince(parsed) / 86400.0;
         if (days < 0) {
           final iso = date.toIso();
-          final sep = iso.find("T");
-          final day = sep == null ? iso : iso.slice(iso.startIndex(), sep);
+          final day = iso.splitOnce("T")?.before ?? iso;
           return Err('Offer "${offer.name()}" is dated after $day');
         }
         old = days > catalog.input.maxAgeDays;

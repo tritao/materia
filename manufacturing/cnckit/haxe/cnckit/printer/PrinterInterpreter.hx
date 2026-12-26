@@ -370,10 +370,7 @@ class PrinterInterpreter {
 
   // ---- markers ---------------------------------------------------------------------------
 
-  static function afterColon(text:String):String {
-    var colon = text.find(":");
-    return colon == null ? "" : text.slice(text.indexAfter(colon));
-  }
+  static function afterColon(text:String):String return text.splitOnce(":")?.after ?? "";
 
   function markerFrom(comment:CncComment):Void {
     var text = comment.text;
@@ -403,12 +400,10 @@ class PrinterInterpreter {
       if (name != "" && name != "NONMESH") startObject(name, comment.span);
     } else if (text.startsWith("printing object ")) {
       var name = text.removePrefix("printing object ");
-      var marker = name.find(" id:");
-      startObject(marker == null ? name : name.slice(name.startIndex(), marker), comment.span);
+      startObject(name.splitOnce(" id:")?.before ?? name, comment.span);
     } else if (text.startsWith("stop printing object ")) {
       var name = text.removePrefix("stop printing object ");
-      var marker = name.find(" id:");
-      endObject(marker == null ? name : name.slice(name.startIndex(), marker), comment.span);
+      endObject(name.splitOnce(" id:")?.before ?? name, comment.span);
     }
   }
 

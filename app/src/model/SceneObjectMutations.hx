@@ -341,10 +341,8 @@ import spatialkit.Millimetres;
     var data = s.records();
     var id = s.allocateId("step");
     var fileName = std.fs.Path.of(path).name();
-    var extension = fileName.findLast(".");
-    var sourceName = supplier != null ? supplier.name
-      : extension == null || extension.equals(fileName.startIndex()) ? fileName
-      : fileName.slice(fileName.startIndex(), extension);
+    var pair = fileName.splitOnceLast(".");
+    var sourceName = supplier != null ? supplier.name : pair == null || pair.before == "" ? fileName : pair.before;
     data.push(new SceneObjectData {
       id,
       label = sourceName,

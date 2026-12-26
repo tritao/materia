@@ -400,13 +400,9 @@ class ToolpathLowering {
       for (warning in 0...blended.diagnostics.length) {
         var index = blended.diagnosticCorners[warning];
         diagnostics.push(new ToolpathDiagnostic("CNC_EXACT_STOP", pendingSpans[index], blended.diagnostics[warning]));
-        var text = blended.diagnostics[warning], marker = "exact stop (", open = text.find(marker);
+        var text = blended.diagnostics[warning], split = text.splitOnce("exact stop (");
         // The angle in "turn angle 2.6 exceeds blend limit" is not part of the reason.
-        var extracted = if (open == null) text else {
-          var afterOpen = text.slice(open).removePrefix(marker);
-          var close = afterOpen.findLast(")");
-          close == null ? afterOpen : afterOpen.slice(afterOpen.startIndex(), close);
-        };
+        var extracted = split == null ? text : split.after.splitOnceLast(")")?.before ?? split.after;
         count(stripEmbeddedNumbers(extracted));
       }
       var indices = blended.sourcePrimitiveIndices;

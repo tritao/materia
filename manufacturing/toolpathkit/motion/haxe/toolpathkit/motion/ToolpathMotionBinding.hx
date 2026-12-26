@@ -363,9 +363,9 @@ class ToolpathMotionBinding {
     if (loweredProgram == null) throw "toolpath has no executable motion";
     var compiled:CompiledProgram;
     try compiled = compiler.compile(loweredProgram, initialJoints, firstPlanId) catch (error:Exception) {
-      var message = '$error', prefix = "Motion program op ", start = message.find(prefix);
-      if (machine.wire != null && start != null) {
-        var index = parseLeadingInt(message.slice(start).removePrefix(prefix));
+      var message = '$error', split = message.splitOnce("Motion program op ");
+      if (machine.wire != null && split != null) {
+        var index = parseLeadingInt(split.after);
         if (index != null) {
           var source = lowered.sourceMap.provenanceAt(index, 0);
           if (source != null)
