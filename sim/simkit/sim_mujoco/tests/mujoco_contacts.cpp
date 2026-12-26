@@ -1310,7 +1310,7 @@ std::vector<std::uint64_t> cluttered_machine_trace(unsigned seed, Marker marker)
             keep(state.linear_velocity, 3);
             keep(state.angular_velocity, 3);
         }
-        std::array<nksim_contact, 512> contacts{};
+        std::vector<nksim_contact> contacts(512);
         for (auto &contact : contacts) contact.struct_size = sizeof(contact);
         std::uint32_t count = 0;
         assert(nksim_world_get_contacts(world, contacts.data(), contacts.size(), &count) == NKSIM_OK);

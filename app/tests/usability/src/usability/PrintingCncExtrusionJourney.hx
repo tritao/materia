@@ -112,19 +112,25 @@ class PrintingCncExtrusionJourney {
     }
   }
 
-  /** A machine the geometry preview cannot follow is refused with the reason beside the button that asked. */
+  /** A machine the geometry preview cannot follow is not offered one, and the panel names the axis in the way. */
   function refusePreview():Void {
-    choosePreview();
-    press("Preview Kinematic");
-    editor.waitFor("the refusal", _ -> editor.shows("Preview rejected: "));
-    _ = editor.reveal("Preview rejected: CNC joint 4 is not bound to a machine axis", AccessibilityRole.Text);
-    UsabilitySuite.check(editor.find("Close preview") == null, "a refused preview leaves nothing to close");
-    everywhere("preview refused");
+    openLevels();
+    checkOffered("Kinematic", false, "a level that would be refused cannot be chosen");
+    checkOffered("Preview Kinematic", false, "a preview that would be refused cannot be opened");
+    _ = editor.reveal('Kinematic is unavailable: the print job does not drive "Spool rotation"',
+      AccessibilityRole.Text);
+    everywhere("kinematic unavailable");
+    press("Ideal");
+    checkOffered("Preview Ideal", true, "the other levels stay available");
+  }
+
+  function openLevels():Void {
+    editor.click(UsabilitySuite.named(editor, ["Simulate", "Simulate mode"], ""), AccessibilityRole.Button);
+    editor.click("Sensors", AccessibilityRole.Tab);
   }
 
   function choosePreview():Void {
-    editor.click(UsabilitySuite.named(editor, ["Simulate", "Simulate mode"], ""), AccessibilityRole.Button);
-    editor.click("Sensors", AccessibilityRole.Tab);
+    openLevels();
     press("Kinematic");
     UsabilitySuite.check(editor.isOn("Kinematic", AccessibilityRole.Button), "the chosen level is marked");
   }
@@ -257,6 +263,7 @@ class PrintingCncExtrusionJourney {
       press("Clear search");
       editor.replaceText("Search parts…", typed);
       UsabilitySuite.check(editor.shows("6 parts"), '"$typed" finds the parts that "20x40" does');
+      UsabilitySuite.check(editor.fieldValue("Search parts…") == typed, 'the search keeps "$typed" as it was typed');
     }
     UsabilitySuite.choose(editor, "Part type", "Slot nuts");
     UsabilitySuite.check(editor.visible("No matching parts.", AccessibilityRole.Text),

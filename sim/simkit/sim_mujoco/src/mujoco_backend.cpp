@@ -311,8 +311,13 @@ nksim_result MujocoBackend::body_exclude_pair(std::uint64_t first, std::uint64_t
     if (bodies.find(first) == bodies.end() || bodies.find(second) == bodies.end())
         return NKSIM_ERROR_INVALID_HANDLE;
     if (first == second) return NKSIM_ERROR_INVALID_ARGUMENT;
-    manual_excludes.emplace(std::min(first, second), std::max(first, second));
-    return topology_update ? NKSIM_OK : rebuild();
+    const auto pair = std::make_pair(std::min(first, second), std::max(first, second));
+    manual_excludes.insert(pair);
+    if (topology_update) return NKSIM_OK;
+    // One more exclude leaves the others as they are.
+    const auto previous = real_excludes;
+    real_excludes.insert(pair);
+    return apply_excludes(previous);
 }
 
 nksim_result MujocoBackend::body_set_motion_type(std::uint64_t id, std::uint32_t motion_type,
@@ -642,7 +647,7 @@ nksim_result MujocoBackend::exclusions_set(const std::vector<std::uint64_t> &set
                  : std::next(it);
     for (const auto body : set) explicit_bodies[body] = set.front();
     explicit_excludes.insert(pairs.begin(), pairs.end());
-    return topology_update ? NKSIM_OK : rebuild();
+    return topology_update ? NKSIM_OK : update_excludes();
 }
 
 nksim_result MujocoBackend::read_body_states(nksim::BackendBodyState *states,

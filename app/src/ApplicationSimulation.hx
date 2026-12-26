@@ -315,7 +315,14 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     final workbenches = session?.workbenches() ?? BuiltinWorkbenches.standard();
     final providers = workbenches.collectSessionProviders();
     var candidateSpace:Null<SimulationSpace> = null;
-    var environmentTopologyOpen = false;
+    // The session whose one topology batch is open; closing it compiles the physics model once for everything in it.
+    var openTopology:Null<SimSession> = null;
+    function closeTopology():Void {
+      var batched = openTopology;
+      if (batched == null) return;
+      openTopology = null;
+      batched.endTopologyUpdate();
+    }
     var candidate:Null<Simulation> = null;
     var candidateRobots:Array<SimulatedRobot> = [];
     var candidateLinks:Array<Array<String>> = [];
@@ -583,7 +590,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
       var pendingSheets:Array<{record:materia.project.SceneArtifactSheet, object:SceneObjectData}> = [];
       createdSpace.session.beginTopologyUpdate();
-      environmentTopologyOpen = true;
+      openTopology = createdSpace.session;
       for (object in environmentRecords) if ((object.collisionEnabled
         || object.dynamicBody) && !assemblyOwned.exists(object.id) && scene.hasCollisionBody(object.id)) {
         if (control != null) control.throwIfCancelled();
@@ -662,8 +669,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
             1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]))
         });
       }
-      environmentTopologyOpen = false;
-      createdSpace.session.endTopologyUpdate();
+      // The programs' contact exclusions below join the environment's batch. Sheet stock and mounted tools read the
+      // compiled bodies and edit the topology in batches of their own, so they need this one closed.
+      if (pendingSheets.length > 0 || candidateToolRuntimes != null) closeTopology();
       if (session != null && pendingSheets.length > 0) {
         for (pending in pendingSheets) {
           var stock = new SimulatedSheetStock(pending.record, pending.object, session, createdSpace.session, scene);
@@ -752,7 +760,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         candidate.addStepObserver(supplies);
         candidateSupplies = supplies;
       }
-      for (provider in providers) provider.sessionBuilt(build);
+      for (provider in providers) {
+        // People are actors, and creating an actor is a topology batch of its own.
+        if (hasWorkers && provider.id() == WorkforceSessionProvider.ID) closeTopology();
+        provider.sessionBuilt(build);
+      }
+      closeTopology();
       for (warning in build.warnings) candidateWarnings.push(warning);
 
       var previousSimulation = simulation;
@@ -829,8 +842,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       return true;
     } catch (failure:Exception) {
       error = '$failure';
-      if (environmentTopologyOpen
-        && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Exception) {
+      try closeTopology() catch (_:Exception) {
         // `failure` is what is reported.
       }
       if (!sheetsRegistered) for (stock in candidateSheets) stock.dispose();
@@ -1145,10 +1157,15 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     return true;
   }
 
+  function failedMembers():Array<SessionRetry> return [for (member in members) if ((member is SessionRetry)
+    && member.failedRobot() != null) member];
+
+  /** Whether `retryFailedStep` has one failed program to retry, whichever robot runs it. */
+  public function canRetryFailedStep():Bool return simulation != null && failedMembers().length == 1;
+
   /** Reset only the robot whose step failed, then ask its member to retry that step. */
   public function retryFailedStep():Bool {
-    var failed:Array<SessionRetry> = [for (member in members) if ((member is SessionRetry)
-      && member.failedRobot() != null) member];
+    var failed = failedMembers();
     if (failed.length != 1 || simulation == null) return false;
     var resume = playbackActive;
     if (resume) {

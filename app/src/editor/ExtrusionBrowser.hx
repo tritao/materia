@@ -184,9 +184,34 @@ class ExtrusionBrowser implements Observable {
   }
 
   public function filtered():Array<ExtrusionLibraryEntry> {
-    var words = splitWords(query);
+    var words = splitWords(compactDimensions(query));
     return [for (entry in entries) if (matches(entry, words)) entry];
   }
+
+  /** `query` with sizes such as "20 × 40", "20 X 40" and "20*40" written "20x40", as the catalog's titles have them. */
+  static function compactDimensions(query:String):String {
+    var result = "", index = 0;
+    while (index < query.length) {
+      var next = afterDimensionSign(query, index);
+      result += next < 0 ? query.charAt(index) : "x";
+      index = next < 0 ? index + 1 : next;
+    }
+    return result;
+  }
+
+  /** Where the second number starts when only a multiplication sign and spaces part it from one ending at `start`, or -1. */
+  static function afterDimensionSign(text:String, start:Int):Int {
+    if (start == 0 || !isDigit(text, start - 1)) return -1;
+    var index = start;
+    while (index < text.length && text.charAt(index) == " ") index++;
+    if (index == text.length || "×xX*".indexOf(text.charAt(index)) < 0) return -1;
+    index++;
+    while (index < text.length && text.charAt(index) == " ") index++;
+    return isDigit(text, index) ? index : -1;
+  }
+
+  static function isDigit(text:String, index:Int):Bool
+    return index < text.length && "0123456789".indexOf(text.charAt(index)) >= 0;
 
   function matches(entry:ExtrusionLibraryEntry, words:Array<String>):Bool {
     if (series != "" && entry.series != series || kind != "" && entry.kind != kind) return false;

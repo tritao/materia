@@ -22,6 +22,10 @@ The adapter exposes only NativeKit simulation handles. MuJoCo's `mjSpec`,
 module. Structural body and joint changes rebuild the internal model; ordinary
 ticks use the compiled model/data pair.
 
+A world built again as it was, from the same bodies, joints and options, copies
+its model from the last few compiled instead of compiling it. Contact excludes
+are installed on the compiled model, so adding one does not compile either.
+
 The current adapter supports free bodies plus fixed, revolute, and prismatic
 NativeKit joints.
 

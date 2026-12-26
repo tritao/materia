@@ -107,6 +107,26 @@ if(NK_BUILD_TESTS)
     add_test(NAME sim_mujoco_contact_patch COMMAND nativekit_sim_mujoco_contact_patch_tests)
     set_tests_properties(sim_mujoco_contact_patch PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
 
+    add_executable(nativekit_sim_mujoco_contact_reach_tests tests/contact_reach.cpp)
+    target_compile_features(nativekit_sim_mujoco_contact_reach_tests PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sim_mujoco_contact_reach_tests PRIVATE ${NK_MUJOCO_TARGET})
+    add_test(NAME sim_mujoco_contact_reach COMMAND nativekit_sim_mujoco_contact_reach_tests)
+    set_tests_properties(sim_mujoco_contact_reach PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
+
+    # Compiles the backend in, to look at the models it makes: the library exports only the C interface.
+    add_executable(nativekit_sim_mujoco_model_reuse_tests
+        tests/model_reuse.cpp
+        src/mujoco_backend.cpp
+        src/mujoco_dynamics.cpp
+        src/mujoco_model.cpp)
+    target_compile_features(nativekit_sim_mujoco_model_reuse_tests PRIVATE cxx_std_20)
+    target_compile_definitions(nativekit_sim_mujoco_model_reuse_tests PRIVATE NKSIMMUJOCO_BUILDING_LIBRARY)
+    target_include_directories(nativekit_sim_mujoco_model_reuse_tests PRIVATE
+        include src "${CMAKE_CURRENT_SOURCE_DIR}/../sim_core/src")
+    target_link_libraries(nativekit_sim_mujoco_model_reuse_tests PRIVATE NativeKit::sim_core ${NK_MUJOCO_TARGET})
+    add_test(NAME sim_mujoco_model_reuse COMMAND nativekit_sim_mujoco_model_reuse_tests)
+    set_tests_properties(sim_mujoco_model_reuse PROPERTIES LABELS "sim;mujoco" TIMEOUT 60)
+
     add_executable(nativekit_sim_mujoco_session_tests tests/session.cpp)
     target_compile_features(nativekit_sim_mujoco_session_tests PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_session_tests PRIVATE NativeKit::sim_mujoco)

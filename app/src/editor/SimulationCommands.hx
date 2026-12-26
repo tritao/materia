@@ -152,10 +152,8 @@ class SimulationCommands {
       () -> available() && simulation.isActive()));
     commands.register(new Command("sim.retry-mission",
       "Simulation: Reset Fault and Retry Mission", transport(() -> host.log(simulation.retryFailedStep()
-      ? "Mission recovery requested" : "No recoverable mission fault")), null, () -> {
-        var mission = processkit.session.MissionSessionProvider.player(simulation);
-        return available() && mission != null && mission.failure != null;
-      }));
+      ? "Mission recovery requested" : "No recoverable mission fault")), null,
+      () -> available() && simulation.canRetryFailedStep()));
     commands.register(new Command("sim.stop",
       "Simulation: Stop and return to Design",
       transport(() -> host.stopSimulation()),

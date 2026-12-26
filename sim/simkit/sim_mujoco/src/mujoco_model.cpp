@@ -1,5 +1,8 @@
 #include "mujoco_backend.hpp"
 #include "convex_box.hpp"
+#include "model_cache.hpp"
+
+#include <mujoco/mjxmacro.h>
 
 #include <algorithm>
 #include <array>
@@ -9,6 +12,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -352,14 +356,88 @@ nksim_result MujocoBackend::validate_topology() const {
     return NKSIM_OK;
 }
 
-nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
-    const double clock = preserved_clock.value_or(data ? data->time : 0.0);
-    if (!spec)
-        return NKSIM_ERROR_INVALID_STATE;
-    const auto topology_result = validate_topology();
-    if (topology_result != NKSIM_OK)
-        return topology_result;
+namespace {
 
+void add_part(ModelKey &key, const nksim::BackendShapePart &part) {
+    const auto &[type, parameters, vertices, position, rotation, margin, gap, friction_dimensions, friction,
+                 contact_time_constant, contact_damping_ratio, contact_filter] = part;
+    key.add(type).add(parameters).add(vertices).add(position).add(rotation).add(margin).add(gap)
+        .add(friction_dimensions).add(friction).add(contact_time_constant).add(contact_damping_ratio)
+        .add(contact_filter);
+}
+
+void add_body_desc(ModelKey &key, const nksim::BackendBodyDesc &body) {
+    // What only the excludes read is left out; see model_key().
+    const auto &[motion_type, mass, shape_type, shape_parameters, shape_vertices, shape_parts, position, rotation,
+                 collision_layer, collision_mask, rest_contact_group, has_inertial_properties, center_of_mass,
+                 inertia_tensor] = body;
+    (void)shape_type; (void)shape_parameters; (void)shape_vertices; (void)rest_contact_group;
+    key.add(motion_type).add(mass).add(position).add(rotation).add(collision_layer).add(collision_mask)
+        .add(has_inertial_properties).add(center_of_mass).add(inertia_tensor).add(shape_parts.size());
+    for (const auto &part : shape_parts) add_part(key, part);
+}
+
+void add_joint_desc(ModelKey &key, const nksim::BackendJointDesc &joint) {
+    const auto &[type, body_a, body_b, anchor_a, anchor_b, axis_a, lower_limit, upper_limit, max_force, rotation_a,
+                 rotation_b, armature, damping, friction_loss, limit_time_constant, limit_damping_ratio,
+                 limit_impedance, lead, lead_stiffness, lead_damping_ratio, lead_armature, bias_force] = joint;
+    key.add(type).add(body_a).add(body_b).add(anchor_a).add(anchor_b).add(axis_a).add(lower_limit).add(upper_limit)
+        .add(max_force).add(rotation_a).add(rotation_b).add(armature).add(damping).add(friction_loss)
+        .add(limit_time_constant).add(limit_damping_ratio).add(limit_impedance).add(lead).add(lead_stiffness)
+        .add(lead_damping_ratio).add(lead_armature).add(bias_force);
+}
+
+} // namespace
+
+// All that build_spec() reads. The structures are taken apart by name of every field, so a field added to one stops
+// this from compiling until it is known whether the model depends on it.
+ModelKey MujocoBackend::model_key() const {
+    ModelKey key;
+    // The solver options: padding could only tell equal ones apart.
+    key.bytes.append(reinterpret_cast<const char *>(&spec->option), sizeof(spec->option));
+    key.add(spec->memory).add(ideal).add(body_order.size());
+    for (const auto id : body_order) {
+        const auto &body = bodies.at(id);
+        key.add(id);
+        add_body_desc(key, body.desc);
+        // A body no joint holds is compiled where it stands, not where it was authored.
+        const bool root = parent_joint_id(id) == 0;
+        key.add(root);
+        if (root) key.add(body.state.position).add(body.state.rotation);
+        key.add(body.free_inertia_saved);
+        if (body.free_inertia_saved) key.add(body.free_center).add(body.free_rotation);
+    }
+    key.add(joint_order.size());
+    for (const auto id : joint_order) {
+        key.add(id);
+        add_joint_desc(key, joints.at(id).desc);
+    }
+    key.add(couplings.size());
+    for (const auto &[leader, follower, ratio, offset, stiffness, damping_ratio] : couplings)
+        key.add(leader).add(follower).add(ratio).add(offset).add(stiffness).add(damping_ratio);
+    key.add(closures.size());
+    for (const auto &[type, body_a, body_b, anchor_a, axis_a] : closures)
+        key.add(type).add(body_a).add(body_b).add(anchor_a).add(axis_a);
+    key.add(contact_pairs.size());
+    for (const auto &[body_a, part_a, body_b, part_b, surface] : contact_pairs) {
+        key.add(body_a).add(part_a).add(body_b).add(part_b);
+        add_part(key, surface);
+    }
+    // Excludes are installed on the compiled model. They are compiled in only as the environment pairs they leave out.
+    if (meets_environment())
+        for (const auto &[first, second] : real_excludes) key.add(first).add(second);
+    return key;
+}
+
+/** Whether some part collides through pairs made with every body it is not excluded from. */
+bool MujocoBackend::meets_environment() const {
+    for (const auto &[id, body] : bodies)
+        for (const auto &part : body.desc.shape_parts)
+            if (part.contact_filter == NKSIM_CONTACT_PAIRS_AND_ENVIRONMENT) return true;
+    return false;
+}
+
+nksim_result MujocoBackend::build_spec() {
     // MuJoCo's mjs_delete detaches elements; their storage is retained
     // until the containing spec is destroyed. Reusing that spec across
     // material edits therefore retains every historical compiler tree.
@@ -380,6 +458,7 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
 
     rebuild_bodies.clear();
     rebuild_geoms.clear();
+    rebuild_meshes.clear();
     std::unordered_set<std::uint64_t> added;
     for (const auto body_id : body_order) {
         if (parent_joint_id(body_id) == 0) {
@@ -390,9 +469,6 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
     }
     if (added.size() != bodies.size())
         return NKSIM_ERROR_INVALID_STATE;
-    const auto exclude_result = add_self_collision_excludes();
-    if (exclude_result != NKSIM_OK)
-        return exclude_result;
     const auto pair_result = add_contact_pairs();
     if (pair_result != NKSIM_OK)
         return pair_result;
@@ -527,11 +603,31 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
                     point * 0.1 * closure.axis_a[axis];
         }
     }
+    return NKSIM_OK;
+}
 
-    // spec is always freshly built from live records, so mj_recompile must
-    // not be used here: SaveState reads data->ctrl against the new spec's
-    // actuator count and uncompiled element addresses.
-    mjModel *next_model = mj_compile(spec, nullptr);
+nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
+    const double clock = preserved_clock.value_or(data ? data->time : 0.0);
+    if (!spec)
+        return NKSIM_ERROR_INVALID_STATE;
+    const auto topology_result = validate_topology();
+    if (topology_result != NKSIM_OK)
+        return topology_result;
+
+    find_excludes();
+    auto key = model_key();
+    mjModel *next_model = ModelCache::shared().copy(key);
+    if (!next_model) {
+        const auto spec_result = build_spec();
+        if (spec_result != NKSIM_OK)
+            return spec_result;
+        // spec is always freshly built from live records, so mj_recompile must
+        // not be used here: SaveState reads data->ctrl against the new spec's
+        // actuator count and uncompiled element addresses.
+        compile_count.fetch_add(1, std::memory_order_relaxed);
+        next_model = mj_compile(spec, nullptr);
+        if (next_model) ModelCache::shared().store(std::move(key), next_model);
+    }
     if (!next_model) {
         if (data) mj_deleteData(data);
         if (model) mj_deleteModel(model);
@@ -569,30 +665,7 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
     }
     for (const auto body_id : body_order) mark_geoms(body_id);
     update_body_collision_masks();
-    proximity_candidates.clear();
-    for (int first = 0; first < model->ngeom; ++first) {
-        const auto first_owner = geom_owner.find(first);
-        if (first_owner == geom_owner.end() ||
-            bodies.at(first_owner->second.first).desc.motion_type == NKSIM_MOTION_DYNAMIC)
-            continue;
-        for (int second = first + 1; second < model->ngeom; ++second) {
-            const auto second_owner = geom_owner.find(second);
-            if (second_owner == geom_owner.end() ||
-                first_owner->second.first == second_owner->second.first ||
-                bodies.at(second_owner->second.first).desc.motion_type == NKSIM_MOTION_DYNAMIC)
-                continue;
-            if ((model->geom_contype[first] & model->geom_conaffinity[second]) == 0 &&
-                (model->geom_contype[second] & model->geom_conaffinity[first]) == 0)
-                continue;
-            const auto low = std::min(first_owner->second.first, second_owner->second.first);
-            const auto high = std::max(first_owner->second.first, second_owner->second.first);
-            if (real_excludes.count({low, high}) != 0) continue;
-            const double detection = model->geom_margin[first] + model->geom_margin[second] +
-                model->geom_gap[first] + model->geom_gap[second];
-            if (detection > 0.0) proximity_candidates.push_back({first, second, detection});
-        }
-    }
-    derived_stale = false;
+    find_proximity_candidates();
     if (model->opt.noslip_iterations > 0) resolve_noslip_tolerance();
     ideal_sources.clear();
     if (ideal) for (const auto id : joint_order) {
@@ -601,6 +674,42 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
         if (equality >= 0) ideal_sources.push_back({id, equality});
     }
     rebuild_drive_coordinates();
+    derive_unsolved();
+    rebuild_coupling_responses();
+    rebuild_brake_responses();
+    rebuild_hold_interval();
+    body_ids.clear();
+    for (const auto id : body_order) body_ids.emplace(model_body_id(id), id);
+    install_excludes();
+    return NKSIM_OK;
+}
+
+void MujocoBackend::find_proximity_candidates() {
+    proximity_candidates.clear();
+    // Every pair of geoms is tried below, so each is looked up once first.
+    struct Fixture { int geom; std::uint64_t owner; int type, affinity; double margin, gap; };
+    std::vector<Fixture> fixtures;
+    bool detects = false;
+    for (int geom = 0; geom < model->ngeom; ++geom) {
+        const auto owner = geom_owner.find(geom);
+        if (owner == geom_owner.end() ||
+            bodies.at(owner->second.first).desc.motion_type == NKSIM_MOTION_DYNAMIC) continue;
+        fixtures.push_back({geom, owner->second.first, model->geom_contype[geom], model->geom_conaffinity[geom],
+            model->geom_margin[geom], model->geom_gap[geom]});
+        detects = detects || fixtures.back().margin > 0.0 || fixtures.back().gap > 0.0;
+    }
+    if (!detects) return;
+    for (std::size_t first = 0; first < fixtures.size(); ++first) for (std::size_t second = first + 1; second < fixtures.size(); ++second) {
+        const auto &a = fixtures[first], &b = fixtures[second];
+        if (a.owner == b.owner || ((a.type & b.affinity) == 0 && (b.type & a.affinity) == 0)) continue;
+        const double detection = a.margin + b.margin + a.gap + b.gap;
+        if (!(detection > 0.0) || real_excludes.count(std::minmax(a.owner, b.owner)) != 0) continue;
+        proximity_candidates.push_back({a.geom, b.geom, detection});
+    }
+}
+
+void MujocoBackend::derive_unsolved() {
+    derived_stale = false;
     apply_joint_targets();
     // A topology rebuild is not a physics tick. The authored joint-zero
     // pose may intersect itself before the stopped robot is seeded. Build
@@ -611,11 +720,87 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
     model->opt.disableflags |= mjDSBL_CONSTRAINT;
     mj_forward(model, data);
     model->opt.disableflags = disableflags;
-    rebuild_coupling_responses();
-    rebuild_brake_responses();
-    rebuild_hold_interval();
-    body_ids.clear();
-    for (const auto id : body_order) body_ids.emplace(model_body_id(id), id);
+}
+
+// Excludes are no part of the compiled model, so changing them compiles nothing. MuJoCo reads only the signatures, body
+// pairs in ascending order, before it looks at any geometry of the two. The model frees its own buffer, not this array.
+// The numbers of excludes and pairs also place the names of other objects in the model's table, so mj_name2id must not be
+// called, nor the model copied, once these are installed: resolve_model_ids() and what follows it in rebuild() come first.
+void MujocoBackend::install_excludes() {
+    exclude_signatures.clear();
+    for (const auto &[first, second] : real_excludes) exclude_signatures.push_back(pair_signature(first, second));
+    std::sort(exclude_signatures.begin(), exclude_signatures.end());
+    model->exclude_signature = exclude_signatures.data();
+    model->nexclude = static_cast<mjtSize>(exclude_signatures.size());
+    contact_reach.forget_model();
+    derived_from.clear();
+}
+
+/** How MuJoCo names a pair of bodies. */
+int MujocoBackend::pair_signature(std::uint64_t first, std::uint64_t second) const {
+    const auto [low, high] = std::minmax({model_body_id(first), model_body_id(second)});
+    return (low << 16) + high;
+}
+
+// Takes the contact pairs of these body pairs, sorted, out of the compiled model. The rest keep their order.
+void MujocoBackend::drop_contact_pairs(const std::vector<int> &signatures) {
+    std::vector<mjtSize> kept;
+    for (mjtSize pair = 0; pair < model->npair; ++pair)
+        if (!std::binary_search(signatures.begin(), signatures.end(), model->pair_signature[pair])) kept.push_back(pair);
+    if (static_cast<mjtSize>(kept.size()) == model->npair) return;
+    const auto compact = [&](auto *values, std::size_t width) {
+        for (std::size_t to = 0; to < kept.size(); ++to)
+            std::copy_n(values + kept[to] * width, width, values + to * width);
+    };
+    // Every array with an entry per pair, however many MuJoCo comes to have.
+    MJMODEL_POINTERS_PREAMBLE(model)
+#define X(type, name, nr, nc) if constexpr (std::string_view(#nr) == "npair") compact(model->name, nc);
+    MJMODEL_POINTERS
+#undef X
+    model->npair = static_cast<mjtSize>(kept.size());
+}
+
+/** Works out the excludes again after what declares them changed. */
+nksim_result MujocoBackend::update_excludes() {
+    const auto previous = std::move(real_excludes);
+    find_excludes();
+    return apply_excludes(previous);
+}
+
+// Brings the model from the excludes it has to `real_excludes`. The world is left as a rebuild would leave it.
+nksim_result MujocoBackend::apply_excludes(const std::set<std::pair<std::uint64_t, std::uint64_t>> &previous) {
+    if (!model || !data) return rebuild();
+    if (meets_environment()) {
+        // The environment's pairs are compiled in. An exclude takes pairs out; one that is lifted needs them compiled.
+        // So does a body pair with contact pairs of its own, which an exclude leaves alone.
+        if (!std::includes(real_excludes.begin(), real_excludes.end(), previous.begin(), previous.end())) return rebuild();
+        std::vector<int> dropped;
+        for (const auto &pair : real_excludes) {
+            if (previous.count(pair) != 0) continue;
+            for (const auto &own : contact_pairs)
+                if ((own.body_a == pair.first && own.body_b == pair.second) ||
+                    (own.body_a == pair.second && own.body_b == pair.first)) return rebuild();
+            dropped.push_back(pair_signature(pair.first, pair.second));
+        }
+        std::sort(dropped.begin(), dropped.end());
+        drop_contact_pairs(dropped);
+    }
+    install_excludes();
+    find_proximity_candidates();
+    const double clock = data->time;
+    mj_resetData(model, data);
+    std::fill(position_force.begin(), position_force.end(), 0.0);
+    data->time = clock;
+    restore_model_state();
+    // A rebuild derives the pose before it gives the belts their springs.
+    const auto springs = model->ntendon;
+    const std::vector<mjtNum> stiffness(model->tendon_stiffness, model->tendon_stiffness + springs);
+    const std::vector<mjtNum> damping(model->tendon_damping, model->tendon_damping + springs);
+    std::fill_n(model->tendon_stiffness, springs, 0.0);
+    std::fill_n(model->tendon_damping, springs, 0.0);
+    derive_unsolved();
+    std::copy(stiffness.begin(), stiffness.end(), model->tendon_stiffness);
+    std::copy(damping.begin(), damping.end(), model->tendon_damping);
     return NKSIM_OK;
 }
 
@@ -651,8 +836,8 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
 // that old skip explicitly, for any pair where neither body is DYNAMIC,
 // regardless of articulation.
 //
-// Excludes, not contype/conaffinity, restore it: mjs_addExclude adds a
-// body pair (by name) to model->exclude_signature, which mj_collision
+// Excludes, not contype/conaffinity, restore it: install_excludes() puts a
+// body pair in model->exclude_signature, which mj_collision
 // consults right after broadphase and before any narrowphase geom work
 // (the same early, cheap point where the self-collision excludes below
 // already rely on it) — an excluded pair costs nothing further and
@@ -667,7 +852,7 @@ nksim_result MujocoBackend::rebuild(std::optional<double> preserved_clock) {
 // against one — governed by exactly the same contype/conaffinity logic,
 // and exactly the same collision_layer/collision_mask semantics, as
 // before this whole fix.
-nksim_result MujocoBackend::add_self_collision_excludes() {
+void MujocoBackend::find_excludes() {
     real_excludes.clear();
     // Every pair of bodies is tested below, so what a pair needs is worked out per body first.
     std::vector<RestGeometry> geometry;
@@ -708,21 +893,9 @@ nksim_result MujocoBackend::add_self_collision_excludes() {
                    (parent_child.count({i, j}) != 0 || geometries_overlap_at_rest(geometry[i], geometry[j]))) ||
                   (same_mount && !same_articulation && geometries_overlap_at_rest(geometry[i], geometry[j]));
             if (real_exclude) real_excludes.emplace(std::min(first, second), std::max(first, second));
-            if (!real_exclude) continue;
-            auto *exclude = mjs_addExclude(spec);
-            if (!exclude) return NKSIM_ERROR_OUT_OF_MEMORY;
-            mjs_setString(exclude->bodyname1, body_a.name.c_str());
-            mjs_setString(exclude->bodyname2, body_b.name.c_str());
         }
     }
-    for (const auto &pair : manual_excludes) {
-        real_excludes.insert(pair);
-        auto *exclude = mjs_addExclude(spec);
-        if (!exclude) return NKSIM_ERROR_OUT_OF_MEMORY;
-        mjs_setString(exclude->bodyname1, bodies.at(pair.first).name.c_str());
-        mjs_setString(exclude->bodyname2, bodies.at(pair.second).name.c_str());
-    }
-    return NKSIM_OK;
+    real_excludes.insert(manual_excludes.begin(), manual_excludes.end());
 }
 
 // Explicit pairs, and for each part that also meets the environment, one
@@ -1195,16 +1368,20 @@ nksim_result MujocoBackend::configure_body(mjsBody &body,
                 geom->type = mjGEOM_BOX;
                 break;
             }
-            auto *mesh = mjs_addMesh(spec, nullptr);
-            if (!mesh) return NKSIM_ERROR_OUT_OF_MEMORY;
-            const auto name = *mjs_getName(body.element) + "_collision_" + std::to_string(index);
-            if (mjs_setName(mesh->element, name.c_str()) != 0)
-                return NKSIM_ERROR_BACKEND;
-            mjs_setFloat(mesh->uservert, part.vertices.data(),
-                         static_cast<int>(part.vertices.size()));
-            mesh->maxhullvert = 64;
+            // Parts of one shape share its mesh, and with it the hull MuJoCo finds.
+            const auto [shared, fresh] = rebuild_meshes.try_emplace(part.vertices);
+            if (fresh) {
+                auto *mesh = mjs_addMesh(spec, nullptr);
+                if (!mesh) return NKSIM_ERROR_OUT_OF_MEMORY;
+                shared->second = *mjs_getName(body.element) + "_collision_" + std::to_string(index);
+                if (mjs_setName(mesh->element, shared->second.c_str()) != 0)
+                    return NKSIM_ERROR_BACKEND;
+                mjs_setFloat(mesh->uservert, part.vertices.data(),
+                             static_cast<int>(part.vertices.size()));
+                mesh->maxhullvert = 64;
+            }
             geom->type = mjGEOM_MESH;
-            mjs_setString(geom->meshname, name.c_str());
+            mjs_setString(geom->meshname, shared->second.c_str());
             break;
         }
         default:

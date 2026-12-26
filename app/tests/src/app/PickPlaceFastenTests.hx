@@ -129,6 +129,8 @@ import robotkit.world.RobotWorld;
               if (fastening.failure == null
                 || fastening.alarmCode != RobotCellAlarm.EmergencyStop || fastening.completed != 1 || handling.failure
                 != null) throw "Interrupted fastening must stop only its controller before completing the screw";
+              if (!simulation.canRetryFailedStep())
+                throw "One failed program of several must be offered for retry";
               if (!simulation.retryFailedStep()) throw "Interrupted fastening must accept local retry";
               for (_ in 0...20) {
                 simulation.step();
@@ -398,6 +400,8 @@ import robotkit.world.RobotWorld;
     if (handling.failure == null || handling.alarmCode != RobotCellAlarm.EmergencyStop
       || fastening.failure != null) throw "Targeted handling stop must fail only its own program";
     var completed = handling.completed;
+    if (!simulation.canRetryFailedStep())
+      throw "One failed program of several must be offered for retry";
     if (!simulation.retryFailedStep()) throw "Robot-only handling stop must accept local retry";
     for (_ in 0...20) {
       simulation.step();

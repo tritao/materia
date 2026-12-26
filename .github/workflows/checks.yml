@@ -242,7 +242,8 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
-            nativekit_sim_mujoco_tests nativekit_sim_mujoco_contact_patch_tests nativekit_sim_mujoco_session_tests
+            nativekit_sim_mujoco_tests nativekit_sim_mujoco_contact_patch_tests nativekit_sim_mujoco_contact_reach_tests \
+            nativekit_sim_mujoco_model_reuse_tests nativekit_sim_mujoco_session_tests
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^sim_mujoco'
       - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON, NKSIM_BUILD_MUJOCO=ON)
@@ -635,7 +636,8 @@ jobs:
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
           cmake --build build/ci-asan/simkit-mujoco --parallel "$(nproc)" --target \
-            nativekit_sim_mujoco_tests nativekit_sim_mujoco_contact_patch_tests nativekit_sim_mujoco_session_tests
+            nativekit_sim_mujoco_tests nativekit_sim_mujoco_contact_patch_tests nativekit_sim_mujoco_contact_reach_tests \
+            nativekit_sim_mujoco_model_reuse_tests nativekit_sim_mujoco_session_tests
           UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/mujoco_ubsan.supp" \
             ctest --test-dir build/ci-asan/simkit-mujoco --output-on-failure --parallel "$(nproc)" \
               -R '^sim_mujoco'

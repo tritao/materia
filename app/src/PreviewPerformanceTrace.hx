@@ -1,5 +1,6 @@
 package app;
 
+import processkit.session.MissionPlayer;
 import processkit.session.MissionSessionProvider;
 import std.Int64;
 import std.json.Json;
@@ -54,8 +55,13 @@ class PreviewPerformanceTrace {
   function report(simulation:ApplicationSimulation, now:Float, state:String):Void {
     var elapsed = now - started, window = now - windowStarted;
     var advanced = lastSimulation - initialSimulation;
-    var mission = MissionSessionProvider.player(simulation);
-    var label = mission == null ? null : mission.statusLabel(true);
+    // A cell may run a program on each controller; each is named only when there are several.
+    var missions = [for (member in simulation.membersOf(MissionSessionProvider.ID)) cast(member, MissionPlayer)];
+    var labels = [for (mission in missions) {
+      var status = mission.presentation.status.detail;
+      missions.length == 1 ? status : (mission.mission.controllerId ?? mission.robotId()) + ": " + status;
+    }];
+    var label = labels.length == 0 ? null : labels.join(" | ");
     println("PREVIEW_DESKTOP " + Json.print(JsonValue.Object(JsonObject.of([
       new JsonField("state", JsonValue.Text(state)),
       new JsonField("wallSeconds", JsonValue.Number(elapsed)),

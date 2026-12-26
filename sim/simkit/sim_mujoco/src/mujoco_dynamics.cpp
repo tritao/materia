@@ -216,6 +216,21 @@ void MujocoBackend::resolve_noslip_tolerance() {
     model->opt.noslip_tolerance = base_noslip_tolerance / std::max(mjMINVAL, scale);
 }
 
+// J v for a v that moves few joints, as a unit force does: mj_mulJacVec without the columns of the others.
+void MujocoBackend::multiply_jacobian(const std::vector<mjtNum> &velocity, mjtNum *rows) const {
+    if (mj_isSparse(model)) { mj_mulJacVec(model, data, rows, velocity.data()); return; }
+    const int nv = model->nv;
+    int first = 0, last = nv;
+    while (first < last && velocity[first] == 0.0) ++first;
+    while (last > first && velocity[last - 1] == 0.0) --last;
+    // MuJoCo sums a dot product in blocks of four and then what is left over. Whole blocks keep that order, and so the
+    // result to the last bit.
+    first &= ~3;
+    last = std::min((last + 3) & ~3, nv);
+    for (int row = 0; row < data->nefc; ++row)
+        rows[row] = mju_dot(data->efc_J + static_cast<std::size_t>(row) * nv + first, velocity.data() + first, last - first);
+}
+
 void MujocoBackend::couple_noslip_response() {
     const int nv = model->nv, rows = data->nefc;
     if (!rows || !data->nefmT || !data->efc_AR) return;
@@ -247,18 +262,28 @@ void MujocoBackend::couple_noslip_response() {
     for (std::size_t index = 0; index < size; ++index) {
         coupled_unit[coupled_dofs[index]] = 1.0;
         mjd_effSolve(model, data, coupled_response.data(), coupled_unit.data());
-        mj_mulJacVec(model, data, full_rows.data() + index * rows, coupled_response.data());
+        multiply_jacobian(coupled_response, full_rows.data() + index * rows);
         mjd_effPrec(model, data, coupled_response.data(), coupled_unit.data());
-        mj_mulJacVec(model, data, factor_rows.data() + index * rows, coupled_response.data());
+        multiply_jacobian(coupled_response, factor_rows.data() + index * rows);
         coupled_unit[coupled_dofs[index]] = 0.0;
+    }
+    // The factor covers one tree of bodies at a time, so few rows feel a joint's force, and those stand together.
+    felt_rows.assign(size, {0, 0});
+    for (std::size_t index = 0; index < size; ++index) {
+        const auto *felt = factor_rows.data() + index * rows;
+        int first = 0, last = rows;
+        while (first < last && felt[first] == 0.0) ++first;
+        while (last > first && felt[last - 1] == 0.0) --last;
+        felt_rows[index] = {first, last};
     }
     for (std::size_t a = 0; a < size; ++a) for (std::size_t b = 0; b < size; ++b) {
         const double metric = coupled_metric[a * size + b];
-        if (metric == 0.0) continue;
+        const auto [first, last] = felt_rows[b];
+        if (metric == 0.0 || first == last) continue;
         for (int row = 0; row < rows; ++row) {
             const double scale = metric * full_rows[a * rows + row];
-            if (scale != 0.0) mju_addToScl(data->efc_AR + static_cast<std::size_t>(row) * rows,
-                factor_rows.data() + b * rows, -scale, rows);
+            if (scale != 0.0) mju_addToScl(data->efc_AR + static_cast<std::size_t>(row) * rows + first,
+                factor_rows.data() + b * rows + first, -scale, last - first);
         }
     }
 }
@@ -390,7 +415,8 @@ void MujocoBackend::correct_stiction_acceleration_bias() {
         mjtNum linear[3]{}, angular[3]{};
         for (int side = 0; side < 2; ++side) {
             const int body = model->geom_bodyid[contact.geom[side]];
-            if (body == 0) continue;
+            // A body fixed to the world has no Jacobian.
+            if (model->body_weldid[body] == 0) continue;
             mj_jacDot(model, data, stiction_position_jacobian.data(), stiction_rotation_jacobian.data(),
                 contact.pos, body);
             const double sign = side == 0 ? -1.0 : 1.0;

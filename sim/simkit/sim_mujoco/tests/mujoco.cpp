@@ -821,7 +821,7 @@ struct HingeRig {
 // A 0.3 m box base with a unit-mass, unit-inertia arm hinged about z at x = 1
 // and driven by a 10 N m effort target. The base overlaps a static floor: a
 // KINEMATIC-vs-STATIC pair such as this one generates no contact
-// (add_self_collision_excludes() excludes every pair where neither body is
+// (find_excludes() excludes every pair where neither body is
 // DYNAMIC), so this overlap is deliberately harmless, and exercises that.
 HingeRig make_hinge_rig(uint32_t base_motion) {
     HingeRig rig;
@@ -1004,7 +1004,7 @@ void kinematic_platform_carries_resting_box() {
 // (kinematic_platform_carries_resting_box above) — but it must not also
 // make MuJoCo generate contacts between two bodies that can never move:
 // two overlapping KINEMATIC bodies, or a KINEMATIC body overlapping a
-// STATIC one. add_self_collision_excludes() restores that skip explicitly,
+// STATIC one. find_excludes() restores that skip explicitly,
 // for any pair where neither body is DYNAMIC, via mjs_addExclude (the same
 // body-pair-exclude list MuJoCo's own mj_collision already consults right
 // after broadphase, before any narrowphase geom work — see that function's

@@ -6,6 +6,7 @@
 #include "PhysicsBackend.hpp"
 #include "contact_reach.hpp"
 #include "internal.hpp"
+#include "model_cache.hpp"
 #include "servo_feedforward.hpp"
 
 #include <mujoco/mujoco.h>
@@ -31,6 +32,9 @@ constexpr double velocity_response_rate = 50.0;
 
 /** Every mj_geomDistance call this process has made, for tests of the proximity filter. */
 inline std::atomic<std::uint64_t> distance_call_count{0};
+
+/** Every model this process has had MuJoCo compile rather than reused, for tests. */
+inline std::atomic<std::uint64_t> compile_count{0};
 
 using Vec3 = std::array<double, 3>;
 using Quat = std::array<double, 4>;
@@ -283,6 +287,7 @@ public:
      * what it holds would creep. With H = B + E the missing part of J inv(H) J' is -J inv(H) E inv(B) J'.
      */
     void couple_noslip_response();
+    void multiply_jacobian(const std::vector<mjtNum> &velocity, mjtNum *rows) const;
 
     /**
      * Finishes the forward pass after prepare_contact_step() with the contact references corrected. MuJoCo builds the
@@ -312,6 +317,9 @@ public:
                                    std::uint32_t count) override;
     bool failed_dynamics() const;
     nksim_result read_contacts(std::vector<nksim::BackendContact> &out) override;
+
+    /** The model being stepped, for tests; null after a topology MuJoCo refused. */
+    const mjModel *compiled_model() const { return model; }
 
 private:
     void clear_topology_backup() noexcept;
@@ -356,7 +364,20 @@ private:
     double carried_inverse(std::uint64_t held) const;
     void rebuild_hold_interval();
     void rebuild_coupling_responses();
-    nksim_result add_self_collision_excludes();
+    /** Builds `spec` from the live records. */
+    nksim_result build_spec();
+    ModelKey model_key() const;
+    bool meets_environment() const;
+    /** Works out which pairs of bodies never collide. */
+    void find_excludes();
+    void install_excludes();
+    int pair_signature(std::uint64_t first, std::uint64_t second) const;
+    void drop_contact_pairs(const std::vector<int> &signatures);
+    nksim_result update_excludes();
+    nksim_result apply_excludes(const std::set<std::pair<std::uint64_t, std::uint64_t>> &previous);
+    void find_proximity_candidates();
+    /** Derives the restored pose, but solves no contact in it. */
+    void derive_unsolved();
     nksim_result add_contact_pairs();
     nksim_result add_joint_actuators();
     nksim_result add_helix(mjsBody &body, const JointRecord &record, std::uint64_t joint_id, const mjsJoint &hinge);
@@ -413,6 +434,8 @@ private:
     std::vector<ProximityCandidate> proximity_candidates;
     std::set<std::pair<std::uint64_t, std::uint64_t>> real_excludes;
     std::set<std::pair<std::uint64_t, std::uint64_t>> manual_excludes;
+    /** The storage behind mjModel::exclude_signature. */
+    std::vector<int> exclude_signatures;
     std::vector<std::uint64_t> body_order;
     std::unordered_map<std::uint64_t, JointRecord> joints;
     std::vector<std::uint64_t> joint_order;
@@ -481,11 +504,14 @@ private:
     std::vector<bool> commanded;
     std::vector<mjtNum> stiction_position_jacobian, stiction_rotation_jacobian;
     std::vector<int> coupled_dofs;
+    /** The first row that feels each coupled joint's force through the factor, and the one after the last. */
+    std::vector<std::pair<int, int>> felt_rows;
     std::vector<mjtNum> coupled_metric, coupled_unit, coupled_response, full_rows, factor_rows;
     double base_noslip_tolerance = holding_cost_tolerance;
     std::vector<nksim::BackendClosure> closures;
     std::unordered_map<std::uint64_t, mjsBody *> rebuild_bodies;
     std::unordered_map<std::uint64_t, std::vector<mjsGeom *>> rebuild_geoms;
+    std::map<std::vector<float>, std::string> rebuild_meshes;
     std::unordered_map<std::uint64_t, BodyRecord> saved_bodies;
     std::vector<std::uint64_t> saved_body_order;
     std::unordered_map<std::uint64_t, JointRecord> saved_joints;
