@@ -1,16 +1,16 @@
 package tests;
 
-import processkit.skill.WeldPlan.WeldParameters;
 import processkit.skill.WeldPlan;
+import processkit.skill.WeldPlan.WeldParameters;
 import processkit.tool.GroundedWork;
-import processkit.tool.WeldArcModel.WeldArcConfig;
 import processkit.tool.WeldArcModel;
+import processkit.tool.WeldArcModel.WeldArcConfig;
 import processkit.tool.WeldBead;
 import processkit.tool.WeldChannelPolicy;
 import processkit.tool.WeldFault;
 import processkit.tool.WeldPathBead;
-import processkit.tool.WeldSensor.WeldReading;
 import processkit.tool.WeldSensor;
+import processkit.tool.WeldSensor.WeldReading;
 import robotkit.tool.ConvexSolid;
 import spatialkit.Quat;
 import spatialkit.Transform3;

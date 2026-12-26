@@ -1,6 +1,6 @@
 import processkit.ContactProbeRunner.ContactProbeRequest;
-import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.perception.ContactRegistration;
+import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.perception.ContactRegistrationPrecision;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

@@ -1,7 +1,7 @@
-import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.HoleSpec;
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetDemoParts;

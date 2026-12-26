@@ -1,9 +1,9 @@
 package camkit.additive;
 
 import cadkit.Geometry;
+import cadkit.PlanarRegion;
 import cadkit.PlanarRegion.PlanarLoop;
 import cadkit.PlanarRegion.PlanarSegment;
-import cadkit.PlanarRegion;
 import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamPocketPlanner;

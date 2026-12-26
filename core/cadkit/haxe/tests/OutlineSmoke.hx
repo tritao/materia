@@ -4,12 +4,12 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.recording.Outline;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.RevolveFeature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import std.collections.ReadonlyArray;
 
 /** Named outline edges: every swept face is named after its edge, whatever other edges the outline has. Nothing is solved. */

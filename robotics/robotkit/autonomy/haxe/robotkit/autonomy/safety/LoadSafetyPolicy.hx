@@ -1,17 +1,17 @@
 package robotkit.autonomy.safety;
 
+import robotkit.autonomy.mobile.MobileBase;
+import robotkit.core.StopMode;
 import robotkit.material.ForkState;
 import robotkit.material.Forks;
 import robotkit.material.LoadState;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.FootprintPoint;
-import robotkit.autonomy.mobile.MobileBase;
 import robotkit.mobile.MotionLimits;
-import robotkit.safety.SafetyRestriction;
-import robotkit.safety.SafetyPhase;
-import robotkit.core.StopMode;
 import robotkit.safety.LoadSafetyConfiguration;
 import robotkit.safety.Safety;
+import robotkit.safety.SafetyPhase;
+import robotkit.safety.SafetyRestriction;
 import robotkit.safety.SafetyState;
 import robotkit.safety.StoppingEnvelope;
 

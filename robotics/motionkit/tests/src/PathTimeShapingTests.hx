@@ -1,8 +1,8 @@
-import motionkit.testing.MotionKitTestSupport;
-import std.Int64;
 import motionkit.path.PathTimeLaw;
 import motionkit.path.PathTimeLaw.PathTimeStage;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.InputShaper;
+import std.Int64;
 
 class PathTimeShapingTests extends MotionKitTestSupport {
   function exercise():Void {

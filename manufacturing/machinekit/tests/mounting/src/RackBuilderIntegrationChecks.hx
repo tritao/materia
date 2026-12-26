@@ -1,9 +1,9 @@
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.PosedParts;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryDrive;
 import machinekit.gantry.LinearTrack;
-import cadkit.modeling.AssemblyState;
-import machinekit.assembly.PosedParts;
 
 /** Required-mount factory integration without the unrelated scene catalogue.
  * Each constructor executes the native RackMount contact/load-path contract. */

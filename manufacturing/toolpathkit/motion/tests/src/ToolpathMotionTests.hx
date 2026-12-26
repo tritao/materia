@@ -1,8 +1,8 @@
-import motionkit.testing.MotionKitTestSupport;
 import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
 import motionkit.path.PathPoint;
 import motionkit.program.MotionOp;
+import motionkit.testing.MotionKitTestSupport;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.geometry.PathGeometry;

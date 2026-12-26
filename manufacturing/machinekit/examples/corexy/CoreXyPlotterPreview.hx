@@ -1,12 +1,12 @@
-import machinekit.assembly.PosedParts;
-import machinekit.assembly.AssemblyPreview;
-import std.bytes.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.PosedParts;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Materia project entrypoint for the CoreXY pen plotter. */
 class CoreXyPlotterPreview {

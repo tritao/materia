@@ -1,11 +1,11 @@
 package tests;
 
-import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import robotkit.manipulation.FasteningEvidence;
+import robotkit.manipulation.FasteningEvidence.FasteningAcquisition;
 import robotkit.manipulation.FasteningPhase;
 import robotkit.manipulation.FasteningPolicy;
-import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 import robotkit.manipulation.FasteningRetentionEvidence;
+import robotkit.manipulation.FasteningRetentionEvidence.FasteningRetentionAcquisition;
 import std.Int64;
 
 /** Synthetic evidence-boundary checks; these do not qualify physical withdrawal. */

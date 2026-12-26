@@ -1,8 +1,8 @@
 package motionkit.testing;
 
 import motionkit.path.ArcSegment;
-import motionkit.path.CornerBlender.BlendedGeometry;
 import motionkit.path.CornerBlender;
+import motionkit.path.CornerBlender.BlendedGeometry;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;

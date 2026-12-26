@@ -3,9 +3,9 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.enclosure.EnclosureLayout;
-import machinekit.panels.EnclosureRules;
 import machinekit.enclosure.GeneratedEnclosure;
 import machinekit.milling.MillToolTurret;
+import machinekit.panels.EnclosureRules;
 
 /** DT8 enclosure for the drill-tap configuration (DRILL_TAP_PLAN.md DT8): the shared front-loading shell fitted to the
  * machine's swept bounds, with opposed sliding doors sized for the cobot to load the 4th axis. The swept bounds sample

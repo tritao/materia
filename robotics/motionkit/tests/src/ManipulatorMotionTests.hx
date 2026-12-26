@@ -1,6 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
-import motionkit.testing.MotionKitTestSupport.FaultingArmRobot;
-import motionkit.testing.MotionKitTestSupport.SaggingArmRobot;
 import RobotKitRuntime;
 import TrajectoryCore;
 import motionkit.MotionOptions;
@@ -24,6 +21,9 @@ import motionkit.robot.ProgramPlanner;
 import motionkit.robot.SessionState;
 import motionkit.robot.StartTolerances;
 import motionkit.robot.StopDisposition;
+import motionkit.testing.MotionKitTestSupport;
+import motionkit.testing.MotionKitTestSupport.FaultingArmRobot;
+import motionkit.testing.MotionKitTestSupport.SaggingArmRobot;
 import motionkit.trajectory.ValidationLimits;
 import processkit.ChannelProcessDevice;
 import processkit.FeedChangePolicy;

@@ -1,5 +1,4 @@
 import CadKit;
-import camkit.CamWaterline.CamWaterlineTool;
 import DrillTapProcessPlan.PlannedOperation;
 import DrillTapTooling.DrillTapCutter;
 import DrillTapTooling.DrillTapTool;
@@ -12,6 +11,7 @@ import camkit.CamContour;
 import camkit.CamJob;
 import camkit.CamSurface;
 import camkit.CamWaterline;
+import camkit.CamWaterline.CamWaterlineTool;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncWriter;

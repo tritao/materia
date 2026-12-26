@@ -1,12 +1,12 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.welding.WorkClamp;
-import machinekit.welding.Weldment;
-import machinekit.welding.WeldingEquipment;
-import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
-import machinekit.power.BatteryCharger;
-import materia.assembly.AssemblyFrames;
 import MobileBaseCell.RoomBlock;
 import RobotArm.ArmTable;
+import machinekit.assembly.MachineAssembly;
+import machinekit.power.BatteryCharger;
+import machinekit.welding.WeldingEquipment;
+import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
+import machinekit.welding.Weldment;
+import machinekit.welding.WorkClamp;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A mobile welding robot and an independently grounded workpiece on a narrow welding table. */

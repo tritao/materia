@@ -1,21 +1,21 @@
+import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
 import cnckit.controller.RobotInterfaceRole;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.RobotZoneBox;
-import machinekit.milling.MillPanel;
-import machinekit.pneumatic.PneumaticCylinder;
-import machinekit.pneumatic.AirSupply;
-import machinekit.fluid.FluidManifold;
-import machinekit.pneumatic.SolenoidValve;
-import machinekit.control.DigitalSensor;
 import machinekit.component.BomItem;
 import machinekit.component.MachineComponent;
-import cadkit.modeling.AssemblyModel;
-import cadkit.modeling.AssemblyState;
+import machinekit.control.DigitalSensor;
+import machinekit.fluid.FluidManifold;
+import machinekit.milling.MillPanel;
+import machinekit.milling.MillPedestal;
+import machinekit.milling.MillSupportTray;
+import machinekit.pneumatic.AirSupply;
+import machinekit.pneumatic.PneumaticCylinder;
+import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.milling.MillPedestal;
-import machinekit.milling.MillSupportTray;
 
 typedef MillBounds = {
   var low:Array<Float>;

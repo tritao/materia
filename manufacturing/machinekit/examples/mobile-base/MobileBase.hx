@@ -1,6 +1,3 @@
-import machinekit.power.BatteryPack;
-import machinekit.power.IsolatedDcConverter;
-import machinekit.motion.MotorDriver;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.MachineAssembly;
@@ -10,7 +7,10 @@ import machinekit.component.MachineComponent;
 import machinekit.motion.CasterWheel;
 import machinekit.motion.DriveWheel;
 import machinekit.motion.Gearbox;
+import machinekit.motion.MotorDriver;
 import machinekit.motion.NemaStepper;
+import machinekit.power.BatteryPack;
+import machinekit.power.IsolatedDcConverter;
 import machinekit.structural.RectTube;
 import machinekit.structural.SeatedPlate;
 import machinekit.structural.SeatedPlate.PlateSeat;

@@ -1,12 +1,12 @@
-import std.Int64;
 import motionkit.robot.HomingAxis;
 import motionkit.robot.HomingCycle;
 import motionkit.robot.HomingDriver;
 import motionkit.robot.HomingDriver.HomingObservation;
 import motionkit.robot.HomingDriver.HomingSwitchObservation;
 import robotkit.model.JointSwitch;
-import robotkit.runtime.HomingSideControl;
 import robotkit.runtime.HomingControlReadiness;
+import robotkit.runtime.HomingSideControl;
+import std.Int64;
 
 /** Cycle sequencing and cleanup; physical endpoint behavior is covered by native simkit. */
 class HomingTests {

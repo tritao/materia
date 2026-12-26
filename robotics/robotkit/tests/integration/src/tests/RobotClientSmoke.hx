@@ -1,10 +1,10 @@
 package tests;
 
-import std.bytes.Bytes;
 import robotkit.client.RobotClient;
 import robotkit.protocol.RobotFrame;
 import robotkit.protocol.RobotFrame.RobotFrameStream;
 import robotkit.protocol.RobotMessageType;
+import std.bytes.Bytes;
 
 /** Small end-to-end client proving the normal editor-to-robotd TCP path. */
 class RobotClientSmoke {

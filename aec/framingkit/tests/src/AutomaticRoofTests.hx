@@ -1,7 +1,7 @@
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/automatic-roof.hxon");
 function settings():SteelRules return new SteelRules("c2", "c1", "c3", "", true, true, "C90S41", roofPattern: "WARREN");

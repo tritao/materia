@@ -3,8 +3,8 @@ import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
 import framingkit.ResolvedFraming;
 import framingkit.RoofPanelLayout;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function roofStudyIsolatesSpacingCoverAndHighWall():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();

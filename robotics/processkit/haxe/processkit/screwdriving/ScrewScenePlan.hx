@@ -1,8 +1,8 @@
 package processkit.screwdriving;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewDefinition;
+import materia.project.SceneScrewDefinition.SceneScrew;
 import processkit.screwdriving.ScrewPlan.ScrewFinalContact;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
 import processkit.simulation.SimulatedScrewdriver.ScrewdriverWorkState;

@@ -2,8 +2,8 @@ package tests;
 
 import CadKit;
 import cadbridge.EndEffectorBridge;
-import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
 import cadbridge.EndEffectorCollision;
+import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
 import cadbridge.MachineAssemblyMassBridge;
 import cadbridge.SuctionCapacityBridge;
 import cadkit.ConvexHullVertices;
@@ -28,13 +28,13 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.bytes.Bytes;
-import tests.CadBridgeTestSupport.approx;
-import tests.CadBridgeTestSupport.check;
-import tests.CadBridgeFixtures.BridgeMassPart;
 import tests.CadBridgeFixtures.BridgeCollisionBlock;
 import tests.CadBridgeFixtures.BridgeEndEffectorPart;
+import tests.CadBridgeFixtures.BridgeMassPart;
 import tests.CadBridgeFixtures.BridgePayloadPart;
+import tests.CadBridgeTestSupport.approx;
 import tests.CadBridgeTestSupport.buildUR5Fixture;
+import tests.CadBridgeTestSupport.check;
 
 /** End effector collision hulls, mass, suction capacity and tool geometry through the CadKit bridge. */
 class EndEffectorBridgeTests {

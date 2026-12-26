@@ -1,11 +1,11 @@
 package tests;
 
 import robotkit.core.SensorFrame;
-import robotkit.tool.ClockedChangerLock.ChangerFeedbackImage;
 import robotkit.tool.ClockedChangerLock;
+import robotkit.tool.ClockedChangerLock.ChangerFeedbackImage;
 import robotkit.tool.Tool;
-import robotkit.tool.ToolChangeTransaction.ToolChangePhase;
 import robotkit.tool.ToolChangeTransaction;
+import robotkit.tool.ToolChangeTransaction.ToolChangePhase;
 import robotkit.tool.ToolRuntime;
 import robotkit.tool.ToolRuntimeSelection;
 import spatialkit.Transform3;

@@ -1,10 +1,10 @@
 import archkit.RoofEdit;
-import framingkit.authoring.SteelLayout;
-import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import framingkit.authoring.SteelLayout;
+import framingkit.authoring.SteelLayout.SteelRules;
+import std.test.Expect;
 
 function light():String return Embed.text("../../examples/roof-light.hxon");
 function flue():String return Embed.text("../../examples/roof-flue.hxon");

@@ -1,11 +1,11 @@
 import archkit.ElectricalLayout;
+import archkit.ServiceLayout;
+import archkit.ServiceReview;
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.ServiceLayout;
-import archkit.ServiceReview;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function containmentSavingsKeepDevicesAndCircuits():Void {
   final models = [

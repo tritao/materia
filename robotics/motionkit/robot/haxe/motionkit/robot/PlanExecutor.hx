@@ -1,20 +1,19 @@
 package motionkit.robot;
 
 import RobotKitRuntime;
-
-import std.Int64;
-import std.collections.ReadonlyArray;
+import TrajectoryCore;
 import motionkit.event.TimedEvent;
 import motionkit.trajectory.ExecutionPlan;
+import robotkit.core.Robot;
+import robotkit.core.RobotCommand;
+import robotkit.core.RobotSnapshot;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.ProcessEventValue;
 import robotkit.execution.ProcessHoldPolicy;
 import robotkit.execution.ProcessTimedEvent;
-import robotkit.core.Robot;
-import robotkit.core.RobotCommand;
-import robotkit.core.RobotSnapshot;
 import robotkit.execution.SegmentArrays;
-import TrajectoryCore;
+import std.Int64;
+import std.collections.ReadonlyArray;
 
 /**
  * Native segment views over one growing program block. Chunk boundaries never

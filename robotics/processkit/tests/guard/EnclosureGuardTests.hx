@@ -1,8 +1,8 @@
 import processkit.guard.EnclosureGuard;
-import processkit.guard.EnclosureGuard.GuardInput;
-import processkit.guard.EnclosureGuard.GuardFault;
-import processkit.guard.EnclosureGuard.DoorPhase;
 import processkit.guard.EnclosureGuard.DoorCommand;
+import processkit.guard.EnclosureGuard.DoorPhase;
+import processkit.guard.EnclosureGuard.GuardFault;
+import processkit.guard.EnclosureGuard.GuardInput;
 
 class EnclosureGuardTests {
   static var checks = 0;

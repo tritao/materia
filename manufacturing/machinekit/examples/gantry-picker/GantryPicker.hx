@@ -1,15 +1,15 @@
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.ComponentDetail;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryDrive;
 import machinekit.gantry.GantrySpec.GantryHead;
-import machinekit.transmission.TimingBeltProfile;
 import machinekit.robotics.RobotFlange;
 import machinekit.robotics.SuctionTool;
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentDetail;
-import machinekit.component.Dimension;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.transmission.TimingBeltProfile;
 import materia.assembly.AssemblyFrames;
 
 /** Six cartons move from the infeed to a two-row pallet pattern. */

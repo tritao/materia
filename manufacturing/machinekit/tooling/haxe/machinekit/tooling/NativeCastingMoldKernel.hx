@@ -4,11 +4,11 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingRegion;
-import materia.tooling.ToolingDocument;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingMoldKernel;
-import materia.tooling.casting.CastingMoldKernel.CastingRegionMoments;
 import materia.tooling.casting.CastingMoldKernel.CastingMassProperties;
+import materia.tooling.casting.CastingMoldKernel.CastingRegionMoments;
 
 /** Exact CAD queries used by non-box planning. Caches retain numbers only;
  * every native resource closes before a query returns, including throw paths.

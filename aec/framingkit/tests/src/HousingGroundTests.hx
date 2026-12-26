@@ -2,8 +2,8 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingFloor;
 import deliverykit.HousingMeasures;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - expected) < 1e-6);
 

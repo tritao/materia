@@ -1,22 +1,22 @@
 import CadKit;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.AxisBuilder;
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.JointFasteners;
+import machinekit.assembly.JointFasteners.FastenerDerivation;
 import machinekit.assembly.JointSlip;
 import machinekit.assembly.JointSlip.JointLoad;
 import machinekit.assembly.JointSlip.SlipPin;
 import machinekit.assembly.JointSlip.SlipPoint;
 import machinekit.assembly.JointSlip.SlipScrew;
-import machinekit.assembly.JointFasteners.FastenerDerivation;
+import machinekit.assembly.MachineAssembly;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.BoltHole;
-import machinekit.component.BoltedFace.ThreadMaterial;
 import machinekit.component.BoltedFace.PinnedFace;
+import machinekit.component.BoltedFace.ThreadMaterial;
+import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRail;
-import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.ComponentDetail;
 import materia.assembly.AssemblyFrames;
 
 private typedef Vec = {x:Float, y:Float, z:Float}

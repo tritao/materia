@@ -1,7 +1,6 @@
 package tests;
 
 import NativeKitScene;
-
 import app.CadGeometryData;
 import app.CadSceneGeometry;
 import app.EditorPerspectiveViewport;
@@ -10,20 +9,20 @@ import app.PerspectiveCamera;
 import app.SceneObjectData;
 import app.editor.CosmeticThreadMesh;
 import app.editor.CosmeticThreadTexture;
-import std.bytes.Bytes;
-import haxeon.platform.event.EventPump;
-import haxeon.ui.host.UiHostContext;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
+import cadkit.threads.Threads;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.host.UiHostContext;
 import materia.project.ThreadSpecData.ThreadHand;
 import materia.project.ThreadSpecData.ThreadProfile;
 import nativekit.scene.GeometryData;
 import nativekit.scene.GeometryData.GeometryStream;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import std.bytes.Bytes;
 import std.reactive.Effect;
 
 /** Thread intervals use the published mesh, and their runtime children follow the owning object. */

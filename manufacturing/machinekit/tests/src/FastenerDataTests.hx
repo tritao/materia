@@ -1,15 +1,15 @@
 import cadkit.threads.ThreadSpec;
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.standard.HexBolt;
-import machinekit.standard.PropertyClass;
-import machinekit.standard.PropertyClass.PropertyClasses;
-import machinekit.standard.FastenerTightening;
-import machinekit.standard.ScrewFastener;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentValues;
 import machinekit.motion.LeadScrewThread;
-import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
 import machinekit.motion.LeadScrewThread.LeadScrewHand;
+import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
+import machinekit.standard.FastenerTightening;
+import machinekit.standard.HexBolt;
+import machinekit.standard.PropertyClass;
+import machinekit.standard.PropertyClass.PropertyClasses;
+import machinekit.standard.ScrewFastener;
+import machinekit.standard.SocketHeadCapScrew;
 
 /** Drives, mechanical classes and cited tightening data are stated independently of B-rep geometry. */
 class FastenerDataTests {

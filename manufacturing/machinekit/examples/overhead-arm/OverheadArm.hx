@@ -1,9 +1,9 @@
-import RobotArm.ArmTable;
 import RobotArm.ArmBlock;
+import RobotArm.ArmTable;
 import machinekit.gantry.Gantry;
+import machinekit.gantry.GantryParts.GantryBoredBracket;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryDrive;
-import machinekit.gantry.GantryParts.GantryBoredBracket;
 import materia.assembly.AssemblyFrames;
 
 /** G18: a complete industrial arm suspended from an XYZ gantry's Z carriage.

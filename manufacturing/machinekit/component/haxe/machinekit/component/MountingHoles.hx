@@ -3,8 +3,8 @@ package machinekit.component;
 import cadkit.modeling.Part;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.HoleSpec.HoleKind;
-import materia.project.ThreadSpecData.ThreadHand;
 import materia.assembly.AssemblyFrames;
+import materia.project.ThreadSpecData.ThreadHand;
 
 /**
  * The holes a host is cut with to take a flanged part, as hole records in the face frame (origin on the flange face, +Z into

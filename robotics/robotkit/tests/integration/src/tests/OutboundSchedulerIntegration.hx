@@ -1,19 +1,19 @@
 package tests;
 
-import std.Int64;
-import std.bytes.Bytes;
-import nativekit.ffi.NativeKitTypes;
-import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.app.Runtime;
-import robotd.OutboundScheduler.OutboundScheduler;
+import haxeon.platform.event.PlatformEvent;
+import haxeon.platform.interop.TransportInterop;
+import nativekit.ffi.NativeKitTypes;
 import robotd.OutboundFamily;
+import robotd.OutboundScheduler.OutboundScheduler;
+import robotkit.protocol.Hello;
 import robotkit.protocol.RobotFrame;
 import robotkit.protocol.RobotFrame.RobotFrameStream;
 import robotkit.protocol.RobotMessageType;
-import robotkit.protocol.Hello;
 import robotkit.protocol.RobotProtocol;
 import robotkit.protocol.StreamSubscription;
-import haxeon.platform.interop.TransportInterop;
+import std.Int64;
+import std.bytes.Bytes;
 
 /** Exercises real NativeKit queue/transport behavior with a bounded dispatch step. */
 class OutboundSchedulerIntegration {

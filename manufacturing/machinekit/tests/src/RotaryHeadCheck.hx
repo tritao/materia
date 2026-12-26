@@ -1,17 +1,17 @@
-import machinekit.gantry.RotaryHead;
+import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryHead;
+import machinekit.gantry.RotaryHead;
 import machinekit.gantry.RotaryHead.CHead;
 import machinekit.gantry.RotaryHead.CaHead;
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
-import machinekit.motion.PowerSupply;
 import machinekit.motion.MotorDriver;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
+import machinekit.motion.PowerSupply;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyFrames;
 
 class RotaryHeadCheck {
   static function near(value:Float, expected:Float,

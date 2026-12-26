@@ -6,12 +6,12 @@ import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionWorld;
 import nativekit.sim.SimObject;
-import spatialkit.Transform3;
 import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotRuntime;
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
+import spatialkit.Transform3;
 import std.Int64;
 
 /** Another controller's mechanism whose links a robot zone watches. */

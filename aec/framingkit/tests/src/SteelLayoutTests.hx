@@ -1,12 +1,12 @@
+import framingkit.ResolvedFraming;
+import framingkit.WallClash;
+import framingkit.WallClash.JunctionPart;
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.SteelEdit;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.authoring.SteelTemplates;
-import framingkit.ResolvedFraming;
-import framingkit.WallClash;
-import framingkit.WallClash.JunctionPart;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function source():String return Embed.text("../../examples/automatic-walls.hxon");
 

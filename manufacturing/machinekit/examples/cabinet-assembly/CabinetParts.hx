@@ -1,11 +1,11 @@
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.MachineComponent;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
-import materia.assembly.AssemblyFrames;
 import machinekit.component.DrilledCollision;
 import machinekit.component.DrilledCollision.CollisionBore;
-import machinekit.component.CollisionHullFacet;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Concept dimensions, not a vendor cabinet or an electrical equipment specification. */
 class CabinetParts extends MachineComponent {

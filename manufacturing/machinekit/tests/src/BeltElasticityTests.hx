@@ -1,14 +1,14 @@
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.JointCoupling;
 import robotkit.model.Actuator;
-import robotkit.model.Transmission;
-import robotkit.model.ElasticNetwork;
 import robotkit.model.DriveLoads;
 import robotkit.model.DriveLoads.AxisLoad;
+import robotkit.model.ElasticNetwork;
 import robotkit.model.ElasticSolve;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.model.Transmission;
 
 /** Analytic span energies, shared loads and the series reduction limit. */
 class BeltElasticityTests {

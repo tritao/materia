@@ -1,4 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;
@@ -13,10 +12,11 @@ import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.robot.PlanCheck;
+import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.PlanDiagnostic;
 import motionkit.trajectory.Trajectory;

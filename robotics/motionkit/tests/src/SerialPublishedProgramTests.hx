@@ -1,4 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.event.EventValue;
@@ -19,6 +18,7 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.PublishedPathClockSettings;
 import motionkit.robot.SessionState;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.InputShaper;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;

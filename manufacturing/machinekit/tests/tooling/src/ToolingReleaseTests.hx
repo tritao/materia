@@ -1,11 +1,11 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import machinekit.component.PartRecordings;
+import machinekit.tooling.ToolingReleaseExport;
+import machinekit.tooling.ToolingReleaseExport.ReleaseGeometryPart;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ReleasePlan;
 import materia.tooling.ReleaseSystem;
-import machinekit.tooling.ToolingReleaseExport;
-import machinekit.tooling.ToolingReleaseExport.ReleaseGeometryPart;
 
 class ToolingReleaseTests {
   static var assertions = 0;

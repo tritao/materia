@@ -1,6 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
-import motionkit.testing.MotionKitTestSupport.PlanarSolver;
-import motionkit.testing.MotionKitTestSupport.WristBranchSolver;
 import RobotKitRuntime;
 import TrajectoryCore;
 import machinekit.motionbridge.MachineKitRobotCompiler;
@@ -27,6 +24,9 @@ import motionkit.robot.ProgramBlocks;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.ProgramPlanner;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
+import motionkit.testing.MotionKitTestSupport.PlanarSolver;
+import motionkit.testing.MotionKitTestSupport.WristBranchSolver;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;

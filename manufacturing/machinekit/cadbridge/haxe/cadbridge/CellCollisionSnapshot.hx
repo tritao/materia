@@ -2,8 +2,8 @@ package cadbridge;
 
 import cadbridge.CadCollision.CadPartCollision;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
 import robotkit.collision.CollisionSceneBuilder;
+import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;

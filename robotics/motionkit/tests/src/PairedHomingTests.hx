@@ -1,8 +1,8 @@
 import motionkit.robot.HomingAxis;
 import motionkit.robot.HomingDriver.HomingObservation;
 import motionkit.robot.HomingDriver.HomingSwitchObservation;
-import motionkit.robot.HomingGroupDriver.HomingGroupTarget;
 import motionkit.robot.HomingGroupDriver;
+import motionkit.robot.HomingGroupDriver.HomingGroupTarget;
 import motionkit.robot.PairedHomingCycle;
 import robotkit.model.JointSwitch;
 import std.Int64;

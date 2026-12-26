@@ -1,14 +1,14 @@
-import machinekit.motion.PowerSupply;
-import machinekit.motion.MotorDriver;
-import machinekit.assembly.Transmission;
 import machinekit.assembly.AxisBuilder;
+import machinekit.assembly.Transmission;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRail;
 import machinekit.motion.LinearRailBlock;
+import machinekit.motion.MotorDriver;
 import machinekit.motion.NemaStepper;
+import machinekit.motion.PowerSupply;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingBeltProfile;

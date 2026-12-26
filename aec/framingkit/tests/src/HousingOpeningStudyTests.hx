@@ -2,8 +2,8 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
 import deliverykit.HousingOpenings;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function openingStudyRetainsWallCutsAndSeparatesHardware():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();

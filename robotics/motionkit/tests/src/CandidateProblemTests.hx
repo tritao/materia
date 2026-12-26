@@ -1,5 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
-import robotkit.testing.CollisionFixture;
 import RobotKitRuntime;
 import motionkit.event.ChannelKind;
 import motionkit.event.EventValue;
@@ -18,9 +16,11 @@ import motionkit.program.MotionProgram;
 import motionkit.robot.ManipulatorKinematics;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.execution.ProcessEventValue;
 import robotkit.model.JointType;
+import robotkit.testing.CollisionFixture;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

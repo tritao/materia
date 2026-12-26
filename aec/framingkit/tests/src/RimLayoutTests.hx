@@ -1,9 +1,9 @@
-import framingkit.authoring.SteelLayout;
-import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import framingkit.authoring.SteelLayout;
+import framingkit.authoring.SteelLayout.SteelRules;
+import std.test.Expect;
 
 function source():String return Embed.text("../../examples/split-rim.hxon");
 function stripFixings(text:String):String {

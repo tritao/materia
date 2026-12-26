@@ -4,8 +4,8 @@ import robotkit.manipulation.FasteningAcceptance;
 import robotkit.manipulation.FasteningMonitor;
 import robotkit.manipulation.FasteningObservation;
 import robotkit.manipulation.FasteningPhase;
-import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 import robotkit.manipulation.FasteningPolicy;
+import robotkit.manipulation.FasteningPolicy.FasteningConfig;
 
 /** Observer boundary tests using synthetic observations; separate from physics. */
 class FasteningMonitorTests {

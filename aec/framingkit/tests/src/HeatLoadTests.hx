@@ -2,8 +2,8 @@ import archkit.HeatLoadReview;
 import archkit.HeatLoadReview.RoomLoad;
 import archkit.HeatResistance;
 import codes.pt.OesteClimate;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function house():String return HouseFiles.source("housing-t2.hxon");
 

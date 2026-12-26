@@ -1,8 +1,8 @@
 import processkit.perception.LaserSeamEstimator;
 import sensorkit.DepthLaserProfiler;
 import sensorkit.LaserCalibration;
-import sensorkit.LaserProfile.LaserPoint;
 import sensorkit.LaserProfile;
+import sensorkit.LaserProfile.LaserPoint;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

@@ -1,20 +1,20 @@
 package machinekit.tooling;
 
 
-import materia.project.FileAccess;
-import materia.project.JsonText;
-import std.text.StringBuilder;
-import materia.tooling.export.ToolingFabrication.FabricationPlan;
-import materia.tooling.ToolingValidation;
-import materia.tooling.ToolingValidation.ToolingReadiness;
-import materia.tooling.ToolingCodec;
-import materia.tooling.export.ToolingManifest;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.process.CastingProcessSpec;
 import materia.casting.CastingInput;
 import materia.casting.CastingInput.CastingTextInput;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.casting.InsertOrigin.InsertGeometryBasis;
+import materia.project.FileAccess;
+import materia.project.JsonText;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.ToolingValidation;
+import materia.tooling.ToolingValidation.ToolingReadiness;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.export.ToolingFabrication.FabricationPlan;
+import materia.tooling.export.ToolingManifest;
+import materia.tooling.process.CastingProcessSpec;
+import std.text.StringBuilder;
 
 typedef MissingToolingInput = {
   var reason:String;

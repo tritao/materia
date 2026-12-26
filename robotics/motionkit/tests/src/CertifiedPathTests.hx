@@ -1,4 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import TrajectoryCore;
 import machinekit.motionbridge.MachineKitRobotCompiler;
@@ -17,6 +16,7 @@ import motionkit.robot.AxisKinematics;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.ProgramPlanner;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.execution.ExecutionPlanSubmission;

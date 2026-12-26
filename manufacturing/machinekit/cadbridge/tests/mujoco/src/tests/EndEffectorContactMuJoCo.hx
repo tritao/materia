@@ -1,15 +1,14 @@
 package tests;
 
-import materia.assembly.AssemblyFrames;
 import cadbridge.EndEffectorBridge;
 import cadbridge.EndEffectorCollision;
 import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
 import cadbridge.EndEffectorRuntimeBridge;
 import cadbridge.EndEffectorVacuumFeedback;
-import eoat.EndEffectorExample;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+import eoat.EndEffectorExample;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.pneumatic.SuctionCup;
@@ -17,19 +16,20 @@ import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.VacuumPressureSensor;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
-import std.Int64;
-import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntime;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.recording.RobotRecording;
-import robotkit.recording.ReplayRobot;
+import materia.assembly.AssemblyFrames;
 import robotkit.core.SensorFrame;
-import robotkit.tool.ToolGeometry;
-import robotkit.tool.ToolRuntimeSelection;
-import robotkit.tool.SimulatedVacuum;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.execution.ProcessEventValue;
+import robotkit.recording.ReplayRobot;
+import robotkit.recording.RobotRecording;
+import robotkit.runtime.RobotRuntime;
+import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import robotkit.tool.SimulatedVacuum;
+import robotkit.tool.ToolGeometry;
+import robotkit.tool.ToolRuntimeSelection;
+import std.Int64;
 
 private class AirSource extends MachineComponent {
   public function new() {

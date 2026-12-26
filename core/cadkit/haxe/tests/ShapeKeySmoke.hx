@@ -1,24 +1,24 @@
-import std.text.StringBuilder;
 import CadKit;
 import cadkit.Geometry;
-import cadkit.Shape;
-import cadkit.cache.DiskStore;
 import cadkit.Mesh;
+import cadkit.PhysicalProperties;
+import cadkit.Shape;
 import cadkit.ShapeKey;
+import cadkit.cache.DiskStore;
 import cadkit.cache.OpCache;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.parametric.GeometricConnectors;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import cadkit.threads.Details;
 import cadkit.threads.SurfaceDetail;
+import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.PhysicalProperties;
+import cadkit.threads.Threads;
 import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 /** Construction-history keys and the persistent boolean cache: keys name how a shape was made; hits equal recomputations. */
 class ShapeKeySmoke {

@@ -1,13 +1,13 @@
 /** Focused folded router fixture without the rest of MachineKit smoke. */
 import CncRouterPreview.CncRouterChecks;
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.Transmission;
 import machinekit.transmission.TimingBelt;
-import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge;
-import robotkit.model.DriveLoads;
-import cadkit.modeling.AssemblyState;
 import materia.project.SceneArtifact;
+import robotkit.model.DriveLoads;
 
 class FoldedZRouterCheck {
   public static function main():Void {

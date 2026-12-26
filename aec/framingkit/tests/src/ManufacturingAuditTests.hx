@@ -1,7 +1,7 @@
-import deliverykit.HousingMeasures;
 import archkit.Plan;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
+import deliverykit.HousingMeasures;
 import framingkit.AssemblyPlan;
 import framingkit.AssemblyPlan.KitLimits;
 import framingkit.AssemblyReport;
@@ -20,8 +20,8 @@ import framingkit.SteelFraming;
 import framingkit.SteelFraming.CutMember;
 import framingkit.SteelReconciliation;
 import framingkit.SteelReconciliation.SteelLine;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function specimen(id:String, length:Float, station:Float, flip:Bool = false, axis:Float = 1):ShopPart {
   final component = new WallComponent(id, "Stud", 0, 0, 41, length, 90, new WallSection(1.5, 8, false, flip));

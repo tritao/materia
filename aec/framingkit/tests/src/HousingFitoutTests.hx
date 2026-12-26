@@ -2,8 +2,8 @@ import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingFitout;
 import deliverykit.HousingMeasures;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function kitchenStudyMeasuresBothLegsOnce():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();

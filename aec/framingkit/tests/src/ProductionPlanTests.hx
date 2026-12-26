@@ -7,8 +7,8 @@ import framingkit.ProductionPlan;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming.CutMember;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function channel(id:String, length:Float):ShopPart {
   final c = new WallComponent(id, "Stud", 0, 0, 41, length, 90, new WallSection(1.5, 8, false, false));

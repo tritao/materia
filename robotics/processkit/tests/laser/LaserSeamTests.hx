@@ -1,10 +1,10 @@
-import processkit.perception.LaserSeamEstimator.LaserSeamLimits;
 import processkit.perception.LaserSeamEstimator;
-import processkit.perception.LaserSeamTracker.LaserProfileCapture;
+import processkit.perception.LaserSeamEstimator.LaserSeamLimits;
 import processkit.perception.LaserSeamTracker;
+import processkit.perception.LaserSeamTracker.LaserProfileCapture;
 import sensorkit.LaserCalibration;
-import sensorkit.LaserProfile.LaserPoint;
 import sensorkit.LaserProfile;
+import sensorkit.LaserProfile.LaserPoint;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

@@ -1,9 +1,9 @@
+import archkit.ServiceLayout;
 import deliverykit.HousingCost;
 import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
-import archkit.ServiceLayout;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function wetCoreSharesWaterBranchesAndOneWasteOutlet():Void {
   final house = FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap();

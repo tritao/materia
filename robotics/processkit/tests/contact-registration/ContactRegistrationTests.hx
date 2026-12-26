@@ -1,5 +1,5 @@
-import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.perception.ContactRegistration;
+import processkit.perception.ContactRegistration.PlaneContact;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

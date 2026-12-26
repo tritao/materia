@@ -1,27 +1,27 @@
+import CadKit;
 import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.sheetmetal.HemGeometry;
+import cadkit.sheetmetal.HemSpec;
+import cadkit.sheetmetal.HemType;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
-import cadkit.sheetmetal.SheetHemFeature;
-import cadkit.sheetmetal.SheetEdgeReference;
-import materialkit.sheetmetal.SheetDiagnosis;
-import cadkit.sheetmetal.HemSpec;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchConstraint;
-import CadKit;
-import cadkit.sheetmetal.SheetHem;
-import cadkit.sheetmetal.HemType;
-import cadkit.sheetmetal.HemGeometry;
-import cadkit.sheetmetal.SheetSide;
 import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.SheetEdgeReference;
+import cadkit.sheetmetal.SheetHem;
+import cadkit.sheetmetal.SheetHemFeature;
+import cadkit.sheetmetal.SheetSide;
 import cadkit.sheetmetal.SheetSolid;
-import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallEdge;
+import cadkit.sheetmetal.WallOutline;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Return flange states use exact zero-contact geometry and a solved circular teardrop bulb. */
 class SheetHemSmoke {

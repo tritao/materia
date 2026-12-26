@@ -1,15 +1,15 @@
 import machinekit.actuator.Basis;
-import machinekit.actuator.Value;
-import machinekit.actuator.Value.Values;
 import machinekit.actuator.JointSpec;
 import machinekit.actuator.JointSpec.DutySample;
-import machinekit.actuator.ReducerCandidate;
-import machinekit.actuator.PlaceholderReducer;
 import machinekit.actuator.MotorModel;
 import machinekit.actuator.MotorModel.MotorInput;
 import machinekit.actuator.MotorModel.MotorResult;
+import machinekit.actuator.PlaceholderReducer;
+import machinekit.actuator.ReducerCandidate;
 import machinekit.actuator.Sizing;
 import machinekit.actuator.Sizing.ActuatorCandidate;
+import machinekit.actuator.Value;
+import machinekit.actuator.Value.Values;
 
 class ActuatorTests {
   static var checks = 0;

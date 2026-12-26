@@ -2,7 +2,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssemblyDocuments;
 import cadkit.parametric.AssemblyDocuments.AssemblyDocumentDiagnostic;
 import cadkit.parametric.Document;
-import std.reactive.Derived;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
@@ -11,6 +10,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import std.reactive.Derived;
 
 class AssemblyDocumentsSmoke {
   public static function run():Void {

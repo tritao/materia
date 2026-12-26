@@ -1,10 +1,10 @@
 import processkit.ContactProbeRunner.ContactProbeRequest;
 import processkit.perception.ContactMeasurement;
 import processkit.perception.ContactPoseEnvelope;
-import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.perception.ContactRegistration;
-import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
+import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.perception.ContactRegistrationSequence;
+import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

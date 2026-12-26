@@ -1,22 +1,22 @@
 package machinekit.process.welding;
 
 import cadkit.modeling.Vector;
-import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
 import machinekit.welding.WeldProbeGeometry;
+import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
-import machinekit.welding.WeldProbePatterns.WeldProbeStage;
 import machinekit.welding.WeldProbePatterns;
-import machinekit.welding.WeldProbeUncertainty.WeldProbeObservedBounds;
+import machinekit.welding.WeldProbePatterns.WeldProbeStage;
 import machinekit.welding.WeldProbeUncertainty;
+import machinekit.welding.WeldProbeUncertainty.WeldProbeObservedBounds;
 import materia.project.SceneContactRegistration.SceneContactWork;
-import processkit.ContactProbeRunner.ContactProbeRequest;
 import processkit.ContactProbeRunner;
+import processkit.ContactProbeRunner.ContactProbeRequest;
 import processkit.ProbeMotionPlanner;
 import processkit.ProbePosePlanner;
 import processkit.perception.ContactPoseEnvelope;
 import processkit.perception.ContactRegistrationPrecision;
-import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
 import processkit.perception.ContactRegistrationSequence;
+import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.bytes.BytesBuffer;

@@ -3,8 +3,8 @@ import framingkit.AssemblyPlan.KitLimits;
 import framingkit.AssemblyReport;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function model():ResolvedFraming {
   return new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);

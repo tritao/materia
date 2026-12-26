@@ -3,8 +3,8 @@ import framingkit.AssemblyPlan.KitLimits;
 import framingkit.HouseManual;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function manualIndexesSharedJointsOnce():Void {
   final frame =

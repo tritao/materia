@@ -2,13 +2,13 @@ package cadbridge;
 
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionWorld;
+import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyPhysical;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import robotkit.planning.KinematicCell;
 
 /**

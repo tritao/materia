@@ -1,14 +1,14 @@
-import cadkit.parametric.HoleSpec.HoleKind;
-import materia.project.ThreadSpecData.ThreadHand;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.HoleSpec;
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.parametric.features.HolesFeature;
 import cadkit.parametric.recording.DocumentBuilder;
 import materia.assembly.AssemblyFrames as F;
+import materia.project.ThreadSpecData.ThreadHand;
 
 /** Holes described by `HoleSpec` and cut by one `holes` feature: geometry, face names and the saved form. */
 class HolesFeatureSmoke {

@@ -1,8 +1,8 @@
 import deliverykit.HousingBoards;
 import framingkit.WallBoardLayout;
 import framingkit.WallBoardLayout.WallBoardBlank;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 @:test function boardGapsAndLengthsConstrainPurchase():Void {
   final blanks = [new WallBoardBlank("a", 1200, 1200, 1440000), new WallBoardBlank("b", 1200, 1200, 1440000)];

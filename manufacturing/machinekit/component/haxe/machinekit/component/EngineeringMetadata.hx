@@ -1,8 +1,8 @@
 package machinekit.component;
 
-import materialkit.ValueBasis;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentRecipeSupport as P;
+import materialkit.ValueBasis;
 
 /** Optional engineering provenance, independent of shape and recipe storage. */
 class EngineeringMetadata implements ComponentFacet {

@@ -1,23 +1,22 @@
 package motionkit.robot;
 
+import RobotKitRuntime;
 import TrajectoryCore;
-
-import std.Int64;
 import motionkit.trajectory.ExecutionPlan;
+import motionkit.trajectory.TimedJointTrajectory;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.TrajectoryState;
-import motionkit.trajectory.TimedJointTrajectory;
-import robotkit.runtime.RobotRuntimeError;
-import RobotKitRuntime;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.ExecutionPlanPurpose;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.StopMode;
+import robotkit.execution.ExecutionPlanPurpose;
+import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.ProcessTimedEvent;
 import robotkit.execution.SegmentArrays;
 import robotkit.execution.TrajectorySegment;
+import robotkit.runtime.RobotRuntimeError;
+import std.Int64;
 
 private typedef StreamSegment = {timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>};
 

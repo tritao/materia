@@ -1,6 +1,5 @@
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import spatialkit.Transform3;
 import collisionkit.native.NativeCollisionWorld;
 import robotkit.collision.RobotCollision;
 import robotkit.collision.RobotCollision.RobotCollisionOptions;
@@ -13,6 +12,7 @@ import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulationSpace;
+import spatialkit.Transform3;
 
 /**
  * One collision description shared by the coal world and the MuJoCo

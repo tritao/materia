@@ -1,8 +1,8 @@
+import framingkit.ResolvedFraming;
+import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.SteelLayout;
 import framingkit.authoring.SteelLayout.SteelRules;
-import framingkit.ResolvedFraming;
 import std.test.Expect;
-import framingkit.authoring.FramingPipeline;
 
 function sample():String return Embed.text("../../examples/automatic-walls.hxon");
 

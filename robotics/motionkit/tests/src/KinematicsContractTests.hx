@@ -1,4 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
@@ -25,6 +24,7 @@ import motionkit.robot.MotionSystem;
 import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.execution.ProcessEventValue;
 import robotkit.model.Actuator;

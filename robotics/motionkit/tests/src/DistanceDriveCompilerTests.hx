@@ -1,5 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
-import motionkit.testing.MotionKitTestSupport.PlanarSolver;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Twist6;
@@ -18,8 +16,10 @@ import motionkit.robot.JointPathPlanner;
 import motionkit.robot.PosePathRefinement;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
-import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 import motionkit.robot.TrajectoryClearanceProof;
+import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
+import motionkit.testing.MotionKitTestSupport;
+import motionkit.testing.MotionKitTestSupport.PlanarSolver;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.manipulation.ClearanceViolation;

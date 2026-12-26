@@ -1,4 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import motionkit.MotionOptions;
 import motionkit.kinematics.IkTolerance;
@@ -16,6 +15,7 @@ import motionkit.robot.EaikKinematics;
 import motionkit.robot.ManipulatorKinematics;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.core.JointTarget;
 import robotkit.manipulation.Manipulator;

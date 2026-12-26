@@ -1,14 +1,3 @@
-import materia.assembly.AssemblyFrames as F;
-import materia.casting.CastingPatterns;
-import materia.casting.InsertSpec.InsertFinish;
-import materia.casting.InsertSpec.InsertRole;
-import materia.tooling.ToolingCodec;
-import materia.tooling.ToolingDocument;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus as Status;
-import materia.tooling.casting.CastingMoldPlan.CastingMoldOptions;
-import materia.tooling.casting.CastingMoldPlan.DesignChangeKind;
-import materia.tooling.process.CastabilityAnalysis.CastabilityAction;
-import materia.tooling.process.CastabilityAnalysis;
 import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
@@ -16,6 +5,17 @@ import machinekit.structural.MineralFoundation;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.FoundationToolingAdapter;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingPatterns;
+import materia.casting.InsertSpec.InsertFinish;
+import materia.casting.InsertSpec.InsertRole;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus as Status;
+import materia.tooling.ToolingDocument;
+import materia.tooling.casting.CastingMoldPlan.CastingMoldOptions;
+import materia.tooling.casting.CastingMoldPlan.DesignChangeKind;
+import materia.tooling.process.CastabilityAnalysis;
+import materia.tooling.process.CastabilityAnalysis.CastabilityAction;
 
 /** Explicit source authoring accepts a review location; no automatic insert edit. */
 class ProposalReplanTests {

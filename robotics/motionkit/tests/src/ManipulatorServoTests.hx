@@ -1,4 +1,3 @@
-import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import kinematicskit.LinearAlgebra;
 import motionkit.event.ChannelKind;
@@ -8,6 +7,7 @@ import motionkit.program.MoveTarget;
 import motionkit.robot.ManipulatorServo;
 import motionkit.robot.ServoPlan.ServoPlanOptions;
 import motionkit.robot.ServoSession;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ExecutionPlan;
 import robotkit.core.JointTarget;
 import robotkit.core.RobotCommand;

@@ -1,11 +1,10 @@
-import machinekit.assembly.PosedParts;
-import machinekit.assembly.AssemblyPreview;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import std.bytes.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.PosedParts;
 import machinekit.robot.EndEffectorControls;
+import machinekit.robot.RobotScene;
 import machinekit.welding.WeldMetal;
 import machinekit.welding.WeldSeam;
 import machinekit.welding.WeldSeams;
@@ -19,9 +18,10 @@ import machinekit.welding.WeldingTorch;
 import machinekit.welding.Weldment;
 import machinekit.welding.Weldment.WeldmentSeams;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import machinekit.robot.RobotScene;
+import std.bytes.Bytes;
 
 /** Materia project entrypoint for the robot welding cell. */
 class RobotWelderPreview {

@@ -1,17 +1,17 @@
 package machinekit.tooling;
 
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.PosedParts;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.tooling.SweptRemoval.RemovalMember;
+import machinekit.tooling.SweptRemoval.RemovalReport;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingProfileGeometry;
 import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
 import materia.tooling.panel.PanelContours;
-import materia.casting.CastingProfileGeometry;
-import machinekit.tooling.SweptRemoval.RemovalReport;
-import machinekit.tooling.SweptRemoval.RemovalMember;
 
 class PanelKit {
   public static function presentation(plan:PanelAssemblyRecord,

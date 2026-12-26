@@ -1,10 +1,10 @@
-import std.Int64;
 import processkit.feeding.BlowFeedModel;
 import processkit.feeding.DiscreteBlowFeed;
 import processkit.feeding.ScrewFeederDevice;
 import processkit.feeding.ScrewFeederIo;
 import processkit.feeding.ScrewFeederIo.ScrewFeederIoSample;
 import processkit.feeding.ScrewFeederIoProfile;
+import std.Int64;
 
 /** Air timing, receipt and metering share the feeder boundary without inventing physical success. */
 class BlowFeedTests {

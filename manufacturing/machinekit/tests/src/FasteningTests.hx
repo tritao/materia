@@ -1,28 +1,28 @@
+import CadKit;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
-import materia.project.ThreadSpecData.ThreadHand;
-import materia.project.ThreadSpecData.ThreadProfile;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import CadKit;
 import machinekit.assembly.FlangeBearingAssembly;
 import machinekit.assembly.FlangeTappedPlate;
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentDetail;
 import machinekit.component.CollisionHullFacet;
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.standard.DeepGrooveBearing;
-import machinekit.standard.HexNut;
-import machinekit.standard.HexBolt;
+import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import machinekit.screwdriving.FastenedAssembly;
 import machinekit.screwdriving.Fastening.TighteningAngleWindow;
 import machinekit.screwdriving.Fastenings;
 import machinekit.screwdriving.Fastenings.FasteningsResult;
 import machinekit.screwdriving.FlangeBearingMount;
 import machinekit.screwdriving.NemaMotorMount;
+import machinekit.standard.DeepGrooveBearing;
+import machinekit.standard.HexBolt;
+import machinekit.standard.HexNut;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.project.ThreadSpecData.ThreadHand;
+import materia.project.ThreadSpecData.ThreadProfile;
 
 class FasteningClamp extends MachineComponent {
   final diameter:Float;

@@ -6,8 +6,8 @@ import framingkit.ManufacturingAudit;
 import framingkit.ProductionPlan;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function lattice():String return HouseFiles.source("housing-t2.hxon");
 

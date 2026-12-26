@@ -13,10 +13,10 @@ import machinekit.testing.GantryClearanceChecks;
 import machinekit.transmission.SpurGear;
 import machinekit.transmission.TimingBeltProfile;
 import machinekit.transmission.TimingPulley;
-import materialkit.ValueBasis;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import materialkit.ValueBasis;
 
 /** Physical FK, transmission and coupled-drive checks for each supported gantry drive. */
 class GantryChecks {

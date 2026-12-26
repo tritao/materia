@@ -3,8 +3,8 @@ import framingkit.AssemblyPlan.KitLimits;
 import framingkit.ProductionPlan.ProductionLimits;
 import framingkit.ResolvedFraming;
 import framingkit.WallGuide;
-import std.test.Expect;
 import framingkit.authoring.FramingPipeline;
+import std.test.Expect;
 
 function assembly(count:Int):AssemblyPlan {
   final frame =

@@ -1,8 +1,8 @@
+import CabinetControllerSequence.CabinetCompletedFastening;
 import machinekit.process.assembly.AssemblyRecipe;
 import machinekit.process.assembly.AssemblyRecipe.AssemblyRun;
 import machinekit.process.assembly.PlanningFasteningEvidence;
 import machinekit.process.assembly.PlanningFasteningEvidence.PlanningFasteningReceipt;
-import CabinetControllerSequence.CabinetCompletedFastening;
 
 /** Recipe bookkeeping from the executed planning scene and shared driver.
  * Prepared fixture/supports and seated controller are explicit reference inputs.

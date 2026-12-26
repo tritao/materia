@@ -1,20 +1,19 @@
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.ComponentValues;
 import machinekit.milling.MillFrame;
 import machinekit.milling.MillFrameLayout;
 import machinekit.milling.MillRailPlacement;
 import machinekit.milling.MillXYStageLayout;
 import machinekit.milling.MillZAxisLayout;
-
-import machinekit.assembly.MachineAssembly;
-import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
-import materia.casting.InsertSpec.InsertRole;
-import materia.casting.CastingPatterns;
 import machinekit.structural.CastingFeaturePatterns;
 import machinekit.structural.InsertHoles;
-import materia.casting.CastingFeature;
 import machinekit.structural.MineralFoundation;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature;
+import materia.casting.CastingPatterns;
+import materia.casting.InsertSpec.InsertRole;
 
 /** Example-owned casting recipe and source construction. The library frame
  * consumes the authored foundations and keeps their machine-facing datums. */

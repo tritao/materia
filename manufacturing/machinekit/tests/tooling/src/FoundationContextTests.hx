@@ -6,13 +6,13 @@ import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import machinekit.tooling.FoundationAssemblyContext;
 import machinekit.tooling.FoundationToolingAdapter;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingInterfaceContext.InterfaceContextSource;
-import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceRelationship;
+import materia.casting.InterfaceRequirement;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.InterfaceQualification;
-import materia.assembly.AssemblyFrames as F;
 
 /** Synthetic assembly evidence; production accuracy and compound choices remain undeclared. */
 class FoundationContextTests {

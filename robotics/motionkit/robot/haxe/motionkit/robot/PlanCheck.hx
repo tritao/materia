@@ -1,18 +1,18 @@
 package motionkit.robot;
 
-import std.Int64;
+import motionkit.robot.TrajectoryStream.ArrayStreamSegments;
+import motionkit.robot.TrajectoryStream.StreamSegments;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.PlanDiagnostic;
-import motionkit.robot.TrajectoryStream.StreamSegments;
-import motionkit.robot.TrajectoryStream.ArrayStreamSegments;
 import motionkit.trajectory.Trajectory;
+import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.ActuatorDrive.StepperDrive;
-import robotkit.model.Actuator;
 import robotkit.model.DriveLoads;
 import robotkit.model.DriveLoads.AxisLoad;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
+import std.Int64;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 

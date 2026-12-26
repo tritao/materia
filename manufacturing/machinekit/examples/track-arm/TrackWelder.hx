@@ -1,6 +1,8 @@
-import RobotArm.ArmTable;
 import RobotArm.ArmBlock;
+import RobotArm.ArmTable;
+import machinekit.assembly.MachineAssembly;
 import machinekit.welding.GasCylinder;
+import machinekit.welding.WeldMetal;
 import machinekit.welding.WeldingEquipment;
 import machinekit.welding.WeldingEquipment.WeldingEquipmentData;
 import machinekit.welding.WeldingPowerSource;
@@ -8,9 +10,6 @@ import machinekit.welding.Weldment;
 import machinekit.welding.WireFeeder;
 import machinekit.welding.WorkClamp;
 import materia.assembly.AssemblyFrames;
-
-import machinekit.assembly.MachineAssembly;
-import machinekit.welding.WeldMetal;
 
 /** The external track supplies the travel for a 2.6 m CAD-derived fillet. */
 class TrackWelder extends machinekit.gantry.LinearTrack {
