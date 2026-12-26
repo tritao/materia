@@ -8,6 +8,7 @@ name = "machinekit"
 cadkit = { workspace = true }
 collisionkit = { workspace = true }
 collisionkit-native = { workspace = true }
+componentkit = { workspace = true }
 gearkit = { workspace = true }
 machinekit-actuator = { workspace = true }
 machinekit-panels = { workspace = true }
