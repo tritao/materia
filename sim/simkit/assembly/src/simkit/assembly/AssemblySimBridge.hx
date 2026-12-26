@@ -88,6 +88,7 @@ class AssemblySimBridge implements std.Disposable {
       scene = liveScene;
       final nodesByBodyId = new Map<String, NodeId>();
       final tx = liveScene.beginTransaction();
+      defer tx.dispose();
       for (bodySpec in model.bodies) {
         final node = tx.createNode();
         tx.setTransform(node, Transform.fromRigidTransform(bodySpec.restWorldPose));
