@@ -8,6 +8,8 @@ import app.BlueprintPortSnapTool.PortSnapAlignMode;
 import app.BlueprintQuantityInput;
 import app.BlueprintQuantityInput.DisplayUnitSystem;
 import app.BlueprintScene;
+import app.PerspectiveCamera;
+import app.BlueprintViewportHandles;
 import app.HxonFileWatcher;
 import app.MachineControlModel;
 import app.Main.ReferenceEditorApp;
@@ -2807,6 +2809,199 @@ assembly "Locked Drive Cell" {
       + 'ops ${preCounts.get_operationCount()}->${finalCounts.get_operationCount()}');
   }
 
+  static function viewportDimensionHandleDragManifoldPreviewAndCommit():Void {
+    final preCounts = CadKit.resourceCountsGetChecked();
+    scoped var tmp = TempDir.create("materia-j2-viewport-dim-drag-").unwrap();
+    final asmPath = Path.of(tmp.path).join("viewport_dim_drag.assembly.hxon").toString();
+
+    final asmSource = 'assembly "Viewport Dimension Drag Cell" #j2_cell {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "frame" { component = "${ExtrusionFrameBlueprint.ID}" version = "${ExtrusionFrameBlueprint.DEFAULT_VERSION}" }\n'
+      + '  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }\n'
+      + '  component "Main Frame" #frm1 {\n'
+      + '    of = "frame"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "width" { value = 800mm }\n'
+      + '    set "depth" { value = 1000mm }\n'
+      + '    set "height" { value = 750mm }\n'
+      + '  }\n'
+      + '  component "Side Servo" #srv1 {\n'
+      + '    of = "servo"\n'
+      + '    x = -1200mm\n'
+      + '    y = 0mm\n'
+      + '    z = 120mm\n'
+      + '    set "power" { value = 400W }\n'
+      + '  }\n'
+      + '}\n';
+    Files.writeText(asmPath, asmSource).unwrap();
+
+    final docSession = new ProjectDocumentSession(false);
+    var handles:Null<BlueprintViewportHandles> = null;
+    try {
+      docSession.open(asmPath);
+      final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+      final scene = docSession.scene;
+      final frameSceneId = BlueprintScene.objectId("frm1");
+      handles = new BlueprintViewportHandles(docSession, bp);
+
+      final camera = new PerspectiveCamera();
+      camera.setTarget(0.0, 0.0, 0.375, 2.4);
+      camera.setAngle(0.75, 0.45);
+      final vpW = 1280.0;
+      final vpH = 720.0;
+
+      // 0. When nothing (scene root) is selected, no dimension handles are shown.
+      _ = scene.select("scene");
+      check(handles.dimensionHandles(camera, vpW, vpH).length == 0,
+        "no dimension handles when scene root is selected");
+
+      // 1. Select #frm1 -> extracts 3 orthogonal handles (width/X, depth/Y, height/Z) on outer faces!
+      _ = scene.select(frameSceneId);
+      final dimHandles = handles.dimensionHandles(camera, vpW, vpH);
+      check(dimHandles.length == 3, 'ExtrusionFrame exposes 3 orthogonal dimension handles (got ${dimHandles.length})');
+
+      var widthHandle:Null<app.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var depthHandle:Null<app.BlueprintViewportHandles.DimensionHandle3D> = null;
+      var heightHandle:Null<app.BlueprintViewportHandles.DimensionHandle3D> = null;
+      for (h in dimHandles) {
+        if (h.paramName == "width" && h.axisIndex == 0) widthHandle = h;
+        else if (h.paramName == "depth" && h.axisIndex == 1) depthHandle = h;
+        else if (h.paramName == "height" && h.axisIndex == 2) heightHandle = h;
+      }
+      final wh = widthHandle ?? throw new Exception("Missing X width dimension handle");
+      check(depthHandle != null && heightHandle != null, "depth (Y) and height (Z) handles extracted");
+      // 4040 frame has 44mm foot diameter => outer half-width is 402mm = 0.402m on +X face.
+      near(wh.anchorWorldM[0], 0.402, "width handle sits at +X outer face (0.402m)", 5e-3);
+      near(wh.axisWorld[0], 1.0, "width handle points along +X", 1e-5);
+      near(wh.value, 800.0, "initial width handle value 800mm", 1e-3);
+      check(wh.formattedValue == "800 mm", 'width formattedValue is "800 mm" (got "${wh.formattedValue}")');
+
+      final tipPt = camera.project(wh.tipWorldM[0], wh.tipWorldM[1], wh.tipWorldM[2], vpW, vpH)
+        ?? throw new Exception("width handle tip failed to project");
+      final dragTarget160 = camera.project(wh.tipWorldM[0] + 0.160, wh.tipWorldM[1], wh.tipWorldM[2], vpW, vpH)
+        ?? throw new Exception("drag target +160mm failed to project");
+      final dx160 = dragTarget160.x - tipPt.x;
+      final dy160 = dragTarget160.y - tipPt.y;
+
+      // Hover hit-test highlights the width handle and updates overlay key().
+      final keyBeforeHover = handles.key();
+      final hovered = handles.hoverAt(camera, vpW, vpH, tipPt.x, tipPt.y);
+      check(hovered != null && hovered.paramName == "width", "hoverAt detects width arrow head");
+      check(handles.key() != keyBeforeHover, "hovering dimension handle invalidates overlay key()");
+
+      final baselineCounts = CadKit.resourceCountsGetChecked();
+      final baselineCompileCount = bp.compileCount;
+
+      // 2. Pointer down + drag ticks -> Manifold fast preview (0 OCCT shapes!) + HUD badge + live delta readout.
+      final keyBeforeDrag = handles.key();
+      check(handles.begin(camera, vpW, vpH, tipPt.x, tipPt.y), "begin() captured width dimension handle");
+      check(handles.isDraggingDimension(), "isDraggingDimension() is true during drag");
+
+      handles.move(dx160 * 0.5, dy160 * 0.5);
+      check(bp.fastPreviewActive, "fastPreviewActive is true after first drag tick");
+      check(bp.compileCount == baselineCompileCount, "0 OCCT compiles on first drag tick");
+      check(CadKit.resourceCountsGetChecked().get_shapeCount() == baselineCounts.get_shapeCount(),
+        "0 new OCCT shapes allocated on first drag tick");
+
+      handles.move(dx160, dy160);
+      check(bp.fastPreviewActive, "fastPreviewActive stays true on second drag tick");
+      check(bp.compileCount == baselineCompileCount, "0 OCCT compiles on second drag tick");
+      final midCounts = CadKit.resourceCountsGetChecked();
+      check(midCounts.get_shapeCount() == baselineCounts.get_shapeCount(),
+        '0 new OCCT shapes during viewport drag (${baselineCounts.get_shapeCount()} -> ${midCounts.get_shapeCount()})');
+      check(bp.previewMesh("frm1") != null && (bp.previewMesh("frm1")?.watertight ?? false),
+        "frm1 backed by watertight Manifold FastPreviewMesh during drag");
+      check(bp.previewMesh("srv1") == null, "unchanged srv1 stayed on committed OCCT handle");
+      check(handles.key() != keyBeforeDrag, "overlay key() includes parameterPreviewRevision and fastPreviewActive");
+      check(handles.fastPreviewBadgeText() == BlueprintViewportHandles.FAST_PREVIEW_BADGE,
+        "HUD badge displays Fast Preview (Manifold)");
+      final readout = handles.activeDragReadout() ?? "";
+      check(readout.startsWith("width:") && readout.contains("+") && readout.contains("mm"),
+        'live delta readout formatted cleanly (got "$readout")');
+      final previewFrameObj = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 in EditorScene");
+      near(previewFrameObj.width, 0.964, "EditorScene frm1 outer width updated live to ~964mm", 5e-3);
+      check(!bp.isDirty && bp.undoCount == 0, "viewport drag does not dirty file or push undo before release");
+
+      // 3. Cancel via Escape (cancelDraft) -> reverts cleanly with 0 leaks!
+      check(handles.cancelDraft(), "cancelDraft() cancelled active dimension drag");
+      check(!handles.isDraggingDimension() && !bp.fastPreviewActive, "cancelDraft cleared drag and fast preview");
+      check(handles.fastPreviewBadgeText() == null && handles.activeDragReadout() == null,
+        "HUD badge and readout cleared after cancel");
+      check(!bp.isDirty && bp.undoCount == 0, "cancel left assembly clean with 0 undo steps");
+      near((scene.object(frameSceneId) ?? throw new Exception("Missing frm1 after cancel")).width, 0.804,
+        "cancel restored frm1 outer width to 804mm", 2e-3);
+      final afterCancelCounts = CadKit.resourceCountsGetChecked();
+      check(afterCancelCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+        && afterCancelCounts.get_meshCount() == baselineCounts.get_meshCount(),
+        "cancel leaked 0 native handles");
+
+      // 4. Zero-delta drag (click & release without moving) -> cancels cleanly without committing!
+      check(handles.begin(camera, vpW, vpH, tipPt.x, tipPt.y), "begin() for zero-delta click");
+      handles.finish(true);
+      check(!handles.isDraggingDimension() && !bp.fastPreviewActive && !bp.isDirty && bp.undoCount == 0,
+        "zero-delta drag did not commit or dirty assembly");
+
+      // 5. Drag + pointer up commit -> promotes cleanly to exact OCCT B-Rep with 1 undo entry!
+      final dragTarget200 = camera.project(wh.tipWorldM[0] + 0.200, wh.tipWorldM[1], wh.tipWorldM[2], vpW, vpH)
+        ?? throw new Exception("drag target +200mm failed to project");
+      check(handles.begin(camera, vpW, vpH, tipPt.x, tipPt.y), "begin() for commit drag");
+      handles.move(dragTarget200.x - tipPt.x, dragTarget200.y - tipPt.y);
+      check(bp.fastPreviewActive && bp.compileCount == baselineCompileCount,
+        "Manifold fast preview active before pointer up (0 OCCT compiles)");
+      check(CadKit.resourceCountsGetChecked().get_shapeCount() == baselineCounts.get_shapeCount(),
+        "0 new OCCT shapes before pointer up");
+
+      handles.finish(true);
+      check(!handles.isDraggingDimension() && !bp.fastPreviewActive,
+        "finish(true) promoted preview and cleared fastPreviewActive");
+      check(bp.isDirty && bp.undoCount == 1, "finish(true) marked dirty with exactly 1 undo entry");
+      check(bp.compileCount == baselineCompileCount + 1,
+        'commit compiled exactly 1 modified solid in OCCT (got ${bp.compileCount})');
+      final committedWidthVal = switch bp.inspectParam("frm1", "width").unwrap().value {
+        case Number(n, _): n;
+        default: 0.0;
+      };
+      near(committedWidthVal, 1000.0, "committed frm1.width snapped cleanly to 1000mm", 2.0);
+      final committedFrameObj = scene.object(frameSceneId) ?? throw new Exception("Missing committed frm1");
+      near(committedFrameObj.width, (committedWidthVal + 4.0) * 0.001,
+        "EditorScene frm1 outer width matches exact OCCT B-Rep", 3e-3);
+      check(!(committedFrameObj.meshSnapshot ?? "").contains(":preview:"),
+        "committed frm1 uses exact OCCT mesh snapshot");
+
+      // Integrity check passes on promoted OCCT B-Rep!
+      final report = bp.runIntegrityCheck().unwrap();
+      check(report.isOk(), "integrity check passes after 3D dimension handle commit");
+
+      // Imperial unit system formatting updates dimension handle labels and overlay key().
+      final keyBeforeUnit = handles.key();
+      bp.setDisplayUnitSystem(DisplayUnitSystem.Imperial);
+      check(handles.key() != keyBeforeUnit, "display unit change invalidates overlay key()");
+      final impHandles = handles.dimensionHandles(camera, vpW, vpH);
+      var impWidthLabel = "";
+      for (h in impHandles) if (h.paramName == "width") impWidthLabel = h.formattedValue;
+      check(impWidthLabel.endsWith(" in"), 'Imperial dimension handle formats in inches (got "$impWidthLabel")');
+
+      handles.dispose();
+      handles = null;
+      docSession.dispose();
+    } catch (e:Exception) {
+      if (handles != null) handles.dispose();
+      docSession.dispose();
+      throw e;
+    }
+
+    final postCounts = CadKit.resourceCountsGetChecked();
+    check(postCounts.get_shapeCount() == preCounts.get_shapeCount()
+      && postCounts.get_meshCount() == preCounts.get_meshCount()
+      && postCounts.get_operationCount() == preCounts.get_operationCount(),
+      'Viewport drag native leak after close: shapes ${preCounts.get_shapeCount()}->${postCounts.get_shapeCount()}, '
+      + 'meshes ${preCounts.get_meshCount()}->${postCounts.get_meshCount()}, '
+      + 'ops ${preCounts.get_operationCount()}->${postCounts.get_operationCount()}');
+  }
+
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -2828,5 +3023,6 @@ assembly "Locked Drive Cell" {
     liveIntegrityClashAndFloatingMateHighlights();
     manifoldLiveDragFastPreviewAndOcctPromotion();
     sharedCompiledBlueprintCacheAndZeroRecompileIntegrity();
+    viewportDimensionHandleDragManifoldPreviewAndCommit();
   }
 }

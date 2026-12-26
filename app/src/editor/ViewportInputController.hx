@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.BlueprintViewportHandles;
 import app.EditorPerspectiveViewport;
 import app.EditorPerspectiveViewport.PerspectivePointer;
 import app.FrameAssemblyDrag;
@@ -272,6 +273,12 @@ class ViewportInputController {
 
   public static function updateHover(vp:EditorPerspectiveViewport, localX:Float, localY:Float):Void {
     if (vp.readOnly) return;
+    final bpHandles = vp.parameters as? BlueprintViewportHandles;
+    if (bpHandles != null) {
+      final beforeKey = bpHandles.key();
+      _ = bpHandles.hoverAt(vp.camera, vp.viewportWidth, vp.viewportHeight, localX, localY);
+      if (bpHandles.key() != beforeKey) vp.host.requestFrame();
+    }
     vp.fitCameraClipRange();
     var ray = vp.camera.screenRay(localX, localY, vp.viewportWidth, vp.viewportHeight);
     // A running simulation poses the scene, so hover must test the posed geometry, as picking does.
@@ -324,6 +331,12 @@ class ViewportInputController {
   }
 
   public static function clearHover(vp:EditorPerspectiveViewport):Void {
+    final bpHandles = vp.parameters as? BlueprintViewportHandles;
+    if (bpHandles != null) {
+      final beforeKey = bpHandles.key();
+      bpHandles.clearHover();
+      if (bpHandles.key() != beforeKey) vp.host.requestFrame();
+    }
     if (vp.hoveredObjectId == null && vp.hoveredFaceIndex < 0) return;
     vp.hoveredObjectId = null;
     vp.hoveredFaceIndex = -1;
@@ -550,17 +563,6 @@ class ViewportInputController {
         event.preventDefault();
         event.stopPropagation();
         return;
-      }
-      if (event.button == 0 && !vp.simulationActive) {
-        final cubeTarget = vp.orientationCube.hit(event.localX, event.localY, vp.viewportWidth, vp.viewportHeight,
-          vp.camera);
-        if (cubeTarget != null) {
-          vp.applyOrientationTarget(cubeTarget);
-          clearHover(vp);
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
       }
       if (event.button == 0 && vp.activeMatePick() == null && vp.editingEnabled() && vp.offsetOriginal == null
         && vp.parameters != null
@@ -822,7 +824,6 @@ class ViewportInputController {
     });
     node.on(UiEventKind.HoverLeave, _ -> {
       vp.cursorInside = false;
-      if (vp.orientationCube.clearHover()) vp.host.requestFrame();
       if (vp.navigationPointer == null) clearHover(vp);
     });
     var finish = (event:UiEvent) -> {

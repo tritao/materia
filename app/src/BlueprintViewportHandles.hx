@@ -2,6 +2,8 @@ package app;
 
 import app.BlueprintJointGizmo.JointGizmoHandle;
 import app.BlueprintPortSnapTool.PortMarker3D;
+import app.BlueprintQuantityInput;
+import app.PerspectiveCamera.PerspectiveScreenPoint;
 import app.ViewportParameters.ViewportDraft;
 import app.drawing.DrawingSurface;
 import haxeon.ui.Canvas;
@@ -9,22 +11,125 @@ import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
+import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import std.expression.Value;
+
+/** 3D visual and interaction descriptor for one parametric dimension drag handle (world metres). */
+typedef DimensionHandle3D = {
+  final key:String;
+  final targetId:String;
+  final occurrenceId:String;
+  final paramName:String;
+  final axisIndex:Int;
+  final axisWorld:Array<Float>;
+  final anchorWorldM:Array<Float>;
+  final tipWorldM:Array<Float>;
+  final value:Float;
+  final min:Float;
+  final max:Float;
+  final step:Float;
+  final dimension:String;
+  final isInt:Bool;
+  final formattedValue:String;
+  final isHovered:Bool;
+  final isActive:Bool;
+}
+
+private typedef DimensionCandidate = {
+  final param:AssemblyParameterState;
+  final value:Float;
+  final min:Float;
+  final max:Float;
+  final dimension:String;
+  final isInt:Bool;
+  final axisIndex:Int;
+  final fallbackAxes:Array<Int>;
+  final priority:Int;
+  final order:Int;
+}
+
+private class ActiveDimensionDrag {
+  public final camera:PerspectiveCamera;
+  public final width:Float;
+  public final height:Float;
+  public final startX:Float;
+  public final startY:Float;
+  public final handleKey:String;
+  public final targetId:String;
+  public final occurrenceId:String;
+  public final paramName:String;
+  public final axisIndex:Int;
+  public final anchorWorldM:Array<Float>;
+  public final axisWorld:Array<Float>;
+  public final initialValue:Float;
+  public var currentValue:Float;
+  public final min:Float;
+  public final max:Float;
+  public final step:Float;
+  public final dimension:String;
+  public final isInt:Bool;
+  public final startCoordMm:Null<Float>;
+  public final screenAxisX:Float;
+  public final screenAxisY:Float;
+  public final screenAxisLenSq:Float;
+  public final screenSpanMm:Float;
+
+  public function new(camera:PerspectiveCamera, width:Float, height:Float, startX:Float, startY:Float,
+      handle:DimensionHandle3D, startCoordMm:Null<Float>, screenAxisX:Float, screenAxisY:Float,
+      screenAxisLenSq:Float, screenSpanMm:Float) {
+    this.camera = camera;
+    this.width = width;
+    this.height = height;
+    this.startX = startX;
+    this.startY = startY;
+    this.handleKey = handle.key;
+    this.targetId = handle.targetId;
+    this.occurrenceId = handle.occurrenceId;
+    this.paramName = handle.paramName;
+    this.axisIndex = handle.axisIndex;
+    this.anchorWorldM = handle.anchorWorldM.copy();
+    this.axisWorld = handle.axisWorld.copy();
+    this.initialValue = handle.value;
+    this.currentValue = handle.value;
+    this.min = handle.min;
+    this.max = handle.max;
+    this.step = handle.step;
+    this.dimension = handle.dimension;
+    this.isInt = handle.isInt;
+    this.startCoordMm = startCoordMm;
+    this.screenAxisX = screenAxisX;
+    this.screenAxisY = screenAxisY;
+    this.screenAxisLenSq = screenAxisLenSq;
+    this.screenSpanMm = screenSpanMm;
+  }
+}
 
 private enum BlueprintDragMode {
   None;
   PortClick;
   JointSlide(camera:PerspectiveCamera, width:Float, height:Float, startX:Float, startY:Float);
+  DimensionSlide(drag:ActiveDimensionDrag);
 }
 
 /**
  * Live 3D viewport overlay & pointer adapter bridging `BlueprintPortSnapTool`,
- * `BlueprintJointGizmo`, and `BlueprintIntegrityOverlay` into `EditorPerspectiveViewport`.
+ * `BlueprintJointGizmo`, `BlueprintIntegrityOverlay`, and 3D parametric dimension drag handles
+ * (backed by Manifold fast preview) into `EditorPerspectiveViewport`.
  */
 class BlueprintViewportHandles implements ViewportParameters implements ViewportDraft implements std.Disposable {
+  public static inline final FAST_PREVIEW_BADGE:String = "Fast Preview (Manifold)";
+  static inline final DIMENSION_HIT_RADIUS_PX:Float = 14.0;
+  static inline final HANDLE_SCREEN_PX:Float = 78.0;
+  static inline final MIN_HANDLE_LENGTH_M:Float = 0.045;
+  static inline final MAX_HANDLE_LENGTH_M:Float = 0.45;
+
   final session:ProjectDocumentSession;
   final blueprint:BlueprintAssemblySession;
   final surface = new DrawingSurface();
   var dragMode:BlueprintDragMode = None;
+  var hoveredDimensionKey:Null<String> = null;
+  var dimensionDragRevision:Int = 0;
 
   public function new(session:ProjectDocumentSession, blueprint:BlueprintAssemblySession) {
     this.session = session;
@@ -32,9 +137,151 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
   }
 
   public function key():String {
-    return blueprint.revision + ":" + blueprint.jointPreviewRevision + ":" + blueprint.integrityRevision + ":"
-      + blueprint.authoringToolRevision + ":" + blueprint.portSnapTool.revision + ":"
-      + blueprint.jointGizmo.revision + ":" + blueprint.integrityOverlay.revision;
+    return session.scene.selectedId + ":" + blueprint.revision + ":" + blueprint.jointPreviewRevision + ":"
+      + blueprint.parameterPreviewRevision + ":" + (blueprint.fastPreviewActive ? "1" : "0") + ":"
+      + blueprint.integrityRevision + ":" + blueprint.authoringToolRevision + ":"
+      + BlueprintQuantityInput.systemLabel(blueprint.displayUnitSystem) + ":" + blueprint.portSnapTool.revision + ":"
+      + blueprint.jointGizmo.revision + ":" + blueprint.integrityOverlay.revision + ":"
+      + (hoveredDimensionKey ?? "") + ":" + dimensionDragRevision;
+  }
+
+  /** Whether a 3D parametric dimension handle drag is currently active. */
+  public function isDraggingDimension():Bool {
+    return dragMode.match(DimensionSlide(_));
+  }
+
+  /** Live HUD badge text when Manifold fast preview is active, or null otherwise. */
+  public function fastPreviewBadgeText():Null<String> {
+    return blueprint.fastPreviewActive ? FAST_PREVIEW_BADGE : null;
+  }
+
+  /** Live formatted value + delta readout during an active 3D dimension drag (e.g. `width: 320 mm (+40 mm)`). */
+  public function activeDragReadout():Null<String> {
+    if (dragMode is DimensionSlide(drag)) {
+      return formatDragReadout(drag);
+    }
+    return null;
+  }
+
+  /**
+   * Compute up to 3 orthogonal 3D parametric dimension handles (`X`, `Y`, `Z`) on the outer faces
+   * of the currently selected blueprint occurrence using its resolved world `BlueprintPose` and
+   * compiled (or live Manifold preview) bounds.
+   */
+  public function dimensionHandles(camera:PerspectiveCamera, width:Float, height:Float):Array<DimensionHandle3D> {
+    if (session.blueprintAssembly != blueprint || blueprint.closed) return [];
+    final assembly = blueprint.evaluated();
+    if (assembly == null) return [];
+
+    final selectedTarget = ProjectBlueprintController.selectedBlueprintTarget(session);
+    if (selectedTarget == null) return [];
+
+    var occ:Null<ResolvedOccurrence> = assembly.occurrence(selectedTarget);
+    final targetId = selectedTarget;
+    if (occ == null) {
+      final variant = assembly.variant(selectedTarget);
+      if (variant != null) {
+        for (candidate in assembly.resolved) {
+          if (candidate.variantId == variant.id) {
+            occ = candidate;
+            break;
+          }
+        }
+      }
+    }
+    if (occ == null) return [];
+
+    final params = switch blueprint.inspect(targetId) {
+      case Ok(list): list;
+      case Err(_): return [];
+    };
+
+    final assigned = selectAxisParameters(params);
+    if (assigned[0] == null && assigned[1] == null && assigned[2] == null) return [];
+
+    final boundsMm = resolveOccurrenceBoundsMm(occ.id);
+    final cx = (boundsMm.minX + boundsMm.maxX) * 0.5;
+    final cy = (boundsMm.minY + boundsMm.maxY) * 0.5;
+    final cz = (boundsMm.minZ + boundsMm.maxZ) * 0.5;
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final unitSystem = blueprint.displayUnitSystem;
+    final activeKey:Null<String> = if (dragMode is DimensionSlide(drag)) drag.handleKey else null;
+
+    final out:Array<DimensionHandle3D> = [];
+    for (axisIndex in 0...3) {
+      final chosen = assigned[axisIndex];
+      if (chosen == null) continue;
+
+      final localAnchorX = axisIndex == 0 ? boundsMm.maxX : cx;
+      final localAnchorY = axisIndex == 1 ? boundsMm.maxY : cy;
+      final localAnchorZ = axisIndex == 2 ? boundsMm.maxZ : cz;
+      final worldAnchorMm = occ.pose.transformPoint(localAnchorX, localAnchorY, localAnchorZ);
+      final anchorWorldM = [worldAnchorMm.x * scale, worldAnchorMm.y * scale, worldAnchorMm.z * scale];
+
+      final localAxisX = axisIndex == 0 ? 1.0 : 0.0;
+      final localAxisY = axisIndex == 1 ? 1.0 : 0.0;
+      final localAxisZ = axisIndex == 2 ? 1.0 : 0.0;
+      final worldVec = occ.pose.transformVector(localAxisX, localAxisY, localAxisZ);
+      final axisWorld = normalize3(worldVec.x, worldVec.y, worldVec.z);
+      if (axisWorld == null) continue;
+
+      final arrowLenM = handleLengthM(camera, anchorWorldM, height);
+      final tipWorldM = [
+        anchorWorldM[0] + axisWorld[0] * arrowLenM,
+        anchorWorldM[1] + axisWorld[1] * arrowLenM,
+        anchorWorldM[2] + axisWorld[2] * arrowLenM
+      ];
+
+      final range = chosen.max - chosen.min;
+      final step = chosen.isInt ? 1.0 : (range >= 50.0 ? 1.0 : (range >= 10.0 ? 0.5 : Math.max(0.1, range / 100.0)));
+      final handleKey = dimensionKey(occ.id, chosen.param.spec.name);
+      final dimForFormat = chosen.dimension != "" ? chosen.dimension : "length";
+      final formatted = BlueprintQuantityInput.formatQuantity(chosen.value, dimForFormat, unitSystem, "mm", true);
+
+      out.push({
+        key: handleKey,
+        targetId: targetId,
+        occurrenceId: occ.id,
+        paramName: chosen.param.spec.name,
+        axisIndex: axisIndex,
+        axisWorld: axisWorld,
+        anchorWorldM: anchorWorldM,
+        tipWorldM: tipWorldM,
+        value: chosen.value,
+        min: chosen.min,
+        max: chosen.max,
+        step: step,
+        dimension: chosen.dimension,
+        isInt: chosen.isInt,
+        formattedValue: formatted,
+        isHovered: hoveredDimensionKey == handleKey,
+        isActive: activeKey == handleKey
+      });
+    }
+    return out;
+  }
+
+  /** Update hovered 3D dimension handle for viewport highlight feedback; returns the hovered handle or null. */
+  public function hoverAt(camera:PerspectiveCamera, width:Float, height:Float, x:Float,
+      y:Float):Null<DimensionHandle3D> {
+    if (session.blueprintAssembly != blueprint || blueprint.closed || blueprint.portSnapTool.active) {
+      clearHover();
+      return null;
+    }
+    final hit = hitDimensionHandle(camera, width, height, x, y);
+    final nextKey = hit == null ? null : hit.key;
+    if (nextKey != hoveredDimensionKey) {
+      hoveredDimensionKey = nextKey;
+      dimensionDragRevision++;
+    }
+    return hit;
+  }
+
+  /** Clear any active dimension handle hover highlight. */
+  public function clearHover():Void {
+    if (hoveredDimensionKey == null) return;
+    hoveredDimensionKey = null;
+    dimensionDragRevision++;
   }
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
@@ -44,6 +291,8 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
     paintIntegrityOverlay(canvas, fonts, camera, width, height);
     paintJointGizmos(canvas, fonts, camera, width, height);
     if (blueprint.portSnapTool.active) paintPortMarkers(canvas, fonts, camera, width, height);
+    else paintDimensionHandles(canvas, fonts, camera, width, height);
+    if (blueprint.fastPreviewActive) paintFastPreviewHud(canvas, fonts, width, height);
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -64,21 +313,59 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       dragMode = JointSlide(camera, width, height, x, y);
       return true;
     }
+
+    final dimHandle = hitDimensionHandle(camera, width, height, x, y);
+    if (dimHandle != null) {
+      final startCoordMm = projectPointerToAxisMm(camera, width, height, dimHandle.anchorWorldM, dimHandle.axisWorld, x,
+        y);
+      final p0 = camera.project(dimHandle.anchorWorldM[0], dimHandle.anchorWorldM[1], dimHandle.anchorWorldM[2], width,
+        height);
+      final p1 = camera.project(dimHandle.tipWorldM[0], dimHandle.tipWorldM[1], dimHandle.tipWorldM[2], width, height);
+      final sx = (p0 != null && p1 != null) ? (p1.x - p0.x) : 0.0;
+      final sy = (p0 != null && p1 != null) ? (p1.y - p0.y) : 0.0;
+      final lenSq = sx * sx + sy * sy;
+      final tipDx = dimHandle.tipWorldM[0] - dimHandle.anchorWorldM[0];
+      final tipDy = dimHandle.tipWorldM[1] - dimHandle.anchorWorldM[1];
+      final tipDz = dimHandle.tipWorldM[2] - dimHandle.anchorWorldM[2];
+      final spanMm = Math.sqrt(tipDx * tipDx + tipDy * tipDy + tipDz * tipDz) * 1000.0;
+
+      final drag = new ActiveDimensionDrag(camera, width, height, x, y, dimHandle, startCoordMm, sx, sy, lenSq,
+        spanMm);
+      dragMode = DimensionSlide(drag);
+      hoveredDimensionKey = dimHandle.key;
+      dimensionDragRevision++;
+      return true;
+    }
     return false;
   }
 
   public function move(dx:Float, dy:Float):Void {
-    if (dragMode is JointSlide(camera, width, height, startX, startY)) {
-      final ray = camera.screenRay(startX + dx, startY + dy, width, height);
-      _ = blueprint.jointGizmo.updateDrag([ray.originX, ray.originY, ray.originZ],
-        [ray.directionX, ray.directionY, ray.directionZ]);
+    switch dragMode {
+      case JointSlide(camera, width, height, startX, startY):
+        final ray = camera.screenRay(startX + dx, startY + dy, width, height);
+        _ = blueprint.jointGizmo.updateDrag([ray.originX, ray.originY, ray.originZ],
+          [ray.directionX, ray.directionY, ray.directionZ]);
+      case DimensionSlide(drag):
+        updateDimensionDrag(drag, dx, dy);
+      case None | PortClick:
     }
   }
 
   public function finish(commit:Bool):Void {
-    if (dragMode is JointSlide(_, _, _, _, _)) {
-      if (commit) blueprint.jointGizmo.endDrag();
-      else _ = blueprint.jointGizmo.cancelDrag();
+    switch dragMode {
+      case JointSlide(_, _, _, _, _):
+        if (commit) blueprint.jointGizmo.endDrag();
+        else _ = blueprint.jointGizmo.cancelDrag();
+      case DimensionSlide(drag):
+        dragMode = None;
+        dimensionDragRevision++;
+        if (commit && Math.abs(drag.currentValue - drag.initialValue) > 1e-6) {
+          _ = blueprint.commitParameterPreview('Resize ${drag.paramName}');
+        } else {
+          blueprint.cancelParameterPreview();
+        }
+        return;
+      case None | PortClick:
     }
     dragMode = None;
   }
@@ -98,12 +385,371 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       dragMode = None;
       return true;
     }
+    if (dragMode.match(DimensionSlide(_)) || blueprint.fastPreviewActive) {
+      dragMode = None;
+      blueprint.cancelParameterPreview();
+      dimensionDragRevision++;
+      return true;
+    }
     return false;
   }
 
   public function dispose():Void {
     finish(false);
     surface.dispose();
+  }
+
+  function updateDimensionDrag(drag:ActiveDimensionDrag, dx:Float, dy:Float):Void {
+    var deltaMm:Null<Float> = null;
+    if (drag.startCoordMm != null) {
+      final nextCoord = projectPointerToAxisMm(drag.camera, drag.width, drag.height, drag.anchorWorldM, drag.axisWorld,
+        drag.startX + dx, drag.startY + dy);
+      if (nextCoord != null) deltaMm = nextCoord - drag.startCoordMm;
+    }
+    if (deltaMm == null && drag.screenAxisLenSq > 4.0 && drag.screenSpanMm > 1e-3) {
+      final alongFrac = (dx * drag.screenAxisX + dy * drag.screenAxisY) / drag.screenAxisLenSq;
+      deltaMm = alongFrac * drag.screenSpanMm;
+    }
+    if (deltaMm == null || !Math.isFinite(deltaMm)) return;
+
+    final raw = drag.initialValue + deltaMm;
+    final snapped = drag.isInt ? Math.round(raw) * 1.0 : (Math.round(raw / drag.step) * drag.step);
+    var clamped = Math.max(drag.min, Math.min(drag.max, snapped));
+    if (Math.abs(clamped - Math.round(clamped)) < 1e-6) clamped = Math.round(clamped) * 1.0;
+    else clamped = Math.round(clamped * 1000.0) / 1000.0;
+
+    if (Math.abs(clamped - drag.currentValue) <= 1e-6) return;
+    drag.currentValue = clamped;
+    _ = blueprint.previewParameter(drag.targetId, drag.paramName, Value.Number(clamped, drag.dimension));
+    dimensionDragRevision++;
+  }
+
+  function hitDimensionHandle(camera:PerspectiveCamera, width:Float, height:Float, x:Float,
+      y:Float):Null<DimensionHandle3D> {
+    final handles = dimensionHandles(camera, width, height);
+    var best:Null<DimensionHandle3D> = null;
+    var bestDist = DIMENSION_HIT_RADIUS_PX;
+    for (handle in handles) {
+      final p0 = camera.project(handle.anchorWorldM[0], handle.anchorWorldM[1], handle.anchorWorldM[2], width, height);
+      final p1 = camera.project(handle.tipWorldM[0], handle.tipWorldM[1], handle.tipWorldM[2], width, height);
+      if (p0 == null || p1 == null) continue;
+      final segDist = pointToSegmentDistance(x, y, p0, p1);
+      final tipDx = x - p1.x;
+      final tipDy = y - p1.y;
+      final tipDist = Math.sqrt(tipDx * tipDx + tipDy * tipDy) * 0.85;
+      final score = Math.min(segDist, tipDist);
+      if (score <= bestDist) {
+        bestDist = score;
+        best = handle;
+      }
+    }
+    return best;
+  }
+
+  function paintDimensionHandles(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float):Void {
+    final handles = dimensionHandles(camera, width, height);
+    if (handles.length == 0) return;
+
+    final pillBg = Color.rgba(0.08, 0.11, 0.17, 0.88);
+    final white = Color.rgba(1.0, 1.0, 1.0, 1.0);
+    final haloColor = Color.rgba(1.0, 1.0, 1.0, 0.35);
+
+    for (handle in handles) {
+      final p0 = camera.project(handle.anchorWorldM[0], handle.anchorWorldM[1], handle.anchorWorldM[2], width, height);
+      final p1 = camera.project(handle.tipWorldM[0], handle.tipWorldM[1], handle.tipWorldM[2], width, height);
+      if (p0 == null || p1 == null) continue;
+
+      final dx = p1.x - p0.x;
+      final dy = p1.y - p0.y;
+      final len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 6.0) continue;
+
+      final ux = dx / len;
+      final uy = dy / len;
+      final emphasized = handle.isActive || handle.isHovered;
+      final color = axisColor(handle.axisIndex, emphasized);
+
+      // Subtle glow halo when hovered or actively dragging.
+      if (emphasized) {
+        canvas.strokeTransient(new PathBuilder().moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).build(), haloColor, 7.0);
+      }
+
+      // Shaft + crisp triangular arrow head.
+      final headLen = emphasized ? 14.0 : 12.0;
+      final headHalfW = emphasized ? 6.5 : 5.5;
+      final baseX = p1.x - ux * headLen;
+      final baseY = p1.y - uy * headLen;
+      canvas.strokeTransient(new PathBuilder().moveTo(p0.x, p0.y).lineTo(baseX, baseY).build(), color,
+        emphasized ? 4.0 : 2.8);
+      final head = new PathBuilder()
+        .moveTo(p1.x, p1.y)
+        .lineTo(baseX - uy * headHalfW, baseY + ux * headHalfW)
+        .lineTo(baseX + uy * headHalfW, baseY - ux * headHalfW)
+        .close()
+        .build();
+      canvas.fillTransient(head, color);
+
+      // Anchor dot on the solid's outer face.
+      final dotR = emphasized ? 4.5 : 3.5;
+      canvas.fillRoundedRect(new Rect(p0.x - dotR, p0.y - dotR, dotR * 2.0, dotR * 2.0), dotR, white);
+      canvas.fillRoundedRect(new Rect(p0.x - (dotR - 1.5), p0.y - (dotR - 1.5), (dotR - 1.5) * 2.0,
+        (dotR - 1.5) * 2.0), dotR - 1.5, color);
+
+      // Formatted quantity label beside the arrow tip.
+      final labelText = '${handle.paramName}: ${handle.formattedValue}';
+      final pillW = Math.max(82.0, Math.min(210.0, 18.0 + labelText.codePointCount() * 6.8));
+      final pillH = 20.0;
+      final cx = Math.max(pillW * 0.5 + 8.0, Math.min(width - pillW * 0.5 - 8.0, p1.x + ux * (pillW * 0.5 + 10.0)));
+      final cy = Math.max(pillH * 0.5 + 8.0, Math.min(height - pillH * 0.5 - 8.0, p1.y + uy * 16.0));
+      canvas.fillRoundedRect(new Rect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH), 5.0, pillBg);
+      if (emphasized) {
+        canvas.drawRectBorder(new Rect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH), 1.5, color);
+      }
+      surface.label(canvas, fonts, labelText, cx, cy, pillW - 10.0, white, 11.0);
+    }
+  }
+
+  function paintFastPreviewHud(canvas:Canvas, fonts:Null<FontCollection>, width:Float, height:Float):Void {
+    final readout = activeDragReadout();
+    final bg = Color.rgba(0.06, 0.11, 0.18, 0.92);
+    final accent = Color.rgba(0.14, 0.82, 0.94, 1.0);
+    final white = Color.rgba(0.96, 0.98, 1.0, 1.0);
+    final subText = Color.rgba(0.76, 0.92, 0.98, 1.0);
+
+    final badgeW = Math.min(Math.max(196.0, width - 32.0),
+      readout == null ? 204.0 : Math.max(220.0, 32.0 + readout.codePointCount() * 7.2));
+    final badgeH = readout == null ? 28.0 : 48.0;
+    final x = 16.0;
+    final y = Math.min(16.0, Math.max(8.0, height - badgeH - 8.0));
+
+    canvas.fillRoundedRect(new Rect(x, y, badgeW, badgeH), 6.0, bg);
+    canvas.drawRectBorder(new Rect(x, y, badgeW, badgeH), 1.5, accent);
+    canvas.fillRoundedRect(new Rect(x + 10.0, y + 10.0, 8.0, 8.0), 4.0, accent);
+    surface.label(canvas, fonts, FAST_PREVIEW_BADGE, x + badgeW * 0.5 + 6.0, y + 14.0, badgeW - 28.0, white, 11.5);
+    if (readout != null) {
+      surface.label(canvas, fonts, readout, x + badgeW * 0.5, y + 34.0, badgeW - 16.0, subText, 12.0);
+    }
+  }
+
+  function formatDragReadout(drag:ActiveDimensionDrag):String {
+    final unitSystem = blueprint.displayUnitSystem;
+    final dimForFormat = drag.dimension != "" ? drag.dimension : "length";
+    final valText = BlueprintQuantityInput.formatQuantity(drag.currentValue, dimForFormat, unitSystem, "mm", true);
+    final delta = drag.currentValue - drag.initialValue;
+    final sign = delta >= 0.0 ? "+" : "-";
+    final absDeltaText = BlueprintQuantityInput.formatQuantity(Math.abs(delta), dimForFormat, unitSystem, "mm", true);
+    return '${drag.paramName}: $valText ($sign$absDeltaText)';
+  }
+
+  function resolveOccurrenceBoundsMm(occId:String):{
+    minX:Float,
+    minY:Float,
+    minZ:Float,
+    maxX:Float,
+    maxY:Float,
+    maxZ:Float
+  } {
+    final preview = blueprint.previewMesh(occId);
+    if (preview != null) {
+      final b = preview.bounds;
+      final lo = b.get_min();
+      final hi = b.get_max();
+      return {
+        minX: lo.get_x(),
+        minY: lo.get_y(),
+        minZ: lo.get_z(),
+        maxX: hi.get_x(),
+        maxY: hi.get_y(),
+        maxZ: hi.get_z()
+      };
+    }
+    final compiled = blueprint.compiled(occId);
+    if (compiled != null) {
+      final b = compiled.part.shape.bounds();
+      final lo = b.get_min();
+      final hi = b.get_max();
+      return {
+        minX: lo.get_x(),
+        minY: lo.get_y(),
+        minZ: lo.get_z(),
+        maxX: hi.get_x(),
+        maxY: hi.get_y(),
+        maxZ: hi.get_z()
+      };
+    }
+    return {minX: -50.0, minY: -50.0, minZ: 0.0, maxX: 50.0, maxY: 50.0, maxZ: 100.0};
+  }
+
+  static function selectAxisParameters(params:Array<AssemblyParameterState>):Array<Null<DimensionCandidate>> {
+    final candidates:Array<DimensionCandidate> = [];
+    for (i in 0...params.length) {
+      final param = params[i];
+      if (!param.control.enabled || param.formula) continue;
+      if (param.control.hints.choices.length > 0) continue;
+      if (param.spec.type == "Bool" || param.value.match(Boolean(_))) continue;
+
+      final currentNum:Null<Float> = switch param.value {
+        case Number(n, _): n;
+        default: null;
+      };
+      final min = param.control.hints.minimum;
+      final max = param.control.hints.maximum;
+      if (currentNum == null || min == null || max == null || !Math.isFinite(currentNum) || !Math.isFinite(min)
+        || !Math.isFinite(max) || max <= min) {
+        continue;
+      }
+
+      final dim = BlueprintQuantityInput.dimensionOfParam(param) ?? "";
+      if (dim != "" && dim != "length") continue;
+
+      final classified = classifyDimensionAxis(param.spec.name);
+      if (classified == null) continue;
+      final isInt = param.spec.type == "Int" || param.spec.type == "Null<Int>";
+      candidates.push({
+        param: param,
+        value: currentNum,
+        min: min,
+        max: max,
+        dimension: dim,
+        isInt: isInt,
+        axisIndex: classified.axisIndex,
+        fallbackAxes: classified.fallbackAxes,
+        priority: classified.priority,
+        order: i
+      });
+    }
+
+    final slots:Array<Null<DimensionCandidate>> = [null, null, null];
+    // Pass 1: assign direct axis matches (priority 0 & 1), preferring higher priority then declaration order.
+    for (cand in candidates) {
+      if (cand.axisIndex < 0 || cand.axisIndex > 2) continue;
+      final existing = slots[cand.axisIndex];
+      if (existing == null || cand.priority < existing.priority
+        || (cand.priority == existing.priority && cand.order < existing.order)) {
+        slots[cand.axisIndex] = cand;
+      }
+    }
+    // Pass 2: assign fallback dimension parameters (stroke / travel / radius / diameter) into remaining free slots.
+    for (cand in candidates) {
+      if (cand.axisIndex >= 0) continue;
+      for (axis in cand.fallbackAxes) {
+        if (slots[axis] == null) {
+          slots[axis] = cand;
+          break;
+        }
+      }
+    }
+    return slots;
+  }
+
+  static function classifyDimensionAxis(paramName:String):Null<{
+    axisIndex:Int,
+    fallbackAxes:Array<Int>,
+    priority:Int
+  }> {
+    var name = paramName.trim().toLowerCase();
+    if (name == "") return null;
+    if (name != "_mm" && name.endsWith("_mm")) name = name.removeSuffix("_mm");
+    else if (name != "mm" && name.endsWith("mm")) name = name.removeSuffix("mm");
+
+    // Exact / strong suffix axis matches (priority 0).
+    if (name == "width" || name == "length" || name == "span" || name == "x" || name == "len" || name == "w"
+      || name == "size_x" || name == "sizex" || name == "travel_x" || name == "travelx"
+      || name.endsWith("_width") || name.endsWith("_length") || name.endsWith("_span") || name.endsWith("_len")
+      || name.endsWith("_w") || name.endsWith("_x")) {
+      return {axisIndex: 0, fallbackAxes: [], priority: 0};
+    }
+    if (name == "depth" || name == "y" || name == "d" || name == "size_y" || name == "sizey"
+      || name == "travel_y" || name == "travely"
+      || name.endsWith("_depth") || name.endsWith("_d") || name.endsWith("_y")) {
+      return {axisIndex: 1, fallbackAxes: [], priority: 0};
+    }
+    if (name == "height" || name == "thickness" || name == "z" || name == "h" || name == "t"
+      || name == "size_z" || name == "sizez" || name == "travel_z" || name == "travelz"
+      || name.endsWith("_height") || name.endsWith("_thickness") || name.endsWith("_h") || name.endsWith("_t")
+      || name.endsWith("_z")) {
+      return {axisIndex: 2, fallbackAxes: [], priority: 0};
+    }
+
+    // Substring axis matches (priority 1).
+    if (name.contains("width") || name.contains("length")) {
+      return {axisIndex: 0, fallbackAxes: [], priority: 1};
+    }
+    if (name.contains("depth")) {
+      return {axisIndex: 1, fallbackAxes: [], priority: 1};
+    }
+    if (name.contains("height") || name.contains("thickness")) {
+      return {axisIndex: 2, fallbackAxes: [], priority: 1};
+    }
+
+    // Fallback bounded linear/radial dimension parameters (priority 2).
+    if (name == "stroke" || name == "travel" || name == "reach" || name == "extension"
+      || name.contains("stroke") || name.contains("travel")) {
+      return {axisIndex: -1, fallbackAxes: [0, 2, 1], priority: 2};
+    }
+    if (name == "radius" || name == "diameter" || name == "bore" || name == "od"
+      || name.contains("radius") || name.contains("diameter")) {
+      return {axisIndex: -1, fallbackAxes: [0, 1, 2], priority: 2};
+    }
+    return null;
+  }
+
+  static function handleLengthM(camera:PerspectiveCamera, anchorWorldM:Array<Float>, height:Float):Float {
+    final eye = camera.eyePosition();
+    final back = camera.viewDirection();
+    final depth = (eye[0] - anchorWorldM[0]) * back[0] + (eye[1] - anchorWorldM[1]) * back[1]
+      + (eye[2] - anchorWorldM[2]) * back[2];
+    final effectiveDepth = camera.orthographic ? camera.distance : Math.max(0.05, depth);
+    final pxSize = camera.pixelSizeAt(effectiveDepth, Math.max(1.0, height));
+    final scaled = pxSize * HANDLE_SCREEN_PX;
+    if (!Math.isFinite(scaled) || scaled <= 0.0) return Math.max(MIN_HANDLE_LENGTH_M, camera.distance * 0.08);
+    return Math.max(MIN_HANDLE_LENGTH_M, Math.min(MAX_HANDLE_LENGTH_M, scaled));
+  }
+
+  static function projectPointerToAxisMm(camera:PerspectiveCamera, width:Float, height:Float,
+      anchorWorldM:Array<Float>, axisWorld:Array<Float>, x:Float, y:Float):Null<Float> {
+    final ray = camera.screenRay(x, y, width, height);
+    final ox = ray.originX - anchorWorldM[0];
+    final oy = ray.originY - anchorWorldM[1];
+    final oz = ray.originZ - anchorWorldM[2];
+    final slope = ray.directionX * axisWorld[0] + ray.directionY * axisWorld[1] + ray.directionZ * axisWorld[2];
+    final denom = 1.0 - slope * slope;
+    if (denom < 1e-4) return null;
+    final oa = ox * axisWorld[0] + oy * axisWorld[1] + oz * axisWorld[2];
+    final od = ox * ray.directionX + oy * ray.directionY + oz * ray.directionZ;
+    final alongM = (oa - slope * od) / denom;
+    final rayT = alongM * slope - od;
+    if (rayT < 0.0 || !Math.isFinite(alongM)) return null;
+    return alongM * 1000.0;
+  }
+
+  static function pointToSegmentDistance(x:Float, y:Float, a:PerspectiveScreenPoint,
+      b:PerspectiveScreenPoint):Float {
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final lenSq = dx * dx + dy * dy;
+    final t = lenSq <= 1e-6 ? 0.0 : Math.max(0.0, Math.min(1.0, ((x - a.x) * dx + (y - a.y) * dy) / lenSq));
+    final px = x - (a.x + t * dx);
+    final py = y - (a.y + t * dy);
+    return Math.sqrt(px * px + py * py);
+  }
+
+  static function axisColor(axisIndex:Int, emphasized:Bool):Color {
+    return switch axisIndex {
+      case 0: emphasized ? Color.rgba(1.0, 0.36, 0.32, 1.0) : Color.rgba(0.90, 0.22, 0.24, 0.96);
+      case 1: emphasized ? Color.rgba(0.22, 0.88, 0.48, 1.0) : Color.rgba(0.10, 0.70, 0.36, 0.96);
+      default: emphasized ? Color.rgba(0.36, 0.68, 1.0, 1.0) : Color.rgba(0.16, 0.50, 0.95, 0.96);
+    };
+  }
+
+  static function dimensionKey(occId:String, paramName:String):String return occId + ":" + paramName;
+
+  static function normalize3(x:Float, y:Float, z:Float):Null<Array<Float>> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return null;
+    final len = Math.sqrt(x * x + y * y + z * z);
+    if (len <= 1e-12) return null;
+    return [x / len, y / len, z / len];
   }
 
   function paintPortMarkers(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
