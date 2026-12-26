@@ -363,6 +363,6 @@ function main():Int {
       buildEmitsFeatureGraphPortsFacetsAndFindingsWithoutCadKernel),
     new TestCase("generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump",
       generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump)
-  ].concat(XyzStageBlueprintTests.cases()).concat(MachineKitFacetsTests.cases());
+  ].concat(XyzStageBlueprintTests.cases()).concat(MachineKitFacetsTests.cases()).concat(Tier1BlueprintsTests.cases());
   return TestRun.run(all);
 }
