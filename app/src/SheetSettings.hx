@@ -172,7 +172,11 @@ class SheetSettings implements Observable {
     if (revDate == "") revDate = todayIso();
   }
 
-  static function todayIso():String return DateTime.now().toIso().substr(0, 10);
+  static function todayIso():String {
+    final iso = DateTime.now().toIso();
+    final sep = iso.find("T");
+    return sep == null ? iso : iso.slice(iso.startIndex(), sep);
+  }
 
   public function select(plan:Plan, id:String):Void {
     selected = id;

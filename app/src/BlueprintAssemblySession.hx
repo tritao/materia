@@ -349,9 +349,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       if (src == null) break;
       for (compId in extractUseComponentIds(src)) {
         if (registry.has(compId) || !compId.startsWith(prefix)) continue;
-        final rest = compId.substr(prefix.length);
-        final dotIndex = rest.indexOf(".");
-        final siblingName = dotIndex < 0 ? rest : rest.substr(0, dotIndex);
+        final rest = compId.removePrefix(prefix);
+        final dot = rest.find(".");
+        final siblingName = dot == null ? rest : rest.slice(rest.startIndex(), dot);
         if (siblingName == "" || visited.exists(siblingName)) continue;
         visited.set(siblingName, true);
         final siblingDir = parentPath.join(siblingName).toString();
@@ -407,7 +407,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     final registered:Array<String> = [];
     for (entry in found) {
       final fileName = Path.of(entry.filePath).name();
-      final stem = fileName.substr(0, fileName.length - ".part.hxon".length);
+      final stem = stripSuffix(fileName, ".part.hxon");
       final candidateIds = partCandidateIds(entry.id, folderName, parentName, stem);
       var needsAny = false;
       for (cid in candidateIds) {
@@ -445,7 +445,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     for (entry in found) {
       if (excludedCanonical != null && canonicalOrRaw(entry.filePath) == excludedCanonical) continue;
       final fileName = Path.of(entry.filePath).name();
-      final stem = fileName.substr(0, fileName.length - ".assembly.hxon".length);
+      final stem = stripSuffix(fileName, ".assembly.hxon");
       final ids = assemblyCandidateIds(entry.id, folderName, parentName, stem);
       var needsAny = false;
       for (cid in ids) {
@@ -1530,6 +1530,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       end = before;
     }
     return text.slice(start, end);
+  }
+
+  static function stripSuffix(text:String, suffix:String):String {
+    if (!text.endsWith(suffix)) return text;
+    return text.slice(text.startIndex(), text.utf8Bytes().textIndex(text.byteLength() - suffix.byteLength()));
   }
 
   static function disposeMap(map:Map<String, CompiledBlueprint>):Void {
