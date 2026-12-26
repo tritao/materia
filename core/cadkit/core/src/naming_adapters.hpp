@@ -9,6 +9,7 @@
 #include <BRepOffsetAPI_DraftAngle.hxx>
 #include <BRepOffsetAPI_MakeOffset.hxx>
 #include <BRepOffsetAPI_MakePipe.hxx>
+#include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
@@ -134,6 +135,34 @@ inline ElementMapPtr pipe_names(const NamedShape& profile, const NamedShape& spi
         return result;
     };
     return propagate({profile, spine}, &history, pipe.Shape());
+}
+
+// Sweep via MakePipeShell: side faces generated from profile wire edges, optional start/end caps.
+inline ElementMapPtr pipe_shell_names(
+    const NamedShape& profile_wire,
+    BRepOffsetAPI_MakePipeShell& pipe,
+    const TopoDS_Shape& result_shape) {
+    LambdaHistory history;
+    history.on_deleted = [](const TopoDS_Shape&) { return true; };
+    history.on_generated = [&](const TopoDS_Shape& source, std::size_t) {
+        Generated result;
+        if (source.ShapeType() == TopAbs_EDGE) {
+            for (const auto& face : shapes_of(pipe.Generated(source))) {
+                if (face.ShapeType() == TopAbs_FACE) {
+                    result.emplace_back(face, "side");
+                }
+            }
+        }
+        return result;
+    };
+    auto propagated = propagate({profile_wire}, &history, result_shape);
+    std::vector<std::pair<TopoDS_Shape, std::string>> caps;
+    if (!pipe.FirstShape().IsNull()) caps.emplace_back(pipe.FirstShape(), "start");
+    if (!pipe.LastShape().IsNull() && !pipe.LastShape().IsSame(pipe.FirstShape())) {
+        caps.emplace_back(pipe.LastShape(), "end");
+    }
+    if (caps.empty()) return propagated;
+    return with_face_roles(result_shape, *propagated, caps);
 }
 
 // Wire offset: each edge's offset is `offset(edge)`.

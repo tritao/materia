@@ -24,6 +24,8 @@ struct FeatureGraphRequest {
     std::uint32_t profile_loop_count = 0;
     const double* profile_loop_z = nullptr;
     std::uint32_t profile_loop_z_count = 0;
+    const double* path_xyz = nullptr;
+    std::uint32_t path_xyz_count = 0;
     const double* input_mesh_xyz = nullptr;
     std::uint32_t input_mesh_xyz_count = 0;
     const std::uint32_t* input_mesh_indices = nullptr;
@@ -47,14 +49,35 @@ struct FeatureGraphRigidTransform {
     cad_vec3 t;
 };
 
+struct FeatureGraphSweepFrame {
+    cad_vec3 origin;
+    cad_vec3 x_axis;
+    cad_vec3 y_axis;
+    cad_vec3 tangent;
+    cad_vec3 ortho_x;
+    cad_vec3 ortho_y;
+};
+
 inline constexpr std::uint32_t kMaxFeaturePatternInstances = 256u;
 inline constexpr std::uint32_t kMaxFeatureLoftSections = 64u;
+inline constexpr std::uint32_t kMaxFeatureSweepPathPoints = 1024u;
 inline constexpr std::uint32_t kFeatureLoftValidFlags = CAD_FEATURE_OP_FLAG_LOFT_RULED;
+inline constexpr std::uint32_t kFeatureSweepValidFlags = CAD_FEATURE_OP_FLAG_SWEEP_CLOSED;
 inline constexpr std::uint32_t kFeatureEdgeSelectValidFlags =
     CAD_FEATURE_EDGE_SELECT_TOP |
     CAD_FEATURE_EDGE_SELECT_BOTTOM |
     CAD_FEATURE_EDGE_SELECT_VERTICAL |
     CAD_FEATURE_EDGE_SELECT_FEATURE_TAG;
+inline constexpr std::uint32_t kFeatureShellFaceSelectMask =
+    CAD_FEATURE_FACE_SELECT_TOP |
+    CAD_FEATURE_FACE_SELECT_BOTTOM |
+    CAD_FEATURE_FACE_SELECT_FRONT |
+    CAD_FEATURE_FACE_SELECT_BACK |
+    CAD_FEATURE_FACE_SELECT_LEFT |
+    CAD_FEATURE_FACE_SELECT_RIGHT |
+    CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+inline constexpr std::uint32_t kFeatureShellValidFlags =
+    kFeatureShellFaceSelectMask | CAD_FEATURE_OP_FLAG_SHELL_OUTWARD;
 
 struct FeatureGraphStatus {
     cad_result code = CAD_OK;
@@ -95,6 +118,17 @@ std::vector<std::vector<cad_vec2>> align_loft_sections_cyclic(
     const std::vector<std::vector<cad_vec2>>& sections);
 std::vector<std::vector<cad_vec2>> align_and_resample_loft_sections(
     const std::vector<std::vector<cad_vec2>>& sections);
+
+// Shared pure-data sweep helpers so OCCT and Manifold agree on 3D spine waypoints,
+// parallel-transport (Bishop) frames, closed-loop twist closure, and miter-plane
+// half-angle cross-section projection at every interior bend.
+std::vector<cad_vec3> extract_sweep_path_points(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op);
+std::vector<FeatureGraphSweepFrame> compute_sweep_frames(
+    const std::vector<cad_vec3>& points,
+    const cad_vec3* optional_x_axis,
+    bool closed);
 
 // Shared pure-data circular pattern helpers so OCCT and Manifold compute identical
 // angular stepping and 3D rigid transforms for every pattern instance.

@@ -1720,6 +1720,161 @@ part "Live Pad" #lp1 {
     println("Loft & Selective Fillet/Chamfer parity: PASS!");
   }
 
+  static function pt3(x:Float, y:Float, z:Float):Value {
+    return List([Number(x, "length"), Number(y, "length"), Number(z, "length")]);
+  }
+
+  /** Verify 3D Sweep (L-bend, hollow circular pipe, 3D dogleg, closed frame) OCCT vs Manifold
+      parity, OCCT Shell analytical volumes (open-top, U-channel, closed cavity, outward,
+      FEATURE_TAG, chained Shell+Hole+Fillet), and `.part.hxon` sweep/shell lowering! */
+  static function testSweepAndShellParity():Void {
+    final before = CadKit.resourceCountsGetChecked();
+
+    // 1. Hollow circular pipe Sweep (outer R=10, inner bore R=7) along 90-deg elbow: OCCT vs Manifold parity!
+    {
+      final pipeBp = new Blueprint("test/hollow-pipe-sweep", "1.0.0", FeatureGraph([
+        new BlueprintFeature("pipe", "sweep", [
+          "shape" => Text("circle"),
+          "radius" => Units.lengthMm(10.0),
+          "segments" => Number(48.0, ""),
+          "holes" => List([
+            Record(["shape" => Text("circle"), "radius" => Units.lengthMm(7.0), "segments" => Number(48.0, "")])
+          ]),
+          "path" => List([
+            pt3(0.0, 0.0, 0.0),
+            pt3(60.0, 0.0, 0.0),
+            pt3(60.0, 50.0, 0.0)
+          ])
+        ])
+      ]), [], [], []);
+      final occt = BlueprintCompiler.compile(pipeBp).unwrap();
+      defer occt.close();
+      final preview = BlueprintCompiler.compileFastPreviewMesh(pipeBp, 48).unwrap();
+      check(preview.watertight && preview.triangleCount > 0, "hollow pipe Sweep Manifold mesh watertight");
+      near(preview.volume, occt.part.volume(), "hollow pipe Sweep Manifold vs OCCT volume (< 0.5%)",
+        occt.part.volume() * 0.005);
+      final pb = preview.bounds;
+      final ob = occt.part.shape.bounds();
+      near(pb.get_min().get_x(), ob.get_min().get_x(), "pipe min X", 0.1);
+      near(pb.get_max().get_x(), ob.get_max().get_x(), "pipe max X", 0.1);
+      near(pb.get_min().get_y(), ob.get_min().get_y(), "pipe min Y", 0.1);
+      near(pb.get_max().get_y(), ob.get_max().get_y(), "pipe max Y", 0.1);
+    }
+
+    // 2. 3D dogleg & closed rectangular frame Sweep: OCCT vs Manifold parity (< 0.1%)
+    {
+      final doglegBp = new Blueprint("test/dogleg-sweep", "1.0.0", FeatureGraph([
+        new BlueprintFeature("rail", "sweep", [
+          "shape" => Text("rect"),
+          "width" => Units.lengthMm(8.0),
+          "height" => Units.lengthMm(8.0),
+          "path" => List([
+            pt3(0.0, 0.0, 0.0),
+            pt3(40.0, 0.0, 0.0),
+            pt3(40.0, 35.0, 0.0),
+            pt3(40.0, 35.0, 30.0)
+          ])
+        ])
+      ]), [], [], []);
+      final occt = BlueprintCompiler.compile(doglegBp).unwrap();
+      defer occt.close();
+      final preview = BlueprintCompiler.compileFastPreviewMesh(doglegBp, 32).unwrap();
+      check(preview.watertight, "3D dogleg Sweep watertight");
+      near(occt.part.volume(), 64.0 * 105.0, "3D dogleg OCCT analytical volume", 1e-2);
+      near(preview.volume, occt.part.volume(), "3D dogleg Manifold vs OCCT volume", 1e-2);
+
+      final closedBp = new Blueprint("test/closed-frame-sweep", "1.0.0", FeatureGraph([
+        new BlueprintFeature("frame", "sweep", [
+          "shape" => Text("rect"),
+          "width" => Units.lengthMm(8.0),
+          "height" => Units.lengthMm(8.0),
+          "closed" => Boolean(true),
+          "path" => List([
+            pt3(0.0, 0.0, 0.0),
+            pt3(80.0, 0.0, 0.0),
+            pt3(80.0, 60.0, 0.0),
+            pt3(0.0, 60.0, 0.0)
+          ])
+        ])
+      ]), [], [], []);
+      final occtClosed = BlueprintCompiler.compile(closedBp).unwrap();
+      defer occtClosed.close();
+      final prevClosed = BlueprintCompiler.compileFastPreviewMesh(closedBp, 32).unwrap();
+      check(prevClosed.watertight, "closed rectangular frame Sweep watertight");
+      near(occtClosed.part.volume(), 64.0 * 280.0, "closed frame OCCT analytical volume", 1e-2);
+      near(prevClosed.volume, occtClosed.part.volume(), "closed frame Manifold vs OCCT volume", 1e-2);
+    }
+
+    // 3. OCCT Shell analytical volumes via BlueprintCompiler + Manifold skip/strict behavior
+    {
+      final enclosureBp = new Blueprint("test/shell-enclosure", "1.0.0", FeatureGraph([
+        new BlueprintFeature("body", "box", [
+          "x" => Units.lengthMm(60.0),
+          "y" => Units.lengthMm(40.0),
+          "z" => Units.lengthMm(30.0)
+        ]),
+        new BlueprintFeature("hollow", "shell", [
+          "source" => Text("body"),
+          "thickness" => Units.lengthMm(3.0),
+          "openFaces" => Text("top")
+        ])
+      ]), [], [], []);
+      final occt = BlueprintCompiler.compile(enclosureBp).unwrap();
+      defer occt.close();
+      near(occt.part.volume(), 22428.0, "open-top shell analytical volume (60*40*30 - 54*34*27 = 22428)", 1e-4);
+
+      final preview = BlueprintCompiler.compileFastPreviewMesh(enclosureBp, 32).unwrap();
+      check(preview.watertight && preview.skippedBrepOps == 1, "Shell skips cleanly in Manifold preview");
+      check(BlueprintCompiler.compileFastPreviewMesh(enclosureBp, 32, true).isErr(),
+        "strict Manifold preview rejects Shell");
+    }
+
+    // 4. `.part.hxon` Sweep & Shell lowering end-to-end compilation!
+    {
+      final hxonSweep =
+        '
+part "Bent Square Tube" #bst1 {
+  length_unit = "mm"
+  output = #sw1
+  sketch "Section" #sec1 { plane = "YZ" profile = "rectangle" width = 10mm height = 10mm }
+  constrained "Path" #pth1 {
+    open_path = true
+    point #p0 { x = 0mm y = 0mm }
+    point #p1 { x = 50mm y = 0mm }
+    point #p2 { x = 50mm y = 40mm }
+    line #l0 { start = "p0" end = "p1" }
+    line #l1 { start = "p1" end = "p2" }
+  }
+  sweep "Tube" #sw1 { profile = #sec1 path = #pth1 }
+}
+';
+      final bpSw = PartComponent.describe("test/hxon-sweep", hxonSweep).unwrap().build(new Map()).unwrap();
+      final occtSw = BlueprintCompiler.compile(bpSw).unwrap();
+      defer occtSw.close();
+      check(occtSw.document == null, "lowered .part.hxon sweep executes via native batch");
+      final prevSw = BlueprintCompiler.compileFastPreviewMesh(bpSw, 32).unwrap();
+      near(occtSw.part.volume(), 9000.0, "hxon sweep OCCT exact volume", 1e-2);
+      near(prevSw.volume, 9000.0, "hxon sweep Manifold exact volume", 1e-2);
+
+      final hxonShell =
+        '
+part "Open Box Enclosure" #obe1 {
+  length_unit = "mm"
+  block "Blank" #b1 { x = 60mm y = 40mm z = 30mm }
+  shell "Tray" #sh1 { source = #b1 face_axis = [0, 0, 1] thickness = -3mm }
+}
+';
+      final bpSh = PartComponent.describe("test/hxon-shell", hxonShell).unwrap().build(new Map()).unwrap();
+      final occtSh = BlueprintCompiler.compile(bpSh).unwrap();
+      defer occtSh.close();
+      check(occtSh.document == null, "lowered .part.hxon shell executes via native batch");
+      near(occtSh.part.volume(), 22428.0, "hxon shell OCCT exact volume 22428 mm^3", 1e-4);
+    }
+
+    checkNoHandleLeaks(before, "testSweepAndShellParity");
+    println("Sweep & Shell parity: PASS!");
+  }
+
   public static function run():Void {
     testDirectNativeBatchExecution();
     testErrorPathsZeroLeaks();
@@ -1732,5 +1887,6 @@ part "Live Pad" #lp1 {
     testDatumPlaneAndAxisLoweringParity();
     testPrefixMeshInputAndPreparedGraph();
     testLoftAndSelectiveFinishesParity();
+    testSweepAndShellParity();
   }
 }

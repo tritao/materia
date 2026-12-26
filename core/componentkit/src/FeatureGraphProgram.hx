@@ -27,16 +27,29 @@ class FeatureGraphOpCode {
   public static inline final CIRCULAR_PATTERN = 15;
   public static inline final MESH_INPUT = 16;
   public static inline final LOFT = 17;
+  public static inline final SWEEP = 18;
+  public static inline final SHELL = 19;
   public static inline final NO_INPUT = -1;
   public static inline final FLAG_CIRCULAR_NO_ORIENT = 1;
   public static inline final FLAG_LOFT_RULED = 1;
+  public static inline final FLAG_SWEEP_CLOSED = 1;
   public static inline final EDGE_SELECT_ALL = 0;
   public static inline final EDGE_SELECT_TOP = 1;
   public static inline final EDGE_SELECT_BOTTOM = 2;
   public static inline final EDGE_SELECT_VERTICAL = 4;
   public static inline final EDGE_SELECT_FEATURE_TAG = 8;
+  public static inline final FACE_SELECT_NONE = 0;
+  public static inline final FACE_SELECT_TOP = 1;
+  public static inline final FACE_SELECT_BOTTOM = 2;
+  public static inline final FACE_SELECT_FRONT = 4;
+  public static inline final FACE_SELECT_BACK = 8;
+  public static inline final FACE_SELECT_LEFT = 16;
+  public static inline final FACE_SELECT_RIGHT = 32;
+  public static inline final FACE_SELECT_FEATURE_TAG = 64;
+  public static inline final FLAG_SHELL_OUTWARD = 128;
   public static inline final MAX_PATTERN_INSTANCES = 256;
   public static inline final MAX_LOFT_SECTIONS = 64;
+  public static inline final MAX_SWEEP_PATH_POINTS = 1024;
   public static inline final DEFAULT_PROFILE_SEGMENTS = 64;
 }
 
@@ -74,12 +87,14 @@ struct FeatureGraphBounds {
   public final maxZ:Float;
 }
 
-/** Complete backend-agnostic FeatureGraph IR program (ops, 2D profile side-table, and index metadata). */
+/** Complete backend-agnostic FeatureGraph IR program (ops, 2D profile & 3D path side-tables, and index metadata). */
 struct FeatureGraphProgramData {
   public final ops:ReadonlyArray<FeatureGraphOpData>;
   public final profileXy:ReadonlyArray<Float>;
   public final profileLoopCounts:ReadonlyArray<Int>;
   public final profileLoopZ:ReadonlyArray<Float>;
+  public final pathXyz:ReadonlyArray<Float>;
+  public final pathPointCounts:ReadonlyArray<Int>;
   public final outputOpIndex:Int;
   public final idToOpIndex:Map<String, Int>;
   public final consumed:Map<Int, Bool>;
@@ -129,6 +144,9 @@ class FeatureGraphProgram {
     final profileXy:Array<Float> = [];
     final profileLoopCounts:Array<Int> = [];
     final profileLoopZ:Array<Float> = [];
+    final pathXyz:Array<Float> = [];
+    final pathPointCounts:Array<Int> = [];
+    var totalPathPoints = 0;
     final idToOpIndex = new Map<String, Int>();
     final consumed = new Map<Int, Bool>();
     var lastSolidIdx = -1;
@@ -380,6 +398,88 @@ class FeatureGraphProgram {
             ox, oy, oz, xDir.x, xDir.y, xDir.z, zDir.x, zDir.y, zDir.z, 0.0, 0.0, 0.0, 0.0, loopOffset,
             sectionLoops.length, opFlags, tag));
 
+        case "sweep":
+          final sweepSegs = try resolveCurveSegments(fields, defaultCurveSegs, 'sweep "${f.id}"');
+          final outerLoop = try readProfileLoop(fields, false, sweepSegs, 'sweep "${f.id}"');
+          final holeLoops:Array<Array<Pt2>> = [];
+          final holesVal = fields.get("holes");
+          if (holesVal != null) {
+            if (holesVal is List(items)) {
+              for (idx in 0...items.length) {
+                holeLoops.push(try readHoleLoop(items[idx], sweepSegs, 'sweep "${f.id}" holes[$idx]'));
+              }
+            } else {
+              return Err('FeatureGraph sweep "${f.id}" holes must be a list of 2D point loops or shape descriptors');
+            }
+          }
+          final closed = readBool(fields, ["closed"], false);
+          final pathPts = try readSweepPath3D(fields, closed, sweepSegs, 'sweep "${f.id}"');
+          final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+          final xHint = if (hasXAxis) {
+            try readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0}, 'sweep "${f.id}" xAxis');
+          } else {
+            {x: 0.0, y: 0.0, z: 0.0};
+          };
+          final loopOffset = profileLoopCounts.length;
+          appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(outerLoop, true), 0.0);
+          for (holeLoop in holeLoops)
+            appendProfileLoop(profileXy, profileLoopCounts, profileLoopZ, normalizeLoopWinding(holeLoop, false), 0.0);
+          final pathOffset = totalPathPoints;
+          for (pt in pathPts) {
+            pathXyz.push(pt.x);
+            pathXyz.push(pt.y);
+            pathXyz.push(pt.z);
+          }
+          pathPointCounts.push(pathPts.length);
+          totalPathPoints += pathPts.length;
+          final opFlags = closed ? FeatureGraphOpCode.FLAG_SWEEP_CLOSED : 0;
+          opIndex = ops.length;
+          ops.push(makeOp(FeatureGraphOpCode.SWEEP, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
+            xHint.x, xHint.y, xHint.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, pathOffset, pathPts.length, 0.0, 0.0, loopOffset,
+            1 + holeLoops.length, opFlags, tag));
+
+        case "shell":
+          final srcId = readString(fields, ["source", "target"]);
+          final srcIdx = srcId != null ? (idToOpIndex.get(srcId) ?? -1) : lastSolidIdx;
+          if (srcIdx < 0) {
+            return Err('FeatureGraph shell "${f.id}" missing source feature');
+          }
+          final thickness = try requireLength(fields, ["thickness", "wallThickness", "wall_thickness"],
+            'shell "${f.id}"');
+          if (!Math.isFinite(thickness) || thickness <= 1e-9) {
+            return Err('FeatureGraph shell "${f.id}" thickness must be finite and positive');
+          }
+          var opFlags = try readFaceSelectorFlags(fields, 'shell "${f.id}"');
+          final featureRef = readString(fields, ["feature", "featureTag", "feature_tag"]);
+          var toolIdx = FeatureGraphOpCode.NO_INPUT;
+          if (featureRef != null && featureRef.trim() != "") {
+            final resolvedTagIdx = idToOpIndex.get(featureRef.trim());
+            if (resolvedTagIdx == null) {
+              return Err('FeatureGraph shell "${f.id}" unknown feature tag reference "$featureRef"');
+            }
+            toolIdx = resolvedTagIdx;
+            opFlags = opFlags | FeatureGraphOpCode.FACE_SELECT_FEATURE_TAG;
+          }
+          if (readBool(fields, ["outward"], false)) {
+            opFlags = opFlags | FeatureGraphOpCode.FLAG_SHELL_OUTWARD;
+          }
+          final hasAxis = fields.exists("axis") || fields.exists("zAxis") || fields.exists("z_axis");
+          final zDir = if (hasAxis) {
+            try readUnitVec3(fields, ["axis", "zAxis", "z_axis"], {x: 0.0, y: 0.0, z: 1.0}, 'shell "${f.id}" axis');
+          } else {
+            {x: 0.0, y: 0.0, z: 0.0};
+          };
+          final hasXAxis = fields.exists("xAxis") || fields.exists("x_axis");
+          final xDir = if (hasXAxis) {
+            try readUnitVec3(fields, ["xAxis", "x_axis"], {x: 1.0, y: 0.0, z: 0.0}, 'shell "${f.id}" xAxis');
+          } else {
+            {x: 0.0, y: 0.0, z: 0.0};
+          };
+          consumed.set(srcIdx, true);
+          opIndex = ops.length;
+          ops.push(makeOp(FeatureGraphOpCode.SHELL, srcIdx, toolIdx, zDir.x, zDir.y, zDir.z, xDir.x, xDir.y, xDir.z,
+            0.0, 0.0, 0.0, thickness, 0.0, 0.0, 0.0, 0, 0, opFlags, tag));
+
         case "extrude":
           final outerLoop = try readProfileLoop(fields, false, defaultCurveSegs, 'extrude "${f.id}"');
           final holeLoops:Array<Array<Pt2>> = [];
@@ -571,8 +671,8 @@ class FeatureGraphProgram {
       outputOpIndex = resolvedOut;
     }
 
-    return Ok(new FeatureGraphProgramData(ops, profileXy, profileLoopCounts, profileLoopZ, outputOpIndex, idToOpIndex,
-      consumed));
+    return Ok(new FeatureGraphProgramData(ops, profileXy, profileLoopCounts, profileLoopZ, pathXyz, pathPointCounts,
+      outputOpIndex, idToOpIndex, consumed));
   }
 
   /** Build a single-box fallback program centered at `(cx, cy, cz)` with extents `(sx, sy, sz)`. */
@@ -580,7 +680,7 @@ class FeatureGraphProgram {
       cz:Float):FeatureGraphProgramData {
     final op = makeOp(FeatureGraphOpCode.BOX, FeatureGraphOpCode.NO_INPUT, FeatureGraphOpCode.NO_INPUT,
       cx - sx * 0.5, cy - sy * 0.5, cz - sz * 0.5, sx, sy, sz, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, "");
-    return new FeatureGraphProgramData([op], [], [], [], -1, new Map(), new Map());
+    return new FeatureGraphProgramData([op], [], [], [], [], [], -1, new Map(), new Map());
   }
 
   /** Serialize a `FeatureGraphProgramData` into canonical JSON wire fields for browser/Wasm/IPC consumers. */
@@ -608,7 +708,9 @@ class FeatureGraphProgram {
       new JsonField("ops", List(opsJson)),
       new JsonField("profileXy", List([for (v in program.profileXy) jsonNum(v)])),
       new JsonField("profileLoopCounts", List([for (c in program.profileLoopCounts) Integer(Int64.ofInt(c))])),
-      new JsonField("profileLoopZ", List([for (z in program.profileLoopZ) jsonNum(z)]))
+      new JsonField("profileLoopZ", List([for (z in program.profileLoopZ) jsonNum(z)])),
+      new JsonField("pathXyz", List([for (v in program.pathXyz) jsonNum(v)])),
+      new JsonField("pathPointCounts", List([for (c in program.pathPointCounts) Integer(Int64.ofInt(c))]))
     ];
   }
 
@@ -857,6 +959,55 @@ class FeatureGraphProgram {
             b = acc;
           }
 
+        case FeatureGraphOpCode.SWEEP:
+          if (op.profileLoopCount > 0 && op.profileLoopOffset >= 0
+            && op.profileLoopOffset < program.profileLoopCounts.length) {
+            final vertCount = program.profileLoopCounts[op.profileLoopOffset];
+            final baseVert = loopOffsets[op.profileLoopOffset];
+            final pathOff = Math.round(op.p0);
+            final pathCnt = Math.round(op.p1);
+            final closed = (op.flags & FeatureGraphOpCode.FLAG_SWEEP_CLOSED) != 0;
+            if (vertCount >= 3 && (baseVert + vertCount) * 2 <= program.profileXy.length && pathOff >= 0
+              && pathCnt >= (closed ? 3 : 2) && (pathOff + pathCnt) * 3 <= program.pathXyz.length) {
+              final pts:Array<Vec3> = [];
+              for (k in 0...pathCnt) {
+                final idx = (pathOff + k) * 3;
+                pts.push({
+                  x: program.pathXyz[idx],
+                  y: program.pathXyz[idx + 1],
+                  z: program.pathXyz[idx + 2]
+                });
+              }
+              final optX:Null<Vec3> = (op.ax * op.ax + op.ay * op.ay + op.az * op.az > 1e-24)
+                ? {x: op.ax, y: op.ay, z: op.az}
+                : null;
+              final frames = computeSweepFrames(pts, optX, closed);
+              var acc:Null<FeatureGraphBounds> = null;
+              for (fr in frames) {
+                for (v in 0...vertCount) {
+                  final u = program.profileXy[(baseVert + v) * 2];
+                  final w = program.profileXy[(baseVert + v) * 2 + 1];
+                  acc = expandPoint(acc, fr.origin.x + fr.xAxis.x * u + fr.yAxis.x * w,
+                    fr.origin.y + fr.xAxis.y * u + fr.yAxis.y * w, fr.origin.z + fr.xAxis.z * u + fr.yAxis.z * w);
+                }
+              }
+              b = acc;
+            }
+          }
+
+        case FeatureGraphOpCode.SHELL:
+          if (op.target >= 0 && op.target < i) {
+            final tb = opBounds[op.target];
+            if (tb != null) {
+              if ((op.flags & FeatureGraphOpCode.FLAG_SHELL_OUTWARD) != 0 && Math.isFinite(op.p0) && op.p0 > 0.0) {
+                b = makeFiniteBounds(tb.minX - op.p0, tb.minY - op.p0, tb.minZ - op.p0, tb.maxX + op.p0,
+                  tb.maxY + op.p0, tb.maxZ + op.p0);
+              } else {
+                b = tb;
+              }
+            }
+          }
+
         default:
       }
 
@@ -1089,6 +1240,191 @@ class FeatureGraphProgram {
       };
     }
     return Ok(FeatureGraphOpCode.EDGE_SELECT_ALL);
+  }
+
+  static function parseFaceSelectorToken(raw:String, owner:String):Result<Int, String> {
+    return switch raw.trim().toLowerCase() {
+      case "", "none", "closed": Ok(FeatureGraphOpCode.FACE_SELECT_NONE);
+      case "top", "+z": Ok(FeatureGraphOpCode.FACE_SELECT_TOP);
+      case "bottom", "-z": Ok(FeatureGraphOpCode.FACE_SELECT_BOTTOM);
+      case "front", "-y": Ok(FeatureGraphOpCode.FACE_SELECT_FRONT);
+      case "back", "+y": Ok(FeatureGraphOpCode.FACE_SELECT_BACK);
+      case "left", "-x": Ok(FeatureGraphOpCode.FACE_SELECT_LEFT);
+      case "right", "+x": Ok(FeatureGraphOpCode.FACE_SELECT_RIGHT);
+      case "top_bottom", "top-bottom", "ends":
+        Ok(FeatureGraphOpCode.FACE_SELECT_TOP | FeatureGraphOpCode.FACE_SELECT_BOTTOM);
+      case other:
+        Err('$owner unknown face selector "$other" (expected none, top, bottom, front, back, left, right, or top_bottom)');
+    };
+  }
+
+  static function readFaceSelectorFlags(fields:Map<String, Value>, owner:String):Result<Int, String> {
+    for (key in ["openFaces", "open_faces", "faces", "selector"]) {
+      final v = fields.get(key);
+      if (v == null) continue;
+      return switch v {
+        case Text(s):
+          parseFaceSelectorToken(s, owner);
+        case List(items):
+          if (items.length == 0) return Ok(FeatureGraphOpCode.FACE_SELECT_NONE);
+          var mask = 0;
+          for (item in items) {
+            if (item is Text(tok)) {
+              final bit = try parseFaceSelectorToken(tok, owner);
+              mask = mask | bit;
+            } else {
+              return Err('$owner face selector list must contain strings');
+            }
+          }
+          Ok(mask);
+        default:
+          Err('$owner face selector must be a string or list of strings');
+      };
+    }
+    return Ok(FeatureGraphOpCode.FACE_SELECT_NONE);
+  }
+
+  static function readSweepPath3D(fields:Map<String, Value>, closed:Bool, defaultSegs:Int,
+      owner:String):Result<Array<Vec3>, String> {
+    final pathVal = fields.get("path");
+    final items = switch pathVal {
+      case List(arr): arr;
+      default: return Err('$owner requires a path list of 3D [x, y, z] waypoints');
+    };
+    final defaultBendRadius = readOptionalLength(fields, ["bendRadius", "bend_radius"]) ?? 0.0;
+    if (!Math.isFinite(defaultBendRadius) || defaultBendRadius < 0.0) {
+      return Err('$owner bendRadius must be finite and >= 0');
+    }
+    final rawPts:Array<{pt:Vec3, radius:Float, segs:Int}> = [];
+    for (idx in 0...items.length) {
+      switch items[idx] {
+        case List(coords) if (coords.length == 3):
+          final pt = try decodeVec3Items(coords, '$owner path[$idx]');
+          rawPts.push({pt: pt, radius: defaultBendRadius, segs: defaultSegs});
+        case Record(rec):
+          final pt = if (rec.exists("point")) {
+            try readRawVec3(rec, ["point"], {x: 0.0, y: 0.0, z: 0.0}, '$owner path[$idx].point');
+          } else {
+            final px = try requireLength(rec, ["x"], '$owner path[$idx]');
+            final py = try requireLength(rec, ["y"], '$owner path[$idx]');
+            final pz = readLength(rec, ["z"], 0.0);
+            {x: px, y: py, z: pz};
+          };
+          final r = readOptionalLength(rec, ["radius", "bendRadius", "bend_radius"]) ?? defaultBendRadius;
+          if (!Math.isFinite(r) || r < 0.0) return Err('$owner path[$idx] bend radius must be >= 0');
+          final s = try resolveCurveSegments(rec, defaultSegs, '$owner path[$idx]');
+          rawPts.push({pt: pt, radius: r, segs: s});
+        default:
+          return Err('$owner path[$idx] must be a 3-element [x, y, z] point or waypoint record');
+      }
+    }
+    if (closed && rawPts.length >= 2) {
+      final first = rawPts[0].pt;
+      final last = rawPts[rawPts.length - 1].pt;
+      final d = sub3(last, first);
+      if (dot3(d, d) <= 1e-18) rawPts.pop();
+    }
+    final minPts = closed ? 3 : 2;
+    if (rawPts.length < minPts) {
+      return Err('$owner requires at least $minPts path waypoints');
+    }
+
+    var anyBend = false;
+    for (k in 0...rawPts.length) {
+      if ((closed || (k > 0 && k + 1 < rawPts.length)) && rawPts[k].radius > 1e-9) {
+        anyBend = true;
+        break;
+      }
+    }
+
+    final expanded:Array<Vec3> = if (!anyBend) {
+      [for (wp in rawPts) wp.pt];
+    } else {
+      final out:Array<Vec3> = [];
+      final n = rawPts.length;
+      for (k in 0...n) {
+        final wp = rawPts[k];
+        if ((!closed && (k == 0 || k + 1 == n)) || wp.radius <= 1e-9) {
+          out.push(wp.pt);
+          continue;
+        }
+        final prev = rawPts[(k + n - 1) % n].pt;
+        final next = rawPts[(k + 1) % n].pt;
+        final vIn = sub3(wp.pt, prev);
+        final vOut = sub3(next, wp.pt);
+        final lenIn = Math.sqrt(dot3(vIn, vIn));
+        final lenOut = Math.sqrt(dot3(vOut, vOut));
+        if (lenIn <= 1e-9 || lenOut <= 1e-9) {
+          return Err('$owner path has zero-length segment adjacent to bend $k');
+        }
+        final tIn = scale3(vIn, 1.0 / lenIn);
+        final tOut = scale3(vOut, 1.0 / lenOut);
+        final cosTurn = Math.max(-1.0, Math.min(1.0, dot3(tIn, tOut)));
+        if (cosTurn >= 1.0 - 1e-9) {
+          out.push(wp.pt);
+          continue;
+        }
+        if (cosTurn <= -0.999) {
+          return Err('$owner path folds back 180 degrees at corner $k');
+        }
+        final turnAngle = Math.acos(cosTurn);
+        final trimDist = wp.radius * Math.tan(turnAngle * 0.5);
+        if (trimDist >= Math.min(lenIn, lenOut) * 0.499) {
+          return Err('$owner path[$k] bend radius ${wp.radius} is too large for adjacent segments');
+        }
+        final pStart = sub3(wp.pt, scale3(tIn, trimDist));
+        final inPlane = norm3(sub3(tOut, scale3(tIn, cosTurn)));
+        final center = {
+          x: pStart.x + inPlane.x * wp.radius,
+          y: pStart.y + inPlane.y * wp.radius,
+          z: pStart.z + inPlane.z * wp.radius
+        };
+        final e0 = scale3(inPlane, -1.0);
+        final e1 = tIn;
+        var arcSteps = Math.ceil((turnAngle / (2.0 * Math.PI)) * Math.max(8, wp.segs));
+        if (arcSteps < 2) arcSteps = 2;
+        if (arcSteps > 128) arcSteps = 128;
+        for (s in 0...(arcSteps + 1)) {
+          final a = turnAngle * (s / arcSteps);
+          final ca = Math.cos(a);
+          final sa = Math.sin(a);
+          final q:Vec3 = {
+            x: center.x + wp.radius * (e0.x * ca + e1.x * sa),
+            y: center.y + wp.radius * (e0.y * ca + e1.y * sa),
+            z: center.z + wp.radius * (e0.z * ca + e1.z * sa)
+          };
+          if (out.length > 0) {
+            final last = out[out.length - 1];
+            final diff = sub3(q, last);
+            if (dot3(diff, diff) <= 1e-18) continue;
+          }
+          out.push(q);
+        }
+      }
+      out;
+    };
+
+    if (expanded.length < minPts || expanded.length > FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS) {
+      return Err('$owner path waypoint count (${expanded.length}) must be in [$minPts, ${FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS}]');
+    }
+    return Ok(expanded);
+  }
+
+  static function decodeVec3Items(items:ReadonlyArray<Value>, owner:String):Result<Vec3, String> {
+    if (items.length != 3) return Err('$owner must be a 3-element vector');
+    final nums:Array<Float> = [];
+    for (item in items) {
+      if (item is Number(n, dim)) {
+        if ((dim == "" || dim == "length") && Math.isFinite(n)) {
+          nums.push(n);
+        } else {
+          return Err('$owner requires 3 finite numeric components');
+        }
+      } else {
+        return Err('$owner requires 3 finite numeric components');
+      }
+    }
+    return Ok({x: nums[0], y: nums[1], z: nums[2]});
   }
 
   static function readPoint2DList(value:Value, owner:String, curveSegments:Int):Result<Array<Pt2>, String> {
@@ -1509,6 +1845,111 @@ class FeatureGraphProgram {
     final dx = canonicalPerpendicularX(dz);
     final dy = norm3(cross3(dz, dx));
     return {dx: dx, dy: dy, dz: dz};
+  }
+
+  static function parallelTransportX(tPrev:Vec3, xPrev:Vec3, tCurr:Vec3):Vec3 {
+    final c = Math.max(-1.0, Math.min(1.0, dot3(tPrev, tCurr)));
+    final axis = cross3(tPrev, tCurr);
+    final sSq = dot3(axis, axis);
+    var xRot = xPrev;
+    if (sSq > 1e-24) {
+      final s = Math.sqrt(sSq);
+      final u = scale3(axis, 1.0 / s);
+      final ux = cross3(u, xPrev);
+      final uDotX = dot3(u, xPrev);
+      final omc = 1.0 - c;
+      xRot = {
+        x: xPrev.x * c + ux.x * s + u.x * (uDotX * omc),
+        y: xPrev.y * c + ux.y * s + u.y * (uDotX * omc),
+        z: xPrev.z * c + ux.z * s + u.z * (uDotX * omc)
+      };
+    }
+    return norm3(sub3(xRot, scale3(tCurr, dot3(xRot, tCurr))));
+  }
+
+  static function projectMiterFrame(origin:Vec3, tRef:Vec3, tOther:Vec3, orthoX:Vec3, orthoY:Vec3):{
+    origin:Vec3,
+    xAxis:Vec3,
+    yAxis:Vec3
+  } {
+    final bis:Vec3 = {x: tRef.x + tOther.x, y: tRef.y + tOther.y, z: tRef.z + tOther.z};
+    final bLenSq = dot3(bis, bis);
+    if (!Math.isFinite(bLenSq) || bLenSq <= 1e-24) {
+      return {origin: origin, xAxis: orthoX, yAxis: orthoY};
+    }
+    final m = scale3(bis, 1.0 / Math.sqrt(bLenSq));
+    final denom = Math.max(dot3(tRef, m), 0.25);
+    final kx = dot3(orthoX, m) / denom;
+    final ky = dot3(orthoY, m) / denom;
+    return {
+      origin: origin,
+      xAxis: sub3(orthoX, scale3(tRef, kx)),
+      yAxis: sub3(orthoY, scale3(tRef, ky))
+    };
+  }
+
+  static function computeSweepFrames(pts:Array<Vec3>, optionalX:Null<Vec3>, closed:Bool):Array<{
+    origin:Vec3,
+    xAxis:Vec3,
+    yAxis:Vec3
+  }> {
+    final n = pts.length;
+    if (n < 2 || (closed && n < 3)) return [];
+    final segCount = closed ? n : (n - 1);
+    final segT:Array<Vec3> = [];
+    final segLen:Array<Float> = [];
+    for (k in 0...segCount) {
+      final kn = (k + 1) % n;
+      final d = sub3(pts[kn], pts[k]);
+      segLen.push(Math.sqrt(dot3(d, d)));
+      segT.push(norm3(d));
+    }
+    final init = buildFrame(segT[0], optionalX);
+    final segX:Array<Vec3> = [init.dx];
+    final segY:Array<Vec3> = [init.dy];
+    for (k in 1...segCount) {
+      final nx = parallelTransportX(segT[k - 1], segX[k - 1], segT[k]);
+      segX.push(nx);
+      segY.push(norm3(cross3(segT[k], nx)));
+    }
+    if (closed) {
+      final xWrap = parallelTransportX(segT[segCount - 1], segX[segCount - 1], segT[0]);
+      final phi = Math.atan2(dot3(xWrap, segY[0]), dot3(xWrap, segX[0]));
+      if (Math.isFinite(phi) && Math.abs(phi) > 1e-9) {
+        var totalLen = 0.0;
+        for (l in segLen) totalLen += l;
+        if (totalLen > 1e-12) {
+          var accum = 0.0;
+          for (k in 1...segCount) {
+            accum += segLen[k - 1];
+            final delta = -phi * (accum / totalLen);
+            final cd = Math.cos(delta);
+            final sd = Math.sin(delta);
+            final nx = norm3({
+              x: segX[k].x * cd + segY[k].x * sd,
+              y: segX[k].y * cd + segY[k].y * sd,
+              z: segX[k].z * cd + segY[k].z * sd
+            });
+            segX[k] = nx;
+            segY[k] = norm3(cross3(segT[k], nx));
+          }
+        }
+      }
+    }
+    final out:Array<{origin:Vec3, xAxis:Vec3, yAxis:Vec3}> = [];
+    if (!closed) {
+      out.push({origin: pts[0], xAxis: segX[0], yAxis: segY[0]});
+      for (k in 1...(n - 1)) {
+        out.push(projectMiterFrame(pts[k], segT[k - 1], segT[k], segX[k - 1], segY[k - 1]));
+      }
+      out.push({origin: pts[n - 1], xAxis: segX[segCount - 1], yAxis: segY[segCount - 1]});
+    } else {
+      for (k in 0...n) {
+        final prevSeg = (k == 0) ? (segCount - 1) : (k - 1);
+        out.push(projectMiterFrame(pts[k], segT[k], segT[prevSeg], segX[k], segY[k]));
+      }
+    }
+    return out;
   }
 
   static function resolveCircularPatternRadial(unitAxis:Vec3, optionalRadial:Vec3):Vec3 {

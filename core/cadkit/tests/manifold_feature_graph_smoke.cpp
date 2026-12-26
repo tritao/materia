@@ -33,6 +33,17 @@ cad_feature_op make_op(std::uint32_t opcode) {
     return op;
 }
 
+std::vector<cad_feature_profile_loop> make_loops(
+    const std::vector<std::uint32_t>& counts,
+    const std::vector<double>& z = {}) {
+    std::vector<cad_feature_profile_loop> out;
+    out.reserve(counts.size());
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+        out.push_back({counts[i], 0u, i < z.size() ? z[i] : 0.0});
+    }
+    return out;
+}
+
 void assert_zero_handles() {
     cad_resource_counts counts{};
     assert(cad_resource_counts_get(&counts) == CAD_OK);
@@ -93,8 +104,10 @@ void assert_parity_with_occt_profiles(
     double bounds_tol,
     double vol_rel_tol,
     std::uint32_t circular_segments = 0u,
-    const std::vector<double>& profile_loop_z = {}) {
+    const std::vector<double>& profile_loop_z = {},
+    const std::vector<double>& path_xyz = {}) {
     assert_zero_handles();
+    const auto profile_loops = make_loops(profile_loop_counts, profile_loop_z);
 
     // 1. Run Manifold backend first and confirm zero OCCT shapes allocated.
     cad_mesh mesh = 0;
@@ -104,10 +117,10 @@ void assert_parity_with_occt_profiles(
         static_cast<std::uint32_t>(ops.size()),
         profile_xy.empty() ? nullptr : profile_xy.data(),
         static_cast<std::uint32_t>(profile_xy.size()),
-        profile_loop_counts.empty() ? nullptr : profile_loop_counts.data(),
-        static_cast<std::uint32_t>(profile_loop_counts.size()),
-        profile_loop_z.empty() ? nullptr : profile_loop_z.data(),
-        static_cast<std::uint32_t>(profile_loop_z.size()),
+        profile_loops.empty() ? nullptr : profile_loops.data(),
+        static_cast<std::uint32_t>(profile_loops.size()),
+        path_xyz.empty() ? nullptr : path_xyz.data(),
+        static_cast<std::uint32_t>(path_xyz.size()),
         output_op_index,
         CAD_FEATURE_GRAPH_FLAG_NONE,
         circular_segments,
@@ -130,10 +143,10 @@ void assert_parity_with_occt_profiles(
         static_cast<std::uint32_t>(ops.size()),
         profile_xy.empty() ? nullptr : profile_xy.data(),
         static_cast<std::uint32_t>(profile_xy.size()),
-        profile_loop_counts.empty() ? nullptr : profile_loop_counts.data(),
-        static_cast<std::uint32_t>(profile_loop_counts.size()),
-        profile_loop_z.empty() ? nullptr : profile_loop_z.data(),
-        static_cast<std::uint32_t>(profile_loop_z.size()),
+        profile_loops.empty() ? nullptr : profile_loops.data(),
+        static_cast<std::uint32_t>(profile_loops.size()),
+        path_xyz.empty() ? nullptr : path_xyz.data(),
+        static_cast<std::uint32_t>(path_xyz.size()),
         "",
         output_op_index,
         CAD_FEATURE_GRAPH_FLAG_UNNAMED,
@@ -817,7 +830,7 @@ void test_extrude_and_revolve_parity() {
         cad_mesh mesh = 0;
         cad_feature_mesh_summary summary{};
         std::vector<double> bad_xy = {-2.0, 0.0, 10.0, 0.0, 10.0, 10.0, -2.0, 10.0};
-        std::vector<std::uint32_t> counts = {4u};
+        const auto counts = make_loops({4u});
         auto rev = make_op(CAD_FEATURE_OP_REVOLVE);
         rev.b = {0.0, 0.0, 1.0};
         rev.p0 = 360.0;
@@ -1080,7 +1093,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
         cad_mesh mesh = 0;
         cad_feature_mesh_summary summary{};
         std::vector<double> rect_xy = {0.0, 0.0, 20.0, 0.0, 20.0, 20.0, 0.0, 20.0};
-        std::vector<std::uint32_t> one_loop = {4u};
+        const auto one_loop = make_loops({4u});
 
         auto ext = make_op(CAD_FEATURE_OP_EXTRUDE);
         ext.b = {1.0, 0.0, 0.0};
@@ -1100,7 +1113,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
             0.0, 0.0,  40.0, 0.0,  40.0, 20.0,  20.0, 20.0,  20.0, 40.0,  0.0, 40.0,
             10.0, 30.0,  30.0, 10.0,  32.0, 12.0,  12.0, 32.0
         };
-        std::vector<std::uint32_t> l_counts = {6u, 4u};
+        const auto l_counts = make_loops({6u, 4u});
         ext.profile_loop_count = 2u;
         assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
             &ext, 1u, concave_cross_xy.data(), static_cast<std::uint32_t>(concave_cross_xy.size()),
@@ -1113,7 +1126,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
             5.0, 5.0,  20.0, 5.0,  20.0, 20.0,  5.0, 20.0,
             15.0, 15.0,  30.0, 15.0,  30.0, 30.0,  15.0, 30.0
         };
-        std::vector<std::uint32_t> three_counts = {4u, 4u, 4u};
+        const auto three_counts = make_loops({4u, 4u, 4u});
         ext.profile_loop_count = 3u;
         assert(cad_feature_graph_execute_manifold_mesh_with_profiles(
             &ext, 1u, overlap_holes_xy.data(), static_cast<std::uint32_t>(overlap_holes_xy.size()),
@@ -1268,6 +1281,139 @@ void test_loft_parity_and_selective_passthrough() {
     assert_zero_handles();
 }
 
+void test_sweep_parity_and_shell_passthrough() {
+    // 1. Straight & 90-deg L-bend square tube Sweep (OCCT vs Manifold exact planar parity < 1e-4!)
+    {
+        std::vector<double> sq_xy = {-5.0, -5.0, 5.0, -5.0, 5.0, 5.0, -5.0, 5.0};
+        std::vector<std::uint32_t> sq_counts = {4u};
+
+        std::vector<double> straight_path = {0.0, 0.0, 0.0, 60.0, 0.0, 0.0};
+        auto sw = make_op(CAD_FEATURE_OP_SWEEP);
+        sw.profile_loop_offset = 0u;
+        sw.profile_loop_count = 1u;
+        sw.p0 = 0.0;
+        sw.p1 = 2.0;
+        assert_parity_with_occt_profiles({sw}, sq_xy, sq_counts, -1, 1e-3, 1e-4, 64u, {}, straight_path);
+
+        std::vector<double> lbend_path = {0.0, 0.0, 0.0, 50.0, 0.0, 0.0, 50.0, 40.0, 0.0};
+        sw.p1 = 3.0;
+        assert_parity_with_occt_profiles({sw}, sq_xy, sq_counts, -1, 1e-3, 1e-4, 64u, {}, lbend_path);
+    }
+
+    // 2. Hollow circular pipe Sweep (outer R=10 + inner hole R=7 along 90-deg bend AND tessellated arc elbow)
+    {
+        const std::uint32_t segs = 48u;
+        std::vector<double> pipe_xy;
+        for (std::uint32_t k = 0; k < segs; ++k) {
+            const double ang = 2.0 * kPi * static_cast<double>(k) / static_cast<double>(segs);
+            pipe_xy.push_back(10.0 * std::cos(ang));
+            pipe_xy.push_back(10.0 * std::sin(ang));
+        }
+        for (std::uint32_t k = 0; k < segs; ++k) {
+            const double ang = -2.0 * kPi * static_cast<double>(k) / static_cast<double>(segs);
+            pipe_xy.push_back(7.0 * std::cos(ang));
+            pipe_xy.push_back(7.0 * std::sin(ang));
+        }
+        std::vector<std::uint32_t> pipe_counts = {segs, segs};
+
+        // Sharp 90-deg mitered hollow pipe bend
+        std::vector<double> miter_path = {0.0, 0.0, 0.0, 60.0, 0.0, 0.0, 60.0, 50.0, 0.0};
+        auto sw = make_op(CAD_FEATURE_OP_SWEEP);
+        sw.profile_loop_offset = 0u;
+        sw.profile_loop_count = 2u;
+        sw.p0 = 0.0;
+        sw.p1 = 3.0;
+        assert_parity_with_occt_profiles({sw}, pipe_xy, pipe_counts, -1, 0.05, 0.005, 64u, {}, miter_path);
+
+        // Smooth tessellated 90-deg arc elbow (straight 30 + R=25 quarter arc + straight 30)
+        std::vector<double> arc_path = {0.0, 0.0, 0.0};
+        const std::uint32_t arc_segs = 16u;
+        for (std::uint32_t k = 0; k <= arc_segs; ++k) {
+            const double ang = -0.5 * kPi + 0.5 * kPi * static_cast<double>(k) / static_cast<double>(arc_segs);
+            arc_path.push_back(30.0 + 25.0 * std::cos(ang));
+            arc_path.push_back(25.0 + 25.0 * std::sin(ang));
+            arc_path.push_back(0.0);
+        }
+        arc_path.push_back(55.0);
+        arc_path.push_back(55.0);
+        arc_path.push_back(0.0);
+        sw.p1 = static_cast<double>(arc_path.size() / 3u);
+        assert_parity_with_occt_profiles({sw}, pipe_xy, pipe_counts, -1, 0.05, 0.005, 64u, {}, arc_path);
+    }
+
+    // 3. 3D non-planar dogleg Sweep & Closed rectangular frame Sweep (FLAG_SWEEP_CLOSED)
+    {
+        std::vector<double> sq_xy = {-4.0, -4.0, 4.0, -4.0, 4.0, 4.0, -4.0, 4.0};
+        std::vector<std::uint32_t> sq_counts = {4u};
+
+        std::vector<double> dogleg_path = {
+            0.0, 0.0, 0.0,
+            40.0, 0.0, 0.0,
+            40.0, 35.0, 0.0,
+            40.0, 35.0, 30.0
+        };
+        auto sw = make_op(CAD_FEATURE_OP_SWEEP);
+        sw.profile_loop_offset = 0u;
+        sw.profile_loop_count = 1u;
+        sw.p0 = 0.0;
+        sw.p1 = 4.0;
+        assert_parity_with_occt_profiles({sw}, sq_xy, sq_counts, -1, 1e-3, 1e-4, 64u, {}, dogleg_path);
+
+        // Closed rectangular frame 80x60 in XY
+        std::vector<double> frame_path = {
+            0.0, 0.0, 0.0,
+            80.0, 0.0, 0.0,
+            80.0, 60.0, 0.0,
+            0.0, 60.0, 0.0
+        };
+        sw.flags = CAD_FEATURE_OP_FLAG_SWEEP_CLOSED;
+        sw.p1 = 4.0;
+        assert_parity_with_occt_profiles({sw}, sq_xy, sq_counts, -1, 1e-3, 1e-4, 64u, {}, frame_path);
+    }
+
+    // 4. Shell pass-through in Manifold (including non-consuming FEATURE_TAG tool + strict mode error)
+    {
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.b = {60.0, 40.0, 30.0};
+        ops.push_back(base);
+
+        auto boss = make_op(CAD_FEATURE_OP_BOX);
+        boss.a = {15.0, 10.0, 30.0};
+        boss.b = {30.0, 20.0, 10.0};
+        ops.push_back(boss);
+
+        auto fused = make_op(CAD_FEATURE_OP_FUSE);
+        fused.target = 0;
+        fused.tool = 1;
+        ops.push_back(fused);
+
+        auto sh = make_op(CAD_FEATURE_OP_SHELL);
+        sh.target = 2;
+        sh.tool = 1; // non-consuming metadata reference
+        sh.flags = CAD_FEATURE_FACE_SELECT_TOP | CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+        sh.p0 = 3.0;
+        ops.push_back(sh);
+
+        cad_mesh mesh = 0;
+        cad_feature_mesh_summary summary{};
+        assert(cad_feature_graph_execute_manifold_mesh(
+            ops.data(), 4u, -1, 0, 64u, &mesh, &summary) == CAD_OK);
+        assert(summary.watertight == 1u);
+        assert(summary.skipped_brep_ops == 1u);
+        assert(rel_near(summary.volume, 60.0 * 40.0 * 30.0 + 30.0 * 20.0 * 10.0, 1e-4));
+        cad_mesh_destroy(mesh);
+
+        // Strict mode must reject Shell with CAD_ERROR_UNSUPPORTED
+        assert(cad_feature_graph_execute_manifold_mesh(
+            ops.data(), 4u, -1, CAD_FEATURE_GRAPH_FLAG_STRICT_BREP_OPS, 64u, &mesh, &summary) ==
+            CAD_ERROR_UNSUPPORTED);
+        assert(mesh == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1277,6 +1423,7 @@ int main() {
     test_linear_and_circular_patterns_parity();
     test_presolved_sketch_pad_pocket_and_hardening();
     test_loft_parity_and_selective_passthrough();
+    test_sweep_parity_and_shell_passthrough();
     test_brep_ops_passthrough_and_strict_mode();
     test_error_paths_and_concurrency();
     benchmark_occt_vs_manifold();

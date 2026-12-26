@@ -280,7 +280,7 @@ class BlueprintCompiler {
       circularSegments);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     return Ok(new PreparedManifoldGraph(componentId, "preview", componentId, built.ops, built.idToOpIndex,
-      built.profileXy, built.profileLoopCounts, built.profileLoopZ, [], [], built.outputOpIndex, flags));
+      built.profileXy, built.profileLoops, built.pathXyz, [], [], built.outputOpIndex, flags));
   }
 
   static function executeManifoldFastPreview(componentId:String, version:String, hash:String,
@@ -290,7 +290,7 @@ class BlueprintCompiler {
       circularSegments);
     final flags = strictBrepOps ? FLAG_STRICT_BREP_OPS : 0;
     try {
-      if (built.profileLoopCounts.length == 0) {
+      if (built.profileLoops.length == 0 && built.pathXyz.length == 0) {
         final out = CadKit.featureGraphExecuteManifoldMeshChecked(built.ops, built.outputOpIndex, flags,
           circularSegments);
         defer out.out_mesh.close();
@@ -301,7 +301,7 @@ class BlueprintCompiler {
           summary.get_watertight() != 0));
       }
       final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(built.ops, built.profileXy,
-        built.profileLoopCounts, built.profileLoopZ, built.outputOpIndex, flags, circularSegments);
+        built.profileLoops, built.pathXyz, built.outputOpIndex, flags, circularSegments);
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;
@@ -572,8 +572,8 @@ class BlueprintCompiler {
   static function marshalFeatureGraphOps(program:FeatureGraphProgramData):{
     ops:Array<CadKit.FeatureOp>,
     profileXy:Array<Float>,
-    profileLoopCounts:Array<Int>,
-    profileLoopZ:Array<Float>,
+    profileLoops:Array<CadKit.FeatureProfileLoop>,
+    pathXyz:Array<Float>,
     tags:Array<String>,
     idToOpIndex:Map<String, Int>,
     consumed:Map<Int, Bool>,
@@ -600,13 +600,20 @@ class BlueprintCompiler {
       tags.push(opData.tag);
     }
     final profileXy = [for (v in program.profileXy) v];
-    final profileLoopCounts = [for (c in program.profileLoopCounts) c];
-    final profileLoopZ = [for (z in program.profileLoopZ) z];
+    final profileLoops:Array<CadKit.FeatureProfileLoop> = [];
+    for (k in 0...program.profileLoopCounts.length) {
+      final loop = new CadKit.FeatureProfileLoop();
+      loop.set_vertexCount(program.profileLoopCounts[k]);
+      loop.set_reserved(0);
+      loop.set_stationZ(k < program.profileLoopZ.length ? program.profileLoopZ[k] : 0.0);
+      profileLoops.push(loop);
+    }
+    final pathXyz = [for (v in program.pathXyz) v];
     return {
       ops: ops,
       profileXy: profileXy,
-      profileLoopCounts: profileLoopCounts,
-      profileLoopZ: profileLoopZ,
+      profileLoops: profileLoops,
+      pathXyz: pathXyz,
       tags: tags,
       idToOpIndex: program.idToOpIndex,
       consumed: program.consumed,
@@ -621,8 +628,8 @@ class BlueprintCompiler {
       circularSegments:Int = 0):Result<{
         ops:Array<CadKit.FeatureOp>,
         profileXy:Array<Float>,
-        profileLoopCounts:Array<Int>,
-        profileLoopZ:Array<Float>,
+        profileLoops:Array<CadKit.FeatureProfileLoop>,
+        pathXyz:Array<Float>,
         tags:Array<String>,
         idToOpIndex:Map<String, Int>,
         consumed:Map<Int, Bool>,
@@ -685,12 +692,12 @@ class BlueprintCompiler {
     }
 
     final featureTags = tags.join("\n");
-    final hasProfiles = built.profileLoopCounts.length > 0;
+    final hasTables = built.profileLoops.length > 0 || built.pathXyz.length > 0;
     try {
       if (exportIndices.length == 0) {
-        final handle = if (hasProfiles) {
-          CadKit.featureGraphExecuteWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts,
-            built.profileLoopZ, featureTags, outputOpIndex, 0);
+        final handle = if (hasTables) {
+          CadKit.featureGraphExecuteWithProfilesChecked(ops, built.profileXy, built.profileLoops,
+            built.pathXyz, featureTags, outputOpIndex, 0);
         } else {
           CadKit.featureGraphExecuteChecked(ops, featureTags, outputOpIndex, 0);
         };
@@ -701,9 +708,9 @@ class BlueprintCompiler {
         });
       }
 
-      final batch = if (hasProfiles) {
-        CadKit.featureGraphExecuteBatchWithProfilesChecked(ops, built.profileXy, built.profileLoopCounts,
-          built.profileLoopZ, featureTags, outputOpIndex, 0, exportIndices);
+      final batch = if (hasTables) {
+        CadKit.featureGraphExecuteBatchWithProfilesChecked(ops, built.profileXy, built.profileLoops,
+          built.pathXyz, featureTags, outputOpIndex, 0, exportIndices);
       } else {
         CadKit.featureGraphExecuteBatchChecked(ops, featureTags, outputOpIndex, 0, exportIndices);
       };

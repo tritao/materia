@@ -26,6 +26,8 @@ class PreparedManifoldGraph {
   public static inline final OP_CIRCULAR_PATTERN = 15;
   public static inline final OP_MESH_INPUT = 16;
   public static inline final OP_LOFT = 17;
+  public static inline final OP_SWEEP = 18;
+  public static inline final OP_SHELL = 19;
   public static inline final NO_INPUT = -1;
 
   public final componentId:String;
@@ -34,16 +36,16 @@ class PreparedManifoldGraph {
   public final ops:Array<CadKit.FeatureOp>;
   public final idToOpIndex:Map<String, Int>;
   public final profileXy:Array<Float>;
-  public final profileLoopCounts:Array<Int>;
-  public final profileLoopZ:Array<Float>;
+  public final profileLoops:Array<CadKit.FeatureProfileLoop>;
+  public final pathXyz:Array<Float>;
   public final inputMeshXyz:Array<Float>;
   public final inputMeshIndices:Array<Int>;
   public final outputOpIndex:Int;
   public final flags:Int;
 
   public function new(componentId:String, version:String, hash:String, ops:Array<CadKit.FeatureOp>,
-      idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoopCounts:Array<Int>,
-      profileLoopZ:Array<Float>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int,
+      idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoops:Array<CadKit.FeatureProfileLoop>,
+      pathXyz:Array<Float>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int,
       flags:Int) {
     this.componentId = componentId;
     this.version = version;
@@ -51,8 +53,8 @@ class PreparedManifoldGraph {
     this.ops = ops;
     this.idToOpIndex = idToOpIndex;
     this.profileXy = profileXy;
-    this.profileLoopCounts = profileLoopCounts;
-    this.profileLoopZ = profileLoopZ;
+    this.profileLoops = profileLoops;
+    this.pathXyz = pathXyz;
     this.inputMeshXyz = inputMeshXyz;
     this.inputMeshIndices = inputMeshIndices;
     this.outputOpIndex = outputOpIndex;
@@ -89,7 +91,7 @@ class PreparedManifoldGraph {
       copiedOps.push(dst);
     }
     return new PreparedManifoldGraph(componentId, version, hash, copiedOps, idToOpIndex, profileXy,
-      profileLoopCounts, profileLoopZ, inputMeshXyz, inputMeshIndices, outputOpIndex, flags);
+      profileLoops, pathXyz, inputMeshXyz, inputMeshIndices, outputOpIndex, flags);
   }
 
   /** Execute the prepared graph directly in one native Manifold call (zero HXON parsing/lowering). */
@@ -101,8 +103,8 @@ class PreparedManifoldGraph {
         opts.set_flags(flags);
         opts.set_circularSegments(circularSegments);
         opts.set_reserved(0);
-        final out = CadKit.featureGraphExecuteManifoldMeshWithInputsChecked(ops, profileXy, profileLoopCounts,
-          profileLoopZ, inputMeshXyz, inputMeshIndices, opts);
+        final out = CadKit.featureGraphExecuteManifoldMeshWithInputsChecked(ops, profileXy, profileLoops,
+          pathXyz, inputMeshXyz, inputMeshIndices, opts);
         defer out.out_mesh.close();
         final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
         final summary = out.out_summary;
@@ -110,7 +112,7 @@ class PreparedManifoldGraph {
           summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
           summary.get_watertight() != 0));
       }
-      if (profileLoopCounts.length == 0) {
+      if (profileLoops.length == 0 && pathXyz.length == 0) {
         final out = CadKit.featureGraphExecuteManifoldMeshChecked(ops, outputOpIndex, flags, circularSegments);
         defer out.out_mesh.close();
         final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
@@ -119,8 +121,8 @@ class PreparedManifoldGraph {
           summary.get_volume(), summary.get_triangleCount(), summary.get_skippedBrepOps(),
           summary.get_watertight() != 0));
       }
-      final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(ops, profileXy, profileLoopCounts,
-        profileLoopZ, outputOpIndex, flags, circularSegments);
+      final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(ops, profileXy, profileLoops,
+        pathXyz, outputOpIndex, flags, circularSegments);
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;
@@ -258,9 +260,16 @@ class PreparedManifoldGraph {
     opBool.set_tool(1);
 
     final idToOp = ["parent" => 0, "tool" => 1, "result" => 2];
-    final profileLoopZ = [for (_ in 0...profileLoopCounts.length) 0.0];
+    final profileLoops:Array<CadKit.FeatureProfileLoop> = [];
+    for (count in profileLoopCounts) {
+      final lp = new CadKit.FeatureProfileLoop();
+      lp.set_vertexCount(count);
+      lp.set_reserved(0);
+      lp.set_stationZ(0.0);
+      profileLoops.push(lp);
+    }
     return Ok(new PreparedManifoldGraph(componentId, "preview", componentId + ":prefix",
-      [opParent, opTool, opBool], idToOp, profileXy, profileLoopCounts, profileLoopZ, buffers.xyz, buffers.indices, 2,
+      [opParent, opTool, opBool], idToOp, profileXy, profileLoops, [], buffers.xyz, buffers.indices, 2,
       0));
   }
 

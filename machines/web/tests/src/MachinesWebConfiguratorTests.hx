@@ -596,6 +596,53 @@ class MachinesWebConfiguratorTests {
       Expect.equal(loftProg.profileLoopZ.length, 2);
       Expect.that(Math.abs(loftProg.profileLoopZ[1] - 50.0) < 1e-6);
     }
+
+    // 6. 3D hollow pipe Sweep & Shell encoding + JSON wire serialization (`pathXyz`, `pathPointCounts`)
+    final sweepProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("pipe", "sweep", [
+        "shape" => Text("circle"),
+        "radius" => Number(10.0, "length"),
+        "holes" => List([
+          Record(["shape" => Text("circle"), "radius" => Number(7.0, "length")])
+        ]),
+        "path" => List([
+          List([Number(0.0, "length"), Number(0.0, "length"), Number(0.0, "length")]),
+          List([Number(60.0, "length"), Number(0.0, "length"), Number(0.0, "length")]),
+          List([Number(60.0, "length"), Number(50.0, "length"), Number(0.0, "length")])
+        ])
+      ])
+    ]);
+    Expect.that(sweepProg != null);
+    if (sweepProg != null) {
+      Expect.equal(sweepProg.ops.length, 1);
+      Expect.equal(sweepProg.ops[0].opcode, FeatureGraphOpCode.SWEEP);
+      Expect.equal(sweepProg.ops[0].profileLoopCount, 2);
+      Expect.equal(sweepProg.pathPointCounts.length, 1);
+      Expect.equal(sweepProg.pathPointCounts[0], 3);
+      Expect.equal(sweepProg.pathXyz.length, 9);
+      final encoded = Json.print(Object(JsonObject.of(FeatureGraphProgramEncoder.programJsonFields(sweepProg))));
+      Expect.that(encoded.contains('"pathXyz"') && encoded.contains('"pathPointCounts"'));
+    }
+
+    final shellProg = FeatureGraphProgramEncoder.encodeFeatures([
+      new BlueprintFeature("box", "box", [
+        "x" => Number(60.0, "length"),
+        "y" => Number(40.0, "length"),
+        "z" => Number(30.0, "length")
+      ]),
+      new BlueprintFeature("enclosure", "shell", [
+        "source" => Text("box"),
+        "thickness" => Number(3.0, "length"),
+        "openFaces" => Text("top")
+      ])
+    ]);
+    Expect.that(shellProg != null);
+    if (shellProg != null) {
+      Expect.equal(shellProg.ops.length, 2);
+      Expect.equal(shellProg.ops[1].opcode, FeatureGraphOpCode.SHELL);
+      Expect.equal(shellProg.ops[1].flags, FeatureGraphOpCode.FACE_SELECT_TOP);
+      Expect.that(Math.abs(shellProg.ops[1].p0 - 3.0) < 1e-6);
+    }
   }
 
   static function main():Int {

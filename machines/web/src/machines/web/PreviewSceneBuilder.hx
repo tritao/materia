@@ -238,7 +238,7 @@ class PreviewSceneBuilder {
         left + right;
 
       case FeatureGraphOpCode.CUT, FeatureGraphOpCode.HOLE, FeatureGraphOpCode.COMMON,
-        FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER:
+        FeatureGraphOpCode.FILLET, FeatureGraphOpCode.CHAMFER, FeatureGraphOpCode.SHELL:
         emitProgramOp(occPath, program, loopOffsets, op.target, pose, color, opacity, primitives, depth + 1);
 
       case FeatureGraphOpCode.TRANSLATE:
@@ -258,6 +258,9 @@ class PreviewSceneBuilder {
 
       case FeatureGraphOpCode.LOFT:
         emitLoftOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
+
+      case FeatureGraphOpCode.SWEEP:
+        emitSweepOp(occPath, featureId, program, loopOffsets, op, pose, color, opacity, primitives);
 
       case FeatureGraphOpCode.LINEAR_PATTERN:
         final r1 = Math.round(op.p0);
@@ -423,6 +426,57 @@ class PreviewSceneBuilder {
     emitBox(occPath, featureId, sx, sy, sz, (minU + maxU) * 0.5, (minW + maxW) * 0.5, (minZ + maxZ) * 0.5,
       pose.compose(localXf), color, opacity, primitives);
     return 1;
+  }
+
+  static function emitSweepOp(occPath:String, featureId:String, program:FeatureGraphProgramData,
+      loopOffsets:Array<Int>, op:FeatureGraphOpData, pose:BlueprintPose, color:String, opacity:Float,
+      primitives:Array<JsonValue>):Int {
+    if (op.profileLoopCount <= 0 || op.profileLoopOffset < 0
+      || op.profileLoopOffset >= program.profileLoopCounts.length) {
+      return 0;
+    }
+    final vertCount = program.profileLoopCounts[op.profileLoopOffset];
+    final baseVert = loopOffsets[op.profileLoopOffset];
+    final pathOff = Math.round(op.p0);
+    final pathCnt = Math.round(op.p1);
+    final closed = (op.flags & FeatureGraphOpCode.FLAG_SWEEP_CLOSED) != 0;
+    if (vertCount < 3 || (baseVert + vertCount) * 2 > program.profileXy.length || pathOff < 0
+      || pathCnt < (closed ? 3 : 2) || (pathOff + pathCnt) * 3 > program.pathXyz.length) {
+      return 0;
+    }
+
+    var maxR = 0.0;
+    for (v in 0...vertCount) {
+      final u = program.profileXy[(baseVert + v) * 2];
+      final w = program.profileXy[(baseVert + v) * 2 + 1];
+      final r = Math.sqrt(u * u + w * w);
+      if (r > maxR) maxR = r;
+    }
+    if (maxR <= 1e-6) return 0;
+
+    final segCount = closed ? pathCnt : (pathCnt - 1);
+    final step = segCount > 32 ? Math.ceil(segCount / 32.0) : 1;
+    var emitted = 0;
+    var k = 0;
+    while (k < segCount) {
+      final kEnd = k + step < segCount ? k + step : segCount;
+      final i0 = (pathOff + (k % pathCnt)) * 3;
+      final i1 = (pathOff + (kEnd % pathCnt)) * 3;
+      final x0 = program.pathXyz[i0];
+      final y0 = program.pathXyz[i0 + 1];
+      final z0 = program.pathXyz[i0 + 2];
+      final dx = program.pathXyz[i1] - x0;
+      final dy = program.pathXyz[i1 + 1] - y0;
+      final dz = program.pathXyz[i1 + 2] - z0;
+      final len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (len > 1e-6) {
+        emitCylinder(occPath, '$featureId#$emitted', maxR, len, x0, y0, z0, dx / len, dy / len, dz / len, pose, color,
+          opacity, primitives);
+        emitted++;
+      }
+      k = kEnd;
+    }
+    return emitted;
   }
 
   static function partProgramJson(occId:String, partName:String, componentId:String, worldPose:BlueprintPose,

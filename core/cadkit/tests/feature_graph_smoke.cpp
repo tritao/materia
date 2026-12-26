@@ -26,6 +26,17 @@ cad_feature_op make_op(std::uint32_t opcode) {
     return op;
 }
 
+std::vector<cad_feature_profile_loop> make_loops(
+    const std::vector<std::uint32_t>& counts,
+    const std::vector<double>& z = {}) {
+    std::vector<cad_feature_profile_loop> out;
+    out.reserve(counts.size());
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+        out.push_back({counts[i], 0u, i < z.size() ? z[i] : 0.0});
+    }
+    return out;
+}
+
 void assert_zero_handles() {
     cad_resource_counts counts{};
     assert(cad_resource_counts_get(&counts) == CAD_OK);
@@ -458,14 +469,15 @@ void test_extrude_and_revolve_profiles() {
         bolt.p2 = 3.0;
         ops.push_back(bolt);
 
+        const auto loops = make_loops(loop_counts);
         cad_shape out = 0;
         assert(cad_feature_graph_execute_with_profiles(
             ops.data(),
             static_cast<std::uint32_t>(ops.size()),
             xy.data(),
             static_cast<std::uint32_t>(xy.size()),
-            loop_counts.data(),
-            static_cast<std::uint32_t>(loop_counts.size()),
+            loops.data(),
+            static_cast<std::uint32_t>(loops.size()),
             nullptr,
             0u,
             "bp-bracket\nbp-bolt",
@@ -534,14 +546,15 @@ void test_extrude_and_revolve_profiles() {
         bore.p2 = 4.0;
         ops.push_back(bore);
 
+        const auto loops = make_loops(loop_counts);
         cad_shape out = 0;
         assert(cad_feature_graph_execute_with_profiles(
             ops.data(),
             static_cast<std::uint32_t>(ops.size()),
             xy.data(),
             static_cast<std::uint32_t>(xy.size()),
-            loop_counts.data(),
-            static_cast<std::uint32_t>(loop_counts.size()),
+            loops.data(),
+            static_cast<std::uint32_t>(loops.size()),
             nullptr,
             0u,
             "bp-shaft\nbp-bore",
@@ -583,11 +596,12 @@ void test_extrude_and_revolve_profiles() {
         rev180.profile_loop_offset = 0u;
         rev180.profile_loop_count = 1u;
 
+        const auto loops = make_loops(loop_counts);
         const std::uint32_t exp_idx[1] = {0u};
         cad_feature_batch batch = 0;
         assert(cad_feature_graph_execute_batch_with_profiles(
             &rev180, 1u, xy.data(), static_cast<std::uint32_t>(xy.size()),
-            loop_counts.data(), 1u, nullptr, 0u, "bp-half-ring", -1, 0, exp_idx, 1u, &batch) == CAD_OK);
+            loops.data(), 1u, nullptr, 0u, "bp-half-ring", -1, 0, exp_idx, 1u, &batch) == CAD_OK);
         cad_shape out180 = 0;
         assert(cad_feature_batch_result_shape(batch, &out180) == CAD_OK);
         cad_feature_batch_destroy(batch);
@@ -608,7 +622,7 @@ void test_extrude_and_revolve_profiles() {
         cad_shape out270 = 0;
         assert(cad_feature_graph_execute_with_profiles(
             &rev270, 1u, xy.data(), static_cast<std::uint32_t>(xy.size()),
-            loop_counts.data(), 1u, nullptr, 0u, "", -1, 0, &out270) == CAD_OK);
+            loops.data(), 1u, nullptr, 0u, "", -1, 0, &out270) == CAD_OK);
         double vol270 = 0.0;
         assert(cad_shape_volume(out270, &vol270) == CAD_OK);
         assert(near(vol270, 0.75 * kPi * (400.0 - 100.0) * 15.0, 0.1));
@@ -619,7 +633,7 @@ void test_extrude_and_revolve_profiles() {
     {
         cad_shape out = 0;
         std::vector<double> rect_xy = {0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0};
-        std::vector<std::uint32_t> counts = {4u};
+        const auto counts = make_loops({4u});
 
         // Zero height extrude
         auto bad_ext = make_op(CAD_FEATURE_OP_EXTRUDE);
@@ -640,7 +654,7 @@ void test_extrude_and_revolve_profiles() {
         assert(out == 0);
 
         // Fewer than 3 vertices
-        std::vector<std::uint32_t> bad_count = {2u};
+        const auto bad_count = make_loops({2u});
         bad_ext.profile_loop_offset = 0u;
         assert(cad_feature_graph_execute_with_profiles(
             &bad_ext, 1u, rect_xy.data(), 4u, bad_count.data(), 1u, nullptr, 0u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
@@ -671,7 +685,7 @@ void test_extrude_and_revolve_profiles() {
             0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0,
             20.0, 20.0, 25.0, 20.0, 25.0, 25.0, 20.0, 25.0
         };
-        std::vector<std::uint32_t> two_counts = {4u, 4u};
+        const auto two_counts = make_loops({4u, 4u});
         bad_ext.profile_loop_count = 2u;
         assert(cad_feature_graph_execute_with_profiles(
             &bad_ext, 1u, bad_hole_xy.data(), 16u, two_counts.data(), 2u, nullptr, 0u, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
@@ -953,11 +967,12 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
         ops.push_back(pocket_cut);
 
         // Final output (base + pad - pocket)
+        const auto loops = make_loops(loop_counts);
         cad_shape out = 0;
         assert(cad_feature_graph_execute_with_profiles(
             ops.data(), static_cast<std::uint32_t>(ops.size()),
             xy.data(), static_cast<std::uint32_t>(xy.size()),
-            loop_counts.data(), static_cast<std::uint32_t>(loop_counts.size()),
+            loops.data(), static_cast<std::uint32_t>(loops.size()),
             nullptr, 0u,
             "hxon-base\nhxon-pad-tool\nhxon-pad\nhxon-pocket-tool\nhxon-pocket",
             -1, CAD_FEATURE_GRAPH_FLAG_NONE, &out) == CAD_OK);
@@ -979,7 +994,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
         assert(cad_feature_graph_execute_with_profiles(
             ops.data(), static_cast<std::uint32_t>(ops.size()),
             xy.data(), static_cast<std::uint32_t>(xy.size()),
-            loop_counts.data(), static_cast<std::uint32_t>(loop_counts.size()),
+            loops.data(), static_cast<std::uint32_t>(loops.size()),
             nullptr, 0u,
             "", 0, CAD_FEATURE_GRAPH_FLAG_UNNAMED, &mid) == CAD_OK);
         assert(cad_shape_bounds(mid, &b) == CAD_OK);
@@ -992,7 +1007,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
     {
         cad_shape out = 0;
         std::vector<double> rect_xy = {0.0, 0.0, 20.0, 0.0, 20.0, 20.0, 0.0, 20.0};
-        std::vector<std::uint32_t> one_loop = {4u};
+        const auto one_loop = make_loops({4u});
 
         auto ext = make_op(CAD_FEATURE_OP_EXTRUDE);
         ext.b = {1.0, 0.0, 0.0};
@@ -1014,7 +1029,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
             // Hole whose 4 corners are inside the two legs of the L, but diagonal edge crosses the notch!
             10.0, 30.0,  30.0, 10.0,  32.0, 12.0,  12.0, 32.0
         };
-        std::vector<std::uint32_t> l_counts = {6u, 4u};
+        const auto l_counts = make_loops({6u, 4u});
         ext.profile_loop_count = 2u;
         assert(cad_feature_graph_execute_with_profiles(
             &ext, 1u, concave_cross_xy.data(), static_cast<std::uint32_t>(concave_cross_xy.size()),
@@ -1027,7 +1042,7 @@ void test_presolved_sketch_pad_pocket_and_hardening() {
             5.0, 5.0,  20.0, 5.0,  20.0, 20.0,  5.0, 20.0,
             15.0, 15.0,  30.0, 15.0,  30.0, 30.0,  15.0, 30.0
         };
-        std::vector<std::uint32_t> three_counts = {4u, 4u, 4u};
+        const auto three_counts = make_loops({4u, 4u, 4u});
         ext.profile_loop_count = 3u;
         assert(cad_feature_graph_execute_with_profiles(
             &ext, 1u, overlap_holes_xy.data(), static_cast<std::uint32_t>(overlap_holes_xy.size()),
@@ -1106,8 +1121,7 @@ void test_loft_and_selective_edge_finishes() {
             xy.push_back(15.0 * std::cos(ang));
             xy.push_back(15.0 * std::sin(ang));
         }
-        std::vector<std::uint32_t> counts = {4u, circle_n};
-        std::vector<double> loop_z = {0.0, 50.0};
+        const auto loops = make_loops({4u, circle_n}, {0.0, 50.0});
 
         auto loft = make_op(CAD_FEATURE_OP_LOFT);
         loft.a = {0.0, 0.0, 0.0};
@@ -1120,7 +1134,7 @@ void test_loft_and_selective_edge_finishes() {
         cad_shape out = 0;
         assert(cad_feature_graph_execute_with_profiles(
             &loft, 1u, xy.data(), static_cast<std::uint32_t>(xy.size()),
-            counts.data(), 2u, loop_z.data(), 2u, "bp-transition", -1, 0, &out) == CAD_OK);
+            loops.data(), 2u, nullptr, 0u, "bp-transition", -1, 0, &out) == CAD_OK);
         assert(out != 0);
 
         double vol = 0.0;
@@ -1167,11 +1181,12 @@ void test_loft_and_selective_edge_finishes() {
         loft.profile_loop_offset = 0u;
         loft.profile_loop_count = static_cast<std::uint32_t>(stations.size());
 
+        const auto loops = make_loops(counts, stations);
         cad_shape out = 0;
         assert(cad_feature_graph_execute_with_profiles(
             &loft, 1u, xy.data(), static_cast<std::uint32_t>(xy.size()),
-            counts.data(), static_cast<std::uint32_t>(counts.size()),
-            stations.data(), static_cast<std::uint32_t>(stations.size()),
+            loops.data(), static_cast<std::uint32_t>(loops.size()),
+            nullptr, 0u,
             "bp-vase", -1, 0, &out) == CAD_OK);
 
         // Exact ruled frustum volume sum: sum_{k} (dz/3) * (A_k + A_{k+1} + sqrt(A_k * A_{k+1}))
@@ -1191,8 +1206,8 @@ void test_loft_and_selective_edge_finishes() {
         loft.flags = 0u;
         assert(cad_feature_graph_execute_with_profiles(
             &loft, 1u, xy.data(), static_cast<std::uint32_t>(xy.size()),
-            counts.data(), static_cast<std::uint32_t>(counts.size()),
-            stations.data(), static_cast<std::uint32_t>(stations.size()),
+            loops.data(), static_cast<std::uint32_t>(loops.size()),
+            nullptr, 0u,
             "bp-vase-smooth", -1, 0, &out) == CAD_OK);
         assert(cad_shape_volume(out, &vol) == CAD_OK);
         assert(vol > expected_vol * 0.85 && vol < expected_vol * 1.15);
@@ -1403,8 +1418,7 @@ void test_loft_and_selective_edge_finishes() {
     {
         cad_shape out = 0;
         std::vector<double> rect_xy = {-10.0, -10.0, 10.0, -10.0, 10.0, 10.0, -10.0, 10.0};
-        std::vector<std::uint32_t> one_c = {4u};
-        std::vector<double> one_z = {0.0};
+        const auto one_l = make_loops({4u}, {0.0});
 
         // Loft with < 2 sections
         auto loft = make_op(CAD_FEATURE_OP_LOFT);
@@ -1413,18 +1427,18 @@ void test_loft_and_selective_edge_finishes() {
         loft.profile_loop_offset = 0u;
         loft.profile_loop_count = 1u;
         assert(cad_feature_graph_execute_with_profiles(
-            &loft, 1u, rect_xy.data(), 8u, one_c.data(), 1u, one_z.data(), 1u, "", -1, 0, &out) ==
+            &loft, 1u, rect_xy.data(), 8u, one_l.data(), 1u, nullptr, 0u, "", -1, 0, &out) ==
             CAD_ERROR_INVALID_ARGUMENT);
 
-        // Loft missing profile_loop_z
+        // Loft with equal station heights (not strictly monotonic)
         std::vector<double> two_xy = {
             -10.0, -10.0, 10.0, -10.0, 10.0, 10.0, -10.0, 10.0,
             -5.0, -5.0, 5.0, -5.0, 5.0, 5.0, -5.0, 5.0
         };
-        std::vector<std::uint32_t> two_c = {4u, 4u};
+        const auto flat_l = make_loops({4u, 4u}, {0.0, 0.0});
         loft.profile_loop_count = 2u;
         assert(cad_feature_graph_execute_with_profiles(
-            &loft, 1u, two_xy.data(), 16u, two_c.data(), 2u, nullptr, 0u, "", -1, 0, &out) ==
+            &loft, 1u, two_xy.data(), 16u, flat_l.data(), 2u, nullptr, 0u, "", -1, 0, &out) ==
             CAD_ERROR_INVALID_ARGUMENT);
 
         // Loft non-monotonic stations
@@ -1433,11 +1447,10 @@ void test_loft_and_selective_edge_finishes() {
             -8.0, -8.0, 8.0, -8.0, 8.0, 8.0, -8.0, 8.0,
             -5.0, -5.0, 5.0, -5.0, 5.0, 5.0, -5.0, 5.0
         };
-        std::vector<std::uint32_t> three_c = {4u, 4u, 4u};
-        std::vector<double> bad_z = {0.0, 20.0, 10.0};
+        const auto bad_l = make_loops({4u, 4u, 4u}, {0.0, 20.0, 10.0});
         loft.profile_loop_count = 3u;
         assert(cad_feature_graph_execute_with_profiles(
-            &loft, 1u, three_xy.data(), 24u, three_c.data(), 3u, bad_z.data(), 3u, "", -1, 0, &out) ==
+            &loft, 1u, three_xy.data(), 24u, bad_l.data(), 3u, nullptr, 0u, "", -1, 0, &out) ==
             CAD_ERROR_INVALID_ARGUMENT);
 
         // Selective fillet with unknown flag bit
@@ -1464,6 +1477,304 @@ void test_loft_and_selective_edge_finishes() {
     assert_zero_handles();
 }
 
+void test_sweep_and_shell() {
+    // 1. Straight & 90-deg L-bend square tube Sweep (10x10 profile, legs 50mm + 40mm -> exact vol = 100 * 90 = 9000)
+    {
+        std::vector<double> sq_xy = {-5.0, -5.0, 5.0, -5.0, 5.0, 5.0, -5.0, 5.0};
+        const auto sq_loops = make_loops({4u});
+        std::vector<double> straight_path = {0.0, 0.0, 0.0, 60.0, 0.0, 0.0};
+        auto sw = make_op(CAD_FEATURE_OP_SWEEP);
+        sw.profile_loop_offset = 0u;
+        sw.profile_loop_count = 1u;
+        sw.p0 = 0.0;
+        sw.p1 = 2.0;
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u,
+            straight_path.data(), 6u, "bp-straight", -1, 0, &out) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 6000.0, 1e-3));
+        cad_shape_destroy(out);
+
+        // 90-deg L-bend in XY plane: (0,0,0) -> (50,0,0) -> (50,40,0)
+        std::vector<double> lbend_path = {0.0, 0.0, 0.0, 50.0, 0.0, 0.0, 50.0, 40.0, 0.0};
+        sw.p1 = 3.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u,
+            lbend_path.data(), 9u, "bp-lbend", -1, 0, &out) == CAD_OK);
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 9000.0, 1e-2));
+        cad_bounds b{};
+        assert(cad_shape_bounds(out, &b) == CAD_OK);
+        assert(near(b.min.x, 0.0, 1e-3));
+        assert(near(b.max.x, 55.0, 1e-3));
+        assert(near(b.min.y, -5.0, 1e-3));
+        assert(near(b.max.y, 40.0, 1e-3));
+        assert(near(b.min.z, -5.0, 1e-3));
+        assert(near(b.max.z, 5.0, 1e-3));
+        cad_shape_destroy(out);
+    }
+
+    // 2. Hollow circular pipe Sweep (outer R=10 + inner hole R=7 along 90-deg bend)
+    {
+        const std::uint32_t segs = 48u;
+        std::vector<double> pipe_xy;
+        for (std::uint32_t k = 0; k < segs; ++k) {
+            const double ang = 2.0 * kPi * static_cast<double>(k) / static_cast<double>(segs);
+            pipe_xy.push_back(10.0 * std::cos(ang));
+            pipe_xy.push_back(10.0 * std::sin(ang));
+        }
+        for (std::uint32_t k = 0; k < segs; ++k) {
+            const double ang = -2.0 * kPi * static_cast<double>(k) / static_cast<double>(segs);
+            pipe_xy.push_back(7.0 * std::cos(ang));
+            pipe_xy.push_back(7.0 * std::sin(ang));
+        }
+        const auto pipe_loops = make_loops({segs, segs});
+        std::vector<double> elbow_path = {0.0, 0.0, 0.0, 60.0, 0.0, 0.0, 60.0, 50.0, 0.0};
+
+        auto sw = make_op(CAD_FEATURE_OP_SWEEP);
+        sw.profile_loop_offset = 0u;
+        sw.profile_loop_count = 2u;
+        sw.p0 = 0.0;
+        sw.p1 = 3.0;
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &sw, 1u, pipe_xy.data(), static_cast<std::uint32_t>(pipe_xy.size()),
+            pipe_loops.data(), 2u, elbow_path.data(), 9u, "bp-pipe", -1, 0, &out) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        const double area_ring = 0.5 * static_cast<double>(segs) * std::sin(2.0 * kPi / static_cast<double>(segs)) *
+            (10.0 * 10.0 - 7.0 * 7.0);
+        const double expected_vol = area_ring * (60.0 + 50.0);
+        assert(std::abs(vol - expected_vol) / expected_vol < 0.01);
+        cad_shape_destroy(out);
+    }
+
+    // 3. 3D dogleg Sweep & Closed rectangular frame Sweep (FLAG_SWEEP_CLOSED)
+    {
+        std::vector<double> sq_xy = {-4.0, -4.0, 4.0, -4.0, 4.0, 4.0, -4.0, 4.0};
+        const auto sq_loops = make_loops({4u});
+        std::vector<double> dogleg_path = {
+            0.0, 0.0, 0.0,
+            40.0, 0.0, 0.0,
+            40.0, 35.0, 0.0,
+            40.0, 35.0, 30.0
+        };
+        auto sw = make_op(CAD_FEATURE_OP_SWEEP);
+        sw.profile_loop_offset = 0u;
+        sw.profile_loop_count = 1u;
+        sw.p0 = 0.0;
+        sw.p1 = 4.0;
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u,
+            dogleg_path.data(), 12u, "bp-dogleg", -1, 0, &out) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 64.0 * (40.0 + 35.0 + 30.0), 1e-2));
+        cad_shape_destroy(out);
+
+        // Closed rectangular frame 80x60 in XY plane (perimeter = 280, exact vol = 64 * 280 = 17920)
+        std::vector<double> frame_path = {
+            0.0, 0.0, 0.0,
+            80.0, 0.0, 0.0,
+            80.0, 60.0, 0.0,
+            0.0, 60.0, 0.0
+        };
+        sw.flags = CAD_FEATURE_OP_FLAG_SWEEP_CLOSED;
+        sw.p1 = 4.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u,
+            frame_path.data(), 12u, "bp-frame", -1, 0, &out) == CAD_OK);
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 64.0 * 280.0, 1e-2));
+        cad_shape_destroy(out);
+    }
+
+    // 4. Shell analytical volume checks in OCCT:
+    //    4a. Open-top box enclosure (60x40x30, thickness=3, FACE_SELECT_TOP):
+    //        exact analytical volume = 60*40*30 - 54*34*27 = 72000 - 49572 = 22428 mm^3!
+    {
+        std::vector<cad_feature_op> ops;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {60.0, 40.0, 30.0};
+        ops.push_back(box);
+
+        auto sh = make_op(CAD_FEATURE_OP_SHELL);
+        sh.target = 0;
+        sh.flags = CAD_FEATURE_FACE_SELECT_TOP;
+        sh.p0 = 3.0;
+        ops.push_back(sh);
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-box\nbp-shell", -1, 0, &out) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 22428.0, 1e-4));
+        cad_shape_destroy(out);
+
+        // 4b. Open-top + open-front U-channel (FACE_SELECT_TOP | FACE_SELECT_FRONT):
+        //     cavity = 54 x 37 x 27 = 53946 -> remaining = 72000 - 53946 = 18054 mm^3!
+        ops[1].flags = CAD_FEATURE_FACE_SELECT_TOP | CAD_FEATURE_FACE_SELECT_FRONT;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-box\nbp-uchannel", -1, 0, &out) == CAD_OK);
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 18054.0, 1e-4));
+        cad_shape_destroy(out);
+
+        // 4c. Closed hollow box (FACE_SELECT_NONE):
+        //     cavity = 54 x 34 x 24 = 44064 -> remaining = 72000 - 44064 = 27936 mm^3!
+        ops[1].flags = CAD_FEATURE_FACE_SELECT_NONE;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-box\nbp-closed-shell", -1, 0, &out) == CAD_OK);
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 27936.0, 1e-4));
+        cad_shape_destroy(out);
+
+        // 4d. Outward open-top shell (FLAG_SHELL_OUTWARD | FACE_SELECT_TOP, thickness=3, OCCT GeomAbs_Arc):
+        //     5 wall slabs = (60*40 + 2*60*30 + 2*40*30)*3 = 25200
+        //     8 convex edges (length 4*30 + 2*60 + 2*40 = 320) quarter-cylinders = 320 * (pi/4 * 9) = 720*pi
+        //     4 bottom corners (4 octants = 1/2 sphere) = (2/3)*pi*27 = 18*pi
+        //     exact analytical volume = 25200 + 738*pi mm^3!
+        ops[1].flags = CAD_FEATURE_FACE_SELECT_TOP | CAD_FEATURE_OP_FLAG_SHELL_OUTWARD;
+        assert(cad_feature_graph_execute(ops.data(), 2u, "bp-box\nbp-out-shell", -1, 0, &out) == CAD_OK);
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        assert(near(vol, 25200.0 + 738.0 * kPi, 1e-2));
+        cad_bounds b{};
+        assert(cad_shape_bounds(out, &b) == CAD_OK);
+        assert(near(b.min.x, -3.0, 1e-4));
+        assert(near(b.max.x, 63.0, 1e-4));
+        assert(near(b.min.z, -3.0, 1e-4));
+        assert(near(b.max.z, 30.0, 1e-4));
+        cad_shape_destroy(out);
+
+        // 4e. Chained Shell + Hole + Selective Fillet on the shelled enclosure!
+        ops[1].flags = CAD_FEATURE_FACE_SELECT_TOP;
+        auto hole = make_op(CAD_FEATURE_OP_HOLE);
+        hole.target = 1;
+        hole.a = {30.0, 20.0, 0.0};
+        hole.b = {0.0, 0.0, 1.0};
+        hole.p0 = -5.0;
+        hole.p1 = 10.0;
+        hole.p2 = 5.0;
+        ops.push_back(hole);
+
+        auto fil = make_op(CAD_FEATURE_OP_FILLET);
+        fil.target = 2;
+        fil.flags = CAD_FEATURE_EDGE_SELECT_BOTTOM;
+        fil.p0 = 1.0;
+        ops.push_back(fil);
+
+        assert(cad_feature_graph_execute(ops.data(), 4u, "bp-box\nbp-shell\nbp-hole\nbp-fil", -1, 0, &out) == CAD_OK);
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        const double vol_after_hole = 22428.0 - kPi * 25.0 * 3.0;
+        assert(vol < vol_after_hole && vol > vol_after_hole - 200.0);
+        cad_shape_destroy(out);
+    }
+
+    // 5. Shell with FACE_SELECT_FEATURE_TAG (open top face of a tagged boss fused onto a base box)
+    {
+        std::vector<cad_feature_op> ops;
+        auto base = make_op(CAD_FEATURE_OP_BOX);
+        base.a = {0.0, 0.0, 0.0};
+        base.b = {60.0, 40.0, 20.0};
+        ops.push_back(base);
+
+        auto boss = make_op(CAD_FEATURE_OP_BOX);
+        boss.a = {15.0, 10.0, 20.0};
+        boss.b = {30.0, 20.0, 15.0};
+        ops.push_back(boss);
+
+        auto joined = make_op(CAD_FEATURE_OP_FUSE);
+        joined.target = 0;
+        joined.tool = 1;
+        ops.push_back(joined);
+
+        auto sh = make_op(CAD_FEATURE_OP_SHELL);
+        sh.target = 2;
+        sh.tool = 1; // non-consuming metadata reference to boss tag!
+        sh.flags = CAD_FEATURE_FACE_SELECT_TOP | CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+        sh.p0 = 2.0;
+        ops.push_back(sh);
+
+        cad_shape out = 0;
+        assert(cad_feature_graph_execute(
+            ops.data(), 4u, "bp-base\nbp-boss\nbp-joined\nbp-shell", -1, 0, &out) == CAD_OK);
+        double vol = 0.0;
+        assert(cad_shape_volume(out, &vol) == CAD_OK);
+        const double solid_vol = 60.0 * 40.0 * 20.0 + 30.0 * 20.0 * 15.0;
+        assert(vol > 0.0 && vol < solid_vol * 0.65);
+        cad_shape_destroy(out);
+    }
+
+    // 6. Sweep & Shell validation error cases -> CAD_ERROR_INVALID_ARGUMENT + 0 leaks
+    {
+        cad_shape out = 0;
+        std::vector<double> sq_xy = {-5.0, -5.0, 5.0, -5.0, 5.0, 5.0, -5.0, 5.0};
+        const auto sq_loops = make_loops({4u});
+
+        // Sweep < 2 path points
+        std::vector<double> one_pt = {0.0, 0.0, 0.0};
+        auto bad_sw = make_op(CAD_FEATURE_OP_SWEEP);
+        bad_sw.profile_loop_offset = 0u;
+        bad_sw.profile_loop_count = 1u;
+        bad_sw.p0 = 0.0;
+        bad_sw.p1 = 1.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u, one_pt.data(), 3u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Sweep degenerate consecutive points
+        std::vector<double> dup_pts = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 0.0, 0.0};
+        bad_sw.p1 = 3.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u, dup_pts.data(), 9u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Closed sweep < 3 path points
+        std::vector<double> two_pts = {0.0, 0.0, 0.0, 20.0, 0.0, 0.0};
+        bad_sw.flags = CAD_FEATURE_OP_FLAG_SWEEP_CLOSED;
+        bad_sw.p1 = 2.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u, two_pts.data(), 6u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Sweep 180-deg fold-back reversal
+        std::vector<double> fold_pts = {0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 5.0, 0.0, 0.0};
+        bad_sw.flags = 0u;
+        bad_sw.p1 = 3.0;
+        assert(cad_feature_graph_execute_with_profiles(
+            &bad_sw, 1u, sq_xy.data(), 8u, sq_loops.data(), 1u, fold_pts.data(), 9u, "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+
+        // Shell thickness <= 0
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {20.0, 20.0, 20.0};
+        auto bad_sh = make_op(CAD_FEATURE_OP_SHELL);
+        bad_sh.target = 0;
+        bad_sh.flags = CAD_FEATURE_FACE_SELECT_TOP;
+        bad_sh.p0 = 0.0;
+        std::vector<cad_feature_op> sh_ops = {box, bad_sh};
+        assert(cad_feature_graph_execute(sh_ops.data(), 2u, "bp-b\nbp-s", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Shell bad FEATURE_TAG tool index
+        sh_ops[1].p0 = 2.0;
+        sh_ops[1].flags = CAD_FEATURE_FACE_SELECT_FEATURE_TAG;
+        sh_ops[1].tool = 1;
+        assert(cad_feature_graph_execute(sh_ops.data(), 2u, "bp-b\nbp-s", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+
+        // Shell unknown flag bit
+        sh_ops[1].flags = 0x400u;
+        sh_ops[1].tool = CAD_FEATURE_OP_NO_INPUT;
+        assert(cad_feature_graph_execute(sh_ops.data(), 2u, "bp-b\nbp-s", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+
+    assert_zero_handles();
+}
+
 } // namespace
 
 int main() {
@@ -1474,6 +1785,7 @@ int main() {
     test_linear_and_circular_patterns();
     test_presolved_sketch_pad_pocket_and_hardening();
     test_loft_and_selective_edge_finishes();
+    test_sweep_and_shell();
     test_error_paths_zero_leaks();
     test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";

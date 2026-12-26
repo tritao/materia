@@ -117,6 +117,11 @@ private typedef DatumAxisData = {
   direction:Vec3
 }
 
+private typedef LoweredPath3D = {
+  final points:Array<Vec3>;
+  final closed:Bool;
+}
+
 private typedef FaceHoleRecord = {
   final u:Float;
   final v:Float;
@@ -284,6 +289,7 @@ class FeatureGraphLowerer {
     final nodesInOrder:Array<{node:Block, prefix:String, blockPath:String}> = [];
     final nodeLookup = new Map<String, {node:Block, prefix:String, blockPath:String}>();
     final profileLookup = new Map<String, LoweredProfile2D>();
+    final pathLookup = new Map<String, LoweredPath3D>();
     final profileSupportLookup = new Map<String, String>();
 
     function registerProfile(prefix:String, blockPath:String, id:Null<String>, profile:LoweredProfile2D,
@@ -296,6 +302,12 @@ class FeatureGraphLowerer {
         profileSupportLookup.set(blockPath, supportId);
         if (id != null) profileSupportLookup.set(id, supportId);
       }
+    }
+
+    function registerPath(prefix:String, blockPath:String, id:Null<String>, path:LoweredPath3D):Void {
+      pathLookup.set(prefix, path);
+      pathLookup.set(blockPath, path);
+      if (id != null) pathLookup.set(id, path);
     }
 
     function resolveBlockPlane(node:Block, prefix:String):Null<LoweredPlane3D> {
@@ -348,12 +360,18 @@ class FeatureGraphLowerer {
           }
           final plane = resolveBlockPlane(node, prefix);
           if (plane == null) return false;
+          if (resolveBool(eval, '$prefix.open_path', false)) {
+            final loweredPath = lowerUnconstrainedOpenPathSketch(eval, node, prefix, prefixOf, plane);
+            if (loweredPath == null) return false;
+            registerPath(prefix, blockPath, node.id, loweredPath);
+            return true;
+          }
           final lowered = lowerUnconstrainedPolygonSketch(eval, node, prefix, prefixOf, plane);
           if (lowered == null) return false;
           registerProfile(prefix, blockPath, node.id, lowered);
           return true;
 
-        case "block", "cylinder", "extrude", "revolve", "loft", "hole", "boolean", "linearPattern",
+        case "block", "cylinder", "extrude", "revolve", "loft", "sweep", "shell", "hole", "boolean", "linearPattern",
           "circularPattern", "fillet", "chamfer":
           final rec = {node: node, prefix: prefix, blockPath: blockPath};
           nodesInOrder.push(rec);
@@ -1125,6 +1143,195 @@ class FeatureGraphLowerer {
             "axis" => List([Number(baseN.x, ""), Number(baseN.y, ""), Number(baseN.z, "")])
           ]));
 
+        case "sweep":
+          // Preserve clean Ok(null) fallback for edge-picked solid path sweeps.
+          if (node.field("edge_name") != null || node.field("edge_geometry") != null) {
+            failed = true;
+            return null;
+          }
+          final profKey = fieldRefId(node, "profile");
+          final pathKey = fieldRefId(node, "path");
+          final prof = profKey != null ? profileLookup.get(profKey) : null;
+          if (prof == null || pathKey == null || profKey == pathKey) {
+            failed = true;
+            return null;
+          }
+          var spine:Null<LoweredPath3D> = pathLookup.get(pathKey);
+          if (spine == null) {
+            final pathProf = profileLookup.get(pathKey);
+            if (pathProf != null && pathProf.holes.length == 0) {
+              final loop2d = resolveProfileOuterPoints(pathProf);
+              if (loop2d.length >= 3) {
+                final pp = pathProf.plane;
+                final pOrig:Vec3 = {x: pp.ox, y: pp.oy, z: pp.oz};
+                final pX:Vec3 = {x: pp.xx, y: pp.xy, z: pp.xz};
+                final pY:Vec3 = {x: pp.yx, y: pp.yy, z: pp.yz};
+                final pts3:Array<Vec3> = [
+                  for (pt in loop2d) add3(add3(pOrig, scale3(pX, pt.x)), scale3(pY, pt.y))
+                ];
+                spine = {points: pts3, closed: true};
+              }
+            }
+          }
+          if (spine == null || spine.points.length < (spine.closed ? 3 : 2)) {
+            failed = true;
+            return null;
+          }
+          final profOuter = resolveProfileOuterPoints(prof);
+          if (profOuter.length < 3) {
+            failed = true;
+            return null;
+          }
+          final p0 = spine.points[0];
+          final p1 = spine.points[1];
+          final seg0 = sub3(p1, p0);
+          final seg0Len = Math.sqrt(dot3(seg0, seg0));
+          if (seg0Len <= 1e-9) {
+            failed = true;
+            return null;
+          }
+          final t0 = scale3(seg0, 1.0 / seg0Len);
+          final profPlane = prof.plane;
+          final profOrig:Vec3 = {x: profPlane.ox, y: profPlane.oy, z: profPlane.oz};
+          final profX:Vec3 = {x: profPlane.xx, y: profPlane.xy, z: profPlane.xz};
+          final profY:Vec3 = {x: profPlane.yx, y: profPlane.yy, z: profPlane.yz};
+          final profN:Vec3 = {x: profPlane.nx, y: profPlane.ny, z: profPlane.nz};
+          // Profile plane must be perpendicular to initial tangent and pass through start point.
+          if (Math.abs(dot3(profN, t0)) < 1.0 - 1e-4 || Math.abs(dot3(sub3(p0, profOrig), profN)) > 1e-3) {
+            failed = true;
+            return null;
+          }
+          final sweepX = norm3(sub3(profX, scale3(t0, dot3(profX, t0))));
+          final sweepY = norm3(cross3(t0, sweepX));
+          function projectToSweepFrame(loop:Array<LoweredPoint2D>):Array<LoweredPoint2D> {
+            return [for (pt in loop) {
+              final world = add3(add3(profOrig, scale3(profX, pt.x)), scale3(profY, pt.y));
+              final rel = sub3(world, p0);
+              {x: dot3(rel, sweepX), y: dot3(rel, sweepY)};
+            }];
+          }
+          final sweepFields:Map<String, Value> = [
+            "points" => encodePoint2DList(projectToSweepFrame(profOuter)),
+            "path" => List([
+              for (pt in spine.points) List([
+                Number(pt.x, "length"),
+                Number(pt.y, "length"),
+                Number(pt.z, "length")
+              ])
+            ]),
+            "closed" => Boolean(spine.closed),
+            "xAxis" => List([Number(sweepX.x, ""), Number(sweepX.y, ""), Number(sweepX.z, "")])
+          ];
+          if (prof.holes.length > 0) {
+            sweepFields.set("holes", List([for (h in prof.holes) encodePoint2DList(projectToSweepFrame(h))]));
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "sweep", sweepFields));
+
+        case "shell":
+          // Preserve clean Ok(null) fallback to DocumentHxon when explicit persistent face_name is set.
+          if (node.field("face_name") != null) {
+            final fn = resolveText(eval, '$prefix.face_name', "");
+            if (fn != "") {
+              failed = true;
+              return null;
+            }
+          }
+          final sourceId = resolveRef(fieldRefId(node, "source"));
+          final rawThickness = resolveOptNum(eval, '$prefix.thickness');
+          if (sourceId == null || rawThickness == null || !Math.isFinite(rawThickness)
+            || Math.abs(rawThickness) <= 1e-9) {
+            failed = true;
+            return null;
+          }
+          final hasOpenFacesField = node.field("open_faces") != null || node.field("openFaces") != null
+            || node.field("faces") != null || node.field("selector") != null;
+          final hasOutwardField = node.field("outward") != null;
+          final outward = if (rawThickness < 0.0) {
+            false;
+          } else if (hasOutwardField) {
+            resolveBool(eval, '$prefix.outward', false);
+          } else if (hasOpenFacesField) {
+            false;
+          } else {
+            true;
+          };
+          final shellFields:Map<String, Value> = [
+            "source" => Text(sourceId),
+            "thickness" => Number(Math.abs(rawThickness), "length"),
+            "outward" => Boolean(outward)
+          ];
+          final openKey = node.field("open_faces") != null
+            ? '$prefix.open_faces'
+            : (node.field("openFaces") != null
+            ? '$prefix.openFaces'
+            : (node.field("faces") != null
+            ? '$prefix.faces' : (node.field("selector") != null ? '$prefix.selector' : null)));
+          if (openKey != null) {
+            final faceList = resolveStringList(eval, openKey);
+            if (faceList != null) {
+              for (tok in faceList) {
+                switch tok.trim().toLowerCase() {
+                  case "none", "closed", "top", "bottom", "front", "back", "left", "right", "top_bottom",
+                    "top-bottom", "ends":
+                  default:
+                    failed = true;
+                    return null;
+                }
+              }
+              shellFields.set("openFaces", List([for (tok in faceList) Text(tok)]));
+            } else {
+              final faceStr = resolveText(eval, openKey, "");
+              if (faceStr == "") {
+                failed = true;
+                return null;
+              }
+              switch faceStr.trim().toLowerCase() {
+                case "none", "closed", "top", "bottom", "front", "back", "left", "right", "top_bottom", "top-bottom",
+                  "ends":
+                default:
+                  failed = true;
+                  return null;
+              }
+              shellFields.set("openFaces", Text(faceStr));
+            }
+          } else if (node.field("face_axis") != null) {
+            final ax = resolveUnitVec3(eval, '$prefix.face_axis', {x: 0.0, y: 0.0, z: 1.0});
+            if (ax == null) {
+              failed = true;
+              return null;
+            }
+            shellFields.set("axis", List([Number(ax.x, ""), Number(ax.y, ""), Number(ax.z, "")]));
+            shellFields.set("openFaces", Text("top"));
+          }
+          if (node.field("axis") != null) {
+            final ax = resolveUnitVec3(eval, '$prefix.axis', {x: 0.0, y: 0.0, z: 1.0});
+            if (ax == null) {
+              failed = true;
+              return null;
+            }
+            shellFields.set("axis", List([Number(ax.x, ""), Number(ax.y, ""), Number(ax.z, "")]));
+          }
+          if (node.field("x_axis") != null || node.field("xAxis") != null) {
+            final xKey = node.field("x_axis") != null ? '$prefix.x_axis' : '$prefix.xAxis';
+            final xAx = resolveUnitVec3(eval, xKey, {x: 1.0, y: 0.0, z: 0.0});
+            if (xAx == null) {
+              failed = true;
+              return null;
+            }
+            shellFields.set("xAxis", List([Number(xAx.x, ""), Number(xAx.y, ""), Number(xAx.z, "")]));
+          }
+          final featRefKey = fieldRefId(node, "feature") ?? fieldRefId(node, "feature_tag");
+          if (node.field("feature") != null || node.field("feature_tag") != null) {
+            final tagTargetId = featRefKey != null ? (idByRef.get(featRefKey) ?? resolveRef(featRefKey)) : null;
+            if (tagTargetId == null) {
+              failed = true;
+              return null;
+            }
+            shellFields.set("feature", Text(tagTargetId));
+          }
+          loweredFeatures.push(new BlueprintFeature(featId, "shell", shellFields));
+          consumed.set(sourceId, true);
+
         case "fillet", "chamfer":
           final isFillet = node.kind == "fillet";
           // Preserve clean Ok(null) fallback to DocumentHxon for explicit edge-ID picks,
@@ -1658,6 +1865,160 @@ class FeatureGraphLowerer {
       outer: outer,
       holes: holes
     };
+  }
+
+  static function resolveProfileOuterPoints(prof:LoweredProfile2D):Array<LoweredPoint2D> {
+    if (prof.outer.length >= 3) return prof.outer;
+    return switch prof.shapeKind {
+      case "rounded_rect":
+        [for (pt in FeatureGraphProgram.tessellateRoundedRect(prof.width, prof.height, prof.radius)) {
+          x: pt.x,
+          y: pt.y
+        }];
+      case "slot":
+        [for (pt in FeatureGraphProgram.tessellateSlot(prof.width, prof.height)) {x: pt.x, y: pt.y}];
+      case "circle":
+        [for (pt in FeatureGraphProgram.tessellateCircle(prof.width)) {x: pt.x, y: pt.y}];
+      default:
+        [];
+    };
+  }
+
+  /** Lower an unconstrained `constrained` sketch with `open_path = true` (lines + optional arcs) to 3D waypoints. */
+  static function lowerUnconstrainedOpenPathSketch(eval:Evaluator, node:Block, prefix:String,
+      prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredPath3D> {
+    if (node.field("support") != null) return null;
+
+    final ptsById = new Map<String, LoweredPoint2D>();
+    final segs:Array<{
+      startId:String,
+      endId:String,
+      isArc:Bool,
+      centerId:String,
+      clockwise:Bool
+    }> = [];
+    for (ch in node.children) {
+      if (ch.kind == "point") {
+        final pid = ch.id;
+        if (pid == null) return null;
+        final pp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
+        final px = resolveOptNum(eval, '$pp.x');
+        final py = resolveOptNum(eval, '$pp.y');
+        if (px == null || py == null || !Math.isFinite(px) || !Math.isFinite(py)) return null;
+        ptsById.set(pid, {x: px, y: py});
+      } else if (ch.kind == "line") {
+        final lp = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
+        if (resolveBool(eval, '$lp.construction', false)) continue;
+        final start = resolveText(eval, '$lp.start', "");
+        final end = resolveText(eval, '$lp.end', "");
+        if (start == "" || end == "" || start == end) return null;
+        segs.push({startId: start, endId: end, isArc: false, centerId: "", clockwise: false});
+      } else if (ch.kind == "arc") {
+        final ap = prefixOf.get(ch) ?? HxonPath.blockPath(ch);
+        if (resolveBool(eval, '$ap.construction', false)) continue;
+        final start = resolveText(eval, '$ap.start', "");
+        final end = resolveText(eval, '$ap.end', "");
+        final center = resolveText(eval, '$ap.center', "");
+        final cw = resolveBool(eval, '$ap.clockwise', false);
+        if (start == "" || end == "" || center == "" || start == end) return null;
+        segs.push({startId: start, endId: end, isArc: true, centerId: center, clockwise: cw});
+      } else {
+        // Any solver constraint, spline, conic, ellipse, or projected edge falls back cleanly to DocumentHxon.
+        return null;
+      }
+    }
+    if (segs.length == 0) return null;
+
+    final adj = new Map<String, Array<{segIdx:Int, otherId:String, reversed:Bool}>>();
+    for (idx in 0...segs.length) {
+      final s = segs[idx];
+      if (!ptsById.exists(s.startId) || !ptsById.exists(s.endId)) return null;
+      if (s.isArc && !ptsById.exists(s.centerId)) return null;
+      final a = adj.get(s.startId) ?? [];
+      a.push({segIdx: idx, otherId: s.endId, reversed: false});
+      adj.set(s.startId, a);
+      final b = adj.get(s.endId) ?? [];
+      b.push({segIdx: idx, otherId: s.startId, reversed: true});
+      adj.set(s.endId, b);
+    }
+
+    var startVertex:Null<String> = null;
+    var endpointCount = 0;
+    for (vid => edges in adj) {
+      if (edges.length == 1) {
+        endpointCount++;
+        if (startVertex == null) startVertex = vid;
+      } else if (edges.length != 2) {
+        return null;
+      }
+    }
+    if (endpointCount != 2 || startVertex == null) return null;
+
+    // Prefer the first segment's start vertex if it's an endpoint for deterministic traversal order.
+    if ((adj.get(segs[0].startId)?.length ?? 0) == 1) startVertex = segs[0].startId;
+
+    final orig:Vec3 = {x: plane.ox, y: plane.oy, z: plane.oz};
+    final pxDir:Vec3 = {x: plane.xx, y: plane.xy, z: plane.xz};
+    final pyDir:Vec3 = {x: plane.yx, y: plane.yy, z: plane.yz};
+    function toWorld(pt:LoweredPoint2D):Vec3 return add3(add3(orig, scale3(pxDir, pt.x)), scale3(pyDir, pt.y));
+
+    final used = new Map<Int, Bool>();
+    var usedCount = 0;
+    final outPts:Array<Vec3> = [];
+    final firstPt = ptsById.get(startVertex);
+    if (firstPt == null) return null;
+    outPts.push(toWorld(firstPt));
+
+    var curr = startVertex;
+    while (true) {
+      final edges = adj.get(curr) ?? [];
+      var picked:Null<{segIdx:Int, otherId:String, reversed:Bool}> = null;
+      for (e in edges) {
+        if (!used.exists(e.segIdx)) {
+          picked = e;
+          break;
+        }
+      }
+      if (picked == null) break;
+      used.set(picked.segIdx, true);
+      usedCount++;
+      final s = segs[picked.segIdx];
+      final endPt = ptsById.get(picked.otherId);
+      if (endPt == null) return null;
+      if (s.isArc) {
+        final startPt = ptsById.get(curr);
+        final centerPt = ptsById.get(s.centerId);
+        if (startPt == null || centerPt == null) return null;
+        final r0 = Math.sqrt((startPt.x - centerPt.x) * (startPt.x - centerPt.x)
+          + (startPt.y - centerPt.y) * (startPt.y - centerPt.y));
+        final r1 = Math.sqrt((endPt.x - centerPt.x) * (endPt.x - centerPt.x)
+          + (endPt.y - centerPt.y) * (endPt.y - centerPt.y));
+        if (r0 <= 1e-9 || Math.abs(r0 - r1) > 1e-4) return null;
+        final a0 = Math.atan2(startPt.y - centerPt.y, startPt.x - centerPt.x);
+        final a1 = Math.atan2(endPt.y - centerPt.y, endPt.x - centerPt.x);
+        final effectiveCw = picked.reversed ? !s.clockwise : s.clockwise;
+        var sweep = a1 - a0;
+        if (effectiveCw) {
+          while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
+        } else {
+          while (sweep <= 0.0) sweep += 2.0 * Math.PI;
+        }
+        var steps = Math.ceil((Math.abs(sweep) / (2.0 * Math.PI)) * FeatureGraphOpCode.DEFAULT_PROFILE_SEGMENTS);
+        if (steps < 4) steps = 4;
+        if (steps > 128) steps = 128;
+        for (k in 1...(steps + 1)) {
+          final ang = a0 + sweep * (k / steps);
+          outPts.push(toWorld({x: centerPt.x + r0 * Math.cos(ang), y: centerPt.y + r0 * Math.sin(ang)}));
+        }
+      } else {
+        outPts.push(toWorld(endPt));
+      }
+      curr = picked.otherId;
+    }
+
+    if (usedCount != segs.length || outPts.length < 2
+      || outPts.length > FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS) return null;
+    return {points: outPts, closed: false};
   }
 
   /** Validate that a 2D loop has `>= 3` non-degenerate edges and non-zero area. */

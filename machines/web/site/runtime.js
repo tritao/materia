@@ -27,13 +27,25 @@ export const CAD_FEATURE_OP_LINEAR_PATTERN = 14;
 export const CAD_FEATURE_OP_CIRCULAR_PATTERN = 15;
 export const CAD_FEATURE_OP_MESH_INPUT = 16;
 export const CAD_FEATURE_OP_LOFT = 17;
+export const CAD_FEATURE_OP_SWEEP = 18;
+export const CAD_FEATURE_OP_SHELL = 19;
 export const CAD_FEATURE_OP_FLAG_CIRCULAR_NO_ORIENT = 1;
 export const CAD_FEATURE_OP_FLAG_LOFT_RULED = 1;
+export const CAD_FEATURE_OP_FLAG_SWEEP_CLOSED = 1;
 export const CAD_FEATURE_EDGE_SELECT_ALL = 0;
 export const CAD_FEATURE_EDGE_SELECT_TOP = 1;
 export const CAD_FEATURE_EDGE_SELECT_BOTTOM = 2;
 export const CAD_FEATURE_EDGE_SELECT_VERTICAL = 4;
 export const CAD_FEATURE_EDGE_SELECT_FEATURE_TAG = 8;
+export const CAD_FEATURE_FACE_SELECT_NONE = 0;
+export const CAD_FEATURE_FACE_SELECT_TOP = 1;
+export const CAD_FEATURE_FACE_SELECT_BOTTOM = 2;
+export const CAD_FEATURE_FACE_SELECT_FRONT = 4;
+export const CAD_FEATURE_FACE_SELECT_BACK = 8;
+export const CAD_FEATURE_FACE_SELECT_LEFT = 16;
+export const CAD_FEATURE_FACE_SELECT_RIGHT = 32;
+export const CAD_FEATURE_FACE_SELECT_FEATURE_TAG = 64;
+export const CAD_FEATURE_OP_FLAG_SHELL_OUTWARD = 128;
 
 function readNullTerminated(memory, address) {
   const bytes = new Uint8Array(memory.buffer);
@@ -183,6 +195,12 @@ function programCacheKey(program, circularSegments) {
   if (program.profileXy && program.profileXy.length > 0) {
     parts.push("xy=" + program.profileXy.join(","));
   }
+  if (program.pathPointCounts && program.pathPointCounts.length > 0) {
+    parts.push("pc=" + program.pathPointCounts.join(","));
+  }
+  if (program.pathXyz && program.pathXyz.length > 0) {
+    parts.push("px=" + program.pathXyz.join(","));
+  }
   return parts.join(";");
 }
 
@@ -251,12 +269,14 @@ export async function loadManifoldEngine(source) {
     const profileXy = Array.isArray(program.profileXy) ? program.profileXy : [];
     const profileLoopCounts = Array.isArray(program.profileLoopCounts) ? program.profileLoopCounts : [];
     const profileLoopZ = Array.isArray(program.profileLoopZ) ? program.profileLoopZ : [];
+    const pathXyz = Array.isArray(program.pathXyz) ? program.pathXyz : [];
     const outputOpIndex = typeof program.outputOpIndex === "number" ? program.outputOpIndex : -1;
 
     const opsPtr = exports.mw_alloc(opCount * FEATURE_OP_STRIDE);
     const xyPtr = profileXy.length > 0 ? exports.mw_alloc(profileXy.length * 8) : 0;
     const lcPtr = profileLoopCounts.length > 0 ? exports.mw_alloc(profileLoopCounts.length * 4) : 0;
     const lzPtr = profileLoopZ.length > 0 ? exports.mw_alloc(profileLoopZ.length * 8) : 0;
+    const pxPtr = pathXyz.length > 0 ? exports.mw_alloc(pathXyz.length * 8) : 0;
     const metaPtr = exports.mw_alloc(MESH_META_BYTES);
 
     try {
@@ -298,6 +318,9 @@ export async function loadManifoldEngine(source) {
       if (lzPtr) {
         new Float64Array(exports.memory.buffer, lzPtr, profileLoopZ.length).set(profileLoopZ);
       }
+      if (pxPtr) {
+        new Float64Array(exports.memory.buffer, pxPtr, pathXyz.length).set(pathXyz);
+      }
 
       const rc = exports.mw_execute_feature_graph(
         opsPtr,
@@ -308,6 +331,8 @@ export async function loadManifoldEngine(source) {
         profileLoopCounts.length,
         lzPtr,
         profileLoopZ.length,
+        pxPtr,
+        pathXyz.length,
         outputOpIndex,
         0,
         circularSegments,
@@ -366,6 +391,7 @@ export async function loadManifoldEngine(source) {
       return { geometry, cacheHit: false, compileMs: nowMs() - t0 };
     } finally {
       exports.mw_free(metaPtr);
+      if (pxPtr) exports.mw_free(pxPtr);
       if (lzPtr) exports.mw_free(lzPtr);
       if (lcPtr) exports.mw_free(lcPtr);
       if (xyPtr) exports.mw_free(xyPtr);

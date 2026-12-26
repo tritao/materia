@@ -8,6 +8,7 @@
 #include <vector>
 
 static_assert(sizeof(cad_feature_op) == 128, "cad_feature_op must remain fixed 128-byte zero-padding POD");
+static_assert(sizeof(cad_feature_profile_loop) == 16, "cad_feature_profile_loop must remain fixed 16-byte zero-padding POD");
 
 namespace {
 
@@ -194,6 +195,8 @@ const char* feature_graph_opcode_label(std::uint32_t opcode) {
     case CAD_FEATURE_OP_CIRCULAR_PATTERN: return "circular_pattern";
     case CAD_FEATURE_OP_MESH_INPUT: return "mesh_input";
     case CAD_FEATURE_OP_LOFT: return "loft";
+    case CAD_FEATURE_OP_SWEEP: return "sweep";
+    case CAD_FEATURE_OP_SHELL: return "shell";
     default: return "unknown";
     }
 }
@@ -476,6 +479,175 @@ std::vector<std::vector<cad_vec2>> align_and_resample_loft_sections(
     return resampled;
 }
 
+std::vector<cad_vec3> extract_sweep_path_points(
+    const FeatureGraphRequest& request,
+    const cad_feature_op& op) {
+    const auto offset = static_cast<std::size_t>(op.p0);
+    const auto count = static_cast<std::size_t>(op.p1);
+    std::vector<cad_vec3> pts;
+    pts.reserve(count);
+    for (std::size_t k = 0; k < count; ++k) {
+        const std::size_t base = (offset + k) * 3u;
+        pts.push_back({
+            request.path_xyz[base + 0u],
+            request.path_xyz[base + 1u],
+            request.path_xyz[base + 2u]
+        });
+    }
+    return pts;
+}
+
+namespace {
+
+cad_vec3 parallel_transport_vec(
+    const cad_vec3& t_prev,
+    const cad_vec3& x_prev,
+    const cad_vec3& t_curr) {
+    const double c = std::clamp(vec3_dot(t_prev, t_curr), -1.0, 1.0);
+    const cad_vec3 axis = vec3_cross(t_prev, t_curr);
+    const double s_sq = vec3_len_sq(axis);
+    cad_vec3 x_rot = x_prev;
+    if (s_sq > 1e-24) {
+        const double s = std::sqrt(s_sq);
+        const cad_vec3 u{axis.x / s, axis.y / s, axis.z / s};
+        const cad_vec3 ux = vec3_cross(u, x_prev);
+        const double u_dot_x = vec3_dot(u, x_prev);
+        const double omc = 1.0 - c;
+        x_rot = {
+            x_prev.x * c + ux.x * s + u.x * (u_dot_x * omc),
+            x_prev.y * c + ux.y * s + u.y * (u_dot_x * omc),
+            x_prev.z * c + ux.z * s + u.z * (u_dot_x * omc)
+        };
+    }
+    const double d = vec3_dot(x_rot, t_curr);
+    const cad_vec3 proj{
+        x_rot.x - t_curr.x * d,
+        x_rot.y - t_curr.y * d,
+        x_rot.z - t_curr.z * d
+    };
+    return vec3_normalize(proj);
+}
+
+FeatureGraphSweepFrame project_sweep_miter_frame(
+    const cad_vec3& origin,
+    const cad_vec3& t_ref,
+    const cad_vec3& t_other,
+    const cad_vec3& ortho_x,
+    const cad_vec3& ortho_y,
+    const cad_vec3& out_tangent) {
+    const cad_vec3 bisector{
+        t_ref.x + t_other.x,
+        t_ref.y + t_other.y,
+        t_ref.z + t_other.z
+    };
+    const double b_len_sq = vec3_len_sq(bisector);
+    if (!std::isfinite(b_len_sq) || b_len_sq <= 1e-24) {
+        return {origin, ortho_x, ortho_y, out_tangent, ortho_x, ortho_y};
+    }
+    const double b_len = std::sqrt(b_len_sq);
+    const cad_vec3 m{bisector.x / b_len, bisector.y / b_len, bisector.z / b_len};
+    // Clamp cos(half_angle) >= 0.25 (max 4x miter stretch; exact for all bends <= 151 deg).
+    const double denom = std::max(vec3_dot(t_ref, m), 0.25);
+    const double kx = vec3_dot(ortho_x, m) / denom;
+    const double ky = vec3_dot(ortho_y, m) / denom;
+    const cad_vec3 x_miter{
+        ortho_x.x - t_ref.x * kx,
+        ortho_x.y - t_ref.y * kx,
+        ortho_x.z - t_ref.z * kx
+    };
+    const cad_vec3 y_miter{
+        ortho_y.x - t_ref.x * ky,
+        ortho_y.y - t_ref.y * ky,
+        ortho_y.z - t_ref.z * ky
+    };
+    return {origin, x_miter, y_miter, out_tangent, ortho_x, ortho_y};
+}
+
+} // namespace
+
+std::vector<FeatureGraphSweepFrame> compute_sweep_frames(
+    const std::vector<cad_vec3>& points,
+    const cad_vec3* optional_x_axis,
+    bool closed) {
+    const std::size_t n = points.size();
+    std::vector<FeatureGraphSweepFrame> frames;
+    if (n < 2u || (closed && n < 3u)) return frames;
+
+    const std::size_t seg_count = closed ? n : (n - 1u);
+    std::vector<cad_vec3> seg_t(seg_count);
+    std::vector<double> seg_len(seg_count, 0.0);
+    for (std::size_t k = 0; k < seg_count; ++k) {
+        const std::size_t kn = (k + 1u == n) ? 0u : (k + 1u);
+        const cad_vec3 diff{
+            points[kn].x - points[k].x,
+            points[kn].y - points[k].y,
+            points[kn].z - points[k].z
+        };
+        seg_len[k] = std::sqrt(vec3_len_sq(diff));
+        seg_t[k] = vec3_normalize(diff);
+    }
+
+    std::vector<cad_vec3> seg_x(seg_count);
+    std::vector<cad_vec3> seg_y(seg_count);
+    const auto init = build_feature_graph_frame(seg_t[0], optional_x_axis);
+    seg_x[0] = init.dx;
+    seg_y[0] = init.dy;
+    for (std::size_t k = 1u; k < seg_count; ++k) {
+        seg_x[k] = parallel_transport_vec(seg_t[k - 1u], seg_x[k - 1u], seg_t[k]);
+        seg_y[k] = vec3_normalize(vec3_cross(seg_t[k], seg_x[k]));
+    }
+
+    // Eliminate closed-loop 3D holonomy twist by distributing -phi uniformly along arc length.
+    if (closed) {
+        const cad_vec3 x_wrap = parallel_transport_vec(seg_t[seg_count - 1u], seg_x[seg_count - 1u], seg_t[0]);
+        const double phi = std::atan2(vec3_dot(x_wrap, seg_y[0]), vec3_dot(x_wrap, seg_x[0]));
+        if (std::isfinite(phi) && std::abs(phi) > 1e-9) {
+            double total_len = 0.0;
+            for (double l : seg_len) total_len += l;
+            if (total_len > 1e-12) {
+                double accum = 0.0;
+                for (std::size_t k = 1u; k < seg_count; ++k) {
+                    accum += seg_len[k - 1u];
+                    const double delta = -phi * (accum / total_len);
+                    const double cd = std::cos(delta);
+                    const double sd = std::sin(delta);
+                    const cad_vec3 nx{
+                        seg_x[k].x * cd + seg_y[k].x * sd,
+                        seg_x[k].y * cd + seg_y[k].y * sd,
+                        seg_x[k].z * cd + seg_y[k].z * sd
+                    };
+                    seg_x[k] = vec3_normalize(nx);
+                    seg_y[k] = vec3_normalize(vec3_cross(seg_t[k], seg_x[k]));
+                }
+            }
+        }
+    }
+
+    frames.reserve(n);
+    if (!closed) {
+        frames.push_back({points[0], seg_x[0], seg_y[0], seg_t[0], seg_x[0], seg_y[0]});
+        for (std::size_t k = 1u; k + 1u < n; ++k) {
+            frames.push_back(project_sweep_miter_frame(
+                points[k], seg_t[k - 1u], seg_t[k], seg_x[k - 1u], seg_y[k - 1u], seg_t[k]));
+        }
+        frames.push_back({
+            points[n - 1u],
+            seg_x[seg_count - 1u],
+            seg_y[seg_count - 1u],
+            seg_t[seg_count - 1u],
+            seg_x[seg_count - 1u],
+            seg_y[seg_count - 1u]
+        });
+    } else {
+        for (std::size_t k = 0; k < n; ++k) {
+            const std::size_t prev_seg = (k == 0u) ? (seg_count - 1u) : (k - 1u);
+            frames.push_back(project_sweep_miter_frame(
+                points[k], seg_t[k], seg_t[prev_seg], seg_x[k], seg_y[k], seg_t[k]));
+        }
+    }
+    return frames;
+}
+
 cad_vec3 resolve_circular_pattern_radial(
     const cad_vec3& unit_axis,
     const cad_vec3& optional_radial) {
@@ -597,6 +769,16 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         return FeatureGraphStatus::error(
             CAD_ERROR_INVALID_ARGUMENT,
             "profile_xy_count must be even (pairs of x, y coordinates)");
+    }
+    if (request.path_xyz_count > 0 && request.path_xyz == nullptr) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "path_xyz must not be null when path_xyz_count > 0");
+    }
+    if ((request.path_xyz_count % 3u) != 0u) {
+        return FeatureGraphStatus::error(
+            CAD_ERROR_INVALID_ARGUMENT,
+            "path_xyz_count must be divisible by 3 (x, y, z triples)");
     }
 
     const std::uint64_t available_verts = static_cast<std::uint64_t>(request.profile_xy_count) / 2u;
@@ -1333,6 +1515,184 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
                         CAD_ERROR_INVALID_ARGUMENT,
                         op_prefix(i, op.opcode) + "loft section " + std::to_string(l) +
                             " has zero or degenerate area");
+                }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_SWEEP: {
+            if ((op.flags & ~kFeatureSweepValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown sweep flags " + std::to_string(op.flags));
+            }
+            const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
+            const std::uint32_t min_pts = closed ? 3u : 2u;
+            if (!std::isfinite(op.p0) || std::floor(op.p0) != op.p0 || op.p0 < 0.0 ||
+                !std::isfinite(op.p1) || std::floor(op.p1) != op.p1 ||
+                op.p1 < static_cast<double>(min_pts) ||
+                op.p1 > static_cast<double>(kMaxFeatureSweepPathPoints)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "sweep path requires integer offset >= 0 and point count in [" +
+                        std::to_string(min_pts) + ", " + std::to_string(kMaxFeatureSweepPathPoints) + "]");
+            }
+            const std::uint64_t avail_path_pts = static_cast<std::uint64_t>(request.path_xyz_count) / 3u;
+            const auto path_offset = static_cast<std::uint64_t>(op.p0);
+            const auto path_count = static_cast<std::uint64_t>(op.p1);
+            if (request.path_xyz == nullptr ||
+                path_offset > avail_path_pts ||
+                path_count > avail_path_pts - path_offset) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "sweep path range [" + std::to_string(path_offset) + ", " +
+                        std::to_string(path_offset + path_count) + ") exceeds available path_xyz points " +
+                        std::to_string(avail_path_pts));
+            }
+
+            auto st = validate_profile_loops(i, op, false);
+            if (!st.ok()) return st;
+
+            const auto pts = extract_sweep_path_points(request, op);
+            for (std::size_t k = 0; k < pts.size(); ++k) {
+                if (!vec3_finite(pts[k])) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "sweep path point " + std::to_string(k) + " is non-finite");
+                }
+            }
+            const std::size_t seg_count = closed ? pts.size() : (pts.size() - 1u);
+            std::vector<cad_vec3> tangents;
+            tangents.reserve(seg_count);
+            for (std::size_t k = 0; k < seg_count; ++k) {
+                const std::size_t kn = (k + 1u == pts.size()) ? 0u : (k + 1u);
+                const cad_vec3 diff{
+                    pts[kn].x - pts[k].x,
+                    pts[kn].y - pts[k].y,
+                    pts[kn].z - pts[k].z
+                };
+                const double len_sq = vec3_len_sq(diff);
+                if (!vec3_finite(diff) || !std::isfinite(len_sq) || len_sq <= 1e-18) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "sweep path segment " + std::to_string(k) +
+                            " is degenerate or zero-length");
+                }
+                tangents.push_back(vec3_normalize(diff));
+            }
+            const std::size_t corner_count = closed ? seg_count : (seg_count - 1u);
+            for (std::size_t k = 0; k < corner_count; ++k) {
+                const std::size_t kn = (k + 1u == seg_count) ? 0u : (k + 1u);
+                const double d = vec3_dot(tangents[k], tangents[kn]);
+                if (!std::isfinite(d) || d <= -0.999) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "sweep path folds back 180 degrees at corner " + std::to_string(k));
+                }
+            }
+
+            if (!vec3_finite(op.a)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "sweep X-axis hint must be finite");
+            }
+            const double hint_len_sq = vec3_len_sq(op.a);
+            if (!std::isfinite(hint_len_sq) || (hint_len_sq > 0.0 && hint_len_sq <= 1e-24)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "sweep X-axis hint magnitude must be > 1e-12 when nonzero");
+            }
+            const cad_vec3* opt_x = nullptr;
+            if (hint_len_sq > 1e-24) {
+                const cad_vec3 unit_hint = vec3_normalize(op.a);
+                const double dot_ht = vec3_dot(unit_hint, tangents[0]);
+                if (!std::isfinite(dot_ht) || std::abs(dot_ht) >= 1.0 - 1e-6) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "sweep X-axis hint must not be parallel to initial tangent");
+                }
+                opt_x = &op.a;
+            }
+
+            const auto frames = compute_sweep_frames(pts, opt_x, closed);
+            const std::uint32_t outer_idx = op.profile_loop_offset;
+            const std::uint32_t outer_count = request.profile_loop_counts[outer_idx];
+            const double* outer_xy = request.profile_xy + loop_offsets[outer_idx] * 2u;
+            for (const auto& fr : frames) {
+                if (!vec3_finite(fr.origin) || !vec3_finite(fr.x_axis) || !vec3_finite(fr.y_axis)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "sweep frame overflow");
+                }
+                for (std::uint32_t v = 0; v < outer_count; ++v) {
+                    const double u = outer_xy[static_cast<std::size_t>(v) * 2u + 0u];
+                    const double w = outer_xy[static_cast<std::size_t>(v) * 2u + 1u];
+                    const cad_vec3 p3d{
+                        fr.origin.x + u * fr.x_axis.x + w * fr.y_axis.x,
+                        fr.origin.y + u * fr.x_axis.y + w * fr.y_axis.y,
+                        fr.origin.z + u * fr.x_axis.z + w * fr.y_axis.z
+                    };
+                    if (!vec3_finite(p3d)) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "sweep coordinates overflow finite bounds");
+                    }
+                }
+            }
+            break;
+        }
+
+        case CAD_FEATURE_OP_SHELL: {
+            auto st = require_input(i, op.opcode, op.target, "target");
+            if (!st.ok()) return st;
+            if (!std::isfinite(op.p0) || op.p0 <= 1e-9) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "shell wall thickness must be finite and positive");
+            }
+            if ((op.flags & ~kFeatureShellValidFlags) != 0u) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "unknown shell flags " + std::to_string(op.flags));
+            }
+            if (!vec3_finite(op.a) || !vec3_finite(op.b)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "shell reference axes must be finite");
+            }
+            const double len_sq_a = vec3_len_sq(op.a);
+            const double len_sq_b = vec3_len_sq(op.b);
+            if (!std::isfinite(len_sq_a) || (len_sq_a > 0.0 && len_sq_a <= 1e-24)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "shell reference Z-axis magnitude must be > 1e-12 when nonzero");
+            }
+            if (!std::isfinite(len_sq_b) || (len_sq_b > 0.0 && len_sq_b <= 1e-24)) {
+                return FeatureGraphStatus::error(
+                    CAD_ERROR_INVALID_ARGUMENT,
+                    op_prefix(i, op.opcode) + "shell reference X-axis magnitude must be > 1e-12 when nonzero");
+            }
+            if (len_sq_b > 1e-24) {
+                const cad_vec3 z_ref = (len_sq_a > 1e-24) ? vec3_normalize(op.a) : cad_vec3{0.0, 0.0, 1.0};
+                const cad_vec3 x_ref = vec3_normalize(op.b);
+                const double dot_xz = vec3_dot(z_ref, x_ref);
+                if (!std::isfinite(dot_xz) || std::abs(dot_xz) >= 1e-6) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_INVALID_ARGUMENT,
+                        op_prefix(i, op.opcode) + "shell reference X-axis must be perpendicular to Z-axis");
+                }
+            }
+            if ((op.flags & CAD_FEATURE_FACE_SELECT_FEATURE_TAG) != 0u) {
+                st = require_input(i, op.opcode, op.tool, "feature_tag");
+                if (!st.ok()) return st;
+                if (!request.feature_tags.empty()) {
+                    const auto tag_idx = static_cast<std::size_t>(op.tool);
+                    if (tag_idx >= request.feature_tags.size() || request.feature_tags[tag_idx].empty()) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_INVALID_ARGUMENT,
+                            op_prefix(i, op.opcode) + "feature_tag op " + std::to_string(op.tool) +
+                                " has an empty feature tag");
+                    }
                 }
             }
             break;

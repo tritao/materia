@@ -83,6 +83,8 @@ std::int32_t mw_execute_feature_graph(
     std::uint32_t profile_loop_count,
     const double* profile_loop_z_ptr,
     std::uint32_t profile_loop_z_count,
+    const double* path_xyz_ptr,
+    std::uint32_t path_xyz_count,
     std::int32_t output_op_index,
     std::uint32_t flags,
     std::uint32_t circular_segments,
@@ -103,6 +105,8 @@ std::int32_t mw_execute_feature_graph(
     request.profile_loop_count = profile_loop_count;
     request.profile_loop_z = profile_loop_z_ptr;
     request.profile_loop_z_count = profile_loop_z_count;
+    request.path_xyz = path_xyz_ptr;
+    request.path_xyz_count = path_xyz_count;
     request.output_op_index = output_op_index;
     request.flags = flags;
 

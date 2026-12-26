@@ -90,6 +90,33 @@ cad_result insert_feature_batch(cadkit::FeatureGraphOutput output, cad_feature_b
 }
 
 static_assert(sizeof(cad_feature_op) == 128, "cad_feature_op must remain fixed 128-byte zero-padding POD");
+static_assert(sizeof(cad_feature_profile_loop) == 16, "cad_feature_profile_loop must remain fixed 16-byte zero-padding POD");
+
+bool unpack_profile_loops(
+    const cad_feature_profile_loop* profile_loops,
+    uint32_t profile_loop_count,
+    uint32_t profile_xy_count,
+    std::vector<std::uint32_t>& out_counts,
+    std::vector<double>& out_z,
+    const char*& err_msg) {
+    if (profile_loop_count == 0u) return true;
+    if (profile_loops == nullptr) {
+        err_msg = "profile_loops must not be null when profile_loop_count > 0";
+        return false;
+    }
+    const std::uint64_t avail_verts = static_cast<std::uint64_t>(profile_xy_count) / 2u;
+    if (static_cast<std::uint64_t>(profile_loop_count) > avail_verts / 3u) {
+        err_msg = "profile_xy buffer too small for profile_loop_count";
+        return false;
+    }
+    out_counts.reserve(profile_loop_count);
+    out_z.reserve(profile_loop_count);
+    for (uint32_t k = 0; k < profile_loop_count; ++k) {
+        out_counts.push_back(profile_loops[k].vertex_count);
+        out_z.push_back(profile_loops[k].station_z);
+    }
+    return true;
+}
 
 std::vector<std::string> split_tags(const char* tags) {
     std::vector<std::string> out;
@@ -215,10 +242,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
     uint32_t op_count,
     const double* profile_xy,
     uint32_t profile_xy_count,
-    const uint32_t* profile_loop_counts,
+    const cad_feature_profile_loop* profile_loops,
     uint32_t profile_loop_count,
-    const double* profile_loop_z,
-    uint32_t profile_loop_z_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -231,15 +258,23 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_with_profiles(
 
     cadkit::FeatureGraphOutput output;
     try {
+        std::vector<std::uint32_t> loop_counts;
+        std::vector<double> loop_z;
+        const char* unpack_err = nullptr;
+        if (!unpack_profile_loops(profile_loops, profile_loop_count, profile_xy_count, loop_counts, loop_z, unpack_err)) {
+            return fail(CAD_ERROR_INVALID_ARGUMENT, unpack_err);
+        }
         cadkit::FeatureGraphRequest request;
         request.ops = ops;
         request.op_count = op_count;
         request.profile_xy = profile_xy;
         request.profile_xy_count = profile_xy_count;
-        request.profile_loop_counts = profile_loop_counts;
+        request.profile_loop_counts = loop_counts.empty() ? nullptr : loop_counts.data();
         request.profile_loop_count = profile_loop_count;
-        request.profile_loop_z = profile_loop_z;
-        request.profile_loop_z_count = profile_loop_z_count;
+        request.profile_loop_z = loop_z.empty() ? nullptr : loop_z.data();
+        request.profile_loop_z_count = profile_loop_count;
+        request.path_xyz = path_xyz;
+        request.path_xyz_count = path_xyz_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;
@@ -281,10 +316,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
     uint32_t op_count,
     const double* profile_xy,
     uint32_t profile_xy_count,
-    const uint32_t* profile_loop_counts,
+    const cad_feature_profile_loop* profile_loops,
     uint32_t profile_loop_count,
-    const double* profile_loop_z,
-    uint32_t profile_loop_z_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
     const char* feature_tags,
     int32_t output_op_index,
     uint32_t flags,
@@ -302,15 +337,23 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch_with_profiles(
 
     cadkit::FeatureGraphOutput output;
     try {
+        std::vector<std::uint32_t> loop_counts;
+        std::vector<double> loop_z;
+        const char* unpack_err = nullptr;
+        if (!unpack_profile_loops(profile_loops, profile_loop_count, profile_xy_count, loop_counts, loop_z, unpack_err)) {
+            return fail(CAD_ERROR_INVALID_ARGUMENT, unpack_err);
+        }
         cadkit::FeatureGraphRequest request;
         request.ops = ops;
         request.op_count = op_count;
         request.profile_xy = profile_xy;
         request.profile_xy_count = profile_xy_count;
-        request.profile_loop_counts = profile_loop_counts;
+        request.profile_loop_counts = loop_counts.empty() ? nullptr : loop_counts.data();
         request.profile_loop_count = profile_loop_count;
-        request.profile_loop_z = profile_loop_z;
-        request.profile_loop_z_count = profile_loop_z_count;
+        request.profile_loop_z = loop_z.empty() ? nullptr : loop_z.data();
+        request.profile_loop_z_count = profile_loop_count;
+        request.path_xyz = path_xyz;
+        request.path_xyz_count = path_xyz_count;
         request.feature_tags = split_tags(feature_tags);
         request.output_op_index = output_op_index;
         request.flags = flags;

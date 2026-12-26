@@ -562,8 +562,12 @@ schema "part" {
   block "shell" {
     labels = 1
     field "source" { type = "reference" }
-    field "face_axis" { type = "List<Float>" }
-    field "face_name" { type = "String" }
+    field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "face_name" { type = "String" required = false }
+    field "open_faces" { type = "List<String>" required = false }
+    field "outward" { type = "Bool" required = false }
+    field "x_axis" { type = "List<Float>" required = false }
+    field "feature" { type = "reference" required = false }
     field "thickness" { type = "quantity:length" }
     field "active" { type = "Bool" default = true }
   }

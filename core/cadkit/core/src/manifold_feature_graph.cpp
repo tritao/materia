@@ -47,6 +47,7 @@ bool op_uses_target(std::uint32_t opcode) {
     case CAD_FEATURE_OP_CHAMFER:
     case CAD_FEATURE_OP_LINEAR_PATTERN:
     case CAD_FEATURE_OP_CIRCULAR_PATTERN:
+    case CAD_FEATURE_OP_SHELL:
         return true;
     default:
         return false;
@@ -288,12 +289,13 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
             }
 
             case CAD_FEATURE_OP_FILLET:
-            case CAD_FEATURE_OP_CHAMFER: {
+            case CAD_FEATURE_OP_CHAMFER:
+            case CAD_FEATURE_OP_SHELL: {
                 if (strict_brep_ops) {
                     return FeatureGraphStatus::error(
                         CAD_ERROR_UNSUPPORTED,
                         op_prefix(i, op.opcode) +
-                            "B-Rep edge finish is not supported in strict Manifold mode");
+                            "B-Rep finish/shell op is not supported in strict Manifold mode");
                 }
                 const auto target_idx = static_cast<std::size_t>(op.target);
                 if (ref_count[target_idx] == 1u) {
@@ -542,6 +544,134 @@ FeatureGraphStatus ManifoldFeatureGraphExecutor::execute_mesh(
                 break;
             }
 
+            case CAD_FEATURE_OP_SWEEP: {
+                const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
+                const auto loops = extract_oriented_profile_loops(request, op, loop_offsets);
+                const auto pts = extract_sweep_path_points(request, op);
+                const double hint_len_sq = op.a.x * op.a.x + op.a.y * op.a.y + op.a.z * op.a.z;
+                const cad_vec3* opt_x = (hint_len_sq > 1e-24) ? &op.a : nullptr;
+                const auto frames = compute_sweep_frames(pts, opt_x, closed);
+                const std::size_t n_stations = frames.size();
+                if (n_stations < 2u || loops.empty()) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "sweep produced degenerate stations or empty profile");
+                }
+
+                std::vector<std::size_t> loop_vert_starts;
+                loop_vert_starts.reserve(loops.size());
+                std::size_t verts_per_station = 0u;
+                for (const auto& lp : loops) {
+                    loop_vert_starts.push_back(verts_per_station);
+                    verts_per_station += lp.size();
+                }
+
+                manifold::MeshGL64 mesh_gl;
+                mesh_gl.numProp = 3;
+                mesh_gl.vertProperties.reserve(n_stations * verts_per_station * 3u);
+                for (std::size_t k = 0; k < n_stations; ++k) {
+                    const auto& fr = frames[k];
+                    for (const auto& lp : loops) {
+                        for (const auto& uv : lp) {
+                            mesh_gl.vertProperties.push_back(
+                                fr.origin.x + uv.x * fr.x_axis.x + uv.y * fr.y_axis.x);
+                            mesh_gl.vertProperties.push_back(
+                                fr.origin.y + uv.x * fr.x_axis.y + uv.y * fr.y_axis.y);
+                            mesh_gl.vertProperties.push_back(
+                                fr.origin.z + uv.x * fr.x_axis.z + uv.y * fr.y_axis.z);
+                        }
+                    }
+                }
+
+                auto vtx_idx = [verts_per_station](std::size_t station, std::size_t local_v) -> std::uint64_t {
+                    return static_cast<std::uint64_t>(station * verts_per_station + local_v);
+                };
+
+                auto vtx_dist_sq = [&](std::uint64_t ia, std::uint64_t ib) -> double {
+                    const std::size_t pa = static_cast<std::size_t>(ia) * 3u;
+                    const std::size_t pb = static_cast<std::size_t>(ib) * 3u;
+                    const double dx = mesh_gl.vertProperties[pb + 0u] - mesh_gl.vertProperties[pa + 0u];
+                    const double dy = mesh_gl.vertProperties[pb + 1u] - mesh_gl.vertProperties[pa + 1u];
+                    const double dz = mesh_gl.vertProperties[pb + 2u] - mesh_gl.vertProperties[pa + 2u];
+                    return dx * dx + dy * dy + dz * dz;
+                };
+
+                const std::size_t seg_count = closed ? n_stations : (n_stations - 1u);
+                mesh_gl.triVerts.reserve(seg_count * verts_per_station * 6u);
+                for (std::size_t k = 0; k < seg_count; ++k) {
+                    const std::size_t kn = (k + 1u == n_stations) ? 0u : (k + 1u);
+                    for (std::size_t l = 0; l < loops.size(); ++l) {
+                        const std::size_t n_l = loops[l].size();
+                        const std::size_t off = loop_vert_starts[l];
+                        for (std::size_t j = 0; j < n_l; ++j) {
+                            const std::size_t jn = (j + 1u == n_l) ? 0u : (j + 1u);
+                            const std::uint64_t a = vtx_idx(k, off + j);
+                            const std::uint64_t b = vtx_idx(k, off + jn);
+                            const std::uint64_t c = vtx_idx(kn, off + jn);
+                            const std::uint64_t d = vtx_idx(kn, off + j);
+                            if (vtx_dist_sq(a, c) <= vtx_dist_sq(b, d)) {
+                                mesh_gl.triVerts.push_back(a);
+                                mesh_gl.triVerts.push_back(b);
+                                mesh_gl.triVerts.push_back(c);
+                                mesh_gl.triVerts.push_back(a);
+                                mesh_gl.triVerts.push_back(c);
+                                mesh_gl.triVerts.push_back(d);
+                            } else {
+                                mesh_gl.triVerts.push_back(a);
+                                mesh_gl.triVerts.push_back(b);
+                                mesh_gl.triVerts.push_back(d);
+                                mesh_gl.triVerts.push_back(b);
+                                mesh_gl.triVerts.push_back(c);
+                                mesh_gl.triVerts.push_back(d);
+                            }
+                        }
+                    }
+                }
+
+                if (!closed) {
+                    manifold::PolygonsIdx polys_idx;
+                    polys_idx.reserve(loops.size());
+                    for (std::size_t l = 0; l < loops.size(); ++l) {
+                        manifold::SimplePolygonIdx poly;
+                        poly.reserve(loops[l].size());
+                        const std::size_t off = loop_vert_starts[l];
+                        for (std::size_t j = 0; j < loops[l].size(); ++j) {
+                            poly.push_back({{loops[l][j].x, loops[l][j].y}, static_cast<int>(off + j)});
+                        }
+                        polys_idx.push_back(std::move(poly));
+                    }
+                    const auto cap_tris = manifold::TriangulateIdx(polys_idx);
+                    if (cap_tris.empty()) {
+                        return FeatureGraphStatus::error(
+                            CAD_ERROR_OPERATION_FAILED,
+                            op_prefix(i, op.opcode) + "sweep end-cap triangulation produced no triangles");
+                    }
+                    // Start cap at station 0 (outward normal -tangent -> reverse CCW triangles).
+                    for (const auto& tri : cap_tris) {
+                        mesh_gl.triVerts.push_back(vtx_idx(0u, static_cast<std::size_t>(tri[0])));
+                        mesh_gl.triVerts.push_back(vtx_idx(0u, static_cast<std::size_t>(tri[2])));
+                        mesh_gl.triVerts.push_back(vtx_idx(0u, static_cast<std::size_t>(tri[1])));
+                    }
+                    // End cap at station N-1 (outward normal +tangent -> keep CCW triangles).
+                    for (const auto& tri : cap_tris) {
+                        mesh_gl.triVerts.push_back(vtx_idx(n_stations - 1u, static_cast<std::size_t>(tri[0])));
+                        mesh_gl.triVerts.push_back(vtx_idx(n_stations - 1u, static_cast<std::size_t>(tri[1])));
+                        mesh_gl.triVerts.push_back(vtx_idx(n_stations - 1u, static_cast<std::size_t>(tri[2])));
+                    }
+                }
+
+                manifold::Manifold solid(mesh_gl);
+                const auto st = check_manifold_status(solid, op_prefix(i, op.opcode));
+                if (!st.ok()) return st;
+                if (solid.IsEmpty() || !(solid.Volume() > 0.0)) {
+                    return FeatureGraphStatus::error(
+                        CAD_ERROR_OPERATION_FAILED,
+                        op_prefix(i, op.opcode) + "sweep produced an empty or non-positive-volume solid");
+                }
+                produced.solid = std::move(solid);
+                break;
+            }
+
             default:
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
@@ -681,10 +811,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
     uint32_t op_count,
     const double* profile_xy,
     uint32_t profile_xy_count,
-    const uint32_t* profile_loop_counts,
+    const cad_feature_profile_loop* profile_loops,
     uint32_t profile_loop_count,
-    const double* profile_loop_z,
-    uint32_t profile_loop_z_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
     const double* input_mesh_xyz,
     uint32_t input_mesh_xyz_count,
     const uint32_t* input_mesh_indices,
@@ -708,15 +838,34 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_in
 
     cadkit::FeatureGraphMeshOutput output;
     try {
+        std::vector<std::uint32_t> loop_counts;
+        std::vector<double> loop_z;
+        if (profile_loop_count > 0u) {
+            if (profile_loops == nullptr) {
+                return fail(CAD_ERROR_INVALID_ARGUMENT, "profile_loops must not be null when profile_loop_count > 0");
+            }
+            const std::uint64_t avail_verts = static_cast<std::uint64_t>(profile_xy_count) / 2u;
+            if (static_cast<std::uint64_t>(profile_loop_count) > avail_verts / 3u) {
+                return fail(CAD_ERROR_INVALID_ARGUMENT, "profile_xy buffer too small for profile_loop_count");
+            }
+            loop_counts.reserve(profile_loop_count);
+            loop_z.reserve(profile_loop_count);
+            for (uint32_t k = 0; k < profile_loop_count; ++k) {
+                loop_counts.push_back(profile_loops[k].vertex_count);
+                loop_z.push_back(profile_loops[k].station_z);
+            }
+        }
         cadkit::FeatureGraphRequest request;
         request.ops = ops;
         request.op_count = op_count;
         request.profile_xy = profile_xy;
         request.profile_xy_count = profile_xy_count;
-        request.profile_loop_counts = profile_loop_counts;
+        request.profile_loop_counts = loop_counts.empty() ? nullptr : loop_counts.data();
         request.profile_loop_count = profile_loop_count;
-        request.profile_loop_z = profile_loop_z;
-        request.profile_loop_z_count = profile_loop_z_count;
+        request.profile_loop_z = loop_z.empty() ? nullptr : loop_z.data();
+        request.profile_loop_z_count = profile_loop_count;
+        request.path_xyz = path_xyz;
+        request.path_xyz_count = path_xyz_count;
         request.input_mesh_xyz = input_mesh_xyz;
         request.input_mesh_xyz_count = input_mesh_xyz_count;
         request.input_mesh_indices = input_mesh_indices;
@@ -756,10 +905,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_pr
     uint32_t op_count,
     const double* profile_xy,
     uint32_t profile_xy_count,
-    const uint32_t* profile_loop_counts,
+    const cad_feature_profile_loop* profile_loops,
     uint32_t profile_loop_count,
-    const double* profile_loop_z,
-    uint32_t profile_loop_z_count,
+    const double* path_xyz,
+    uint32_t path_xyz_count,
     int32_t output_op_index,
     uint32_t flags,
     uint32_t circular_segments,
@@ -771,10 +920,10 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_manifold_mesh_with_pr
         op_count,
         profile_xy,
         profile_xy_count,
-        profile_loop_counts,
+        profile_loops,
         profile_loop_count,
-        profile_loop_z,
-        profile_loop_z_count,
+        path_xyz,
+        path_xyz_count,
         nullptr,
         0,
         nullptr,

@@ -37,6 +37,7 @@
     "cad_sketch_region_piece": "SketchRegionPieceRecord",
     "cad_feature_batch": "FeatureBatchHandle",
     "cad_feature_opcode": "FeatureOpcode",
+    "cad_feature_profile_loop": "FeatureProfileLoop",
     "cad_feature_op": "FeatureOp",
     "cad_feature_mesh_options": "FeatureMeshOptions",
     "cad_feature_mesh_summary": "FeatureMeshSummary"
@@ -107,7 +108,10 @@
       "CAD_FEATURE_OP_REVOLVE": "Revolve",
       "CAD_FEATURE_OP_LINEAR_PATTERN": "LinearPattern",
       "CAD_FEATURE_OP_CIRCULAR_PATTERN": "CircularPattern",
-      "CAD_FEATURE_OP_LOFT": "Loft"
+      "CAD_FEATURE_OP_MESH_INPUT": "MeshInput",
+      "CAD_FEATURE_OP_LOFT": "Loft",
+      "CAD_FEATURE_OP_SWEEP": "Sweep",
+      "CAD_FEATURE_OP_SHELL": "Shell"
     }
   },
   "resultPolicies": {

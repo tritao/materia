@@ -19,6 +19,9 @@
 #include <BRepGProp.hxx>
 #include <BRepGProp_Face.hxx>
 #include <BRepLib.hxx>
+#include <BRepOffsetAPI_MakeOffsetShape.hxx>
+#include <BRepOffsetAPI_MakePipeShell.hxx>
+#include <BRepOffsetAPI_MakeThickSolid.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
@@ -654,6 +657,319 @@ cadkit::FeatureGraphStatus build_occt_loft_solid(
     return cadkit::FeatureGraphStatus::success();
 }
 
+cadkit::FeatureGraphStatus build_occt_pipe_solid(
+    std::uint32_t op_index,
+    std::uint32_t opcode,
+    const std::vector<cad_vec3>& spine_pts,
+    bool closed,
+    const std::vector<cad_vec2>& loop,
+    const cad_vec3& profile_origin,
+    const cad_vec3& profile_x,
+    const cad_vec3& profile_y,
+    const std::string& edge_prefix,
+    bool unnamed,
+    naming::NamedShape& out_solid) {
+    BRepBuilderAPI_MakePolygon spine_poly;
+    if (closed) {
+        const gp_Pnt mid0(
+            0.5 * (spine_pts[0].x + spine_pts[1].x),
+            0.5 * (spine_pts[0].y + spine_pts[1].y),
+            0.5 * (spine_pts[0].z + spine_pts[1].z));
+        spine_poly.Add(mid0);
+        for (std::size_t k = 1u; k < spine_pts.size(); ++k) {
+            spine_poly.Add(gp_Pnt(spine_pts[k].x, spine_pts[k].y, spine_pts[k].z));
+        }
+        spine_poly.Add(gp_Pnt(spine_pts[0].x, spine_pts[0].y, spine_pts[0].z));
+        spine_poly.Close();
+    } else {
+        for (const auto& pt : spine_pts) {
+            spine_poly.Add(gp_Pnt(pt.x, pt.y, pt.z));
+        }
+    }
+    if (!spine_poly.IsDone()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "failed to build 3D sweep spine wire");
+    }
+    const TopoDS_Wire spine_wire = spine_poly.Wire();
+
+    auto point_3d = [&](const cad_vec2& uv) -> gp_Pnt {
+        return gp_Pnt(
+            profile_origin.x + uv.x * profile_x.x + uv.y * profile_y.x,
+            profile_origin.y + uv.x * profile_x.y + uv.y * profile_y.y,
+            profile_origin.z + uv.x * profile_x.z + uv.y * profile_y.z);
+    };
+
+    BRepBuilderAPI_MakePolygon prof_poly;
+    for (const auto& uv : loop) {
+        prof_poly.Add(point_3d(uv));
+    }
+    prof_poly.Close();
+    if (!prof_poly.IsDone()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "failed to build closed sweep profile wire");
+    }
+    const TopoDS_Wire prof_wire = prof_poly.Wire();
+
+    naming::NamedShape named_prof;
+    named_prof.shape = prof_wire;
+    named_prof.unnamed = unnamed;
+    if (unnamed) {
+        named_prof.names = naming::unnamed_marker();
+    } else {
+        auto map = naming::editable_copy(*naming::index_names(prof_wire));
+        naming::ShapeIndex edge_index;
+        naming::ShapeIndex vertex_index;
+        TopExp::MapShapes(prof_wire, TopAbs_EDGE, edge_index);
+        TopExp::MapShapes(prof_wire, TopAbs_VERTEX, vertex_index);
+        const std::size_t n = loop.size();
+        for (int e = 1; e <= edge_index.Extent(); ++e) {
+            TopoDS_Vertex va, vb;
+            TopExp::Vertices(TopoDS::Edge(edge_index(e)), va, vb);
+            const gp_Pnt pa = BRep_Tool::Pnt(va);
+            const gp_Pnt pb = BRep_Tool::Pnt(vb);
+            for (std::size_t s = 0; s < n; ++s) {
+                const gp_Pnt p = point_3d(loop[s]);
+                const gp_Pnt q = point_3d(loop[(s + 1u) % n]);
+                if ((pa.Distance(p) < 1e-6 && pb.Distance(q) < 1e-6) ||
+                    (pa.Distance(q) < 1e-6 && pb.Distance(p) < 1e-6)) {
+                    map->edges[static_cast<std::size_t>(e - 1)] = edge_prefix + "seg." + std::to_string(s);
+                    break;
+                }
+            }
+        }
+        for (int v = 1; v <= vertex_index.Extent(); ++v) {
+            const gp_Pnt pos = BRep_Tool::Pnt(TopoDS::Vertex(vertex_index(v)));
+            for (std::size_t s = 0; s < n; ++s) {
+                if (pos.Distance(point_3d(loop[s])) < 1e-6) {
+                    map->vertices[static_cast<std::size_t>(v - 1)] = edge_prefix + "pt." + std::to_string(s);
+                    break;
+                }
+            }
+        }
+        named_prof.names = map;
+    }
+
+    BRepOffsetAPI_MakePipeShell pipe(spine_wire);
+    pipe.SetDiscreteMode();
+    pipe.SetTransitionMode(BRepBuilderAPI_RightCorner);
+    pipe.Add(prof_wire, false, false);
+    pipe.Build();
+    if (!pipe.IsDone() || !pipe.MakeSolid()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "OCCT MakePipeShell failed to build solid");
+    }
+
+    TopoDS_Shape shape = pipe.Shape();
+    if (shape.IsNull()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "OCCT MakePipeShell produced null shape");
+    }
+    GProp_GProps vol_props;
+    BRepGProp::VolumeProperties(shape, vol_props);
+    if (vol_props.Mass() < 0.0 && shape.ShapeType() == TopAbs_SOLID) {
+        TopoDS_Solid solid = TopoDS::Solid(shape);
+        BRepLib::OrientClosedSolid(solid);
+        shape = solid;
+        BRepGProp::VolumeProperties(shape, vol_props);
+    }
+    if (!BRepCheck_Analyzer(shape).IsValid() || !std::isfinite(vol_props.Mass()) || vol_props.Mass() <= 0.0) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, opcode) + "OCCT MakePipeShell produced invalid or zero-volume topology");
+    }
+
+    out_solid.shape = shape;
+    out_solid.unnamed = unnamed;
+    out_solid.names = unnamed ? naming::unnamed_marker() : naming::pipe_shell_names(named_prof, pipe, shape);
+    return cadkit::FeatureGraphStatus::success();
+}
+
+cadkit::FeatureGraphStatus run_shell_op(
+    std::uint32_t op_index,
+    const cadkit::FeatureGraphRequest& request,
+    const cad_feature_op& op,
+    const naming::NamedShape& source,
+    bool unnamed,
+    naming::NamedShape& out_result) {
+    TopoDS_Shape solid_shape = source.shape;
+    if (solid_shape.ShapeType() != TopAbs_SOLID) {
+        TopExp_Explorer exp(solid_shape, TopAbs_SOLID);
+        if (!exp.More()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "shell target contains no solid");
+        }
+        TopoDS_Shape first_solid = exp.Current();
+        exp.Next();
+        if (exp.More()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "shell requires a single solid");
+        }
+        solid_shape = first_solid;
+    }
+
+    const std::uint32_t select_flags = op.flags & cadkit::kFeatureShellFaceSelectMask;
+    const std::uint32_t dir_flags = select_flags & (
+        CAD_FEATURE_FACE_SELECT_TOP |
+        CAD_FEATURE_FACE_SELECT_BOTTOM |
+        CAD_FEATURE_FACE_SELECT_FRONT |
+        CAD_FEATURE_FACE_SELECT_BACK |
+        CAD_FEATURE_FACE_SELECT_LEFT |
+        CAD_FEATURE_FACE_SELECT_RIGHT);
+    const bool has_tag_filter = (select_flags & CAD_FEATURE_FACE_SELECT_FEATURE_TAG) != 0u;
+    const bool outward = (op.flags & CAD_FEATURE_OP_FLAG_SHELL_OUTWARD) != 0u;
+    const double signed_thickness = outward ? op.p0 : -op.p0;
+
+    std::string target_atom_tag;
+    if (has_tag_filter) {
+        if (unnamed || !source.names || naming::is_unnamed_marker(source.names)) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) +
+                    "feature_tag face selector requires topological naming (cannot use CAD_FEATURE_GRAPH_FLAG_UNNAMED)");
+        }
+        const auto tag_idx = static_cast<std::size_t>(op.tool);
+        if (tag_idx >= request.feature_tags.size() || request.feature_tags[tag_idx].empty()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) +
+                    "feature_tag face selector requires non-empty feature_tags for op " + std::to_string(op.tool));
+        }
+        target_atom_tag = naming::atom(request.feature_tags[tag_idx]);
+    }
+
+    using ShapeIndexMap = NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>;
+    ShapeIndexMap face_map;
+    TopExp::MapShapes(solid_shape, TopAbs_FACE, face_map);
+    ShapeIndexMap source_face_map;
+    if (has_tag_filter) {
+        TopExp::MapShapes(source.shape, TopAbs_FACE, source_face_map);
+    }
+
+    NCollection_List<TopoDS_Shape> removed;
+    if (select_flags != CAD_FEATURE_FACE_SELECT_NONE) {
+        const cad_vec3 z_ref = (vec3_len_sq(op.a) > 1e-24) ? vec3_normalize(op.a) : cad_vec3{0.0, 0.0, 1.0};
+        const cad_vec3* opt_x = (vec3_len_sq(op.b) > 1e-24) ? &op.b : nullptr;
+        const auto ref_frame = cadkit::build_feature_graph_frame(z_ref, opt_x);
+
+        const std::vector<std::string>* face_names = nullptr;
+        const std::vector<std::vector<std::string>>* face_aliases = nullptr;
+        if (has_tag_filter) {
+            face_names = &source.names->names(source.shape, naming::ElementKind::Face);
+            face_aliases = &source.names->aliases(naming::ElementKind::Face);
+        }
+
+        constexpr double kNormalAlignThreshold = 0.95;
+        for (int f = 1; f <= face_map.Extent(); ++f) {
+            const TopoDS_Face face = TopoDS::Face(face_map(f));
+
+            bool geom_ok = (dir_flags == 0u);
+            if (!geom_ok) {
+                cad_vec3 n{0.0, 0.0, 0.0};
+                if (compute_face_outward_normal(face, n)) {
+                    const double dot_x = n.x * ref_frame.dx.x + n.y * ref_frame.dx.y + n.z * ref_frame.dx.z;
+                    const double dot_y = n.x * ref_frame.dy.x + n.y * ref_frame.dy.y + n.z * ref_frame.dy.z;
+                    const double dot_z = n.x * ref_frame.dz.x + n.y * ref_frame.dz.y + n.z * ref_frame.dz.z;
+                    if (((dir_flags & CAD_FEATURE_FACE_SELECT_TOP) != 0u && dot_z >= kNormalAlignThreshold) ||
+                        ((dir_flags & CAD_FEATURE_FACE_SELECT_BOTTOM) != 0u && dot_z <= -kNormalAlignThreshold) ||
+                        ((dir_flags & CAD_FEATURE_FACE_SELECT_FRONT) != 0u && dot_y <= -kNormalAlignThreshold) ||
+                        ((dir_flags & CAD_FEATURE_FACE_SELECT_BACK) != 0u && dot_y >= kNormalAlignThreshold) ||
+                        ((dir_flags & CAD_FEATURE_FACE_SELECT_LEFT) != 0u && dot_x <= -kNormalAlignThreshold) ||
+                        ((dir_flags & CAD_FEATURE_FACE_SELECT_RIGHT) != 0u && dot_x >= kNormalAlignThreshold)) {
+                        geom_ok = true;
+                    }
+                }
+            }
+            if (!geom_ok) continue;
+
+            bool tag_ok = !has_tag_filter;
+            if (has_tag_filter) {
+                const int src_idx = source_face_map.FindIndex(face);
+                if (src_idx > 0) {
+                    const auto f_idx = static_cast<std::size_t>(src_idx - 1);
+                    if (f_idx < face_names->size() &&
+                        naming::creator_tag((*face_names)[f_idx]) == target_atom_tag) {
+                        tag_ok = true;
+                    }
+                    if (!tag_ok && f_idx < face_aliases->size()) {
+                        for (const auto& alias : (*face_aliases)[f_idx]) {
+                            if (naming::creator_tag(alias) == target_atom_tag) {
+                                tag_ok = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!tag_ok) continue;
+
+            removed.Append(face);
+        }
+
+        if (removed.Extent() == 0) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "shell face selector matched 0 faces");
+        }
+        if (removed.Extent() >= face_map.Extent()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_INVALID_ARGUMENT,
+                op_prefix(op_index, op.opcode) + "shell cannot remove every face of solid");
+        }
+    }
+
+    if (removed.Extent() == 0) {
+        // Closed hollow cavity: offset the closed solid and subtract the inner solid from the outer solid.
+        BRepOffsetAPI_MakeOffsetShape offset_maker;
+        offset_maker.PerformByJoin(solid_shape, signed_thickness, 1e-3);
+        if (!offset_maker.IsDone() || offset_maker.Shape().IsNull()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "OCCT closed shell offset failed");
+        }
+        naming::NamedShape offset_named;
+        offset_named.shape = offset_maker.Shape();
+        offset_named.unnamed = unnamed;
+        if (unnamed) {
+            offset_named.names = naming::unnamed_marker();
+        } else {
+            naming::AlgorithmHistory<BRepOffsetAPI_MakeOffsetShape> history(offset_maker);
+            offset_named.names = naming::propagate({source}, &history, offset_named.shape);
+        }
+
+        const naming::NamedShape& outer = outward ? offset_named : source;
+        const naming::NamedShape& inner = outward ? source : offset_named;
+        return run_boolean_op<BRepAlgoAPI_Cut>(
+            op_index, op.opcode, outer, inner, unnamed, out_result);
+    }
+
+    BRepOffsetAPI_MakeThickSolid shell;
+    shell.MakeThickSolidByJoin(solid_shape, removed, signed_thickness, 1e-3);
+    if (!shell.IsDone() || shell.Shape().IsNull()) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, op.opcode) + "OCCT MakeThickSolidByJoin failed");
+    }
+    TopoDS_Shape shape = shell.Shape();
+    GProp_GProps vol_props;
+    BRepGProp::VolumeProperties(shape, vol_props);
+    if (!BRepCheck_Analyzer(shape).IsValid() || !std::isfinite(vol_props.Mass()) || vol_props.Mass() <= 0.0) {
+        return cadkit::FeatureGraphStatus::error(
+            CAD_ERROR_OPERATION_FAILED,
+            op_prefix(op_index, op.opcode) + "OCCT shell produced invalid or zero-volume topology");
+    }
+
+    out_result.shape = shape;
+    out_result.unnamed = unnamed;
+    out_result.names = unnamed ? naming::unnamed_marker() : naming::shell_names(source, shell);
+    return cadkit::FeatureGraphStatus::success();
+}
+
 void maybe_stamp(
     naming::NamedShape& entry,
     const std::string& tag,
@@ -1132,6 +1448,82 @@ cadkit::FeatureGraphStatus execute_occt_op(
             if (!st.ok()) return st;
         }
         maybe_stamp(out_produced, tag, {}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    case CAD_FEATURE_OP_SWEEP: {
+        const bool closed = (op.flags & CAD_FEATURE_OP_FLAG_SWEEP_CLOSED) != 0u;
+        const auto loops = cadkit::extract_oriented_profile_loops(request, op, loop_offsets);
+        const auto pts = cadkit::extract_sweep_path_points(request, op);
+        const cad_vec3* opt_x = (vec3_len_sq(op.a) > 1e-24) ? &op.a : nullptr;
+        const auto frames = cadkit::compute_sweep_frames(pts, opt_x, closed);
+        if (frames.size() != pts.size()) {
+            return cadkit::FeatureGraphStatus::error(
+                CAD_ERROR_OPERATION_FAILED,
+                op_prefix(op_index, op.opcode) + "failed to compute sweep frames");
+        }
+
+        const cad_vec3 start_origin = closed
+            ? cad_vec3{
+                  0.5 * (pts[0].x + pts[1].x),
+                  0.5 * (pts[0].y + pts[1].y),
+                  0.5 * (pts[0].z + pts[1].z)
+              }
+            : pts[0];
+
+        auto st = build_occt_pipe_solid(
+            op_index, op.opcode, pts, closed, loops[0],
+            start_origin, frames[0].ortho_x, frames[0].ortho_y, "", unnamed, out_produced);
+        if (!st.ok()) return st;
+
+        if (loops.size() > 1u) {
+            std::vector<cad_vec3> hole_pts = pts;
+            cad_vec3 hole_origin = start_origin;
+            if (!closed) {
+                const cad_vec3 t0 = frames[0].tangent;
+                const cad_vec3 tn = frames.back().tangent;
+                const double ext = 0.05;
+                hole_pts.front() = {
+                    pts.front().x - t0.x * ext,
+                    pts.front().y - t0.y * ext,
+                    pts.front().z - t0.z * ext
+                };
+                hole_pts.back() = {
+                    pts.back().x + tn.x * ext,
+                    pts.back().y + tn.y * ext,
+                    pts.back().z + tn.z * ext
+                };
+                hole_origin = hole_pts.front();
+            }
+
+            for (std::size_t l = 1u; l < loops.size(); ++l) {
+                // Reverse CW inner hole loop to CCW for solid pipe construction before subtracting.
+                std::vector<cad_vec2> hole_ccw(loops[l].rbegin(), loops[l].rend());
+                naming::NamedShape hole_solid;
+                st = build_occt_pipe_solid(
+                    op_index, op.opcode, hole_pts, closed, hole_ccw,
+                    hole_origin, frames[0].ortho_x, frames[0].ortho_y,
+                    "hole" + std::to_string(l) + ".", unnamed, hole_solid);
+                if (!st.ok()) return st;
+
+                naming::NamedShape cut_res;
+                st = run_boolean_op<BRepAlgoAPI_Cut>(
+                    op_index, op.opcode, out_produced, hole_solid, unnamed, cut_res);
+                if (!st.ok()) return st;
+                out_produced = std::move(cut_res);
+            }
+        }
+
+        maybe_stamp(out_produced, tag, {}, unnamed);
+        return cadkit::FeatureGraphStatus::success();
+    }
+
+    case CAD_FEATURE_OP_SHELL: {
+        const auto target_idx = static_cast<std::size_t>(op.target);
+        auto st = run_shell_op(op_index, request, op, results[target_idx], unnamed, out_produced);
+        if (!st.ok()) return st;
+        consumed[target_idx] = true;
+        maybe_stamp(out_produced, tag, {results[target_idx]}, unnamed);
         return cadkit::FeatureGraphStatus::success();
     }
 

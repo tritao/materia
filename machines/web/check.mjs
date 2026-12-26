@@ -14,6 +14,10 @@ import {
   CAD_FEATURE_OP_LINEAR_PATTERN,
   CAD_FEATURE_OP_LOFT,
   CAD_FEATURE_OP_REVOLVE,
+  CAD_FEATURE_OP_SHELL,
+  CAD_FEATURE_OP_SWEEP,
+  CAD_FEATURE_FACE_SELECT_TOP,
+  CAD_FEATURE_OP_FLAG_SWEEP_CLOSED,
   loadConfigurator,
   loadManifoldEngine,
 } from "./site/runtime.js";
@@ -810,6 +814,144 @@ assert(multiLoftRes.geometry.watertight === true, "5-section non-uniform loft mu
 assert(
   Math.abs(multiLoftRes.geometry.volume - expectedMultiVol) < 1e-1,
   `unexpected 5-section loft volume ${multiLoftRes.geometry.volume} (expected ${expectedMultiVol})`
+);
+
+// 5d. Verify watertight 90-deg hollow circular pipe Sweep (outer R=10, inner bore R=7)
+//     AND Shell B-Rep pass-through directly on manifold-preview.wasm in Node V8!
+const pipeSegs = 48;
+const pipeOuterXy = [];
+const pipeInnerXy = [];
+for (let k = 0; k < pipeSegs; k++) {
+  const ang = (2 * Math.PI * k) / pipeSegs;
+  pipeOuterXy.push(10 * Math.cos(ang), 10 * Math.sin(ang));
+  pipeInnerXy.push(7 * Math.cos(-ang), 7 * Math.sin(-ang));
+}
+const pipeSweepRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_SWEEP,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 3,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 2,
+      },
+    ],
+    profileXy: [...pipeOuterXy, ...pipeInnerXy],
+    profileLoopCounts: [pipeSegs, pipeSegs],
+    profileLoopZ: [0, 0],
+    pathXyz: [0, 0, 0, 60, 0, 0, 60, 50, 0],
+    pathPointCounts: [3],
+  },
+  48
+);
+assert(pipeSweepRes.geometry.watertight === true, "90-deg hollow pipe Sweep must be watertight in manifold-preview.wasm");
+const expectedPipeArea =
+  0.5 * pipeSegs * Math.sin((2 * Math.PI) / pipeSegs) * (10 * 10 - 7 * 7);
+const expectedPipeVol = expectedPipeArea * (60 + 50);
+assert(
+  Math.abs(pipeSweepRes.geometry.volume - expectedPipeVol) / expectedPipeVol < 0.005,
+  `unexpected 90-deg hollow pipe Sweep volume ${pipeSweepRes.geometry.volume} (expected ${expectedPipeVol})`
+);
+assert(
+  Math.abs(pipeSweepRes.geometry.bounds.min[0] - 0) < 1e-2 &&
+    Math.abs(pipeSweepRes.geometry.bounds.max[0] - 70) < 1e-1 &&
+    Math.abs(pipeSweepRes.geometry.bounds.min[1] - -10) < 1e-1 &&
+    Math.abs(pipeSweepRes.geometry.bounds.max[1] - 50) < 1e-2,
+  `unexpected 90-deg hollow pipe Sweep bounds ${JSON.stringify(pipeSweepRes.geometry.bounds)}`
+);
+
+// Closed rectangular frame Sweep
+const closedFrameRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_SWEEP,
+        flags: CAD_FEATURE_OP_FLAG_SWEEP_CLOSED,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 4,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 1,
+      },
+    ],
+    profileXy: [-4, -4, 4, -4, 4, 4, -4, 4],
+    profileLoopCounts: [4],
+    profileLoopZ: [0],
+    pathXyz: [0, 0, 0, 80, 0, 0, 80, 60, 0, 0, 60, 0],
+    pathPointCounts: [4],
+  },
+  32
+);
+assert(closedFrameRes.geometry.watertight === true, "closed rectangular frame Sweep must be watertight");
+assert(
+  Math.abs(closedFrameRes.geometry.volume - 64 * 280) < 1e-1,
+  `unexpected closed frame Sweep volume ${closedFrameRes.geometry.volume}`
+);
+
+// Shell pass-through in Manifold-WASM increments skippedBrepOps and preserves watertight box
+const shellPassRes = manifold.executeFeatureGraph(
+  {
+    outputOpIndex: -1,
+    ops: [
+      {
+        opcode: CAD_FEATURE_OP_BOX,
+        flags: 0,
+        target: -1,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [60, 40, 30],
+        c: [0, 0, 0],
+        p0: 0,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+      {
+        opcode: CAD_FEATURE_OP_SHELL,
+        flags: CAD_FEATURE_FACE_SELECT_TOP,
+        target: 0,
+        tool: -1,
+        a: [0, 0, 0],
+        b: [0, 0, 0],
+        c: [0, 0, 0],
+        p0: 3,
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        profileLoopOffset: 0,
+        profileLoopCount: 0,
+      },
+    ],
+    profileXy: [],
+    profileLoopCounts: [],
+    profileLoopZ: [],
+    pathXyz: [],
+    pathPointCounts: [],
+  },
+  32
+);
+assert(
+  shellPassRes.geometry.watertight === true && shellPassRes.geometry.skippedBrepOps === 1,
+  `expected watertight Shell pass-through with skippedBrepOps=1, got ${JSON.stringify(shellPassRes.geometry)}`
 );
 }
 
