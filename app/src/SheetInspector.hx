@@ -165,40 +165,29 @@ class SheetInspector {
     return s;
   }
 
-  public static function build(editor:ArchitectureSession, files:Null<SceneFileDialogs>):View {
-    final settings = editor.sheets;
-    final plan = editor.plan;
-    final sheet = settings.current(plan);
-    final rows:Array<Keyed> = [];
-    // The card on an empty sheet has a button with the same text, so this one names its place.
-    final set = new Button("Create drawing set", null, () -> settings.addSet(editor),
-      accessibilityLabel: "Create drawing set from the Inspector");
-    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 9};
-    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
-    function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
-    // A saved file's path has no spaces to break at.
-    function note(key:String, text:String):Void if (text != "") rows.push(new Keyed(key,
+  static function barStyle():LayoutStyle {
+    return new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
+  }
+
+  static function pushRow(rows:Array<Keyed>, key:String, children:Array<Keyed>):Void {
+    rows.push(new Keyed(key, new Row(children, barStyle())));
+  }
+
+  // A saved file's path has no spaces to break at.
+  static function pushNote(rows:Array<Keyed>, key:String, text:String):Void {
+    if (text != "") rows.push(new Keyed(key,
       new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    function report():Void note("message", editor.message);
-    /** What the export controls need above them: how an export goes, and what the IFC file is to have. */
-    function exportNotes():Void {
-      note("exported", settings.exporting ? settings.exportLabel : settings.exported);
-      if (BuildingIfc.hasFraming(plan.building)) rows.push(new Keyed("steelFraming",
-        new Checkbox("Include steel framing", settings.steelFraming, on -> settings.steelFraming = on,
-        enabled: !settings.exporting)));
-    }
-    final ifc = new Keyed("ifc",
-      new Button("Export IFC", null, () -> exportIfc(editor, files), enabled: !settings.exporting));
-    if (sheet == null) {
-      row("start", [
-        new Keyed("new", new Button("New sheet", null, () -> settings.add(editor, false))),
-        new Keyed("set", set)
-      ]);
-      report();
-      exportNotes();
-      row("export", [ifc]);
-      return new Column(rows, stack);
-    }
+  }
+
+  static function appendExportNotes(settings:SheetSettings, plan:Plan, rows:Array<Keyed>):Void {
+    pushNote(rows, "exported", settings.exporting ? settings.exportLabel : settings.exported);
+    if (BuildingIfc.hasFraming(plan.building)) rows.push(new Keyed("steelFraming",
+      new Checkbox("Include steel framing", settings.steelFraming, on -> settings.steelFraming = on,
+      enabled: !settings.exporting)));
+  }
+
+  static function appendSheetForm(editor:ArchitectureSession, settings:SheetSettings, plan:Plan, setButton:Button,
+      rows:Array<Keyed>):Void {
     // Two fields that stay on one line, however narrow the dock.
     final pair = new LayoutStyle {width = LayoutAxis.grow(0, 260), childGap = 6};
     final edited = settings.edited(plan);
@@ -219,7 +208,7 @@ class SheetInspector {
         new Select<String>([for (p in ["A0", "A1", "A2", "A3", "A4"]) new SelectOption<String>(p, p, p)],
         settings.paper, s -> settings.paper = s, half, accessibilityLabel: "Paper size"))
     ], pair)));
-    row("orientation", [new Keyed("turn",
+    pushRow(rows, "orientation", [new Keyed("turn",
       new Button(settings.portrait ? "Portrait" : "Landscape", null, () -> settings.portrait = !settings.portrait)),
       new Keyed("apply", new Button("Apply", null, () -> {
         _ = settings.settle(editor);
@@ -229,66 +218,101 @@ class SheetInspector {
     if (edited) rows.push(new Keyed("pending",
       new Text("Not applied yet. Switching sheets or exporting a PDF applies these changes.", null, null,
       TextStyleOverride.paragraph(TextWrap.Word))));
-    row("manage", [
-      new Keyed("set", set),
+    pushRow(rows, "manage", [
+      new Keyed("set", setButton),
       new Keyed("duplicate", new Button("Duplicate", null, () -> settings.add(editor, true),
         accessibilityLabel: "Duplicate sheet")),
       new Keyed("delete",
         new Button("Delete sheet", null, () -> editor.create(SheetEdit.remove(plan, settings.active))))
     ]);
+  }
+
+  static function appendPlaceViewControls(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
+      rows:Array<Keyed>):String {
     rows.push(new Keyed("viewHeading", new Text("Place a view")));
     final options = [for (l in plan.levels) new SelectOption<String>(l.id, "Plan / " + l.label, l.id)];
-    for (s in archkit.NamedSection.list(plan)) options.push(new SelectOption<String>(s.id, "Section / " + s.name,
-      s.id));
-    for (v in archkit.NamedElevation.list(plan)) options.push(new SelectOption<String>(v.id, "Elevation / " + v.name,
-      v.id));
+    for (s in archkit.NamedSection.list(plan))
+      options.push(new SelectOption<String>(s.id, "Section / " + s.name, s.id));
+    for (v in archkit.NamedElevation.list(plan))
+      options.push(new SelectOption<String>(v.id, "Elevation / " + v.name, v.id));
     for (s in plan.binding.value.schedule) {
       final id = s.header.id ?? "";
       options.push(new SelectOption<String>(id, "Schedule / " + s.header.labels[0], id));
     }
     final target = options.exists(o -> o.value == settings.target) ? settings.target : plan.levels[0].id;
     rows.push(new Keyed("source",
-      new Select<String>(options, target, key -> settings.target = key, wide, accessibilityLabel: "View to place")));
+      new Select<String>(options, target, key -> settings.target = key, field(260),
+      accessibilityLabel: "View to place")));
     if (archkit.Schedules.find(plan, target) != null)
       rows.push(new Keyed("placeTable", new Button("Place schedule", null, () -> settings.size(editor, true, target))));
-    else row("scale", [
+    else pushRow(rows, "scale", [
       new Keyed("ratio", new Text("1 /")),
       new Keyed("scale", new TextField(settings.scale, s -> settings.scale = s, field(82), "Scale denominator")),
       new Keyed("place", new Button("Place", null, () -> settings.size(editor, true, target)))
     ]);
-    // Above the viewport and export controls, so a refusal shows beside its cause in a short window.
-    report();
-    if (sheet.viewport.length > 0) {
-      rows.push(new Keyed("viewportHeading", new Text("Selected viewport")));
-      final items = [new SelectOption<String>("none", "Select a viewport", "")];
-      var tableSelected = false;
-      for (v in sheet.viewport) {
-        final schedule = archkit.Schedules.find(plan, v.view);
-        if (v.header.id == settings.selected) tableSelected = schedule != null;
-        final label = schedule == null
-          ? v.header.labels[0] + "   1:" + v.scale : "Schedule / " + schedule.header.labels[0];
-        items.push(new SelectOption<String>(v.header.id ?? "", label, v.header.id ?? ""));
-      }
-      rows.push(new Keyed("viewports", new Select<String>(items, settings.selected,
-        key -> settings.select(plan, key), wide, accessibilityLabel: "Viewport on sheet")));
-      if (tableSelected) rows.push(new Keyed("removeTable", new Button("Remove schedule", null,
-        () -> editor.create(SheetEdit.remove(plan, settings.selected)))));
-      else if (settings.selected != "") row("edit", [
-        new Keyed("rescale", new Button("Set scale", null, () -> settings.size(editor, false, target))),
-        new Keyed("remove",
-          new Button("Remove view", null, () -> editor.create(SheetEdit.remove(plan, settings.selected))))
-      ]);
-      final selected = sheet.viewport.find(v -> v.header.id == settings.selected);
-      if (selected != null && plan.levels.exists(l -> l.id == selected.view)) {
-        rows.push(new Keyed("dimensions",
-          new Button(selected.dimensions ? "Hide dimension chains" : "Show dimension chains",
-          null, () -> editor.create(SheetEdit.dimensions(plan, settings.selected, !selected.dimensions)))));
-      }
-      rows.push(new Keyed("snap",
-        new Button(settings.snap ? "Snap on" : "Snap off", null, () -> settings.snap = !settings.snap)));
+    return target;
+  }
+
+  static function appendViewportControls(editor:ArchitectureSession, settings:SheetSettings, plan:Plan,
+      sheet:archkit.BuildingInput.SheetInput, target:String, rows:Array<Keyed>):Void {
+    if (sheet.viewport.length == 0) return;
+    rows.push(new Keyed("viewportHeading", new Text("Selected viewport")));
+    final items = [new SelectOption<String>("none", "Select a viewport", "")];
+    var tableSelected = false;
+    for (v in sheet.viewport) {
+      final schedule = archkit.Schedules.find(plan, v.view);
+      if (v.header.id == settings.selected) tableSelected = schedule != null;
+      final label = schedule == null
+        ? v.header.labels[0] + "   1:" + v.scale : "Schedule / " + schedule.header.labels[0];
+      items.push(new SelectOption<String>(v.header.id ?? "", label, v.header.id ?? ""));
     }
-    exportNotes();
-    row("pdf", [
+    rows.push(new Keyed("viewports", new Select<String>(items, settings.selected, key -> settings.select(plan, key),
+      field(260), accessibilityLabel: "Viewport on sheet")));
+    if (tableSelected) rows.push(new Keyed("removeTable", new Button("Remove schedule", null,
+      () -> editor.create(SheetEdit.remove(plan, settings.selected)))));
+    else if (settings.selected != "") pushRow(rows, "edit", [
+      new Keyed("rescale", new Button("Set scale", null, () -> settings.size(editor, false, target))),
+      new Keyed("remove",
+        new Button("Remove view", null, () -> editor.create(SheetEdit.remove(plan, settings.selected))))
+    ]);
+    final selected = sheet.viewport.find(v -> v.header.id == settings.selected);
+    if (selected != null && plan.levels.exists(l -> l.id == selected.view)) {
+      rows.push(new Keyed("dimensions",
+        new Button(selected.dimensions ? "Hide dimension chains" : "Show dimension chains", null,
+        () -> editor.create(SheetEdit.dimensions(plan, settings.selected, !selected.dimensions)))));
+    }
+    rows.push(new Keyed("snap",
+      new Button(settings.snap ? "Snap on" : "Snap off", null, () -> settings.snap = !settings.snap)));
+  }
+
+  public static function build(editor:ArchitectureSession, files:Null<SceneFileDialogs>):View {
+    final settings = editor.sheets;
+    final plan = editor.plan;
+    final sheet = settings.current(plan);
+    final rows:Array<Keyed> = [];
+    // The card on an empty sheet has a button with the same text, so this one names its place.
+    final setButton = new Button("Create drawing set", null, () -> settings.addSet(editor),
+      accessibilityLabel: "Create drawing set from the Inspector");
+    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 9};
+    final ifc = new Keyed("ifc",
+      new Button("Export IFC", null, () -> exportIfc(editor, files), enabled: !settings.exporting));
+    if (sheet == null) {
+      pushRow(rows, "start", [
+        new Keyed("new", new Button("New sheet", null, () -> settings.add(editor, false))),
+        new Keyed("set", setButton)
+      ]);
+      pushNote(rows, "message", editor.message);
+      appendExportNotes(settings, plan, rows);
+      pushRow(rows, "export", [ifc]);
+      return new Column(rows, stack);
+    }
+    appendSheetForm(editor, settings, plan, setButton, rows);
+    final target = appendPlaceViewControls(editor, settings, plan, rows);
+    // Above the viewport and export controls, so a refusal shows beside its cause in a short window.
+    pushNote(rows, "message", editor.message);
+    appendViewportControls(editor, settings, plan, sheet, target, rows);
+    appendExportNotes(settings, plan, rows);
+    pushRow(rows, "pdf", [
       new Keyed("single",
         new Button("Sheet PDF", null, () -> exportPdf(editor, files, false), enabled: !settings.exporting)),
       new Keyed("all", new Button("Set PDF", null, () -> exportPdf(editor, files, true), enabled: !settings.exporting)),

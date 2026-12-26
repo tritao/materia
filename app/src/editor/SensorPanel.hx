@@ -37,58 +37,34 @@ import std.Int64;
 
 /** Sensor dock panel and its script-owned controls. */
 @:access(app.Main.ReferenceEditorApp) class SensorPanel {
-  /** Retained by the observable document, sensor, simulation, session, and world fields it reads. */
-  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
-    var appearance = app.appearance;
-    var world = app.world;
-    var simulation = app.simulation;
-    var session = app.session;
-    var scene = app.scene;
+  static function actionRowStyle():LayoutStyle {
+    var rowStyle = ReferenceEditorApp.actionRowStyle();
+    rowStyle.childGap = 6.0;
+    rowStyle.rowGap = 6.0;
+    return rowStyle;
+  }
+
+  static function actionColumnStyle():LayoutStyle {
+    var columnStyle = ReferenceEditorApp.actionColumnStyle();
+    columnStyle.childGap = 8.0;
+    return columnStyle;
+  }
+
+  static function listStyle():LayoutStyle {
+    return new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
+  }
+
+  // A section heading needs air above it to read as the start of a new group.
+  static function spacedHeading(app:ReferenceEditorApp, label:String):View {
+    var headingStyle = new LayoutStyle {padding = new Insets(0.0, 12.0, 0.0, 0.0)};
+    return app.sectionHeading(label, headingStyle);
+  }
+
+  static function buildRobotRows(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
+      ownership:Null<ScriptOwnership>, machineIds:Array<String>):Array<Keyed> {
     var sensors = app.sensors;
-    var commands = app.commands;
-    var viewportWidth = app.viewportWidth;
-    var ownership = session.scriptOwnership;
-    var pending = simulation.pending(sensors, scene);
-    var backend = simulation.userBackendName();
-    var warnings = simulation.collisionWarnings;
-    var editableSensors = sensors.isEditable();
-    // A generated machine has its robots and sensors from its project; sensors added here would be on another robot.
-    var assembly = session.projectAssemblyDefinition;
-    var machineNote = "Sensors of this machine are defined in its project";
-    var machineIds = assembly == null ? [] : assemblyRobotIds(session, assembly);
-    var fillStyle = () -> ReferenceEditorApp.fillStyle();
-    // The panel is dense with small buttons; give them a little more room than the app-wide defaults.
-    var actionRowStyle = () -> {
-      var rowStyle = ReferenceEditorApp.actionRowStyle();
-      rowStyle.childGap = 6.0;
-      rowStyle.rowGap = 6.0;
-      return rowStyle;
-    };
-    var actionColumnStyle = () -> {
-      var columnStyle = ReferenceEditorApp.actionColumnStyle();
-      columnStyle.childGap = 8.0;
-      return columnStyle;
-    };
-    var listStyle = () -> {
-      var result = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
-      return result;
-    };
-    var sectionHeading = (label:String) -> app.sectionHeading(label);
-    // A section heading needs air above it to read as the start of a new group.
-    var spacedHeading = (label:String) -> {
-      var headingStyle = new LayoutStyle();
-      headingStyle.padding = new Insets(0.0, 12.0, 0.0, 0.0);
-      return app.sectionHeading(label, headingStyle);
-    };
-    var textLines = (lines:Array<String>) -> ReferenceEditorApp.textLines(lines);
-    var log = (message:String) -> app.log(message);
-    var documentChanged = () -> app.documentChanged();
-    var refreshScriptMaterialization = (message:String) -> app.refreshScriptMaterialization(message);
-    var style = fillStyle();
-    style.background = appearance.theme.tokens.surface;
     var robotRows:Array<Keyed> = [];
-    var attachedIds = world.robotIds();
-    var worldIds = attachedIds.copy();
+    var worldIds = app.world.robotIds().copy();
     var configuredIds = sensors.configuredRobotIds();
     for (id in configuredIds.concat(machineIds)) if (worldIds.indexOf(id) < 0) worldIds.push(id);
     std.Comparison.sort(worldIds);
@@ -110,15 +86,24 @@ import std.Int64;
         sensors.addRobotConfiguration(worldIds);
         app.invalidateView();
       }, ownership == null, null, null, null, IconName.Plus, accessibilityLabel: "Add robot configuration")));
+    return robotRows;
+  }
+
+  static function buildDeviceRows(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
+      machineNote:String):Array<Keyed> {
+    var sensors = app.sensors;
+    var tokens = app.appearance.theme.tokens;
     var rows:Array<Keyed> = [];
     if (assembly != null) rows.push(new Keyed("machine-sensors", new Text(machineNote, null,
-      appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
+      tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
     // A reading changes with every presented frame, so each has a text of its own and the panel is not built again.
-    var live = (key:String, read:Void->String) -> new Keyed("live:" + key, new LiveText("live", () -> read(), null,
-      appearance.theme.tokens.textSecondary, TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
-      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    var simulating = simulation.isActive();
-    if (assembly != null) for (declared in session.robotSensors) {
+    function live(key:String, read:Void->String):Keyed {
+      return new Keyed("live:" + key, new LiveText("live", () -> read(), null, tokens.textSecondary,
+        TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
+    var simulating = app.simulation.isActive();
+    if (assembly != null) for (declared in app.session.robotSensors) {
       rows.push(new Keyed("declared:" + declared.id,
         new Text(declared.id + " · " + declared.kind + " · defined in the project")));
       if (simulating) rows.push(live("declared:" + declared.id,
@@ -138,37 +123,33 @@ import std.Int64;
       if (simulating && !SensorConfiguration.isMountOnly(sensor)) rows.push(live(robotId + "/" + sensor.id,
         () -> SensorReadings.latest(app.currentFramePresentation(), robotId, sensor.id, sensor.maxRange)));
     }
+    return rows;
+  }
+
+  static function buildDeviceActions(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
+      ownership:Null<ScriptOwnership>, editableSensors:Bool, machineNote:String):View {
+    var sensors = app.sensors;
     var canAdd = ownership == null && assembly == null && editableSensors;
-    var addHelp = (help:String) -> assembly != null ? machineNote
+    function addHelp(help:String):String return assembly != null ? machineNote
       : ownership != null ? "Sensors of this scene are defined by its script"
       : !editableSensors ? "Remote robot configuration is read-only" : help;
-    var addLidar = new Button("LiDAR", null, () -> {
-      sensors.add("lidar");
+    function addButton(key:String, label:String, kind:String, help:String):Keyed {
+      var btn = new Button(label, null, () -> sensors.add(kind), canAdd, null, null, null, IconName.Plus);
+      return new Keyed(key, new Tooltip(btn, new Text(addHelp(help)), placement: TooltipPlacement.Below));
+    }
+    return new Row([
+      addButton("add-lidar", "LiDAR", "lidar", "Add a LiDAR to the selected robot"),
+      addButton("add-imu", "IMU", "imu", "Add an IMU to the selected robot"),
+      addButton("add-camera", "Camera mount", "camera",
+        "Mark where a camera is mounted. It gives no image: only cameras a project declares do"),
+      new Keyed("remove", new Button("Remove", null, () -> sensors.removeSelected(),
+        ownership == null && editableSensors && sensors.selected() != null, null, null, null, IconName.Trash))
+    ], actionRowStyle());
+  }
 
-    }, canAdd, null, null, null, IconName.Plus);
-    var addImu = new Button("IMU", null, () -> {
-      sensors.add("imu");
-
-    }, canAdd, null, null, null, IconName.Plus);
-    var addCamera = new Button("Camera mount", null, () -> {
-      sensors.add("camera");
-
-    }, canAdd, null, null, null, IconName.Plus);
-    var removeSensor = new Button("Remove", null, () -> {
-      sensors.removeSelected();
-
-    }, ownership == null && editableSensors && sensors.selected() != null, null, null, null, IconName.Trash);
-    var actions = new Row([
-      new Keyed("add-lidar", new Tooltip(addLidar, new Text(addHelp("Add a LiDAR to the selected robot")),
-        placement: TooltipPlacement.Below)),
-      new Keyed("add-imu", new Tooltip(addImu, new Text(addHelp("Add an IMU to the selected robot")),
-        placement: TooltipPlacement.Below)),
-      new Keyed("add-camera", new Tooltip(addCamera,
-        new Text(addHelp("Mark where a camera is mounted. It gives no image: only cameras a project declares do")),
-        placement: TooltipPlacement.Below)),
-      new Keyed("remove", removeSensor)
-    ],
-      actionRowStyle());
+  static function buildRuntimeActions(app:ReferenceEditorApp, context:BuildContext, ownership:Null<ScriptOwnership>,
+      outdated:Bool):View {
+    var commands = app.commands;
     // The command owns each action's enabled state, so nothing here can be pressed that the toolbar refuses.
     function commandAction(commandId:String, label:String, explanation:String,
         variant:ButtonVariant = ButtonVariant.Secondary):View {
@@ -181,11 +162,8 @@ import std.Int64;
       return new Tooltip(new Button(label, null, () -> _ = commands.execute(commandId), enabled,
         accessibilityLabel: "Sensors: " + label), new Text(explanation), placement: TooltipPlacement.Below);
     }
-    var applied = simulation.appliedRevision != 0;
-    // Before a build and after Stop nothing runs an old configuration: Play builds the current one by itself.
-    var outdated = pending && simulation.isActive();
-    var apply = new Keyed("apply",
-      commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
+    var applied = app.simulation.appliedRevision != 0;
+    var apply = new Keyed("apply", commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
       applied ? "Rebuild the simulation with the current configuration"
       : "Build the simulation with the current configuration",
       outdated ? ButtonVariant.Primary : ButtonVariant.Secondary));
@@ -202,181 +180,185 @@ import std.Int64;
         apply
       ], actionRowStyle())));
       runtimeRows.push(new Keyed("playback", new Row([
-        new Keyed("run",
-          commandAction("sim.play", "Run",
+        new Keyed("run", commandAction("sim.play", "Run",
           "Run" + app.shortcutHint("sim.toggle") + ": start or resume the simulation")),
-        new Keyed("pause",
-          repeatedAction("sim.pause", "Pause",
+        new Keyed("pause", repeatedAction("sim.pause", "Pause",
           "Pause" + app.shortcutHint("sim.toggle") + ": freeze time, keeping the simulation")),
-        new Keyed("step",
-          repeatedAction("sim.step", "Step",
+        new Keyed("step", repeatedAction("sim.step", "Step",
           "Step" + app.shortcutHint("sim.step") + ": advance the simulation by one step")),
-        new Keyed("reset",
-          repeatedAction("sim.reset", "Reset",
+        new Keyed("reset", repeatedAction("sim.reset", "Reset",
           "Reset" + app.shortcutHint("sim.reset") + ": return to the starting state and stay in Simulate")),
-        new Keyed("design",
-          repeatedAction("sim.stop", "Stop",
+        new Keyed("design", repeatedAction("sim.stop", "Stop",
           "Stop" + app.shortcutHint("sim.stop") + ": discard the simulation and return to editing"))
       ], actionRowStyle())));
     }
-    var runtimeControls = new Column(runtimeRows, actionColumnStyle());
-    // The group says which simulation controls these are, apart from the toolbar's.
     var runtimeGroup = new RootModifier();
     runtimeGroup.semantics = new Semantics(AccessibilityRole.Group, "Sensors simulation controls");
-    var runtimeActions = runtimeGroup.modify(runtimeControls);
-    var backendActions = new Row([new Keyed("deterministic", new Button("Test backend", null, () -> {
-      if (ownership == null) simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
-      else try {
-        ownership.setOverride(ScriptOwnership.SIMULATION_TARGET,
-          "backend",
-          "integer",
-          ApplicationSimulation.DETERMINISTIC);
-        refreshScriptMaterialization("Physics backend override changed");
-      } catch (error:Exception) log("Override rejected: " + '$error');
+    return runtimeGroup.modify(new Column(runtimeRows, actionColumnStyle()));
+  }
 
-    }, selected: simulation.backend == ApplicationSimulation.DETERMINISTIC)),
-      new Keyed("mujoco", new Button("MuJoCo", null, () -> {
-      if (ownership == null) simulation.setBackend(ApplicationSimulation.MUJOCO);
+  static function buildBackendActions(app:ReferenceEditorApp, ownership:Null<ScriptOwnership>):View {
+    var simulation = app.simulation;
+    function setBackend(target:Int):Void {
+      if (ownership == null) simulation.setBackend(target);
       else try {
-        ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", ApplicationSimulation.MUJOCO);
-        refreshScriptMaterialization("Physics backend override changed");
-      } catch (error:Exception) log("Override rejected: " + '$error');
+        ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", target);
+        app.refreshScriptMaterialization("Physics backend override changed");
+      } catch (error:Exception) app.log("Override rejected: " + '$error');
+    }
+    return new Row([
+      new Keyed("deterministic", new Button("Test backend", null,
+        () -> setBackend(ApplicationSimulation.DETERMINISTIC),
+        selected: simulation.backend == ApplicationSimulation.DETERMINISTIC)),
+      new Keyed("mujoco", new Button("MuJoCo", null, () -> setBackend(ApplicationSimulation.MUJOCO),
+        selected: simulation.backend == ApplicationSimulation.MUJOCO))
+    ], actionRowStyle());
+  }
 
-    }, selected: simulation.backend == ApplicationSimulation.MUJOCO))], actionRowStyle());
+  static function insertScriptOwnershipControls(app:ReferenceEditorApp, ownership:ScriptOwnership,
+      content:Array<Keyed>):Void {
+    var overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
+    content.insert(4, new Keyed("script-actions",
+      new Column([new Keyed("source", new Row([new Keyed("reload", new Button("Reload script", null, () -> {
+        try {
+          var result = app.session.reloadScript();
+          app.simulation.setBackend(result.backend);
+          app.simulation.setTimestep(result.timestep);
+          app.documentChanged();
+          app.log("Script reloaded; Apply/Rebuild restarts simulation");
+        } catch (error:Exception) app.log("Script reload rejected; active simulation unchanged: " + '$error');
+      })),
+        new Keyed("overrides", new Button(overrideLabel, null, () -> {
+      ownership.setOverridesEnabled(!ownership.overridesEnabled);
+      app.refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
+    }))], actionRowStyle())),
+      new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, () -> {
+      if (ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET))
+        app.refreshScriptMaterialization("Simulation settings reverted to script values");
+    })),
+      new Keyed("remove-stale", new Button("Remove stale", null, () -> {
+      if (ownership.removeStaleOverrides()) app.refreshScriptMaterialization("Stale overrides removed");
+    }))], actionRowStyle()))], actionColumnStyle())));
+    content.insert(5, new Keyed("simulation-origins",
+      ReferenceEditorApp.textLines(ownership.propertyOrigins(ScriptOwnership.SIMULATION_TARGET,
+      ["backend", "timestep"]))));
+    content.insert(6, new Keyed("robot-origins",
+      ReferenceEditorApp.textLines(["Robot pose"].concat(ownership.propertyOrigins(app.sensors.robotId,
+      ["position", "rotation"])))));
+  }
+
+  static function appendSelectedSensor(app:ReferenceEditorApp, selected:robotkit.model.Sensor,
+      ownership:Null<ScriptOwnership>, editableSensors:Bool, content:Array<Keyed>):Void {
+    var sensors = app.sensors;
+    if (ownership != null) {
+      var sensorTarget = sensors.robotId + "/" + selected.id;
+      var sensorProperties = [
+        "updateRate",
+        "noiseStddev",
+        "noiseSeed",
+        "mount.frameId",
+        "mount.position",
+        "mount.rotation"
+      ];
+      if (selected.kind == "lidar") {
+        sensorProperties.push("rayCount");
+        sensorProperties.push("maxRange");
+        sensorProperties.push("startAngleRadians");
+        sensorProperties.push("fieldOfViewRadians");
+      }
+      content.push(new Keyed("sensor-origin",
+        ReferenceEditorApp.textLines(["Value origins"].concat(ownership.propertyOrigins(sensorTarget,
+        sensorProperties)))));
+      content.push(new Keyed("rate-actions", new Row([new Keyed("decrease", new Button("Rate -1 Hz", null, () -> {
+        try {
+          ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
+          app.refreshScriptMaterialization("Sensor rate override changed");
+        } catch (error:Exception) app.log("Override rejected: " + '$error');
+      }, ownership.overridesEnabled)),
+        new Keyed("increase", new Button("Rate +1 Hz", null, () -> {
+        try {
+          ownership.setSensorRate(sensors.robotId, selected.id, selected.updateRate + 1);
+          app.refreshScriptMaterialization("Sensor rate override changed");
+        } catch (error:Exception) app.log("Override rejected: " + '$error');
+      }, ownership.overridesEnabled)),
+        new Keyed("revert", new Button("Revert rate", null, () -> {
+        if (ownership.revertSensorRate(sensors.robotId, selected.id))
+          app.refreshScriptMaterialization("Sensor rate reverted to script value");
+      }, ownership.overridesEnabled))], actionRowStyle())));
+      if (!ownership.overridesEnabled) content.push(new Keyed("rate-locked",
+        new Text("Enable overrides above to change the script's values.", null,
+        app.appearance.theme.tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      content.push(new Keyed("sensor-revert", new Button("Revert selected sensor", null, () -> {
+        if (ownership.revertTarget(sensorTarget)) app.refreshScriptMaterialization("Sensor overrides reverted");
+      }, ownership.overridesEnabled)));
+    }
+    var editable = ownership == null && editableSensors;
+    var properties = app.sensorProperties;
+    if (properties == null || app.sensorInspectorSensor != selected || app.sensorInspectorModel != sensors.model) {
+      properties = sensors.properties();
+      app.sensorProperties = properties;
+      app.sensorInspectorSensor = selected;
+      app.sensorInspectorModel = sensors.model;
+    }
+    // A narrow dock has no room for a name beside its value, such as the list of sensors that share a mount.
+    var inspectorStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
+    var inspector = new PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
+      enabled: editable, labelWidth: 100.0, stackedRows: app.viewportWidth < 1180.0, scrollable: false);
+    // Each sensor has its own mount, so edited controls reset when the selection changes.
+    content.push(new Keyed("properties:" + selected.id, inspector));
+  }
+
+  /** Retained by the observable document, sensor, simulation, session, and world fields it reads. */
+  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
+    var simulation = app.simulation;
+    var session = app.session;
+    var sensors = app.sensors;
+    var ownership = session.scriptOwnership;
+    var pending = simulation.pending(sensors, app.scene);
+    var backend = simulation.userBackendName();
+    var editableSensors = sensors.isEditable();
+    // A generated machine has its robots and sensors from its project; sensors added here would be on another robot.
+    var assembly = session.projectAssemblyDefinition;
+    var machineNote = "Sensors of this machine are defined in its project";
+    var machineIds = assembly == null ? [] : assemblyRobotIds(session, assembly);
+    var style = ReferenceEditorApp.fillStyle();
+    style.background = app.appearance.theme.tokens.surface;
+    var outdated = pending && simulation.isActive();
+
     var content:Array<Keyed> = [
-      new Keyed("heading", sectionHeading("SENSORS")),
-      new Keyed("apply-state",
-        new Text(outdated ? "Pending changes · rebuild required"
-        : simulation.isActive() ? "Configuration applied" : "No active simulation · Play builds one",
-        null,
-        appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0)))),
+      new Keyed("heading", app.sectionHeading("SENSORS")),
+      new Keyed("apply-state", new Text(outdated ? "Pending changes · rebuild required"
+        : simulation.isActive() ? "Configuration applied" : "No active simulation · Play builds one", null,
+        app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))),
       new Keyed("simulation-mode",
         new Text("Mode: " + (simulation.isActive() ? (simulation.isRunning() ? "Running" : "Paused") : "Design"))),
-      new Keyed("ownership",
-        ownership == null ? new Text("Origin: document") : textLines([
-          "Origin: script",
-          ownership.reference,
-          'configuration v${ownership.configurationVersion}'
-        ])),
-      new Keyed("robots-heading", spacedHeading("ROBOTS")),
-      new Keyed("robots", new Column(robotRows, listStyle())),
-      new Keyed("backend-heading", spacedHeading("PHYSICS · " + backend.toUpperCase())),
-      new Keyed("backend-actions", backendActions),
-      new Keyed("devices-heading", spacedHeading("DEVICES")),
-      new Keyed("actions", actions),
-      new Keyed("list", new Column(rows, listStyle()))
+      new Keyed("ownership", ownership == null ? new Text("Origin: document") : ReferenceEditorApp.textLines([
+        "Origin: script",
+        ownership.reference,
+        'configuration v${ownership.configurationVersion}'
+      ])),
+      new Keyed("robots-heading", spacedHeading(app, "ROBOTS")),
+      new Keyed("robots", new Column(buildRobotRows(app, assembly, ownership, machineIds), listStyle())),
+      new Keyed("backend-heading", spacedHeading(app, "PHYSICS · " + backend.toUpperCase())),
+      new Keyed("backend-actions", buildBackendActions(app, ownership)),
+      new Keyed("devices-heading", spacedHeading(app, "DEVICES")),
+      new Keyed("actions", buildDeviceActions(app, assembly, ownership, editableSensors, machineNote)),
+      new Keyed("list", new Column(buildDeviceRows(app, assembly, machineNote), listStyle()))
     ];
-    // The selected sensor's properties come between the devices and these.
-    var simulationContent:Array<Keyed> = [
-      new Keyed("fidelity-heading", spacedHeading("PREVIEW FIDELITY")),
-      new Keyed("fidelity", FidelityPanel.build(app)),
-      new Keyed("runtime-heading", spacedHeading("SIMULATION")),
-      new Keyed("runtime-actions", runtimeActions)
-    ];
-    if (ownership != null) {
-      var overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
-      content.insert(4, new Keyed("script-actions", new Column([new Keyed("source",
-        new Row([new Keyed("reload", new Button("Reload script", null, () -> {
-          try {
-            var result = session.reloadScript();
-            simulation.setBackend(result.backend);
-            simulation.setTimestep(result.timestep);
-            documentChanged();
-            log("Script reloaded; Apply/Rebuild restarts simulation");
-          } catch (error:Exception) log("Script reload rejected; active simulation unchanged: " + '$error');
-
-        })), new Keyed("overrides", new Button(overrideLabel, null, () -> {
-        ownership.setOverridesEnabled(!ownership.overridesEnabled);
-        refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
-      }))], actionRowStyle())),
-        new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, () -> {
-        if (ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET))
-          refreshScriptMaterialization("Simulation settings reverted to script values");
-      })), new Keyed("remove-stale", new Button("Remove stale", null, () -> {
-        if (ownership.removeStaleOverrides()) refreshScriptMaterialization("Stale overrides removed");
-      }))], actionRowStyle()))], actionColumnStyle())));
-      content.insert(5,
-        new Keyed("simulation-origins",
-        textLines(ownership.propertyOrigins(ScriptOwnership.SIMULATION_TARGET, ["backend", "timestep"]))));
-      content.insert(6,
-        new Keyed("robot-origins",
-        textLines(["Robot pose"].concat(ownership.propertyOrigins(sensors.robotId, ["position", "rotation"])))));
-    }
-    var selected = sensors.selected();
-    if (!sensors.isEditable()) content.push(new Keyed("read-only",
+    if (ownership != null) insertScriptOwnershipControls(app, ownership, content);
+    if (!editableSensors) content.push(new Keyed("read-only",
       new Text("Remote robot configuration is read-only")));
-    if (selected != null) {
-      if (ownership != null) {
-        var sensorTarget = sensors.robotId + "/" + selected.id;
-        var sensorProperties = [
-          "updateRate",
-          "noiseStddev",
-          "noiseSeed",
-          "mount.frameId",
-          "mount.position",
-          "mount.rotation"
-        ];
-        if (selected.kind == "lidar") {
-          sensorProperties.push("rayCount");
-          sensorProperties.push("maxRange");
-          sensorProperties.push("startAngleRadians");
-          sensorProperties.push("fieldOfViewRadians");
-        }
-        content.push(new Keyed("sensor-origin",
-          textLines(["Value origins"].concat(ownership.propertyOrigins(sensorTarget, sensorProperties)))));
-        var decreaseRate = new Button("Rate -1 Hz", null, () -> {
-          try {
-            ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
-            refreshScriptMaterialization("Sensor rate override changed");
-          } catch (error:Exception) log("Override rejected: " + '$error');
-        }, ownership.overridesEnabled);
-        var increaseRate = new Button("Rate +1 Hz", null, () -> {
-          try {
-            ownership.setSensorRate(sensors.robotId, selected.id, selected.updateRate + 1);
-            refreshScriptMaterialization("Sensor rate override changed");
-          } catch (error:Exception) log("Override rejected: " + '$error');
-        }, ownership.overridesEnabled);
-        var revertRate = new Button("Revert rate", null, () -> {
-          if (ownership.revertSensorRate(sensors.robotId,
-            selected.id)) refreshScriptMaterialization("Sensor rate reverted to script value");
-        }, ownership.overridesEnabled);
-        var rateActions = new Row([
-          new Keyed("decrease", decreaseRate),
-          new Keyed("increase", increaseRate),
-          new Keyed("revert", revertRate)
-        ], actionRowStyle());
-        content.push(new Keyed("rate-actions", rateActions));
-        if (!ownership.overridesEnabled) content.push(new Keyed("rate-locked",
-          new Text("Enable overrides above to change the script's values.", null,
-          appearance.theme.tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-        var revertSensor = new Button("Revert selected sensor", null, () -> {
-          if (ownership.revertTarget(sensorTarget)) refreshScriptMaterialization("Sensor overrides reverted");
-        }, ownership.overridesEnabled);
-        content.push(new Keyed("sensor-revert", revertSensor));
-      }
-      var editable = ownership == null && editableSensors;
-      // The rows edit the selected sensor, whichever frame it is mounted on: they are made again only when the sensor
-      // or the model changes.
-      var properties = app.sensorProperties;
-      if (properties == null || app.sensorInspectorSensor != selected || app.sensorInspectorModel != sensors.model) {
-        properties = sensors.properties();
-        app.sensorProperties = properties;
-        app.sensorInspectorSensor = selected;
-        app.sensorInspectorModel = sensors.model;
-      }
-      // A narrow dock has no room for a name beside its value, such as the list of sensors that share a mount.
-      var inspectorStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
-      var inspector = new PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
-        enabled: editable, labelWidth: 100.0, stackedRows: viewportWidth < 1180.0, scrollable: false);
-      // Each sensor has its own mount, so edited controls reset when the selection changes.
-      content.push(new Keyed("properties:" + selected.id, inspector));
-    }
-    for (row in simulationContent) content.push(row);
+    var selected = sensors.selected();
+    if (selected != null) appendSelectedSensor(app, selected, ownership, editableSensors, content);
+    content.push(new Keyed("fidelity-heading", spacedHeading(app, "PREVIEW FIDELITY")));
+    content.push(new Keyed("fidelity", FidelityPanel.build(app)));
+    content.push(new Keyed("runtime-heading", spacedHeading(app, "SIMULATION")));
+    content.push(new Keyed("runtime-actions", buildRuntimeActions(app, context, ownership, outdated)));
+
     // Problems come first: the panel is long, and below its settings nobody would see them.
     var problems = [for (diagnostic in sensors.diagnostics()) diagnosticText(sensors, diagnostic)];
     if (simulation.error != null) problems.push("Simulation: " + simulation.error);
-    problems = problems.concat(warnings).concat(sensors.repairs());
+    problems = problems.concat(simulation.collisionWarnings).concat(sensors.repairs());
     if (ownership != null) problems = problems.concat(ownership.diagnostics);
     content.insert(1, new Keyed("live-problems", new TrackedScope("live-problems", () -> {
       app.currentFramePresentation();

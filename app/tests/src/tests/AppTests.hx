@@ -40,6 +40,7 @@ class AppTests {
         run: () -> checkExit("EditorSettingsDialogTests", EditorSettingsDialogTests.main)
       },
       {name: "HxonCodeHintsTests", run: HxonCodeHintsTests.run},
+      {name: "HxonSchemaInspectorTests", run: HxonSchemaInspectorTests.run},
       {name: "DesignHostTests", run: DesignHostTests.run},
       {name: "DesignProjectTests", run: DesignProjectTests.run},
       {name: "NestedAssemblyTests", run: NestedAssemblyTests.run},

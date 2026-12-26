@@ -133,39 +133,32 @@ import materia.project.AtomicWrite;
     return new Column(rows, style);
   }
 
-  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
-    var browser = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
-    if (browser.motedisEnabled) return MotedisCatalogPanel.build(app, context);
-    if (browser.scheduleEnabled) return schedulePanel(app);
-    if (browser.frameEnabled) return framePanel(app);
-    if (browser.mountEnabled) return mountPanel(app, context);
-    var browseStyle = stretchStyle();
-    browseStyle.padding = new Insets(10, 10, 10, 10);
-    browseStyle.childGap = 7;
-    var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("EXTRUSION LIBRARY"))];
-    rows.push(new Keyed("motedis", actionButton("Motedis catalog…", () -> {
-      browser.motedisEnabled = true;
-      browser.motedisError = null;
-      browser.error = null;
-      app.invalidateView();
-    }, accessibilityLabel: "Motedis product catalog…")));
-    rows.push(new Keyed("frame", actionButton("Build frame…", () -> {
+  static function buildBrowseRows(app:ReferenceEditorApp, browser:ExtrusionBrowser,
+      tokens:haxeon.ui.theme.ThemeTokens):Array<Keyed> {
+    var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("EXTRUSION LIBRARY")),
+      new Keyed("motedis", actionButton("Motedis catalog…", () -> {
+        browser.motedisEnabled = true;
+        browser.motedisError = null;
+        browser.error = null;
+        app.invalidateView();
+      }, accessibilityLabel: "Motedis product catalog…")),
+        new Keyed("frame", actionButton("Build frame…", () -> {
       var current = app.session.extrusionFrameSettings();
       if (current != null) browser.loadFrame(current);
       browser.frameEnabled = true;
       browser.error = null;
       app.invalidateView();
-    }, accessibilityLabel: "Build rectangular frame…")));
-    rows.push(new Keyed("schedule", actionButton("Cut list & BOM…", () -> {
+    }, accessibilityLabel: "Build rectangular frame…")),
+      new Keyed("schedule", actionButton("Cut list & BOM…", () -> {
       browser.scheduleEnabled = true;
       browser.error = null;
       app.invalidateView();
-    })));
-    rows.push(new Keyed("search", new SearchField(browser.query, value -> {
+    })),
+      new Keyed("search", new SearchField(browser.query, value -> {
       browser.query = value;
       browser.error = null;
       app.invalidateView();
-    }, null, "Search parts…")));
+    }, null, "Search parts…"))];
     var filterStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(36)};
     var series = [new SelectOption<String>("all", "All series", "")];
     for (id in ExtrusionCatalog.seriesIds()) series.push(new SelectOption<String>(id, id, id));
@@ -197,8 +190,6 @@ import materia.project.AtomicWrite;
         app.invalidateView();
       }, true, ButtonVariant.Secondary, id == browser.selectedId)));
     }
-    var listStyle = stretchStyle();
-    listStyle.childGap = 4;
     if (results.length == 0) {
       rows.push(new Keyed("empty", new Text("No matching parts.")));
       if (browser.series != "" || browser.kind != "") rows.push(new Keyed("clear-filters",
@@ -209,22 +200,24 @@ import materia.project.AtomicWrite;
           app.invalidateView();
         })));
     } else {
+      var listStyle = stretchStyle();
+      listStyle.childGap = 4;
       var listViewport = stretchStyle();
       listViewport.height = LayoutAxis.fixed(Math.min(RESULTS_HEIGHT, results.length * 40));
       rows.push(new Keyed("results:" + browser.query + ":" + browser.series + ":" + browser.kind,
         new ScrollView(new Column(results, listStyle), listViewport)));
     }
+    return rows;
+  }
 
-    var selected = browser.selection(), lock = lockReason(app);
+  static function buildActionRows(app:ReferenceEditorApp, context:BuildContext, browser:ExtrusionBrowser,
+      selected:Null<machinekit.extrusion.ExtrusionLibrary.ExtrusionLibraryEntry>, previewError:Null<String>,
+      tokens:haxeon.ui.theme.ThemeTokens):Array<Keyed> {
+    var lock = lockReason(app);
     var actions:Array<Keyed> = [];
-    var previewError:Null<String> = null;
     if (selected == null) actions.push(new Keyed("selection",
       note("Select a part to preview and insert.", tokens.textSecondary)));
     else {
-      try {
-        var mesh = browser.shownPreview();
-        if (mesh != null) rows.push(new Keyed("preview:" + selected.id, preview(mesh, "Selected component preview")));
-      } catch (failure:Exception) previewError = "Could not preview part: " + '$failure';
       actions.push(new Keyed("selected", note(ExtrusionBrowser.label(selected), tokens.textSecondary)));
       if (selected.kind == "profile") {
         actions.push(new Keyed("length-label", note("Cut length (mm, or with a unit such as 1.2 m)",
@@ -272,16 +265,36 @@ import materia.project.AtomicWrite;
     if (repeats != null) actions.push(new Keyed("repeat-label",
       note("Repeat last inserts: " + repeats, tokens.textSecondary, 11)));
     if (previewError != null) actions.push(new Keyed("preview-error", note(previewError, tokens.danger)));
-    var error = browser.error;
-    if (error != null) actions.push(new Keyed("error", note(error, tokens.danger)));
+    if (browser.error != null) actions.push(new Keyed("error", note(browser.error, tokens.danger)));
     if (lock != null) actions.push(new Keyed("locked", lockView(app, context, lock)));
+    return actions;
+  }
 
+  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
+    var browser = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
+    if (browser.motedisEnabled) return MotedisCatalogPanel.build(app, context);
+    if (browser.scheduleEnabled) return schedulePanel(app);
+    if (browser.frameEnabled) return framePanel(app);
+    if (browser.mountEnabled) return mountPanel(app, context);
+    var rows = buildBrowseRows(app, browser, tokens);
+    var selected = browser.selection();
+    var previewError:Null<String> = null;
+    if (selected != null) {
+      try {
+        var mesh = browser.shownPreview();
+        if (mesh != null) rows.push(new Keyed("preview:" + selected.id, preview(mesh, "Selected component preview")));
+      } catch (failure:Exception) previewError = "Could not preview part: " + '$failure';
+    }
     var sourced = selected != null && selected.kind == "profile"
       && machinekit.extrusion.SupplierExtrusions.has(selected.values.token("profile"));
     rows.push(new Keyed("accuracy", note(sourced
       ? "Nominal supplier CAD section. Source and verification are in the Inspector."
       : "Generic geometry. Dimensions, sections and mass are approximate.", tokens.textSecondary, 11)));
+    var actions = buildActionRows(app, context, browser, selected, previewError, tokens);
 
+    var browseStyle = stretchStyle();
+    browseStyle.padding = new Insets(10, 10, 10, 10);
+    browseStyle.childGap = 7;
     // The actions stay below the scrolling part, so a short dock never hides them behind the results.
     var actionStyle = stretchStyle();
     actionStyle.padding = new Insets(10, 6, 10, 10);

@@ -97,15 +97,130 @@ class AssemblyPanel implements Observable {
     return style;
   }
 
+  static function barStyle():LayoutStyle {
+    return new LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
+  }
+
+  static function pushRow(rows:Array<Keyed>, key:String, children:Array<Keyed>):Void {
+    rows.push(new Keyed(key, new Row(children, barStyle())));
+  }
+
+  static function pushText(rows:Array<Keyed>, key:String, label:String):Void {
+    rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+  }
+
+  function appendEditForm(editor:ArchitectureSession, plan:Plan, current:Null<archkit.BuildingInput.AssemblyInput>,
+      id:String, rows:Array<Keyed>):Void {
+    final submit = (_:String) -> save(editor, id);
+    pushText(rows, "heading", switch mode {
+      case "new": "New assembly and first layer";
+      case "rename": "Rename assembly";
+      case "add": "Add layer";
+      default: "Edit layer";
+    });
+    if (mode == "new" || mode == "rename")
+      rows.push(new Keyed("name",
+        new TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name",
+        onSubmit: submit)));
+    if (mode != "rename") {
+      rows.push(new Keyed("material",
+        new TextField(material, s -> material = s, field(255), "Layer name", placeholder: "Layer name",
+        onSubmit: submit)));
+      if (face != "") {
+        final roles = [for (f in ["interior", "exterior", "cavity", "opening"]) new SelectOption<String>(f, f, f)];
+        rows.push(new Keyed("face",
+          new Select<String>(roles, face, s -> face = s, field(255), accessibilityLabel: "Layer face")));
+      }
+      pushRow(rows, "thickness", [
+        new Keyed("mm", new TextField(thickness, s -> thickness = s, field(135), "Thickness in millimetres",
+          placeholder: "Thickness", onSubmit: submit)),
+        new Keyed("unit", new Text("mm"))
+      ]);
+      if (problem != "") pushText(rows, "problem", problem);
+    }
+    pushRow(rows, "apply", [
+      new Keyed("save", new Button(mode == "new" ? "Create" : "Save", null, () -> save(editor, id))),
+      new Keyed("cancel", new Button("Cancel", null, () -> base = null))
+    ]);
+    if (mode == "edit" && current != null && current.layer.length > 1)
+      rows.push(new Keyed("remove", new Button("Remove layer", null, () -> {
+        if (editor.create(AssemblyEdit.remove(plan, id, layer))) base = null;
+      })));
+  }
+
+  function appendAssemblyDetails(editor:ArchitectureSession, scene:EditorScene, plan:Plan,
+      items:Array<archkit.BuildingInput.AssemblyInput>, current:archkit.BuildingInput.AssemblyInput, id:String,
+      target:String, assigned:String, floor:Bool, eligible:Bool, rows:Array<Keyed>):Void {
+    final options = [for (a in items) new SelectOption<String>(a.header.id ?? "",
+      a.header.labels[0] + "  #" + a.header.id, a.header.id ?? "")];
+    rows.push(new Keyed("library",
+      new Select<String>(options, id, s -> active = s, field(255), accessibilityLabel: "Assembly")));
+    if (current.layer.length == 0) {
+      final uses = AssemblyEdit.users(plan, id);
+      pushText(rows, "preset", current.steelAssembly + " · " + uses + (uses == 1 ? " use" : " uses"));
+      rows.push(new Keyed("customize",
+        new Button("Make layers editable", null, () -> editor.create(AssemblyEdit.customize(plan, id)))));
+      return;
+    }
+    final custom = current.steelAssembly == framingkit.SteelAssembly.CUSTOM;
+    if (eligible && (!custom || plan.levels.exists(l -> l.walls.exists(w -> w.id == target)))) {
+      final label = scene.object(scene.selectedId)?.label ?? target;
+      if (floor) pushText(rows, "scope", "All floor panels on this level share one assembly.");
+      pushText(rows, "target", label + (assigned == "" ? " · single thickness" : " · #" + assigned));
+      rows.push(new Keyed("assign",
+        new Button(assigned == id ? "Assigned" : floor ? "Assign to entire level" : "Assign to selection", null,
+        () -> editor.create(AssemblyEdit.assign(plan, target, id)), assigned != id)));
+    } else pushText(rows, "target",
+      custom ? "Select a wall to assign this assembly." : "Select a wall, roof or floor to assign this assembly.");
+    var total = custom ? current.steelCore.amount : 0.0;
+    for (part in current.layer) if (part.face != "opening" && part.face != "cavity") total += part.thickness.amount;
+    final count = AssemblyEdit.users(plan, id);
+    pushText(rows, "summary", total + " mm total · " + count + (count == 1 ? " use" : " uses"));
+    pushRow(rows, "manage", [
+      new Keyed("add",
+        new Button("Add layer", null, () -> start(plan, "add", "", "", "", custom ? "exterior" : ""))),
+      new Keyed("rename", new Button("Rename", null, () -> start(plan, "rename", "", current.header.labels[0], "")))
+    ]);
+    var order = "Roofs and floors · bottom to top";
+    for (level in plan.levels) for (wall in level.walls) if (wall.id == target)
+      order = wall.independent() ? (wall.vertical ? "Wall · east to west" : "Wall · south to north")
+      : "Wall · toward the owning room";
+    pushText(rows, "order",
+      custom ? "Each face runs from the core outwards. Fill and opening liners add no wall thickness." : order);
+    final names = [for (part in current.layer) part.header.labels[0] ?? ""];
+    for (i in 0...current.layer.length) appendLayerRow(editor, plan, id, current.layer, i, names, custom, rows);
+  }
+
+  function appendLayerRow(editor:ArchitectureSession, plan:Plan, id:String,
+      layers:Array<archkit.BuildingInput.LayerInput>, i:Int, names:Array<String>, custom:Bool,
+      rows:Array<Keyed>):Void {
+    final part = layers[i];
+    final key = part.header.id ?? "";
+    final label = names[i];
+    final spoken = layerName(names, i);
+    final mm = '${part.thickness.amount}';
+    final ref = archkit.MaterialLibrary.reference(plan, part.material);
+    final definition = ref.origin == Project ? plan.binding.value.material.find(m -> m.header.id == ref.id) : null;
+    final finish = definition == null ? library.catalogName(ref.id) : definition.header.labels[0];
+    final title = finish == "" ? label : label + " · " + finish;
+    pushText(rows, "title-" + key, (i + 1) + ". " + (custom ? part.face + " · " : "") + title + " · " + mm + " mm");
+    pushRow(rows, "layer-" + key, [
+      new Keyed("edit", new Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face),
+        accessibilityLabel: "Edit " + spoken)),
+      new Keyed("link", new Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog),
+        accessibilityLabel: "Material for " + spoken)),
+      new Keyed("up", new Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0,
+        accessibilityLabel: "Move " + spoken + " up")),
+      new Keyed("down", new Button("Down", null, () -> editor.create(AssemblyEdit.move(plan, id, key, 1)),
+        i + 1 < layers.length, accessibilityLabel: "Move " + spoken + " down"))
+    ]);
+  }
+
   public function build(editor:ArchitectureSession, scene:EditorScene):View {
     if (library.open) return library.build(editor);
     final plan = editor.plan;
     final rows:Array<Keyed> = [];
     final stack = new LayoutStyle {padding = new Insets(10, 10, 10, 10), childGap = 8, width = LayoutAxis.grow()};
-    final bar = new LayoutStyle {childGap = 6, rowGap = 6, width = LayoutAxis.grow(), wrapMode = LayoutWrapMode.Wrap};
-    function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
-    function text(key:String, label:String):Void
-      rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
     final target = scene.selectedId.startsWith("hxon:") ? scene.selectedId.substr("hxon:".length) : "";
     final assigned = AssemblyEdit.current(plan, target);
     final floor = AssemblyEdit.slabLevel(plan, target) != "";
@@ -114,114 +229,17 @@ class AssemblyPanel implements Observable {
     final current = items.length == 0 ? null : (items.find(a -> a.header.id == active) ?? items[0]);
     final id = current == null ? "" : (current.header.id ?? "");
     final editing = base == plan;
-    final submit = (_:String) -> save(editor, id);
-    row("top", [new Keyed("back", new Button("Properties", null, () -> {
+    pushRow(rows, "top", [new Keyed("back", new Button("Properties", null, () -> {
       open = false;
       base = null;
     })),
       new Keyed("new", new Button("New assembly", null, () -> start(plan, "new", "", "", ""), !editing))]);
     if (!editing) rows.push(new Keyed("materials", new Button("Material library", null, () -> library.show("", ""))));
-    if (editor.draft != editor.accepted) text("pending", "Apply or revert the HXON draft first.");
-    else if (editing) {
-      text("heading", switch mode {
-        case "new": "New assembly and first layer";
-        case "rename": "Rename assembly";
-        case "add": "Add layer";
-        default: "Edit layer";
-      });
-      if (mode == "new" || mode == "rename")
-        rows.push(new Keyed("name",
-          new TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name",
-          onSubmit: submit)));
-      if (mode != "rename") {
-        rows.push(new Keyed("material",
-          new TextField(material, s -> material = s, field(255), "Layer name", placeholder: "Layer name",
-          onSubmit: submit)));
-        if (face != "") {
-          final roles = [for (f in ["interior", "exterior", "cavity", "opening"]) new SelectOption<String>(f, f, f)];
-          rows.push(new Keyed("face",
-            new Select<String>(roles, face, s -> face = s, field(255), accessibilityLabel: "Layer face")));
-        }
-        row("thickness", [
-          new Keyed("mm", new TextField(thickness, s -> thickness = s, field(135), "Thickness in millimetres",
-            placeholder: "Thickness", onSubmit: submit)),
-          new Keyed("unit", new Text("mm"))
-        ]);
-        if (problem != "") text("problem", problem);
-      }
-      row("apply", [
-        new Keyed("save", new Button(mode == "new" ? "Create" : "Save", null, () -> save(editor, id))),
-        new Keyed("cancel", new Button("Cancel", null, () -> base = null))
-      ]);
-      if (mode == "edit" && current != null && current.layer.length > 1)
-        rows.push(new Keyed("remove", new Button("Remove layer", null, () -> {
-          if (editor.create(AssemblyEdit.remove(plan, id, layer))) base = null;
-        })));
-    } else if (current == null) text("empty", "Create an assembly to start adding layers.");
-    else {
-      final options = [for (a in items) new SelectOption<String>(a.header.id ?? "",
-        a.header.labels[0] + "  #" + a.header.id, a.header.id ?? "")];
-      rows.push(new Keyed("library",
-        new Select<String>(options, id, s -> active = s, field(255), accessibilityLabel: "Assembly")));
-      if (current.layer.length == 0) {
-        final uses = AssemblyEdit.users(plan, id);
-        text("preset", current.steelAssembly + " · " + uses + (uses == 1 ? " use" : " uses"));
-        rows.push(new Keyed("customize",
-          new Button("Make layers editable", null, () -> editor.create(AssemblyEdit.customize(plan, id)))));
-      } else {
-        final custom = current.steelAssembly == framingkit.SteelAssembly.CUSTOM;
-        if (eligible && (!custom || plan.levels.exists(l -> l.walls.exists(w -> w.id == target)))) {
-          final label = scene.object(scene.selectedId)?.label ?? target;
-          if (floor) text("scope", "All floor panels on this level share one assembly.");
-          text("target", label + (assigned == "" ? " · single thickness" : " · #" + assigned));
-          rows.push(new Keyed("assign",
-            new Button(assigned == id ? "Assigned" : floor ? "Assign to entire level" : "Assign to selection", null,
-            () -> editor.create(AssemblyEdit.assign(plan, target, id)), assigned != id)));
-        } else text("target",
-          custom ? "Select a wall to assign this assembly." : "Select a wall, roof or floor to assign this assembly.");
-        var total = custom ? current.steelCore.amount : 0.0;
-        for (part in current.layer) if (part.face != "opening" && part.face != "cavity") total += part.thickness.amount;
-        final count = AssemblyEdit.users(plan, id);
-        text("summary", total + " mm total · " + count + (count == 1 ? " use" : " uses"));
-        row("manage", [
-          new Keyed("add",
-            new Button("Add layer", null, () -> start(plan, "add", "", "", "", custom ? "exterior" : ""))),
-          new Keyed("rename", new Button("Rename", null, () -> start(plan, "rename", "", current.header.labels[0], "")))
-        ]);
-        var order = "Roofs and floors · bottom to top";
-        for (level in plan.levels) for (wall in level.walls) if (wall.id == target)
-          order = wall.independent() ? (wall.vertical ? "Wall · east to west" : "Wall · south to north")
-          : "Wall · toward the owning room";
-        text("order",
-          custom ? "Each face runs from the core outwards. Fill and opening liners add no wall thickness." : order);
-        final names = [for (part in current.layer) part.header.labels[0] ?? ""];
-        for (i in 0...current.layer.length) {
-          final part = current.layer[i];
-          final key = part.header.id ?? "";
-          final label = names[i];
-          final spoken = layerName(names, i);
-          final mm = '${part.thickness.amount}';
-          final linked = part.material;
-          final ref = archkit.MaterialLibrary.reference(plan, linked);
-          final definition = ref.origin == Project
-            ? plan.binding.value.material.find(m -> m.header.id == ref.id) : null;
-          final finish = definition == null ? library.catalogName(ref.id) : definition.header.labels[0];
-          final title = finish == "" ? label : label + " · " + finish;
-          text("title-" + key, (i + 1) + ". " + (custom ? part.face + " · " : "") + title + " · " + mm + " mm");
-          row("layer-" + key, [
-            new Keyed("edit", new Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face),
-              accessibilityLabel: "Edit " + spoken)),
-            new Keyed("link", new Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog),
-              accessibilityLabel: "Material for " + spoken)),
-            new Keyed("up", new Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0,
-              accessibilityLabel: "Move " + spoken + " up")),
-            new Keyed("down", new Button("Down", null, () -> editor.create(AssemblyEdit.move(plan, id, key, 1)),
-              i + 1 < current.layer.length, accessibilityLabel: "Move " + spoken + " down"))
-          ]);
-        }
-      }
-    }
-    if (editor.message != "") text("status", editor.message);
+    if (editor.draft != editor.accepted) pushText(rows, "pending", "Apply or revert the HXON draft first.");
+    else if (editing) appendEditForm(editor, plan, current, id, rows);
+    else if (current == null) pushText(rows, "empty", "Create an assembly to start adding layers.");
+    else appendAssemblyDetails(editor, scene, plan, items, current, id, target, assigned, floor, eligible, rows);
+    if (editor.message != "") pushText(rows, "status", editor.message);
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     // Escape leaves the form as Cancel does; without one it stays the plan's.
     return new RootModifier().on(UiEventKind.KeyDown, event -> {

@@ -97,6 +97,101 @@ class BlueprintInspectorPanel {
     };
   }
 
+  static function appendTargetHeader(session:BlueprintAssemblySession,
+      assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly,
+      resolved:Null<projectkit.authoring.ComponentAssembly.ResolvedOccurrence>,
+      unresolved:Null<projectkit.authoring.ComponentAssembly.UnresolvedOccurrence>,
+      variant:Null<projectkit.authoring.ComponentAssembly.AssemblyVariant>, enabled:Bool, onRetry:Null<Void->Void>,
+      tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride, rows:Array<Keyed>):Void {
+    if (resolved != null) {
+      rows.push(new Keyed("header",
+        buildHeader(resolved.label, '#${resolved.id} · ${resolved.componentId}@${resolved.version}',
+        sourceKindLabel(resolved.sourceKind), tokens.accent, tokens)));
+      if (resolved.variantId != null) {
+        final vId = resolved.variantId;
+        final nextVariantId = freshVariantId(assembly, vId);
+        rows.push(new Keyed("variant-bar",
+          new Row([new Keyed("variant-label", new Text('Variant #$vId', null, tokens.textSecondary, caption)),
+          new Keyed("make-unique", new Button("Make unique", null, () -> {
+            _ = session.makeUnique(resolved.id, nextVariantId, resolved.label + " Custom");
+          }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
+      }
+    } else if (unresolved != null) {
+      final pkgLabel = unresolved.componentId ?? unresolved.alias;
+      final verSuffix = (unresolved.version != null && unresolved.version != "") ? ("@" + unresolved.version) : "";
+      rows.push(new Keyed("header",
+        buildHeader(unresolved.label, '#${unresolved.id} · $pkgLabel$verSuffix', "Unresolved", tokens.warning,
+        tokens)));
+      rows.push(new Keyed("unresolved-banner", buildUnresolvedBanner(unresolved.componentId ?? unresolved.alias,
+        unresolved.version, unresolved.diagnostic.message, enabled, onRetry, tokens, wrap, caption)));
+    } else if (variant != null) {
+      rows.push(new Keyed("header",
+        buildHeader(variant.label, 'Variant #${variant.id} · alias "${variant.alias}"', "Variant", tokens.info,
+        tokens)));
+    }
+  }
+
+  static function appendHostInputs(session:BlueprintAssemblySession,
+      resolved:projectkit.authoring.ComponentAssembly.ResolvedOccurrence, enabled:Bool, tokens:ThemeTokens,
+      rows:Array<Keyed>):Void {
+    if (resolved.descriptor.hostInputs.length == 0) return;
+    rows.push(new Keyed("host-divider", divider(tokens)));
+    rows.push(new Keyed("host-heading", new Text("Host Context", null, tokens.textPrimary)));
+    for (hostSpec in resolved.descriptor.hostInputs) {
+      final currentVal = resolved.resolvedHost.get(hostSpec.name);
+      final hostAuthored = resolved.hostInputs.get(hostSpec.name);
+      final locked = hostAuthored != null && hostAuthored.formula;
+      final unit = hostSpec.type.startsWith("quantity:")
+        ? (ComponentAssembly.canonicalUnit(hostSpec.type.substr("quantity:".length)) ?? "") : "";
+      final display = currentVal == null ? "" : editableText(currentVal);
+      rows.push(new Keyed("host-" + hostSpec.name, new Column([new Keyed("label", new Row([
+        new Keyed("name", new Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
+        new Keyed("badge", badge(locked ? "fx · Locked" : (hostAuthored != null ? "Host" : "Unset"),
+          locked ? tokens.warning : tokens.info, tokens))
+      ], rowStyle(6.0))),
+        new Keyed("input", new TextField(display, nextText -> {
+          if (!enabled || locked) return;
+          final parsed = parseInputValue(nextText, hostSpec.type, currentVal);
+          if (parsed != null) _ = session.setHostInput(resolved.id, hostSpec.name, parsed);
+        }, fieldStyle(), label: unit == "" ? hostSpec.name : '${hostSpec.name} ($unit)',
+          readOnly: !enabled || locked))], compactColumnStyle(3.0))));
+    }
+  }
+
+  static function appendResolvedDetails(session:BlueprintAssemblySession,
+      resolved:projectkit.authoring.ComponentAssembly.ResolvedOccurrence, tokens:ThemeTokens, wrap:TextStyleOverride,
+      caption:TextStyleOverride, rows:Array<Keyed>):Void {
+    if (resolved.diagnostics.length > 0) {
+      rows.push(new Keyed("diag-divider", divider(tokens)));
+      rows.push(new Keyed("diag-heading", new Text("Diagnostics", null, tokens.textPrimary)));
+      for (i in 0...resolved.diagnostics.length) {
+        final d = resolved.diagnostics[i];
+        final color = switch d.severity {
+          case Error: tokens.danger;
+          case Warning: tokens.warning;
+        };
+        rows.push(new Keyed('diag-$i', new Text('[${d.code}] ${d.message}', null, color, wrap)));
+      }
+    }
+    final ports = session.compiled(resolved.id)?.ports;
+    rows.push(new Keyed("compile-divider", divider(tokens)));
+    if (ports != null) {
+      final portNames = [for (k in ports.keys()) k];
+      portNames.sort((a, b) -> std.Comparison.compare(a, b));
+      final portList = portNames.length == 0 ? "none" : portNames.join(", ");
+      rows.push(new Keyed("compile-status",
+        new Text('Compiled · ${portNames.length} ports ($portList)', null, tokens.textSecondary, wrap)));
+    } else {
+      rows.push(new Keyed("compile-status", new Text("Not compiled", null, tokens.textSecondary, caption)));
+    }
+    final facets:Null<ReadonlyArray<BlueprintFacet>> = resolved.blueprint?.facets;
+    if (facets != null && facets.length > 0) {
+      rows.push(new Keyed("facets-divider", divider(tokens)));
+      rows.push(new Keyed("facets-heading", new Text('Facets (${facets.length})', null, tokens.textPrimary)));
+      for (i in 0...facets.length) rows.push(new Keyed('facet-$i', buildFacetCard(facets[i], tokens, wrap, caption)));
+    }
+  }
+
   public static function build(session:BlueprintAssemblySession, targetId:String, context:BuildContext,
       enabled:Bool = true, ?onRetry:Void->Void):View {
     // Subscribe reactively to session mutations.
@@ -122,59 +217,24 @@ class BlueprintInspectorPanel {
     final resolved = session.occurrence(targetId);
     final unresolved = session.unresolvedOccurrence(targetId);
     final variant = session.variant(targetId);
-
     if (resolved == null && unresolved == null && variant == null) {
       rows.push(new Keyed("missing-target",
         new Text('Select a component or variant (unknown target #$targetId).', null, tokens.textSecondary, wrap)));
       return new Column(rows, panelStyle);
     }
 
-    // Header
-    if (resolved != null) {
-      rows.push(new Keyed("header",
-        buildHeader(resolved.label, '#${resolved.id} · ${resolved.componentId}@${resolved.version}',
-        sourceKindLabel(resolved.sourceKind), tokens.accent, tokens)));
-      if (resolved.variantId != null) {
-        final vId = resolved.variantId;
-        final variantRow:Array<Keyed> = [
-          new Keyed("variant-label", new Text('Variant #$vId', null, tokens.textSecondary, caption))
-        ];
-        final nextVariantId = freshVariantId(assembly, vId);
-        variantRow.push(new Keyed("make-unique", new Button("Make unique", null, () -> {
-          _ = session.makeUnique(resolved.id, nextVariantId, resolved.label + " Custom");
-        }, enabled, ButtonVariant.Secondary)));
-        rows.push(new Keyed("variant-bar", new Row(variantRow, rowStyle(6.0))));
-      }
-    } else if (unresolved != null) {
-      final pkgLabel = unresolved.componentId ?? unresolved.alias;
-      final verSuffix = (unresolved.version != null && unresolved.version != "") ? ("@" + unresolved.version) : "";
-      rows.push(new Keyed("header",
-        buildHeader(unresolved.label, '#${unresolved.id} · $pkgLabel$verSuffix', "Unresolved", tokens.warning,
-        tokens)));
-      rows.push(new Keyed("unresolved-banner", buildUnresolvedBanner(unresolved.componentId ?? unresolved.alias,
-        unresolved.version, unresolved.diagnostic.message, enabled, onRetry, tokens, wrap, caption)));
-    } else if (variant != null) {
-      rows.push(new Keyed("header",
-        buildHeader(variant.label, 'Variant #${variant.id} · alias "${variant.alias}"', "Variant", tokens.info,
-        tokens)));
-    }
+    appendTargetHeader(session, assembly, resolved, unresolved, variant, enabled, onRetry, tokens, wrap, caption, rows);
+    if (session.lastError != null)
+      rows.push(new Keyed("last-error", new Text(session.lastError ?? "", null, tokens.danger, wrap)));
 
-    if (session.lastError != null) {
-      rows.push(new Keyed("last-error",
-        new Text(session.lastError ?? "", null, tokens.danger, wrap)));
-    }
-
-    // Uniform parameter section
     final params = switch session.inspect(targetId) {
       case Ok(list): list;
       case Err(reason):
         rows.push(new Keyed("inspect-error", new Text(reason, null, tokens.danger, wrap)));
         [];
     };
-
     rows.push(new Keyed("params-divider", divider(tokens)));
     rows.push(new Keyed("params-heading", new Text("Parameters", null, tokens.textPrimary)));
-
     var visibleCount = 0;
     for (param in params) {
       if (!param.control.visible) continue;
@@ -182,78 +242,12 @@ class BlueprintInspectorPanel {
       rows.push(new Keyed("param-" + param.spec.name,
         buildParameterRow(session, targetId, param, enabled, tokens, wrap, caption)));
     }
-    if (visibleCount == 0) {
-      rows.push(new Keyed("no-params",
-        new Text("No exposed parameters.", null, tokens.textSecondary, caption)));
-    }
+    if (visibleCount == 0)
+      rows.push(new Keyed("no-params", new Text("No exposed parameters.", null, tokens.textSecondary, caption)));
 
-    // Host inputs section (e.g. WindowBlueprint wallDepth)
-    if (resolved != null && resolved.descriptor.hostInputs.length > 0) {
-      rows.push(new Keyed("host-divider", divider(tokens)));
-      rows.push(new Keyed("host-heading", new Text("Host Context", null, tokens.textPrimary)));
-      for (hostSpec in resolved.descriptor.hostInputs) {
-        final currentVal = resolved.resolvedHost.get(hostSpec.name);
-        final hostAuthored = resolved.hostInputs.get(hostSpec.name);
-        final locked = hostAuthored != null && hostAuthored.formula;
-        final unit = hostSpec.type.startsWith("quantity:")
-          ? (ComponentAssembly.canonicalUnit(hostSpec.type.substr("quantity:".length)) ?? "") : "";
-        final hostRows:Array<Keyed> = [
-          new Keyed("label", new Row([
-            new Keyed("name", new Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
-            new Keyed("badge", badge(locked ? "fx · Locked" : (hostAuthored != null ? "Host" : "Unset"),
-              locked ? tokens.warning : tokens.info, tokens))
-          ], rowStyle(6.0)))
-        ];
-        final display = currentVal == null ? "" : editableText(currentVal);
-        hostRows.push(new Keyed("input", new TextField(display, nextText -> {
-          if (!enabled || locked) return;
-          final parsed = parseInputValue(nextText, hostSpec.type, currentVal);
-          if (parsed != null) _ = session.setHostInput(resolved.id, hostSpec.name, parsed);
-        }, fieldStyle(), label: unit == "" ? hostSpec.name : '${hostSpec.name} ($unit)',
-          readOnly: !enabled || locked)));
-        rows.push(new Keyed("host-" + hostSpec.name, new Column(hostRows, compactColumnStyle(3.0))));
-      }
-    }
-
-    // Component diagnostics (e.g. servo shaft warning, z-brake recommendation)
-    if (resolved != null && resolved.diagnostics.length > 0) {
-      rows.push(new Keyed("diag-divider", divider(tokens)));
-      rows.push(new Keyed("diag-heading", new Text("Diagnostics", null, tokens.textPrimary)));
-      for (i in 0...resolved.diagnostics.length) {
-        final d = resolved.diagnostics[i];
-        final color = switch d.severity {
-          case Error: tokens.danger;
-          case Warning: tokens.warning;
-        };
-        rows.push(new Keyed('diag-$i', new Text('[${d.code}] ${d.message}', null, color, wrap)));
-      }
-    }
-
-    // Compilation & ports summary
     if (resolved != null) {
-      final compiled = session.compiled(resolved.id);
-      rows.push(new Keyed("compile-divider", divider(tokens)));
-      if (compiled != null) {
-        final portNames = [for (k in compiled.ports.keys()) k];
-        portNames.sort((a, b) -> std.Comparison.compare(a, b));
-        final portList = portNames.length == 0 ? "none" : portNames.join(", ");
-        rows.push(new Keyed("compile-status",
-          new Text('Compiled · ${portNames.length} ports ($portList)', null, tokens.textSecondary, wrap)));
-      } else {
-        rows.push(new Keyed("compile-status",
-          new Text("Not compiled", null, tokens.textSecondary, caption)));
-      }
-    }
-
-    // Facets summary
-    final facets:Null<ReadonlyArray<BlueprintFacet>> = resolved?.blueprint?.facets;
-    if (facets != null && facets.length > 0) {
-      rows.push(new Keyed("facets-divider", divider(tokens)));
-      rows.push(new Keyed("facets-heading", new Text('Facets (${facets.length})', null, tokens.textPrimary)));
-      for (i in 0...facets.length) {
-        final facet = facets[i];
-        rows.push(new Keyed('facet-$i', buildFacetCard(facet, tokens, wrap, caption)));
-      }
+      appendHostInputs(session, resolved, enabled, tokens, rows);
+      appendResolvedDetails(session, resolved, tokens, wrap, caption, rows);
     }
 
     final viewportStyle = new LayoutStyle {
@@ -327,9 +321,7 @@ class BlueprintInspectorPanel {
 
     // Secondary detail line: inherited source, formula expression, or dynamic bounds
     final details:Array<String> = [];
-    if (param.source is Inherited(varId)) {
-      details.push('from #$varId');
-    }
+    if (param.source is Inherited(varId)) details.push('from #$varId');
     if (param.formula && param.expression != null) details.push('= ${param.expression}');
     final bounds = boundsSummary(param);
     if (bounds != null) details.push('range $bounds');

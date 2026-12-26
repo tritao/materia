@@ -43,6 +43,102 @@ import haxeon.ui.widgets.text.Text;
     return style;
   }
 
+  static function appendViewAndExplode(viewport:EditorPerspectiveViewport, controller:PresentationController,
+      actions:Keyed, enabled:Bool, changed:Void->Void, rows:Array<Keyed>):Bool {
+    var options = [for (view in controller.record.views) new SelectOption<String>(view.id, view.label, view.id)];
+    var current = viewport.presentationFrame();
+    var shown = current == null ? controller.cursor.view : current.view;
+    lastViewLabel = "";
+    for (view in controller.record.views) if (view.id == shown) lastViewLabel = view.label;
+    rows.push(new Keyed("views", new Select<String>(options, shown, id -> {
+      viewport.selectPresentationView(id);
+      changed();
+    }, new LayoutStyle {width = LayoutAxis.grow()}, enabled:, accessibilityLabel: "Assembly view")));
+    rows.push(actions);
+    if (!enabled) rows.push(new Keyed("locked",
+      paragraph("Views, explode and procedures are locked during a simulation. Stop it to change them.")));
+    var expanded = viewport.presentationControlsExpanded || viewport.presentationOffsetEditing();
+    rows.push(new Keyed("disclosure", new Button(expanded ? "Hide controls" : "Explode & procedures", null, () -> {
+      viewport.presentationControlsExpanded = !expanded;
+      changed();
+    }, !viewport.presentationOffsetEditing())));
+    var percent = Math.round(controller.cursor.explode * 100);
+    if (!expanded) {
+      // Folding the slider away leaves the parts where they are.
+      if (percent > 0) rows.push(new Keyed("exploded", new Text('Exploded $percent%')));
+      return false;
+    }
+    if (controller.record.explode.length > 0) {
+      rows.push(new Keyed("explode-label", new Text('Explode · $percent%')));
+      rows.push(new Keyed("explode", new Slider("Explode", controller.cursor.explode, 0, 1, 0.01, value -> {
+        viewport.setPresentationExplode(value);
+        changed();
+      }, enabled:)));
+    }
+    return true;
+  }
+
+  static function appendProcedureControls(viewport:EditorPerspectiveViewport, controller:PresentationController,
+      enabled:Bool, changed:Void->Void, rows:Array<Keyed>):Void {
+    if (controller.record.procedures.length == 0) return;
+    var options = [new SelectOption<String>("none", "No procedure", "")];
+    for (procedure in controller.record.procedures) options.push(new SelectOption<String>(procedure.id,
+      procedure.label, procedure.id));
+    rows.push(new Keyed("procedure",
+      new Select<String>(options, controller.cursor.procedure == null ? "" : controller.cursor.procedure, id -> {
+        viewport.selectPresentationProcedure(id == "" ? null : id);
+        changed();
+      }, enabled:, accessibilityLabel: "Procedure")));
+    var procedure = controller.selectedProcedure();
+    if (procedure == null) return;
+    function action(id:String, label:String, active:Bool, run:Void->Void):Keyed {
+      return new Keyed(id, new Button(label, null, () -> {
+        run();
+        changed();
+      }, enabled && active));
+    }
+    rows.push(new Keyed("transport", new Row([
+      action("previous", "Previous", controller.cursor.step > 0 || controller.animating,
+        viewport.previousPresentationStep),
+      action("next", "Next",
+        controller.cursor.step < procedure.steps.length && !controller.animating && !controller.failedMovement(),
+        viewport.nextPresentationStep),
+      action("restart", "Restart", controller.cursor.step > 0 || controller.animating,
+        viewport.restartPresentationProcedure)
+    ], rowStyle())));
+    var frame = viewport.presentationFrame();
+    if (frame != null && frame.activeStep != null) {
+      var step = frame.activeStep;
+      rows.push(new Keyed("step-title",
+        paragraph((controller.cursor.step + 1) + " / " + procedure.steps.length + " · " + step.title)));
+      rows.push(new Keyed("instruction", paragraph(step.instruction)));
+      if (frame.evidence != null) rows.push(new Keyed("evidence", new Text(frame.evidence, null,
+        frame.evidence == "Failed" ? haxeon.ui.Color.fromBytes(180, 35, 24)
+        : frame.evidence == "Stale" ? haxeon.ui.Color.fromBytes(148, 98, 0) : null)));
+    } else rows.push(new Keyed("complete", new Text("Procedure complete")));
+  }
+
+  static function appendPartEditControls(viewport:EditorPerspectiveViewport, enabled:Bool, locked:String,
+      addStep:Null<Void->Void>, editOffset:Null<Void->Void>, rows:Array<Keyed>):Void {
+    var selected = viewport.scene.object(viewport.scene.selectedId);
+    var partSelected = selected != null && selected.id.startsWith("project:");
+    var needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
+    if (editOffset != null) {
+      var editing = viewport.presentationOffsetEditing();
+      var button = new Button(editing ? "Cancel offset edit" : "Edit explode offset", null, editOffset,
+        enabled && (editing || partSelected));
+      rows.push(new Keyed("edit-offset", explained(button, editing ? "Leave the offset as it was" : needsPart
+        ?? "Drag how far the selected part moves when exploded")));
+      if (editing) rows.push(new Keyed("offset-instruction",
+        paragraph("Drag the orange handle along the offset direction. Escape cancels.")));
+    }
+    if (addStep != null) rows.push(new Keyed("add-step",
+      explained(new Button("Add step", null, addStep, needsPart == null),
+      needsPart ?? "Add a step that removes the selected part to the procedure")));
+    if ((editOffset != null || addStep != null) && enabled && !partSelected) rows.push(new Keyed("needs-part",
+      paragraph("Select an assembly part to edit its offset or add a step.")));
+  }
+
   public static function build(viewport:EditorPerspectiveViewport,
       changed:Void->Void,
       ?save:Void->Void,
@@ -64,112 +160,11 @@ import haxeon.ui.widgets.text.Text;
       enabled ? "Save the camera and explode as an assembly view" : locked)));
     var actions = new Keyed("actions", new Row(cells, rowStyle()));
     if (controller != null) {
-      var options = [for (view in controller.record.views) new SelectOption<String>(view.id, view.label, view.id)];
-      var selectStyle = new LayoutStyle();
-      selectStyle.width = LayoutAxis.grow();
-      var current = viewport.presentationFrame();
-      var shown = current == null ? controller.cursor.view : current.view;
-      lastViewLabel = "";
-      for (view in controller.record.views) if (view.id == shown) lastViewLabel = view.label;
-      var select = new Select<String>(options, current == null ? controller.cursor.view : current.view, id -> {
-        viewport.selectPresentationView(id);
-        changed();
-      }, selectStyle, enabled: viewport.presentationControlsEnabled(), accessibilityLabel: "Assembly view");
-      rows.push(new Keyed("views", select));
-      rows.push(actions);
-      if (!enabled) rows.push(new Keyed("locked",
-        paragraph("Views, explode and procedures are locked during a simulation. Stop it to change them.")));
-      var expanded = viewport.presentationControlsExpanded || viewport.presentationOffsetEditing();
-      var disclosure = new Button(expanded ? "Hide controls" : "Explode & procedures", null, () -> {
-        viewport.presentationControlsExpanded = !expanded;
-        changed();
-      }, !viewport.presentationOffsetEditing());
-      rows.push(new Keyed("disclosure", disclosure));
-      var percent = Math.round(controller.cursor.explode * 100);
-      if (!expanded) {
-        // Folding the slider away leaves the parts where they are.
-        if (percent > 0) rows.push(new Keyed("exploded", new Text('Exploded $percent%')));
+      if (!appendViewAndExplode(viewport, controller, actions, enabled, changed, rows))
         return new Column(rows, columnStyle());
-      }
-      if (controller.record.explode.length > 0) {
-        rows.push(new Keyed("explode-label",
-          new Text('Explode · $percent%')));
-        var slider = new Slider("Explode", controller.cursor.explode, 0, 1, 0.01, value -> {
-          viewport.setPresentationExplode(value);
-          changed();
-        }, enabled: viewport.presentationControlsEnabled());
-        rows.push(new Keyed("explode", slider));
-      }
+      appendProcedureControls(viewport, controller, enabled, changed, rows);
     }
-    if (controller != null && controller.record.procedures.length > 0) {
-      var options = [new SelectOption<String>("none", "No procedure", "")];
-      for (procedure in controller.record.procedures) options.push(new SelectOption<String>(procedure.id,
-        procedure.label,
-        procedure.id));
-      var picker = new Select<String>(options, controller.cursor.procedure == null ? "" : controller.cursor.procedure,
-        id -> {
-          viewport.selectPresentationProcedure(id == "" ? null : id);
-          changed();
-        }, enabled: viewport.presentationControlsEnabled(), accessibilityLabel: "Procedure");
-      rows.push(new Keyed("procedure", picker));
-      var procedure = controller.selectedProcedure();
-      if (procedure != null) {
-        var transport:Array<Keyed> = [];
-        function action(id:String, label:String, active:Bool, run:Void->Void):Void {
-          var button = new Button(label, null, () -> {
-            run();
-            changed();
-          }, viewport.presentationControlsEnabled() && active);
-          transport.push(new Keyed(id, button));
-        }
-        action("previous",
-          "Previous",
-          controller.cursor.step > 0 || controller.animating,
-          viewport.previousPresentationStep);
-        action("next",
-          "Next",
-          controller.cursor.step < procedure.steps.length && !controller.animating && !controller.failedMovement(),
-          viewport.nextPresentationStep);
-        action("restart",
-          "Restart",
-          controller.cursor.step > 0 || controller.animating,
-          viewport.restartPresentationProcedure);
-        rows.push(new Keyed("transport", new Row(transport, rowStyle())));
-        var frame = viewport.presentationFrame();
-        if (frame != null && frame.activeStep != null) {
-          var step = frame.activeStep;
-          rows.push(new Keyed("step-title",
-            paragraph((controller.cursor.step + 1) + " / " + procedure.steps.length + " · " + step.title)));
-          rows.push(new Keyed("instruction", paragraph(step.instruction)));
-          if (frame.evidence != null) rows.push(new Keyed("evidence",
-            new Text(frame.evidence,
-            null,
-            frame.evidence == "Failed" ? haxeon.ui.Color.fromBytes(180,
-            35, 24) : frame.evidence == "Stale" ? haxeon.ui.Color.fromBytes(148,
-            98,
-            0) : null)));
-        } else rows.push(new Keyed("complete", new Text("Procedure complete")));
-      }
-    }
-    // Both edits act on the part selected in the scene.
-    var selected = viewport.scene.object(viewport.scene.selectedId);
-    var partSelected = selected != null && selected.id.startsWith("project:");
-    var needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
-    if (editOffset != null) {
-      var editing = viewport.presentationOffsetEditing();
-      var button = new Button(editing ? "Cancel offset edit" : "Edit explode offset", null, editOffset,
-        enabled && (editing || partSelected));
-      rows.push(new Keyed("edit-offset",
-        explained(button, editing ? "Leave the offset as it was" : needsPart
-        ?? "Drag how far the selected part moves when exploded")));
-      if (editing) rows.push(new Keyed("offset-instruction",
-        paragraph("Drag the orange handle along the offset direction. Escape cancels.")));
-    }
-    if (addStep != null) rows.push(new Keyed("add-step",
-      explained(new Button("Add step", null, addStep, needsPart == null),
-      needsPart ?? "Add a step that removes the selected part to the procedure")));
-    if ((editOffset != null || addStep != null) && enabled && !partSelected) rows.push(new Keyed("needs-part",
-      paragraph("Select an assembly part to edit its offset or add a step.")));
+    appendPartEditControls(viewport, enabled, locked, addStep, editOffset, rows);
     if (controller == null) rows.push(actions);
     return new Column(rows, columnStyle());
   }

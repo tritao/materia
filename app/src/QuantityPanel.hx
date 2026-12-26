@@ -258,149 +258,111 @@ class QuantityPanel {
       + number(row.volumeM3) + " m³   ·   " + mass;
   }
 
-  public function build(editor:ArchitectureSession, scene:EditorScene, files:Null<SceneFileDialogs>):View {
-    final data = state.schedule;
-    final q = state.query;
-    final result = state.summary;
-    final cuts = state.openings;
-    final rooms = state.rooms;
-    if (cuts == null && rooms == null && (data == null || result == null)) return new Text("No quantities");
-    final rows:Array<Keyed> = [];
-    final stack = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};
-    final bar = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
-    function line(id:String, children:Array<Keyed>):Void rows.push(new Keyed(id, new Row(children, bar)));
-    function text(id:String, label:String):Void
-      rows.push(new Keyed(id, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
-    function filter(label:String, options:Array<QuantityOption>, active:String, choose:String->Void):Keyed {
-      final style = new LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
-      final choices = [new SelectOption<String>("all", "All " + label, "")];
-      var found = active == "";
-      for (o in options) {
-        if (o.id == active) found = true;
-        choices.push(new SelectOption<String>("id:" + o.id, o.label, o.id));
-      }
-      if (!found) choices.push(new SelectOption<String>("missing",
-        active.startsWith(LAYER) ? "Missing layer" : "Missing · " + active, active));
-      return new Keyed(label, new Select<String>(choices, active, id -> {
-        choose(id);
-        highlight(scene);
-      }, style, accessibilityLabel: label));
+  static function stackStyle():LayoutStyle {
+    return new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};
+  }
+
+  static function barStyle():LayoutStyle {
+    return new LayoutStyle {width = LayoutAxis.grow(), childGap = 6, rowGap = 6, wrapMode = LayoutWrapMode.Wrap};
+  }
+
+  static function boxStyle():LayoutStyle {
+    return new LayoutStyle {width = LayoutAxis.grow(150, 220, 1, 0), height = LayoutAxis.fixed(30)};
+  }
+
+  static function viewportStyle():LayoutStyle {
+    return new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+  }
+
+  static function pushLine(rows:Array<Keyed>, id:String, children:Array<Keyed>):Void {
+    rows.push(new Keyed(id, new Row(children, barStyle())));
+  }
+
+  static function pushText(rows:Array<Keyed>, id:String, label:String):Void {
+    rows.push(new Keyed(id, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
+  }
+
+  function filterSelect(scene:EditorScene, label:String, options:Array<QuantityOption>, active:String,
+      choose:String->Void):Keyed {
+    final style = new LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
+    final choices = [new SelectOption<String>("all", "All " + label, "")];
+    var found = active == "";
+    for (o in options) {
+      if (o.id == active) found = true;
+      choices.push(new SelectOption<String>("id:" + o.id, o.label, o.id));
     }
-    final pending = editor.draft != editor.accepted;
-    final exporting = editor.sheets.exporting;
-    if (costs.active) {
-      final current = costs.current, baseline = costs.baseline;
-      line("costTools", [
-        new Keyed("back", new Button("Schedules", null, () -> costs.active = false)),
-        new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select"))),
-        new Keyed("rates",
-          new Button("Load rates", null, () -> costs.load(editor, files, false), files != null && !pending))
-      ]);
-      line("costFiles", [
-        new Keyed("openBase",
-          new Button("Load baseline", null, () -> costs.load(editor, files, true), files != null && !pending)),
-        new Keyed("template", new Button("Save rate template", null, () -> costs.saveTemplate(files), files != null))
-      ]);
-      text("priceName", costs.priceName + " · EUR gross");
-      text("scope", "Casa Pátio study only. Fixed allowances stay constant. Both designs use the same rates.");
-      if (pending) text("pending", "Showing the last accepted building. Apply edits to compare.");
-      if (exporting) text("exporting", editor.sheets.exportLabel);
-      if (costs.message != "") text("costStatus", costs.message);
-      if (current != null && baseline != null) {
-        final before = new deliverykit.HousingCost(baseline, current.prices);
-        line("compareTools", [new Keyed("pin", new Button("Replace baseline", null, () -> {
-          costs.baseline = current.measures;
-          costs.baselineName = "Session baseline";
-          costs.message = "Current design pinned for this session.";
-        }, !pending && baseline != current.measures)),
-          new Keyed("export",
-          new Button("Export costs", null, () -> costs.exportCosts(editor, files),
-          files != null && !pending && !exporting))]);
-        final layout = current.measures.panels;
-        if (layout != null) {
-          text("product", layout.product.material + " · " + layout.pieces.length + " panels · " + number(layout.ordered)
-            + " m² ordered");
-          line("panelTools", [new Keyed("cuts", new Button("Export roof panel cuts", null,
-            () -> costs.exportCosts(editor, files, true), files != null && !pending && !exporting))]);
-        }
-        text("comparison", costs.baselineName + " → current · change");
-        function comparison(key:String, name:String, a:Float, b:Float):Void {
-          final delta = number(b - a);
-          text("cost:" + key, name + "   " + number(a) + " → " + number(b) + "   (" + (b > a ? "+" : "") + delta + ")");
-        }
-        comparison("hours", "Estimated unpaid hours", before.hours, current.hours);
-        for (key in deliverykit.HousingCost.summary)
-          comparison(key, key.replace("_", " "), before.get(key), current.get(key));
-        text("quantities", "Measured quantities");
-        final keys = baseline.keys.copy();
-        for (key in current.measures.keys) if (!keys.contains(key)) keys.push(key);
-        for (key in keys) comparison(key, key.replace("_", " "), baseline.get(key), current.measures.get(key));
-        text("details", "Cost lines · 02 and 03 are alternative assembly options");
-        for (item in current.prices.rows)
-          comparison(item.id, item.group + " · " + item.label + (item.measure == "fixed" ? " (fixed)" : ""),
-            item.amount(baseline), item.amount(current.measures));
-      }
-      final size = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-      return new ScrollView(new Column(rows, stack), size);
-    }
-    if (isCostStudy(editor.plan)) line("pricing",
-      [new Keyed("costs", new Button("Compare costs · Pataias", null, () -> {
-        costs.active = true;
-        costs.refresh(editor.plan);
-      }, !pending))]);
-    final plan = editor.plan;
-    final cabinets = state.mode == CABINETS;
-    final fitted = hasCabinets(plan);
-    final actions = [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select")))];
-    if (!cabinets) actions.push(new Keyed("reset", new Button("Reset", null, () -> {
-      state.reset();
+    if (!found) choices.push(new SelectOption<String>("missing",
+      active.startsWith(LAYER) ? "Missing layer" : "Missing · " + active, active));
+    return new Keyed(label, new Select<String>(choices, active, id -> {
+      choose(id);
       highlight(scene);
-    }, accessibilityLabel: "Reset schedule filters")));
-    actions.push(new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
-      files != null && !pending && !exporting
-      && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
-      : result != null && result.rows.length > 0))));
-    line("actions", actions);
-    final activeId = state.active;
-    final named = Schedules.find(plan, activeId);
-    final columns = named == null ? null : Schedules.columns(named);
-    final entries = [
-      new SelectOption<String>("custom", "Custom materials", ""),
-      new SelectOption<String>("rooms", "Custom rooms", ":rooms"),
-      new SelectOption<String>("doors", "Custom doors", ":doors"),
-      new SelectOption<String>("windows", "Custom windows", ":windows")
-    ];
-    // The list stays open when an undo takes the last run away.
-    if (fitted || cabinets) entries.push(new SelectOption<String>(CABINETS, "Custom cabinets", ":" + CABINETS));
-    for (item in plan.binding.value.schedule) {
-      final id = item.header.id ?? "";
-      entries.push(new SelectOption<String>(id, item.header.labels[0], id));
+    }, style, accessibilityLabel: label));
+  }
+
+  function buildCostsView(editor:ArchitectureSession, files:Null<SceneFileDialogs>, pending:Bool,
+      exporting:Bool):View {
+    final rows:Array<Keyed> = [];
+    final current = costs.current, baseline = costs.baseline;
+    pushLine(rows, "costTools", [
+      new Keyed("back", new Button("Schedules", null, () -> costs.active = false)),
+      new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select"))),
+      new Keyed("rates",
+        new Button("Load rates", null, () -> costs.load(editor, files, false), files != null && !pending))
+    ]);
+    pushLine(rows, "costFiles", [
+      new Keyed("openBase",
+        new Button("Load baseline", null, () -> costs.load(editor, files, true), files != null && !pending)),
+      new Keyed("template", new Button("Save rate template", null, () -> costs.saveTemplate(files), files != null))
+    ]);
+    pushText(rows, "priceName", costs.priceName + " · EUR gross");
+    pushText(rows, "scope", "Casa Pátio study only. Fixed allowances stay constant. Both designs use the same rates.");
+    if (pending) pushText(rows, "pending", "Showing the last accepted building. Apply edits to compare.");
+    if (exporting) pushText(rows, "exporting", editor.sheets.exportLabel);
+    if (costs.message != "") pushText(rows, "costStatus", costs.message);
+    if (current != null && baseline != null) {
+      final before = new deliverykit.HousingCost(baseline, current.prices);
+      pushLine(rows, "compareTools", [new Keyed("pin", new Button("Replace baseline", null, () -> {
+        costs.baseline = current.measures;
+        costs.baselineName = "Session baseline";
+        costs.message = "Current design pinned for this session.";
+      }, !pending && baseline != current.measures)),
+        new Keyed("export",
+        new Button("Export costs", null, () -> costs.exportCosts(editor, files),
+        files != null && !pending && !exporting))]);
+      final layout = current.measures.panels;
+      if (layout != null) {
+        pushText(rows, "product", layout.product.material + " · " + layout.pieces.length + " panels · "
+          + number(layout.ordered) + " m² ordered");
+        pushLine(rows, "panelTools", [new Keyed("cuts", new Button("Export roof panel cuts", null,
+          () -> costs.exportCosts(editor, files, true), files != null && !pending && !exporting))]);
+      }
+      pushText(rows, "comparison", costs.baselineName + " → current · change");
+      function comparison(key:String, name:String, a:Float, b:Float):Void {
+        final delta = number(b - a);
+        pushText(rows, "cost:" + key, name + "   " + number(a) + " → " + number(b) + "   ("
+          + (b > a ? "+" : "") + delta + ")");
+      }
+      comparison("hours", "Estimated unpaid hours", before.hours, current.hours);
+      for (key in deliverykit.HousingCost.summary)
+        comparison(key, key.replace("_", " "), before.get(key), current.get(key));
+      pushText(rows, "quantities", "Measured quantities");
+      final keys = baseline.keys.copy();
+      for (key in current.measures.keys) if (!keys.contains(key)) keys.push(key);
+      for (key in keys) comparison(key, key.replace("_", " "), baseline.get(key), current.measures.get(key));
+      pushText(rows, "details", "Cost lines · 02 and 03 are alternative assembly options");
+      for (item in current.prices.rows)
+        comparison(item.id, item.group + " · " + item.label + (item.measure == "fixed" ? " (fixed)" : ""),
+          item.amount(baseline), item.amount(current.measures));
     }
-    // Wide enough that a narrow panel gives the list and the name a line each.
-    final box = new LayoutStyle {width = LayoutAxis.grow(150, 220, 1, 0), height = LayoutAxis.fixed(30)};
-    final picker = new Keyed("picker",
-      new Select<String>(entries, activeId == "" && state.mode != "materials" ? ":" + state.mode : activeId, id -> {
-        state.choose(editor.plan, id);
-        highlight(scene);
-      }, box, accessibilityLabel: "Schedule"));
-    final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    // A saved file's path has no spaces to break at.
-    function report():Void {
-      if (exporting) text("exporting", editor.sheets.exportLabel);
-      if (state.status != "") rows.push(new Keyed("status",
-        new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    }
-    if (cabinets) {
-      line("schedule", [picker]);
-      if (pending) text("pending", "Showing the last accepted building. Apply edits to export.");
-      report();
-      cabinetRows(editor, scene, rows, text);
-      return new ScrollView(new Column(rows, stack), viewport);
-    }
-    line("schedule", [picker, new Keyed("title-" + state.mode + activeId, new TextField(state.title, v -> {
+    return new ScrollView(new Column(rows, stackStyle()), viewportStyle());
+  }
+
+  function appendScheduleManagement(editor:ArchitectureSession, scene:EditorScene, rows:Array<Keyed>, picker:Keyed,
+      activeId:String, named:Null<archkit.BuildingInput.ScheduleInput>, cuts:Null<OpeningSchedule>, pending:Bool):Void {
+    pushLine(rows, "schedule", [picker, new Keyed("title-" + state.mode + activeId, new TextField(state.title, v -> {
       state.title = v;
       state.confirming = false;
-    }, box, "Schedule name", placeholder: "Schedule name"))]);
+    }, boxStyle(), "Schedule name", placeholder: "Schedule name"))]);
     final controls = [new Keyed("save", new Button(named == null ? "Create" : "Update", null, () -> {
       final change = cuts != null ? Schedules.saveOpenings(editor.plan, activeId, state.title, cuts.query)
         : state.roomMode ? Schedules.saveRooms(editor.plan, activeId, state.title, state.roomQuery)
@@ -432,247 +394,335 @@ class QuantityPanel {
         highlight(scene);
       })));
     }
-    line("manage", controls);
-    final earth = editor.plan.building.earthworks;
-    if (earth != null && cuts == null && rooms == null) {
-      function volume(m3:Float):String return Math.fround(m3 * 1000) / 1000 + " m³";
-      final stages = earth.stages;
-      final balance = earth.balanceM3();
-      final summary = (balance >= 0 ? " · Surplus " : " · Deficit ") + volume(Math.abs(balance));
-      if (stages == null) text("earth",
-        "Whole site · Cut " + volume(earth.cutM3) + " · Fill " + volume(earth.fillM3) + summary);
-      else {
-        text("earth",
-          "Whole site · Excavated " + volume(stages.excavationM3) + " · Placed " + volume(stages.placedM3()) + summary);
-        text("digArea", "Excavation footprint · " + Math.fround(earth.excavationAreaM2 * 1000) / 1000
-          + " m² including working clearance");
-        text("dig", "Grading cut " + volume(stages.gradingCutM3) + " · Additional dig " + volume(stages.extraCutM3()));
-        text("placement",
-          "Formation fill " + volume(stages.formationFillM3) + " · Backfill " + volume(stages.backfillM3)
-          + " · Buried concrete " + volume(stages.foundationM3));
-      }
-      if (earth.channelM3 > 0) text("channelCut",
-        "Channel cut · " + volume(earth.channelM3) + " removed from finished grade · included in balance");
-      if (earth.wallLength > 0) text("retaining",
-        "Retaining walls · " + Math.fround(earth.wallLength * 1000) / 1000 + " m · "
-        + Math.fround(earth.wallM2 * 1000) / 1000 + " m² face · " + volume(earth.wallM3) + " stem");
-      if (earth.wallBaseM3 > 0) text("retainingBase", "Wall bases · " + volume(earth.wallBaseM3) + " concrete · "
-        + volume(earth.wallBaseCutM3) + " excavation");
-      if (earth.platformOutsideM2 > 0) text("outsidePad",
-        Math.fround(earth.platformOutsideM2 * 1000) / 1000 + " m² of platform outside the survey excluded.");
-      if (earth.outsideM2 > 0) text("excluded",
-        Math.fround(earth.outsideM2 * 1000) / 1000 + " m² of excavation outside the survey excluded.");
+    pushLine(rows, "manage", controls);
+  }
+
+  static function appendEarthworksSummary(plan:Plan, rows:Array<Keyed>):Void {
+    final earth = plan.building.earthworks;
+    if (earth == null) return;
+    function volume(m3:Float):String return Math.fround(m3 * 1000) / 1000 + " m³";
+    final stages = earth.stages;
+    final balance = earth.balanceM3();
+    final summary = (balance >= 0 ? " · Surplus " : " · Deficit ") + volume(Math.abs(balance));
+    if (stages == null) pushText(rows, "earth",
+      "Whole site · Cut " + volume(earth.cutM3) + " · Fill " + volume(earth.fillM3) + summary);
+    else {
+      pushText(rows, "earth",
+        "Whole site · Excavated " + volume(stages.excavationM3) + " · Placed " + volume(stages.placedM3()) + summary);
+      pushText(rows, "digArea", "Excavation footprint · " + Math.fround(earth.excavationAreaM2 * 1000) / 1000
+        + " m² including working clearance");
+      pushText(rows, "dig", "Grading cut " + volume(stages.gradingCutM3) + " · Additional dig "
+        + volume(stages.extraCutM3()));
+      pushText(rows, "placement", "Formation fill " + volume(stages.formationFillM3) + " · Backfill "
+        + volume(stages.backfillM3) + " · Buried concrete " + volume(stages.foundationM3));
     }
-    if (pending) text("pending", "Showing the last accepted building. Apply edits to export.");
-    report();
-    final checks = state.checks;
-    if (cuts != null) {
-      final query = cuts.query;
-      final levels = [for (l in plan.levels) new QuantityOption(l.id, l.label)];
-      final grouping = [
-        new SelectOption<String>("storey", "By storey", "storey"),
-        new SelectOption<String>("type", "By type", "type"),
-        new SelectOption<String>("size", "By size", "size"),
-        new SelectOption<String>("none", "Ungrouped", "none")
-      ];
-      line("openingFilters", [
-        filter("storeys", levels, query.level,
-          v -> state.applyOpenings(new OpeningQuery(query.type, v, query.groupBy))),
-        new Keyed("grouping", new Select<String>(grouping, query.groupBy,
-          v -> state.applyOpenings(new OpeningQuery(query.type, query.level, v)), box, accessibilityLabel: "Grouping"))
-      ]);
-      final keys = columns ?? OpeningSchedule.columns(query.type);
-      if (cuts.count == 0) text("empty", "No " + query.type + " match this storey.");
-      else {
-        text("openingTotal",
-          cuts.count + " " + query.type + "   ·   " + OpeningSchedule.cell(cuts.total, "area") + " m² opening area");
-        text("openingHint", "Select an opening to highlight it in 3D or locate it on plan.");
-        var group = 0;
-        for (row in cuts.lines) {
-          if (row.id == "") {
-            text("openingGroup" + group++,
-              row.name + (keys.contains("area") ? "   ·   " + OpeningSchedule.cell(row, "area") + " m²" : ""));
-            continue;
-          }
-          final active = state.openingId == row.id;
-          final label = (keys.contains("tag") ? row.tag + "  ·  " : "") + row.name + "  #" + row.id
-            + (keys.contains("storey") ? "  ·  " + row.storey : "");
-          rows.push(new Keyed("opening:" + row.id, rowButton((active ? "Clear  ·  " : "") + label, () -> {
-            state.openingId = state.openingId == row.id ? "" : row.id;
-            highlight(scene);
-          })));
-          final values:Array<String> = [];
-          for (key in keys) {
-            if (key == "tag" || key == "name" || key == "storey") continue;
-            final value = OpeningSchedule.cell(row, key);
-            if (value != "") values.push(switch key {
-              case "width", "height", "sill": key + " " + value + " mm";
-              case "wall": "wall #" + value;
-              case "area": value + " m²";
-              case "operation": value;
-              default: key + " " + value;
-            });
-          }
-          if (values.length > 0) text("openingValues:" + row.id, values.join(" · "));
-          if (active) rows.push(new Keyed("locate:" + row.id, new Button("Show in plan", null, () -> {
-            editor.setTool("Select");
-            editor.selectFloor(row.level);
-            _ = scene.select("hxon:" + row.id);
-          })));
+    if (earth.channelM3 > 0) pushText(rows, "channelCut",
+      "Channel cut · " + volume(earth.channelM3) + " removed from finished grade · included in balance");
+    if (earth.wallLength > 0) pushText(rows, "retaining",
+      "Retaining walls · " + Math.fround(earth.wallLength * 1000) / 1000 + " m · "
+      + Math.fround(earth.wallM2 * 1000) / 1000 + " m² face · " + volume(earth.wallM3) + " stem");
+    if (earth.wallBaseM3 > 0) pushText(rows, "retainingBase", "Wall bases · " + volume(earth.wallBaseM3)
+      + " concrete · " + volume(earth.wallBaseCutM3) + " excavation");
+    if (earth.platformOutsideM2 > 0) pushText(rows, "outsidePad",
+      Math.fround(earth.platformOutsideM2 * 1000) / 1000 + " m² of platform outside the survey excluded.");
+    if (earth.outsideM2 > 0) pushText(rows, "excluded",
+      Math.fround(earth.outsideM2 * 1000) / 1000 + " m² of excavation outside the survey excluded.");
+  }
+
+  function appendOpeningsSection(editor:ArchitectureSession, scene:EditorScene, plan:Plan, cuts:OpeningSchedule,
+      columns:Null<Array<String>>, rows:Array<Keyed>):Void {
+    final query = cuts.query;
+    final levels = [for (l in plan.levels) new QuantityOption(l.id, l.label)];
+    final grouping = [
+      new SelectOption<String>("storey", "By storey", "storey"),
+      new SelectOption<String>("type", "By type", "type"),
+      new SelectOption<String>("size", "By size", "size"),
+      new SelectOption<String>("none", "Ungrouped", "none")
+    ];
+    pushLine(rows, "openingFilters", [
+      filterSelect(scene, "storeys", levels, query.level,
+        v -> state.applyOpenings(new OpeningQuery(query.type, v, query.groupBy))),
+      new Keyed("grouping", new Select<String>(grouping, query.groupBy,
+        v -> state.applyOpenings(new OpeningQuery(query.type, query.level, v)), boxStyle(),
+        accessibilityLabel: "Grouping"))
+    ]);
+    final keys = columns ?? OpeningSchedule.columns(query.type);
+    if (cuts.count == 0) {
+      pushText(rows, "empty", "No " + query.type + " match this storey.");
+      return;
+    }
+    pushText(rows, "openingTotal",
+      cuts.count + " " + query.type + "   ·   " + OpeningSchedule.cell(cuts.total, "area") + " m² opening area");
+    pushText(rows, "openingHint", "Select an opening to highlight it in 3D or locate it on plan.");
+    var group = 0;
+    for (row in cuts.lines) {
+      if (row.id == "") {
+        pushText(rows, "openingGroup" + group++,
+          row.name + (keys.contains("area") ? "   ·   " + OpeningSchedule.cell(row, "area") + " m²" : ""));
+        continue;
+      }
+      final active = state.openingId == row.id;
+      final label = (keys.contains("tag") ? row.tag + "  ·  " : "") + row.name + "  #" + row.id
+        + (keys.contains("storey") ? "  ·  " + row.storey : "");
+      rows.push(new Keyed("opening:" + row.id, rowButton((active ? "Clear  ·  " : "") + label, () -> {
+        state.openingId = state.openingId == row.id ? "" : row.id;
+        highlight(scene);
+      })));
+      final values:Array<String> = [];
+      for (key in keys) {
+        if (key == "tag" || key == "name" || key == "storey") continue;
+        final value = OpeningSchedule.cell(row, key);
+        if (value != "") values.push(switch key {
+          case "width", "height", "sill": key + " " + value + " mm";
+          case "wall": "wall #" + value;
+          case "area": value + " m²";
+          case "operation": value;
+          default: key + " " + value;
+        });
+      }
+      if (values.length > 0) pushText(rows, "openingValues:" + row.id, values.join(" · "));
+      if (active) rows.push(new Keyed("locate:" + row.id, new Button("Show in plan", null, () -> {
+        editor.setTool("Select");
+        editor.selectFloor(row.level);
+        _ = scene.select("hxon:" + row.id);
+      })));
+    }
+  }
+
+  function appendRoomsSection(editor:ArchitectureSession, scene:EditorScene, plan:Plan, rooms:RoomSchedule,
+      checks:archkit.RoomNumbering, columns:Null<Array<String>>, pending:Bool, rows:Array<Keyed>):Void {
+    final query = state.roomQuery;
+    final levels = [for (l in plan.levels) new QuantityOption(l.id, l.label)];
+    final uses = [for (use in rooms.uses) new QuantityOption(use, use)];
+    pushLine(rows, "roomFilters", [
+      filterSelect(scene, "storeys", levels, query.level,
+        v -> state.applyRooms(new RoomQuery(v, query.use, query.groupBy))),
+      filterSelect(scene, "uses", uses, query.use,
+        v -> state.applyRooms(new RoomQuery(query.level, v, query.groupBy)))
+    ]);
+    final grouping = [
+      new SelectOption<String>("storey", "By storey", "storey"),
+      new SelectOption<String>("use", "By use", "use"),
+      new SelectOption<String>("none", "Ungrouped", "none")
+    ];
+    final review = state.reviewing;
+    final box = boxStyle();
+    pushLine(rows, "group", [new Keyed("grouping", new Select<String>(grouping, query.groupBy,
+      v -> state.applyRooms(new RoomQuery(query.level, query.use, v)), box, accessibilityLabel: "Grouping")),
+      new Keyed("review", new Button(review ? "Back to rooms" : "Check rooms (" + checks.count + ")", null, () -> {
+        state.selectRoom("");
+        state.reviewing = !review;
+        highlight(scene);
+      }, !state.editingRoom && checks.count > 0))]);
+    final keys = columns ?? RoomSchedule.columns();
+    function measures(row:RoomLine):String {
+      final values:Array<String> = [];
+      for (key in keys) {
+        final value = RoomSchedule.cell(row, key);
+        if (value == "") continue;
+        switch key {
+          case "gross": values.push(value + " m² gross");
+          case "usable": values.push(value + " m² usable");
+          case "perimeter": values.push(value + " m inside");
+          case "height": values.push(value + " m clear");
+          case "volume": values.push(value + " m³ nominal");
+          default:
         }
       }
-    } else if (rooms != null && checks != null) {
-      final query = state.roomQuery;
-      final levels = [for (l in plan.levels) new QuantityOption(l.id, l.label)];
-      final uses = [for (use in rooms.uses) new QuantityOption(use, use)];
-      line("roomFilters", [
-        filter("storeys", levels, query.level, v -> state.applyRooms(new RoomQuery(v, query.use, query.groupBy))),
-        filter("uses", uses, query.use, v -> state.applyRooms(new RoomQuery(query.level, v, query.groupBy)))
-      ]);
-      final grouping = [
-        new SelectOption<String>("storey", "By storey", "storey"),
-        new SelectOption<String>("use", "By use", "use"),
-        new SelectOption<String>("none", "Ungrouped", "none")
-      ];
-      final review = state.reviewing;
-      line("group", [new Keyed("grouping", new Select<String>(grouping, query.groupBy,
-        v -> state.applyRooms(new RoomQuery(query.level, query.use, v)), box, accessibilityLabel: "Grouping")),
-        new Keyed("review", new Button(review ? "Back to rooms" : "Check rooms (" + checks.count + ")", null, () -> {
-          state.selectRoom("");
-          state.reviewing = !review;
-          highlight(scene);
-        }, !state.editingRoom && checks.count > 0))]);
-      final keys = columns ?? RoomSchedule.columns();
-      function measures(row:RoomLine):String {
-        final values:Array<String> = [];
-        for (key in keys) {
-          final value = RoomSchedule.cell(row, key);
-          if (value == "") continue;
-          switch key {
-            case "gross": values.push(value + " m² gross");
-            case "usable": values.push(value + " m² usable");
-            case "perimeter": values.push(value + " m inside");
-            case "height": values.push(value + " m clear");
-            case "volume": values.push(value + " m³ nominal");
-            default:
-          }
-        }
-        return values.join(" · ");
-      }
-      if (rooms.count == 0) text("empty",
+      return values.join(" · ");
+    }
+    if (rooms.count == 0) {
+      pushText(rows, "empty",
         plan.levels.exists(l -> l.spaces.length > 0 || l.polygons.length > 0) ? "No rooms match these filters."
         : "No rooms in this building yet.");
-      else {
-        if (review) {
-          text("reviewHint",
-            "Select a flagged room to locate or edit it. Existing numbers and expressions stay in place.");
-          if (checks.proposed > 0) {
-            text("preview", "Preview for the current filters · " + checks.proposed + " missing");
-            rows.push(new Keyed("assign", new Button("Apply proposed numbers", null, () -> {
-              if (state.checks != checks || !state.reviewing) return;
-              if (!editor.create(checks.apply(editor.plan))) state.status = editor.message;
-              else state.status = "Assigned " + checks.proposed + " room numbers.";
-            }, !pending && !state.editingRoom)));
-          }
-        } else {
-          text("roomTotal", "Rooms (" + rooms.count + ")   " + measures(rooms.total));
-          text("hint", "Select a room to locate it on its storey and in 3D.");
-        }
-        var group = 0;
-        for (row in rooms.lines) {
-          if (row.id == "") {
-            if (!review) text("subtotal" + group++, row.name + "   " + measures(row));
-            continue;
-          }
-          final issue = checks.check(row.id);
-          if (review && issue == null) continue;
-          final active = state.roomId == row.id;
-          final labels = review ? [row.storey, row.name, "#" + row.id] : [for (k in keys) if ([
-            "number",
-            "name",
-            "storey",
-            "use"
-          ].contains(k)) RoomSchedule.cell(row, k)];
-          rows.push(new Keyed("room:" + row.id,
-            rowButton((active ? "Clear  ·  " : "") + labels.join(" · "), () -> {
-              state.selectRoom(state.roomId == row.id ? "" : row.id);
-              highlight(scene);
-            })));
-          if (review && issue != null)
-            text("issue:" + row.id, issue.problem + (issue.proposal == "" ? "" : "   →   " + issue.proposal));
-          else {
-            final values = measures(row);
-            if (values != "") text("roomValues:" + row.id, values);
-          }
-          if (!active) continue;
-          if (!state.editingRoom) {
-            for (level in plan.levels) if (level.id == row.level)
-              rows.push(new Keyed("locator:" + row.id, new RoomLocator(level, row.id)));
-            rows.push(new Keyed("edit:" + row.id, new Button("Edit room", null, () -> state.editRoom(row), !pending)));
-            continue;
-          }
-          text("fields", "Room number and name");
-          line("identity:" + row.id, [
-            new Keyed("number", new TextField(state.roomNumber, v -> state.roomNumber = v, box, "Room number",
-              placeholder: "#" + row.id)),
-            new Keyed("name",
-              new TextField(state.roomName, v -> state.roomName = v, box, "Room name", placeholder: "Name"))
-          ]);
-          text("useLabel", "Room use");
-          line("details:" + row.id, [new Keyed("use",
-            new TextField(state.roomUse, v -> state.roomUse = v, box, "Room use", placeholder: "Use")),
-            new Keyed("apply", new Button("Apply", null, () -> {
-              if (!editor.create(archkit.RoomDetails.edit(plan, row.id, state.roomName, state.roomNumber,
-                state.roomUse)))
-                state.status = editor.message;
-              else state.selectRoom(state.roomId);
-            }, !pending && state.roomName.trim() != "" && state.roomUse.trim() != ""
-              && (state.roomName.trim() != row.name || state.roomNumber.trim() != plan.roomNumber(row.id)
-              || state.roomUse.trim() != row.use))),
-              new Keyed("cancel", new Button("Cancel", null, () -> state.selectRoom(row.id)))]);
-        }
-      }
-    } else if (data != null && result != null) {
-      final categories = data.categories.copy();
-      final types = [for (category in categories) new QuantityOption('${category}', '${category}')];
-      line("location", [filter("storeys", data.levels.copy(), q.level, state.setLevel),
-        filter("types", types, q.category == null ? "" : '${q.category}', v -> {
-          final category = categories.find(c -> '${c}' == v);
-          state.setCategory(category);
-        })]);
-      final names = materialNames(plan, data.materials);
-      final materials = [for (item in data.materials) new QuantityOption(item.id, names.get(item.id) ?? item.label)];
-      line("construction", [
-        filter("assemblies", data.assemblies.copy(), q.assembly, state.setAssembly),
-        filter("materials", materials, q.material, state.setMaterial)
-      ]);
-      if (fitted) text("cabinets", "Cabinets are counted apart. Choose Custom cabinets in the schedule list.");
-      final total = result.total;
-      if (result.rows.length == 0) text("empty", "No elements match these filters.");
-      else {
-        text("title", "Material quantities   ·   " + total.elements.length
-          + (total.elements.length == 1 ? " element" : " elements"));
-        text("total", number(total.netLayerM2) + " m²   ·   " + number(total.volumeM3) + " m³   ·   "
-          + number(total.knownKg) + (total.complete ? " kg" : " kg known (partial)"));
-        if (total.skirtingM > 0) text("skirting", "Skirting   ·   " + number(total.skirtingM) + " m");
-        if (total.raftEdgeM > 0) text("raftEdge", "Raft edge layers   ·   " + number(total.raftEdgeM) + " m");
-        if (total.roofProjectedM2 > 0) text("roof", "Roof layers   ·   " + number(total.roofProjectedM2)
-          + " m² projected   ·   " + number(total.roofSurfaceM2) + " m² surface");
-        text("basis", "Net layer area uses projected roof area. Select a material to highlight its elements.");
-        for (row in result.rows) {
-          final active = state.selected?.key == row.key;
-          final label = (active ? "Clear  ·  " : "") + (names.get(row.key) ?? row.name)
-            + (columns == null || columns.contains("elements") ? " (" + row.elements.length + ")" : "");
-          rows.push(new Keyed(row.key, rowButton(label, () -> {
-            state.toggle(row);
-            highlight(scene);
-          })));
-          final values = quantities(row, columns);
-          if (values != "") text("values:" + row.key, values);
-        }
-      }
+      return;
     }
-    return new ScrollView(new Column(rows, stack), viewport);
+    if (review) {
+      pushText(rows, "reviewHint",
+        "Select a flagged room to locate or edit it. Existing numbers and expressions stay in place.");
+      if (checks.proposed > 0) {
+        pushText(rows, "preview", "Preview for the current filters · " + checks.proposed + " missing");
+        rows.push(new Keyed("assign", new Button("Apply proposed numbers", null, () -> {
+          if (state.checks != checks || !state.reviewing) return;
+          if (!editor.create(checks.apply(editor.plan))) state.status = editor.message;
+          else state.status = "Assigned " + checks.proposed + " room numbers.";
+        }, !pending && !state.editingRoom)));
+      }
+    } else {
+      pushText(rows, "roomTotal", "Rooms (" + rooms.count + ")   " + measures(rooms.total));
+      pushText(rows, "hint", "Select a room to locate it on its storey and in 3D.");
+    }
+    var group = 0;
+    for (row in rooms.lines) {
+      if (row.id == "") {
+        if (!review) pushText(rows, "subtotal" + group++, row.name + "   " + measures(row));
+        continue;
+      }
+      final issue = checks.check(row.id);
+      if (review && issue == null) continue;
+      final active = state.roomId == row.id;
+      final labels = review ? [row.storey, row.name, "#" + row.id] : [for (k in keys) if ([
+        "number",
+        "name",
+        "storey",
+        "use"
+      ].contains(k)) RoomSchedule.cell(row, k)];
+      rows.push(new Keyed("room:" + row.id,
+        rowButton((active ? "Clear  ·  " : "") + labels.join(" · "), () -> {
+          state.selectRoom(state.roomId == row.id ? "" : row.id);
+          highlight(scene);
+        })));
+      if (review && issue != null)
+        pushText(rows, "issue:" + row.id, issue.problem + (issue.proposal == "" ? "" : "   →   " + issue.proposal));
+      else {
+        final values = measures(row);
+        if (values != "") pushText(rows, "roomValues:" + row.id, values);
+      }
+      if (!active) continue;
+      if (!state.editingRoom) {
+        for (level in plan.levels) if (level.id == row.level)
+          rows.push(new Keyed("locator:" + row.id, new RoomLocator(level, row.id)));
+        rows.push(new Keyed("edit:" + row.id, new Button("Edit room", null, () -> state.editRoom(row), !pending)));
+        continue;
+      }
+      pushText(rows, "fields", "Room number and name");
+      pushLine(rows, "identity:" + row.id, [
+        new Keyed("number", new TextField(state.roomNumber, v -> state.roomNumber = v, box, "Room number",
+          placeholder: "#" + row.id)),
+        new Keyed("name",
+          new TextField(state.roomName, v -> state.roomName = v, box, "Room name", placeholder: "Name"))
+      ]);
+      pushText(rows, "useLabel", "Room use");
+      pushLine(rows, "details:" + row.id,
+        [new Keyed("use", new TextField(state.roomUse, v -> state.roomUse = v, box, "Room use", placeholder: "Use")),
+        new Keyed("apply", new Button("Apply", null, () -> {
+          if (!editor.create(archkit.RoomDetails.edit(plan, row.id, state.roomName, state.roomNumber, state.roomUse)))
+            state.status = editor.message;
+          else state.selectRoom(state.roomId);
+        }, !pending && state.roomName.trim() != "" && state.roomUse.trim() != ""
+          && (state.roomName.trim() != row.name || state.roomNumber.trim() != plan.roomNumber(row.id)
+          || state.roomUse.trim() != row.use))),
+          new Keyed("cancel", new Button("Cancel", null, () -> state.selectRoom(row.id)))]);
+    }
+  }
+
+  function appendMaterialsSection(scene:EditorScene, plan:Plan, data:bimkit.core.QuantitySchedule,
+      result:QuantitySummary, columns:Null<Array<String>>, fitted:Bool, rows:Array<Keyed>):Void {
+    final q = state.query;
+    final categories = data.categories.copy();
+    final types = [for (category in categories) new QuantityOption('${category}', '${category}')];
+    pushLine(rows, "location", [filterSelect(scene, "storeys", data.levels.copy(), q.level, state.setLevel),
+      filterSelect(scene, "types", types, q.category == null ? "" : '${q.category}', v -> {
+        final category = categories.find(c -> '${c}' == v);
+        state.setCategory(category);
+      })]);
+    final names = materialNames(plan, data.materials);
+    final materials = [for (item in data.materials) new QuantityOption(item.id, names.get(item.id) ?? item.label)];
+    pushLine(rows, "construction", [
+      filterSelect(scene, "assemblies", data.assemblies.copy(), q.assembly, state.setAssembly),
+      filterSelect(scene, "materials", materials, q.material, state.setMaterial)
+    ]);
+    if (fitted) pushText(rows, "cabinets", "Cabinets are counted apart. Choose Custom cabinets in the schedule list.");
+    final total = result.total;
+    if (result.rows.length == 0) {
+      pushText(rows, "empty", "No elements match these filters.");
+      return;
+    }
+    pushText(rows, "title", "Material quantities   ·   " + total.elements.length
+      + (total.elements.length == 1 ? " element" : " elements"));
+    pushText(rows, "total", number(total.netLayerM2) + " m²   ·   " + number(total.volumeM3) + " m³   ·   "
+      + number(total.knownKg) + (total.complete ? " kg" : " kg known (partial)"));
+    if (total.skirtingM > 0) pushText(rows, "skirting", "Skirting   ·   " + number(total.skirtingM) + " m");
+    if (total.raftEdgeM > 0) pushText(rows, "raftEdge", "Raft edge layers   ·   " + number(total.raftEdgeM) + " m");
+    if (total.roofProjectedM2 > 0) pushText(rows, "roof", "Roof layers   ·   " + number(total.roofProjectedM2)
+      + " m² projected   ·   " + number(total.roofSurfaceM2) + " m² surface");
+    pushText(rows, "basis", "Net layer area uses projected roof area. Select a material to highlight its elements.");
+    for (row in result.rows) {
+      final active = state.selected?.key == row.key;
+      final label = (active ? "Clear  ·  " : "") + (names.get(row.key) ?? row.name)
+        + (columns == null || columns.contains("elements") ? " (" + row.elements.length + ")" : "");
+      rows.push(new Keyed(row.key, rowButton(label, () -> {
+        state.toggle(row);
+        highlight(scene);
+      })));
+      final values = quantities(row, columns);
+      if (values != "") pushText(rows, "values:" + row.key, values);
+    }
+  }
+
+  public function build(editor:ArchitectureSession, scene:EditorScene, files:Null<SceneFileDialogs>):View {
+    final data = state.schedule;
+    final result = state.summary;
+    final cuts = state.openings;
+    final rooms = state.rooms;
+    if (cuts == null && rooms == null && (data == null || result == null)) return new Text("No quantities");
+    final pending = editor.draft != editor.accepted;
+    final exporting = editor.sheets.exporting;
+    if (costs.active) return buildCostsView(editor, files, pending, exporting);
+
+    final rows:Array<Keyed> = [];
+    final plan = editor.plan;
+    if (isCostStudy(plan)) pushLine(rows, "pricing", [new Keyed("costs", new Button("Compare costs · Pataias", null,
+      () -> {
+        costs.active = true;
+        costs.refresh(editor.plan);
+      }, !pending))]);
+    final cabinets = state.mode == CABINETS;
+    final fitted = hasCabinets(plan);
+    final actions = [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select")))];
+    if (!cabinets) actions.push(new Keyed("reset", new Button("Reset", null, () -> {
+      state.reset();
+      highlight(scene);
+    }, accessibilityLabel: "Reset schedule filters")));
+    actions.push(new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
+      files != null && !pending && !exporting
+      && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
+      : result != null && result.rows.length > 0))));
+    pushLine(rows, "actions", actions);
+    final activeId = state.active;
+    final named = Schedules.find(plan, activeId);
+    final columns = named == null ? null : Schedules.columns(named);
+    final entries = [
+      new SelectOption<String>("custom", "Custom materials", ""),
+      new SelectOption<String>("rooms", "Custom rooms", ":rooms"),
+      new SelectOption<String>("doors", "Custom doors", ":doors"),
+      new SelectOption<String>("windows", "Custom windows", ":windows")
+    ];
+    // The list stays open when an undo takes the last run away.
+    if (fitted || cabinets) entries.push(new SelectOption<String>(CABINETS, "Custom cabinets", ":" + CABINETS));
+    for (item in plan.binding.value.schedule) {
+      final id = item.header.id ?? "";
+      entries.push(new SelectOption<String>(id, item.header.labels[0], id));
+    }
+    final picker = new Keyed("picker",
+      new Select<String>(entries, activeId == "" && state.mode != "materials" ? ":" + state.mode : activeId, id -> {
+        state.choose(editor.plan, id);
+        highlight(scene);
+      }, boxStyle(), accessibilityLabel: "Schedule"));
+    // A saved file's path has no spaces to break at.
+    function report():Void {
+      if (exporting) pushText(rows, "exporting", editor.sheets.exportLabel);
+      if (state.status != "") rows.push(new Keyed("status",
+        new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
+    if (cabinets) {
+      pushLine(rows, "schedule", [picker]);
+      if (pending) pushText(rows, "pending", "Showing the last accepted building. Apply edits to export.");
+      report();
+      cabinetRows(editor, scene, rows, (id, label) -> pushText(rows, id, label));
+      return new ScrollView(new Column(rows, stackStyle()), viewportStyle());
+    }
+    appendScheduleManagement(editor, scene, rows, picker, activeId, named, cuts, pending);
+    if (cuts == null && rooms == null) appendEarthworksSummary(plan, rows);
+    if (pending) pushText(rows, "pending", "Showing the last accepted building. Apply edits to export.");
+    report();
+    final checks = state.checks;
+    if (cuts != null) appendOpeningsSection(editor, scene, plan, cuts, columns, rows);
+    else if (rooms != null && checks != null)
+      appendRoomsSection(editor, scene, plan, rooms, checks, columns, pending, rows);
+    else if (data != null && result != null)
+      appendMaterialsSection(scene, plan, data, result, columns, fitted, rows);
+    return new ScrollView(new Column(rows, stackStyle()), viewportStyle());
   }
 }
 
