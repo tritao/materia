@@ -110,13 +110,17 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         }
         let committed_len = self.committed_len();
         if committed_len != 0 {
-            let final_segment = self.segments[committed_len - 1].as_ref().unwrap();
-            let remaining = final_segment.end_ticks().saturating_sub(self.path_clock) as f32 / self.tick_hz as f32;
-            let braking =
-                self.velocity.iter().enumerate().fold(0.0f32, |t, (a, v)| t.max(v.abs() / self.max_acceleration[a]));
-            if final_segment.ends_at_rest && remaining <= braking {
-                self.abort_at_end = true;
-                return;
+            if let Some(final_segment) = self.segments[committed_len - 1].as_ref() {
+                let remaining = final_segment.end_ticks().saturating_sub(self.path_clock) as f32 / self.tick_hz as f32;
+                let braking = self
+                    .velocity
+                    .iter()
+                    .enumerate()
+                    .fold(0.0f32, |t, (a, v)| t.max(v.abs() / self.max_acceleration[a]));
+                if final_segment.ends_at_rest && remaining <= braking {
+                    self.abort_at_end = true;
+                    return;
+                }
             }
         }
         self.stop(StopReason::Abort);
@@ -175,7 +179,10 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
     }
 
     fn tick_clocked<B: Board>(&mut self, board: &mut B, dt_ticks: u64) {
-        if self.held_restart.is_some() || self.published_clock.as_ref().unwrap().rest_hold {
+        let Some(published) = self.published_clock.as_ref() else {
+            return;
+        };
+        if self.held_restart.is_some() || published.rest_hold {
             self.rate = 0.0;
             self.velocity.fill(0.0);
             for (a, &position) in self.position.iter().enumerate() {
@@ -191,13 +198,14 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             }
             return;
         }
-        let published = self.published_clock.as_ref().unwrap();
         if self.path_clock >= published.primary_until && !published.end_is_rest && !published.hold_latched {
             // The published guard is a ready HOLD, not an exhausted source.
             // Keep its coefficients, process history and token for restart.
             self.hold();
         }
-        let published = self.published_clock.as_mut().unwrap();
+        let Some(published) = self.published_clock.as_mut() else {
+            return;
+        };
         let Some(jet) = published.clock.advance(dt_ticks) else {
             self.clock_fault(board);
             return;
@@ -233,15 +241,19 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             return;
         }
         while count > 1
-            && (self.segments[0].as_ref().unwrap().end_ticks() < self.path_clock
-                || self.segments[0].as_ref().unwrap().end_ticks() == self.path_clock && cursor.fraction_ticks > 0.0)
+            && self.segments[0].as_ref().is_some_and(|seg| {
+                seg.end_ticks() < self.path_clock || seg.end_ticks() == self.path_clock && cursor.fraction_ticks > 0.0
+            })
         {
             self.segments.copy_within(1..self.len, 0);
             self.len -= 1;
             self.segments[self.len] = None;
             count -= 1;
         }
-        let segment = self.segments[0].as_ref().unwrap();
+        let Some(segment) = self.segments[0].as_ref() else {
+            self.clock_fault(board);
+            return;
+        };
         if self.path_clock > segment.end_ticks() && !segment.ends_at_rest {
             self.clock_fault(board);
             return;
@@ -335,10 +347,10 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         self.last_device_tick = now;
         let dt = dt_ticks as f32 / self.tick_hz as f32;
         let committed_len = self.committed_len();
-        let active_motion = committed_len > 0 && {
-            let last = self.segments[committed_len - 1].as_ref().unwrap();
-            self.path_clock < last.end_ticks() || !last.ends_at_rest
-        };
+        let active_motion = committed_len > 0
+            && self.segments[committed_len - 1]
+                .as_ref()
+                .is_some_and(|last| self.path_clock < last.end_ticks() || !last.ends_at_rest);
         if self.stopping.is_none() && active_motion && now.saturating_sub(self.last_frame_tick) > self.link_loss_ticks {
             self.stop(StopReason::LinkLost);
         }
@@ -411,8 +423,9 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         // plans longer than its physical capacity. Keep the final segment until
         // its at-rest or underflow decision has been made below.
         while self.committed_len() > 1
-            && self.segments[0].as_ref().unwrap().end_ticks() < self.path_clock
-            && self.segments[0].as_ref().unwrap().end_ticks() <= self.committed_until
+            && self.segments[0]
+                .as_ref()
+                .is_some_and(|seg| seg.end_ticks() < self.path_clock && seg.end_ticks() <= self.committed_until)
         {
             self.segments.copy_within(1..self.len, 0);
             self.len -= 1;
@@ -444,13 +457,19 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                 let target_vel = if end_rest { 0.0 } else { velocity[a] * self.rate };
                 self.clamp_and_emit(board, a, position[a], target_vel, purpose);
             }
-            if self.abort_at_end && self.path_clock >= self.segments[committed_len - 1].as_ref().unwrap().end_ticks() {
+            if self.abort_at_end
+                && self.segments[committed_len - 1].as_ref().is_some_and(|last| self.path_clock >= last.end_ticks())
+            {
                 self.stop(StopReason::Abort);
                 board.stop_all();
                 self.stopped = true;
             }
         } else if committed_len != 0 {
-            let final_segment = *self.segments[committed_len - 1].as_ref().unwrap();
+            let Some(final_segment) = self.segments[committed_len - 1] else {
+                self.underflow = true;
+                self.stop(StopReason::Underflow);
+                return;
+            };
             if final_segment.ends_at_rest {
                 let (position, _) =
                     final_segment.evaluate(final_segment.end_ticks(), self.tick_hz, &self.steps_per_unit);

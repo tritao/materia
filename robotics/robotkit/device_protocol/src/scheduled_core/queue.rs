@@ -95,16 +95,18 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             return Err(QueueError::BadBoundary);
         }
         let mut keep = 0;
-        while keep < self.len && self.segments[keep].unwrap().end_ticks() <= replace_after {
+        while keep < self.len && self.segments[keep].as_ref().is_some_and(|s| s.end_ticks() <= replace_after) {
             keep += 1;
         }
-        if keep < self.len && self.segments[keep].unwrap().t0_ticks != replace_after {
+        if keep < self.len && self.segments[keep].as_ref().is_none_or(|s| s.t0_ticks != replace_after) {
             return Err(QueueError::BadBoundary);
         }
         self.expected_start_position = if keep == 0 {
             self.position
         } else {
-            let previous = self.segments[keep - 1].unwrap();
+            let Some(previous) = self.segments[keep - 1].as_ref() else {
+                return Err(QueueError::BadBoundary);
+            };
             previous.evaluate(previous.end_ticks(), self.tick_hz, &self.steps_per_unit).0
         };
         for slot in &mut self.segments[keep..] {
@@ -300,7 +302,9 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                 return Err(QueueError::BadBoundary);
             }
         } else {
-            let previous = self.segments[self.len - 1].unwrap();
+            let Some(previous) = self.segments[self.len - 1].as_ref() else {
+                return Err(QueueError::BadBoundary);
+            };
             if segment.t0_ticks != previous.end_ticks() {
                 return Err(QueueError::BadBoundary);
             }
@@ -330,8 +334,8 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
     fn commit_segments(&mut self, through_ticks: u64) -> Result<(), QueueError> {
         if through_ticks < self.committed_until
             || self.len == 0
-            || through_ticks > self.segments[self.len - 1].as_ref().unwrap().end_ticks()
-            || !self.segments[..self.len].iter().any(|s| s.unwrap().end_ticks() == through_ticks)
+            || self.segments[self.len - 1].as_ref().is_none_or(|last| through_ticks > last.end_ticks())
+            || !self.segments[..self.len].iter().any(|s| s.as_ref().is_some_and(|seg| seg.end_ticks() == through_ticks))
         {
             return Err(QueueError::InvalidCommit);
         }
@@ -401,7 +405,10 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                 .ok_or(QueueError::InvalidClock)?,
             )
         };
-        let clock = prepared.as_ref().unwrap_or_else(|| &self.published_clock.as_ref().unwrap().clock);
+        let clock = prepared
+            .as_ref()
+            .or_else(|| self.published_clock.as_ref().map(|p| &p.clock))
+            .ok_or(QueueError::InvalidClock)?;
         let support = clock.stop_support_ticks().checked_add(clock.period_ticks()).ok_or(QueueError::InvalidClock)?;
         if !end_is_rest && through_ticks - policy.primary_until_ticks < support {
             return Err(QueueError::InvalidClock);

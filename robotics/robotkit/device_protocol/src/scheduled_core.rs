@@ -460,7 +460,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         if self.len == 0 {
             0
         } else {
-            self.segments[self.len - 1].as_ref().unwrap().end_ticks()
+            self.segments[self.len - 1].as_ref().map_or(0, ScheduledSegment::end_ticks)
         }
     }
     pub fn path_clock(&self) -> u64 {
@@ -528,12 +528,12 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         if let Some(restart) = self.held_restart.as_ref() {
             return restart.token.plan_id;
         }
-        if self.rate == 0.0
-            && self.published_clock.is_some()
-            && self.committed_len() != 0
-            && self.path_clock < self.segments[0].as_ref().unwrap().t0_ticks
-        {
-            return self.segments[0].as_ref().unwrap().plan_id;
+        if self.rate == 0.0 && self.published_clock.is_some() && self.committed_len() != 0 {
+            if let Some(first) = self.segments[0].as_ref() {
+                if self.path_clock < first.t0_ticks {
+                    return first.plan_id;
+                }
+            }
         }
         for segment in self.segments[..self.committed_len()].iter().flatten() {
             if self.path_clock >= segment.t0_ticks && self.path_clock <= segment.end_ticks() {
@@ -555,7 +555,10 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
     }
     fn committed_len(&self) -> usize {
         // By reference: a segment is a kilobyte, and this runs several times a tick over the whole queue.
-        self.segments[..self.len].iter().take_while(|s| s.as_ref().unwrap().end_ticks() <= self.committed_until).count()
+        self.segments[..self.len]
+            .iter()
+            .take_while(|s| s.as_ref().is_some_and(|seg| seg.end_ticks() <= self.committed_until))
+            .count()
     }
     pub fn note_host_frame(&mut self, now_ticks: u64) {
         self.last_frame_tick = now_ticks;

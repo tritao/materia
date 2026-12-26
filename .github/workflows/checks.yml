@@ -98,8 +98,10 @@ jobs:
           set -euo pipefail
           cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
           cargo clippy --locked --workspace --all-targets -- -D warnings
-          # The workspace build turns on robotkit-device-protocol's std feature; the MCU builds these crates without it.
-          cargo clippy --locked --lib -p robotkit-device-protocol -p operator-link -p pendant-core -p cabinet-node -- -D warnings
+          # The workspace build turns on robotkit-device-protocol's std feature; the MCU builds these crates without it,
+          # and no_std production libraries must stay free of unwrap/expect/panic.
+          cargo clippy --locked --lib -p robotkit-device-protocol -p operator-link -p pendant-core -p cabinet-node -- \
+            -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
       # The firmware crates are outside the host workspace, each with its own Cargo.lock. Every supported chip is checked here,
       # so a change to pendant_core, operator_link or device_protocol that breaks a firmware fails before anyone flashes it.
       - name: Check MCU firmware crates
@@ -108,7 +110,8 @@ jobs:
           rustup target add thumbv7em-none-eabihf thumbv8m.main-none-eabihf
           check_firmware() {
             cargo check --locked --manifest-path "$@"
-            cargo clippy --locked --manifest-path "$@" -- -D warnings
+            cargo clippy --locked --manifest-path "$@" -- \
+              -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
           }
           pendant=manufacturing/machinekit/pendant_firmware/Cargo.toml
           nucleo=robotics/robotkit/device_protocol/boards/nucleo-g474re/Cargo.toml

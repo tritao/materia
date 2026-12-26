@@ -208,7 +208,7 @@ impl<const CAP: usize> DeviceEvents<CAP> {
             return Err(EventError::Committed);
         }
         let mut keep = 0;
-        while keep < self.len && self.events[keep].unwrap().path_ticks < replace_after {
+        while keep < self.len && self.events[keep].is_some_and(|e| e.path_ticks < replace_after) {
             keep += 1;
         }
         for slot in &mut self.events[keep..] {
@@ -265,7 +265,7 @@ impl<const CAP: usize> DeviceEvents<CAP> {
         if self.len == CAP {
             return Err(EventError::Full);
         }
-        if self.len > 0 && event.path_ticks < self.events[self.len - 1].unwrap().path_ticks {
+        if self.len > 0 && self.events[self.len - 1].is_some_and(|last| event.path_ticks < last.path_ticks) {
             return Err(EventError::OutOfOrder);
         }
         self.events[self.len] = Some(event);
@@ -282,7 +282,9 @@ impl<const CAP: usize> DeviceEvents<CAP> {
             return;
         }
         while self.next < self.len {
-            let event = self.events[self.next].unwrap();
+            let Some(event) = self.events[self.next] else {
+                break;
+            };
             if event.path_ticks > path_ticks || event.path_ticks > self.committed_until {
                 break;
             }

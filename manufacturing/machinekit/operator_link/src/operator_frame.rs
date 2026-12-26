@@ -75,7 +75,8 @@ pub fn decode(input: &[u8]) -> Result<(u8, &[u8]), FrameError> {
         Some(n) if n != length => return Err(FrameError::BadLength),
         _ => {}
     }
-    let crc = u32::from_le_bytes(input[HEADER_SIZE + length..].try_into().unwrap());
+    let crc_bytes: [u8; 4] = input[HEADER_SIZE + length..].try_into().map_err(|_| FrameError::BadLength)?;
+    let crc = u32::from_le_bytes(crc_bytes);
     if crc != crc32(&input[..HEADER_SIZE + length]) {
         return Err(FrameError::BadCrc);
     }

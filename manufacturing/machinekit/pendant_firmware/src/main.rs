@@ -66,9 +66,10 @@ async fn main(_spawner: Spawner) {
         let now = started.elapsed().as_millis() as u32;
         let inputs = board.read(now);
         if let Some(payload) = core.tick(now, &inputs) {
-            let frame = can::frame::FdFrame::new_standard(STATE_ID as u16, &payload).unwrap();
-            // Bound TX wait so an unplugged or bus-off CAN link never stalls the control loop.
-            let _ = select(tx.write_fd(&frame), embassy_time::Timer::after_millis(CAN_TX_TIMEOUT_MS)).await;
+            if let Ok(frame) = can::frame::FdFrame::new_standard(STATE_ID as u16, &payload) {
+                // Bound TX wait so an unplugged or bus-off CAN link never stalls the control loop.
+                let _ = select(tx.write_fd(&frame), embassy_time::Timer::after_millis(CAN_TX_TIMEOUT_MS)).await;
+            }
         }
         // Wait for a controller frame for up to a millisecond, then tick again.
         if let Either::First(Ok(envelope)) = select(rx.read_fd(), embassy_time::Timer::after_millis(1)).await {

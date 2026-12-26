@@ -73,7 +73,8 @@ pub fn decode_frame6(input: &[u8]) -> Result<(u8, &[u8]), Frame6Error> {
     if size > MAX_PAYLOAD_SIZE || input.len() != HEADER_SIZE + size + CRC_SIZE {
         return Err(Frame6Error::BadLength);
     }
-    let crc = u32::from_le_bytes(input[8 + size..].try_into().unwrap());
+    let crc_bytes: [u8; 4] = input[8 + size..].try_into().map_err(|_| Frame6Error::BadLength)?;
+    let crc = u32::from_le_bytes(crc_bytes);
     if crc != crc32(&input[..8 + size]) {
         return Err(Frame6Error::BadCrc);
     }

@@ -146,8 +146,7 @@ fn publish<T: Write<u8>>(
     let mut body = [0u8; State6Header::SIZE + JOINTS * ActuatorState6::SIZE + INPUTS * InputState6::SIZE];
     status.encode(&mut body).ok();
     send(tx, 14, &body[..QueueStatus6::SIZE], frame);
-    if let Some(source_revision) = core.clock_source_revision() {
-        let jet = core.clock_rate_jet().unwrap();
+    if let (Some(source_revision), Some(jet)) = (core.clock_source_revision(), core.clock_rate_jet()) {
         let context = ClockState6 {
             session,
             timestamp_ticks: board.ticks,
@@ -510,22 +509,26 @@ fn handle<T: Write<u8>>(
 
 #[entry]
 fn main() -> ! {
-    let dp = stm32::Peripherals::take().unwrap();
-    let mut cp = cortex_m::Peripherals::take().unwrap();
+    let (Some(dp), Some(mut cp)) = (stm32::Peripherals::take(), cortex_m::Peripherals::take()) else {
+        loop {
+            cortex_m::asm::wfi();
+        }
+    };
     let pwr = dp.PWR.constrain().freeze();
     let mut rcc = dp.RCC.freeze(rcc::Config::hsi(), pwr);
     let gpioc = dp.GPIOC.split(&mut rcc);
     let gpiob = dp.GPIOB.split(&mut rcc);
     let input_pins = [gpiob.pb0.into_pull_up_input().erase(), gpiob.pb1.into_pull_up_input().erase()];
-    let serial = dp
-        .USART1
-        .usart(
-            gpioc.pc4.into_alternate(),
-            gpioc.pc5.into_alternate(),
-            FullConfig::default().baudrate(921_600.bps()),
-            &mut rcc,
-        )
-        .unwrap();
+    let Ok(serial) = dp.USART1.usart(
+        gpioc.pc4.into_alternate(),
+        gpioc.pc5.into_alternate(),
+        FullConfig::default().baudrate(921_600.bps()),
+        &mut rcc,
+    ) else {
+        loop {
+            cortex_m::asm::wfi();
+        }
+    };
     let (mut tx, mut rx) = serial.split();
     cp.DCB.enable_trace();
     cp.DWT.enable_cycle_counter();

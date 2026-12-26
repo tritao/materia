@@ -407,7 +407,9 @@ impl<const MAX: usize> OwnerClock<MAX> {
         if self.phase_ticks == 0 {
             self.filter.state()
         } else {
-            self.curve.evaluate(self.phase_ticks as f64 / self.period_ticks as f64).unwrap().0
+            self.curve
+                .evaluate(self.phase_ticks as f64 / self.period_ticks as f64)
+                .map_or_else(|| self.filter.state(), |(jet, _)| jet)
         }
     }
 
