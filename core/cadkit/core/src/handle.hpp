@@ -11,7 +11,8 @@ enum class HandleKind : std::uint32_t {
     Shape = 1,
     Mesh = 2,
     Operation = 3,
-    Sketch = 4
+    Sketch = 4,
+    FeatureBatch = 5
 };
 
 constexpr std::uint32_t kSlotMask = 0xffffu;

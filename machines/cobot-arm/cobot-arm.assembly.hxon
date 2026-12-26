@@ -6,8 +6,8 @@ assembly "Reach850 Collaborative Robot Arm" #ca_asm {
   use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
   use "gripper" { component = "machinekit:gripper" version = "1" }
 
-  param "bench_height" { value = 850mm export = true }
-  param "reach_mm" { value = 850mm export = true }
+  param "bench_height" #p_bench_height { value = 850mm export = true }
+  param "reach_mm" #p_reach_mm { value = 850mm export = true }
 
   component "Slotted Cobot Worktable" #bench {
     of = "worktable"
@@ -17,13 +17,13 @@ assembly "Reach850 Collaborative Robot Arm" #ca_asm {
     set "kind" { value = "slotted" }
     set "widthMm" { value = 1200mm }
     set "depthMm" { value = 800mm }
-    set "heightMm" { value = param.bench_height.value }
+    set "heightMm" { value = #p_bench_height.value }
   }
 
   component "Reach850 Collaborative Robot Arm" #cobot {
     of = "robot_arm"
     set "armClass" { value = "cobot" }
-    set "reachMm" { value = param.reach_mm.value }
+    set "reachMm" { value = #p_reach_mm.value }
     set "payloadKg" { value = 5kg }
     set "inverted" { value = false }
     set "j1Deg" { value = 0deg }

@@ -34,7 +34,10 @@
     "cad_sketch_polyline_range": "SketchPolylineRange",
     "cad_sketch_curve_kind": "SketchCurveKind",
     "cad_sketch_region": "SketchRegionRecord",
-    "cad_sketch_region_piece": "SketchRegionPieceRecord"
+    "cad_sketch_region_piece": "SketchRegionPieceRecord",
+    "cad_feature_batch": "FeatureBatchHandle",
+    "cad_feature_opcode": "FeatureOpcode",
+    "cad_feature_op": "FeatureOp"
   },
   "enumValueNames": {
     "cad_shape_kind": {
@@ -84,6 +87,20 @@
       "CAD_SKETCH_LINE": "Line",
       "CAD_SKETCH_CIRCLE": "Circle",
       "CAD_SKETCH_ARC": "Arc"
+    },
+    "cad_feature_opcode": {
+      "CAD_FEATURE_OP_NONE": "None",
+      "CAD_FEATURE_OP_BOX": "Box",
+      "CAD_FEATURE_OP_CYLINDER": "Cylinder",
+      "CAD_FEATURE_OP_HOLE": "Hole",
+      "CAD_FEATURE_OP_FUSE": "Fuse",
+      "CAD_FEATURE_OP_CUT": "Cut",
+      "CAD_FEATURE_OP_COMMON": "Common",
+      "CAD_FEATURE_OP_TRANSLATE": "Translate",
+      "CAD_FEATURE_OP_TRANSFORM": "Transform",
+      "CAD_FEATURE_OP_SPHERE": "Sphere",
+      "CAD_FEATURE_OP_FILLET_ALL": "FilletAll",
+      "CAD_FEATURE_OP_CHAMFER_ALL": "ChamferAll"
     }
   },
   "resultPolicies": {

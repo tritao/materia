@@ -81,8 +81,12 @@ class TendingMission {
     }
     function moveToVise(tool:String, site:TendingSite):Void
       movePath(transfer(TendingCyclePlan.viseEntry(site, tool)).slice(1), tool);
-    function moveFromVise(tool:String, site:TendingSite):Void
-      movePath(reversed(transfer(TendingCyclePlan.viseEntry(site, tool))), tool);
+    function moveFromVise(tool:String, site:TendingSite):Void {
+      var path = reversed(transfer(TendingCyclePlan.viseEntry(site, tool)));
+      // In pneumatic mode, pick/place already retracted to the approach pose (path[0]); skip the redundant waypoint.
+      // Electric mode uses approachDistance = 0 and still lifts straight up to path[0] before retreating.
+      movePath(cell.production.electricProcess ? path : path.slice(1), tool);
+    }
     // The wrist camera registers a tray by its corner markers, measured from its base plate's frame.
     function look(tray:TendingTray, purpose:String, ?sites:Array<SceneArtifactLookSite>):Void {
       var name = tray == InfeedTray ? "infeedTray" : "outfeedTray";

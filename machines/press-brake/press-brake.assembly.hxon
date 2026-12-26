@@ -7,18 +7,18 @@ assembly "Hydraulic Servo Press Brake" #pb_asm {
   use "enclosure" { component = "machinekit:enclosure" version = "1" }
   use "finger" { component = "machines.press-brake.backgauge-finger" version = "1.0.0" }
 
-  param "bend_width" { value = 1250mm export = true }
-  param "ram_position" { value = 0mm export = true }
+  param "bend_width" #p_bend_width { value = 1250mm export = true }
+  param "ram_position" #p_ram_position { value = 0mm export = true }
 
   component "Hydraulic Press Brake Ram" #press_ram {
     of = "press_ram"
     x = 0mm
     y = 0mm
     z = 0mm
-    set "bendWidthMm" { value = param.bend_width.value }
+    set "bendWidthMm" { value = #p_bend_width.value }
     set "tonnageT" { value = 35 }
     set "strokeMm" { value = 140mm }
-    set "ramPosMm" { value = param.ram_position.value }
+    set "ramPosMm" { value = #p_ram_position.value }
     set "vDieOpeningMm" { value = 16mm }
   }
 

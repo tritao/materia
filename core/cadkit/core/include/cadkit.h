@@ -115,6 +115,7 @@ typedef uint32_t cad_shape CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_shape
 typedef uint32_t cad_mesh CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_mesh_destroy);
 typedef uint32_t cad_operation CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_operation_destroy);
 typedef uint32_t cad_sketch CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_sketch_destroy);
+typedef uint32_t cad_feature_batch CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_feature_batch_destroy);
 
 /* Haxeon projects counted input arrays of fixed-layout structures. Keeping
  * the handle in a one-field record preserves a bulk edge-list ABI while
@@ -1083,6 +1084,99 @@ CADKIT_API cad_result cad_sketch_copy_polyline_ranges_bytes(cad_sketch sketch, d
 CADKIT_API cad_result cad_sketch_copy_polyline_points_bytes(cad_sketch sketch, double deflection,
     uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
     uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+/* Unified FeatureGraph batch executor (flat POD command buffer).
+ * Evaluates an entire FeatureGraph in one native call while keeping every
+ * intermediate B-Rep shape RAII-owned inside C++ (zero intermediate handles). */
+typedef enum cad_feature_opcode {
+    CAD_FEATURE_OP_NONE = 0,
+    /* Axis-aligned box [a.x, a.x + b.x] x [a.y, a.y + b.y] x [a.z, a.z + b.z]. */
+    CAD_FEATURE_OP_BOX = 1,
+    /* Cylinder along nonzero axis b passing through origin a, station p0..p1 (p1 > p0), radius p2 > 0. */
+    CAD_FEATURE_OP_CYLINDER = 2,
+    /* Cylindrical hole cut from target: cylinder tool (origin a, axis b, station p0..p1, radius p2). */
+    CAD_FEATURE_OP_HOLE = 3,
+    /* Boolean union of target and tool (consumes both). */
+    CAD_FEATURE_OP_FUSE = 4,
+    /* Boolean subtraction target \ tool (consumes both). */
+    CAD_FEATURE_OP_CUT = 5,
+    /* Boolean intersection target ∩ tool (consumes both). */
+    CAD_FEATURE_OP_COMMON = 6,
+    /* Rigid translation of target by delta a (consumes target). */
+    CAD_FEATURE_OP_TRANSLATE = 7,
+    /* Rigid placement of target into frame (origin a, x_dir b, z_dir c; consumes target). */
+    CAD_FEATURE_OP_TRANSFORM = 8,
+    /* Sphere centered at a with radius p0 > 0. */
+    CAD_FEATURE_OP_SPHERE = 9,
+    /* Constant-radius fillet of all edges of target with radius p0 > 0 (consumes target). */
+    CAD_FEATURE_OP_FILLET_ALL = 10,
+    /* Constant-distance chamfer of all edges of target with distance p0 > 0 (consumes target). */
+    CAD_FEATURE_OP_CHAMFER_ALL = 11
+} cad_feature_opcode;
+
+#define CAD_FEATURE_GRAPH_FLAG_NONE 0u
+#define CAD_FEATURE_GRAPH_FLAG_UNNAMED 1u
+#define CAD_FEATURE_OP_NO_INPUT (-1)
+
+typedef struct cad_feature_op {
+    uint32_t opcode;
+    uint32_t flags;
+    int32_t target;
+    int32_t tool;
+    cad_vec3 a;
+    cad_vec3 b;
+    cad_vec3 c;
+    double p0;
+    double p1;
+    double p2;
+    double p3;
+} cad_feature_op;
+
+/* Evaluates a flat FeatureGraph op array in one native call and returns the final
+ * owned shape handle (with its bounding box pre-populated in the shape cache).
+ * All intermediate solids remain RAII-owned inside C++ (zero intermediate handles).
+ * `feature_tags` is a newline-separated UTF-8 string (empty or one tag per op).
+ * `output_op_index` selects a specific op when >= 0, or auto-selects the single
+ * unconsumed solid / compound of unconsumed solids when < 0. */
+CADKIT_API cad_result cad_feature_graph_execute(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const char* feature_tags CADKIT_HXI_UTF8,
+    int32_t output_op_index,
+    uint32_t flags,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+/* Evaluates a FeatureGraph op array in one native call and retains ONLY the
+ * final result, its bounding box, and the explicitly requested `export_indices`
+ * feature shapes (for TopologyAnchor port resolution) inside a `cad_feature_batch`. */
+CADKIT_API cad_result cad_feature_graph_execute_batch(
+    const cad_feature_op* ops CADKIT_HXI_IN_ARRAY(op_count),
+    uint32_t op_count,
+    const char* feature_tags CADKIT_HXI_UTF8,
+    int32_t output_op_index,
+    uint32_t flags,
+    const uint32_t* export_indices CADKIT_HXI_IN_ARRAY(export_count),
+    uint32_t export_count,
+    cad_feature_batch* out_batch CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+CADKIT_API cad_result cad_feature_batch_result_shape(
+    cad_feature_batch batch,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+CADKIT_API cad_result cad_feature_batch_bounds(
+    cad_feature_batch batch,
+    cad_bounds* out_bounds CADKIT_HXI_OUT);
+
+CADKIT_API cad_result cad_feature_batch_export_count(
+    cad_feature_batch batch,
+    uint32_t* out_count CADKIT_HXI_OUT);
+
+CADKIT_API cad_result cad_feature_batch_export_shape_at(
+    cad_feature_batch batch,
+    uint32_t index,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+CADKIT_API void cad_feature_batch_destroy(cad_feature_batch batch);
 
 CADKIT_API void cad_shape_destroy(cad_shape shape);
 

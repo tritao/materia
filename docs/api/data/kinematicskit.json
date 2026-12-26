@@ -626,6 +626,20 @@
        "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, target:Transform3, positionTolerance:Float, orientationTolerance:Float, positionAxes:Int = 7, ?orientation:FrameOrientation, ?name:String)"
       },
       {
+       "name": "withTolerances",
+       "kind": "method",
+       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, target:Transform3, positionTolerance:Length, orientationTolerance:Angle, positionAxes:Int = 7, ?orientation:FrameOrientation, ?name:String):FrameTask",
+       "static": true,
+       "doc": "Creates a frame task on `body` using typed `Length` and `Angle` tolerances."
+      },
+      {
+       "name": "atFrameWithTolerances",
+       "kind": "method",
+       "signature": "(model:KinematicModel, frame:Int, target:Transform3, positionTolerance:Length, orientationTolerance:Angle, ?extraOffset:Transform3, positionAxes:Int = 7, ?orientation:FrameOrientation):FrameTask",
+       "static": true,
+       "doc": "Creates a frame task on model frame `frame` using typed `Length` and `Angle` tolerances."
+      },
+      {
        "name": "atFrame",
        "kind": "method",
        "signature": "(model:KinematicModel, frame:Int, target:Transform3, positionTolerance:Float, orientationTolerance:Float, ?extraOffset:Transform3, positionAxes:Int = 7, ?orientation:FrameOrientation):FrameTask",
@@ -687,6 +701,18 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "positionErrorLength",
+       "kind": "method",
+       "signature": "():Length",
+       "doc": "Last evaluated position error as a typed `Length`."
+      },
+      {
+       "name": "orientationErrorAngle",
+       "kind": "method",
+       "signature": "():Angle",
+       "doc": "Last evaluated orientation error as a typed `Angle`."
       },
       {
        "name": "satisfied",
@@ -897,6 +923,24 @@
        "signature": ":JointKind",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "JointValue",
+     "kind": "enum",
+     "file": "core/kinematicskit/haxe/kinematicskit/JointValue.hx",
+     "doc": "A typed joint coordinate paired with its physical dimension: an `Angle` for a\nrevolute joint or a `Length` for a prismatic joint.",
+     "fields": [
+      {
+       "name": "Revolute",
+       "kind": "case",
+       "signature": "(angle:Angle)"
+      },
+      {
+       "name": "Prismatic",
+       "kind": "case",
+       "signature": "(travel:Length)"
       }
      ]
     },
@@ -1252,6 +1296,66 @@
        "doc": "True when the DOF is revolute (its value is an angle)."
       },
       {
+       "name": "dofIsLinear",
+       "kind": "method",
+       "signature": "(dof:Int):Bool",
+       "doc": "True when the DOF is prismatic (its value is a linear travel length)."
+      },
+      {
+       "name": "jointLowerAngle",
+       "kind": "method",
+       "signature": "(joint:Int):Result<Null<Angle>, String>",
+       "doc": "Lower angular limit of revolute joint `joint` (`Ok(null)` when unbounded)."
+      },
+      {
+       "name": "jointUpperAngle",
+       "kind": "method",
+       "signature": "(joint:Int):Result<Null<Angle>, String>",
+       "doc": "Upper angular limit of revolute joint `joint` (`Ok(null)` when unbounded)."
+      },
+      {
+       "name": "jointLowerLength",
+       "kind": "method",
+       "signature": "(joint:Int):Result<Null<Length>, String>",
+       "doc": "Lower linear travel limit of prismatic joint `joint` (`Ok(null)` when unbounded)."
+      },
+      {
+       "name": "jointUpperLength",
+       "kind": "method",
+       "signature": "(joint:Int):Result<Null<Length>, String>",
+       "doc": "Upper linear travel limit of prismatic joint `joint` (`Ok(null)` when unbounded)."
+      },
+      {
+       "name": "jointDefaultValue",
+       "kind": "method",
+       "signature": "(joint:Int):Result<JointValue, String>",
+       "doc": "Default coordinate of movable joint `joint` as a typed `JointValue`."
+      },
+      {
+       "name": "dofLowerAngle",
+       "kind": "method",
+       "signature": "(dof:Int):Result<Null<Angle>, String>",
+       "doc": "Effective lower angular limit of revolute DOF `dof` after couplings (`Ok(null)` when unbounded)."
+      },
+      {
+       "name": "dofUpperAngle",
+       "kind": "method",
+       "signature": "(dof:Int):Result<Null<Angle>, String>",
+       "doc": "Effective upper angular limit of revolute DOF `dof` after couplings (`Ok(null)` when unbounded)."
+      },
+      {
+       "name": "dofLowerLength",
+       "kind": "method",
+       "signature": "(dof:Int):Result<Null<Length>, String>",
+       "doc": "Effective lower linear limit of prismatic DOF `dof` after couplings (`Ok(null)` when unbounded)."
+      },
+      {
+       "name": "dofUpperLength",
+       "kind": "method",
+       "signature": "(dof:Int):Result<Null<Length>, String>",
+       "doc": "Effective upper linear limit of prismatic DOF `dof` after couplings (`Ok(null)` when unbounded)."
+      },
+      {
        "name": "frameTransform",
        "kind": "method",
        "signature": "(frame:Int):Transform3"
@@ -1287,6 +1391,24 @@
        "doc": "A tree joint: `child = parent · parentTJoint · motion(axis, value) · jointTChild`.\n`axis` is expressed in the joint frame and normalized here. Limits default\nto unbounded; `continuous` marks a revolute joint whose value may wrap."
       },
       {
+       "name": "addRevoluteJoint",
+       "kind": "method",
+       "signature": "(id:String, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, axis:Vec3, ?lower:Angle, ?upper:Angle, ?defaultValue:Angle, continuous:Bool = false):Int",
+       "doc": "Typed builder for a revolute joint with `Angle` limits and default coordinate."
+      },
+      {
+       "name": "addPrismaticJoint",
+       "kind": "method",
+       "signature": "(id:String, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, axis:Vec3, ?lower:Length, ?upper:Length, ?defaultValue:Length):Int",
+       "doc": "Typed builder for a prismatic joint with `Length` limits and default travel."
+      },
+      {
+       "name": "addFixedJoint",
+       "kind": "method",
+       "signature": "(id:String, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3):Int",
+       "doc": "Typed builder for a fixed weld joint between `parent` and `child`."
+      },
+      {
        "name": "couple",
        "kind": "method",
        "signature": "(target:String, source:String, ratio:Float, offset:Float):Void",
@@ -1308,6 +1430,18 @@
        "kind": "method",
        "signature": "(id:String, kind:ClosureKind, frameA:Int, frameB:Int, ?axis:Vec3, ?tolerance:Float, value:Float = 0):Int",
        "doc": "A loop closure between two frames. Closures are never tree edges: forward\nkinematics ignores them, and solvers treat them as equality tasks. `axis`\nis expressed in both frames (Revolute/Prismatic); `tolerance` is the\nauthored position tolerance, if any; `value` is the planar offset,\ndistance or angle the kind needs."
+      },
+      {
+       "name": "addDistanceClosure",
+       "kind": "method",
+       "signature": "(id:String, frameA:Int, frameB:Int, distance:Length, ?tolerance:Length):Int",
+       "doc": "Typed builder for a `ClosureKind.Distance` closure with `Length` target and optional tolerance."
+      },
+      {
+       "name": "addAngleClosure",
+       "kind": "method",
+       "signature": "(id:String, frameA:Int, frameB:Int, axis:Vec3, angle:Angle, ?tolerance:Length):Int",
+       "doc": "Typed builder for a `ClosureKind.Angle` closure with `Angle` target and optional tolerance."
       },
       {
        "name": "build",
@@ -1412,6 +1546,18 @@
        "doc": "Overrides one DOF's range; infinite bounds mean unlimited."
       },
       {
+       "name": "setAngleLimits",
+       "kind": "method",
+       "signature": "(jointId:String, lowerBound:Angle, upperBound:Angle):Result<KinematicProblem, String>",
+       "doc": "Overrides a revolute DOF's angular limits using typed `Angle` bounds."
+      },
+      {
+       "name": "setLengthLimits",
+       "kind": "method",
+       "signature": "(jointId:String, lowerBound:Length, upperBound:Length):Result<KinematicProblem, String>",
+       "doc": "Overrides a prismatic DOF's travel limits using typed `Length` bounds."
+      },
+      {
        "name": "rowCount",
        "kind": "method",
        "signature": "():Int"
@@ -1480,6 +1626,24 @@
        "name": "jointValue",
        "kind": "method",
        "signature": "(joint:Int):Float"
+      },
+      {
+       "name": "jointAngle",
+       "kind": "method",
+       "signature": "(joint:Int):Result<Angle, String>",
+       "doc": "Evaluated coordinate of a revolute joint (including coupled joints) as a typed `Angle`."
+      },
+      {
+       "name": "jointLength",
+       "kind": "method",
+       "signature": "(joint:Int):Result<Length, String>",
+       "doc": "Evaluated travel of a prismatic joint (including coupled joints) as a typed `Length`."
+      },
+      {
+       "name": "jointQuantity",
+       "kind": "method",
+       "signature": "(joint:Int):Result<JointValue, String>",
+       "doc": "Evaluated coordinate of a movable joint (including coupled joints) as a typed `JointValue`."
       },
       {
        "name": "bodyPose",
@@ -1656,6 +1820,42 @@
        "name": "copy",
        "kind": "method",
        "signature": "():KinematicState"
+      },
+      {
+       "name": "setAngle",
+       "kind": "method",
+       "signature": "(jointId:String, angle:Angle):Result<Void, String>",
+       "doc": "Sets a driving revolute joint's coordinate using a typed `Angle`."
+      },
+      {
+       "name": "setLength",
+       "kind": "method",
+       "signature": "(jointId:String, travel:Length):Result<Void, String>",
+       "doc": "Sets a driving prismatic joint's travel using a typed `Length`."
+      },
+      {
+       "name": "setJointValue",
+       "kind": "method",
+       "signature": "(jointId:String, value:JointValue):Result<Void, String>",
+       "doc": "Sets a driving joint's coordinate from a typed `JointValue`, verifying its physical dimension matches the joint."
+      },
+      {
+       "name": "angle",
+       "kind": "method",
+       "signature": "(jointId:String):Result<Angle, String>",
+       "doc": "Reads a driving revolute joint's coordinate as a typed `Angle`."
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "(jointId:String):Result<Length, String>",
+       "doc": "Reads a driving prismatic joint's travel as a typed `Length`."
+      },
+      {
+       "name": "jointValue",
+       "kind": "method",
+       "signature": "(jointId:String):Result<JointValue, String>",
+       "doc": "Reads a driving joint's coordinate as a typed `JointValue`."
       }
      ]
     },
@@ -2382,6 +2582,12 @@
        "doc": "Velocity limits per column (and a configuration-limit gain): mink's differential-IK limits."
       },
       {
+       "name": "boundsForTime",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, state:KinematicState, dt:Time, lower:Array<Float>, upper:Array<Float>):Void",
+       "doc": "Writes the step bounds for `state` over typed period `dt` into `lower` and `upper`."
+      },
+      {
        "name": "bounds",
        "kind": "method",
        "signature": "(problem:KinematicProblem, state:KinematicState, dt:Float, lower:Array<Float>, upper:Array<Float>):Void",
@@ -2519,6 +2725,18 @@
        "name": "new",
        "kind": "method",
        "signature": "(task:KinematicTask)"
+      },
+      {
+       "name": "positionErrorLength",
+       "kind": "method",
+       "signature": "():Length",
+       "doc": "Position error as a typed `Length`."
+      },
+      {
+       "name": "orientationErrorAngle",
+       "kind": "method",
+       "signature": "():Angle",
+       "doc": "Orientation error as a typed `Angle`."
       }
      ]
     },

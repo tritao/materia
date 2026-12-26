@@ -658,7 +658,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, layer:Array<LayerInput>, wallContribution:String, steelAssembly:String, steelCore:Quantity, steelPreset:String, studSpacing:Quantity, steelTrack:String, steelRivet:String, steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String, steelRowSide:String, steelBrace:String, steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity)"
+       "signature": "(header:BlockHeader, layer:Array<LayerInput>, wallContribution:String = \"\", steelAssembly:String = \"\", steelCore:Quantity, steelPreset:String = \"\", studSpacing:Quantity, steelTrack:String = \"\", steelRivet:String = \"R48\", steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String = \"negative\", steelRowSide:String = \"owner\", steelBrace:String = \"none\", steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity)"
       }
      ]
     },
@@ -980,7 +980,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, along:Quantity, facing:String)"
+       "signature": "(header:BlockHeader, along:Quantity, facing:String = \"end\")"
       }
      ]
     },
@@ -1016,7 +1016,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, along:Quantity, count:Int, side:String)"
+       "signature": "(header:BlockHeader, along:Quantity, count:Int, side:String = \"positive\")"
       }
      ]
     },
@@ -1513,7 +1513,33 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(northAngle:Float, dimensionUnit:String, dimensionPrecision:Int, dimensionMarker:String, dimensionTextHeight:Quantity, use:Array<UseInput>, component:Array<ComponentInput>, servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, mepCircuit:Array<MepCircuitInput>, mepPipe:Array<MepPipeInput>, serviceFrame:Array<ServiceFrameInput>, serviceBox:Array<ServiceBoxInput>, circuit:Array<CircuitInput>, ceilingHatch:Array<CeilingHatchInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+       "signature": "(northAngle:Float = 0, dimensionUnit:String = \"mm\", dimensionPrecision:Int = -1, dimensionMarker:String = \"tick\", dimensionTextHeight:Quantity, use:Array<UseInput>, component:Array<ComponentInput>, servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, mepCircuit:Array<MepCircuitInput>, mepPipe:Array<MepPipeInput>, serviceFrame:Array<ServiceFrameInput>, serviceBox:Array<ServiceBoxInput>, circuit:Array<CircuitInput>, ceilingHatch:Array<CeilingHatchInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+      }
+     ]
+    },
+    {
+     "name": "BuildingInput",
+     "kind": "module",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "buildingSchema",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true,
+       "doc": "Derives the canonical `Building` HXON schema directly from `BuildingInput` and its nested structs."
+      },
+      {
+       "name": "enrichNode",
+       "kind": "method",
+       "signature": "(node:TypeInfoNode):TypeInfoNode",
+       "static": true
+      },
+      {
+       "name": "stripQuantityDoc",
+       "kind": "method",
+       "signature": "(value:JsonValue):JsonValue",
+       "static": true
       }
      ]
     },
@@ -1836,7 +1862,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ceilingVoid:Array<CeilingVoidInput>, ceilingSupport:Array<CeilingSupportInput>, header:BlockHeader, source:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, elevation:Quantity, profile:String, spacing:Quantity, lining:String, insulation:Quantity, joistAxis:String, direction:String)"
+       "signature": "(ceilingVoid:Array<CeilingVoidInput>, ceilingSupport:Array<CeilingSupportInput>, header:BlockHeader, source:String = \"\", x:Quantity, y:Quantity, width:Quantity, depth:Quantity, elevation:Quantity, profile:String = \"C90S41\", spacing:Quantity, lining:String = \"gypsum\", insulation:Quantity, joistAxis:String = \"y\", direction:String = \"y\")"
       }
      ]
     },
@@ -1965,7 +1991,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, code:String, type:String, group:String, load:Int)"
+       "signature": "(header:BlockHeader, code:String, type:String, group:String = \"\", load:Int = 0)"
       }
      ]
     },
@@ -2164,7 +2190,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pad:String, padWidth:Quantity, padDepth:Quantity, padThickness:Quantity, pedestalHeight:Quantity, header:BlockHeader, base:String, top:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
+       "signature": "(pad:String = \"auto\", padWidth:Quantity, padDepth:Quantity, padThickness:Quantity, pedestalHeight:Quantity, header:BlockHeader, base:String, top:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
       }
      ]
     },
@@ -2202,7 +2228,7 @@
       {
        "name": "face",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalFace",
        "final": true
       },
       {
@@ -2262,7 +2288,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, of:String, face:String, along:Null<Quantity>, fromEnd:Null<Quantity>, height:Null<Quantity>, x:Quantity, y:Quantity, z:Quantity, yaw:Quantity, set:Array<SetInput>, host:Array<HostInput>)"
+       "signature": "(header:BlockHeader, of:String, face:OptionalFace, along:Null<Quantity>, fromEnd:Null<Quantity>, height:Null<Quantity>, x:Quantity, y:Quantity, z:Quantity, yaw:Quantity, set:Array<SetInput>, host:Array<HostInput>)"
       }
      ]
     },
@@ -2457,7 +2483,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bearingSpans:String, bearing:String, lengthLock:Quantity, angleLock:Float, door:Array<DoorInput>, window:Array<WindowInput>, header:BlockHeader, x:Quantity, y:Quantity)"
+       "signature": "(bearingSpans:String = \"\", bearing:String = \"auto\", lengthLock:Quantity, angleLock:Float = 0, door:Array<DoorInput>, window:Array<WindowInput>, header:BlockHeader, x:Quantity, y:Quantity)"
       }
      ]
     },
@@ -2559,7 +2585,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, kind:String, along:Quantity, width:Quantity, depth:Quantity, thickness:Quantity, jointWidth:Quantity, outwardFall:Quantity, wallGap:Quantity, drop:Quantity, surface:Null<String>, guard:String, guardHeight:Quantity, guardThickness:Quantity, postSpacing:Quantity)"
+       "signature": "(header:BlockHeader, kind:String = \"balcony\", along:Quantity, width:Quantity, depth:Quantity, thickness:Quantity, jointWidth:Quantity, outwardFall:Quantity, wallGap:Quantity, drop:Quantity, surface:Null<String>, guard:String = \"auto\", guardHeight:Quantity, guardThickness:Quantity, postSpacing:Quantity)"
       }
      ]
     },
@@ -3301,7 +3327,7 @@
       {
        "name": "face",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalFace",
        "final": true
       },
       {
@@ -3343,7 +3369,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, casingMaterial:String, thresholdMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, interiorCasing:String, exteriorCasing:String, casingWidth:Quantity, casingDepth:Quantity, casingFinish:String, threshold:String, thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String, type:Null<String>, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, fitted:String, steelReinforced:Bool, frameFinish:String, handle:String, operation:String, openPercent:Int, frameWidth:Quantity, header:BlockHeader, face:String, along:Null<Quantity>, fromEnd:Null<Quantity>, width:Quantity, height:Quantity, hinge:String, swing:String)"
+       "signature": "(frameMaterial:String = \"\", panelMaterial:String = \"\", trimMaterial:String = \"\", casingMaterial:String = \"\", thresholdMaterial:String = \"\", mark:String = \"\", tagNumber:Int = 0, tagX:Quantity, tagY:Quantity, interiorCasing:String = \"none\", exteriorCasing:String = \"none\", casingWidth:Quantity, casingDepth:Quantity, casingFinish:String = \"white\", threshold:String = \"none\", thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String = \"aluminium\", type:Null<String>, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String = \"centre\", setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, fitted:String = \"site\", steelReinforced:Bool = false, frameFinish:String = \"timber\", handle:String = \"auto\", operation:String = \"single\", openPercent:Int = 0, frameWidth:Quantity, header:BlockHeader, face:OptionalFace, along:Null<Quantity>, fromEnd:Null<Quantity>, width:Quantity, height:Quantity, hinge:String = \"start\", swing:String = \"in\")"
       }
      ]
     },
@@ -3524,7 +3550,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(operation:String, lintelHeight:Quantity, lintelBearing:Quantity, handle:String, interiorCasing:String, exteriorCasing:String, casingWidth:Quantity, casingDepth:Quantity, casingFinish:String, threshold:String, thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String, frameMaterial:String, panelMaterial:String, trimMaterial:String, casingMaterial:String, thresholdMaterial:String, frameWidth:Quantity, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, frameFinish:String, header:BlockHeader, width:Quantity, height:Quantity)",
+       "signature": "(operation:String = \"single\", lintelHeight:Quantity, lintelBearing:Quantity, handle:String = \"auto\", interiorCasing:String = \"none\", exteriorCasing:String = \"none\", casingWidth:Quantity, casingDepth:Quantity, casingFinish:String = \"white\", threshold:String = \"none\", thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String = \"aluminium\", frameMaterial:String = \"\", panelMaterial:String = \"\", trimMaterial:String = \"\", casingMaterial:String = \"\", thresholdMaterial:String = \"\", frameWidth:Quantity, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String = \"centre\", setback:Quantity, frameFinish:String = \"timber\", header:BlockHeader, width:Quantity, height:Quantity)",
        "doc": "HXON input contract. Physical and topological invariants are checked by Plan."
       }
      ]
@@ -3621,7 +3647,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(junction:String, overhang:Quantity, header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, height:Quantity, form:String, pitch:Int, wallMaterial:String, roofMaterial:String, frameMaterial:String, glassMaterial:String)"
+       "signature": "(junction:String = \"auto\", overhang:Quantity, header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, height:Quantity, form:String, pitch:Int, wallMaterial:String = \"\", roofMaterial:String = \"\", frameMaterial:String = \"\", glassMaterial:String = \"\")"
       }
      ]
     },
@@ -3778,6 +3804,42 @@
      ]
     },
     {
+     "name": "DriverSide",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":DriverSide",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Start",
+       "kind": "var",
+       "signature": ":DriverSide",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Centre",
+       "kind": "var",
+       "signature": ":DriverSide",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "End",
+       "kind": "var",
+       "signature": ":DriverSide",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "DrivingDimension",
      "kind": "class",
      "file": "aec/archkit/src/DrivingDimension.hx",
@@ -3883,7 +3945,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, units:String, skipDuplicates:Bool, mappedBoundary:Bool, mappedBreaklines:Bool, dxfLayer:Array<DxfLayerInput>)"
+       "signature": "(header:BlockHeader, units:String = \"m\", skipDuplicates:Bool = false, mappedBoundary:Bool = false, mappedBreaklines:Bool = false, dxfLayer:Array<DxfLayerInput>)"
       }
      ]
     },
@@ -4331,7 +4393,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, member:String, end:String)"
+       "signature": "(header:BlockHeader, member:String, end:String = \"both\")"
       }
      ]
     },
@@ -4715,7 +4777,7 @@
       {
        "name": "face",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalFace",
        "final": true
       },
       {
@@ -4745,13 +4807,112 @@
       {
        "name": "role",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":FurnitureRole",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, face:String, along:Null<Quantity>, fromEnd:Null<Quantity>, clearance:Quantity, after:Null<String>, role:String)"
+       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, face:OptionalFace, along:Null<Quantity>, fromEnd:Null<Quantity>, clearance:Quantity, after:Null<String>, role:FurnitureRole)"
+      }
+     ]
+    },
+    {
+     "name": "FurnitureRole",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Storage",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Corner",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Pantry",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Sink",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Hob",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Dishwasher",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Fridge",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Shower",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Wc",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Basin",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Washer",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WaterHeater",
+       "kind": "var",
+       "signature": ":FurnitureRole",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -5122,7 +5283,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, surface:String, units:String, mappedBoundary:Bool, mappedBreaklines:Bool)"
+       "signature": "(header:BlockHeader, surface:String, units:String = \"m\", mappedBoundary:Bool = false, mappedBreaklines:Bool = false)"
       }
      ]
     },
@@ -5169,6 +5330,49 @@
      ]
     },
     {
+     "name": "LayerFace",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":LayerFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Interior",
+       "kind": "var",
+       "signature": ":LayerFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Exterior",
+       "kind": "var",
+       "signature": ":LayerFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Cavity",
+       "kind": "var",
+       "signature": ":LayerFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Opening",
+       "kind": "var",
+       "signature": ":LayerFace",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "LayerInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -5176,7 +5380,7 @@
       {
        "name": "face",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":LayerFace",
        "final": true
       },
       {
@@ -5224,7 +5428,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(face:String, material:String, header:BlockHeader, thickness:Quantity, fitted:String, jointSetback:Quantity, workshopBase:Quantity, workshopTop:Quantity)"
+       "signature": "(face:LayerFace, material:String = \"\", header:BlockHeader, thickness:Quantity, fitted:String = \"site\", jointSetback:Quantity, workshopBase:Quantity, workshopTop:Quantity)"
       }
      ]
     },
@@ -5386,7 +5590,7 @@
       {
        "name": "latticePattern",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":TrussPattern",
        "final": true
       },
       {
@@ -5494,7 +5698,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(component:Array<ComponentInput>, mepCircuit:Array<MepCircuitInput>, mepPipe:Array<MepPipeInput>, frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String, ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, note:Array<NoteInput>, dimension:Array<DimensionInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:Null<String>, floorProfile:String, joistSpacing:Quantity, latticePattern:String, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, raftEdgeAssembly:Null<String>, raftExposure:Quantity, padFootings:Bool, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String, stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
+       "signature": "(component:Array<ComponentInput>, mepCircuit:Array<MepCircuitInput>, mepPipe:Array<MepPipeInput>, frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String = \"y\", ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, note:Array<NoteInput>, dimension:Array<DimensionInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:Null<String>, floorProfile:String = \"\", joistSpacing:Quantity, latticePattern:TrussPattern, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, raftEdgeAssembly:Null<String>, raftExposure:Quantity, padFootings:Bool = false, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String = \"off\", stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
       }
      ]
     },
@@ -5611,7 +5815,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(target:String, header:BlockHeader, room:Null<String>, length:Quantity)"
+       "signature": "(target:String = \"\", header:BlockHeader, room:Null<String>, length:Quantity)"
       }
      ]
     },
@@ -5827,7 +6031,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, system:String, source:String, targets:Array<String>, diameter:Quantity, corridor:String, topology:String, circuit:String, skirtingHeight:Null<Quantity>, loftDrop:Null<Quantity>, girderClearance:Null<Quantity>, maxPoints:Int)"
+       "signature": "(header:BlockHeader, system:String, source:String, targets:Array<String>, diameter:Quantity, corridor:String = \"skirting\", topology:String = \"auto\", circuit:String = \"\", skirtingHeight:Null<Quantity>, loftDrop:Null<Quantity>, girderClearance:Null<Quantity>, maxPoints:Int = 0)"
       }
      ]
     },
@@ -5899,7 +6103,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, system:String, from:String, to:String, diameter:Quantity, corridor:String, wall:Null<String>, minSlope:Float, loftDrop:Null<Quantity>, underSlabDepth:Null<Quantity>)"
+       "signature": "(header:BlockHeader, system:String, from:String, to:String, diameter:Quantity, corridor:String = \"loft\", wall:Null<String>, minSlope:Float = 0, loftDrop:Null<Quantity>, underSlabDepth:Null<Quantity>)"
       }
      ]
     },
@@ -6245,7 +6449,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, target:String, along:Quantity, elbow:Bool, leader:Bool, tipX:Quantity, tipY:Quantity)"
+       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, target:String = \"\", along:Quantity, elbow:Bool = false, leader:Bool = false, tipX:Quantity, tipY:Quantity)"
       }
      ]
     },
@@ -6364,7 +6568,7 @@
       {
        "name": "driverSide",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":DriverSide",
        "final": true
       },
       {
@@ -6388,7 +6592,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(offset:Quantity, driverSide:String, header:BlockHeader, target:String, driver:String)"
+       "signature": "(offset:Quantity, driverSide:DriverSide, header:BlockHeader, target:String, driver:String)"
       }
      ]
     },
@@ -7161,6 +7365,78 @@
      ]
     },
     {
+     "name": "OptionalFace",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":OptionalFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "East",
+       "kind": "var",
+       "signature": ":OptionalFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "West",
+       "kind": "var",
+       "signature": ":OptionalFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "North",
+       "kind": "var",
+       "signature": ":OptionalFace",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "South",
+       "kind": "var",
+       "signature": ":OptionalFace",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "OptionalSteelSide",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":OptionalSteelSide",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Negative",
+       "kind": "var",
+       "signature": ":OptionalSteelSide",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Positive",
+       "kind": "var",
+       "signature": ":OptionalSteelSide",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "PanelBreakInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -7426,13 +7702,13 @@
       {
        "name": "steelExterior",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalSteelSide",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, startX:Quantity, startY:Quantity, endX:Quantity, endY:Quantity, assembly:String, door:Array<DoorInput>, window:Array<WindowInput>, baseRun:Array<BaseRunInput>, steelMachining:Array<SteelMachiningInput>, panelBreak:Array<PanelBreakInput>, backingStud:Array<BackingStudInput>, moveStud:Array<MoveStudInput>, suppressStud:Array<SuppressStudInput>, steelPreset:String, studSpacing:Quantity, steelTrack:String, steelRoofHead:Bool, bearing:String, steelBase:String, steelRivet:String, steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String, steelRowSide:String, steelBrace:String, steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity, steelExterior:String)"
+       "signature": "(header:BlockHeader, startX:Quantity, startY:Quantity, endX:Quantity, endY:Quantity, assembly:String, door:Array<DoorInput>, window:Array<WindowInput>, baseRun:Array<BaseRunInput>, steelMachining:Array<SteelMachiningInput>, panelBreak:Array<PanelBreakInput>, backingStud:Array<BackingStudInput>, moveStud:Array<MoveStudInput>, suppressStud:Array<SuppressStudInput>, steelPreset:String = \"\", studSpacing:Quantity, steelTrack:String = \"\", steelRoofHead:Bool = false, bearing:String = \"auto\", steelBase:String = \"none\", steelRivet:String = \"R48\", steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String = \"negative\", steelRowSide:String = \"owner\", steelBrace:String = \"none\", steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity, steelExterior:OptionalSteelSide)"
       }
      ]
     },
@@ -7510,7 +7786,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, kind:String, profile:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, height:Quantity, thickness:Quantity, bodyMaterial:String, flashingMaterial:String)"
+       "signature": "(header:BlockHeader, kind:String, profile:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, height:Quantity, thickness:Quantity, bodyMaterial:String = \"\", flashingMaterial:String = \"\")"
       }
      ]
     },
@@ -8541,7 +8817,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, gradeLevel:Quantity, platformRings:String, slopeX:Float, slopeY:Float, platformEdge:String, platformBatter:Float, wallThickness:Quantity, wallBase:Bool, wallBaseThickness:Quantity, wallToe:Quantity, wallHeel:Quantity)"
+       "signature": "(header:BlockHeader, gradeLevel:Quantity, platformRings:String, slopeX:Float = 0, slopeY:Float = 0, platformEdge:String = \"vertical\", platformBatter:Float = 2, wallThickness:Quantity, wallBase:Bool = false, wallBaseThickness:Quantity, wallToe:Quantity, wallHeel:Quantity)"
       }
      ]
     },
@@ -8791,7 +9067,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, profile:String, lines:Int, walls:Array<String>, carrierSpacing:Quantity, carrierRise:Quantity, girder:Array<GirderInput>)"
+       "signature": "(header:BlockHeader, profile:String, lines:Int = 3, walls:Array<String>, carrierSpacing:Quantity, carrierRise:Quantity, girder:Array<GirderInput>)"
       }
      ]
     },
@@ -9439,7 +9715,7 @@
       {
        "name": "cassettePattern",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":TrussPattern",
        "final": true
       },
       {
@@ -9451,7 +9727,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(purlins:Array<PurlinsInput>, penetration:Array<PenetrationInput>, dormer:Array<DormerInput>, skylight:Array<SkylightInput>, eave:Array<EaveInput>, slope:Array<SlopeInput>, gable:Array<GableInput>, header:BlockHeader, level:String, form:String, ridge:String, pitch:Int, assembly:Null<String>, thickness:Quantity, overhang:Quantity, gutter:String, scupperEdge:String, gutterWidth:Quantity, gutterDepth:Quantity, gutterMaterial:String, downpipe:String, downpipeSize:Quantity, downpipeInset:Quantity, downpipeGap:Quantity, downpipeMaterial:String, parapet:Bool, parapetHeight:Quantity, parapetThickness:Quantity, parapetMaterial:String, parapetOpen:String, fascia:Bool, fasciaThickness:Quantity, fasciaDrop:Quantity, fasciaMaterial:String, soffit:String, soffitThickness:Quantity, soffitMaterial:String, rimAssembly:Null<String>, rimInset:Quantity, cassetteCover:Null<String>, ventGap:Quantity, cassettePattern:String, cassetteSpacing:Quantity)"
+       "signature": "(purlins:Array<PurlinsInput>, penetration:Array<PenetrationInput>, dormer:Array<DormerInput>, skylight:Array<SkylightInput>, eave:Array<EaveInput>, slope:Array<SlopeInput>, gable:Array<GableInput>, header:BlockHeader, level:String, form:String, ridge:String, pitch:Int, assembly:Null<String>, thickness:Quantity, overhang:Quantity, gutter:String = \"none\", scupperEdge:String = \"auto\", gutterWidth:Quantity, gutterDepth:Quantity, gutterMaterial:String = \"\", downpipe:String = \"auto\", downpipeSize:Quantity, downpipeInset:Quantity, downpipeGap:Quantity, downpipeMaterial:String = \"\", parapet:Bool = false, parapetHeight:Quantity, parapetThickness:Quantity, parapetMaterial:String = \"\", parapetOpen:String = \"\", fascia:Bool = false, fasciaThickness:Quantity, fasciaDrop:Quantity, fasciaMaterial:String = \"\", soffit:String = \"none\", soffitThickness:Quantity, soffitMaterial:String = \"\", rimAssembly:Null<String>, rimInset:Quantity, cassetteCover:Null<String>, ventGap:Quantity, cassettePattern:TrussPattern, cassetteSpacing:Quantity)"
       }
      ]
     },
@@ -9650,7 +9926,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity)"
+       "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, header:BlockHeader, number:String = \"\", use:String = \"room\", x:Quantity, y:Quantity)"
       }
      ]
     },
@@ -10265,6 +10541,148 @@
      ]
     },
     {
+     "name": "ScheduleCategory",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Wall",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Roof",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Deck",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Skirting",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Ceiling",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Finish",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WallFinish",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Slab",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Foundation",
+       "kind": "var",
+       "signature": ":ScheduleCategory",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "ScheduleGroupBy",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Material",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Storey",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Size",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Type",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Summary",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Use",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Ungrouped",
+       "kind": "var",
+       "signature": ":ScheduleGroupBy",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "ScheduleInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -10284,7 +10702,7 @@
       {
        "name": "groupBy",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":ScheduleGroupBy",
        "final": true
       },
       {
@@ -10302,7 +10720,7 @@
       {
        "name": "category",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":ScheduleCategory",
        "final": true
       },
       {
@@ -10326,7 +10744,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, type:String, groupBy:String, use:String, level:Null<String>, category:String, assembly:String, material:String, columns:Array<String>)"
+       "signature": "(header:BlockHeader, type:String = \"materials\", groupBy:ScheduleGroupBy, use:String = \"\", level:Null<String>, category:ScheduleCategory, assembly:String = \"\", material:String = \"\", columns:Array<String>)"
       }
      ]
     },
@@ -10470,7 +10888,7 @@
       {
        "name": "face",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalFace",
        "final": true
       },
       {
@@ -10518,7 +10936,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, wall:Null<String>, face:String, space:Null<String>, along:Quantity, z:Quantity, width:Quantity, depth:Quantity, height:Quantity, spaces:Int)"
+       "signature": "(header:BlockHeader, wall:Null<String>, face:OptionalFace, space:Null<String>, along:Quantity, z:Quantity, width:Quantity, depth:Quantity, height:Quantity, spaces:Int = 0)"
       }
      ]
     },
@@ -10557,6 +10975,105 @@
        "kind": "method",
        "signature": "(run:String, segment:Int, other:String, overlap:Float)",
        "doc": "A segment of a run, or a service box as segment 0, that reaches into the element or run `other` by `overlap` mm."
+      }
+     ]
+    },
+    {
+     "name": "ServiceDevice",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Board",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Socket",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Light",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Switch",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Appliance",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Cabinet",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Outlet",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MainOutlet",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "StreetEntry",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RoofEntry",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OutdoorUnit",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Spare",
+       "kind": "var",
+       "signature": ":ServiceDevice",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -10725,7 +11242,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, wall:String, space:Null<String>, along:Quantity, width:Quantity, depth:Quantity, height:Quantity, profile:String, spacing:Quantity, rails:Array<Quantity>)"
+       "signature": "(header:BlockHeader, wall:String, space:Null<String>, along:Quantity, width:Quantity, depth:Quantity, height:Quantity, profile:String = \"C90S41\", spacing:Quantity, rails:Array<Quantity>)"
       }
      ]
     },
@@ -10857,7 +11374,7 @@
       {
        "name": "device",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":ServiceDevice",
        "final": true
       },
       {
@@ -10905,7 +11422,7 @@
       {
        "name": "face",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalFace",
        "final": true
       },
       {
@@ -10983,7 +11500,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(device:String, circuit:String, joint:Null<String>, header:BlockHeader, level:Null<String>, fixture:Null<String>, wall:Null<String>, space:Null<String>, face:String, from:Null<String>, x:Quantity, y:Quantity, z:Null<Quantity>, along:Null<Quantity>, fromEnd:Null<Quantity>, offset:Null<Quantity>, height:Null<Quantity>, drop:Null<Quantity>, dx:Null<Quantity>, dy:Null<Quantity>, dz:Null<Quantity>)"
+       "signature": "(device:ServiceDevice, circuit:String = \"\", joint:Null<String>, header:BlockHeader, level:Null<String>, fixture:Null<String>, wall:Null<String>, space:Null<String>, face:OptionalFace, from:Null<String>, x:Quantity, y:Quantity, z:Null<Quantity>, along:Null<Quantity>, fromEnd:Null<Quantity>, offset:Null<Quantity>, height:Null<Quantity>, drop:Null<Quantity>, dx:Null<Quantity>, dy:Null<Quantity>, dz:Null<Quantity>)"
       }
      ]
     },
@@ -11437,7 +11954,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(revision:Array<RevisionInput>, drawnBy:String, checkedBy:String, status:String, header:BlockHeader, paper:String, portrait:Bool, number:String, discipline:String, viewport:Array<ViewportInput>)"
+       "signature": "(revision:Array<RevisionInput>, drawnBy:String = \"\", checkedBy:String = \"\", status:String = \"\", header:BlockHeader, paper:String = \"A3\", portrait:Bool = false, number:String, discipline:String = \"\", viewport:Array<ViewportInput>)"
       }
      ]
     },
@@ -11626,7 +12143,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, frameWidth:Quantity, frameMaterial:String, glassMaterial:String)"
+       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, width:Quantity, depth:Quantity, frameWidth:Quantity, frameMaterial:String = \"\", glassMaterial:String = \"\")"
       }
      ]
     },
@@ -11794,7 +12311,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, part:Array<PartInput>, furniture:Array<FurnitureInput>, door:Array<DoorInput>, window:Array<WindowInput>, servicePoint:Array<ServicePointInput>, serviceBox:Array<ServiceBoxInput>, component:Array<ComponentInput>, header:BlockHeader, number:String, use:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
+       "signature": "(wallFinish:Null<String>, floorFinish:Null<String>, ceilingAssembly:Null<String>, ceilingHeight:Quantity, skirtingAssembly:Null<String>, skirtingHeight:Quantity, part:Array<PartInput>, furniture:Array<FurnitureInput>, door:Array<DoorInput>, window:Array<WindowInput>, servicePoint:Array<ServicePointInput>, serviceBox:Array<ServiceBoxInput>, component:Array<ComponentInput>, header:BlockHeader, number:String = \"\", use:String, x:Quantity, y:Quantity, width:Quantity, depth:Quantity)"
       }
      ]
     },
@@ -11976,7 +12493,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, base:String, top:String, x:Quantity, y:Quantity, direction:String, run:Quantity, width:Quantity, layout:String, winders:Int, stringerWidth:Quantity, treadThickness:Quantity, railHeight:Quantity, railSides:String, railMaterial:String, railThickness:Quantity, infill:String, infillSpacing:Quantity, infillThickness:Quantity, autoGuard:Bool, guardHeight:Quantity, postSpacing:Quantity, landingDepth:Quantity, balanced:Bool, risers:Int, headroom:Quantity)"
+       "signature": "(header:BlockHeader, base:String, top:String, x:Quantity, y:Quantity, direction:String, run:Quantity, width:Quantity, layout:String = \"straight\", winders:Int = 0, stringerWidth:Quantity, treadThickness:Quantity, railHeight:Quantity, railSides:String = \"both\", railMaterial:String = \"match\", railThickness:Quantity, infill:String = \"none\", infillSpacing:Quantity, infillThickness:Quantity, autoGuard:Bool = false, guardHeight:Quantity, postSpacing:Quantity, landingDepth:Quantity, balanced:Bool = false, risers:Int = 0, headroom:Quantity)"
       }
      ]
     },
@@ -12587,7 +13104,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, code:String, easting:Quantity, northing:Quantity, elevation:Quantity)"
+       "signature": "(header:BlockHeader, code:String = \"\", easting:Quantity, northing:Quantity, elevation:Quantity)"
       }
      ]
     },
@@ -12887,7 +13404,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(importLandXML:Array<LandImportInput>, surveyExclusions:String, importDXF:Array<DxfImportInput>, benchmark:Array<BenchmarkInput>, platform:Array<PlatformInput>, header:BlockHeader, showRunoff:Bool, drainOutlets:String, drainChannels:String, cutChannels:Bool, channelWidth:Quantity, channelDepth:Quantity, channelBatter:Float, earthworkStage:String, excavate:Bool, clearance:Quantity, gradeSite:Bool, gradeLevel:Quantity, boundedGrade:Bool, platformRings:String, platformX:Quantity, platformY:Quantity, platformWidth:Quantity, platformDepth:Quantity, slopeX:Float, slopeY:Float, platformEdge:String, platformBatter:Float, wallThickness:Quantity, wallBase:Bool, wallBaseThickness:Quantity, wallToe:Quantity, wallHeel:Quantity, pitBatter:Float, buildingX:Quantity, buildingY:Quantity, buildingAngle:Float, gridAngle:Float, crs:String, faces:String, parcel:String, siteBoundary:String, breaklines:String, originE:Quantity, originN:Quantity, datum:Quantity, interval:Quantity, surveyPoint:Array<SurveyPointInput>)"
+       "signature": "(importLandXML:Array<LandImportInput>, surveyExclusions:String = \"\", importDXF:Array<DxfImportInput>, benchmark:Array<BenchmarkInput>, platform:Array<PlatformInput>, header:BlockHeader, showRunoff:Bool = false, drainOutlets:String = \"\", drainChannels:String = \"\", cutChannels:Bool = false, channelWidth:Quantity, channelDepth:Quantity, channelBatter:Float = 0, earthworkStage:String = \"excavation\", excavate:Bool = false, clearance:Quantity, gradeSite:Bool = false, gradeLevel:Quantity, boundedGrade:Bool = false, platformRings:String = \"\", platformX:Quantity, platformY:Quantity, platformWidth:Quantity, platformDepth:Quantity, slopeX:Float = 0, slopeY:Float = 0, platformEdge:String = \"vertical\", platformBatter:Float = 2, wallThickness:Quantity, wallBase:Bool = false, wallBaseThickness:Quantity, wallToe:Quantity, wallHeel:Quantity, pitBatter:Float = 0, buildingX:Quantity, buildingY:Quantity, buildingAngle:Float = 0, gridAngle:Float = 0, crs:String = \"\", faces:String = \"\", parcel:String = \"\", siteBoundary:String = \"\", breaklines:String = \"\", originE:Quantity, originN:Quantity, datum:Quantity, interval:Quantity, surveyPoint:Array<SurveyPointInput>)"
       }
      ]
     },
@@ -13041,6 +13558,42 @@
      ]
     },
     {
+     "name": "TrussPattern",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":TrussPattern",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Pratt",
+       "kind": "var",
+       "signature": ":TrussPattern",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Howe",
+       "kind": "var",
+       "signature": ":TrussPattern",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Warren",
+       "kind": "var",
+       "signature": ":TrussPattern",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "TypeEntry",
      "kind": "typedef",
      "file": "aec/archkit/src/TypeLibrary.hx",
@@ -13174,7 +13727,7 @@
       {
        "name": "services",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":ViewportServices",
        "final": true
       },
       {
@@ -13216,7 +13769,85 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pinnedDimensions:Bool, cropLeft:Quantity, cropBottom:Quantity, cropWidth:Quantity, cropHeight:Quantity, services:String, dimensions:Bool, header:BlockHeader, view:String, scale:Int, x:Quantity, y:Quantity)"
+       "signature": "(pinnedDimensions:Bool = true, cropLeft:Quantity, cropBottom:Quantity, cropWidth:Quantity, cropHeight:Quantity, services:ViewportServices, dimensions:Bool = false, header:BlockHeader, view:String, scale:Int, x:Quantity, y:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "ViewportServices",
+     "kind": "abstract",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Water",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WasteExtract",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Waste",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Extract",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "AirConditioning",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Electrical",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Telecom",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Rain",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "All",
+       "kind": "var",
+       "signature": ":ViewportServices",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -13680,13 +14311,13 @@
       {
        "name": "steelExterior",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalSteelSide",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(deck:Array<DeckInput>, header:BlockHeader, owner:String, face:String, span:String, neighbor:Null<String>, assembly:Null<String>, open:Bool, door:Array<DoorInput>, window:Array<WindowInput>, servicePoint:Array<ServicePointInput>, serviceBox:Array<ServiceBoxInput>, steelMachining:Array<SteelMachiningInput>, panelBreak:Array<PanelBreakInput>, backingStud:Array<BackingStudInput>, moveStud:Array<MoveStudInput>, suppressStud:Array<SuppressStudInput>, steelPreset:String, studSpacing:Quantity, steelTrack:String, steelRoofHead:Bool, bearing:String, steelBase:String, steelRivet:String, steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String, steelRowSide:String, steelBrace:String, steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity, steelExterior:String)"
+       "signature": "(deck:Array<DeckInput>, header:BlockHeader, owner:String, face:String, span:String = \"\", neighbor:Null<String>, assembly:Null<String>, open:Bool = false, door:Array<DoorInput>, window:Array<WindowInput>, servicePoint:Array<ServicePointInput>, serviceBox:Array<ServiceBoxInput>, steelMachining:Array<SteelMachiningInput>, panelBreak:Array<PanelBreakInput>, backingStud:Array<BackingStudInput>, moveStud:Array<MoveStudInput>, suppressStud:Array<SuppressStudInput>, steelPreset:String = \"\", studSpacing:Quantity, steelTrack:String = \"\", steelRoofHead:Bool = false, bearing:String = \"auto\", steelBase:String = \"none\", steelRivet:String = \"R48\", steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String = \"negative\", steelRowSide:String = \"owner\", steelBrace:String = \"none\", steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity, steelExterior:OptionalSteelSide)"
       }
      ]
     },
@@ -14066,7 +14697,7 @@
       {
        "name": "face",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":OptionalFace",
        "final": true
       },
       {
@@ -14102,7 +14733,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, type:Null<String>, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, fitted:String, steelReinforced:Bool, sillThickness:Quantity, sillProjection:Quantity, frameFinish:String, hinge:String, openingMode:String, operation:String, openPercent:Int, frameWidth:Quantity, mullions:Int, transoms:Int, header:BlockHeader, face:String, along:Null<Quantity>, fromEnd:Null<Quantity>, width:Quantity, height:Quantity, sill:Quantity)"
+       "signature": "(frameMaterial:String = \"\", panelMaterial:String = \"\", trimMaterial:String = \"\", mark:String = \"\", tagNumber:Int = 0, tagX:Quantity, tagY:Quantity, type:Null<String>, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String = \"centre\", setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, fitted:String = \"site\", steelReinforced:Bool = false, sillThickness:Quantity, sillProjection:Quantity, frameFinish:String = \"aluminium\", hinge:String = \"start\", openingMode:String = \"turn\", operation:String = \"fixed\", openPercent:Int = 0, frameWidth:Quantity, mullions:Int = 0, transoms:Int = 0, header:BlockHeader, face:OptionalFace, along:Null<Quantity>, fromEnd:Null<Quantity>, width:Quantity, height:Quantity, sill:Quantity)"
       }
      ]
     },
@@ -14240,7 +14871,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(operation:String, lintelHeight:Quantity, lintelBearing:Quantity, sillThickness:Quantity, sillProjection:Quantity, frameMaterial:String, panelMaterial:String, trimMaterial:String, frameWidth:Quantity, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, frameFinish:String, mullions:Int, transoms:Int, header:BlockHeader, width:Quantity, height:Quantity, sill:Quantity)"
+       "signature": "(operation:String = \"fixed\", lintelHeight:Quantity, lintelBearing:Quantity, sillThickness:Quantity, sillProjection:Quantity, frameMaterial:String = \"\", panelMaterial:String = \"\", trimMaterial:String = \"\", frameWidth:Quantity, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String = \"centre\", setback:Quantity, frameFinish:String = \"aluminium\", mullions:Int = 0, transoms:Int = 0, header:BlockHeader, width:Quantity, height:Quantity, sill:Quantity)"
       }
      ]
     },

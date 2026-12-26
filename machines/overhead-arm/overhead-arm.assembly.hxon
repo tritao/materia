@@ -7,8 +7,8 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
   use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
   use "gripper" { component = "machinekit:gripper" version = "1" }
 
-  param "gantry_height" { value = 1900mm export = true }
-  param "reach_mm" { value = 900mm export = true }
+  param "gantry_height" #p_gantry_height { value = 1900mm export = true }
+  param "reach_mm" #p_reach_mm { value = 900mm export = true }
 
   component "4040 Overhead Gantry Frame" #frame {
     of = "frame"
@@ -17,7 +17,7 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
     z = 0mm
     set "width" { value = 1600mm }
     set "depth" { value = 1400mm }
-    set "height" { value = param.gantry_height.value }
+    set "height" { value = #p_gantry_height.value }
     set "series" { value = "4040" }
     set "hasLevelingFeet" { value = true }
     set "hasCrossBrace" { value = true }
@@ -33,7 +33,7 @@ assembly "Overhead Inverted Robot Arm" #oha_asm {
   component "Inverted 6-Axis Serial Arm" #arm {
     of = "robot_arm"
     set "armClass" { value = "serial" }
-    set "reachMm" { value = param.reach_mm.value }
+    set "reachMm" { value = #p_reach_mm.value }
     set "payloadKg" { value = 10kg }
     set "inverted" { value = true }
     set "j1Deg" { value = 0deg }

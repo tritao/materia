@@ -2499,6 +2499,1004 @@
      ]
     }
    ]
+  },
+  {
+   "name": "simkit.assembly",
+   "types": [
+    {
+     "name": "AssemblyArticulationCompiler",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyArticulationCompiler.hx",
+     "doc": "Pure-data compiler transforming an `EvaluatedAssembly` directly into an SI `AssemblySimModel`\n(rigid body hierarchy, kinematic joints with SI limits & axes, expanded `SubAssembly` trees,\nproxy boxes, and SPD inertia tensors) with zero MachineKit or CAD dependencies.",
+     "fields": [
+      {
+       "name": "compile",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, ?registry:ComponentRegistry, ?options:AssemblySimOptions, ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>):Result<AssemblySimModel, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "AssemblyBackend",
+     "kind": "enum",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "doc": "Physics backend instantiated by `AssemblySimBridge`.",
+     "fields": [
+      {
+       "name": "Core",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Mujoco",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "AssemblyBodySpec",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "doc": "Pure-data description of one rigid body compiled from an `EvaluatedAssembly` occurrence or sub-assembly child.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parentId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "isSubAssemblyContainer",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "motionType",
+       "kind": "var",
+       "signature": ":MotionType",
+       "final": true
+      },
+      {
+       "name": "restWorldPose",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerOfMassM",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "inertiaTensorKgM2",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "proxyBox",
+       "kind": "var",
+       "signature": ":Null<AssemblyProxyBox>",
+       "final": true
+      },
+      {
+       "name": "massQuantity",
+       "kind": "method",
+       "signature": "():Mass",
+       "doc": "Typed physical mass of this body (`Mass`, 0 kg for static bodies)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, componentId:String, parentId:Null<String>, isSubAssemblyContainer:Bool, motionType:MotionType, restWorldPose:Transform3, massKg:Float, centerOfMassM:ReadonlyArray<Float>, inertiaTensorKgM2:ReadonlyArray<Float>, proxyBox:Null<AssemblyProxyBox>)",
+       "doc": "Pure-data description of one rigid body compiled from an `EvaluatedAssembly` occurrence or sub-assembly child."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCollisionMode",
+     "kind": "enum",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "doc": "Collision policy applied to compiled assembly bodies in SimKit / MuJoCo.",
+     "fields": [
+      {
+       "name": "NoSelfCollision",
+       "kind": "case",
+       "signature": "",
+       "doc": "Assembly links collide with layer-1 environment props, never with each other (layer 2, mask 1)."
+      },
+      {
+       "name": "RestFiltered",
+       "kind": "case",
+       "signature": "",
+       "doc": "Full layer-1 collision with rest-pose overlap filtering across the assembly (`restContactGroup = 1`)."
+      },
+      {
+       "name": "Disabled",
+       "kind": "case",
+       "signature": "",
+       "doc": "Disables contact generation on compiled assembly links (layer 0, mask 0)."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyJointKind",
+     "kind": "enum",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "doc": "Kinematic joint type extracted from an `AssemblyMate`.",
+     "fields": [
+      {
+       "name": "Fixed",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Revolute",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Continuous",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Prismatic",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "AssemblyJointSpec",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "doc": "Pure-data description of one tree joint compiled from an `AssemblyMate` or sub-assembly weld, strictly in SI.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":AssemblyJointKind",
+       "final": true
+      },
+      {
+       "name": "parentBodyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "childBodyId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frameA",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "frameB",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "axisLocal",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "axisInParent",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
+       "name": "limited",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "lowerLimitSi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "upperLimitSi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "initialValueSi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "homeValueSi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxForceSi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dampingSi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "armatureSi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "isActuated",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isAngular",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when this joint's coordinate is an `Angle` (revolute or continuous)."
+      },
+      {
+       "name": "isLinear",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when this joint's coordinate is a `Length` (prismatic)."
+      },
+      {
+       "name": "lowerLimitAngle",
+       "kind": "method",
+       "signature": "():Null<Angle>",
+       "doc": "Lower angular limit when limited and angular; `null` otherwise."
+      },
+      {
+       "name": "upperLimitAngle",
+       "kind": "method",
+       "signature": "():Null<Angle>",
+       "doc": "Upper angular limit when limited and angular; `null` otherwise."
+      },
+      {
+       "name": "lowerLimitLength",
+       "kind": "method",
+       "signature": "():Null<Length>",
+       "doc": "Lower linear travel limit when limited and prismatic; `null` otherwise."
+      },
+      {
+       "name": "upperLimitLength",
+       "kind": "method",
+       "signature": "():Null<Length>",
+       "doc": "Upper linear travel limit when limited and prismatic; `null` otherwise."
+      },
+      {
+       "name": "initialAngle",
+       "kind": "method",
+       "signature": "():Null<Angle>",
+       "doc": "Initial coordinate as `Angle` for angular joints; `null` otherwise."
+      },
+      {
+       "name": "initialLength",
+       "kind": "method",
+       "signature": "():Null<Length>",
+       "doc": "Initial coordinate as `Length` for prismatic joints; `null` otherwise."
+      },
+      {
+       "name": "homeAngle",
+       "kind": "method",
+       "signature": "():Null<Angle>",
+       "doc": "Home coordinate as `Angle` for angular joints; `null` otherwise."
+      },
+      {
+       "name": "homeLength",
+       "kind": "method",
+       "signature": "():Null<Length>",
+       "doc": "Home coordinate as `Length` for prismatic joints; `null` otherwise."
+      },
+      {
+       "name": "authoringToSi",
+       "kind": "method",
+       "signature": "(value:Float):Float",
+       "doc": "Converts a joint value from assembly authoring units (deg or mm) to SI (rad or m)."
+      },
+      {
+       "name": "siToAuthoring",
+       "kind": "method",
+       "signature": "(value:Float):Float",
+       "doc": "Converts a joint value from SI (rad or m) back to assembly authoring units (deg or mm)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, mateId:Null<String>, label:String, kind:AssemblyJointKind, parentBodyId:String, childBodyId:String, frameA:Transform3, frameB:Transform3, axisLocal:ReadonlyArray<Float>, axisInParent:ReadonlyArray<Float>, limited:Bool, lowerLimitSi:Float, upperLimitSi:Float, initialValueSi:Float, homeValueSi:Float, maxForceSi:Float, dampingSi:Float, armatureSi:Float)",
+       "doc": "Pure-data description of one tree joint compiled from an `AssemblyMate` or sub-assembly weld, strictly in SI."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPoseMath",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblyPoseMath.hx",
+     "doc": "Pure-math conversions between authoring `BlueprintPose` (millimetres + orthonormal 3x3 basis)\nand simulation `Transform3` (SI metres + xyzw unit quaternion).",
+     "fields": [
+      {
+       "name": "MM_TO_M",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "M_TO_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEG_TO_RAD",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RAD_TO_DEG",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "fromMm",
+       "kind": "method",
+       "signature": "(mm:Float):Length",
+       "static": true,
+       "doc": "Converts an authoring millimetre value into a typed `Length`."
+      },
+      {
+       "name": "toMm",
+       "kind": "method",
+       "signature": "(length:Length):Float",
+       "static": true,
+       "doc": "Converts a typed `Length` into authoring millimetres."
+      },
+      {
+       "name": "fromDeg",
+       "kind": "method",
+       "signature": "(deg:Float):Angle",
+       "static": true,
+       "doc": "Converts an authoring degree value into a typed `Angle`."
+      },
+      {
+       "name": "toDeg",
+       "kind": "method",
+       "signature": "(angle:Angle):Float",
+       "static": true,
+       "doc": "Converts a typed `Angle` into authoring degrees."
+      },
+      {
+       "name": "blueprintPoseToTransform3",
+       "kind": "method",
+       "signature": "(pose:BlueprintPose):Transform3",
+       "static": true,
+       "doc": "Converts a millimetre `BlueprintPose` into an SI metre `Transform3` with normalized xyzw quaternion."
+      },
+      {
+       "name": "transform3ToBlueprintPose",
+       "kind": "method",
+       "signature": "(t:Transform3):BlueprintPose",
+       "static": true,
+       "doc": "Converts an SI metre `Transform3` into a millimetre `BlueprintPose`."
+      },
+      {
+       "name": "composeBlueprintPose",
+       "kind": "method",
+       "signature": "(parent:BlueprintPose, child:BlueprintPose):BlueprintPose",
+       "static": true,
+       "doc": "Composes `parent * child` in millimetre `BlueprintPose` coordinates (delegates to Layer 1 `BlueprintPose.compose`)."
+      },
+      {
+       "name": "blueprintPosePositionError",
+       "kind": "method",
+       "signature": "(a:BlueprintPose, b:BlueprintPose):Length",
+       "static": true,
+       "doc": "Typed Euclidean position error (`Length`) between two `BlueprintPose` frames via Layer 1 `BlueprintPose.positionError`."
+      },
+      {
+       "name": "blueprintPoseRotationError",
+       "kind": "method",
+       "signature": "(a:BlueprintPose, b:BlueprintPose):Angle",
+       "static": true,
+       "doc": "Typed geodesic rotation error (`Angle`) between two `BlueprintPose` frames via Layer 1 `BlueprintPose.rotationErrorRad`."
+      },
+      {
+       "name": "positionDistanceM",
+       "kind": "method",
+       "signature": "(a:Transform3, b:Transform3):Float",
+       "static": true,
+       "doc": "Euclidean position error in metres between two transforms."
+      },
+      {
+       "name": "positionErrorLength",
+       "kind": "method",
+       "signature": "(a:Transform3, b:Transform3):Length",
+       "static": true,
+       "doc": "Typed Euclidean position error (`Length`) between two transforms."
+      },
+      {
+       "name": "angularDistanceRad",
+       "kind": "method",
+       "signature": "(a:Transform3, b:Transform3):Float",
+       "static": true,
+       "doc": "Geodesic rotation angle in radians between two transforms' orientations."
+      },
+      {
+       "name": "rotationErrorAngle",
+       "kind": "method",
+       "signature": "(a:Transform3, b:Transform3):Angle",
+       "static": true,
+       "doc": "Typed geodesic rotation error (`Angle`) between two transforms' orientations."
+      },
+      {
+       "name": "rotationMatrixToQuat",
+       "kind": "method",
+       "signature": "(r00:Float, r01:Float, r02:Float, r10:Float, r11:Float, r12:Float, r20:Float, r21:Float, r22:Float):{w:Float, x:Float, y:Float, z:Float}",
+       "static": true,
+       "doc": "Shepperd's method converting a row-major 3x3 orthonormal rotation matrix\n`(r00, r01, r02, r10, r11, r12, r20, r21, r22)` to a unit xyzw quaternion."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyProxyBox",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "doc": "Local box approximation in SI metres for collision proxy and inertia estimation.",
+     "fields": [
+      {
+       "name": "centerX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "halfX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "halfY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "halfZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "halfExtentX",
+       "kind": "method",
+       "signature": "():Length"
+      },
+      {
+       "name": "halfExtentY",
+       "kind": "method",
+       "signature": "():Length"
+      },
+      {
+       "name": "halfExtentZ",
+       "kind": "method",
+       "signature": "():Length"
+      },
+      {
+       "name": "sizeX",
+       "kind": "method",
+       "signature": "():Length"
+      },
+      {
+       "name": "sizeY",
+       "kind": "method",
+       "signature": "():Length"
+      },
+      {
+       "name": "sizeZ",
+       "kind": "method",
+       "signature": "():Length"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(centerX:Float, centerY:Float, centerZ:Float, halfX:Float, halfY:Float, halfZ:Float)",
+       "doc": "Local box approximation in SI metres for collision proxy and inertia estimation."
+      }
+     ]
+    },
+    {
+     "name": "AssemblySimBridge",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimBridge.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Live SimKit / MuJoCo simulation bridge built directly from an `EvaluatedAssembly` or `AssemblySimModel`.\n\nOwns its `Scene`, `SimWorld` (Core or MuJoCo backend), rigid bodies, shapes, and kinematic joints;\nsupports commanding joints in SI or assembly authoring units, stepping headless physics, and querying\nlive body poses and joint states.",
+     "fields": [
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":AssemblySimModel",
+       "final": true
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":AssemblyBackend",
+       "final": true
+      },
+      {
+       "name": "fromEvaluated",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, ?registry:ComponentRegistry, ?backend:AssemblyBackend, ?options:AssemblySimOptions, ?worldOptions:SimWorldOptions, ?compiledBoundsByOccId:Map<String, AssemblyProxyBox>):Result<AssemblySimBridge, String>",
+       "static": true,
+       "doc": "Compiles an `EvaluatedAssembly` and instantiates a live headless SimKit / MuJoCo simulation."
+      },
+      {
+       "name": "fromModel",
+       "kind": "method",
+       "signature": "(model:AssemblySimModel, ?backend:AssemblyBackend, ?options:AssemblySimOptions, ?worldOptions:SimWorldOptions):Result<AssemblySimBridge, String>",
+       "static": true,
+       "doc": "Instantiates a live headless SimKit / MuJoCo simulation from a pre-compiled `AssemblySimModel`."
+      },
+      {
+       "name": "bodyIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Returns all compiled body IDs in topological order."
+      },
+      {
+       "name": "actuatedJointIds",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Returns all actuated (non-fixed) joint IDs."
+      },
+      {
+       "name": "setJointTarget",
+       "kind": "method",
+       "signature": "(jointId:String, targetSi:Float, ?maxForceSi:Float):Void",
+       "doc": "Stages a position target in SI (radians for revolute/continuous, metres for prismatic)."
+      },
+      {
+       "name": "setJointTargetAngle",
+       "kind": "method",
+       "signature": "(jointId:String, target:Angle, ?maxForceSi:Float):Result<Void, String>",
+       "doc": "Stages a typed angular target (`Angle`) for a revolute or continuous joint.\nRejects prismatic, fixed, or unknown joints without throwing."
+      },
+      {
+       "name": "setJointTargetLength",
+       "kind": "method",
+       "signature": "(jointId:String, target:Length, ?maxForceSi:Float):Result<Void, String>",
+       "doc": "Stages a typed linear travel target (`Length`) for a prismatic joint.\nRejects revolute, continuous, fixed, or unknown joints without throwing."
+      },
+      {
+       "name": "setJointTargetAuthoring",
+       "kind": "method",
+       "signature": "(jointId:String, targetAuthoring:Float, ?maxForceSi:Float):Void",
+       "doc": "Stages a position target in assembly authoring units (degrees or millimetres)."
+      },
+      {
+       "name": "setJointTargets",
+       "kind": "method",
+       "signature": "(targetsSi:Map<String, Float>):Void",
+       "doc": "Stages multiple joint position targets in SI (rad or m)."
+      },
+      {
+       "name": "setJointTargetsAuthoring",
+       "kind": "method",
+       "signature": "(targetsAuthoring:Map<String, Float>):Void",
+       "doc": "Stages multiple joint position targets in assembly authoring units (deg or mm)."
+      },
+      {
+       "name": "setJointState",
+       "kind": "method",
+       "signature": "(jointId:String, positionSi:Float, velocitySi:Float = 0.0):Void",
+       "doc": "Directly places an actuated joint at `positionSi` and `velocitySi`, immediately updating downstream body poses."
+      },
+      {
+       "name": "setJointStateAngle",
+       "kind": "method",
+       "signature": "(jointId:String, position:Angle, velocityRadPerSec:Float = 0.0):Result<Void, String>",
+       "doc": "Directly places an angular (revolute/continuous) joint at `position`, immediately updating downstream body poses."
+      },
+      {
+       "name": "setJointStateLength",
+       "kind": "method",
+       "signature": "(jointId:String, position:Length, velocityMPerSec:Float = 0.0):Result<Void, String>",
+       "doc": "Directly places a prismatic joint at `position`, immediately updating downstream body poses."
+      },
+      {
+       "name": "setJointAngularVelocity",
+       "kind": "method",
+       "signature": "(jointId:String, velocity:AngularVelocity, ?maxForceSi:Float):Result<Void, String>",
+       "doc": "Stages a typed angular velocity target (`AngularVelocity`) for a revolute or continuous joint."
+      },
+      {
+       "name": "setJointLinearVelocity",
+       "kind": "method",
+       "signature": "(jointId:String, velocity:Speed, ?maxForceSi:Float):Result<Void, String>",
+       "doc": "Stages a typed linear velocity target (`Speed`) for a prismatic joint."
+      },
+      {
+       "name": "setJointStateAuthoring",
+       "kind": "method",
+       "signature": "(jointId:String, positionAuthoring:Float, velocityAuthoring:Float = 0.0):Void",
+       "doc": "Directly places an actuated joint in authoring units (deg or mm), immediately updating downstream body poses."
+      },
+      {
+       "name": "setJointVelocity",
+       "kind": "method",
+       "signature": "(jointId:String, velocitySi:Float, ?maxForceSi:Float):Void",
+       "doc": "Stages a velocity target in SI (rad/s or m/s)."
+      },
+      {
+       "name": "setJointEffort",
+       "kind": "method",
+       "signature": "(jointId:String, effortSi:Float, ?maxForceSi:Float):Void",
+       "doc": "Stages an effort (torque/force) target in SI (N m or N)."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(steps:Int = 1):Void",
+       "doc": "Advances the simulation by `steps` fixed ticks, disposing intermediate scene change sets cleanly."
+      },
+      {
+       "name": "stepDuration",
+       "kind": "method",
+       "signature": "(dt:Time, substeps:Int = 1):Void",
+       "doc": "Advances the simulation by at least `dt` simulated time using the world's fixed timestep\n(or at least `substeps` fixed ticks when `dt > 0s`)."
+      },
+      {
+       "name": "driveToJointAngle",
+       "kind": "method",
+       "signature": "(jointId:String, target:Angle, maxSteps:Int = 400, ?dt:Time, ?tol:Angle):Result<Angle, String>",
+       "doc": "Commands an angular joint to `target` and steps up to `maxSteps` iterations until settled within `tol`\n(default `0.5deg`). Returns the settled `Angle`, or `Err` on kind mismatch, invalid input, or timeout."
+      },
+      {
+       "name": "driveToJointLength",
+       "kind": "method",
+       "signature": "(jointId:String, target:Length, maxSteps:Int = 400, ?dt:Time, ?tol:Length):Result<Length, String>",
+       "doc": "Commands a prismatic joint to `target` and steps up to `maxSteps` iterations until settled within `tol`\n(default `1mm`). Returns the settled `Length`, or `Err` on kind mismatch, invalid input, or timeout."
+      },
+      {
+       "name": "driveToTargetsAuthoring",
+       "kind": "method",
+       "signature": "(targetsAuthoring:Map<String, Float>, maxSteps:Int = 300, toleranceSi:Float = 1e-3):Bool",
+       "doc": "Commands `targetsAuthoring` (deg / mm) and steps up to `maxSteps` until every commanded joint\nsettles within `toleranceSi` (rad / m) and low velocity. Returns `true` if converged."
+      },
+      {
+       "name": "jointState",
+       "kind": "method",
+       "signature": "(jointId:String):JointState",
+       "doc": "Reads the live SI state (position, velocity, effort) of an actuated joint."
+      },
+      {
+       "name": "jointAngle",
+       "kind": "method",
+       "signature": "(jointId:String):Result<Angle, String>",
+       "doc": "Reads the live angular position (`Angle`) of a revolute or continuous joint."
+      },
+      {
+       "name": "jointLength",
+       "kind": "method",
+       "signature": "(jointId:String):Result<Length, String>",
+       "doc": "Reads the live linear position (`Length`) of a prismatic joint."
+      },
+      {
+       "name": "jointPositionAuthoring",
+       "kind": "method",
+       "signature": "(jointId:String):Float",
+       "doc": "Reads the live position of an actuated joint in assembly authoring units (deg or mm)."
+      },
+      {
+       "name": "bodyState",
+       "kind": "method",
+       "signature": "(bodyId:String):BodyState",
+       "doc": "Reads the full live physics state of body `bodyId`."
+      },
+      {
+       "name": "bodyPose",
+       "kind": "method",
+       "signature": "(bodyId:String):Transform3",
+       "doc": "Reads the live world pose of body `bodyId` in SI metres + xyzw unit quaternion."
+      },
+      {
+       "name": "bodyPoseMm",
+       "kind": "method",
+       "signature": "(bodyId:String):BlueprintPose",
+       "doc": "Reads the live world pose of body `bodyId` converted to millimetre `BlueprintPose` for direct comparison with `EvaluatedAssembly`."
+      },
+      {
+       "name": "allBodyPoses",
+       "kind": "method",
+       "signature": "():Map<String, Transform3>",
+       "doc": "Snapshot of all compiled bodies' live world poses in SI metres."
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "simulationTimeQuantity",
+       "kind": "method",
+       "signature": "():Time",
+       "doc": "Elapsed simulation time as a typed `Time` quantity."
+      },
+      {
+       "name": "timestep",
+       "kind": "method",
+       "signature": "():Time",
+       "doc": "Fixed world timestep as a typed `Time` quantity."
+      },
+      {
+       "name": "stepCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Resets the simulation world to initial poses and re-applies initial joint states & hold targets."
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Returns `true` iff every body pose/velocity and every actuated joint state is finite (no NaN/Inf)."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "AssemblySimModel",
+     "kind": "class",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "doc": "Pure-data compiled SI articulation ready for SimKit / MuJoCo instantiation or inspection.",
+     "fields": [
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bodies",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyBodySpec>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyJointSpec>",
+       "final": true
+      },
+      {
+       "name": "actuatedJoints",
+       "kind": "var",
+       "signature": ":ReadonlyArray<AssemblyJointSpec>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(assemblyName:String, bodies:Array<AssemblyBodySpec>, joints:Array<AssemblyJointSpec>, warnings:Array<String>)"
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(id:String):Null<AssemblyBodySpec>"
+      },
+      {
+       "name": "joint",
+       "kind": "method",
+       "signature": "(idOrAlias:String):Null<AssemblyJointSpec>",
+       "doc": "Looks up a joint by its compiled ID, original mate `#id`, child occurrence ID, or mate label."
+      }
+     ]
+    },
+    {
+     "name": "AssemblySimOptions",
+     "kind": "typedef",
+     "file": "sim/simkit/assembly/src/simkit/assembly/AssemblySimModel.hx",
+     "fields": [
+      {
+       "name": "collisionMode",
+       "kind": "var",
+       "signature": ":AssemblyCollisionMode",
+       "optional": true
+      },
+      {
+       "name": "defaultDensityKgM3",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "defaultHalfExtent",
+       "kind": "var",
+       "signature": ":Length",
+       "optional": true
+      },
+      {
+       "name": "defaultHalfExtentM",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "defaultJointArmature",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "defaultJointDamping",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "defaultMaxForce",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "expandSubAssemblies",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "maxMass",
+       "kind": "var",
+       "signature": ":Mass",
+       "optional": true
+      },
+      {
+       "name": "maxMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "minMass",
+       "kind": "var",
+       "signature": ":Mass",
+       "optional": true
+      },
+      {
+       "name": "minMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "resolvedPortPoses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>",
+       "optional": true
+      },
+      {
+       "name": "rootMotionType",
+       "kind": "var",
+       "signature": ":MotionType",
+       "optional": true
+      },
+      {
+       "name": "useHomeAsInitial",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ],
+     "doc": "Configuration options for compiling and instantiating an `EvaluatedAssembly` in SimKit / MuJoCo."
+    }
+   ]
   }
  ]
 }

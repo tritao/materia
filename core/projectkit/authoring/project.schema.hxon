@@ -3,20 +3,20 @@ schema "project" {
     labels = 1
     children = ["document", "entrypoint", "variant", "uiExtension"]
     field "version" { type = "Int" }
-    field "root" { type = "reference:document" required = false }
-    field "manifest" { type = "String" required = false }
+    field "root" { type = "Null<reference:document>" required = false }
+    field "manifest" { type = "Null<String>" required = false }
     field "defaultEntrypoint" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "The label of an entrypoint block."
     }
     field "defaultVariant" {
-      type = "String"
+      type = "Null<String>"
       required = false
       description = "The label of a variant block."
     }
-    field "dynamicParts" { type = "List<String>" required = false }
-    field "robotMotions" { type = "String" required = false }
+    field "dynamicParts" { type = "Null<List<String>>" required = false }
+    field "robotMotions" { type = "Null<String>" required = false }
   }
   block "document" {
     labels = 1

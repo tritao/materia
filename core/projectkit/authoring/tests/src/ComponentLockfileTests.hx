@@ -5,6 +5,7 @@ import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
 import std.expression.Value;
+import std.schema.Schema;
 import std.test.Expect;
 
 function lockServoDescriptor(version:String = "1.0.0", bodyLengthMm:Float = 120.0,
@@ -453,4 +454,77 @@ assembly "Project A" {
     unusedLock).unwrap();
   Expect.that(!missingUnused.clean);
   Expect.equal(missingUnused.findingsOf(UnresolvedOccurrence).length, 1);
+}
+
+@:test function lockfileSchemaHasZeroDriftFromStructs():Void {
+  final derived = ComponentLockfile.schema();
+  final exported = Schema.exportHxon(derived);
+  final checkedIn = Embed.text("../../lockfile.schema.hxon");
+  Expect.equal(exported, checkedIn);
+  final reparsed = Schema.parse(checkedIn).unwrap();
+  Expect.equal(reparsed.root, "lockfile");
+  Expect.equal(derived.kinds().join(","), reparsed.kinds().join(","));
+  for (kind in derived.kinds()) {
+    final a = derived.rule(kind), b = reparsed.rule(kind);
+    Expect.that(a != null && b != null, kind);
+    if (a == null || b == null) continue;
+    Expect.equal(a.labels, b.labels);
+    Expect.equal(a.children.join(","), b.children.join(","));
+    for (name => field in a.fields) {
+      final other = b.fields.get(name);
+      Expect.that(other != null, '$kind.$name');
+      if (other == null) continue;
+      Expect.equal(field.type, other.type);
+      Expect.equal(field.required, other.required);
+      Expect.equal(field.values?.join(",") ?? "", other.values?.join(",") ?? "");
+      Expect.equal(field.description ?? "", other.description ?? "");
+    }
+  }
+}
+
+@:test function lockfileUpgradeAndRollbackPreserveIdFieldFormulas():Void {
+  final reg = lockBaseRegistry();
+  reg.register(lockServoDescriptor("2.0.0", 135.0)).unwrap();
+
+  final source =
+    'assembly "IdRef Lock Cell" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  param "base_power" #p_base_power { value = 400W export = true }
+  param "shaft_dia" #p_shaft { value = 16mm export = true }
+
+  component "Main Servo" #c1 {
+    of = "servo"
+    set "power" { value = #p_base_power.value * 2 }
+    set "shaft" { value = #p_shaft.value }
+  }
+}';
+
+  final eval1 = ComponentAssembly.open(source, reg).unwrap();
+  final lock1 = ComponentLockfile.capture(eval1).unwrap();
+  Expect.that(ComponentLockfile.verify(eval1, lock1).unwrap().clean);
+
+  // Equivalent literal assembly must produce the exact same occurrence blueprintSha256.
+  final literalSource =
+    'assembly "IdRef Lock Cell" {
+  use "servo" { component = "acme.servo" version = "1.0.0" }
+  component "Main Servo" #c1 {
+    of = "servo"
+    set "power" { value = 800W }
+    set "shaft" { value = 16mm }
+  }
+}';
+  final evalLiteral = ComponentAssembly.open(literalSource, reg).unwrap();
+  Expect.equal(eval1.hash("c1"), evalLiteral.hash("c1"));
+
+  // Explicit upgrade and rollback preserve `#id.field` formulas verbatim.
+  final up = ComponentLockfile.upgrade(source, lock1, reg, "acme.servo", "2.0.0").unwrap();
+  Expect.that(up.assemblySource.contains("#p_base_power.value * 2"));
+  Expect.that(up.assemblySource.contains("#p_shaft.value"));
+  Expect.that(ComponentLockfile.verify(ComponentAssembly.open(up.assemblySource, reg).unwrap(),
+    up.lockSource).unwrap().clean);
+
+  final back = ComponentLockfile.rollback(up.assemblySource, lock1, reg, "acme.servo").unwrap();
+  Expect.that(back.assemblySource.contains("#p_base_power.value * 2"));
+  Expect.that(back.assemblySource.contains("#p_shaft.value"));
+  Expect.equal(back.lockSource, lock1);
 }

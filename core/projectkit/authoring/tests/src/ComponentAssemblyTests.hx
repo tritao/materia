@@ -1,10 +1,12 @@
 import componentkit.Blueprint;
+import componentkit.BlueprintHash;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentContract.ParameterSource;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentLockfile;
 import std.expression.Value;
 import std.test.Expect;
 
@@ -1949,4 +1951,310 @@ assembly "Kin" {
   Expect.that(evBadUnits.hasErrors());
   Expect.that(evBadUnits.diagnostics.exists(d -> d.code == "assembly.invalidMateUnits" && d.severity == Error));
   Expect.that(evBadUnits.diagnostics.exists(d -> d.code == "assembly.invalidMateOffset" && d.severity == Error));
+}
+
+@:test function idFieldParamAndCrossComponentReferences():Void {
+  final reg = fullRegistry();
+
+  final source =
+    'assembly "IdRef Machine" {
+  length_unit = "mm"
+
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "lug" { component = "acme.lug" version = "1.0" }
+
+  param "width" #p_width { value = 200mm export = true }
+  param "base_power" #p_power { value = 500W export = true }
+  param "derived_power" #p_double { value = #p_power.value * 2 }
+  param "legacy_span" { value = 120mm }
+
+  variant "Heavy Servo" #v_heavy {
+    of = "servo"
+    set "power" { value = #p_double.value }
+    set "shaft" #v_shaft { value = 20mm }
+  }
+
+  component "Frame Lug" #frame {
+    of = "lug"
+    x = 50mm
+    z = 25mm
+    set "width" #frame_w { value = #p_width.value - 80mm }
+    set "thickness" { value = 16mm }
+  }
+
+  // Cross-component references: sibling pose (#frame.x, #frame.z), sibling set (#frame.set.thickness.value),
+  // direct set block ID (#frame_w.value), variant set (#v_heavy.set.power.value), and legacy param.<name>.value.
+  component "Mirror Lug" #mirror {
+    of = "lug"
+    x = #frame.x + param.legacy_span.value
+    z = #frame.z + 10mm
+    set "width" { value = #frame_w.value }
+    set "thickness" { value = #frame.set.thickness.value + 4mm }
+  }
+
+  component "Drive Servo" #drive {
+    of = "servo"
+    variant = #v_heavy
+    x = #frame.x
+    set "shaft" { value = #v_shaft.value + 2mm }
+  }
+}';
+
+  final ev = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!ev.hasErrors());
+  Expect.equal(ev.diagnostics.length, 0);
+
+  // AssemblyParam exposes #id and lookup via paramById.
+  final pWidth = ev.param("width");
+  Expect.that(pWidth != null && pWidth.id == "p_width" && !pWidth.formula);
+  Expect.that(ev.paramById("p_width") == pWidth);
+  final pDouble = ev.paramById("p_double");
+  Expect.that(pDouble != null && pDouble.name == "derived_power" && pDouble.formula);
+  Expect.equal(pDouble?.expression ?? "", "#p_power.value * 2");
+  switch pDouble?.value {
+    case Number(n, "power"): Expect.that(Math.abs(n - 1000.0) < 1e-6);
+    default: throw new Exception("Expected derived_power == 1000W");
+  }
+
+  // Verify evaluated cross-component poses & inputs.
+  final frame = ev.occurrence("frame") ?? throw new Exception("Missing frame");
+  final mirror = ev.occurrence("mirror") ?? throw new Exception("Missing mirror");
+  final drive = ev.occurrence("drive") ?? throw new Exception("Missing drive");
+  Expect.that(Math.abs(mirror.pose.ox - 170.0) < 1e-6); // 50 + 120
+  Expect.that(Math.abs(mirror.pose.oz - 35.0) < 1e-6); // 25 + 10
+  Expect.that(Math.abs(drive.pose.ox - 50.0) < 1e-6);
+  switch frame.resolvedInputs.get("width") {
+    case Number(n, "length"): Expect.that(Math.abs(n - 120.0) < 1e-6); // 200 - 80
+    default: throw new Exception("Expected frame.width == 120mm");
+  }
+  switch mirror.resolvedInputs.get("width") {
+    case Number(n, "length"): Expect.that(Math.abs(n - 120.0) < 1e-6);
+    default: throw new Exception("Expected mirror.width == 120mm");
+  }
+  switch mirror.resolvedInputs.get("thickness") {
+    case Number(n, "length"): Expect.that(Math.abs(n - 20.0) < 1e-6); // 16 + 4
+    default: throw new Exception("Expected mirror.thickness == 20mm");
+  }
+  switch drive.resolvedInputs.get("power") {
+    case Number(n, "power"): Expect.that(Math.abs(n - 1000.0) < 1e-6); // inherited #v_heavy -> #p_double -> 1000W
+    default: throw new Exception("Expected drive.power == 1000W");
+  }
+  switch drive.resolvedInputs.get("shaft") {
+    case Number(n, "length"): Expect.that(Math.abs(n - 22.0) < 1e-6); // 20 + 2
+    default: throw new Exception("Expected drive.shaft == 22mm");
+  }
+
+  // Formula detection on ReferencePath: formula == true, canReset == false, expression preserved.
+  final frameWState = ComponentAssembly.inspectParam(ev, "frame", "width").unwrap();
+  Expect.that(frameWState.formula && !frameWState.canReset);
+  Expect.equal(frameWState.expression ?? "", "#p_width.value - 80mm");
+  final mirrorWState = ComponentAssembly.inspectParam(ev, "mirror", "width").unwrap();
+  Expect.that(mirrorWState.formula && !mirrorWState.canReset);
+  Expect.equal(mirrorWState.expression ?? "", "#frame_w.value");
+  final drivePowState = ComponentAssembly.inspectParam(ev, "drive", "power").unwrap();
+  Expect.that(drivePowState.formula && !drivePowState.canReset);
+  Expect.equal(drivePowState.expression ?? "", "#p_double.value");
+
+  // Formula guards: setInput and setPose refuse to clobber #id.field formulas.
+  Expect.that(ComponentAssembly.setInput(source, "frame", "width", Number(150.0, "length")).isErr());
+  Expect.that(ComponentAssembly.setInput(source, "frame", "width", null).isErr());
+  Expect.that(ComponentAssembly.setInput(source, "mirror", "width", Number(150.0, "length")).isErr());
+  Expect.that(ComponentAssembly.setInput(source, "mirror", "thickness", Number(18.0, "length")).isErr());
+  Expect.that(ComponentAssembly.setInput(source, "v_heavy", "power", Number(900.0, "power")).isErr());
+  Expect.that(ComponentAssembly.setPose(source, "mirror", 10.0, 0.0, 0.0).isErr());
+
+  // applyParams preserves all #id.field formulas intact and propagates new values through the chain.
+  final updatedSrc = ComponentAssembly.applyParams(source, [
+    "width" => Number(260.0, "length"),
+    "base_power" => Number(600.0, "power")
+  ]).unwrap();
+  Expect.that(updatedSrc.contains("#p_width.value - 80mm"));
+  Expect.that(updatedSrc.contains("#p_power.value * 2"));
+  Expect.that(updatedSrc.contains("#frame_w.value"));
+  final evUpdated = ComponentAssembly.open(updatedSrc, reg).unwrap();
+  Expect.that(!evUpdated.hasErrors());
+  switch evUpdated.occurrence("frame")?.resolvedInputs?.get("width") {
+    case Number(n, "length"): Expect.that(Math.abs(n - 180.0) < 1e-6); // 260 - 80
+    default: throw new Exception("Expected propagated frame.width == 180mm");
+  }
+  switch evUpdated.occurrence("mirror")?.resolvedInputs?.get("width") {
+    case Number(n, "length"): Expect.that(Math.abs(n - 180.0) < 1e-6);
+    default: throw new Exception("Expected propagated mirror.width == 180mm");
+  }
+  switch evUpdated.occurrence("drive")?.resolvedInputs?.get("power") {
+    case Number(n, "power"): Expect.that(Math.abs(n - 1200.0) < 1e-6); // 600 * 2
+    default: throw new Exception("Expected propagated drive.power == 1200W");
+  }
+
+  // makeUnique preserves #id.field formulas in forked variants.
+  final forkedSrc = ComponentAssembly.makeUnique(source, "drive", "v_drive_only", "Drive Only").unwrap();
+  final evForked = ComponentAssembly.open(forkedSrc, reg).unwrap();
+  Expect.that(!evForked.hasErrors());
+  final forkedPow = ComponentAssembly.inspectParam(evForked, "v_drive_only", "power").unwrap();
+  Expect.that(forkedPow.formula && forkedPow.expression == "#p_double.value");
+}
+
+@:test function idFieldDanglingRefsAndRemoveComponentProtection():Void {
+  final reg = fullRegistry();
+
+  // 1. Dangling #id.field in open() returns a clear error naming the missing block ID.
+  final missingIdSrc =
+    'assembly "Dangling" {
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Lug" #c1 { of = "lug" set "width" { value = #no_such_param.value } }
+}';
+  switch ComponentAssembly.open(missingIdSrc, reg) {
+    case Ok(_): throw new Exception("Expected open() to reject dangling #no_such_param.value");
+    case Err(msg): Expect.that(msg.contains("#no_such_param"), msg);
+  }
+
+  // 2. Non-existent field on an existing #id fails cleanly.
+  final badFieldSrc =
+    'assembly "BadField" {
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Base" #base { of = "lug" x = 10mm }
+  component "Child" #child { of = "lug" x = #base.nonexistent }
+}';
+  switch ComponentAssembly.open(badFieldSrc, reg) {
+    case Ok(_): throw new Exception("Expected open() to reject unknown field #base.nonexistent");
+    case Err(msg): Expect.that(msg.contains("nonexistent"), msg);
+  }
+
+  // 3. Cyclic #id.field reference is detected cleanly.
+  final cyclicSrc =
+    'assembly "Cycle" {
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "A" #a { of = "lug" x = #b.x + 10mm }
+  component "B" #b { of = "lug" x = #a.x + 10mm }
+}';
+  switch ComponentAssembly.open(cyclicSrc, reg) {
+    case Ok(_): throw new Exception("Expected open() to reject cyclic #id.field reference");
+    case Err(msg): Expect.that(msg.contains("Cyclic"), msg);
+  }
+
+  // 4. removeComponent refuses to delete #base while a surviving sibling references #base.x or child #base_w.value.
+  final depPoseSrc =
+    'assembly "DepPose" {
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Base" #base { of = "lug" x = 40mm set "width" #base_w { value = 60mm } }
+  component "Follower" #follower { of = "lug" x = #base.x + 20mm }
+}';
+  switch ComponentAssembly.removeComponent(depPoseSrc, "base", true) {
+    case Ok(_): throw new Exception("Expected removeComponent to refuse deleting referenced #base");
+    case Err(msg): Expect.that(msg.contains("#base"), msg);
+  }
+
+  final depChildSetSrc =
+    'assembly "DepChildSet" {
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Base" #base { of = "lug" set "width" #base_w { value = 60mm } }
+  component "Follower" #follower { of = "lug" set "width" { value = #base_w.value } }
+}';
+  switch ComponentAssembly.removeComponent(depChildSetSrc, "base", true) {
+    case Ok(_): throw new Exception("Expected removeComponent to refuse deleting parent of referenced #base_w");
+    case Err(msg): Expect.that(msg.contains("#base_w"), msg);
+  }
+
+  // 5. Removing #base succeeds when the ONLY reference to #base.x lives on a pruned mate attached to #base.
+  final prunedMateRefSrc =
+    'assembly "PrunedMateRef" {
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Base" #base { of = "lug" x = 40mm }
+  component "Keep" #keep { of = "lug" x = 0mm }
+  mate #m1 { from = "base.base" to = "keep.base" kind = "fixed" offsetX = #base.x }
+}';
+  final pruned = ComponentAssembly.removeComponent(prunedMateRefSrc, "base", true).unwrap();
+  final evPruned = ComponentAssembly.open(pruned, reg).unwrap();
+  Expect.that(!evPruned.hasErrors());
+  Expect.equal(evPruned.resolved.length, 1);
+  Expect.equal(evPruned.mates.length, 0);
+}
+
+@:test function idFieldSubAssemblyPropagationAndBlueprintHashStability():Void {
+  final reg = fullRegistry();
+
+  // Sub-assembly whose internal set, pose, and derived param all use #id.field expressions.
+  final subSource =
+    'assembly "IdRef Submodule" {
+  length_unit = "mm"
+  use "lug" { component = "acme.lug" version = "1.0" }
+  use "servo" { component = "acme.servo" version = "1.0" }
+
+  param "width" #p_w { value = 60mm export = true }
+  param "power" #p_pow { value = 500W export = true }
+  param "offset_x" #p_ox { value = #p_w.value / 2 }
+
+  component "Mount" #mount {
+    of = "lug"
+    x = 0mm
+    set "width" { value = #p_w.value }
+  }
+  component "Drive" #drive {
+    of = "servo"
+    x = #p_ox.value
+    set "power" { value = #p_pow.value }
+  }
+  port "shaft" { target = "drive.shaft" }
+}';
+
+  ComponentAssembly.registerSubAssembly(reg, "acme.idref-sub", "1.0.0", subSource, "IdRef Submodule").unwrap();
+
+  final parentSource =
+    'assembly "Parent Cell" {
+  length_unit = "mm"
+  use "sub" { component = "acme.idref-sub" version = "1.0.0" }
+  param "cell_width" #p_cw { value = 90mm export = true }
+  param "cell_power" #p_cp { value = 900W export = true }
+
+  component "Unit A" #u1 {
+    of = "sub"
+    set "width" { value = #p_cw.value }
+    set "power" { value = #p_cp.value }
+  }
+}';
+
+  final ev = ComponentAssembly.open(parentSource, reg).unwrap();
+  Expect.that(!ev.hasErrors());
+  final u1 = ev.occurrence("u1") ?? throw new Exception("Missing u1");
+  final bp = u1.blueprint ?? throw new Exception("Missing sub-assembly blueprint");
+  switch bp.body {
+    case SubAssembly(children):
+      Expect.equal(children.length, 2);
+      final driveChild = children.find(c -> c.id == "drive") ?? throw new Exception("Missing drive child");
+      Expect.that(Math.abs(driveChild.pose.ox - 45.0) < 1e-6); // 90 / 2
+      switch driveChild.inputs.get("power") {
+        case Number(n, "power"): Expect.that(Math.abs(n - 900.0) < 1e-6);
+        default: throw new Exception("Expected propagated power == 900W");
+      }
+      final mountChild = children.find(c -> c.id == "mount") ?? throw new Exception("Missing mount child");
+      switch mountChild.inputs.get("width") {
+        case Number(n, "length"): Expect.that(Math.abs(n - 90.0) < 1e-6);
+        default: throw new Exception("Expected propagated width == 90mm");
+      }
+    default:
+      throw new Exception("Expected SubAssembly body");
+  }
+
+  // Lockfile capture & verify is clean and deterministic with #id.field sub-assembly formulas.
+  final lock1 = ComponentLockfile.capture(ev).unwrap();
+  final lock2 = ComponentLockfile.capture(ComponentAssembly.open(parentSource, reg).unwrap()).unwrap();
+  Expect.equal(lock1, lock2);
+  Expect.that(ComponentLockfile.verify(ev, lock1).unwrap().clean);
+
+  // BlueprintHash deterministically hashes Expression.ReferencePath inside HxonPart sources,
+  // ignoring formatting/comments while distinguishing block IDs and member paths.
+  final partRefA = 'part "Plate" { param "w" #p_w { value = 80mm } block "B" #b1 { x = #p_w.value y = 10mm z = 5mm } }';
+  final partRefAComment =
+    '// comment\npart "Plate" {\n  param "w" #p_w { value = 80mm }\n  block "B" #b1 {\n    x = #p_w.value\n    y = 10mm\n    z = 5mm\n  }\n}\n';
+  final partRefB =
+    'part "Plate" { param "w" #p_width { value = 80mm } block "B" #b1 { x = #p_width.value y = 10mm z = 5mm } }';
+  final partRefC = 'part "Plate" { param "w" #p_w { value = 80mm } block "B" #b1 { x = #p_w.other y = 10mm z = 5mm } }';
+  final bpA = new Blueprint("hash.test", "1.0", HxonPart("d", partRefA, new Map()), [], [], []);
+  final bpAComment = new Blueprint("hash.test", "1.0", HxonPart("d", partRefAComment, new Map()), [], [], []);
+  final bpB = new Blueprint("hash.test", "1.0", HxonPart("d", partRefB, new Map()), [], [], []);
+  final bpC = new Blueprint("hash.test", "1.0", HxonPart("d", partRefC, new Map()), [], [], []);
+  Expect.that(BlueprintHash.canonical(bpA).contains('RefP("p_w",["value"])'));
+  Expect.equal(BlueprintHash.digest(bpA), BlueprintHash.digest(bpAComment));
+  Expect.that(BlueprintHash.digest(bpA) != BlueprintHash.digest(bpB));
+  Expect.that(BlueprintHash.digest(bpA) != BlueprintHash.digest(bpC));
 }

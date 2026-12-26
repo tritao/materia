@@ -7,15 +7,15 @@ assembly "6-Axis MIG Robot Welding Cell" #rw_cell {
   use "weld_table" { component = "machinekit:worktable" version = "1" }
   use "robot_unit" { component = "machines.robot-welder.welding-robot-unit" version = "1.0.0" }
 
-  param "enclosure_width" { value = 2200mm export = true }
-  param "table_width" { value = 1000mm export = true }
+  param "enclosure_width" #p_enclosure_width { value = 2200mm export = true }
+  param "table_width" #p_table_width { value = 1000mm export = true }
 
   component "Welding Safety & Fume Enclosure" #enclosure {
     of = "enclosure"
     x = 0mm
     y = 0mm
     z = 0mm
-    set "widthMm" { value = param.enclosure_width.value }
+    set "widthMm" { value = #p_enclosure_width.value }
     set "depthMm" { value = 1600mm }
     set "heightMm" { value = 2100mm }
     set "hasInterlockDoor" { value = true }
@@ -38,7 +38,7 @@ assembly "6-Axis MIG Robot Welding Cell" #rw_cell {
     y = 0mm
     z = 0mm
     set "kind" { value = "weld" }
-    set "widthMm" { value = param.table_width.value }
+    set "widthMm" { value = #p_table_width.value }
     set "depthMm" { value = 800mm }
     set "heightMm" { value = 800mm }
   }

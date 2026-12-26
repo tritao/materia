@@ -8,9 +8,9 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
   use "screwdriver" { component = "machinekit:screwdriver-head" version = "1" }
   use "feeder" { component = "machines.robot-screwdriver.screw-feeder-bowl" version = "1.0.0" }
 
-  param "bench_height" { value = 850mm export = true }
-  param "screw_size" { value = "M4" export = true }
-  param "max_torque_nm" { value = 3.5Nm export = true }
+  param "bench_height" #p_bench_height { value = 850mm export = true }
+  param "screw_size" #p_screw_size { value = "M4" export = true }
+  param "max_torque_nm" #p_max_torque_nm { value = 3.5Nm export = true }
 
   component "Slotted Fastening Worktable" #bench {
     of = "worktable"
@@ -20,7 +20,7 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
     set "kind" { value = "slotted" }
     set "widthMm" { value = 1400mm }
     set "depthMm" { value = 900mm }
-    set "heightMm" { value = param.bench_height.value }
+    set "heightMm" { value = #p_bench_height.value }
   }
 
   component "Reach850 Collaborative Robot Arm" #cobot {
@@ -39,8 +39,8 @@ assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
 
   component "M4 Auto-Feed Vacuum Screwdriver Head" #screwdriver {
     of = "screwdriver"
-    set "screwSize" { value = param.screw_size.value }
-    set "maxTorqueNm" { value = param.max_torque_nm.value }
+    set "screwSize" { value = #p_screw_size.value }
+    set "maxTorqueNm" { value = #p_max_torque_nm.value }
     set "hasVacuumNose" { value = true }
     set "strokeMm" { value = 40mm }
   }

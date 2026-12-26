@@ -51,15 +51,17 @@ class AssemblyParam {
   public final formula:Bool;
   public final expression:Null<String>;
   public final offset:Int;
+  public final id:Null<String>;
 
   public function new(name:String, value:Null<Value>, exported:Bool, formula:Bool, expression:Null<String>,
-      offset:Int) {
+      offset:Int, ?id:String) {
     this.name = name;
     this.value = value;
     this.exported = exported;
     this.formula = formula;
     this.expression = expression;
     this.offset = offset;
+    this.id = id;
   }
 }
 
@@ -311,6 +313,7 @@ class EvaluatedAssembly {
 
   final usesByAlias:Map<String, AssemblyUse>;
   final paramsByName:Map<String, AssemblyParam>;
+  final paramsById:Map<String, AssemblyParam>;
   final variantsById:Map<String, AssemblyVariant>;
   final resolvedById:Map<String, ResolvedOccurrence>;
   internal final unresolvedById:Map<String, UnresolvedOccurrence>;
@@ -339,7 +342,11 @@ class EvaluatedAssembly {
     usesByAlias = new Map();
     for (u in uses) if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);
     paramsByName = new Map();
-    for (p in params) if (!paramsByName.exists(p.name)) paramsByName.set(p.name, p);
+    paramsById = new Map();
+    for (p in params) {
+      if (!paramsByName.exists(p.name)) paramsByName.set(p.name, p);
+      if (p.id != null && !paramsById.exists(p.id)) paramsById.set(p.id, p);
+    }
     variantsById = new Map();
     for (v in variants) if (!variantsById.exists(v.id)) variantsById.set(v.id, v);
     resolvedById = new Map();
@@ -361,6 +368,8 @@ class EvaluatedAssembly {
   public function useByAlias(alias:String):Null<AssemblyUse> return usesByAlias.get(alias);
 
   public function param(name:String):Null<AssemblyParam> return paramsByName.get(name);
+
+  public function paramById(id:String):Null<AssemblyParam> return paramsById.get(id);
 
   public function variant(id:String):Null<AssemblyVariant> return variantsById.get(id);
 

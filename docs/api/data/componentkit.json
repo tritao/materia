@@ -370,6 +370,62 @@
        "static": true
       },
       {
+       "name": "fromEulerDeg",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, yawDeg:Float, pitchDeg:Float, rollDeg:Float):BlueprintPose",
+       "static": true,
+       "doc": "Construct a pose from translation (mm) and intrinsic Z-Y-X Euler angles in degrees (yaw, pitch, roll)."
+      },
+      {
+       "name": "rotationAroundAxisDeg",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, pz:Float, ux:Float, uy:Float, uz:Float, angleDeg:Float):BlueprintPose",
+       "static": true,
+       "doc": "Construct a rigid rotation around axis `(ux, uy, uz)` passing through pivot `(px, py, pz)` by `angleDeg`."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(child:BlueprintPose):BlueprintPose",
+       "doc": "Compose this SE(3) frame with `child` (`this * child`)."
+      },
+      {
+       "name": "invert",
+       "kind": "method",
+       "signature": "():BlueprintPose",
+       "doc": "Rigid SE(3) inverse (`R^T`, `-R^T * o`)."
+      },
+      {
+       "name": "transformPoint",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
+       "doc": "Transform a 3D point `(x, y, z)` from this frame into world coordinates (`o + R * p`)."
+      },
+      {
+       "name": "transformVector",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
+       "doc": "Transform a 3D direction vector `(x, y, z)` by this frame's rotation (`R * v`)."
+      },
+      {
+       "name": "closeTo",
+       "kind": "method",
+       "signature": "(other:BlueprintPose, posTol:Float = 1e-3, rotTol:Float = 1e-3):Bool",
+       "doc": "Element-wise closeness check on translation (`posTol`) and basis axes (`rotTol`)."
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "(other:BlueprintPose):Float",
+       "doc": "Euclidean distance in millimetres between this pose's origin and `other`'s origin."
+      },
+      {
+       "name": "rotationErrorRad",
+       "kind": "method",
+       "signature": "(other:BlueprintPose):Float",
+       "doc": "Geodesic SO(3) rotation angle error in radians between this pose and `other`."
+      },
+      {
        "name": "isValid",
        "kind": "method",
        "signature": "():Bool"
@@ -1039,6 +1095,63 @@
        "name": "unit",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "QuantityUnits",
+     "kind": "class",
+     "file": "core/componentkit/src/QuantityUnits.hx",
+     "doc": "Single authoritative registry of Materia physical quantity dimensions, canonical display units,\nSI <-> display conversion factors, and HXON expression unit suffixes.\n\nLayer 1 pure data / math: zero native dependencies, Host + Wasm32 + Wasm-GC clean.",
+     "fields": [
+      {
+       "name": "displayUnit",
+       "kind": "method",
+       "signature": "(dimension:String, ?canonicalSiUnit:String):String",
+       "static": true,
+       "doc": "Default Materia display / assembly HXON unit suffix for a physical quantity dimension."
+      },
+      {
+       "name": "siToDisplayFactor",
+       "kind": "method",
+       "signature": "(canonicalSiUnit:String, targetDisplayUnit:String):Float",
+       "static": true,
+       "doc": "Scale factor converting a value from `canonicalSiUnit` into `targetDisplayUnit` (`display = si * factor`)."
+      },
+      {
+       "name": "displayToSiFactor",
+       "kind": "method",
+       "signature": "(canonicalSiUnit:String, targetDisplayUnit:String):Float",
+       "static": true,
+       "doc": "Scale factor converting a value from `targetDisplayUnit` into `canonicalSiUnit` (`si = display * factor`)."
+      },
+      {
+       "name": "unitFactorToDisplay",
+       "kind": "method",
+       "signature": "(unitSuffix:String):Null<{dimension:String, factor:Float}>",
+       "static": true,
+       "doc": "Look up conversion factor from `unitSuffix` into Materia's canonical display unit for its dimension."
+      },
+      {
+       "name": "populateContext",
+       "kind": "method",
+       "signature": "(ctx:Context):Context",
+       "static": true,
+       "doc": "Populate `ctx.units` from the single authoritative unit registry and return `ctx`."
+      },
+      {
+       "name": "parseDisplayValue",
+       "kind": "method",
+       "signature": "(rawText:String, expectedDimension:String):Result<Float, String>",
+       "static": true,
+       "doc": "Parse a user-entered numeric or dimensioned string (e.g. `\"1.5in\"`, `\"0.5kW\"`, `\"14\"`) into\nMateria's canonical display unit for `expectedDimension`, rejecting unknown or mismatched units."
+      },
+      {
+       "name": "cleanScaled",
+       "kind": "method",
+       "signature": "(value:Float):Float",
+       "static": true,
+       "doc": "Snap tiny floating-point unit-conversion noise (<= 1e-12 relative) back to clean decimals."
       }
      ]
     },

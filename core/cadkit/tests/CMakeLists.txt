@@ -46,6 +46,10 @@ add_executable(cadkit-shape-bytes-smoke shape_bytes_smoke.cpp)
 target_link_libraries(cadkit-shape-bytes-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-shape-bytes-smoke COMMAND cadkit-shape-bytes-smoke)
 
+add_executable(cadkit-feature-graph-smoke feature_graph_smoke.cpp)
+target_link_libraries(cadkit-feature-graph-smoke PRIVATE cadkit::core)
+add_test(NAME cadkit-feature-graph-smoke COMMAND cadkit-feature-graph-smoke)
+
 # Tests use assert for setup calls as well as checks; keep them active in Release.
 foreach(_cadkit_test_target IN ITEMS
         cadkit-c-header-compile
@@ -55,7 +59,8 @@ foreach(_cadkit_test_target IN ITEMS
         cadkit-planar-smoke
         cadkit-naming-smoke
         cadkit-naming-benchmark
-        cadkit-shape-bytes-smoke)
+        cadkit-shape-bytes-smoke
+        cadkit-feature-graph-smoke)
     materia_target_warnings(${_cadkit_test_target})
     if(MSVC)
         target_compile_options(${_cadkit_test_target} PRIVATE /UNDEBUG)

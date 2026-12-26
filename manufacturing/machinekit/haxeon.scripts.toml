@@ -29,7 +29,6 @@ machinekit-printing = { workspace = true }
 machinekit-routing = { workspace = true }
 machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
-machinekit-cobot-arm-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
 machinekit-corexy-printer-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }

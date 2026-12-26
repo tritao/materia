@@ -74,7 +74,6 @@ machinekit-corexy-plotter-example = { workspace = true }
 machinekit-enclosure-kit-example = { workspace = true }
 machinekit-extrusion-frame-example = { workspace = true }
 machinekit-linear-stage-example = { workspace = true }
-machinekit-mobile-base-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-testing = { workspace = true }

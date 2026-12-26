@@ -7,15 +7,15 @@ assembly "6-Axis MIG Welding Robot Unit" #rw_unit {
   use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
   use "mig_torch" { component = "machines.robot-welder.mig-torch-eoat" version = "1.0.0" }
 
-  param "pedestal_height" { value = 700mm export = true }
-  param "reach_mm" { value = 900mm export = true }
+  param "pedestal_height" #p_pedestal_height { value = 700mm export = true }
+  param "reach_mm" #p_reach_mm { value = 900mm export = true }
 
   component "Welder Robot Pedestal" #pedestal {
     of = "pedestal"
     x = 0mm
     y = 0mm
     z = 0mm
-    set "pedestal_height" { value = param.pedestal_height.value }
+    set "pedestal_height" { value = #p_pedestal_height.value }
     set "base_size" { value = 460mm }
     set "column_diameter" { value = 240mm }
     set "top_flange_diameter" { value = 320mm }
@@ -24,7 +24,7 @@ assembly "6-Axis MIG Welding Robot Unit" #rw_unit {
   component "6-Axis Serial Welding Arm" #arm {
     of = "robot_arm"
     set "armClass" { value = "serial" }
-    set "reachMm" { value = param.reach_mm.value }
+    set "reachMm" { value = #p_reach_mm.value }
     set "payloadKg" { value = 10kg }
     set "inverted" { value = false }
     set "j1Deg" { value = 0deg }

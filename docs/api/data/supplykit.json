@@ -904,7 +904,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, supplier:String, width:Null<Quantity>, length:Null<Quantity>, pack:Null<Float>, price:Null<Float>, currency:String, vat:Null<Float>, date:String, link:String, delivery:String, freight:Null<Float>, duty:Null<Float>, shipment:Null<String>, volume:Null<Float>, mass:Null<Float>, minimum:Int, suitable:Bool, origin:String, note:String)",
+       "signature": "(header:BlockHeader, supplier:String, width:Null<Quantity>, length:Null<Quantity>, pack:Null<Float>, price:Null<Float>, currency:String = \"EUR\", vat:Null<Float>, date:String = \"\", link:String = \"\", delivery:String = \"\", freight:Null<Float>, duty:Null<Float>, shipment:Null<String>, volume:Null<Float>, mass:Null<Float>, minimum:Int = 1, suitable:Bool = true, origin:String = \"\", note:String = \"\")",
        "doc": "What a supplier quotes for one pack. Its label is the supplier's product name. Null fields are not known yet."
       }
      ]
@@ -975,7 +975,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, unit:String, note:String, offer:Array<OfferInput>)"
+       "signature": "(header:BlockHeader, unit:String, note:String = \"\", offer:Array<OfferInput>)"
       }
      ]
     },
@@ -1403,7 +1403,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, freight:Float, currency:String, charges:Float, volume:Float, mass:Float, date:String, basis:String)",
+       "signature": "(header:BlockHeader, freight:Float, currency:String = \"EUR\", charges:Float = 0, volume:Float, mass:Float, date:String, basis:String)",
        "doc": "A full load that several offers share, such as a container."
       }
      ]
@@ -1601,7 +1601,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, country:String, site:String, sells:String, contact:String, note:String)"
+       "signature": "(header:BlockHeader, country:String, site:String = \"\", sells:String = \"\", contact:String = \"\", note:String = \"\")"
       }
      ]
     },
@@ -1878,6 +1878,12 @@
        "final": true
       },
       {
+       "name": "schema",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true
+      },
+      {
        "name": "supplier",
        "kind": "method",
        "signature": "(id:String):Null<SupplierInput>"
@@ -1968,7 +1974,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, vat:Float, contractVat:Float, maxAgeDays:Int, currency:Array<CurrencyInput>, shipment:Array<ShipmentInput>, supplier:Array<SupplierInput>, category:Array<CategoryInput>, part:Array<SupplyPartInput>)"
+       "signature": "(header:BlockHeader, vat:Float = 23, contractVat:Float = 6, maxAgeDays:Int = 90, currency:Array<CurrencyInput>, shipment:Array<ShipmentInput>, supplier:Array<SupplierInput>, category:Array<CategoryInput>, part:Array<SupplyPartInput>)"
       }
      ]
     },
@@ -2028,7 +2034,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, product:String, alternatives:Array<String>, per:String, amount:Float, cover:String, basis:String)",
+       "signature": "(header:BlockHeader, product:String, alternatives:Array<String>, per:String = \"fixed\", amount:Float, cover:String = \"\", basis:String = \"\")",
        "doc": "A general need: `amount` product units, waste included, for each unit of the measure `per`."
       }
      ]
@@ -2109,7 +2115,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, cost:String, labour:Float, sundries:Float, basis:String, contract:Bool, item:Array<SupplyItemInput>)",
+       "signature": "(header:BlockHeader, cost:String = \"\", labour:Float = 0, sundries:Float = 0, basis:String = \"\", contract:Bool = true, item:Array<SupplyItemInput>)",
        "doc": "One part of the bill of materials. With a `cost` line it can be compared with that line of a budget, where labour and\nsundries (small items without offers) are gross euros per unit and the rest is materials."
       }
      ]
