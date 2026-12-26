@@ -9,6 +9,7 @@ import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
 import archkit.Plan;
+import bimkit.geometry.CompiledBlueprintCache;
 import bimkit.geometry.LiveModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
@@ -21,6 +22,7 @@ typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 class ArchitectureSession implements Observable implements std.Disposable {
   public final live:LiveModel;
+  @:unobservable public final blueprintCache:CompiledBlueprintCache;
   public private(set) var sourcePath:Null<String>;
   public var frameSelection:Null<Void->Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
@@ -826,12 +828,19 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public function new(session:ProjectDocumentSession, source:String, ?sourcePath:String) {
     this.session = session;
     this.sourcePath = sourcePath;
+    final cache = new CompiledBlueprintCache();
     geometry = new ArchitectureGeometry(workbenches);
     plan = switch loadPlan(source, sourcePath, framingkit.authoring.FramingAuthoring.extension()) {
       case Ok(loaded): loaded;
-      case Err(reason): throw new Exception('Could not load the building: $reason');
+      case Err(reason):
+        cache.dispose();
+        throw new Exception('Could not load the building: $reason');
     };
-    live = new LiveModel(plan.building);
+    live = try new LiveModel(plan.building, cache) catch (error:Exception) {
+      cache.dispose();
+      throw error;
+    };
+    blueprintCache = cache;
     draft = source;
     checks = new BuildingChecks(this);
     for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
@@ -866,7 +875,10 @@ class ArchitectureSession implements Observable implements std.Disposable {
     return Ok(plan);
   }
 
-  public function dispose():Void live.close();
+  public function dispose():Void {
+    live.close();
+    blueprintCache.dispose();
+  }
 
   function chooseAssembly():Void {
     final input = plan.binding.value;
@@ -970,9 +982,14 @@ class ArchitectureSession implements Observable implements std.Disposable {
   }
 
   function projectGeometry(candidate:Plan):Void {
-    live.apply(candidate.building, _ -> {
-      geometry.prepare(live, candidate.building, session.scene, shownServices(candidate));
-    });
+    try {
+      live.apply(candidate.building, _ -> {
+        geometry.prepare(live, candidate.building, session.scene, shownServices(candidate));
+      });
+    } catch (error:Exception) {
+      _ = blueprintCache.retainHashList(live.activeBlueprintHashes());
+      throw error;
+    }
     live.cad.clearHistory();
   }
 
@@ -991,6 +1008,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
   // The project owns undo and redo. Both replay validated snapshots through the same transaction.
   function install(candidate:Plan):Void {
     projectGeometry(candidate);
+    _ = blueprintCache.retainHashList(live.activeBlueprintHashes());
     final storey = plan.levels[floorIndex].id;
     if (candidate.building.terrain?.id != plan.building.terrain?.id || candidate.building.roofs.length
       != plan.building.roofs.length || candidate.building.columns.length != plan.building.columns.length

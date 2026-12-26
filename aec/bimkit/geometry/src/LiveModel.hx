@@ -30,9 +30,11 @@ private class SnapshotChange implements DocumentChange {
 /** A session owns a `bimkit.core.Building` projected into a CadKit `Document` with undo history. */
 class LiveModel implements std.Disposable {
   public final cad:Document;
+  public final blueprintCache:CompiledBlueprintCache;
   public private(set) var building:Building;
 
   final hooks:CadProjectionHooks;
+  final ownsBlueprintCache:Bool;
   // Invalidate on history replay. CadKit restores individual elements in reverse order.
   var solids = new SolidChecks();
   var index:Null<Map<String, Element>>;
@@ -43,12 +45,35 @@ class LiveModel implements std.Disposable {
     index = null;
   }
 
-  public function new(initial:Building) {
+  public function new(initial:Building, ?blueprintCache:CompiledBlueprintCache) {
     building = initial;
-    final built = Materialize.buildChecked(building, solids);
+    final owns = blueprintCache == null;
+    final cache = blueprintCache ?? new CompiledBlueprintCache();
+    final built = try Materialize.buildChecked(building, solids, cache) catch (error:Exception) {
+      if (owns) cache.close();
+      throw error;
+    };
+    this.ownsBlueprintCache = owns;
+    this.blueprintCache = cache;
     cad = built.cad;
     hooks = built.hooks;
     cad.clearHistory();
+  }
+
+  /** Content hashes of all opening blueprints currently referenced by live CAD definitions. */
+  public function activeBlueprintHashes():Array<String> {
+    final seen = new Map<String, Bool>();
+    final out:Array<String> = [];
+    for (def in cad.allDefinitions()) {
+      final prop = def.property("ifc.ArchKit.BlueprintHash");
+      if (prop == null) continue;
+      final hash = prop.value.asString();
+      if (hash != "" && !seen.exists(hash)) {
+        seen.set(hash, true);
+        out.push(hash);
+      }
+    }
+    return out;
   }
 
   public function exportIfc(?timestamp:String):String return IfcExporter.encode(cad, timestamp);
@@ -334,7 +359,7 @@ class LiveModel implements std.Disposable {
         final member = Materialize.polygonPart(cad, element(l.id), part);
         register(part.id, member);
         for (o in part.openings) elements().set(o.id,
-          Materialize.hosted(cad, next.id, element(l.id), member, part.depth, o.along, o, types));
+          Materialize.hosted(cad, next.id, element(l.id), member, part.depth, o.along, o, types, blueprintCache));
       }
       for (panel in l.slabs) {
         final member = lookup(panel.id);
@@ -372,7 +397,7 @@ class LiveModel implements std.Disposable {
           CadProjection.stageOpeningPosition(cad, instance.id, o.along - w.startTrim, o.sill);
         }
         for (o in w.openings) if (lookup(o.id) == null)
-          elements().set(o.id, Materialize.opening(cad, next.id, element(l.id), wall, w, o, types));
+          elements().set(o.id, Materialize.opening(cad, next.id, element(l.id), wall, w, o, types, blueprintCache));
         Materialize.layers(cad, wall, w, l.clearHeight, head);
       }
     }
@@ -435,16 +460,19 @@ class LiveModel implements std.Disposable {
       tx.cancel();
       index = null;
       CadProjection.recomputeAfterReplay(cad);
+      if (ownsBlueprintCache) _ = blueprintCache.retainHashList(activeBlueprintHashes());
       throw error;
     }
     tx.commit();
     solids = checks;
     building = next;
+    if (ownsBlueprintCache) _ = blueprintCache.retainHashList(activeBlueprintHashes());
   }
 
   public function close():Void {
     CadProjection.removeHooks(cad, hooks);
     cad.close();
+    if (ownsBlueprintCache) blueprintCache.close();
   }
 
   public function dispose():Void close();

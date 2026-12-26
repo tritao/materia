@@ -26,9 +26,15 @@ import std.expression.Value;
 
 /** Hosted opening 3D solids compiled exclusively through ADR-006 `BlueprintCompiler`. */
 class OpeningDefinition {
-  /** Compile an ADR-006 opening `Blueprint` (`archkit.window` or `archkit.door`) into a CadKit
-      `CompiledBlueprint` via `BlueprintCompiler`, verifying solid geometry and wall-opening port. */
-  public static function compileBlueprint(blueprint:Blueprint):Result<CompiledBlueprint, String> {
+  /** Compile an ADR-006 opening `Blueprint` (`archkit.window` or `archkit.door`) into a caller-owned
+      CadKit `CompiledBlueprint` via `BlueprintCompiler`, verifying solid geometry and wall-opening port.
+      When `cache` is provided, identical blueprints hit the cache and return an independently owned clone. */
+  public static function compileBlueprint(blueprint:Blueprint,
+      ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
+    if (cache != null) {
+      final cached = try cache.getOrCompileOpening(blueprint);
+      return Ok(cached.cloneCompiled());
+    }
     final openingPort = blueprint.port("opening");
     if (openingPort == null || openingPort.kind != "archkit.wall-opening")
       return Err('Blueprint "${blueprint.componentId}" missing archkit.wall-opening port "opening"');
@@ -48,19 +54,28 @@ class OpeningDefinition {
   /** Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and install a
       BIM-hostable CadKit `Definition`. */
   public static function fromOpening(document:Document, name:String, opening:Opening, wallDepth:Float,
-      ?wallFace:String):Result<Definition, String> {
+      ?wallFace:String, ?cache:CompiledBlueprintCache):Result<Definition, String> {
     final bp = try OpeningBlueprint.fromOpening(opening, wallDepth, wallFace);
-    return fromBlueprint(document, name, bp, opening);
+    return fromBlueprint(document, name, bp, opening, cache);
   }
 
   /** Compile an ADR-006 opening `Blueprint` via `BlueprintCompiler` and install a reusable,
-      BIM-hostable CadKit `Definition` with both `"body"` geometry and `"opening"` wall-cut tool. */
+      BIM-hostable CadKit `Definition` with both `"body"` geometry and `"opening"` wall-cut tool.
+      When `cache` is provided, borrows the cached `CompiledBlueprint` without cloning or closing it. */
   public static function fromBlueprint(document:Document, name:String, blueprint:Blueprint,
-      ?spec:Opening):Result<Definition, String> {
-    final compiled = try compileBlueprint(blueprint);
-    defer compiled.close();
+      ?spec:Opening, ?cache:CompiledBlueprintCache):Result<Definition, String> {
+    var ownedCompiled:Null<CompiledBlueprint> = null;
+    defer if (ownedCompiled != null) ownedCompiled.close();
+    final compiledInfo = if (cache != null) {
+      final cached = try cache.getOrCompileOpening(blueprint);
+      {port: cached.port("opening"), hash: cached.blueprintHash};
+    } else {
+      final fresh = try compileBlueprint(blueprint);
+      ownedCompiled = fresh;
+      {port: fresh.port("opening"), hash: fresh.blueprintHash};
+    };
 
-    final openingPort = compiled.port("opening");
+    final openingPort = compiledInfo.port;
     if (openingPort == null) return Err('Opening blueprint "${blueprint.componentId}" missing resolved "opening" port');
 
     final width = readBpLength(openingPort.metadata, ["width"]);
@@ -143,7 +158,7 @@ class OpeningDefinition {
         BimSchema.ElementClass));
       definition.setProperty(TypedProperty.text("ifc.ArchKit.BlueprintId", blueprint.componentId));
       definition.setProperty(TypedProperty.text("ifc.ArchKit.BlueprintVersion", blueprint.version));
-      definition.setProperty(TypedProperty.text("ifc.ArchKit.BlueprintHash", compiled.blueprintHash));
+      definition.setProperty(TypedProperty.text("ifc.ArchKit.BlueprintHash", compiledInfo.hash));
       definition.setProperty(TypedProperty.integer("ifc.ArchKit.InfillCount", bodyOut.infillCount));
       definition.setProperty(TypedProperty.integer("ifc.ArchKit.TrimCount", bodyOut.trimCount));
       definition.setProperty(TypedProperty.integer("ifc.ArchKit.ThresholdCount", bodyOut.thresholdCount));

@@ -10,6 +10,7 @@ name = "bimkit-geometry-tests"
 "bimkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
+"cabinetrykit" = { workspace = true }
 "cadkit" = { workspace = true }
 "componentkit" = { workspace = true }
 "terrainkit" = { workspace = true }

@@ -4,6 +4,7 @@ import app.workbench.BuiltinWorkbenches;
 import app.workbench.WorkbenchRegistry;
 import bimkit.core.Site;
 import bimkit.core.Site.PlacedBuilding;
+import bimkit.geometry.CompiledBlueprintCache;
 import bimkit.geometry.LiveModel;
 import deliverykit.SiteBudget;
 import deliverykit.SiteCheck;
@@ -47,14 +48,17 @@ class SiteSession implements Observable implements std.Disposable {
 
   @:unobservable var buildingFileSnapshots:Map<String, String> = new Map();
   @:unobservable var liveModels:Map<String, LiveModel> = new Map();
+  @:unobservable public final blueprintCache:CompiledBlueprintCache = new CompiledBlueprintCache();
   @:unobservable final workbenches:WorkbenchRegistry = BuiltinWorkbenches.standard();
 
   public function new(source:String, ?sourcePath:String) {
     this.source = source;
     this.sourcePath = sourcePath;
-    final loaded = switch loadState(source, sourcePath) {
+    final loaded = switch loadState(source, sourcePath, blueprintCache) {
       case Ok(v): v;
-      case Err(reason): throw new Exception('Could not load the site: $reason');
+      case Err(reason):
+        blueprintCache.dispose();
+        throw new Exception('Could not load the site: $reason');
     };
     document = loaded.document;
     liveModels = loaded.models;
@@ -65,6 +69,7 @@ class SiteSession implements Observable implements std.Disposable {
     check = delivery.siteCheck ?? SiteCheck.forDocument(document);
     budget = delivery.siteBudget;
     budgetError = delivery.siteBudgetError;
+    pruneBlueprintCache(liveModels);
   }
 
   /** Number of unique compiled building `LiveModel` handles owned by this session. */
@@ -104,10 +109,16 @@ class SiteSession implements Observable implements std.Disposable {
   public function reloadExternal(diskSource:String, ?diskPath:String):Result<PreparedSiteScene, String> {
     if (closed) return Err("Site session is closed");
     final resolvedPath = diskPath ?? sourcePath;
-    final loaded = try loadState(diskSource, resolvedPath);
+    final loaded = switch loadState(diskSource, resolvedPath, blueprintCache) {
+      case Ok(v): v;
+      case Err(reason):
+        pruneBlueprintCache(liveModels);
+        return Err(reason);
+    };
     final prepared = try composeScene(loaded.document, loaded.models, revision + 1, workbenches)
       catch (e:Exception) {
         disposeModels(loaded.models);
+        pruneBlueprintCache(liveModels);
         return Err(e.message);
       };
     final oldModels = liveModels;
@@ -124,6 +135,7 @@ class SiteSession implements Observable implements std.Disposable {
     budget = delivery.siteBudget;
     budgetError = delivery.siteBudgetError;
     disposeModels(oldModels);
+    pruneBlueprintCache(liveModels);
     return Ok(prepared);
   }
 
@@ -140,19 +152,29 @@ class SiteSession implements Observable implements std.Disposable {
     closed = true;
     disposeModels(liveModels);
     liveModels = new Map();
+    blueprintCache.dispose();
+  }
+
+  function pruneBlueprintCache(models:Map<String, LiveModel>):Void {
+    final retained = new Map<String, Bool>();
+    for (live in models) {
+      for (hash in live.activeBlueprintHashes()) retained.set(hash, true);
+    }
+    _ = blueprintCache.retainHashes(retained);
   }
 
   function syncDelivery():Void {
     _ = delivery.installSiteDocument(document, sourcePath);
   }
 
-  static function loadState(source:String, sourcePath:Null<String>):Result<{
-    document:SiteDocument,
-    models:Map<String, LiveModel>,
-    warnings:Map<String, String>,
-    referencedPaths:Array<String>,
-    snapshots:Map<String, String>
-  }, String> {
+  static function loadState(source:String, sourcePath:Null<String>,
+      blueprintCache:CompiledBlueprintCache):Result<{
+        document:SiteDocument,
+        models:Map<String, LiveModel>,
+        warnings:Map<String, String>,
+        referencedPaths:Array<String>,
+        snapshots:Map<String, String>
+      }, String> {
     final snapshots = new Map<String, String>();
     final referencedPaths:Array<String> = [];
     function trackedRead(filePath:String):Result<String, String> {
@@ -197,7 +219,7 @@ class SiteSession implements Observable implements std.Disposable {
       final key = uniquePlanKey(doc, i, placed);
       if (!models.exists(key) && !warnings.exists(key)) {
         try {
-          models.set(key, new LiveModel(plan.building));
+          models.set(key, new LiveModel(plan.building, blueprintCache));
         } catch (e:Exception) {
           // If an individual building exceeds an OCCT blueprint input bound (e.g. high-bay clerestory
           // windows), keep the site open and render its validated volumetric BIM geometry instead.

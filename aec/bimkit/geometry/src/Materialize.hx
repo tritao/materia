@@ -330,15 +330,17 @@ class Materialize {
   }
 
   public static function opening(cad:Document, buildingId:String, storey:Element, wall:Element,
-      w:Wall, o:bimkit.core.Opening, types:Map<String, Definition>):cadkit.parametric.InstanceElement {
-    return hosted(cad, buildingId, storey, wall, w.assembly.thickness, o.along - w.startTrim, o, types);
+      w:Wall, o:bimkit.core.Opening, types:Map<String, Definition>,
+      ?cache:CompiledBlueprintCache):cadkit.parametric.InstanceElement {
+    return hosted(cad, buildingId, storey, wall, w.assembly.thickness, o.along - w.startTrim, o, types, cache);
   }
 
   /** Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)
       onto `wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity. */
   public static function hostedBlueprint(cad:Document, buildingId:String, storey:Element, wall:Element,
       along:Float, sill:Float, id:String, label:String, blueprint:Blueprint,
-      types:Map<String, Definition>, ?spec:bimkit.core.Opening):Result<cadkit.parametric.InstanceElement, String> {
+      types:Map<String, Definition>, ?spec:bimkit.core.Opening,
+      ?cache:CompiledBlueprintCache):Result<cadkit.parametric.InstanceElement, String> {
     final hash = blueprint.hash();
     final hashBytes = hash.utf8Bytes();
     final shortHash = hashBytes.length <= 16 ? hash : hash.slice(hash.startIndex(), hashBytes.textIndex(16));
@@ -346,7 +348,7 @@ class Materialize {
     final name = '${blueprint.componentId}-$shortHash$cutSuffix';
     final cached = types.get(name);
     final type = if (cached != null) cached else {
-      final created = try OpeningDefinition.fromBlueprint(cad, name, blueprint, spec);
+      final created = try OpeningDefinition.fromBlueprint(cad, name, blueprint, spec, cache);
       types.set(name, created);
       created;
     };
@@ -367,30 +369,32 @@ class Materialize {
   /** Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `wall`. */
   public static function hostedOpeningBlueprint(cad:Document, buildingId:String, storey:Element, wall:Element,
       wallDepth:Float, along:Float, o:bimkit.core.Opening, types:Map<String, Definition>,
-      ?wallFace:String):Result<cadkit.parametric.InstanceElement, String> {
+      ?wallFace:String, ?cache:CompiledBlueprintCache):Result<cadkit.parametric.InstanceElement, String> {
     final bp = try OpeningBlueprint.fromOpening(o, wallDepth, wallFace);
-    return hostedBlueprint(cad, buildingId, storey, wall, along, o.sill, o.id, o.label, bp, types, o);
+    return hostedBlueprint(cad, buildingId, storey, wall, along, o.sill, o.id, o.label, bp, types, o, cache);
   }
 
   internal static function hosted(cad:Document, buildingId:String, storey:Element, wall:Element, t:Float,
-      along:Float, o:bimkit.core.Opening, types:Map<String, Definition>):cadkit.parametric.InstanceElement {
-    return switch hostedOpeningBlueprint(cad, buildingId, storey, wall, t, along, o, types) {
+      along:Float, o:bimkit.core.Opening, types:Map<String, Definition>,
+      ?cache:CompiledBlueprintCache):cadkit.parametric.InstanceElement {
+    return switch hostedOpeningBlueprint(cad, buildingId, storey, wall, t, along, o, types, null, cache) {
       case Ok(instance): instance;
       case Err(message): throw new BimError(message);
     };
   }
 
   /** Caller owns the returned CadKit document. A failed candidate is closed before propagation. */
-  public static function build(snapshot:Building):Document {
-    final built = buildChecked(snapshot, new SolidChecks());
+  public static function build(snapshot:Building, ?cache:CompiledBlueprintCache):Document {
+    final built = buildChecked(snapshot, new SolidChecks(), cache);
     CadProjection.removeHooks(built.cad, built.hooks);
     return built.cad;
   }
 
-  internal static function buildChecked(snapshot:Building, verified:SolidChecks):{
-    cad:Document,
-    hooks:CadProjectionHooks
-  } {
+  internal static function buildChecked(snapshot:Building, verified:SolidChecks,
+      ?cache:CompiledBlueprintCache):{
+        cad:Document,
+        hooks:CadProjectionHooks
+      } {
     final cad = new Document(null, false);
     final hooks = CadProjection.installHooks(cad);
     try {
@@ -460,7 +464,7 @@ class Materialize {
           }
           for (part in snapshot.polygonParts(level)) {
             final member = polygonPart(cad, storey, part);
-            for (o in part.openings) _ = hosted(cad, snapshot.id, storey, member, part.depth, o.along, o, types);
+            for (o in part.openings) _ = hosted(cad, snapshot.id, storey, member, part.depth, o.along, o, types, cache);
             tag(snapshot.id, member, part.id);
             checks.push({element: member, volume: part.volume()});
           }
@@ -481,7 +485,7 @@ class Materialize {
             _ = CadProjection.stageAddToStorey(cad, storey.id, wall.id);
             var area = w.span() * level.clearHeight;
             for (o in w.openings) {
-              _ = opening(cad, snapshot.id, storey, wall, w, o, types);
+              _ = opening(cad, snapshot.id, storey, wall, w, o, types, cache);
               area -= o.cutArea();
             }
             layers(cad, wall, w, level.clearHeight, head);
