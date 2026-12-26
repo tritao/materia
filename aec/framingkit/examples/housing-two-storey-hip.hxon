@@ -1,0 +1,524 @@
+// Casa Serra T3: 2-storey L-shaped hip/dormer LGS house (10.2 x 9.3 m L-footprint, 159 m² gross).
+// Imports the shared Casa Pátio LGS kit and exercises multi-storey wall + floor framing,
+// internal U-stair, complex L-shaped hip/valley roof with shed dormer and circular flue,
+// ADR-006 components, native #id.field expressions, and declarative MEP across both storeys.
+import "../../archkit/examples/kits/casa-patio-lgs.hxon"
+
+Building "Casa Serra T3 Two-Storey Hip" #1 {
+  exterior = #c2
+  partition = #c1
+  windowType "Bedroom" #fe3 {
+    width = 1200mm
+    height = 1400mm
+    sill = 850mm
+    operation = "tilt-and-turn"
+    frameWidth = 55mm
+    frameDepth = 80mm
+    frameFinish = "black"
+    frameMaterial = #bc1
+    panelMaterial = #bc2
+    panelThickness = 24mm
+    sillThickness = 20mm
+    sillProjection = 40mm
+    trimMaterial = #bc1
+  }
+  use "HVAC Split" #u_hvac { component = "archkit.hvac_unit" }
+  use "ITED Cabinet" #u_cabinet { component = "archkit.electrical_cabinet" }
+  use "Wet-Wall Frame" #u_frame { component = "archkit.service_frame" }
+  defaults wall { steelRoofHead = false steelBase = "none" }
+  defaults window { fitted = "workshop" installationGap = 10mm bracketPitch = 600mm }
+  defaults furniture { width = 600mm depth = 600mm }
+  defaults servicePoint { height = 450mm }
+  defaults mepCircuit {
+    system = "electrical"
+    diameter = 20mm
+    corridor = "skirting"
+    maxPoints = 8
+  }
+  defaults mepPipe { diameter = 20mm corridor = "chase" }
+  circuit "Ground lighting" #c01 {
+    code = "01"
+    type = "lighting"
+    group = "A"
+    load = 4
+  }
+  circuit "Ground sockets" #c02 { code = "02" type = "sockets" group = "B" }
+  circuit "Upper lighting" #c03 {
+    code = "03"
+    type = "lighting"
+    group = "B"
+    load = 4
+  }
+  circuit "Upper bedroom sockets" #c04 { code = "04" type = "sockets" group = "A" }
+  mepCircuit "Ground lighting" #mc_g_light {
+    circuit = "01"
+    source = #db
+    targets = [#l_liv, #l_kit, #l_ghall]
+    corridor = "loft"
+    loftDrop = -110mm
+  }
+  mepCircuit "Ground sockets" #mc_g_sock {
+    circuit = "02"
+    source = #db
+    targets = [#s_ati, #s_liv_1, #s_kit_1, #s_ghall_1]
+    loftDrop = -110mm
+  }
+  mepCircuit "Ground ITED outlets" #mc_g_ited {
+    system = "telecom"
+    source = #ati
+    targets = [#zap1, #zap2, #zap3, #t_kit]
+    diameter = 25mm
+    corridor = "loft"
+    loftDrop = -110mm
+  }
+  mepCircuit "Ground ITED street" #mc_g_street {
+    system = "telecom"
+    source = #ati
+    targets = [#t_str]
+    diameter = 40mm
+    corridor = "loft"
+    loftDrop = -110mm
+  }
+  mepCircuit "Upper lighting" #mc_u_light {
+    circuit = "03"
+    source = #db_u
+    targets = [#l_u_bed1, #l_u_bed2, #l_u_bed3, #l_u_gal]
+    corridor = "loft"
+  }
+  mepCircuit "Upper sockets" #mc_u_sock {
+    circuit = "04"
+    source = #db_u
+    targets = [#s_u_bed1_1, #s_u_bed2_1, #s_u_bed3_1]
+  }
+  mepCircuit "Upper ITED outlets" #mc_u_ited {
+    system = "telecom"
+    source = #ati_u
+    targets = [#t_u_bed1, #t_u_bed2, #t_u_bed3]
+    diameter = 25mm
+    corridor = "loft"
+    loftDrop = -90mm
+  }
+  mepCircuit "Upper ITED roof" #mc_u_roof {
+    system = "telecom"
+    source = #ati_u
+    targets = [#t_roof]
+    diameter = 40mm
+    corridor = "loft"
+  }
+  mepPipe "Ground bath cold" #mp_g_cold { system = "cold" from = #g_cold_m to = #g_cold_b }
+  mepPipe "Ground bath hot" #mp_g_hot { system = "hot" from = #g_hot_m to = #g_hot_b }
+  mepPipe "Ground bath waste" #mp_g_waste {
+    system = "waste"
+    from = #g_w_in
+    to = #g_w_out
+    diameter = 50mm
+    corridor = "underSlab"
+    minSlope = 2
+  }
+  mepPipe "Upper bath cold" #mp_u_cold { system = "cold" from = #u_cold_m to = #u_cold_b }
+  mepPipe "Upper bath hot" #mp_u_hot { system = "hot" from = #u_hot_m to = #u_hot_b }
+  serviceRun "Upper power riser" #sr_db_u {
+    system = "electrical"
+    diameter = 20mm
+    path = [#db, #db_r1, #db_r2, #db_r2b, #db_r3, #db_u_r1, #db_u]
+  }
+  serviceRun "Upper telecom riser" #sr_ati_u {
+    system = "telecom"
+    diameter = 40mm
+    path = [#ati, #ati_r1, #ati_r2, #ati_r2b, #ati_r3, #ati_u_r1, #ati_u]
+  }
+  level "Ground" #10 {
+    elevation = 0mm
+    height = 3300mm
+    raftThickness = 180mm
+    raftProjection = 90mm
+    raftEdgeWidth = 490mm
+    raftEdgeDrop = 300mm
+    raftEdgeAssembly = #dd1
+    raftExposure = 150mm
+    space "Living + dining" #g_liv {
+      use = "living"
+      width = 6600mm
+      depth = 5100mm
+      door "Entry" #d_entry {
+        face = "south"
+        along = 900mm
+        type = #de1
+        installationGap = 10mm
+        bracketPitch = 600mm
+      }
+      window "Living south" #w_liv_s {
+        face = "south"
+        along = 3900mm
+        type = #fe1
+        shadeProjection = 600mm
+      }
+      window "Living west 1" #w_liv_w { face = "west" along = 900mm type = #fe1 }
+      window "Living west 2" #w_liv_w2 { face = "west" along = 2700mm type = #fe1 }
+      serviceBox "Main DB" #sb_db {
+        face = "south"
+        along = 2120mm
+        z = 1230mm
+        width = 360mm
+        depth = 100mm
+        height = 640mm
+        spaces = 36
+      }
+      serviceBox "Main ATI" #sb_ati {
+        face = "south"
+        along = 2620mm
+        z = 1250mm
+        width = 450mm
+        depth = 130mm
+        height = 600mm
+      }
+      servicePoint "DB" #db {
+        device = "board"
+        face = "south"
+        along = 2300mm
+        offset = -49mm
+        height = 1550mm
+      }
+      servicePoint "DB riser 1" #db_r1 { x = 2300mm y = 300mm height = 1550mm }
+      servicePoint "DB riser 2" #db_r2 { x = 2300mm y = 300mm height = 2875mm }
+      servicePoint "DB riser 2b" #db_r2b { x = 3000mm y = 300mm height = 2875mm }
+      servicePoint "ATI" #ati {
+        device = "cabinet"
+        face = "south"
+        along = 2845mm
+        offset = -49mm
+        height = 1550mm
+      }
+      servicePoint "ATI riser 1" #ati_r1 { x = 2845mm y = 460mm height = 1550mm }
+      servicePoint "ATI riser 2" #ati_r2 { x = 2845mm y = 460mm height = 2835mm }
+      servicePoint "ATI riser 2b" #ati_r2b { x = 3600mm y = 460mm height = 2835mm }
+      servicePoint "ATI pwr" #s_ati {
+        device = "socket"
+        face = "south"
+        along = 2740mm
+        offset = -49mm
+        height = 1400mm
+      }
+      servicePoint "Street" #t_str {
+        device = "street-entry"
+        face = "south"
+        along = 2845mm
+        offset = -450mm
+        height = -300mm
+      }
+      servicePoint "Living S1" #s_liv_1 { device = "socket" face = "south" along = 5600mm }
+      servicePoint "ZAP PC" #zap1 { device = "main-outlet" face = "west" along = 4300mm }
+      servicePoint "ZAP CC" #zap2 { device = "main-outlet" face = "west" along = 4360mm }
+      servicePoint "ZAP FO" #zap3 { device = "main-outlet" face = "west" along = 4420mm }
+      servicePoint "Living light" #l_liv {
+        device = "light"
+        x = #g_liv.width / 2
+        y = #g_liv.depth / 2
+        height = 2800mm
+      }
+      component "Living AC" #c_ac_liv {
+        of = #u_hvac
+        face = "west"
+        along = 600mm
+        height = 2400mm
+        set "kind" { value = "indoor" }
+        set "capacityBtu" { value = 12000 }
+      }
+      component "ITED ATI" #c_ited_ati {
+        of = #u_cabinet
+        face = "south"
+        along = 2620mm
+        height = 1250mm
+        set "kind" { value = "ited_ati" }
+        set "recessed" { value = true }
+        set "depth" { value = 130mm }
+        set "outlets" { value = 6 }
+      }
+    }
+    space "Kitchen" #g_kit {
+      use = "kitchen"
+      x = #g_liv.width
+      width = 3600mm
+      depth = #g_liv.depth
+      door "Terrace" #d_terrace {
+        face = "south"
+        along = 900mm
+        type = #de2
+        installationGap = 10mm
+        bracketPitch = 600mm
+      }
+      window "Kitchen east" #w_kit_e { face = "east" along = 1800mm type = #fe1 }
+      furniture "Corner" #k_cor { face = "north" along = 0mm role = "corner" }
+      furniture "Prep N" #k_pn { after = #k_cor role = "storage" }
+      furniture "Hob" #k_hob { after = #k_pn role = "hob" }
+      furniture "DW" #k_dw { after = #k_hob role = "dishwasher" }
+      furniture "Sink" #k_sink { after = #k_dw role = "sink" }
+      furniture "Fridge" #k_frg { face = "east" along = 300mm role = "fridge" }
+      servicePoint "Kitchen socket" #s_kit_1 { device = "socket" face = "east" along = 3600mm }
+      servicePoint "Kitchen data" #t_kit { device = "outlet" face = "east" along = 3900mm }
+      servicePoint "Kitchen light" #l_kit {
+        device = "light"
+        x = #g_kit.width / 2
+        y = #g_kit.depth / 2
+        height = 2800mm
+      }
+    }
+    space "Stair hall" #g_hall {
+      use = "hall"
+      y = #g_liv.depth
+      width = 4200mm
+      depth = 4200mm
+      window "Stair west" #w_stair_w { face = "west" along = 1500mm type = #fe1 }
+      servicePoint "Hall socket" #s_ghall_1 { device = "socket" face = "north" along = 2800mm }
+      servicePoint "DB riser 3" #db_r3 { x = 3000mm y = 3900mm height = 2875mm }
+      servicePoint "ATI riser 3" #ati_r3 { x = 3600mm y = 3900mm height = 2835mm }
+      servicePoint "Hall light" #l_ghall {
+        device = "light"
+        x = #g_liv.width / 2
+        y = #g_hall.depth / 2
+        height = 2800mm
+      }
+    }
+    space "Utility" #g_util {
+      use = "storage"
+      skirtingAssembly = #aa7
+      x = #g_hall.width
+      y = #g_liv.depth
+      width = #g_liv.width - #g_hall.width
+      depth = 1600mm
+      door "Utility" #d_util { face = "west" along = 350mm type = #de3 }
+      defaults furniture { width = 600mm depth = 700mm }
+      furniture "Washer" #f_wash { face = "east" along = 100mm role = "washer" }
+      furniture "DHW" #f_dhw { after = #f_wash along = 40mm role = "water-heater" }
+    }
+    space "Ground bathroom" #g_wc {
+      use = "bath"
+      skirtingAssembly = #aa7
+      x = #g_util.x
+      y = #g_util.y + #g_util.depth
+      width = #g_util.width
+      depth = #g_hall.depth - #g_util.depth
+      door "Ground bath" #d_gwc { face = "west" along = 400mm type = #de3 }
+      window "Ground bath" #w_gwc { face = "east" along = 1000mm type = #fe2 }
+      defaults furniture { width = 700mm depth = 680mm }
+      furniture "G Shower" #gf_shw {
+        face = "north"
+        along = 100mm
+        width = 1000mm
+        depth = 900mm
+        role = "shower"
+      }
+      furniture "G WC" #gf_wc { after = #gf_shw along = 100mm role = "wc" }
+      furniture "G Basin" #gf_bas { face = "east" along = 300mm role = "basin" }
+      servicePoint "G cold m" #g_cold_m { face = "north" along = 1900mm height = 550mm }
+      servicePoint "G cold s" #g_cold_b { face = "north" along = 300mm height = 550mm }
+      servicePoint "G hot m" #g_hot_m { face = "north" along = 1900mm height = 720mm }
+      servicePoint "G hot s" #g_hot_b { face = "north" along = 300mm height = 720mm }
+      servicePoint "G trap" #g_w_in { x = 1900mm y = 450mm }
+      servicePoint "G drain" #g_w_out { x = 1900mm y = 2000mm height = -400mm }
+      component "Ground wet-wall" #c_sf_gwc {
+        of = #u_frame
+        face = "north"
+        along = 100mm
+        set "layout" { value = "bathroom" }
+        set "width" { value = 2000mm }
+        set "includeShower" { value = false }
+      }
+    }
+  }
+  level "Upper" #20 {
+    elevation = 3300mm
+    height = 3000mm
+    floorProfile = "C150S41"
+    joistSpacing = 600mm
+    space "Bedroom 2" #u_bed2 {
+      use = "bedroom"
+      width = 3300mm
+      depth = 3600mm
+      door "Bed 2" #d_u_b2 { face = "north" along = 1200mm type = #de3 }
+      window "Bed 2" #w_u_b2 { face = "south" along = (#u_bed2.width - #fe3.width) / 2 type = #fe3 }
+      furniture "Wardrobe 2" #f_u_w2 { face = "west" along = 300mm width = 2000mm }
+      servicePoint "Bed 2 socket" #s_u_bed2_1 { device = "socket" face = "south" along = 500mm }
+      servicePoint "Bed 2 data" #t_u_bed2 { device = "outlet" face = "south" along = 2600mm }
+      servicePoint "Bed 2 light" #l_u_bed2 {
+        device = "light"
+        x = #u_bed2.width / 2
+        y = #u_bed2.depth / 2
+        height = 2800mm
+      }
+    }
+    space "Bedroom 3" #u_bed3 {
+      use = "bedroom"
+      x = #u_bed2.width
+      width = #g_liv.width - #u_bed2.width
+      depth = #u_bed2.depth
+      door "Bed 3" #d_u_b3 { face = "north" along = 1100mm type = #de3 }
+      window "Bed 3" #w_u_b3 { face = "south" along = (#u_bed3.width - #fe3.width) / 2 type = #fe3 }
+      furniture "Wardrobe 3" #f_u_w3 { face = "east" along = 300mm width = 2000mm }
+      servicePoint "Bed 3 socket" #s_u_bed3_1 { device = "socket" face = "south" along = 500mm }
+      servicePoint "Bed 3 data" #t_u_bed3 { device = "outlet" face = "south" along = 2600mm }
+      servicePoint "Bed 3 light" #l_u_bed3 {
+        device = "light"
+        x = #u_bed3.width / 2
+        y = #u_bed3.depth / 2
+        height = 2800mm
+      }
+    }
+    space "Primary bedroom" #u_bed1 {
+      use = "bedroom"
+      x = #g_liv.width
+      width = #g_kit.width
+      depth = #g_liv.depth
+      door "Bed 1" #d_u_b1 { face = "west" along = 3900mm type = #de3 }
+      window "Bed 1 S" #w_u_b1_s {
+        face = "south"
+        along = (#u_bed1.width - #fe3.width) / 2
+        type = #fe3
+      }
+      window "Bed 1 E" #w_u_b1_e { face = "east" along = 1800mm type = #fe3 }
+      furniture "Wardrobe 1" #f_u_w1 { face = "north" along = 300mm width = 2400mm }
+      servicePoint "Bed 1 socket" #s_u_bed1_1 { device = "socket" face = "east" along = 800mm }
+      servicePoint "Bed 1 data" #t_u_bed1 { device = "outlet" face = "east" along = 3800mm }
+      servicePoint "Bed 1 light" #l_u_bed1 {
+        device = "light"
+        x = #u_bed1.width / 2
+        y = #u_bed1.depth / 2
+        height = 2800mm
+      }
+    }
+    space "Upper gallery" #u_gal {
+      use = "hall"
+      skirtingAssembly = #aa7
+      y = #u_bed2.depth
+      width = #g_liv.width
+      depth = #g_liv.depth - #u_bed2.depth
+      defaults servicePoint { device = "light" height = 2800mm }
+      servicePoint "Gallery light" #l_u_gal { x = #u_gal.width / 2 y = #u_gal.depth / 2 }
+    }
+    space "Stair landing" #u_stair {
+      use = "hall"
+      y = #g_liv.depth
+      width = #g_hall.width
+      depth = #g_hall.depth
+      window "Landing north" #w_u_land { face = "north" along = 400mm type = #fe1 }
+      servicePoint "Upper DB riser top" #db_u_r1 { x = 3000mm y = 3900mm height = 1550mm }
+      servicePoint "Upper ATI riser top" #ati_u_r1 { x = 3600mm y = 3900mm height = 1550mm }
+      servicePoint "Upper DB" #db_u {
+        face = "north"
+        along = 3000mm
+        offset = -49mm
+        height = 1550mm
+      }
+      servicePoint "Upper ATI" #ati_u {
+        face = "north"
+        along = 3600mm
+        offset = -49mm
+        height = 1550mm
+      }
+      servicePoint "Roof ITED entry" #t_roof {
+        device = "roof-entry"
+        x = 3750mm
+        y = 3950mm
+        height = 3100mm
+      }
+    }
+    space "Study" #u_study {
+      use = "work"
+      x = #u_stair.width
+      y = #g_liv.depth
+      width = #g_util.width
+      depth = #g_util.depth
+      door "Study" #d_ustudy { face = "west" along = 350mm type = #de3 }
+      window "Study east" #w_ustudy { face = "east" along = 200mm type = #fe1 }
+    }
+    space "Upper bathroom" #u_bath {
+      use = "bath"
+      skirtingAssembly = #aa7
+      x = #u_study.x
+      y = #u_study.y + #u_study.depth
+      width = #u_study.width
+      depth = #u_stair.depth - #u_study.depth
+      door "Upper bath" #d_ubath { face = "west" along = 600mm type = #de3 }
+      window "Upper bath" #w_ubath { face = "east" along = 900mm type = #fe2 }
+      defaults furniture { width = 700mm depth = 680mm }
+      furniture "U Shower" #uf_shw {
+        face = "north"
+        along = 100mm
+        width = 1000mm
+        depth = 900mm
+        role = "shower"
+      }
+      furniture "U WC" #uf_wc { after = #uf_shw along = 100mm role = "wc" }
+      furniture "U Basin" #uf_bas { face = "east" along = 150mm role = "basin" }
+      servicePoint "U cold m" #u_cold_m { face = "north" along = 1900mm height = 550mm }
+      servicePoint "U cold s" #u_cold_b { face = "north" along = 300mm height = 550mm }
+      servicePoint "U hot m" #u_hot_m { face = "north" along = 1900mm height = 720mm }
+      servicePoint "U hot s" #u_hot_b { face = "north" along = 300mm height = 720mm }
+    }
+  }
+  wall "Open kitchen" #w_open_kit {
+    owner = #g_liv
+    face = "east"
+    neighbor = #g_kit
+    open = true
+  }
+  wall "Open stair hall" #w_open_ghall {
+    owner = #g_liv
+    face = "north"
+    neighbor = #g_hall
+    open = true
+  }
+  wall "Open upper stair" #w_open_ustair {
+    owner = #u_gal
+    face = "north"
+    neighbor = #u_stair
+    open = true
+  }
+  wall "Ground south living" #w_g_liv_s { owner = #g_liv face = "south" steelBase = "raft" }
+  wall "Ground south kitchen" #w_g_kit_s { owner = #g_kit face = "south" steelBase = "raft" }
+  wall "Ground west living" #w_g_liv_w { owner = #g_liv face = "west" steelBase = "raft" }
+  wall "Ground west hall" #w_g_hall_w { owner = #g_hall face = "west" steelBase = "raft" }
+  wall "Ground east kitchen" #w_g_kit_e { owner = #g_kit face = "east" steelBase = "raft" }
+  wall "Ground north kitchen" #w_g_kit_n { owner = #g_kit face = "north" steelBase = "raft" }
+  wall "Ground north hall" #w_g_hall_n { owner = #g_hall face = "north" steelBase = "raft" }
+  wall "Ground north bath" #w_g_wc_n { owner = #g_wc face = "north" steelBase = "raft" }
+  stair "Main stair" #st_main {
+    base = #10
+    top = #20
+    x = 1200mm
+    y = 6200mm
+    direction = "north"
+    layout = "u-right"
+    run = 1800mm
+    width = 1000mm
+    risers = 0
+    headroom = 2000mm
+  }
+  roof "L Hip roof" #r_main {
+    level = #20
+    form = "hip"
+    ridge = "x"
+    pitch = 38
+    overhang = 400mm
+    assembly = #da1
+    dormer "South dormer" #d_south {
+      x = 4200mm
+      y = 1300mm
+      width = 1400mm
+      depth = 1200mm
+      height = 850mm
+      form = "shed"
+      pitch = 15
+    }
+    penetration "Kitchen flue" #p_flue {
+      kind = "vent"
+      profile = "circular"
+      x = 7600mm
+      y = 1300mm
+      width = 200mm
+      depth = 200mm
+      height = 600mm
+      thickness = 15mm
+    }
+  }
+}

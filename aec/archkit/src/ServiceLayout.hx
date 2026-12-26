@@ -373,7 +373,8 @@ class ServiceLayout {
       if (edges.exists(edge)) return Err('Repeated service segment on #$runId');
       edges.set(edge, true);
       final segment = new ServiceSegment(runId, label, system, diameter, index, prior, p);
-      if (p.level != prior.level || segment.length() == 0) return Err('Invalid service span on #$runId');
+      if ((p.level != prior.level && !segment.vertical()) || segment.length() == 0)
+        return Err('Invalid service span on #$runId');
       if (["waste", "rain", "condensate"].contains(system) && p.z >= prior.z) {
         final afterFirst = system.indexAfter(system.startIndex());
         final name = system.slice(system.startIndex(), afterFirst).toUpperCase() + system.slice(afterFirst);
