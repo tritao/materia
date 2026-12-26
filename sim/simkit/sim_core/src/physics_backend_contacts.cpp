@@ -698,7 +698,6 @@ TestBody TestPhysicsBackend::part_body(const TestBody &body, int index) {
     piece.desc.shape_parts.clear();
     return piece;
 }
-std::map<std::pair<std::uint64_t, int>, ForceHull> local_hulls;
 TestPhysicsBackend::ForceHull TestPhysicsBackend::cached_world_hull(const TestBody &body, int part) {
     const auto key = std::make_pair(body.id, part);
     auto found = local_hulls.find(key);

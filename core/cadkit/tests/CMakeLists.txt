@@ -54,6 +54,10 @@ add_executable(cadkit-manifold-feature-graph-smoke manifold_feature_graph_smoke.
 target_link_libraries(cadkit-manifold-feature-graph-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-manifold-feature-graph-smoke COMMAND cadkit-manifold-feature-graph-smoke)
 
+add_executable(cadkit-exit-with-live-handles exit_with_live_handles.cpp)
+target_link_libraries(cadkit-exit-with-live-handles PRIVATE cadkit::core)
+add_test(NAME cadkit-exit-with-live-handles COMMAND cadkit-exit-with-live-handles)
+
 # Tests use assert for setup calls as well as checks; keep them active in Release.
 foreach(_cadkit_test_target IN ITEMS
         cadkit-c-header-compile
@@ -65,7 +69,8 @@ foreach(_cadkit_test_target IN ITEMS
         cadkit-naming-benchmark
         cadkit-shape-bytes-smoke
         cadkit-feature-graph-smoke
-        cadkit-manifold-feature-graph-smoke)
+        cadkit-manifold-feature-graph-smoke
+        cadkit-exit-with-live-handles)
     materia_target_warnings(${_cadkit_test_target})
     if(MSVC)
         target_compile_options(${_cadkit_test_target} PRIVATE /UNDEBUG)

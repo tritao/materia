@@ -42,9 +42,20 @@ struct SketchEntry {
     std::optional<SketchData> sketch;
 };
 
-std::mutex g_mutex;
-std::vector<SketchEntry> g_entries;
-std::vector<std::uint16_t> g_free_slots;
+struct SketchTable {
+    std::mutex mutex;
+    std::vector<SketchEntry> entries;
+    std::vector<std::uint16_t> free_slots;
+};
+
+SketchTable& sketch_table() {
+    static auto* const instance = new SketchTable();
+    return *instance;
+}
+
+std::mutex& g_mutex = sketch_table().mutex;
+std::vector<SketchEntry>& g_entries = sketch_table().entries;
+std::vector<std::uint16_t>& g_free_slots = sketch_table().free_slots;
 
 cad_result fail(cad_result result, const std::string& message) {
     cadkit_handles::set_last_error(message);

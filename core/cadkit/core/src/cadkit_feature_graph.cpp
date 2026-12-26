@@ -48,9 +48,20 @@ struct FeatureBatchEntry {
     std::optional<cadkit::FeatureGraphOutput> batch;
 };
 
-std::mutex g_feature_batches_mutex;
-std::vector<FeatureBatchEntry> g_feature_batches;
-std::vector<std::uint16_t> g_free_feature_batch_slots;
+struct FeatureBatchTable {
+    std::mutex mutex;
+    std::vector<FeatureBatchEntry> entries;
+    std::vector<std::uint16_t> free_slots;
+};
+
+FeatureBatchTable& feature_batch_table() {
+    static auto* const instance = new FeatureBatchTable();
+    return *instance;
+}
+
+std::mutex& g_feature_batches_mutex = feature_batch_table().mutex;
+std::vector<FeatureBatchEntry>& g_feature_batches = feature_batch_table().entries;
+std::vector<std::uint16_t>& g_free_feature_batch_slots = feature_batch_table().free_slots;
 
 FeatureBatchEntry* lookup_feature_batch_locked(cad_feature_batch handle) {
     std::uint16_t slot = 0;

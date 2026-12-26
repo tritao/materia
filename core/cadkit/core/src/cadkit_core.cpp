@@ -33,15 +33,34 @@ using namespace cadkit_internal;
 
 namespace cadkit_internal {
 
-std::mutex g_shapes_mutex;
-std::vector<ShapeEntry> g_shapes;
-std::vector<std::uint16_t> g_free_slots;
-std::mutex g_meshes_mutex;
-std::vector<MeshEntry> g_meshes;
-std::vector<std::uint16_t> g_free_mesh_slots;
-std::mutex g_operations_mutex;
-std::vector<OperationEntry> g_operations;
-std::vector<std::uint16_t> g_free_operation_slots;
+namespace {
+struct CoreHandleTables {
+    std::mutex shapes_mutex;
+    std::vector<ShapeEntry> shapes;
+    std::vector<std::uint16_t> free_slots;
+    std::mutex meshes_mutex;
+    std::vector<MeshEntry> meshes;
+    std::vector<std::uint16_t> free_mesh_slots;
+    std::mutex operations_mutex;
+    std::vector<OperationEntry> operations;
+    std::vector<std::uint16_t> free_operation_slots;
+};
+
+CoreHandleTables& core_handle_tables() {
+    static auto* const instance = new CoreHandleTables();
+    return *instance;
+}
+} // namespace
+
+std::mutex& g_shapes_mutex = core_handle_tables().shapes_mutex;
+std::vector<ShapeEntry>& g_shapes = core_handle_tables().shapes;
+std::vector<std::uint16_t>& g_free_slots = core_handle_tables().free_slots;
+std::mutex& g_meshes_mutex = core_handle_tables().meshes_mutex;
+std::vector<MeshEntry>& g_meshes = core_handle_tables().meshes;
+std::vector<std::uint16_t>& g_free_mesh_slots = core_handle_tables().free_mesh_slots;
+std::mutex& g_operations_mutex = core_handle_tables().operations_mutex;
+std::vector<OperationEntry>& g_operations = core_handle_tables().operations;
+std::vector<std::uint16_t>& g_free_operation_slots = core_handle_tables().free_operation_slots;
 thread_local std::string g_last_error;
 
 void clear_error() {

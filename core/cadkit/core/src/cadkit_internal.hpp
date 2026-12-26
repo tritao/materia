@@ -168,15 +168,18 @@ struct OperationEntry {
     std::optional<OperationData> operation;
 };
 
-extern std::mutex g_shapes_mutex;
-extern std::vector<ShapeEntry> g_shapes;
-extern std::vector<std::uint16_t> g_free_slots;
-extern std::mutex g_meshes_mutex;
-extern std::vector<MeshEntry> g_meshes;
-extern std::vector<std::uint16_t> g_free_mesh_slots;
-extern std::mutex g_operations_mutex;
-extern std::vector<OperationEntry> g_operations;
-extern std::vector<std::uint16_t> g_free_operation_slots;
+// Backed by an immortal handle-table singleton in cadkit_core.cpp so exiting
+// with live OCCT shapes, meshes, or operation handles never triggers
+// static-destruction order crashes against OCCT's own static registries.
+extern std::mutex& g_shapes_mutex;
+extern std::vector<ShapeEntry>& g_shapes;
+extern std::vector<std::uint16_t>& g_free_slots;
+extern std::mutex& g_meshes_mutex;
+extern std::vector<MeshEntry>& g_meshes;
+extern std::vector<std::uint16_t>& g_free_mesh_slots;
+extern std::mutex& g_operations_mutex;
+extern std::vector<OperationEntry>& g_operations;
+extern std::vector<std::uint16_t>& g_free_operation_slots;
 extern thread_local std::string g_last_error;
 
 // Error & handle helpers (defined in cadkit_core.cpp)
