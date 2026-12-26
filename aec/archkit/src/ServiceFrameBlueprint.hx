@@ -72,10 +72,8 @@ class ServiceFrameBlueprint {
       new FieldControl(new ParameterHints(), isBathroom, isBathroom, Boolean(isBathroom)));
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch decodeParams(inputs) {
-      case Ok(params):
-        collectFindings(params, readLength(host, "wallDepth"), findings);
-      case Err(_):
+    if (decodeParams(inputs) is Ok(params)) {
+      collectFindings(params, readLength(host, "wallDepth"), findings);
     }
     return new InterfaceState(controls, findings);
   }
@@ -113,9 +111,8 @@ class ServiceFrameBlueprint {
       if (childBp.port("waste") != null) wasteBranches++;
       final powerPort = childBp.port("power");
       if (powerPort != null) {
-        switch powerPort.metadata.get("ratedPowerW") {
-          case Number(w, _): powerLoadW += w;
-          default:
+        if (powerPort.metadata.get("ratedPowerW") is Number(w, _)) {
+          powerLoadW += w;
         }
       }
       final sku = facetText(childBp, "archkit.supply", "sku");

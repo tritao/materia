@@ -84,10 +84,8 @@ class SanitaryFixtureBlueprint {
       new FieldControl(new ParameterHints([], 0.0, 1800.0), true, true, Number(p.defaultMountingHeight, "length")));
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch decodeParams(inputs) {
-      case Ok(params):
-        collectFindings(params, findings);
-      case Err(_):
+    if (decodeParams(inputs) is Ok(params)) {
+      collectFindings(params, findings);
     }
     return new InterfaceState(controls, findings);
   }

@@ -201,12 +201,10 @@ class KitLockfile {
       }
 
       var assetSha:Null<String> = null;
-      switch bp.body {
-        case PinnedAsset(_, sha256, _):
-          if (sha256.trim() == "")
-            return Err('Cannot capture lockfile: PinnedAsset "${pin.id}" has empty sha256');
-          assetSha = sha256;
-        default:
+      if (bp.body is PinnedAsset(_, sha256, _)) {
+        if (sha256.trim() == "")
+          return Err('Cannot capture lockfile: PinnedAsset "${pin.id}" has empty sha256');
+        assetSha = sha256;
       }
 
       final pkgAlias = pin.alias.trim() != "" ? pin.alias.trim() : bp.componentId;

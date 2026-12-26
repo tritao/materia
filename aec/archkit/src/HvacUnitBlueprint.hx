@@ -75,10 +75,8 @@ class HvacUnitBlueprint {
       ]), true, true, Text(indoor ? "white" : "galvanized")));
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch decodeParams(inputs) {
-      case Ok(params):
-        collectFindings(params, readLength(host, "wallDepth"), findings);
-      case Err(_):
+    if (decodeParams(inputs) is Ok(params)) {
+      collectFindings(params, readLength(host, "wallDepth"), findings);
     }
     return new InterfaceState(controls, findings);
   }

@@ -1,6 +1,6 @@
 import archkit.Plan;
-import framingkit.authoring.SteelTemplates;
 import framingkit.ResolvedFraming;
+import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
 
 function systems():String return Embed.text("../../examples/wall-systems.hxon");

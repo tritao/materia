@@ -3,7 +3,6 @@ import archkit.WindowBlueprint;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
-import componentkit.ComponentRegistry;
 import deliverykit.BlueprintBomBridge;
 import deliverykit.BlueprintBomBridge.BlueprintBomOptions;
 import deliverykit.BlueprintBomBridge.BlueprintEntry;
@@ -120,7 +119,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   final winAccount = BlueprintBomBridge.fromBlueprints([
     new BlueprintEntry("openings/w_tilt", tiltWin),
     new BlueprintEntry("openings/w_fixed", fixedWin)
-  ], new BlueprintBomOptions(catalog: catalog, revision: "R1")).unwrap();
+  ], new BlueprintBomOptions(catalog:, revision: "R1")).unwrap();
 
   Expect.equal(requireItem(winAccount, "openings/w_tilt").status, SupplyStatus.Supplied("window"));
   Expect.equal(requireItem(winAccount, "openings/w_fixed").status, SupplyStatus.Unresolved);
@@ -130,8 +129,8 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   // Recursive SubAssembly blueprint produces deterministic hierarchical physical paths.
   final modBp = reg.resolve("archkit.facade-module").unwrap().build(new Map(), new Map()).unwrap();
   final supplyLines = ["CLAD-CEDAR-18" => "SUP-CLAD", "MOD-SEAL-KIT" => "SUP-SEAL"];
-  final opts = new BlueprintBomOptions(registry: reg, host: WindowBlueprint.host(240.0), catalog: catalog,
-    supplyLines: supplyLines, revision: "R2");
+  final opts = new BlueprintBomOptions(registry: reg, host: WindowBlueprint.host(240.0), catalog:,
+    supplyLines:, revision: "R2");
   final subAccount = BlueprintBomBridge.fromBlueprint(modBp, opts, "facade_east").unwrap();
 
   Expect.that(subAccount.verifyComplete().isOk());
@@ -184,7 +183,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(!evaluated.hasErrors());
 
   // Without explicit lines for cladding & bomItems, those surface as Unresolved while window matches catalog.
-  final partial = BlueprintBomBridge.fromAssembly(evaluated, new BlueprintBomOptions(catalog: catalog)).unwrap();
+  final partial = BlueprintBomBridge.fromAssembly(evaluated, new BlueprintBomOptions(catalog:)).unwrap();
   Expect.equal(requireItem(partial, "Garden_Wall/w1").status, SupplyStatus.Supplied("window"));
   Expect.equal(requireItem(partial, "Garden_Wall/c1").status, SupplyStatus.Unresolved);
   Expect.equal(requireItem(partial, "Garden_Wall/w1/bom/tape1").status, SupplyStatus.Unresolved);
@@ -193,7 +192,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(partial.verifyComplete().isErr());
 
   // Supplying the remaining lines (and marking screws Included under window line) reconciles cleanly!
-  final fullOpts = new BlueprintBomOptions(catalog: catalog, supplyLines: [
+  final fullOpts = new BlueprintBomOptions(catalog:, supplyLines: [
     "CLAD-CEDAR-18" => "LINE-CLAD",
     "TAPE-EPDM-20" => "LINE-TAPE"
   ], includedOwners: ["SCR-A4-50" => "window"], revision: "R3");

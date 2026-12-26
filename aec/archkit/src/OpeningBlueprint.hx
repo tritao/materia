@@ -121,9 +121,9 @@ class OpeningBlueprint {
         final sillProjection = Math.round(readNumber(fields, "sillProjection") ?? 0.0);
         final lintelHeight = Math.round(readNumber(fields, "lintelHeight") ?? 0.0);
         Ok(new Opening(id, effectiveLabel, "window", along, Math.round(width), Math.round(height), sill, frameWidth,
-          mullions, transoms, operation, frameFinish: frameFinish, frameDepth: frameDepth,
-          framePosition: framePosition, setback: setback, lintelHeight: lintelHeight,
-          sillThickness: sillThickness, sillProjection: sillProjection));
+          mullions, transoms, operation, frameFinish:, frameDepth:,
+          framePosition:, setback:, lintelHeight:,
+          sillThickness:, sillProjection:));
       case "door":
         final rawOp = readText(fields, "operation") ?? "hinged";
         final op = rawOp == "hinged" ? "single" : rawOp;
@@ -135,8 +135,8 @@ class OpeningBlueprint {
         final trim = thresholdHeight > 0 ? new DoorTrim(threshold: "raised", thickness: thresholdHeight) : null;
         Ok(new Opening(id, effectiveLabel, "door", along, Math.round(width), Math.round(height), 0, frameWidth, 0, 0,
           op, frameFinish: finish, hinge: hingeSide == "right" ? "end" : "start",
-          inside: swing == "outward" ? -1 : 1, frameDepth: frameDepth, framePosition: framePosition,
-          setback: setback, trim: trim, panelThickness: leafThickness));
+          inside: swing == "outward" ? -1 : 1, frameDepth:, framePosition:,
+          setback:, trim:, panelThickness: leafThickness));
       default:
         Err('Unsupported schedule opening kind "$kind"');
     };

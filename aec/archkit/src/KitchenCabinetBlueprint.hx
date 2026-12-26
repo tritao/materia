@@ -69,10 +69,8 @@ class KitchenCabinetBlueprint {
       Number(isWall ? 0.0 : 150.0, "length")));
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch decodeParams(inputs) {
-      case Ok(params):
-        collectFindings(params, findings);
-      case Err(_):
+    if (decodeParams(inputs) is Ok(params)) {
+      collectFindings(params, findings);
     }
     return new InterfaceState(controls, findings);
   }

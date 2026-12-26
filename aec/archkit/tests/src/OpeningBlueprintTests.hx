@@ -3,7 +3,6 @@ import archkit.OpeningBlueprint;
 import archkit.WindowBlueprint;
 import bimkit.core.DoorTrim;
 import bimkit.core.Opening;
-import componentkit.Blueprint;
 import componentkit.BlueprintHash;
 import std.test.Expect;
 
@@ -61,7 +60,7 @@ import std.test.Expect;
   final trim = new DoorTrim(threshold: "raised", thickness: 20);
   final door = new Opening("d1", "Front Door", "door", 500, 950, 2150, 0, 55, 0, 0, "single",
     frameFinish: "aluminium", hinge: "end", inside: -1, frameDepth: 90, framePosition: "exterior",
-    trim: trim, panelThickness: 45);
+    trim:, panelThickness: 45);
 
   Expect.equal(OpeningBlueprint.componentId(door).unwrap(), DoorBlueprint.ID);
   final bp = OpeningBlueprint.fromOpening(door, 220.0, "north").unwrap();

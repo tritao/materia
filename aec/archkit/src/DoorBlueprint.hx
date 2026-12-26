@@ -97,12 +97,10 @@ class DoorBlueprint {
       new FieldControl(new ParameterHints(["inward", "outward"]), swings, swings, Text("inward")));
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch decodeParams(inputs) {
-      case Ok(params):
-        final opening = toOpening(params);
-        final wallDepth = readLength(host, "wallDepth");
-        collectFindings(params, opening, wallDepth, host, findings);
-      case Err(_):
+    if (decodeParams(inputs) is Ok(params)) {
+      final opening = toOpening(params);
+      final wallDepth = readLength(host, "wallDepth");
+      collectFindings(params, opening, wallDepth, host, findings);
     }
     return new InterfaceState(controls, findings);
   }
@@ -281,9 +279,9 @@ class DoorBlueprint {
     final trim = params.thresholdHeight > 0.0
       ? new DoorTrim(threshold: "raised", thickness: Math.round(params.thresholdHeight)) : null;
     return new Opening("door", LABEL, "door", 0, Math.round(params.width), Math.round(params.height), 0,
-      Math.round(params.frameWidth), 0, 0, op, frameFinish: params.finish, hinge: hinge, inside: inside,
+      Math.round(params.frameWidth), 0, 0, op, frameFinish: params.finish, hinge:, inside:,
       frameDepth: Math.round(params.frameDepth), framePosition: params.framePosition,
-      setback: Math.round(params.setback), trim: trim, panelThickness: Math.round(params.leafThickness));
+      setback: Math.round(params.setback), trim:, panelThickness: Math.round(params.leafThickness));
   }
 
   static function collectFindings(params:DoorBlueprintParams, opening:Opening, wallDepth:Null<Float>,

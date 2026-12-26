@@ -1,11 +1,11 @@
 import archkit.Plan;
-import framingkit.authoring.SteelEdit;
-import framingkit.authoring.SteelTemplates;
 import drawingkit.SheetSvg;
 import framingkit.FabricationSheets;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
+import framingkit.authoring.SteelEdit;
+import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
 
 function overrideSource():String return Embed.text("../../examples/stud-overrides.hxon");

@@ -187,47 +187,45 @@ class BlueprintBomBridge {
       }
     }
 
-    switch bp.body {
-      case SubAssembly(children):
-        if (depth >= opts.maxDepth)
-          return Err('SubAssembly nesting exceeds maxDepth (${opts.maxDepth}) at "$nodePath"');
-        final seenIds = new Map<String, Bool>();
-        final ordered = [for (child in children) child];
-        ordered.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-        for (child in ordered) {
-          if (child.id.trim() == "") return Err('SubAssembly child at "$nodePath" has empty id');
-          if (seenIds.exists(child.id))
-            return Err('Duplicate physical item "${nodePath}/${child.id}"');
-          seenIds.set(child.id, true);
-          final childPath = nodePath + "/" + child.id;
-          final childKey = child.componentId + "@" + child.version;
-          if (stack.contains(childKey))
-            return Err('Cyclic SubAssembly reference "$childKey" at "$childPath"');
-          final reg = opts.registry;
-          if (reg == null) {
+    if (bp.body is SubAssembly(children)) {
+      if (depth >= opts.maxDepth)
+        return Err('SubAssembly nesting exceeds maxDepth (${opts.maxDepth}) at "$nodePath"');
+      final seenIds = new Map<String, Bool>();
+      final ordered = [for (child in children) child];
+      ordered.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+      for (child in ordered) {
+        if (child.id.trim() == "") return Err('SubAssembly child at "$nodePath" has empty id');
+        if (seenIds.exists(child.id))
+          return Err('Duplicate physical item "${nodePath}/${child.id}"');
+        seenIds.set(child.id, true);
+        final childPath = nodePath + "/" + child.id;
+        final childKey = child.componentId + "@" + child.version;
+        if (stack.contains(childKey))
+          return Err('Cyclic SubAssembly reference "$childKey" at "$childPath"');
+        final reg = opts.registry;
+        if (reg == null) {
+          try account.add(new AccountedItem(childPath, childKey,
+            new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
+          continue;
+        }
+        final versionPin = child.version.trim() != "" ? child.version : null;
+        switch reg.resolve(child.componentId, versionPin) {
+          case Ok(desc):
+            final hostMap = opts.host ?? new Map<String, Value>();
+            switch desc.build(child.inputs, hostMap) {
+              case Ok(childBp):
+                final nextStack = stack.copy();
+                nextStack.push(childKey);
+                try ingestBlueprintRec(account, childBp, childPath, opts, depth + 1, nextStack);
+              case Err(_):
+                try account.add(new AccountedItem(childPath, childKey,
+                  new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
+            }
+          case Err(_):
             try account.add(new AccountedItem(childPath, childKey,
               new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
-            continue;
-          }
-          final versionPin = child.version.trim() != "" ? child.version : null;
-          switch reg.resolve(child.componentId, versionPin) {
-            case Ok(desc):
-              final hostMap = opts.host ?? new Map<String, Value>();
-              switch desc.build(child.inputs, hostMap) {
-                case Ok(childBp):
-                  final nextStack = stack.copy();
-                  nextStack.push(childKey);
-                  try ingestBlueprintRec(account, childBp, childPath, opts, depth + 1, nextStack);
-                case Err(_):
-                  try account.add(new AccountedItem(childPath, childKey,
-                    new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
-              }
-            case Err(_):
-              try account.add(new AccountedItem(childPath, childKey,
-                new MeasuredQuantity(1, "unit", QuantityBasis.Net), SupplyStatus.Unresolved));
-          }
         }
-      default:
+      }
     }
     return Ok();
   }

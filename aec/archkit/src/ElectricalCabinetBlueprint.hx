@@ -71,10 +71,8 @@ class ElectricalCabinetBlueprint {
       new FieldControl(new ParameterHints([], 0.0, 48.0), isIted, isIted, Number(isIted ? 8.0 : 0.0, "")));
 
     final findings:Array<ComponentDiagnostic> = [];
-    switch decodeParams(inputs) {
-      case Ok(params):
-        collectFindings(params, readLength(host, "wallDepth"), findings);
-      case Err(_):
+    if (decodeParams(inputs) is Ok(params)) {
+      collectFindings(params, readLength(host, "wallDepth"), findings);
     }
     return new InterfaceState(controls, findings);
   }

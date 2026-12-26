@@ -1,7 +1,7 @@
 import archkit.AssemblyEdit;
 import archkit.Plan;
-import framingkit.authoring.SteelTemplates;
 import framingkit.WallSheathing;
+import framingkit.authoring.SteelTemplates;
 import std.test.Expect;
 
 @:test function expandSteelPresetAndEditLayers():Void {

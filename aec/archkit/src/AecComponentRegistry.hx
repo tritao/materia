@@ -32,9 +32,8 @@ class AecComponentRegistry {
   public static function create():ComponentRegistry {
     final registry = new ComponentRegistry();
     for (descriptor in descriptors()) {
-      switch registry.register(descriptor) {
-        case Ok():
-        case Err(error): throw new Exception('Failed to register AEC component "${descriptor.id}": $error');
+      if (registry.register(descriptor) is Err(error)) {
+        throw new Exception('Failed to register AEC component "${descriptor.id}": $error');
       }
     }
     return registry;

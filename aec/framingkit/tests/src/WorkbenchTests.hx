@@ -1,6 +1,6 @@
 import archkit.Plan;
-import framingkit.authoring.SteelEdit;
 import framingkit.ResolvedFraming;
+import framingkit.authoring.SteelEdit;
 import std.test.Expect;
 
 @:test function frameStandardWalls():Void {

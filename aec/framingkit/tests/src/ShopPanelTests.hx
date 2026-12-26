@@ -1,12 +1,12 @@
-import framingkit.authoring.CableRun;
 import archkit.Plan;
 import archkit.ServiceReview;
-import framingkit.authoring.WorkshopFrame;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import framingkit.ServiceFrameSteel;
 import framingkit.ShopPanels.LorryLimits;
 import framingkit.ShopPanels.ShopPanel;
+import framingkit.authoring.CableRun;
+import framingkit.authoring.WorkshopFrame;
 import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
