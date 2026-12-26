@@ -368,8 +368,23 @@ class AecProductizationTests {
     check(session.architecture == null, "opening Site does not activate single-building ArchitectureSession");
     check(siteSession.document.site.buildings.length == 3,
       'expected 3 placed buildings, got ${siteSession.document.site.buildings.length}');
-    check(siteSession.liveModelCount() >= 1,
-      'canonical housing models compile via LiveModel (got ${siteSession.liveModelCount()})');
+    check(siteSession.liveModelCount() == 0,
+      'opening Site uses FastPreviewModel without eager OCCT LiveModels (got ${siteSession.liveModelCount()})');
+    check(siteSession.previewBuildingCount() == 3,
+      'all 3 unique buildings cached via FastPreviewModel (got ${siteSession.previewBuildingCount()})');
+    check(siteSession.previewCacheEntries() > 0,
+      'FastPreviewCache populated with building mesh entries (${siteSession.previewCacheEntries()})');
+    final previewStats = siteSession.lastPreviewStats
+      ?? throw new Exception("Missing FastPreviewStats on SiteSession");
+    check(previewStats.totalEntries > 0 && previewStats.totalTriangles > 0,
+      'FastPreviewModel generated site preview geometry (${previewStats.totalEntries} entries, ${previewStats.totalTriangles} tris)');
+
+    // Exact OCCT LiveModel remains opt-in/lazy and cached per unique building source.
+    check(siteSession.liveModelFor("house-1").isOk() && siteSession.liveModelCount() == 1,
+      'liveModelFor("house-1") lazily compiled one exact OCCT LiveModel (got ${siteSession.liveModelCount()})');
+    check(siteSession.liveModelFor("house-1").unwrap() == siteSession.liveModelFor("house-1").unwrap()
+      && siteSession.liveModelCount() == 1,
+      "repeated liveModelFor() reuses the cached exact OCCT LiveModel");
 
     // Verify EditorScene contains terrain, all 3 buildings at distinct world transforms, and visual guides.
     final records = session.scene.records();
@@ -482,14 +497,24 @@ class AecProductizationTests {
     Files.writeText(tempSitePath, tempSiteSource).unwrap();
 
     session.open(tempSitePath);
-    check(siteSession.closed && siteSession.liveModelCount() == 0,
-      "replacing document disposed previous SiteSession LiveModels cleanly");
+    check(siteSession.closed && siteSession.liveModelCount() == 0 && siteSession.previewBuildingCount() == 0
+      && siteSession.previewCacheEntries() == 0,
+      "replacing document disposed previous SiteSession LiveModels and FastPreviewCaches cleanly");
 
     final tempSite = session.site ?? throw new Exception("Expected SiteSession for temp estate.hxon");
-    final rotatedRecord = session.scene.records().find(r -> r.id.startsWith(SiteSession.buildingObjectPrefix("st-b")));
-    check(rotatedRecord != null && rotatedRecord.rotation != null,
+    check(tempSite.liveModelCount() == 0, "estate opens via FastPreviewModel without eager OCCT LiveModels");
+    check(tempSite.previewBuildingCount() == 1,
+      'two studio placements share 1 FastPreviewCache (got ${tempSite.previewBuildingCount()})');
+    final recsA = session.scene.records().filter(r -> r.id.startsWith(SiteSession.buildingObjectPrefix("st-a")));
+    final recsB = session.scene.records().filter(r -> r.id.startsWith(SiteSession.buildingObjectPrefix("st-b")));
+    check(recsA.length > 0 && recsA.length == recsB.length,
+      'both studio placements emit matching scene records (${recsA.length} vs ${recsB.length})');
+    check(recsA[0].meshSnapshot != null && recsA[0].meshSnapshot == recsB[0].meshSnapshot,
+      "repeated placements of the same building source share identical meshSnapshot keys");
+    final rotatedRecord = recsB[0];
+    check(rotatedRecord.rotation != null,
       "90° yaw placement attaches rotation quaternion to placed building records");
-    if (rotatedRecord != null && rotatedRecord.rotation != null) {
+    if (rotatedRecord.rotation != null) {
       final q = rotatedRecord.rotation;
       check(Math.abs(q[2] - 0.7071) < 0.01 && Math.abs(q[3] - 0.7071) < 0.01,
         '90° yaw quaternion matches [0,0,sin(45°),cos(45°)] (got [${q[2]}, ${q[3]}])');
@@ -501,8 +526,9 @@ class AecProductizationTests {
     check(session.watchedHxonDirectories().length >= 2,
       "watchedHxonDirectories watches both site dir and referenced buildings dir");
 
-    // 2a. External edit to the Site `.hxon` file shifts East Studio +4m in X.
+    // 2a. External edit to the Site `.hxon` file shifts East Studio +4m in X, hitting FastPreviewCache.
     final initialFloorArea = tempSite.check.totalFloorAreaM2;
+    final hitsBeforeShift = tempSite.previewCacheHits();
     final movedSite = tempSiteSource.replace("x = 22m", "x = 26m");
     Files.writeText(tempSitePath, movedSite).unwrap();
     check(waitForSessionPoll(session, wakeSignal, () -> {
@@ -510,6 +536,12 @@ class AecProductizationTests {
       final placedB = tempSite.document.site.buildingById("st-b");
       return placedB != null && Math.abs(placedB.x - 26000.0) < 1.0;
     }), "OS watcher hot-reloaded external Site `.hxon` placement shift");
+    check(tempSite.previewCacheHits() > hitsBeforeShift,
+      'placement-only Site hot-reload reused FastPreviewCache (${hitsBeforeShift} -> ${tempSite.previewCacheHits()})');
+    final shiftStats = tempSite.lastPreviewStats;
+    check(shiftStats != null && shiftStats.totalEntries > 0 && shiftStats.cacheHits == shiftStats.totalEntries,
+      "placement-only Site hot-reload hit FastPreviewCache for all unchanged building elements");
+    check(tempSite.liveModelCount() == 0, "Site hot-reload stays on FastPreviewModel without eager OCCT rebuild");
 
     // 2b. External edit to referenced building `.hxon` updates SiteCheck floor area & EditorScene!
     final biggerStudio = bldgSource.replace("width = 6000mm", "width = 8000mm");
@@ -518,11 +550,14 @@ class AecProductizationTests {
       _ = session.pollFileWatch();
       return tempSite.check.totalFloorAreaM2 > initialFloorArea + 10.0;
     }), "OS watcher hot-reloaded external edit to referenced building `.hxon` inside SiteSession");
+    check(tempSite.previewBuildingCount() == 1 && tempSite.previewCacheEntries() > 0,
+      "referenced building hot-reload refreshed FastPreviewCache cleanly");
 
-    // 3. Explicit dispose closes all LiveModels and OS watcher cleanly.
+    // 3. Explicit dispose closes all handles, FastPreviewCaches, and OS watcher cleanly.
     session.dispose();
-    check(tempSite.closed && tempSite.liveModelCount() == 0 && !session.isWatchingFiles(),
-      "session.dispose() closed all SiteSession LiveModels and stopped file watcher cleanly");
+    check(tempSite.closed && tempSite.liveModelCount() == 0 && tempSite.previewBuildingCount() == 0
+      && tempSite.previewCacheEntries() == 0 && !session.isWatchingFiles(),
+      "session.dispose() closed all SiteSession LiveModels, FastPreviewCaches, and file watcher cleanly");
   }
 
   static function testAllSevenAecBlueprints():Void {

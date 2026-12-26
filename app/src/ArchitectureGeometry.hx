@@ -1,6 +1,7 @@
 package app;
 
 import NativeKitScene;
+import app.CadSceneGeometry.CenteredSceneMesh;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.WorkbenchRegistry;
 import bimkit.core.Building;
@@ -23,20 +24,13 @@ import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.PurlinGeometry;
 import nativekit.scene.GeometryData;
 
-private typedef CachedMesh = {
-  final key:String;
-  final mesh:GeometryData;
-  final center:Array<Float>;
-  final size:Array<Float>;
-}
-
 class ArchitectureGeometry {
   static final wallContributions:Map<String, WallContribution> = [SteelFraming.ID => new SteelFraming()];
   static final additiveWallContributions:Array<WallContribution> = [new BaseCabinets()];
-  var cache = new Map<String, CachedMesh>();
-  final previewCache = new FastPreviewCache();
+  var cache = new Map<String, CenteredSceneMesh>();
+  final previewCache:FastPreviewCache;
   var previewMeshes = new Map<String, {final contentKey:String;
-  final cached:CachedMesh;
+  final cached:CenteredSceneMesh;
   }>();
   var previewRevision = 0;
   public private(set) var lastPreviewStats:Null<FastPreviewStats> = null;
@@ -48,7 +42,10 @@ class ArchitectureGeometry {
   var revision = 0;
   public private(set) var tessellations:Int = 0;
 
-  public function new(workbenches:WorkbenchRegistry) this.workbenches = workbenches;
+  public function new(workbenches:WorkbenchRegistry, ?previewCache:FastPreviewCache) {
+    this.workbenches = workbenches;
+    this.previewCache = previewCache ?? new FastPreviewCache();
+  }
 
   public static function roofSteelId(steel:framingkit.PurlinRoof, part:framingkit.PurlinRoof.RoofSteelPart):String
     return "hxon:" + steel.roof.spec.id + ":derived:steel/" + part.id;
@@ -66,8 +63,8 @@ class ArchitectureGeometry {
     return rest == "" ? "" : rest.slice(rest.indexAfter(rest.startIndex()));
   }
 
-  function placed(live:LiveModel, id:String, shared:Null<CachedMesh>, opening:Null<bimkit.core.Opening>,
-      casingCount:Int):CachedMesh {
+  function placed(live:LiveModel, id:String, shared:Null<CenteredSceneMesh>, opening:Null<bimkit.core.Opening>,
+      casingCount:Int):CenteredSceneMesh {
     if (opening == null) return meshOf(live.element(id).shape(), id, shared);
     // OpeningDefinition orders BlueprintCompiler solids as [frame..., casing..., threshold..., trim..., infill...].
     final element = live.element(opening.id);
@@ -115,28 +112,15 @@ class ArchitectureGeometry {
     return meshOf(group, id, shared);
   }
 
-  function meshOf(shape:cadkit.Shape, id:String, shared:Null<CachedMesh>):CachedMesh {
-    final bounds = shape.bounds();
-    final low = bounds.get_min(), high = bounds.get_max();
-    final center = [
-      (low.get_x() + high.get_x()) / 2,
-      (low.get_y() + high.get_y()) / 2,
-      (low.get_z() + high.get_z()) / 2
-    ];
+  function meshOf(shape:cadkit.Shape, id:String, shared:Null<CenteredSceneMesh>):CenteredSceneMesh {
     // Geometry is centered in local coordinates. Each instance retains its own world placement.
-    if (shared != null) return {key: shared.key, mesh: shared.mesh, center: center, size: shared.size};
-    final key = "archkit:" + revision + ":" + id;
-    final mesh = shape.tessellate(0.5, 0.75);
-    return {
-      key: key,
-      mesh: CadSceneGeometry.fromMesh(mesh, shape, center),
-      center: center,
-      size: [
-        (high.get_x() - low.get_x()) / 1000,
-        (high.get_y() - low.get_y()) / 1000,
-        (high.get_z() - low.get_z()) / 1000
-      ]
+    if (shared != null) return {
+      key: shared.key,
+      mesh: shared.mesh,
+      center: CadSceneGeometry.boundsFrame(shape.bounds()).center,
+      size: shared.size
     };
+    return CadSceneGeometry.centeredShape(shape, "archkit:" + revision + ":" + id, 0.5, 0.75);
   }
 
   // The scene has one tint per selectable host. Use its outermost finish.
@@ -148,11 +132,7 @@ class ArchitectureGeometry {
   }
 
   public static function buildTerrainMesh(key:String, site:terrainkit.Terrain, work:Null<terrainkit.Earthworks>,
-      walls:Bool = false):{final key:String;
-  final mesh:GeometryData;
-  final center:Array<Float>;
-  final size:Array<Float>;
-  } {
+      walls:Bool = false):CenteredSceneMesh {
     final soil = walls ? null : work?.soil;
     final faces = work == null ? site.faces : walls ? work.wallFaces : soil == null ? work.faces : soil.faces;
     final vertices = work == null ? site.vertices : walls ? work.wallVertices : soil == null
@@ -193,8 +173,22 @@ class ArchitectureGeometry {
     return {key: key, mesh: mesh, center: center, size: size};
   }
 
-  function terrainMesh(site:terrainkit.Terrain, work:Null<terrainkit.Earthworks>, walls:Bool = false):CachedMesh
-    return buildTerrainMesh("archkit:" + revision + (walls ? ":retaining" : ":site"), site, work, walls);
+  /** Project terrain soil and optional retaining walls into `records` and `meshes`. */
+  public static function appendTerrainRecords(site:terrainkit.Terrain, work:Null<terrainkit.Earthworks>,
+      meshPrefix:String, terrainId:String, terrainLabel:String, retainingId:String, retainingLabel:String,
+      records:Array<SceneObjectData>, meshes:Map<String, GeometryData>):Void {
+    final soil = work?.soil;
+    if (soil == null || soil.faces.length > 0) {
+      final item = buildTerrainMesh(meshPrefix + ":site", site, work, false);
+      meshes.set(item.key, item.mesh);
+      records.push(CadSceneGeometry.meshRecord(terrainId, terrainLabel, item, 0.51, 0.64, 0.39));
+    }
+    if (work != null && work.wallFaces.length > 0) {
+      final wall = buildTerrainMesh(meshPrefix + ":retaining", site, work, true);
+      meshes.set(wall.key, wall.mesh);
+      records.push(CadSceneGeometry.meshRecord(retainingId, retainingLabel, wall, 0.41, 0.46, 0.53));
+    }
+  }
 
   /** `services` are the routes to show with the building, if any. */
   public function prepare(live:LiveModel, building:Building, ?scene:EditorScene,
@@ -202,12 +196,12 @@ class ArchitectureGeometry {
         records:Array<SceneObjectData>,
         meshes:Map<String, GeometryData>
       } {
-    final records:Array<SceneObjectData>= [];
+    final records:Array<SceneObjectData> = [];
     final meshes = new Map<String, GeometryData>();
     final nextSections = new Map<String, GeometryData>();
     final keys = new GeometryIndex(building);
-    final next = new Map<String, CachedMesh>();
-    final prototypes = new Map<String, CachedMesh>();
+    final next = new Map<String, CenteredSceneMesh>();
+    final prototypes = new Map<String, CenteredSceneMesh>();
     // Seed from surviving instances so source order and deletion of the first
     // occurrence cannot change the resource used by the rest of the group.
     final prior = previous;
@@ -232,76 +226,13 @@ class ArchitectureGeometry {
       };
       next.set(id, item);
       meshes.set(item.key, item.mesh);
-      records.push(new SceneObjectData {
-        id = "hxon:" + id,
-        label,
-        type = "cad-preview",
-        meshSnapshot = item.key,
-        x = item.center[0] / 1000,
-        y = item.center[1] / 1000,
-        z = item.center[2] / 1000,
-        width = item.size[0],
-        height = item.size[1],
-        depth = item.size[2],
-        red = ((color >> 16) & 255) / 255,
-        green = ((color >> 8) & 255) / 255,
-        blue = (color & 255) / 255,
-        visible,
-        mass = 0.0,
-        dynamicBody = false,
-        collisionEnabled = false
-      });
+      records.push(CadSceneGeometry.tintedMeshRecord("hxon:" + id, label, item, color, visible));
     }
     final site = building.terrain;
     if (site != null) {
-      final soil = building.earthworks?.soil;
-      if (soil == null || soil.faces.length > 0) {
-        final item = terrainMesh(site, building.earthworks);
-        meshes.set(item.key, item.mesh);
-        records.push(new SceneObjectData {
-          id = "hxon:" + site.id,
-          label = building.earthworks?.label() ?? "Existing terrain",
-          type = "cad-preview",
-          meshSnapshot = item.key,
-          x = item.center[0] / 1000,
-          y = item.center[1] / 1000,
-          z = item.center[2] / 1000,
-          width = item.size[0],
-          height = item.size[1],
-          depth = item.size[2],
-          red = 0.51,
-          green = 0.64,
-          blue = 0.39,
-          visible = true,
-          mass = 0.0,
-          dynamicBody = false,
-          collisionEnabled = false
-        });
-      }
-      final formation = building.earthworks;
-      if (formation != null && formation.wallFaces.length > 0) {
-        final wall = terrainMesh(site, formation, true);
-        meshes.set(wall.key, wall.mesh);
-        records.push(new SceneObjectData {
-          id = "hxon:" + site.id + ":derived:retaining",
-          label = "Retaining walls",
-          type = "cad-preview",
-          meshSnapshot = wall.key,
-          x = wall.center[0] / 1000,
-          y = wall.center[1] / 1000,
-          z = wall.center[2] / 1000,
-          width = wall.size[0],
-          height = wall.size[1],
-          depth = wall.size[2],
-          red = 0.41,
-          green = 0.46,
-          blue = 0.53,
-          visible = true,
-          mass = 0.0,
-          dynamicBody = false,
-          collisionEnabled = false
-        });
-      }
+      appendTerrainRecords(site, building.earthworks, 'archkit:$revision',
+        "hxon:" + site.id, building.earthworks?.label() ?? "Existing terrain",
+        "hxon:" + site.id + ":derived:retaining", "Retaining walls", records, meshes);
     }
     for (s in building.stairs) for (group in s.groups) {
       final finish = s.spec.railing.railMaterial;
@@ -373,15 +304,10 @@ class ArchitectureGeometry {
             nextSections.set(key, mesh);
             meshes.set(key, mesh);
           }
-          records.push(new SceneObjectData {
-            id = "hxon:" + r.spec.id + ":derived:" + prefix + id,
-            label = r.spec.label + " / Cassette " + unit.index + " / " + label,
-            type = "cad-preview", meshSnapshot = key,
-            x = center.x / 1000, y = center.y / 1000, z = center.z / 1000,
-            width = size.x / 1000, height = size.y / 1000, depth = size.z / 1000,
-            red = eps ? 0.90 : 0.53, green = eps ? 0.87 : 0.62, blue = eps ? 0.79 : 0.67,
-            visible = true, mass = 0, dynamicBody = false, collisionEnabled = false
-          });
+          records.push(CadSceneGeometry.staticRecordMm("hxon:" + r.spec.id + ":derived:" + prefix + id,
+            r.spec.label + " / Cassette " + unit.index + " / " + label, "cad-preview",
+            center.x, center.y, center.z, size.x, size.y, size.z,
+            eps ? 0.90 : 0.53, eps ? 0.87 : 0.62, eps ? 0.79 : 0.67, key));
         }
         for (entry in unit.schedule) {
           final m = entry.member, item = m.component;
@@ -418,27 +344,12 @@ class ArchitectureGeometry {
       ].join("/");
       final solid = PurlinGeometry.solid(p);
       defer solid.close();
-      final shape = solid.shape, bounds = shape.bounds();
-      final low = bounds.get_min(), high = bounds.get_max();
-      final center = [
-        (low.get_x() + high.get_x()) / 2,
-        (low.get_y() + high.get_y()) / 2,
-        (low.get_z() + high.get_z()) / 2
-      ];
-      final mesh = sectionCache.get(key) ?? CadSceneGeometry.fromMesh(shape.tessellate(0.5, 0.75), shape, center);
+      final shape = solid.shape, frame = CadSceneGeometry.boundsFrame(shape.bounds());
+      final mesh = sectionCache.get(key) ?? CadSceneGeometry.fromMesh(shape.tessellate(0.5, 0.75), shape, frame.center);
       nextSections.set(key, mesh);
       meshes.set(key, mesh);
-      records.push(new SceneObjectData {
-        id,
-        label = owner + " / " + p.label + " / " + p.section.profile,
-        type = "cad-preview", meshSnapshot = key,
-        x = center[0] / 1000, y = center[1] / 1000, z = center[2] / 1000,
-        width = (high.get_x() - low.get_x()) / 1000,
-        height = (high.get_y() - low.get_y()) / 1000,
-        depth = (high.get_z() - low.get_z()) / 1000,
-        red = 0.53, green = 0.62, blue = 0.67,
-        visible = true, mass = 0, dynamicBody = false, collisionEnabled = false
-      });
+      records.push(CadSceneGeometry.meshRecord(id, owner + " / " + p.label + " / " + p.section.profile,
+        {key: key, mesh: mesh, center: frame.center, size: frame.size}, 0.53, 0.62, 0.67));
     }
     if (connected != null) {
       for (steel in connected.purlins) for (p in steel.parts)
@@ -531,25 +442,8 @@ class ArchitectureGeometry {
           nextSections.set(key, mesh);
           meshes.set(key, mesh);
         }
-        records.push(new SceneObjectData {
-          id,
-          label,
-          type = "cad-preview",
-          meshSnapshot = key,
-          x = x / 1000,
-          y = y / 1000,
-          z = z / 1000,
-          width = width / 1000,
-          height = depth / 1000,
-          depth = height / 1000,
-          red = 0.54,
-          green = 0.62,
-          blue = 0.67,
-          visible = true,
-          mass = 0,
-          dynamicBody = false,
-          collisionEnabled = false
-        });
+        records.push(CadSceneGeometry.staticRecordMm(id, label, "cad-preview",
+          x, y, z, width, depth, height, 0.54, 0.62, 0.67, key));
       }
       for (b in building.serviceBoxes) if (b.level == l.id)
         baseMesh("hxon:" + b.id, b.label, "service-box/" + [b.width, b.depth, b.height].join("/"),
@@ -638,17 +532,14 @@ class ArchitectureGeometry {
         if (resolvedFloor != null) for (piece in resolvedFloor.finishes) {
           final c = piece.component;
           final wool = piece.face == "insulation";
-          records.push(new SceneObjectData {
-            id = "hxon:" + panel.id + ":derived:" + c.id, label = panel.space.label + " / " + piece.material,
-            type = "rectangle",
-            x = (p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
-            y = (p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2)) / 1000,
-            z = (panel.base(l.elevation) + c.offset) / 1000,
-            width = (panel.turned ? c.height : c.width) / 1000, height = (panel.turned ? c.width : c.height) / 1000,
-            depth = c.depth / 1000,
-            red = wool ? 0.79 : 0.91, green = wool ? 0.69 : 0.88, blue = wool ? 0.43 : 0.82,
-            visible = true, mass = 0, dynamicBody = false, collisionEnabled = false
-          });
+          records.push(CadSceneGeometry.staticRecordMm("hxon:" + panel.id + ":derived:" + c.id,
+            panel.space.label + " / " + piece.material, "rectangle",
+            p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2),
+            p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2),
+            panel.base(l.elevation) + c.offset,
+            panel.turned ? c.height : c.width,
+            panel.turned ? c.width : c.height,
+            c.depth, wool ? 0.79 : 0.91, wool ? 0.69 : 0.88, wool ? 0.43 : 0.82));
         }
         final floorSchedule = resolvedFloor == null ? framingkit.FloorFraming.machining(panel) : resolvedFloor.schedule;
         for (entry in floorSchedule) {
@@ -662,21 +553,15 @@ class ArchitectureGeometry {
             nextSections.set(key, mesh);
             meshes.set(key, mesh);
           }
-          records.push(new SceneObjectData {
-            id = "hxon:" + panel.id + ":derived:" + item.id,
-            label = panel.space.label + " / " + item.label,
-            type = "cad-preview", meshSnapshot = key,
-            x = (panel.part.x + panel.planX(member.centerX(), lattice ? item.offset : item.base + item.height / 2))
-              / 1000,
-            y = (panel.part.y + panel.planY(member.centerX(), lattice ? item.offset : item.base + item.height / 2))
-              / 1000,
-            z = (panel.base(l.elevation) + (lattice ? member.centerZ() : item.depth / 2)) / 1000,
-            width = (panel.turned ? item.height : member.extentX()) / 1000,
-            height = (panel.turned ? member.extentX() : lattice ? item.depth : item.height) / 1000,
-            depth = (lattice ? member.extentZ() : item.depth) / 1000,
-            red = 0.53, green = 0.62, blue = 0.67, visible = true,
-            mass = 0, dynamicBody = false, collisionEnabled = false
-          });
+          records.push(CadSceneGeometry.staticRecordMm("hxon:" + panel.id + ":derived:" + item.id,
+            panel.space.label + " / " + item.label, "cad-preview",
+            panel.part.x + panel.planX(member.centerX(), lattice ? item.offset : item.base + item.height / 2),
+            panel.part.y + panel.planY(member.centerX(), lattice ? item.offset : item.base + item.height / 2),
+            panel.base(l.elevation) + (lattice ? member.centerZ() : item.depth / 2),
+            panel.turned ? item.height : member.extentX(),
+            panel.turned ? member.extentX() : lattice ? item.depth : item.height,
+            lattice ? member.extentZ() : item.depth,
+            0.53, 0.62, 0.67, key));
         }
       }
       var sheathingNetwork:Null<bimkit.core.WallNetwork> = null;
@@ -767,25 +652,18 @@ class ArchitectureGeometry {
           }
           final along = item.along + item.width / 2;
           final color = skinColors.get(item.id);
-          records.push(new SceneObjectData {
-            id = "hxon:" + w.id + ":derived:" + item.id,
-            label = w.label + " / " + item.label,
-            type = meshKey == null ? "rectangle" : "cad-preview",
-            meshSnapshot = meshKey,
-            x = (w.vertical ? w.x - item.offset : w.left() + along) / 1000,
-            y = (w.vertical ? w.bottom() + along : w.y + item.offset) / 1000,
-            z = (l.elevation + item.base + item.height / 2) / 1000,
-            width = (w.vertical ? item.depth : item.width) / 1000,
-            height = (w.vertical ? item.width : item.depth) / 1000,
-            depth = item.height / 1000,
-            red = color != null ? (color >> 16 & 255) / 255 : section == null ? 0.78 : 0.53,
-            green = color != null ? (color >> 8 & 255) / 255 : section == null ? 0.66 : 0.62,
-            blue = color != null ? (color & 255) / 255 : section == null ? 0.50 : 0.67,
-            visible = true,
-            mass = 0,
-            dynamicBody = false,
-            collisionEnabled = false
-          });
+          records.push(CadSceneGeometry.staticRecordMm("hxon:" + w.id + ":derived:" + item.id,
+            w.label + " / " + item.label, meshKey == null ? "rectangle" : "cad-preview",
+            w.vertical ? w.x - item.offset : w.left() + along,
+            w.vertical ? w.bottom() + along : w.y + item.offset,
+            l.elevation + item.base + item.height / 2,
+            w.vertical ? item.depth : item.width,
+            w.vertical ? item.width : item.depth,
+            item.height,
+            color != null ? ((color >> 16) & 255) / 255.0 : section == null ? 0.78 : 0.53,
+            color != null ? ((color >> 8) & 255) / 255.0 : section == null ? 0.66 : 0.62,
+            color != null ? (color & 255) / 255.0 : section == null ? 0.50 : 0.67,
+            meshKey));
         }
         addOpenings(w.openings, w.assembly.thickness);
       }
@@ -820,29 +698,11 @@ class ArchitectureGeometry {
     lastPreviewStats = null;
   }
 
-  function fastPreviewMeshOf(entry:PreviewMeshEntry, id:String):CachedMesh {
+  function fastPreviewMeshOf(entry:PreviewMeshEntry, id:String):CenteredSceneMesh {
     final existing = previewMeshes.get(id);
     if (existing != null && existing.contentKey == entry.contentKey) return existing.cached;
-    final low = entry.bounds.get_min();
-    final high = entry.bounds.get_max();
-    final center = [
-      (low.get_x() + high.get_x()) * 0.5,
-      (low.get_y() + high.get_y()) * 0.5,
-      (low.get_z() + high.get_z()) * 0.5
-    ];
-    final key = 'archkit:preview:$previewRevision:$id';
-    final cached:CachedMesh = {
-      key: key,
-      mesh: CadSceneGeometry.fromFastPreviewMesh(entry.mesh, entry.bounds, entry.watertight, center),
-      center: center,
-      size: [
-        Math.max(CadSceneGeometry.MIN_SCENE_SIZE,
-          (high.get_x() - low.get_x()) * CadSceneGeometry.METRES_PER_MILLIMETRE),
-        Math.max(CadSceneGeometry.MIN_SCENE_SIZE,
-          (high.get_y() - low.get_y()) * CadSceneGeometry.METRES_PER_MILLIMETRE),
-        Math.max(CadSceneGeometry.MIN_SCENE_SIZE, (high.get_z() - low.get_z()) * CadSceneGeometry.METRES_PER_MILLIMETRE)
-      ]
-    };
+    final cached = CadSceneGeometry.centeredFastPreviewMesh(entry.mesh, entry.bounds, entry.watertight,
+      'archkit:preview:$previewRevision:$id');
     previewMeshes.set(id, {contentKey: entry.contentKey, cached: cached});
     return cached;
   }
@@ -872,25 +732,7 @@ class ArchitectureGeometry {
       final item = fastPreviewMeshOf(entry, id);
       usedPreviewIds.set(id, true);
       meshes.set(item.key, item.mesh);
-      records.push(new SceneObjectData {
-        id = "hxon:" + id,
-        label,
-        type = "cad-preview",
-        meshSnapshot = item.key,
-        x = item.center[0] * CadSceneGeometry.METRES_PER_MILLIMETRE,
-        y = item.center[1] * CadSceneGeometry.METRES_PER_MILLIMETRE,
-        z = item.center[2] * CadSceneGeometry.METRES_PER_MILLIMETRE,
-        width = item.size[0],
-        height = item.size[1],
-        depth = item.size[2],
-        red = ((color >> 16) & 255) / 255,
-        green = ((color >> 8) & 255) / 255,
-        blue = (color & 255) / 255,
-        visible,
-        mass = 0.0,
-        dynamicBody = false,
-        collisionEnabled = false
-      });
+      records.push(CadSceneGeometry.tintedMeshRecord("hxon:" + id, label, item, color, visible));
       return true;
     }
 
@@ -900,54 +742,9 @@ class ArchitectureGeometry {
 
     final site = building.terrain;
     if (site != null) {
-      final soil = building.earthworks?.soil;
-      if (soil == null || soil.faces.length > 0) {
-        final item = buildTerrainMesh('archkit:preview:$previewRevision:site', site, building.earthworks, false);
-        meshes.set(item.key, item.mesh);
-        records.push(new SceneObjectData {
-          id = "hxon:" + site.id,
-          label = building.earthworks?.label() ?? "Existing terrain",
-          type = "cad-preview",
-          meshSnapshot = item.key,
-          x = item.center[0] / 1000,
-          y = item.center[1] / 1000,
-          z = item.center[2] / 1000,
-          width = item.size[0],
-          height = item.size[1],
-          depth = item.size[2],
-          red = 0.51,
-          green = 0.64,
-          blue = 0.39,
-          visible = true,
-          mass = 0.0,
-          dynamicBody = false,
-          collisionEnabled = false
-        });
-      }
-      final formation = building.earthworks;
-      if (formation != null && formation.wallFaces.length > 0) {
-        final wall = buildTerrainMesh('archkit:preview:$previewRevision:retaining', site, formation, true);
-        meshes.set(wall.key, wall.mesh);
-        records.push(new SceneObjectData {
-          id = "hxon:" + site.id + ":derived:retaining",
-          label = "Retaining walls",
-          type = "cad-preview",
-          meshSnapshot = wall.key,
-          x = wall.center[0] / 1000,
-          y = wall.center[1] / 1000,
-          z = wall.center[2] / 1000,
-          width = wall.size[0],
-          height = wall.size[1],
-          depth = wall.size[2],
-          red = 0.41,
-          green = 0.46,
-          blue = 0.53,
-          visible = true,
-          mass = 0.0,
-          dynamicBody = false,
-          collisionEnabled = false
-        });
-      }
+      appendTerrainRecords(site, building.earthworks, 'archkit:preview:$previewRevision',
+        "hxon:" + site.id, building.earthworks?.label() ?? "Existing terrain",
+        "hxon:" + site.id + ":derived:retaining", "Retaining walls", records, meshes);
     }
 
     for (s in building.stairs) for (group in s.groups) {
@@ -1058,25 +855,14 @@ class ArchitectureGeometry {
         for (provider in additiveWallContributions) {
           for (item in provider.resolve(w, l)) {
             final along = item.along + item.width * 0.5;
-            records.push(new SceneObjectData {
-              id = "hxon:" + w.id + ":derived:" + item.id,
-              label = w.label + " / " + item.label,
-              type = "rectangle",
-              meshSnapshot = null,
-              x = (w.vertical ? w.x - item.offset : w.left() + along) / 1000,
-              y = (w.vertical ? w.bottom() + along : w.y + item.offset) / 1000,
-              z = (l.elevation + item.base + item.height * 0.5) / 1000,
-              width = (w.vertical ? item.depth : item.width) / 1000,
-              height = (w.vertical ? item.width : item.depth) / 1000,
-              depth = item.height / 1000,
-              red = 0.78,
-              green = 0.66,
-              blue = 0.50,
-              visible = true,
-              mass = 0,
-              dynamicBody = false,
-              collisionEnabled = false
-            });
+            records.push(CadSceneGeometry.staticRecordMm("hxon:" + w.id + ":derived:" + item.id,
+              w.label + " / " + item.label, "rectangle",
+              w.vertical ? w.x - item.offset : w.left() + along,
+              w.vertical ? w.bottom() + along : w.y + item.offset,
+              l.elevation + item.base + item.height * 0.5,
+              w.vertical ? item.depth : item.width,
+              w.vertical ? item.width : item.depth,
+              item.height, 0.78, 0.66, 0.50));
           }
         }
         addPreviewOpenings(w.openings);
@@ -1088,6 +874,7 @@ class ArchitectureGeometry {
       nextSections.set(key, mesh);
       meshes.set(key, mesh);
     });
+    for (k => v in nextSections) sectionCache.set(k, v);
 
     final staleIds:Array<String> = [];
     for (id in previewMeshes.keys()) if (!usedPreviewIds.exists(id)) staleIds.push(id);

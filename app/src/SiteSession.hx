@@ -4,6 +4,8 @@ import app.workbench.BuiltinWorkbenches;
 import app.workbench.WorkbenchRegistry;
 import bimkit.core.Site;
 import bimkit.core.Site.PlacedBuilding;
+import bimkit.geometry.FastPreviewModel.FastPreviewCache;
+import bimkit.geometry.FastPreviewModel.FastPreviewStats;
 import bimkit.geometry.LiveModel;
 import cadkit.parametric.CompiledBlueprintCache;
 import deliverykit.SiteBudget;
@@ -26,9 +28,10 @@ typedef PreparedSiteScene = {
  *
  * Loads a root `Site` `.hxon` document via `deliverykit.SiteDocument` (resolving each building with
  * `FramingAuthoring.extension()`), runs live `SiteCheck` (setbacks, clearances, coverage, truck
- * access corridors, earthworks, drainage) and `SiteBudget`, composes all placed buildings and site
- * overlay guides into `EditorScene` at their exact `(x, y, z, yaw)` world transforms, and owns all
- * `LiveModel` OCCT handles so they dispose cleanly on reload and session close.
+ * access corridors, earthworks, drainage) and `SiteBudget`, composes all placed buildings via
+ * `FastPreviewModel` + `SiteSession`-owned `FastPreviewCache` instances (reused across repeated
+ * placements and hot-reloads) into `EditorScene` at their exact `(x, y, z, yaw)` world transforms,
+ * and keeps exact OCCT `LiveModel` compilation opt-in/lazy via `liveModelFor(...)`.
  */
 class SiteSession implements Observable implements std.Disposable {
   public static inline final BUILDING_PREFIX = "site:building:";
@@ -45,38 +48,88 @@ class SiteSession implements Observable implements std.Disposable {
   public private(set) var closed:Bool = false;
   public private(set) var referencedBuildingPaths:Array<String> = [];
   public private(set) var modelWarnings:Map<String, String> = new Map();
+  public private(set) var lastPreviewStats:Null<FastPreviewStats> = null;
 
   @:unobservable var buildingFileSnapshots:Map<String, String> = new Map();
   @:unobservable var liveModels:Map<String, LiveModel> = new Map();
+  @:unobservable var previewCaches:Map<String, FastPreviewCache> = new Map();
+  @:unobservable var previewGeometries:Map<String, ArchitectureGeometry> = new Map();
   @:unobservable public final blueprintCache:CompiledBlueprintCache = new CompiledBlueprintCache();
   @:unobservable final workbenches:WorkbenchRegistry = BuiltinWorkbenches.standard();
 
   public function new(source:String, ?sourcePath:String) {
     this.source = source;
     this.sourcePath = sourcePath;
-    final loaded = switch loadState(source, sourcePath, blueprintCache) {
+    final loaded = switch loadState(source, sourcePath) {
       case Ok(v): v;
       case Err(reason):
         blueprintCache.dispose();
         throw new Exception('Could not load the site: $reason');
     };
     document = loaded.document;
-    liveModels = loaded.models;
-    modelWarnings = loaded.warnings;
     referencedBuildingPaths = loaded.referencedPaths;
     buildingFileSnapshots = loaded.snapshots;
     _ = delivery.installSiteDocument(document, sourcePath);
     check = delivery.siteCheck ?? SiteCheck.forDocument(document);
     budget = delivery.siteBudget;
     budgetError = delivery.siteBudgetError;
-    pruneBlueprintCache(liveModels);
   }
 
-  /** Number of unique compiled building `LiveModel` handles owned by this session. */
+  /** Number of lazily compiled exact OCCT `LiveModel` handles currently owned by this session. */
   public function liveModelCount():Int {
     var count = 0;
     for (_ in liveModels.keys()) count++;
     return count;
+  }
+
+  /** Number of unique building `FastPreviewCache` instances retained by this session. */
+  public function previewBuildingCount():Int {
+    var count = 0;
+    for (_ in previewCaches.keys()) count++;
+    return count;
+  }
+
+  /** Total cached `PreviewMeshEntry` count across this session's `FastPreviewCache` instances. */
+  public function previewCacheEntries():Int {
+    var total = 0;
+    for (cache in previewCaches) total += cache.size();
+    return total;
+  }
+
+  /** Cumulative `FastPreviewCache` hits across all unique buildings in this session. */
+  public function previewCacheHits():Int {
+    var total = 0;
+    for (cache in previewCaches) total += cache.hits;
+    return total;
+  }
+
+  /**
+   * Lazily compile (or return cached) exact OCCT `LiveModel` for placed building `buildingId`,
+   * sharing one handle across placements that reference the same building source.
+   */
+  public function liveModelFor(buildingId:String):Result<LiveModel, String> {
+    if (closed) return Err("Site session is closed");
+    final buildings = document.site.buildings;
+    for (i in 0...buildings.length) {
+      final placed = buildings[i];
+      if (placed.id != buildingId) continue;
+      final key = uniquePlanKey(document, i, placed);
+      final existing = liveModels.get(key);
+      if (existing != null) return Ok(existing);
+      final plan = document.plans.get(placed.id);
+      if (plan == null) return Err('Missing plan for placed building #${placed.id}');
+      try {
+        final live = new LiveModel(plan.building, blueprintCache);
+        liveModels.set(key, live);
+        pruneBlueprintCache(liveModels);
+        return Ok(live);
+      } catch (e:Exception) {
+        modelWarnings.set(key, e.message);
+        pruneBlueprintCache(liveModels);
+        return Err(e.message);
+      }
+    }
+    return Err('Unknown placed building #$buildingId');
   }
 
   /** Scene object ID prefix for all geometry belonging to placed building `buildingId`. */
@@ -102,47 +155,52 @@ class SiteSession implements Observable implements std.Disposable {
   }
 
   /**
-   * Atomically reload the site document and all referenced buildings from disk, swapping OCCT
-   * `LiveModel` handles and updating `AecDeliveryState` in-place. Leaves existing state untouched
-   * if the new site or any referenced building fails validation.
+   * Atomically reload the site document and all referenced buildings from disk, reusing
+   * `FastPreviewCache` entries for unchanged buildings and updating `AecDeliveryState` in-place.
+   * Leaves existing state untouched if the new site or any referenced building fails validation.
    */
   public function reloadExternal(diskSource:String, ?diskPath:String):Result<PreparedSiteScene, String> {
     if (closed) return Err("Site session is closed");
     final resolvedPath = diskPath ?? sourcePath;
-    final loaded = switch loadState(diskSource, resolvedPath, blueprintCache) {
+    final loaded = switch loadState(diskSource, resolvedPath) {
       case Ok(v): v;
       case Err(reason):
-        pruneBlueprintCache(liveModels);
         return Err(reason);
     };
-    final prepared = try composeScene(loaded.document, loaded.models, revision + 1, workbenches)
+    final nextCheck = SiteCheck.forDocument(loaded.document);
+    final composed = try composeScene(loaded.document, revision + 1, nextCheck, false)
       catch (e:Exception) {
-        disposeModels(loaded.models);
-        pruneBlueprintCache(liveModels);
         return Err(e.message);
       };
     final oldModels = liveModels;
     source = diskSource;
     sourcePath = resolvedPath;
     document = loaded.document;
-    liveModels = loaded.models;
-    modelWarnings = loaded.warnings;
+    liveModels = new Map();
+    modelWarnings = composed.warnings;
+    lastPreviewStats = composed.stats;
     referencedBuildingPaths = loaded.referencedPaths;
     buildingFileSnapshots = loaded.snapshots;
     revision++;
+    prunePreviewCaches(composed.activeKeys);
     syncDelivery();
-    check = delivery.siteCheck ?? SiteCheck.forDocument(document);
+    check = delivery.siteCheck ?? nextCheck;
     budget = delivery.siteBudget;
     budgetError = delivery.siteBudgetError;
     disposeModels(oldModels);
     pruneBlueprintCache(liveModels);
-    return Ok(prepared);
+    return Ok(composed.scene);
   }
 
   /** Build the combined 3D `EditorScene` records and meshes for the current `SiteDocument`. */
   public function prepareScene():PreparedSiteScene {
+    if (closed) throw new Exception("Site session is closed");
     revision++;
-    return composeScene(document, liveModels, revision, workbenches);
+    final composed = composeScene(document, revision, check, true);
+    modelWarnings = composed.warnings;
+    lastPreviewStats = composed.stats;
+    prunePreviewCaches(composed.activeKeys);
+    return composed.scene;
   }
 
   public function close():Void dispose();
@@ -152,7 +210,25 @@ class SiteSession implements Observable implements std.Disposable {
     closed = true;
     disposeModels(liveModels);
     liveModels = new Map();
+    for (geom in previewGeometries) geom.clearFastPreviewCache();
+    previewGeometries = new Map();
+    for (cache in previewCaches) cache.clear();
+    previewCaches = new Map();
+    lastPreviewStats = null;
     blueprintCache.dispose();
+  }
+
+  function prunePreviewCaches(activeKeys:Map<String, Bool>):Void {
+    final stale:Array<String> = [];
+    for (key in previewCaches.keys()) if (!activeKeys.exists(key)) stale.push(key);
+    for (key in stale) {
+      final geom = previewGeometries.get(key);
+      if (geom != null) geom.clearFastPreviewCache();
+      previewGeometries.remove(key);
+      final cache = previewCaches.get(key);
+      if (cache != null) cache.clear();
+      previewCaches.remove(key);
+    }
   }
 
   function pruneBlueprintCache(models:Map<String, LiveModel>):Void {
@@ -167,14 +243,11 @@ class SiteSession implements Observable implements std.Disposable {
     _ = delivery.installSiteDocument(document, sourcePath);
   }
 
-  static function loadState(source:String, sourcePath:Null<String>,
-      blueprintCache:CompiledBlueprintCache):Result<{
-        document:SiteDocument,
-        models:Map<String, LiveModel>,
-        warnings:Map<String, String>,
-        referencedPaths:Array<String>,
-        snapshots:Map<String, String>
-      }, String> {
+  static function loadState(source:String, sourcePath:Null<String>):Result<{
+    document:SiteDocument,
+    referencedPaths:Array<String>,
+    snapshots:Map<String, String>
+  }, String> {
     final snapshots = new Map<String, String>();
     final referencedPaths:Array<String> = [];
     function trackedRead(filePath:String):Result<String, String> {
@@ -207,30 +280,13 @@ class SiteSession implements Observable implements std.Disposable {
       }
     }
 
-    final models = new Map<String, LiveModel>();
-    final warnings = new Map<String, String>();
-    for (i in 0...doc.site.buildings.length) {
-      final placed = doc.site.buildings[i];
-      final plan = doc.plans.get(placed.id);
-      if (plan == null) {
-        disposeModels(models);
+    for (placed in doc.site.buildings) {
+      if (doc.plans.get(placed.id) == null) {
         return Err('Missing plan for placed building #${placed.id}');
-      }
-      final key = uniquePlanKey(doc, i, placed);
-      if (!models.exists(key) && !warnings.exists(key)) {
-        try {
-          models.set(key, new LiveModel(plan.building, blueprintCache));
-        } catch (e:Exception) {
-          // If an individual building exceeds an OCCT blueprint input bound (e.g. high-bay clerestory
-          // windows), keep the site open and render its validated volumetric BIM geometry instead.
-          warnings.set(key, e.message);
-        }
       }
     }
     return Ok({
       document: doc,
-      models: models,
-      warnings: warnings,
       referencedPaths: referencedPaths,
       snapshots: snapshots
     });
@@ -244,74 +300,96 @@ class SiteSession implements Observable implements std.Disposable {
     return placed.id;
   }
 
-  static function composeScene(doc:SiteDocument, models:Map<String, LiveModel>, rev:Int,
-      workbenches:WorkbenchRegistry):PreparedSiteScene {
+  function composeScene(doc:SiteDocument, rev:Int, siteCheck:SiteCheck, useExistingLiveFallback:Bool):{
+    scene:PreparedSiteScene,
+    warnings:Map<String, String>,
+    activeKeys:Map<String, Bool>,
+    stats:FastPreviewStats
+  } {
     final records:Array<SceneObjectData> = [];
     final meshes = new Map<String, GeometryData>();
+    final warnings = new Map<String, String>();
+    final activeKeys = new Map<String, Bool>();
     final site = doc.site;
+
+    var totalEntries = 0;
+    var manifoldEntries = 0;
+    var analyticBoxEntries = 0;
+    var occtFallbackEntries = 0;
+    var cacheHits = 0;
+    var totalTriangles = 0;
 
     // 1. Shared site terrain and staged earthworks (plus retaining walls if any).
     appendSiteTerrain(site, rev, records, meshes);
 
-    // 2. Build local geometry once per unique building source, then instance at each placement's (x, y, z, yaw).
-    final preparedByKey = new Map<String, {records:Array<SceneObjectData>, meshes:Map<String, GeometryData>}>();
+    // 2. Build local Manifold fast-preview geometry once per unique building source, reusing
+    // per-building FastPreviewCache & GeometryData caches across placements and hot-reloads.
+    final preparedByKey = new Map<String, PreparedSiteScene>();
     for (i in 0...site.buildings.length) {
       final placed = site.buildings[i];
       final key = uniquePlanKey(doc, i, placed);
-      var local = preparedByKey.get(key);
-      if (local == null) {
-        final live = models.get(key);
-        if (live != null) {
-          final geom = new ArchitectureGeometry(workbenches);
-          final plan = doc.plans.get(placed.id);
-          final services = plan == null ? null : switch archkit.ServiceLayout.routes(plan) {
-            case Ok(routes): routes.points.length == 0 ? null : routes;
-            case Err(_): null;
-          };
-          local = geom.prepare(live, placed.building, null, services);
-        } else {
-          local = {records: buildVolumetricBuildingRecords(placed.building), meshes: new Map<String, GeometryData>()};
+      activeKeys.set(key, true);
+      final cachedLocal = preparedByKey.get(key);
+      final local:PreparedSiteScene = if (cachedLocal != null) cachedLocal else {
+        var cache = previewCaches.get(key);
+        if (cache == null) {
+          cache = new FastPreviewCache();
+          previewCaches.set(key, cache);
         }
-        preparedByKey.set(key, local);
-        for (meshKey => meshData in local.meshes) {
-          meshes.set(siteMeshKey(rev, key, meshKey), meshData);
+        var geom = previewGeometries.get(key);
+        if (geom == null) {
+          geom = new ArchitectureGeometry(workbenches, cache);
+          previewGeometries.set(key, geom);
         }
-      }
-      appendPlacedBuilding(placed, key, local.records, rev, records);
+        final plan = doc.plans.get(placed.id);
+        final services = plan == null ? null : switch archkit.ServiceLayout.routes(plan) {
+          case Ok(routes): routes.points.length == 0 ? null : routes;
+          case Err(_): null;
+        };
+        final fallbackLive = useExistingLiveFallback ? liveModels.get(key) : null;
+        final built:PreparedSiteScene = try {
+          final res = geom.prepareFastPreview(placed.building, null, services, fallbackLive);
+          totalEntries += res.stats.totalEntries;
+          manifoldEntries += res.stats.manifoldEntries;
+          analyticBoxEntries += res.stats.analyticBoxEntries;
+          occtFallbackEntries += res.stats.occtFallbackEntries;
+          cacheHits += res.stats.cacheHits;
+          totalTriangles += res.stats.totalTriangles;
+          {records: res.records, meshes: res.meshes};
+        } catch (e:Exception) {
+          warnings.set(key, e.message);
+          {records: buildVolumetricBuildingRecords(placed.building), meshes: new Map<String, GeometryData>()};
+        };
+        preparedByKey.set(key, built);
+        for (meshKey => meshData in built.meshes) {
+          meshes.set(siteMeshKey(key, meshKey), meshData);
+        }
+        built;
+      };
+      appendPlacedBuilding(placed, key, local.records, records);
     }
 
     // 3. Visual site overlay guides: parcel boundary, setback envelope, truck access corridors & building footprints.
-    final check = SiteCheck.forDocument(doc);
-    appendSiteGuides(doc, check, records);
+    appendSiteGuides(doc, siteCheck, records);
 
-    return {records: records, meshes: meshes};
+    return {
+      scene: {records: records, meshes: meshes},
+      warnings: warnings,
+      activeKeys: activeKeys,
+      stats: new FastPreviewStats(totalEntries, manifoldEntries, analyticBoxEntries, occtFallbackEntries,
+        cacheHits, totalTriangles)
+    };
   }
 
-  /** Volumetric BIM massing fallback when OCCT `LiveModel` cannot materialize an individual building. */
+  /** Volumetric BIM massing fallback when fast-preview cannot materialize an individual building. */
   static function buildVolumetricBuildingRecords(building:bimkit.core.Building):Array<SceneObjectData> {
     final out:Array<SceneObjectData> = [];
     function addBox(id:String, label:String, minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float,
         red:Float, green:Float, blue:Float):Void {
       final w = maxX - minX, h = maxY - minY, d = maxZ - minZ;
       if (w <= 1.0 || h <= 1.0 || d <= 1.0) return;
-      out.push(new SceneObjectData {
-        id = "hxon:" + id,
-        label,
-        type = "rectangle",
-        x = (minX + maxX) / 2000.0,
-        y = (minY + maxY) / 2000.0,
-        z = (minZ + maxZ) / 2000.0,
-        width = w / 1000.0,
-        height = h / 1000.0,
-        depth = d / 1000.0,
-        red,
-        green,
-        blue,
-        visible = true,
-        mass = 0.0,
-        dynamicBody = false,
-        collisionEnabled = false
-      });
+      out.push(CadSceneGeometry.staticRecordMm("hxon:" + id, label, "rectangle",
+        (minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5, w, h, d, red, green, blue));
     }
     final raft = building.raft;
     if (raft != null) {
@@ -377,60 +455,15 @@ class SiteSession implements Observable implements std.Disposable {
       meshes:Map<String, GeometryData>):Void {
     final terrain = site.terrain;
     final work = site.earthworks;
-    final soil = work?.soil;
-    if (soil == null || soil.faces.length > 0) {
-      final item = ArchitectureGeometry.buildTerrainMesh('site:$rev:terrain', terrain, work, false);
-      meshes.set(item.key, item.mesh);
-      records.push(new SceneObjectData {
-        id = 'site:terrain:${terrain.id}',
-        label = work?.label() ?? "Site terrain",
-        type = "cad-preview",
-        meshSnapshot = item.key,
-        x = item.center[0] / 1000.0,
-        y = item.center[1] / 1000.0,
-        z = item.center[2] / 1000.0,
-        width = item.size[0],
-        height = item.size[1],
-        depth = item.size[2],
-        red = 0.51,
-        green = 0.64,
-        blue = 0.39,
-        visible = true,
-        mass = 0.0,
-        dynamicBody = false,
-        collisionEnabled = false
-      });
-    }
-    if (work != null && work.wallFaces.length > 0) {
-      final wall = ArchitectureGeometry.buildTerrainMesh('site:$rev:retaining', terrain, work, true);
-      meshes.set(wall.key, wall.mesh);
-      records.push(new SceneObjectData {
-        id = 'site:terrain:${terrain.id}:retaining',
-        label = "Site retaining walls",
-        type = "cad-preview",
-        meshSnapshot = wall.key,
-        x = wall.center[0] / 1000.0,
-        y = wall.center[1] / 1000.0,
-        z = wall.center[2] / 1000.0,
-        width = wall.size[0],
-        height = wall.size[1],
-        depth = wall.size[2],
-        red = 0.41,
-        green = 0.46,
-        blue = 0.53,
-        visible = true,
-        mass = 0.0,
-        dynamicBody = false,
-        collisionEnabled = false
-      });
-    }
+    ArchitectureGeometry.appendTerrainRecords(terrain, work, 'site:$rev',
+      'site:terrain:${terrain.id}', work?.label() ?? "Site terrain",
+      'site:terrain:${terrain.id}:retaining', "Site retaining walls", records, meshes);
   }
 
-  static function appendPlacedBuilding(placed:PlacedBuilding, key:String, localRecords:Array<SceneObjectData>, rev:Int,
+  static function appendPlacedBuilding(placed:PlacedBuilding, key:String, localRecords:Array<SceneObjectData>,
       out:Array<SceneObjectData>):Void {
     final buildingTerrainId = placed.building.terrain?.id;
-    final yaw = yawQuaternion(placed.rotationDeg);
-    final hasYaw = Math.abs(placed.rotationDeg) > 1e-6;
+    final worldRot = Math.abs(placed.rotationDeg) > 1e-6 ? CadSceneGeometry.yawQuaternion(placed.rotationDeg) : null;
     final prefix = buildingObjectPrefix(placed.id);
     final labelPrefix = placed.displayLabel() + " · ";
 
@@ -439,34 +472,11 @@ class SiteSession implements Observable implements std.Disposable {
         && (rec.id == "hxon:" + buildingTerrainId || rec.id == "hxon:" + buildingTerrainId + ":derived:retaining")) {
         continue;
       }
-      final worldPos = placed.toSite(rec.x * 1000.0, rec.y * 1000.0, rec.z * 1000.0);
-      final combinedRotation = if (rec.rotation != null && hasYaw) multiplyQuat(yaw, rec.rotation)
-        else if (rec.rotation != null) rec.rotation.copy()
-        else if (hasYaw) yaw.copy()
-        else null;
-      final copy = new SceneObjectData {
-        id = prefix + rec.id.removePrefix("hxon:"),
-        label = labelPrefix + rec.label,
-        type = rec.type,
-        x = worldPos.x / 1000.0,
-        y = worldPos.y / 1000.0,
-        z = worldPos.z / 1000.0,
-        width = rec.width,
-        height = rec.height,
-        depth = rec.depth,
-        collisionEnabled = false,
-        dynamicBody = false,
-        mass = 0.0,
-        red = rec.red,
-        green = rec.green,
-        blue = rec.blue,
-        appearance = rec.appearance,
-        materialId = rec.materialId,
-        visible = rec.visible,
-        rotation = combinedRotation,
-        meshSnapshot = rec.meshSnapshot == null ? null : siteMeshKey(rev, key, rec.meshSnapshot)
-      };
-      out.push(copy);
+      final worldPos = placed.toSite(rec.x / CadSceneGeometry.METRES_PER_MILLIMETRE,
+        rec.y / CadSceneGeometry.METRES_PER_MILLIMETRE, rec.z / CadSceneGeometry.METRES_PER_MILLIMETRE);
+      out.push(CadSceneGeometry.placedRecord(rec, prefix + rec.id.removePrefix("hxon:"), labelPrefix + rec.label,
+        worldPos.x, worldPos.y, worldPos.z, worldRot,
+        rec.meshSnapshot == null ? null : siteMeshKey(key, rec.meshSnapshot)));
     }
   }
 
@@ -562,25 +572,11 @@ class SiteSession implements Observable implements std.Disposable {
     final lenMm = Math.sqrt(dx * dx + dy * dy);
     if (lenMm < 1.0) return;
     final yawDeg = Math.atan2(dy, dx) * 180.0 / Math.PI;
-    out.push(new SceneObjectData {
-      id,
-      label,
-      type = "rectangle",
-      x = (axMm + bxMm) / 2000.0,
-      y = (ayMm + byMm) / 2000.0,
-      z = zMm / 1000.0,
-      width = lenMm / 1000.0,
-      height = stripWidthM,
-      depth = stripDepthM,
-      red,
-      green,
-      blue,
-      visible = true,
-      mass = 0.0,
-      dynamicBody = false,
-      collisionEnabled = false,
-      rotation = Math.abs(yawDeg) > 1e-6 ? yawQuaternion(yawDeg) : null
-    });
+    out.push(CadSceneGeometry.staticRecordMm(id, label, "rectangle",
+      (axMm + bxMm) * 0.5, (ayMm + byMm) * 0.5, zMm,
+      lenMm, stripWidthM / CadSceneGeometry.METRES_PER_MILLIMETRE,
+      stripDepthM / CadSceneGeometry.METRES_PER_MILLIMETRE, red, green, blue, null,
+      Math.abs(yawDeg) > 1e-6 ? CadSceneGeometry.yawQuaternion(yawDeg) : null));
   }
 
   static function surfaceElevationMm(site:Site, ax:Float, ay:Float, bx:Float, by:Float):Float {
@@ -598,24 +594,8 @@ class SiteSession implements Observable implements std.Disposable {
     return site.terrain.low.z;
   }
 
-  static function siteMeshKey(rev:Int, buildingKey:String, localKey:String):String
-    return 'site:$rev:$buildingKey:$localKey';
-
-  static function yawQuaternion(degrees:Float):Array<Float> {
-    final half = (degrees * Math.PI / 180.0) * 0.5;
-    return [0.0, 0.0, Math.sin(half), Math.cos(half)];
-  }
-
-  static function multiplyQuat(a:Array<Float>, b:Array<Float>):Array<Float> {
-    final ax = a[0], ay = a[1], az = a[2], aw = a[3];
-    final bx = b[0], by = b[1], bz = b[2], bw = b[3];
-    return [
-      aw * bx + ax * bw + ay * bz - az * by,
-      aw * by - ax * bz + ay * bw + az * bx,
-      aw * bz + ax * by - ay * bx + az * bw,
-      aw * bw - ax * bx - ay * by - az * bz
-    ];
-  }
+  static function siteMeshKey(buildingKey:String, localKey:String):String
+    return 'site:$buildingKey:$localKey';
 
   static function resolveRelative(baseDir:Null<Path>, raw:String):String {
     final target = Path.of(raw);
