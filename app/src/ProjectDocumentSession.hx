@@ -177,6 +177,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
   public var onPartSaved:Null<String->Void> = null;
   public private(set) var assemblyRefreshError:Null<String> = null;
+  /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
+  public private(set) var externalChangeNotice:Null<String> = null;
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<Void->Void> = null;
 
@@ -614,6 +616,182 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     if (bp == null) return Err("No open blueprint assembly");
     final built = try buildBlueprintRegistry(path, designProject, bp.source);
     return bp.retryWithRegistry(built.registry, built.resolver);
+  }
+
+  /** Dismiss any pending external-file-change notice without overwriting unsaved edits. */
+  public function dismissExternalChangeNotice():Void externalChangeNotice = null;
+
+  /** Directories watched for live external HXON hot-reload of the currently open document. */
+  public function watchedHxonDirectories():Array<String> {
+    final currentPath = path;
+    if (currentPath == null || !currentPath.endsWith(".hxon")) return [];
+    final dirs:Array<String> = [];
+    final bp = blueprintAssembly;
+    if (bp != null) {
+      final projectDir = designProject == null ? null : std.fs.Path.of(designProject.path).parent()?.toString();
+      final assemblyDir = std.fs.Path.of(currentPath).parent()?.toString();
+      final scanDir = projectDir ?? assemblyDir;
+      if (scanDir != null) {
+        dirs.push(scanDir);
+        for (sibling in BlueprintAssemblySession.referencedSiblingDirs(scanDir, bp.source)) {
+          if (!dirs.contains(sibling)) dirs.push(sibling);
+        }
+      }
+      return dirs;
+    }
+    if (architecture != null || scene.part != null) {
+      final parent = std.fs.Path.of(currentPath).parent()?.toString();
+      if (parent != null) dirs.push(parent);
+    }
+    return dirs;
+  }
+
+  /** Explicitly reload the active HXON document from disk, discarding unsaved local edits. */
+  public function reloadFromDisk():Bool {
+    final currentPath = path;
+    if (currentPath == null || !currentPath.endsWith(".hxon")) return false;
+    final bp = blueprintAssembly;
+    if (bp != null) {
+      final diskText = switch std.fs.Files.readText(currentPath) {
+        case Ok(content): content;
+        case Err(_): return false;
+      };
+      final built = switch buildBlueprintRegistry(currentPath, designProject, diskText) {
+        case Ok(v): v;
+        case Err(_): return false;
+      };
+      if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
+        document.markSaved();
+        scene.markSaved();
+        externalChangeNotice = null;
+        return true;
+      }
+      return false;
+    }
+    if (architecture != null || scene.part != null) {
+      open(currentPath);
+      externalChangeNotice = null;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Apply externally modified `.hxon` file events on the UI thread. Self-triggered saves are
+   * suppressed by comparing disk text against the open buffer; dirty root buffers are never
+   * clobbered and instead publish `externalChangeNotice`.
+   */
+  public function applyExternalHxonChanges(changedPaths:Array<String>, rescan:Bool = false):Bool {
+    final currentPath = path;
+    if (currentPath == null || !currentPath.endsWith(".hxon")) return false;
+    if (!rescan && changedPaths.length == 0) return false;
+
+    final rootCanonical = canonicalPathOrRaw(currentPath);
+    var rootChanged = rescan;
+    var dependencyChanged = rescan;
+    var lockChanged = rescan;
+    final bp = blueprintAssembly;
+    final lockPath = bp?.lockfilePath;
+    final lockCanonical = lockPath == null ? null : canonicalPathOrRaw(lockPath);
+
+    for (changed in changedPaths) {
+      final canon = canonicalPathOrRaw(changed);
+      if (canon == rootCanonical) rootChanged = true;
+      else if (lockCanonical != null && canon == lockCanonical) lockChanged = true;
+      else dependencyChanged = true;
+    }
+
+    if (bp != null) {
+      var updated = false;
+      if (lockChanged && lockPath != null && !bp.isLockfileDirty) {
+        switch std.fs.Files.readText(lockPath) {
+          case Ok(content) if (content != bp.lockfileSource):
+            bp.attachLockfile(content, lockPath, true);
+            updated = true;
+          default:
+        }
+      }
+      if (rootChanged) {
+        switch std.fs.Files.readText(currentPath) {
+          case Ok(diskText) if (diskText != bp.source):
+            if (!isDirty()) {
+              switch buildBlueprintRegistry(currentPath, designProject, diskText) {
+                case Ok(built):
+                  if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
+                    externalChangeNotice = null;
+                    return true;
+                  }
+                case Err(_):
+              }
+            } else {
+              final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
+              if (externalChangeNotice != notice) {
+                externalChangeNotice = notice;
+                updated = true;
+              }
+            }
+          default:
+        }
+      }
+      if (dependencyChanged) {
+        if (retryBlueprintRegistry().isOk()) updated = true;
+      }
+      return updated;
+    }
+
+    if (!rootChanged) return false;
+    final editing = architecture;
+    if (editing != null) {
+      switch std.fs.Files.readText(currentPath) {
+        case Ok(diskText) if (diskText != editing.accepted):
+          if (!isDirty()) {
+            try {
+              open(currentPath);
+              externalChangeNotice = null;
+              return true;
+            } catch (_:Exception) {
+              return false;
+            }
+          }
+          final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
+          if (externalChangeNotice != notice) {
+            externalChangeNotice = notice;
+            return true;
+          }
+        default:
+      }
+      return false;
+    }
+
+    final part = scene.part;
+    if (part != null) {
+      switch std.fs.Files.readText(currentPath) {
+        case Ok(diskText) if (diskText != part.current.source):
+          if (!isDirty()) {
+            try {
+              open(currentPath);
+              externalChangeNotice = null;
+              return true;
+            } catch (_:Exception) {
+              return false;
+            }
+          }
+          final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
+          if (externalChangeNotice != notice) {
+            externalChangeNotice = notice;
+            return true;
+          }
+        default:
+      }
+    }
+    return false;
+  }
+
+  static function canonicalPathOrRaw(filePath:String):String {
+    return switch std.fs.Files.canonical(filePath) {
+      case Ok(p): p.toString();
+      case Err(_): filePath;
+    };
   }
 
   /** Target occurrence or variant ID for the active ADR-006 blueprint assembly, or null. */
@@ -1290,7 +1468,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return {scene: scene, sensors: sensors, backend: materialized.backend, timestep: materialized.timestep};
   }
 
-  public function save(?file:String):Void ProjectPersistence.save(this, file);
+  public function save(?file:String):Void {
+    ProjectPersistence.save(this, file);
+    externalChangeNotice = null;
+  }
 
   /**
    * Explicitly export the flattened resolved HXON document to `file` without overwriting the open
@@ -1375,6 +1556,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final previousBlueprint = blueprintAssembly;
     invalidateInterference();
     assemblyRefreshError = null;
+    externalChangeNotice = null;
     publication = null;
     designProject = null;
     variant = null;

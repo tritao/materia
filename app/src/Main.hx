@@ -501,6 +501,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var characterPreview:Null<CharacterPreview> = null;
   public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
+  @:unobservable final hxonWatcher:HxonFileWatcher;
   /**
    * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
    * which nothing it read changed reuses the submitted tree, and otherwise only what read a change runs again.
@@ -585,6 +586,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     machinekit.pendant.device.PendantLedDriver.register();
     #end
     printerLink = new PrinterLink(hostContext == null ? null : hostContext.events);
+    hxonWatcher = new HxonFileWatcher(() -> {
+      final events = hostContext?.events;
+      if (events != null) events.post(() -> {});
+    });
     semanticRecordPath = recordPath;
     workspacePath = workspaceFile == null || workspaceFile == "" ? defaultWorkspacePath() : workspaceFile;
     preferences = AppPreferences.besideWorkspace(workspacePath);
@@ -1011,6 +1016,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Advance the character preview, then CAD preview refinement after a rendered frame. */
   public function tick():Void {
+    pollExternalHxonChanges();
     activeDomain()?.tick(session, perspectiveViewport, invalidateView);
     pollSimulationStop();
     pollSimulationBuild();
@@ -1223,7 +1229,23 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     startJob = null;
   }
 
+  public function syncHxonWatcher():Void {
+    if (hostContext != null) _ = hxonWatcher.watch(session.watchedHxonDirectories());
+  }
+
+  function pollExternalHxonChanges():Void {
+    if (!hxonWatcher.isWatching() || documents.blocked() || simulation.isActive()) return;
+    final pending = hxonWatcher.takePending();
+    if (pending.paths.length == 0 && !pending.rescan) return;
+    if (session.applyExternalHxonChanges(pending.paths, pending.rescan)) {
+      if (session.externalChangeNotice != null) log(session.externalChangeNotice);
+      else log("Hot-reloaded external HXON change");
+      invalidateView();
+    }
+  }
+
   public function dispose():Void {
+    hxonWatcher.dispose();
     closeGeometryPreview();
     if (settingsPanel != null) settingsPanel.dispose();
     abandonStartJob();

@@ -506,6 +506,34 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return ids;
   }
 
+  /** Directories of any existing cross-machine sibling projects referenced by `use` declarations. */
+  public static function referencedSiblingDirs(rootDir:String, assemblySource:String):Array<String> {
+    final rootPath = Path.of(rootDir);
+    final ownFolder = rootPath.name();
+    final parentPath = rootPath.parent();
+    if (parentPath == null) return [];
+    final parentName = parentPath.name();
+    if (parentName == "") return [];
+    final prefix = parentName + ".";
+    final visited = new Map<String, Bool>();
+    if (ownFolder != "") visited.set(ownFolder, true);
+    final dirs:Array<String> = [];
+    for (compId in extractUseComponentIds(assemblySource)) {
+      if (!compId.startsWith(prefix)) continue;
+      final rest = compId.removePrefix(prefix);
+      final siblingName = rest.splitOnce(".")?.before ?? rest;
+      if (siblingName == "" || visited.exists(siblingName)) continue;
+      visited.set(siblingName, true);
+      final siblingDir = parentPath.join(siblingName).toString();
+      final isDir = switch Files.metadata(siblingDir) {
+        case Ok(meta): meta.isDirectory();
+        case Err(_): false;
+      };
+      if (isDir) dirs.push(siblingDir);
+    }
+    return dirs;
+  }
+
   static function extractUseComponentIds(source:String):Array<String> {
     final ids:Array<String> = [];
     final doc = switch std.document.Document.parse(source) {
@@ -1310,6 +1338,41 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     disposeMap(oldCompiled);
     notifyChanged();
     return Ok(true);
+  }
+
+  /**
+   * Reload an externally edited `.assembly.hxon` source string from disk against `nextRegistry`,
+   * atomically swapping the evaluated assembly and compiled solids in-place while preserving the
+   * live viewport/session. Leaves existing state untouched if the external edit does not validate.
+   */
+  public function reloadExternal(diskSource:String, nextRegistry:ComponentRegistry,
+      ?nextAssetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
+    if (closed || assembly == null) return Err("No open blueprint assembly");
+    final scoped = nextRegistry.fork();
+    final resolver = nextAssetResolver ?? assetResolver;
+    final built = switch evaluateAndCompile(diskSource, scoped, resolver) {
+      case Ok(v): v;
+      case Err(reason):
+        lastError = reason;
+        return Err(reason);
+    };
+    final oldCompiled = compiledById;
+    registry = scoped;
+    assetResolver = resolver;
+    source = diskSource;
+    savedSource = diskSource;
+    undoStack = [];
+    redoStack = [];
+    assembly = built.assembly;
+    compiledById = built.compiled;
+    refreshLockfileCache();
+    lastError = null;
+    revision++;
+    integrityState = null;
+    integrityRevision++;
+    disposeMap(oldCompiled);
+    notifyChanged();
+    return Ok(built.assembly);
   }
 
   /**

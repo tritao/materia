@@ -3,6 +3,7 @@ package tests;
 import app.ApplicationSimulation;
 import app.BlueprintAssemblySession;
 import app.BlueprintScene;
+import app.HxonFileWatcher;
 import app.MachineControlModel;
 import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
@@ -1437,6 +1438,126 @@ assembly "Locked Drive Cell" {
     xyzSim.clear();
   }
 
+  static function waitForWatcherEvent(watcher:HxonFileWatcher, wakeSignal:std.thread.Semaphore,
+      timeoutSeconds:Float = 2.0):app.HxonFileWatcher.PendingHxonChanges {
+    final deadline = std.time.Clock.unixTime() + timeoutSeconds;
+    while (true) {
+      final pending = watcher.takePending();
+      if (pending.paths.length > 0 || pending.rescan) return pending;
+      final remaining = deadline - std.time.Clock.unixTime();
+      if (remaining <= 0.0) return pending;
+      _ = wakeSignal.tryAcquire(remaining);
+    }
+  }
+
+  static function externalHxonFileWatcherHotReload():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+    final partPath = Path.of(partsDir).join("pivot-lug.part.hxon").toString();
+    Files.writeText(partPath, lugPartSource()).unwrap();
+
+    final assemblyPath = Path.of(dir).join("hot-reload.assembly.hxon").toString();
+    final initialAssembly = 'assembly "Hot Reload Cell" #hr_cell {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "lug" { component = "parts/pivot-lug" version = "1.0.0" }\n'
+      + '  component "Pivot Lug" #lug {\n'
+      + '    of = "lug"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '  }\n'
+      + '}\n';
+    Files.writeText(assemblyPath, initialAssembly).unwrap();
+
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(assemblyPath);
+    final bp = session.blueprintAssembly ?? throw new Exception("Expected blueprintAssembly");
+    final lugInitial = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing initial lug");
+    near(lugInitial.depth, 0.012, "initial lug depth is 12mm", 0.0005);
+
+    var wakeCount = 0;
+    final wakeSignal = new std.thread.Semaphore(0);
+    final watcher = new HxonFileWatcher(() -> {
+      wakeCount++;
+      wakeSignal.release();
+    });
+    defer watcher.dispose();
+    final dirs = session.watchedHxonDirectories();
+    check(dirs.length == 1, "watchedHxonDirectories returns assembly directory");
+    check(watcher.watch(dirs), "HxonFileWatcher started native OS watch");
+
+    // 1. External edit to sibling `.part.hxon` hot-reloads live 3D scene while preserving undo history!
+    check(bp.setPose("lug", 40.0, 0.0, 0.0).unwrap(), "local pose edit before external part change");
+    check(bp.canUndo, "session has local undo entry");
+    final updatedPart = lugPartSource().replace("value = 12mm", "value = 26mm");
+    Files.writeText(partPath, updatedPart).unwrap();
+    final partEvent = waitForWatcherEvent(watcher, wakeSignal);
+    check(partEvent.paths.length > 0 || partEvent.rescan, "OS watcher observed external .part.hxon edit");
+    check(wakeCount > 0, "OS watcher fired wake callback");
+    check(session.applyExternalHxonChanges(partEvent.paths, partEvent.rescan),
+      "applyExternalHxonChanges hot-reloaded updated .part.hxon");
+    final lugAfterPart = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing lug after external part reload");
+    near(lugAfterPart.depth, 0.026, "live 3D scene updated to 26mm from external .part.hxon edit", 0.0005);
+    check(bp.canUndo, "undo history preserved across sibling .part.hxon hot-reload");
+
+    // 2. Self-triggered save is suppressed cleanly (no spurious reload or external notice).
+    session.save();
+    check(!session.isDirty(), "session clean after save");
+    final selfEvent = waitForWatcherEvent(watcher, wakeSignal, 0.25);
+    if (selfEvent.paths.length > 0 || selfEvent.rescan) {
+      check(!session.applyExternalHxonChanges(selfEvent.paths, selfEvent.rescan),
+        "self-triggered save suppressed by content comparison");
+    }
+    check(session.externalChangeNotice == null, "no externalChangeNotice after own save");
+
+    // 3. External edit to root `.assembly.hxon` while clean auto-reloads in-place!
+    final externalClean = initialAssembly.replace("x = 0mm", "x = 180mm");
+    Files.writeText(assemblyPath, externalClean).unwrap();
+    final rootCleanEvent = waitForWatcherEvent(watcher, wakeSignal);
+    check(rootCleanEvent.paths.length > 0 || rootCleanEvent.rescan,
+      "OS watcher observed external root .assembly.hxon edit");
+    check(session.applyExternalHxonChanges(rootCleanEvent.paths, rootCleanEvent.rescan),
+      "clean buffer auto-reloaded external root .assembly.hxon edit");
+    final lugAfterRoot = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing lug after root auto-reload");
+    check(lugAfterRoot.x > 0.14 && lugAfterRoot.x < 0.22,
+      'clean auto-reload shifted lug X (${lugAfterRoot.x}m) to reflect x=180mm');
+    check(!session.isDirty() && session.externalChangeNotice == null,
+      "clean auto-reload keeps session clean with no warning banner");
+
+    // 4. External edit to root `.assembly.hxon` while dirty preserves local edits and raises notice!
+    check(bp.setInput("lug", "thickness", Units.lengthMm(34.0)).unwrap(), "make unsaved local edit");
+    check(session.isDirty(), "session dirty before external conflict");
+    final externalConflict = initialAssembly.replace("x = 0mm", "x = 240mm");
+    Files.writeText(assemblyPath, externalConflict).unwrap();
+    final rootDirtyEvent = waitForWatcherEvent(watcher, wakeSignal);
+    check(rootDirtyEvent.paths.length > 0 || rootDirtyEvent.rescan,
+      "OS watcher observed external edit during dirty state");
+    check(session.applyExternalHxonChanges(rootDirtyEvent.paths, rootDirtyEvent.rescan),
+      "dirty conflict published externalChangeNotice");
+    check(session.externalChangeNotice != null, "externalChangeNotice set when dirty buffer conflicts");
+    final lugPreserved = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing lug after dirty conflict");
+    near(lugPreserved.depth, 0.034, "unsaved 34mm local edit preserved without clobbering", 0.0005);
+
+    // 5. Explicit reloadFromDisk() loads the external version and clears the notice.
+    check(session.reloadFromDisk(), "explicit reloadFromDisk() succeeded");
+    check(session.externalChangeNotice == null && !session.isDirty(),
+      "reloadFromDisk() cleared notice and dirty state");
+    final lugReloaded = session.scene.object(BlueprintScene.objectId("lug"))
+      ?? throw new Exception("Missing lug after reloadFromDisk");
+    near(lugReloaded.depth, 0.026, "reloadFromDisk() restored disk lug geometry (26mm)", 0.0005);
+    check(lugReloaded.x > 0.20, 'reloadFromDisk() applied external x=240mm (${lugReloaded.x}m)');
+
+    watcher.dispose();
+    check(!watcher.isWatching(), "watcher stopped cleanly on dispose");
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -1447,5 +1568,6 @@ assembly "Locked Drive Cell" {
     integrityBridgeValidOverlapGapAndPanel();
     openAllTwentyAdr006Machines();
     adr006MachineControlAndPlaySimulation();
+    externalHxonFileWatcherHotReload();
   }
 }
