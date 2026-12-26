@@ -300,6 +300,15 @@ class BlueprintHash {
         out.append("Ref(");
         appendText(out, id);
         out.append(")");
+      case ReferencePath(id, parts):
+        out.append("RefP(");
+        appendText(out, id);
+        out.append(",[");
+        for (i in 0...parts.length) {
+          if (i > 0) out.append(",");
+          appendText(out, parts[i]);
+        }
+        out.append("])");
       case Items(values):
         out.append("I[");
         for (i in 0...values.length) {
