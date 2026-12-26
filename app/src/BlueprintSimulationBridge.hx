@@ -5,6 +5,7 @@ import cadkit.Shape;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
+import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
 import componentkit.Blueprint.BlueprintPose;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
@@ -88,12 +89,21 @@ class BlueprintSimulationBridge {
       };
     }
 
-    final compiledOccurrences:Array<{occ:ResolvedOccurrence, compiled:CompiledBlueprint}> = [];
+    final sceneOccurrences:Array<{
+      occ:ResolvedOccurrence,
+      compiled:Null<CompiledBlueprint>,
+      preview:Null<FastPreviewMesh>
+    }> = [];
     for (occ in assembly.resolved) {
+      final preview = session.previewMesh(occ.id);
+      if (preview != null) {
+        sceneOccurrences.push({occ: occ, compiled: null, preview: preview});
+        continue;
+      }
       final compiled = session.compiled(occ.id);
-      if (compiled != null) compiledOccurrences.push({occ: occ, compiled: compiled});
+      if (compiled != null) sceneOccurrences.push({occ: occ, compiled: compiled, preview: null});
     }
-    if (compiledOccurrences.length == 0) {
+    if (sceneOccurrences.length == 0) {
       return {
         records: records,
         meshes: meshes,
@@ -106,23 +116,51 @@ class BlueprintSimulationBridge {
       };
     }
 
-    // Measure exact OCCT CAD geometry, bounding boxes (SI metres), and resolved port frames.
+    // Measure exact OCCT CAD geometry or direct Manifold fast-preview meshes, bounding boxes (SI metres),
+    // and resolved port frames.
     final geometryCache = new Map<String, CachedPartGeometry>();
     final cachedByOccId = new Map<String, CachedPartGeometry>();
     final compiledBoundsByOccId = new Map<String, AssemblyProxyBox>();
     final resolvedPortPoses = new Map<String, BlueprintPose>();
-    for (entry in compiledOccurrences) {
+    for (entry in sceneOccurrences) {
       final occ = entry.occ;
+      final preview = entry.preview;
       final compiled = entry.compiled;
-      var cached = geometryCache.get(compiled.blueprintHash);
-      if (cached == null) {
-        cached = buildPartGeometry(compiled.part.shape);
-        geometryCache.set(compiled.blueprintHash, cached);
-      }
-      cachedByOccId.set(occ.id, cached);
-      compiledBoundsByOccId.set(occ.id, cached.proxyBox);
-      for (portName => resolvedPort in compiled.ports) {
-        resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
+      if (preview != null) {
+        final cacheKey = "preview:" + preview.blueprintHash;
+        var cached = geometryCache.get(cacheKey);
+        if (cached == null) {
+          cached = buildPreviewPartGeometry(preview);
+          geometryCache.set(cacheKey, cached);
+        }
+        cachedByOccId.set(occ.id, cached);
+        compiledBoundsByOccId.set(occ.id, cached.proxyBox);
+        final fallbackCompiled = session.compiled(occ.id);
+        if (fallbackCompiled != null) {
+          for (portName => resolvedPort in fallbackCompiled.ports) {
+            resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
+          }
+        }
+        final bp = occ.blueprint;
+        if (bp != null) {
+          for (bpPort in bp.ports) {
+            if (bpPort.anchor is DatumFrame(pose)) {
+              resolvedPortPoses.set('${occ.id}.${bpPort.name}', pose);
+            }
+          }
+        }
+      } else if (compiled != null) {
+        final cacheKey = "occt:" + compiled.blueprintHash;
+        var cached = geometryCache.get(cacheKey);
+        if (cached == null) {
+          cached = buildPartGeometry(compiled.part.shape);
+          geometryCache.set(cacheKey, cached);
+        }
+        cachedByOccId.set(occ.id, cached);
+        compiledBoundsByOccId.set(occ.id, cached.proxyBox);
+        for (portName => resolvedPort in compiled.ports) {
+          resolvedPortPoses.set('${occ.id}.$portName', resolvedPort.pose);
+        }
       }
     }
 
@@ -144,13 +182,20 @@ class BlueprintSimulationBridge {
     final occurrences:Array<AssemblyComponentOccurrence> = [];
     final physicalParts:Array<AssemblyPhysicalPart> = [];
 
-    for (entry in compiledOccurrences) {
+    for (entry in sceneOccurrences) {
       final occ = entry.occ;
+      final preview = entry.preview;
       final compiled = entry.compiled;
       final cached = cachedByOccId.get(occ.id);
       if (cached == null) continue;
 
-      final meshKey = BlueprintScene.OBJECT_PREFIX + generation + ":" + occ.id + ":" + compiled.blueprintHash;
+      final meshKey = if (preview != null) {
+        BlueprintScene.OBJECT_PREFIX + generation + ":" + occ.id + ":preview:" + preview.blueprintHash;
+      } else if (compiled != null) {
+        BlueprintScene.OBJECT_PREFIX + generation + ":" + occ.id + ":" + compiled.blueprintHash;
+      } else {
+        continue;
+      };
       meshes.set(meshKey, cached.geometry);
 
       final currentFrame = BlueprintCompiler.poseToFrame(occ.pose);
@@ -241,6 +286,53 @@ class BlueprintSimulationBridge {
       physical: projected.definition == null ? null : physical,
       simModel: simModel,
       metresPerUnit: scale
+    };
+  }
+
+  static function buildPreviewPartGeometry(preview:FastPreviewMesh):CachedPartGeometry {
+    final bounds = preview.bounds;
+    final low = bounds.get_min(), high = bounds.get_max();
+    final localCenter = [
+      (low.get_x() + high.get_x()) / 2.0,
+      (low.get_y() + high.get_y()) / 2.0,
+      (low.get_z() + high.get_z()) / 2.0
+    ];
+    final scale = CadSceneGeometry.METRES_PER_MILLIMETRE;
+    final minSize = CadSceneGeometry.MIN_SCENE_SIZE;
+    final size:CadModelDimensions = {
+      width: Math.max((high.get_x() - low.get_x()) * scale, minSize),
+      height: Math.max((high.get_y() - low.get_y()) * scale, minSize),
+      depth: Math.max((high.get_z() - low.get_z()) * scale, minSize)
+    };
+    final geometry = CadSceneGeometry.fromFastPreviewMesh(preview.mesh, bounds, preview.watertight, localCenter);
+    final hull = ConvexHullVertices.safeFromMesh(preview.mesh.vertices, preview.mesh.vertexCount,
+      MIN_HULL_THICKNESS_MM);
+
+    final dx = Math.max(MIN_HULL_THICKNESS_MM, high.get_x() - low.get_x());
+    final dy = Math.max(MIN_HULL_THICKNESS_MM, high.get_y() - low.get_y());
+    final dz = Math.max(MIN_HULL_THICKNESS_MM, high.get_z() - low.get_z());
+    final proxyBox = new AssemblyProxyBox(Length.mm(localCenter[0]).toM(), Length.mm(localCenter[1]).toM(),
+      Length.mm(localCenter[2]).toM(), Length.mm(dx * 0.5).toM(), Length.mm(dy * 0.5).toM(),
+      Length.mm(dz * 0.5).toM());
+    final volume = (Math.isFinite(preview.volume) && preview.volume > 1e-6) ? preview.volume : (dx * dy * dz);
+    final com = localCenter.copy();
+    final inertia = [
+      volume * (dy * dy + dz * dz) / 12.0, 0.0, 0.0,
+      0.0, volume * (dx * dx + dz * dz) / 12.0, 0.0,
+      0.0, 0.0, volume * (dx * dx + dy * dy) / 12.0
+    ];
+
+    return {
+      localCenter: localCenter,
+      size: size,
+      proxyBox: proxyBox,
+      geometry: geometry,
+      volume: volume,
+      centerOfMass: com,
+      inertia: inertia,
+      collisionHull: hull.vertices,
+      collisionWarning: hull.warning,
+      collisionErrorRatio: hull.errorRatio
     };
   }
 

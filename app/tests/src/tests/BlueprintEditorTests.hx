@@ -22,6 +22,7 @@ import componentkit.ComponentDescriptor.ComponentSourceKind;
 import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
+import machinekit.blueprints.ExtrusionFrameBlueprint;
 import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
@@ -2484,6 +2485,209 @@ assembly "Locked Drive Cell" {
       "passing integrity check cleared all BlueprintScene highlights");
   }
 
+  static function manifoldLiveDragFastPreviewAndOcctPromotion():Void {
+    final preOpenCounts = CadKit.resourceCountsGetChecked();
+    scoped var tmp = TempDir.create("materia-i1-manifold-preview-").unwrap();
+    final dir = Files.canonical(tmp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+
+    final drilledPlateSource = 'part "Drilled Mount Plate" #dmp1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  param "plate_w" #p1 { value = 120mm export = true min = 80 max = 240 description = "Plate width" }\n'
+      + '  param "plate_d" #p2 { value = 80mm export = true min = 60 max = 180 description = "Plate depth" }\n'
+      + '  block "Plate" #b1 { x = param.plate_w.value y = param.plate_d.value z = 10mm }\n'
+      + '  hole "Center" #h0 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 16mm }\n'
+      + '  hole "M1" #h1 { target = #h0 style = "plain" mode = "through-all" x = -30mm y = -20mm diameter = 6mm }\n'
+      + '  hole "M2" #h2 { target = #h1 style = "plain" mode = "through-all" x = 30mm y = -20mm diameter = 6mm }\n'
+      + '  hole "M3" #h3 { target = #h2 style = "plain" mode = "through-all" x = -30mm y = 20mm diameter = 6mm }\n'
+      + '  hole "M4" #h4 { target = #h3 style = "plain" mode = "through-all" x = 30mm y = 20mm diameter = 6mm }\n'
+      + '  port "bottom" #pt1 {\n'
+      + '    kind = "cadkit.frame"\n'
+      + '    anchor = "datum"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    axis = [0, 0, 1]\n'
+      + '  }\n'
+      + '}\n';
+    Files.writeText(Path.of(partsDir).join("drilled-plate.part.hxon").toString(), drilledPlateSource).unwrap();
+
+    final asmSource = 'assembly "Manifold Live Drag Cell" #i1_cell {\n'
+      + '  length_unit = "mm"\n'
+      + '  use "frame" { component = "${ExtrusionFrameBlueprint.ID}" version = "${ExtrusionFrameBlueprint.DEFAULT_VERSION}" }\n'
+      + '  use "servo" { component = "${ServoBlueprint.ID}" version = "${ServoBlueprint.DEFAULT_VERSION}" }\n'
+      + '  use "plate" { component = "parts/drilled-plate" version = "1.0.0" }\n'
+      + '  component "Main Frame" #frm1 {\n'
+      + '    of = "frame"\n'
+      + '    x = 0mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "width" { value = 800mm }\n'
+      + '    set "depth" { value = 1000mm }\n'
+      + '    set "height" { value = 750mm }\n'
+      + '  }\n'
+      + '  component "Drive Servo" #srv1 {\n'
+      + '    of = "servo"\n'
+      + '    x = 900mm\n'
+      + '    y = 0mm\n'
+      + '    z = 120mm\n'
+      + '    set "power" { value = 400W }\n'
+      + '  }\n'
+      + '  component "Mount Plate" #plt1 {\n'
+      + '    of = "plate"\n'
+      + '    x = -900mm\n'
+      + '    y = 0mm\n'
+      + '    z = 0mm\n'
+      + '    set "plate_w" { value = 120mm }\n'
+      + '    set "plate_d" { value = 80mm }\n'
+      + '  }\n'
+      + '}\n';
+    final asmPath = Path.of(dir).join("manifold_drag.assembly.hxon").toString();
+    Files.writeText(asmPath, asmSource).unwrap();
+
+    final docSession = new ProjectDocumentSession(false);
+    try {
+      docSession.open(asmPath);
+      final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
+      final scene = docSession.scene;
+
+      // Baseline after initial OCCT compile of all 3 occurrences (ExtrusionFrame + Servo + .part.hxon drilled plate).
+      check(!bp.fastPreviewActive && bp.fastPreviewCompileCount == 0, "starts with exact OCCT (no fast preview)");
+      check(bp.compileCount == 3, 'initial open compiled 3 distinct parts (got ${bp.compileCount})');
+      final baselineCounts = CadKit.resourceCountsGetChecked();
+      final baselineCompileCount = bp.compileCount;
+      final frameSceneId = BlueprintScene.objectId("frm1");
+      final plateSceneId = BlueprintScene.objectId("plt1");
+      final frameObj0 = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 in EditorScene");
+      final plateObj0 = scene.object(plateSceneId) ?? throw new Exception("Missing plt1 in EditorScene");
+      // 4040 leveling feet have 44mm diameter (+2mm overhang per side => outer width = width + 4mm).
+      near(frameObj0.width, 0.804, "initial frm1 outer width 0.804m", 1e-3);
+      near(plateObj0.width, 0.120, "initial plt1 width 0.120m", 1e-3);
+
+      // 1. Scrub ExtrusionFrameBlueprint.width through 4 intermediate values via Manifold fast preview.
+      final dragWidths = [900.0, 1000.0, 1100.0, 1200.0];
+      for (i in 0...dragWidths.length) {
+        final w = dragWidths[i];
+        check(bp.previewParameter("frm1", "width", Value.Number(w, "length")).unwrap(),
+          'previewParameter frm1.width=$w succeeded');
+        check(bp.fastPreviewActive, "fastPreviewActive is true during drag");
+        check(bp.fastPreviewCompileCount == i + 1,
+          'fastPreviewCompileCount incremented to ${i + 1} (got ${bp.fastPreviewCompileCount})');
+        check(bp.compileCount == baselineCompileCount,
+          'OCCT compileCount stayed unchanged at $baselineCompileCount during Manifold drag (got ${bp.compileCount})');
+        final duringCounts = CadKit.resourceCountsGetChecked();
+        check(duringCounts.get_shapeCount() == baselineCounts.get_shapeCount(),
+          'ZERO new OCCT shapes allocated during Manifold drag step $i '
+          + '(${baselineCounts.get_shapeCount()} -> ${duringCounts.get_shapeCount()})');
+        check(duringCounts.get_meshCount() == baselineCounts.get_meshCount(),
+          'ZERO leaked native mesh handles during Manifold drag step $i '
+          + '(${baselineCounts.get_meshCount()} -> ${duringCounts.get_meshCount()})');
+        final pm = bp.previewMesh("frm1") ?? throw new Exception('Missing FastPreviewMesh for frm1 at step $i');
+        check(pm.watertight && pm.triangleCount > 0, "Manifold FastPreviewMesh is watertight with triangles");
+        check(bp.previewMesh("srv1") == null && bp.previewMesh("plt1") == null,
+          "unchanged occurrences reused committed OCCT handles without Manifold re-preview");
+        check(!bp.isDirty && bp.undoCount == 0, "live drag does NOT dirty .assembly.hxon or push undo steps");
+        final frameObj = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 record after drag");
+        near(frameObj.width, (w + 4.0) * 0.001, 'EditorScene frm1 outer width updated live to ${w + 4.0}mm', 2e-3);
+        check(frameObj.meshSnapshot != null && (frameObj.meshSnapshot ?? "").contains(":preview:"),
+          "EditorScene uses direct Manifold fast-preview mesh key during drag");
+      }
+
+      // Also scrub the lowerable .part.hxon drilled plate parameter -> still ZERO OCCT shapes!
+      check(bp.previewParameter("plt1", "plate_w", Value.Number(180.0, "length")).unwrap(),
+        "previewParameter plt1.plate_w=180mm succeeded");
+      check(bp.fastPreviewCompileCount == 5,
+        'drilled plate used Manifold fast preview (got ${bp.fastPreviewCompileCount})');
+      check(bp.compileCount == baselineCompileCount, "drilled plate drag triggered 0 OCCT compiles");
+      final duringPlateCounts = CadKit.resourceCountsGetChecked();
+      check(duringPlateCounts.get_shapeCount() == baselineCounts.get_shapeCount(),
+        "drilled plate Manifold drag allocated 0 OCCT shapes");
+      final plateObjPreview = scene.object(plateSceneId) ?? throw new Exception("Missing plt1 record");
+      near(plateObjPreview.width, 0.180, "EditorScene plt1 width updated live to 180mm", 2e-3);
+
+      // Inspector renders the "Fast Preview (Manifold)" badge while active.
+      final previewLabels = renderPanelLabels(bp, "frm1");
+      check(hasText(previewLabels, "Fast Preview (Manifold)"),
+        "inspector shows Fast Preview (Manifold) badge while dragging");
+
+      // 2. Cancel parameter preview -> reverts scene cleanly and frees all temporary preview state!
+      bp.cancelParameterPreview();
+      check(!bp.fastPreviewActive, "cancelParameterPreview cleared fastPreviewActive");
+      check(bp.previewMesh("frm1") == null && bp.previewMesh("plt1") == null,
+        "cancelParameterPreview cleared all previewMesh entries");
+      check(!bp.isDirty && bp.undoCount == 0, "cancelParameterPreview left file clean with 0 undo steps");
+      final revertedFrame = scene.object(frameSceneId) ?? throw new Exception("Missing frm1 after cancel");
+      final revertedPlate = scene.object(plateSceneId) ?? throw new Exception("Missing plt1 after cancel");
+      near(revertedFrame.width, 0.804, "cancelParameterPreview restored frm1 outer width to 804mm", 1e-3);
+      near(revertedPlate.width, 0.120, "cancelParameterPreview restored plt1 width to 120mm", 1e-3);
+      check(!(revertedFrame.meshSnapshot ?? "").contains(":preview:"),
+        "cancelParameterPreview restored exact OCCT mesh snapshot");
+      final afterCancelCounts = CadKit.resourceCountsGetChecked();
+      check(afterCancelCounts.get_shapeCount() == baselineCounts.get_shapeCount()
+        && afterCancelCounts.get_meshCount() == baselineCounts.get_meshCount()
+        && afterCancelCounts.get_operationCount() == baselineCounts.get_operationCount(),
+        "cancelParameterPreview leaked 0 native handles");
+
+      // 3. Scrub again and call commitParameterPreview() -> promotes cleanly to exact OCCT B-Rep!
+      check(bp.previewParameter("frm1", "width", Value.Number(1050.0, "length")).unwrap(),
+        "second drag frm1.width=1050mm");
+      check(bp.previewParameter("plt1", "plate_w", Value.Number(160.0, "length")).unwrap(),
+        "second drag plt1.plate_w=160mm");
+      check(bp.fastPreviewActive && !bp.isDirty && bp.undoCount == 0, "active before commit");
+      check(bp.commitParameterPreview("Resize frame and plate").unwrap(),
+        "commitParameterPreview promoted to OCCT");
+      check(!bp.fastPreviewActive, "commitParameterPreview cleared fastPreviewActive");
+      check(bp.previewMesh("frm1") == null && bp.previewMesh("plt1") == null,
+        "commitParameterPreview disposed temporary preview meshes");
+      check(bp.isDirty && bp.undoCount == 1, "commitParameterPreview marked dirty with 1 undo step");
+      check(bp.compileCount == baselineCompileCount + 2,
+        'commit compiled only the 2 modified parts in OCCT (got ${bp.compileCount})');
+      final committedFrame = scene.object(frameSceneId) ?? throw new Exception("Missing committed frm1");
+      final committedPlate = scene.object(plateSceneId) ?? throw new Exception("Missing committed plt1");
+      near(committedFrame.width, 1.054, "committed frm1 outer width is 1054mm in EditorScene", 2e-3);
+      near(committedPlate.width, 0.160, "committed plt1 width is 160mm in EditorScene", 2e-3);
+      check(!(committedFrame.meshSnapshot ?? "").contains(":preview:"),
+        "committed frm1 uses exact OCCT mesh snapshot");
+      final committedLabels = renderPanelLabels(bp, "frm1");
+      check(!hasText(committedLabels, "Fast Preview (Manifold)"),
+        "inspector cleared Fast Preview (Manifold) badge after OCCT promotion");
+
+      // Integrity check passes on promoted exact OCCT solids!
+      final report = bp.runIntegrityCheck().unwrap();
+      check(report.isOk(), "runIntegrityCheck passed after OCCT promotion");
+
+      // Starting another preview and calling runIntegrityCheck() or undo() cleanly clears preview!
+      check(bp.previewParameter("frm1", "width", Value.Number(1150.0, "length")).unwrap(),
+        "preview before integrity check");
+      check(bp.fastPreviewActive, "fast preview active before integrity check");
+      check(bp.runIntegrityCheck().unwrap().isOk(), "runIntegrityCheck cleans active preview and passes");
+      check(!bp.fastPreviewActive && bp.previewMesh("frm1") == null,
+        "runIntegrityCheck cleared active preview cleanly");
+
+      check(bp.previewParameter("frm1", "width", Value.Number(950.0, "length")).unwrap(),
+        "preview before undo");
+      check(bp.undo().unwrap(), "undo clears active preview and reverts committed edit");
+      check(!bp.fastPreviewActive && bp.previewMesh("frm1") == null, "undo cleared active preview");
+      near((scene.object(frameSceneId) ?? throw new Exception("Missing frm1 after undo")).width, 0.804,
+        "undo restored original 804mm frame outer width", 1e-3);
+
+      docSession.dispose();
+    } catch (e:Exception) {
+      docSession.dispose();
+      throw e;
+    }
+
+    // 4. Close session and assert ZERO OCCT shape leaks, ZERO mesh handle leaks, ZERO operation leaks!
+    final finalCounts = CadKit.resourceCountsGetChecked();
+    check(finalCounts.get_shapeCount() == preOpenCounts.get_shapeCount()
+      && finalCounts.get_meshCount() == preOpenCounts.get_meshCount()
+      && finalCounts.get_operationCount() == preOpenCounts.get_operationCount(),
+      'Native handle leak after close: shapes ${preOpenCounts.get_shapeCount()}->${finalCounts.get_shapeCount()}, '
+      + 'meshes ${preOpenCounts.get_meshCount()}->${finalCounts.get_meshCount()}, '
+      + 'ops ${preOpenCounts.get_operationCount()}->${finalCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -2503,5 +2707,6 @@ assembly "Locked Drive Cell" {
     portSnap3dRayPickingMatingAndUndoRedo();
     jointGizmo3dPrismaticAndRevoluteDrag();
     liveIntegrityClashAndFloatingMateHighlights();
+    manifoldLiveDragFastPreviewAndOcctPromotion();
   }
 }

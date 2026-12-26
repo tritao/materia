@@ -60,6 +60,49 @@ class CadSceneGeometry {
   }
 
   /**
+   * Build SceneKit `GeometryData` directly from a Manifold `FastPreviewMesh` (`cadkit.Mesh` +
+   * `CadKit.Bounds`) with zero OCCT shape calls or edge-classification overhead.
+   */
+  public static function fromFastPreviewMesh(mesh:Mesh, bounds:CadKit.Bounds, watertight:Bool,
+      ?origin:Array<Float>, scale:Float = METRES_PER_MILLIMETRE):GeometryData {
+    if (mesh.vertexCount <= 0
+      || mesh.vertices.length != mesh.vertexCount * 24) throw "CadKit returned an inconsistent fast-preview mesh";
+    final low = bounds.get_min(), high = bounds.get_max();
+    final minimum = [low.get_x(), low.get_y(), low.get_z()];
+    final maximum = [high.get_x(), high.get_y(), high.get_z()];
+    final edges = mesh.edgeSegments.length == 0 ? null : mesh.edgeSegments;
+    final edgeIds = edges == null ? null : mesh.edgeIds;
+    final part:materia.project.SceneArtifact.SceneArtifactPart = {
+      threads: [],
+      details: [],
+      closed: watertight,
+      id: "cad",
+      name: "cad",
+      red: 0.7,
+      green: 0.7,
+      blue: 0.7,
+      vertexCount: mesh.vertexCount,
+      indexCount: mesh.indexCount,
+      vertices: mesh.vertices,
+      normals: mesh.normals,
+      indices: mesh.indices,
+      edgeSegments: edges,
+      edgeIds: edgeIds,
+      faceRanges: [for (range in mesh.faceRanges) {
+        faceIndex: range.faceIndex, firstIndex: range.firstIndex, indexCount: range.indexCount
+      }]
+    };
+    return origin == null ? CadPreviewGeometry.fromArtifact(part,
+      minimum, maximum, scale, false, true) : CadPreviewGeometry.fromArtifact(part,
+      minimum,
+      maximum,
+      scale,
+      true,
+      false,
+      origin);
+  }
+
+  /**
    * `origin`, when given, is the point the geometry is expressed about (a project part is centred on its full bounds, so
    * an earlier, smaller shape of it must use the same point), and `scale` converts model units to metres.
    */

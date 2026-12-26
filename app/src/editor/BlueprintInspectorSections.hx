@@ -22,8 +22,10 @@ import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import projectkit.authoring.ComponentAssembly.AssemblyParameterState;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
+import std.expression.Value;
 
 /**
  * Modular inspector sections for ADR-006 `BlueprintInspectorPanel`:
@@ -31,6 +33,47 @@ import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
  * and live kinematic joint sliders with Home / Apply-to-File controls.
  */
 class BlueprintInspectorSections {
+  /**
+   * Live-drag parameter slider for bounded numeric parameters: scrubs live via Manifold
+   * `session.previewParameter(...)` during drag and promotes to exact OCCT via
+   * `session.commitParameterPreview(...)` on release (or reverts via `cancelParameterPreview()` on cancel).
+   */
+  public static function buildParameterSlider(session:BlueprintAssemblySession, targetId:String,
+      param:AssemblyParameterState, editable:Bool):Null<View> {
+    if (param.control.hints.choices.length > 0) return null;
+    if (param.spec.type == "Bool" || param.value.match(Boolean(_))) return null;
+    final currentNum:Null<Float> = switch param.value {
+      case Number(n, _): n;
+      default: null;
+    };
+    final min = param.control.hints.minimum;
+    final max = param.control.hints.maximum;
+    if (currentNum == null || min == null || max == null || !Math.isFinite(currentNum) || !Math.isFinite(min)
+      || !Math.isFinite(max) || max <= min) {
+      return null;
+    }
+    final isInt = param.spec.type == "Int" || param.spec.type == "Null<Int>";
+    final range = max - min;
+    final step = isInt ? 1.0 : Math.max(0.1, range >= 100.0 ? 1.0 : (range >= 10.0 ? 0.5 : range / 100.0));
+    final dim = BlueprintQuantityInput.dimensionOfParam(param) ?? "";
+    final clamped = Math.max(min, Math.min(max, currentNum));
+
+    return new MachineControlSlider(param.spec.name, clamped, min, max, step, next -> {
+      if (!editable) return;
+      final snapped = isInt ? Math.round(next) : next;
+      session.clearParameterError(targetId, param.spec.name);
+      _ = session.previewParameter(targetId, param.spec.name, Value.Number(snapped, dim));
+    }, _ -> {}, committed -> {
+      if (!editable) return;
+      if (committed) _ = session.commitParameterPreview('Edit ${param.spec.name}');
+      else session.cancelParameterPreview();
+    }, editable, null, () -> {
+      if (editable && session.fastPreviewActive) {
+        _ = session.commitParameterPreview('Edit ${param.spec.name}');
+      }
+    });
+  }
+
   /** Metric ↔ Imperial display unit system toggle bar. */
   public static function buildDisplayUnitBar(session:BlueprintAssemblySession, enabled:Bool, tokens:ThemeTokens,
       caption:TextStyleOverride):View {

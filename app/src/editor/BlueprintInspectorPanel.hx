@@ -164,9 +164,13 @@ class BlueprintInspectorPanel {
         rows.push(new Keyed('diag-$i', new Text('[${d.code}] ${d.message}', null, color, wrap)));
       }
     }
+    final preview = session.previewMesh(resolved.id);
     final ports = session.compiled(resolved.id)?.ports;
     rows.push(new Keyed("compile-divider", divider(tokens)));
-    if (ports != null) {
+    if (preview != null) {
+      rows.push(new Keyed("compile-status",
+        new Text('Fast Preview (Manifold) · ${preview.triangleCount} triangles', null, tokens.info, wrap)));
+    } else if (ports != null) {
       final portNames = [for (k in ports.keys()) k];
       portNames.sort((a, b) -> std.Comparison.compare(a, b));
       final portList = portNames.length == 0 ? "none" : portNames.join(", ");
@@ -196,10 +200,12 @@ class BlueprintInspectorPanel {
 
   public static function build(session:BlueprintAssemblySession, targetId:String, context:BuildContext,
       enabled:Bool = true, ?onRetry:Void->Void):View {
-    // Subscribe reactively to session mutations, unit toggle, validation errors, joint preview, and integrity runs.
+    // Subscribe reactively to session mutations, unit toggle, validation errors, joint/parameter preview, and integrity runs.
     _ = session.revision;
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
+    _ = session.parameterPreviewRevision;
+    _ = session.fastPreviewActive;
     _ = session.parameterErrorRevision;
     _ = session.authoringToolRevision;
     _ = session.displayUnitSystem;
@@ -247,7 +253,13 @@ class BlueprintInspectorPanel {
         [];
     };
     rows.push(new Keyed("params-divider", divider(tokens)));
-    rows.push(new Keyed("params-heading", new Text("Parameters", null, tokens.textPrimary)));
+    final paramsHeaderItems:Array<Keyed> = [
+      new Keyed("title", new Text("Parameters", null, tokens.textPrimary))
+    ];
+    if (session.fastPreviewActive) {
+      paramsHeaderItems.push(new Keyed("fast-preview", badge("Fast Preview (Manifold)", tokens.info, tokens)));
+    }
+    rows.push(new Keyed("params-heading", new Row(paramsHeaderItems, rowStyle(6.0))));
     var visibleCount = 0;
     for (param in params) {
       if (!param.control.visible) continue;
@@ -280,6 +292,8 @@ class BlueprintInspectorPanel {
     _ = session.revision;
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
+    _ = session.parameterPreviewRevision;
+    _ = session.fastPreviewActive;
     _ = session.parameterErrorRevision;
     _ = session.authoringToolRevision;
     _ = session.displayUnitSystem;
@@ -306,6 +320,10 @@ class BlueprintInspectorPanel {
       ? '$total components · ${assembly.unresolved.length} unresolved · ${assembly.mates.length} mates'
       : '$total components · ${assembly.mates.length} mates · ${assembly.connections.length} connections';
     rows.push(new Keyed("header", buildHeader(assembly.name, subtitle, "Assembly", tokens.accent, tokens)));
+    if (session.fastPreviewActive) {
+      rows.push(new Keyed("fast-preview-bar",
+        new Row([new Keyed("badge", badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
+    }
     rows.push(new Keyed("display-units",
       BlueprintInspectorSections.buildDisplayUnitBar(session, enabled, tokens, caption)));
     rows.push(new Keyed("hint",
@@ -597,6 +615,10 @@ class BlueprintInspectorPanel {
       }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Reset ${param.spec.name}')));
     }
     rowChildren.push(new Keyed("control", new Row(editorRow, rowStyle(6.0))));
+    final slider = BlueprintInspectorSections.buildParameterSlider(session, targetId, param, editable);
+    if (slider != null) {
+      rowChildren.push(new Keyed("slider", slider));
+    }
 
     final inlineError = session.parameterError(targetId, param.spec.name);
     if (inlineError != null) {
