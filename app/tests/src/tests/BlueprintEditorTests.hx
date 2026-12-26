@@ -33,6 +33,7 @@ import machinekit.blueprints.ServoBlueprint;
 import machinekit.blueprints.XyzStageBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import robotkit.world.RobotWorld;
+import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimBridge;
 import simkit.assembly.AssemblySimModel.AssemblyBackend;
 import simkit.assembly.AssemblySimModel.AssemblyJointKind;
@@ -3187,9 +3188,15 @@ assembly "Locked Drive Cell" {
         "MJCF contains prismatic j_tote_shuttle slide joint with SI range [0, 0.25]");
       check(mjcfXml.contains("<actuator>") && mjcfXml.contains('<position name="act_j_tote_shuttle"'),
         "MJCF contains position actuator for j_tote_shuttle");
+      check(mjcfXml.contains("<site "), "MJCF contains resolved port <site> markers from AssemblyMjcf");
+      check(mjcfXml.contains("<contact>") && mjcfXml.contains("<exclude "),
+        "MJCF contains adjacent contact exclusions from AssemblyMjcf");
 
-      // Verify the exact compiled AssemblySimModel loads and steps cleanly in simkit-mujoco!
+      // Verify the exact compiled AssemblySimModel passes AssemblyMjcf.validate and loads/steps cleanly in simkit-mujoco!
       final simModel = BlueprintAssemblyExporter.compileSimModel(bp).unwrap();
+      final mjcfStats = AssemblyMjcf.validate(simModel, mjcfXml).unwrap();
+      check(mjcfStats.bodyCount == 6 && mjcfStats.actuatorCount == 1,
+        "AssemblyMjcf.validate confirms body & actuator counts on exported MJCF");
       check(simModel.bodies.length == 6 && simModel.actuatedJoints.length == 1,
         "compileSimModel matches MJCF body & actuated joint counts");
       final simBridge = AssemblySimBridge.fromModel(simModel, AssemblyBackend.Mujoco).unwrap();

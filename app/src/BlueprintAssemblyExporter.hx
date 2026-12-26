@@ -8,17 +8,12 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.PlacementFrames;
 import componentkit.Blueprint.BlueprintPose;
 import machinekit.assembly.BlueprintBom;
-import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
 import projectkit.authoring.ComponentAssembly.ResolvedOccurrence;
 import simkit.assembly.AssemblyArticulationCompiler;
-import simkit.assembly.AssemblyPoseMath;
+import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblySimModel;
-import simkit.assembly.AssemblySimModel.AssemblyBodySpec;
-import simkit.assembly.AssemblySimModel.AssemblyJointKind;
-import simkit.assembly.AssemblySimModel.AssemblyJointSpec;
 import simkit.assembly.AssemblySimModel.AssemblyProxyBox;
-import spatialkit.Transform3;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.Path;
@@ -418,156 +413,9 @@ class BlueprintAssemblyExporter {
   }
 
   /**
-   * Render a compiled `AssemblySimModel` as a standalone MuJoCo MJCF 3.x XML document
-   * (nested `<worldbody>`, `<inertial>`, `<geom type="box">`, `<joint type="hinge|slide">`,
-   * port `<site>` frames, and `<actuator>` position servos).
-   */
-  public static function renderMjcfXml(model:AssemblySimModel, ?modelSlug:String,
-      ?portsByBodyId:Map<String, Map<String, BlueprintPose>>):String {
-    final name = (modelSlug != null && modelSlug.trim() != "") ? modelSlug.trim() : sanitizeXmlName(model.assemblyName);
-
-    final bodyById = new Map<String, AssemblyBodySpec>();
-    final childrenByParent = new Map<String, Array<AssemblyBodySpec>>();
-    final roots:Array<AssemblyBodySpec> = [];
-    for (body in model.bodies) {
-      bodyById.set(body.id, body);
-      final parentId = body.parentId;
-      if (parentId == null) {
-        roots.push(body);
-      } else {
-        var kids = childrenByParent.get(parentId);
-        if (kids == null) {
-          kids = [];
-          childrenByParent.set(parentId, kids);
-        }
-        kids.push(body);
-      }
-    }
-
-    final incomingJointByChild = new Map<String, AssemblyJointSpec>();
-    for (joint in model.joints) incomingJointByChild.set(joint.childBodyId, joint);
-
-    final out = new StringBuilder();
-    out.append('<?xml version="1.0" encoding="utf-8"?>\n');
-    out.append('<mujoco model="${escapeXml(name)}">\n');
-    out.append('  <compiler angle="radian" autolimits="true"/>\n');
-    out.append('  <option timestep="0.005" gravity="0 0 -9.81"/>\n');
-    out.append('  <worldbody>\n');
-
-    function emitBody(body:AssemblyBodySpec, parentPose:Null<Transform3>, depth:Int):Void {
-      final indent = repeatSpaces(depth * 2);
-      final innerIndent = repeatSpaces((depth + 1) * 2);
-      final localPose = parentPose == null
-        ? body.restWorldPose
-        : parentPose.inverse().compose(body.restWorldPose);
-
-      out.append(indent);
-      out.append('<body name="${escapeXml(body.id)}" pos="${fmtVec3(localPose.x, localPose.y, localPose.z)}" ');
-      out.append('quat="${fmtQuat(localPose.qw, localPose.qx, localPose.qy, localPose.qz)}">\n');
-
-      final incoming = incomingJointByChild.get(body.id);
-      if (incoming != null && incoming.kind != AssemblyJointKind.Fixed) {
-        final jType = incoming.kind == AssemblyJointKind.Prismatic ? "slide" : "hinge";
-        // In MuJoCo, <joint> pos & axis are expressed in the child body's local frame (frameB).
-        final rawAxis = incoming.frameB.transformVector(incoming.axisLocal[0], incoming.axisLocal[1],
-          incoming.axisLocal[2]);
-        final axisLen = Math.sqrt(rawAxis.x * rawAxis.x + rawAxis.y * rawAxis.y + rawAxis.z * rawAxis.z);
-        final ax = axisLen > 1e-12 ? rawAxis.x / axisLen : 0.0;
-        final ay = axisLen > 1e-12 ? rawAxis.y / axisLen : 0.0;
-        final az = axisLen > 1e-12 ? rawAxis.z / axisLen : 1.0;
-
-        out.append(innerIndent);
-        out.append('<joint name="${escapeXml(incoming.id)}" type="$jType" ');
-        out.append('pos="${fmtVec3(incoming.frameB.x, incoming.frameB.y, incoming.frameB.z)}" ');
-        out.append('axis="${fmtVec3(ax, ay, az)}" ');
-        if (incoming.limited) {
-          out.append('limited="true" range="${fmtNum(incoming.lowerLimitSi)} ${fmtNum(incoming.upperLimitSi)}"');
-        } else {
-          out.append('limited="false"');
-        }
-        if (incoming.dampingSi > 0.0) out.append(' damping="${fmtNum(incoming.dampingSi)}"');
-        if (incoming.armatureSi > 0.0) out.append(' armature="${fmtNum(incoming.armatureSi)}"');
-        out.append('/>\n');
-      }
-
-      if (body.motionType == MotionType.Dynamic && body.massKg > 0.0) {
-        final com = body.centerOfMassM;
-        final inert = body.inertiaTensorKgM2;
-        final ixx = inert.length >= 9 ? inert[0] : 1e-4;
-        final ixy = inert.length >= 9 ? inert[1] : 0.0;
-        final ixz = inert.length >= 9 ? inert[2] : 0.0;
-        final iyy = inert.length >= 9 ? inert[4] : 1e-4;
-        final iyz = inert.length >= 9 ? inert[5] : 0.0;
-        final izz = inert.length >= 9 ? inert[8] : 1e-4;
-        out.append(innerIndent);
-        out.append('<inertial pos="${fmtVec3(com[0], com[1], com[2])}" mass="${fmtNum(body.massKg)}" ');
-        if (Math.abs(ixy) < 1e-12 && Math.abs(ixz) < 1e-12 && Math.abs(iyz) < 1e-12) {
-          out.append('diaginertia="${fmtVec3(ixx, iyy, izz)}"/>\n');
-        } else {
-          out.append('fullinertia="${fmtNum(ixx)} ${fmtNum(iyy)} ${fmtNum(izz)} '
-            + '${fmtNum(ixy)} ${fmtNum(ixz)} ${fmtNum(iyz)}"/>\n');
-        }
-      }
-
-      final proxy = body.proxyBox;
-      if (proxy != null) {
-        out.append(innerIndent);
-        out.append('<geom name="geom_${escapeXml(body.id)}" type="box" ');
-        out.append('pos="${fmtVec3(proxy.centerX, proxy.centerY, proxy.centerZ)}" ');
-        out.append('size="${fmtVec3(proxy.halfX, proxy.halfY, proxy.halfZ)}" ');
-        out.append('contype="2" conaffinity="1"/>\n');
-      }
-
-      final bodyPorts = portsByBodyId?.get(body.id);
-      if (bodyPorts != null) {
-        final portNames = [for (pName in bodyPorts.keys()) pName];
-        portNames.sort((a, b) -> std.Comparison.compare(a, b));
-        for (pName in portNames) {
-          final pose = bodyPorts.get(pName);
-          if (pose == null) continue;
-          final t = AssemblyPoseMath.blueprintPoseToTransform3(pose);
-          out.append(innerIndent);
-          out.append('<site name="${escapeXml(body.id + "_" + pName)}" ');
-          out.append('pos="${fmtVec3(t.x, t.y, t.z)}" ');
-          out.append('quat="${fmtQuat(t.qw, t.qx, t.qy, t.qz)}"/>\n');
-        }
-      }
-
-      final kids = childrenByParent.get(body.id);
-      if (kids != null) {
-        for (kid in kids) emitBody(kid, body.restWorldPose, depth + 1);
-      }
-
-      out.append(indent);
-      out.append('</body>\n');
-    }
-
-    for (root in roots) emitBody(root, null, 2);
-
-    out.append('  </worldbody>\n');
-
-    if (model.actuatedJoints.length > 0) {
-      out.append('  <actuator>\n');
-      for (joint in model.actuatedJoints) {
-        out.append('    <position name="act_${escapeXml(joint.id)}" joint="${escapeXml(joint.id)}" kp="100"');
-        if (joint.limited) {
-          out.append(' ctrllimited="true" ctrlrange="${fmtNum(joint.lowerLimitSi)} ${fmtNum(joint.upperLimitSi)}"');
-        }
-        if (joint.maxForceSi > 0.0) {
-          out.append(' forcelimited="true" forcerange="${fmtNum(-joint.maxForceSi)} ${fmtNum(joint.maxForceSi)}"');
-        }
-        out.append('/>\n');
-      }
-      out.append('  </actuator>\n');
-    }
-
-    out.append('</mujoco>\n');
-    return out.toString();
-  }
-
-  /**
-   * Export the open assembly as a MuJoCo MJCF `.xml` model using the exact `simkit-assembly`
-   * articulation pipeline with OCCT-measured collision bounds and resolved port frames.
+   * Export the open assembly as a MuJoCo MJCF `.xml` model using the Layer 3 `simkit-assembly`
+   * articulation and `AssemblyMjcf` emitter pipeline with OCCT-measured collision bounds and
+   * resolved port frames.
    */
   public static function exportMjcf(session:BlueprintAssemblySession,
       outputPath:String):Result<BlueprintExportSummary, String> {
@@ -583,7 +431,11 @@ class BlueprintAssemblyExporter {
       resolvedPortPoses: prepared.resolvedPortPoses
     }, prepared.compiledBoundsByOccId);
 
-    final xml = renderMjcfXml(simModel, slugFor(session), prepared.portsByBodyId);
+    final xml = try AssemblyMjcf.emit(simModel, {
+      modelName: slugFor(session),
+      portsByBodyId: prepared.portsByBodyId
+    });
+    _ = try AssemblyMjcf.validate(simModel, xml);
     if (Files.writeText(outputPath, xml) is Err(error)) {
       return Err('Could not write MuJoCo MJCF "$outputPath": ${error.describe()}');
     }
@@ -721,36 +573,5 @@ class BlueprintAssemblyExporter {
     final rounded = Math.round(n);
     if (Math.abs(n - rounded) < 1e-6) return '$rounded';
     return BlueprintQuantityInput.formatNumber(n);
-  }
-
-  static function fmtNum(n:Float):String {
-    if (!Math.isFinite(n) || Math.abs(n) < 1e-12) return "0";
-    final rounded = Math.round(n * 1e6) / 1e6;
-    if (Math.abs(rounded) < 1e-12) return "0";
-    return '$rounded';
-  }
-
-  static function fmtVec3(x:Float, y:Float, z:Float):String return '${fmtNum(x)} ${fmtNum(y)} ${fmtNum(z)}';
-
-  static function fmtQuat(w:Float, x:Float, y:Float, z:Float):String
-    return '${fmtNum(w)} ${fmtNum(x)} ${fmtNum(y)} ${fmtNum(z)}';
-
-  static function escapeXml(raw:String):String {
-    return raw.replace("&", "&amp;")
-      .replace("<", "&lt;")
-      .replace(">", "&gt;")
-      .replace('"', "&quot;")
-      .replace("'", "&apos;");
-  }
-
-  static function sanitizeXmlName(raw:String):String {
-    final trimmed = raw.trim();
-    return trimmed == "" ? "blueprint-assembly" : trimmed;
-  }
-
-  static function repeatSpaces(count:Int):String {
-    final sb = new StringBuilder();
-    for (_ in 0...count) sb.appendChar(32);
-    return sb.toString();
   }
 }

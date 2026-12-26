@@ -6,6 +6,7 @@ import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.PurePartComponent;
 import simkit.assembly.AssemblyArticulationCompiler;
+import simkit.assembly.AssemblyMjcf;
 import simkit.assembly.AssemblyPoseMath;
 import simkit.assembly.AssemblySimBridge;
 import simkit.assembly.AssemblySimModel.AssemblyBackend;
@@ -40,6 +41,7 @@ class AssemblySimBridgeTests {
     testTypedUnitsBoundaryAndErrors();
     testSubAssemblyExpansionAndMotion();
     testCompiledBoundsOverridePropagation();
+    testMjcfPortSitesAndValidation();
     testRedundantFixedMateAndCollisionModes();
     testRealPickingStationMujoco();
     testRealMachineTendingMujoco();
@@ -687,6 +689,54 @@ assembly "Parent With Articulated Sub-Assembly" #parent_sub {
     approx(afterTip.x, 0.0, 2e-3, "sub_tool rotated x");
     approx(afterTip.y, -0.12, 2e-3, "sub_tool rotated y");
     approx(afterTip.z, 0.1, 2e-3, "sub_tool rotated z");
+  }
+
+  static function testMjcfPortSitesAndValidation():Void {
+    final registry = buildSyntheticRegistry();
+    final evaluated = ComponentAssembly.open(SYNTHETIC_CHAIN_HXON, registry).unwrap();
+    final model = AssemblyArticulationCompiler.compile(evaluated, registry).unwrap();
+
+    // Without portsByBodyId, no <site> elements are emitted.
+    final plainXml = AssemblyMjcf.emit(model, {modelName: "synth-plain"}).unwrap();
+    Expect.that(plainXml.contains('<mujoco model="synth-plain">'));
+    Expect.that(!plainXml.contains("<site "));
+    AssemblyMjcf.validate(model, plainXml).unwrap();
+
+    // With portsByBodyId, deterministic sorted <site> elements are emitted in SI metres + w x y z quat.
+    final rot90Z = new BlueprintPose(150.0, -50.0, 25.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    final portsByBodyId:Map<String, Map<String, BlueprintPose>> = [
+      "base" => ["top" => BlueprintPose.translate(0.0, 0.0, 100.0)],
+      "link1" => [
+        "out" => BlueprintPose.translate(300.0, 0.0, 0.0),
+        "in" => BlueprintPose.identity(),
+        "aux port" => rot90Z,
+        "aux&port" => BlueprintPose.translate(10.0, 20.0, 30.0)
+      ]
+    ];
+    final siteXml = AssemblyMjcf.emit(model, {
+      modelName: "synth-slug",
+      portsByBodyId: portsByBodyId
+    }).unwrap();
+    Expect.that(siteXml.contains('<mujoco model="synth-slug">'));
+    Expect.that(siteXml.contains('<site name="base_top" pos="0 0 0.1" quat="1 0 0 0"/>'));
+    Expect.that(siteXml.contains('<site name="link1_in" pos="0 0 0" quat="1 0 0 0"/>'));
+    Expect.that(siteXml.contains('<site name="link1_out" pos="0.3 0 0" quat="1 0 0 0"/>'));
+    // Collision-safe deduplication when two port names sanitize to the same identifier ("link1_aux_port").
+    Expect.that(siteXml.contains('<site name="link1_aux_port" pos="0.15 -0.05 0.025" quat="0.707107 0 0 0.707107"/>'));
+    Expect.that(siteXml.contains('<site name="link1_aux_port_2" pos="0.01 0.02 0.03" quat="1 0 0 0"/>'));
+    // Deterministic alphabetical port ordering inside a body ("aux port" < "aux&port" < "in" < "out").
+    final posAux1 = siteXml.find('name="link1_aux_port"');
+    final posAux2 = siteXml.find('name="link1_aux_port_2"');
+    final posIn = siteXml.find('name="link1_in"');
+    final posOut = siteXml.find('name="link1_out"');
+    Expect.that(posAux1 != null && posAux2 != null && posIn != null && posOut != null);
+    if (posAux1 != null && posAux2 != null && posIn != null && posOut != null) {
+      Expect.that(posAux1.isBefore(posAux2) && posAux2.isBefore(posIn) && posIn.isBefore(posOut));
+    }
+
+    final stats = AssemblyMjcf.validate(model, siteXml).unwrap();
+    Expect.equal(stats.bodyCount, model.bodies.length);
+    Expect.equal(stats.actuatorCount, model.actuatedJoints.length);
   }
 
   static function testRedundantFixedMateAndCollisionModes():Void {

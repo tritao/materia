@@ -1,5 +1,6 @@
 package simkit.assembly;
 
+import componentkit.Blueprint.BlueprintPose;
 import componentkit.ComponentRegistry;
 import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -29,7 +30,13 @@ typedef AssemblyMjcfOptions = {
   /** Default finite force/torque ceiling in SI when a joint's `maxForceSi == 0` (default `500.0`). */
   ?defaultActuatorForceRange:Float,
   /** Emit `<contact><exclude>` pairs for all tree-connected parent-child bodies (default `true`). */
-  ?excludeAdjacentContacts:Bool
+  ?excludeAdjacentContacts:Bool,
+  /**
+   * Optional local-frame port `<site>` poses indexed by `bodyId -> (portName -> BlueprintPose)`.
+   * When provided, deterministic `<site name="..." pos="..." quat="..."/>` elements are emitted
+   * inside each matching `<body>` in SI metres and canonical `w x y z` quaternion order.
+   */
+  ?portsByBodyId:Map<String, Map<String, BlueprintPose>>
 };
 
 /** Structural summary produced by `AssemblyMjcf.validate(...)`. */
@@ -78,6 +85,7 @@ class AssemblyMjcf {
     final actuatorKp = positiveFiniteOr(options?.defaultActuatorKp, DEFAULT_ACTUATOR_KP);
     final defaultForceRange = positiveFiniteOr(options?.defaultActuatorForceRange, DEFAULT_ACTUATOR_FORCE);
     final excludeAdjacent = options?.excludeAdjacentContacts ?? true;
+    final portsByBodyId = options?.portsByBodyId;
 
     final contype = switch collisionMode {
       case NoSelfCollision: 2;
@@ -115,6 +123,7 @@ class AssemblyMjcf {
     final usedBodyNames = new Map<String, Bool>();
     final usedJointNames = new Map<String, Bool>();
     final usedGeomNames = new Map<String, Bool>();
+    final usedSiteNames = new Map<String, Bool>();
     final usedActuatorNames = new Map<String, Bool>();
     final xmlBodyNameById = new Map<String, String>();
     final xmlJointNameById = new Map<String, String>();
@@ -173,6 +182,21 @@ class AssemblyMjcf {
         final box = body.proxyBox;
         final gName = allocUnique(usedGeomNames, sanitizeName('geom_$bName', "geom"));
         sb.append('$indent  <geom name="${escapeXmlAttr(gName)}" type="box" pos="${fmt3(box.centerX, box.centerY, box.centerZ)}" size="${fmt3(box.halfX, box.halfY, box.halfZ)}" contype="$contype" conaffinity="$conaffinity"/>\n');
+      }
+
+      // Optional port <site> markers in deterministic sorted port-name order.
+      final bodyPorts = portsByBodyId?.get(bodyId);
+      if (bodyPorts != null) {
+        final portNames = [for (pName in bodyPorts.keys()) pName];
+        portNames.sort((a, b) -> std.Comparison.compare(a, b));
+        for (pName in portNames) {
+          final pose = bodyPorts.get(pName);
+          if (pose == null) continue;
+          final t = AssemblyPoseMath.blueprintPoseToTransform3(pose);
+          final sq = normalizeQuat(t);
+          final sName = allocUnique(usedSiteNames, sanitizeName('${bName}_$pName', "site"));
+          sb.append('$indent  <site name="${escapeXmlAttr(sName)}" pos="${fmt3(t.x, t.y, t.z)}" quat="${fmt4(sq.w, sq.x, sq.y, sq.z)}"/>\n');
+        }
       }
 
       // Recurse into tree children.
