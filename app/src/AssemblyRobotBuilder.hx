@@ -66,13 +66,22 @@ class AssemblyRobotBuilder {
     return result;
   }
 
+  /** Resolve the scene record for an assembly occurrence (`project:<id>` or `blueprint:<id>`). */
+  static function sceneRecord(sceneParts:Map<String, SceneObjectData>, occurrenceId:String):Null<SceneObjectData>
+    return sceneParts.get(ProjectSceneId.of(occurrenceId)) ?? sceneParts.get(BlueprintScene.objectId(occurrenceId));
+
+  /** Resolve the scene ID for an assembly occurrence present in `sceneParts`. */
+  static function sceneIdFor(sceneParts:Map<String, SceneObjectData>, occurrenceId:String):String
+    return sceneParts.exists(BlueprintScene.objectId(occurrenceId))
+      ? BlueprintScene.objectId(occurrenceId) : ProjectSceneId.of(occurrenceId);
+
   /** The occurrences flagged dynamic, which simulate as free objects. */
   public static function freeOccurrences(scene:EditorScene, assembly:AssemblyDefinition):Map<String, Bool> {
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
     var free = new Map<String, Bool>();
     for (occurrence in AssemblyDefinitionFlattener.flattenView(assembly).occurrences) {
-      var record = sceneParts.get(ProjectSceneId.of(occurrence.id));
+      var record = sceneRecord(sceneParts, occurrence.id);
       if (record != null && record.dynamicBody) free.set(occurrence.id, true);
     }
     return free;
@@ -163,7 +172,7 @@ class AssemblyRobotBuilder {
     var masses = new Map<String, Float>();
     for (occurrence in assembly.occurrences) {
       if (unowned.exists(occurrence.id)) continue;
-      var record = sceneParts.get(ProjectSceneId.of(occurrence.id));
+      var record = sceneRecord(sceneParts, occurrence.id);
       var part = physicalParts.get(occurrence.definition);
       if (record == null || part == null) throw 'Assembly occurrence "${occurrence.id}" is missing its generated part';
       if (record.collisionEnabled && (part.collisionHull == null || part.collisionHull.length
@@ -264,7 +273,7 @@ class AssemblyRobotBuilder {
       // RingStock owns removal for this workpiece. Its uncut convex envelope
       // would otherwise resist the cutter as an indestructible solid. Keep mass/inertia.
       if (hobbingStock != null && hull.shape.name == hobbingStock) continue;
-      var record = sceneParts.get(ProjectSceneId.of(hull.shape.name));
+      var record = sceneRecord(sceneParts, hull.shape.name);
       if (record != null && record.collisionEnabled && !rolling.exists(hull.link)) {
         var simulationShape = hull.shape;
         var surface = contacts.get(hull.shape.name);
@@ -734,7 +743,7 @@ class AssemblyRobotBuilder {
         + '(controller=${control == null ? "all" : control.id}, controllers=${session.controllers.length}, '
         + 'robot=${robotModel.name}, owned joints=${ownedJoints == null ? "all" : ownedJoints.join(",")})';
       parts.push({
-        id: ProjectSceneId.of(occurrence.id),
+        id: sceneIdFor(sceneParts, occurrence.id),
         robotIndex: robotIndex,
         linkIndex: placed.link,
         offset: placed.offset,

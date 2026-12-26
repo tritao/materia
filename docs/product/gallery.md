@@ -321,7 +321,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Process vs. robot](../concepts/process/process-and-robots.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-welder/materia.project.hxon
+./app/run-built.sh --project=./machines/gantry-welder/materia.project.hxon
 ```
 
 ### Coordinated track welding

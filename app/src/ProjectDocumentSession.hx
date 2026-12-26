@@ -543,14 +543,15 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       if (absolute != null) bpSession.attachPath(absolute, owner == null ? null : [owner.path]);
       final ownerDoc = createDocument();
       blueprintSceneRevision = generation + 1;
-      final data = BlueprintScene.prepare(bpSession, blueprintSceneRevision);
-      next = new EditorScene(data.records, ownerDoc, null, data.meshes, viewOnly: true);
+      final prepared = BlueprintSimulationBridge.prepare(bpSession, blueprintSceneRevision);
+      next = new EditorScene(prepared.records, ownerDoc, null, prepared.meshes, viewOnly: true);
       next.prepareCadDetails();
       nextSensors = new SensorConfiguration(null, ownerDoc);
       final empty = new BimDocument();
       handedOff = true;
       replace(next, nextSensors, absolute, null, empty, ownerDoc);
       blueprintAssembly = bpSession;
+      installBlueprintAssembly(prepared, next);
       final targetScene = next;
       bpSession.onChanged = () -> syncBlueprintScene(bpSession, targetScene);
     } catch (error:Exception) {
@@ -563,17 +564,48 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
   }
 
+  function installBlueprintAssembly(prepared:BlueprintSimulationBridge.PreparedBlueprintScene,
+      target:EditorScene):Void {
+    final definition = prepared.assemblyDefinition;
+    final physical = prepared.physical;
+    if (definition != null && physical != null) {
+      projectPhysical = physical;
+      ProjectAssemblyController.configureAssembly(this, target, definition);
+      ProjectAssemblyController.installAssemblyRuntime(this, definition,
+        new AssemblyState(definition, prepared.assemblyState), prepared.localCentersByDefinition,
+        prepared.metresPerUnit);
+    } else {
+      projectPhysical = null;
+      ProjectAssemblyController.configureAssembly(this, target, null);
+      ProjectAssemblyController.installAssemblyRuntime(this, null, null, null, prepared.metresPerUnit);
+    }
+  }
+
   function syncBlueprintScene(bpSession:BlueprintAssemblySession, target:EditorScene):Void {
     if (blueprintAssembly != bpSession || bpSession.closed) return;
-    final update = BlueprintScene.prepare(bpSession, ++blueprintSceneRevision);
-    for (record in update.records) {
+    final prepared = BlueprintSimulationBridge.prepare(bpSession, ++blueprintSceneRevision);
+    for (record in prepared.records) {
       final previous = target.object(record.id);
       if (previous != null) {
         record.visible = previous.visible;
         record.hiddenBy = previous.hiddenBy.copy();
       }
     }
-    target.replaceGeneratedGeometry(update.records, update.meshes);
+    target.replaceGeneratedGeometry(prepared.records, prepared.meshes);
+    installBlueprintAssembly(prepared, target);
+  }
+
+  /** Scene object ID for an assembly occurrence (`blueprint:<id>` for ADR-006 assemblies, `project:<id>` otherwise). */
+  public function assemblySceneId(occurrenceId:String):String
+    return blueprintAssembly != null ? BlueprintScene.objectId(occurrenceId) : ProjectSceneId.of(occurrenceId);
+
+  /** Assembly occurrence ID owned by `sceneId`, or null when outside the active assembly namespace. */
+  public function assemblyOccurrenceId(sceneId:String):Null<String> {
+    if (blueprintAssembly != null) {
+      return sceneId.startsWith(BlueprintScene.OBJECT_PREFIX)
+        ? sceneId.removePrefix(BlueprintScene.OBJECT_PREFIX) : null;
+    }
+    return ProjectSceneId.occurrence(sceneId);
   }
 
   /** Re-discover project `.part.hxon` files and retry unresolved packages in the active blueprint assembly. */
@@ -1268,23 +1300,26 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
 
   public function canUndo():Bool {
     final bp = blueprintAssembly;
-    if (bp != null) return bp.canUndo;
+    if (bp != null) return bp.canUndo || document.canUndo;
     return document.canUndo;
   }
 
   public function canRedo():Bool {
     final bp = blueprintAssembly;
-    if (bp != null) return bp.canRedo;
+    if (bp != null) return bp.canRedo || document.canRedo;
     return document.canRedo;
   }
 
   public function undo():Bool {
     final bp = blueprintAssembly;
     if (bp != null) {
-      return switch bp.undo() {
-        case Ok(changed): changed;
-        case Err(reason): throw new Exception(reason);
-      };
+      if (bp.canUndo) {
+        return switch bp.undo() {
+          case Ok(changed): changed;
+          case Err(reason): throw new Exception(reason);
+        };
+      }
+      return document.undo();
     }
     return document.undo();
   }
@@ -1292,10 +1327,13 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function redo():Bool {
     final bp = blueprintAssembly;
     if (bp != null) {
-      return switch bp.redo() {
-        case Ok(changed): changed;
-        case Err(reason): throw new Exception(reason);
-      };
+      if (bp.canRedo) {
+        return switch bp.redo() {
+          case Ok(changed): changed;
+          case Err(reason): throw new Exception(reason);
+        };
+      }
+      return document.redo();
     }
     return document.redo();
   }

@@ -1,7 +1,9 @@
 package tests;
 
+import app.ApplicationSimulation;
 import app.BlueprintAssemblySession;
 import app.BlueprintScene;
+import app.MachineControlModel;
 import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
 import app.editor.BlueprintInspectorPanel;
@@ -17,6 +19,7 @@ import haxeon.ui.core.UiContext;
 import machinekit.component.ServoBlueprint;
 import machinekit.component.XyzStageBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import robotkit.world.RobotWorld;
 import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
@@ -1329,7 +1332,109 @@ assembly "Locked Drive Cell" {
       check(bp.lockfileStatus()?.clean == true, 'ExampleCatalog.open("$id") lockfile not Pinned');
       check(editor.scene.records().length >= eval.resolved.length,
         'ExampleCatalog.open("$id") did not populate 3D scene objects');
+      check(editor.canSimulate(), 'ExampleCatalog.open("$id") must enable Play simulation');
     }
+  }
+
+  static function adr006MachineControlAndPlaySimulation():Void {
+    // 1. picking-station: kinematic prismatic X-axis #j_tote_shuttle (0..250mm) -> Machine Control + Undo/Redo + MuJoCo Play.
+    final pickingPath = TestPaths.of("machines/picking-station/materia.project.hxon");
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    check(session.openProject(pickingPath), "open machines/picking-station");
+    check(session.projectAssemblyDefinition != null && session.projectAssemblyState != null
+      && session.projectPhysical != null,
+      "ADR-006 picking-station projects assembly definition, state, and physical data");
+
+    final axes = MachineControlModel.axes(session);
+    check(axes.length == 1 && axes[0].id == "j_tote_shuttle",
+      'picking-station exposes j_tote_shuttle axis (got ${[for (a in axes) a.id].join(", ")})');
+    near(axes[0].minimum ?? -1.0, 0.0, "j_tote_shuttle min is 0mm", 1e-6);
+    near(axes[0].maximum ?? -1.0, 250.0, "j_tote_shuttle max is 250mm", 1e-6);
+
+    final toteBefore = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing blueprint:tote_shuttle");
+    final x0 = toteBefore.x, y0 = toteBefore.y, z0 = toteBefore.z;
+
+    check(MachineControlModel.set(session, "j_tote_shuttle", 125.0, true), "drive j_tote_shuttle to 125mm");
+    final toteMoved = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing blueprint:tote_shuttle after drive");
+    near(toteMoved.x, x0 + 0.125, "tote_shuttle moved +0.125m along X", 1e-4);
+    near(toteMoved.y, y0, "tote_shuttle Y unchanged", 1e-4);
+    near(toteMoved.z, z0, "tote_shuttle Z unchanged", 1e-4);
+
+    check(session.canUndo() && session.undo(), "undo restores j_tote_shuttle pose");
+    final toteUndone = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing blueprint:tote_shuttle after undo");
+    near(toteUndone.x, x0, "undo restored tote_shuttle X", 1e-4);
+
+    check(session.canRedo() && session.redo(), "redo re-applies j_tote_shuttle pose");
+    final toteRedone = session.scene.object(BlueprintScene.objectId("tote_shuttle"))
+      ?? throw new Exception("Missing blueprint:tote_shuttle after redo");
+    near(toteRedone.x, x0 + 0.125, "redo restored tote_shuttle +0.125m X", 1e-4);
+
+    final world = new RobotWorld();
+    defer world.close();
+    final sim = new ApplicationSimulation(world, ApplicationSimulation.MUJOCO);
+    defer sim.dispose();
+    check(sim.rebuild(session.sensors, session.scene, session),
+      'picking-station MuJoCo rebuild failed: ${sim.error}');
+    check(sim.error == null, 'picking-station MuJoCo error: ${sim.error}');
+    for (_ in 0...10) sim.step();
+    final snap = sim.capturePresentationSnapshot();
+    final toteVisual = snap.environment.find(p -> p.id == BlueprintScene.objectId("tote_shuttle"));
+    final benchVisual = snap.environment.find(p -> p.id == BlueprintScene.objectId("bench"));
+    check(toteVisual != null && benchVisual != null,
+      "MuJoCo snapshot publishes live poses for blueprint:tote_shuttle and blueprint:bench");
+    if (toteVisual != null) {
+      check(Math.isFinite(toteVisual.position[0]) && Math.isFinite(toteVisual.position[1])
+        && Math.isFinite(toteVisual.position[2]), "tote_shuttle live physics pose is finite");
+      near(toteVisual.position[0], x0 + 0.125, "tote_shuttle holds 125mm pose in MuJoCo", 0.01);
+    }
+    sim.start();
+    check(sim.isActive(), "picking-station enters realtime Play cleanly");
+    sim.stop();
+    sim.clear();
+
+    // 2. machine-tending: cross-machine sub-assembly + prismatic Y-axis #j_tending_drawer (0..200mm) + MuJoCo Play.
+    final tendingSession = new ProjectDocumentSession(null, false);
+    defer tendingSession.dispose();
+    check(tendingSession.openProject(TestPaths.of("machines/machine-tending/materia.project.hxon")),
+      "open machines/machine-tending");
+    final tendingAxes = MachineControlModel.axes(tendingSession);
+    check(tendingAxes.length == 1 && tendingAxes[0].id == "j_tending_drawer",
+      'machine-tending exposes j_tending_drawer axis (got ${[for (a in tendingAxes) a.id].join(", ")})');
+    final drawerBefore = tendingSession.scene.object(BlueprintScene.objectId("tending_drawer"))
+      ?? throw new Exception("Missing blueprint:tending_drawer");
+    final dy0 = drawerBefore.y;
+    check(MachineControlModel.set(tendingSession, "j_tending_drawer", 100.0, true),
+      "drive j_tending_drawer to 100mm");
+    final drawerMoved = tendingSession.scene.object(BlueprintScene.objectId("tending_drawer"))
+      ?? throw new Exception("Missing blueprint:tending_drawer after drive");
+    near(drawerMoved.y, dy0 + 0.100, "tending_drawer moved +0.100m along Y", 1e-4);
+
+    final tendingWorld = new RobotWorld();
+    defer tendingWorld.close();
+    final tendingSim = new ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO);
+    defer tendingSim.dispose();
+    check(tendingSim.rebuild(tendingSession.sensors, tendingSession.scene, tendingSession),
+      'machine-tending MuJoCo rebuild failed: ${tendingSim.error}');
+    for (_ in 0...5) tendingSim.step();
+    tendingSim.clear();
+
+    // 3. xyz-stage: 0-DOF fixed-mate ADR-006 assembly enters & steps MuJoCo Play cleanly.
+    final xyzSession = new ProjectDocumentSession(null, false);
+    defer xyzSession.dispose();
+    check(xyzSession.openProject(TestPaths.of("machines/xyz-stage/materia.project.hxon")),
+      "open machines/xyz-stage");
+    final xyzWorld = new RobotWorld();
+    defer xyzWorld.close();
+    final xyzSim = new ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO);
+    defer xyzSim.dispose();
+    check(xyzSim.rebuild(xyzSession.sensors, xyzSession.scene, xyzSession),
+      'xyz-stage MuJoCo rebuild failed: ${xyzSim.error}');
+    for (_ in 0...5) xyzSim.step();
+    xyzSim.clear();
   }
 
   public static function run():Void {
@@ -1341,5 +1446,6 @@ assembly "Locked Drive Cell" {
     lockfileCaptureDriftUpgradeRollbackAndBomPanel();
     integrityBridgeValidOverlapGapAndPanel();
     openAllTwentyAdr006Machines();
+    adr006MachineControlAndPlaySimulation();
   }
 }

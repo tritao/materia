@@ -49,7 +49,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       'every example is found when the editor runs from app/ ($available of ${all.length})');
     var browser = new ExampleBrowser();
     browser.selectCategory("Welding");
-    check(browser.filtered(all).length == 4, "nine welding examples form four families");
+    check(browser.filtered(all).length == 3, "eight welding examples form three families");
     browser.search("  WOVEN seam  ");
     var matches = browser.filtered(all);
     check(matches.length == 1 && matches[0].id == "robot-welding", "search finds variants regardless of case");

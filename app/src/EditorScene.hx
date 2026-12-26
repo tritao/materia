@@ -985,7 +985,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     kinematicOccurrences.clear();
     if (occurrenceIds != null) for (id in occurrenceIds) {
       if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
-      var sceneId = id.startsWith("project:") ? id : "project:" + id;
+      var sceneId = (id.startsWith("project:") || id.startsWith(BlueprintScene.OBJECT_PREFIX)) ? id : "project:" + id;
       kinematicOccurrences.set(sceneId, true);
     }
     assemblyPropertyProvider = propertyProvider;

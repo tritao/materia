@@ -462,7 +462,7 @@ import materia.assembly.AssemblyDefinition;
     this.provider = provider;
     scene.selectionObjects = selectedObjects;
     scene.sourceSelection = sourceFeatures;
-    if (definition == null) {
+    if (provider != null || definition == null) {
       if (provider != null) {
         rebuildFromProvider();
         if (groups.keys().hasNext()) {
