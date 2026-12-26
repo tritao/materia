@@ -55,3 +55,5 @@ the [roadmap](ROADMAP.md) and the [mechanical example](../../manufacturing/machi
 The [component extension path](ADR-003-component-providers.md) and
 [assembly boundaries](ADR-004-assembly-architecture.md) incorporate the
 [independent review](PROVIDER_REVIEW.md). The roadmap tracks implementation separately.
+
+[ADR 006](ADR-006-component-model.md) sets the long-term component model. It is not implemented.
