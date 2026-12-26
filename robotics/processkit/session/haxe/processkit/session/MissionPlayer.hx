@@ -173,9 +173,6 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   var homing:Null<MotionSystem> {
     get return startup.system;
   }
-  var homingComplete:Bool {
-    get return startup.complete;
-  }
   public private(set) var homingSeconds:Float = 0.0;
   var runner = new SkillRunner();
   final collision:MissionCollision;

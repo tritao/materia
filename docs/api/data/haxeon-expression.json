@@ -220,7 +220,25 @@
        "static": true
       },
       {
+       "name": "POWER",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
        "name": "PRESSURE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "VOLTAGE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "CURRENT",
        "kind": "var",
        "signature": ":String",
        "static": true
@@ -374,11 +392,32 @@
        "doc": "Construct a torque quantity in canonical newton-metres."
       },
       {
+       "name": "power",
+       "kind": "method",
+       "signature": "(watts:Float):Value",
+       "static": true,
+       "doc": "Construct a power quantity in canonical watts."
+      },
+      {
        "name": "pressure",
        "kind": "method",
        "signature": "(pascals:Float):Value",
        "static": true,
        "doc": "Construct a pressure quantity in canonical pascals."
+      },
+      {
+       "name": "voltage",
+       "kind": "method",
+       "signature": "(volts:Float):Value",
+       "static": true,
+       "doc": "Construct a voltage quantity in canonical volts."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "(amperes:Float):Value",
+       "static": true,
+       "doc": "Construct a current quantity in canonical amperes."
       },
       {
        "name": "stiffness",
@@ -428,6 +467,9 @@
      "name": "Value",
      "kind": "enum",
      "file": "haxeon/packages/expression/src/Value.hx",
+     "implements": [
+      "Equatable"
+     ],
      "doc": "Numeric values use host-defined base units. The empty dimension is scalar.",
      "fields": [
       {
@@ -459,6 +501,12 @@
        "name": "Record",
        "kind": "case",
        "signature": "(fields:Map<String, Value>)"
+      },
+      {
+       "name": "equals",
+       "kind": "method",
+       "signature": "(other:Value):Bool",
+       "doc": "Structural equality across all variants, including nested lists and records.\nNumbers follow IEEE-754 equality (`-0.0 == 0.0`, `NaN != NaN`) with matching dimension;\nrecords compare keys and values regardless of insertion order."
       }
      ]
     }
