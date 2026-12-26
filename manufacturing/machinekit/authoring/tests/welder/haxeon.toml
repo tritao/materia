@@ -1,10 +1,6 @@
 version = 1
 entry = "GantryWelderSplitTests"
-sources = [
-  "src/GantryWelderSplitTests.hx",
-  "../../../haxe/src/machinekit/welding/GantryWelderBlueprint.hx",
-]
-sourceRoots = ["src", "../../../haxe/src"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -12,6 +8,7 @@ name = "machinekit-gantry-welder-split-tests"
 
 [dependencies]
 "componentkit" = { workspace = true }
+"machinekit-core" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 
 [format]

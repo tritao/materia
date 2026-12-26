@@ -4,13 +4,16 @@ import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.PartComponent;
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintBody;
+import componentkit.Blueprint.BlueprintChild;
 import componentkit.Blueprint.BlueprintFacet;
 import componentkit.Blueprint.BlueprintFeature;
 import componentkit.Blueprint.BlueprintPort;
 import componentkit.Blueprint.BlueprintPose;
 import componentkit.Blueprint.PortAnchor;
 import componentkit.Blueprint.TopologyKind;
+import componentkit.ComponentDescriptor;
 import componentkit.ComponentDescriptor.ComponentSourceKind;
+import componentkit.ComponentRegistry;
 import std.expression.Units;
 import std.expression.Value;
 
@@ -538,11 +541,193 @@ part "Spacer" #sp1 {
       "removing base port keeps top_face and pin_axis ports intact");
   }
 
+  /** Recursive SubAssembly compilation: multi-child transforms, qualified ports, 2-level nesting, cycle detection. */
+  static function subAssemblyCompilation():Void {
+    final beforeCounts = CadKit.resourceCountsGetChecked();
+
+    final registry = new ComponentRegistry();
+
+    // Leaf part: 20x10x30mm block centered in X/Y, z in [0, 30], with datum base and topology top port.
+    final blockDesc = new ComponentDescriptor("test/block", "Block", "1.0.0", Code, [
+      new InputSpec("z", "quantity:length", Units.lengthMm(30.0), "mm")
+    ], [], (inputs, _host) -> {
+      final sz = switch inputs.get("z") {
+        case Number(n, _): n;
+        default: 30.0;
+      };
+      Ok(new Blueprint("test/block", "1.0.0", FeatureGraph([
+        new BlueprintFeature("body", "box", [
+          "x" => Units.lengthMm(20.0),
+          "y" => Units.lengthMm(10.0),
+          "z" => Units.lengthMm(sz)
+        ])
+      ]), [
+        BlueprintPort.datum("base", "cadkit.frame", BlueprintPose.identity()),
+        BlueprintPort.topology("top", "cadkit.frame", "body", TopologyKind.Face, "max:+z")
+      ], [], []));
+    });
+    registry.register(blockDesc).unwrap();
+
+    // Level-1 SubAssembly: two blocks — one translated, one rotated +90 deg around Y (local +Z -> parent +X) and translated.
+    // Rotation +90 deg around Y: X'=(0,0,-1), Y'=(0,1,0), Z'=(1,0,0) (det = +1).
+    final rotY90Pose = new BlueprintPose(100.0, 25.0, 10.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0);
+    check(rotY90Pose.isValid(), "rotY90Pose is valid");
+
+    final level1Desc = new ComponentDescriptor("test/bracket-pair", "Bracket Pair", "1.0.0", Assembly, [], [],
+      (_inputs, _host) -> {
+        Ok(new Blueprint("test/bracket-pair", "1.0.0", SubAssembly([
+          new BlueprintChild("upright", "test/block", "1.0.0", ["z" => Units.lengthMm(30.0)],
+            BlueprintPose.translate(10.0, 0.0, 0.0)),
+          new BlueprintChild("arm", "test/block", "1.0.0", ["z" => Units.lengthMm(40.0)], rotY90Pose)
+        ]), [
+          BlueprintPort.datum("origin", "cadkit.frame", BlueprintPose.identity()),
+          BlueprintPort.topology("upright_top", "cadkit.frame", "upright", TopologyKind.Face, "max:+z")
+        ], [], []));
+      });
+    registry.register(level1Desc).unwrap();
+
+    final level1Bp = level1Desc.build(new Map()).unwrap();
+
+    // compile() without registry must refuse SubAssembly cleanly.
+    check(BlueprintCompiler.compile(level1Bp).isErr(), "compile() without registry rejects SubAssembly");
+
+    // compileWithRegistry() compiles multi-child SubAssembly with accurate B-rep volume, transforms, and ports.
+    {
+      final compiled = BlueprintCompiler.compileWithRegistry(level1Bp, registry).unwrap();
+      defer compiled.close();
+
+      final expectedVol = 20.0 * 10.0 * 30.0 + 20.0 * 10.0 * 40.0;
+      near(compiled.part.volume(), expectedVol, "level-1 SubAssembly compound volume", 0.5);
+      check(compiled.children.exists("upright") && compiled.children.exists("arm"),
+        "CompiledBlueprint.children populated");
+      final uprightChild = compiled.children.get("upright");
+      check(uprightChild != null && [for (_ in uprightChild.children) 0].length == 0,
+        "leaf child has empty children map");
+
+      // Bounds check: upright spans x=[0,20], y=[-5,5], z=[0,30];
+      // arm (rotY90 at (100,25,10)) maps local x in [-10,10]->z in [0,20], y in [-5,5]->y in [20,30], z in [0,40]->x in [100,140].
+      final b = compiled.part.shape.bounds();
+      near(b.get_min().get_x(), 0.0, "level-1 bounds min X", 0.1);
+      near(b.get_max().get_x(), 140.0, "level-1 bounds max X", 0.1);
+      near(b.get_min().get_y(), -5.0, "level-1 bounds min Y", 0.1);
+      near(b.get_max().get_y(), 30.0, "level-1 bounds max Y", 0.1);
+      near(b.get_min().get_z(), 0.0, "level-1 bounds min Z", 0.1);
+      near(b.get_max().get_z(), 30.0, "level-1 bounds max Z", 0.1);
+
+      // Qualified child ports in parent coordinates.
+      final uprightTop = compiled.port("upright.top");
+      check(uprightTop != null && uprightTop.pose.isValid(), "qualified upright.top port present");
+      if (uprightTop != null) {
+        near(uprightTop.frame.x, 10.0, "upright.top X = 10");
+        near(uprightTop.frame.y, 0.0, "upright.top Y = 0");
+        near(uprightTop.frame.z, 30.0, "upright.top Z = 30");
+      }
+
+      final armTop = compiled.port("arm.top");
+      check(armTop != null && armTop.pose.isValid(), "qualified arm.top port present");
+      if (armTop != null) {
+        // Local top is at (0, 0, 40) with normal +Z -> under rotY90Pose at (100, 25, 10), world is (140, 25, 10) with normal +X.
+        near(armTop.frame.x, 140.0, "arm.top world X = 140");
+        near(armTop.frame.y, 25.0, "arm.top world Y = 25");
+        near(armTop.frame.z, 10.0, "arm.top world Z = 10");
+        near(armTop.pose.zx, 1.0, "arm.top world Z-axis rotated to +X");
+        near(armTop.pose.zy, 0.0, "arm.top world Z-axis Y = 0");
+        near(armTop.pose.zz, 0.0, "arm.top world Z-axis Z = 0");
+      }
+
+      // Parent's own DatumFrame and TopologyAnchor ports resolved cleanly.
+      check(compiled.port("origin") != null, "parent datum port origin present");
+      final parentUprightTop = compiled.port("upright_top");
+      check(parentUprightTop != null, "parent TopologyAnchor port against child present");
+      if (parentUprightTop != null) {
+        near(parentUprightTop.frame.x, 10.0, "parent upright_top X = 10");
+        near(parentUprightTop.frame.z, 30.0, "parent upright_top Z = 30");
+      }
+    }
+
+    // Level-2 nested SubAssembly: rotates level-1 by +90 deg around Z (X->Y, Y->-X, Z->Z) at (50, 200, 5).
+    final rotZ90Pose = new BlueprintPose(50.0, 200.0, 5.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    final level2Bp = new Blueprint("test/station", "1.0.0", SubAssembly([
+      new BlueprintChild("sub", "test/bracket-pair", "1.0.0", new Map(), rotZ90Pose)
+    ]), [
+      BlueprintPort.datum("station_base", "cadkit.frame", BlueprintPose.identity())
+    ], [], []);
+
+    {
+      final compiled2 = BlueprintCompiler.compileWithRegistry(level2Bp, registry).unwrap();
+      defer compiled2.close();
+
+      near(compiled2.part.volume(), 20.0 * 10.0 * 30.0 + 20.0 * 10.0 * 40.0,
+        "level-2 nested SubAssembly preserves total volume", 0.5);
+      final subCompiled = compiled2.children.get("sub");
+      check(subCompiled != null && subCompiled.children.exists("arm"),
+        "nested CompiledBlueprint.children tree preserved");
+
+      // Under rotZ90 at (50, 200, 5), point (x, y, z) maps to (50 - y, 200 + x, 5 + z).
+      // arm.top in level-1 was (140, 25, 10) with Z-axis (+1, 0, 0) -> in level-2: (25, 340, 15) with Z-axis (0, +1, 0).
+      final nestedArmTop = compiled2.port("sub.arm.top");
+      check(nestedArmTop != null && nestedArmTop.pose.isValid(), "2-level qualified port sub.arm.top present");
+      if (nestedArmTop != null) {
+        near(nestedArmTop.frame.x, 25.0, "sub.arm.top world X = 25");
+        near(nestedArmTop.frame.y, 340.0, "sub.arm.top world Y = 340");
+        near(nestedArmTop.frame.z, 15.0, "sub.arm.top world Z = 15");
+        near(nestedArmTop.pose.zx, 0.0, "sub.arm.top Z-axis X = 0");
+        near(nestedArmTop.pose.zy, 1.0, "sub.arm.top Z-axis rotated to +Y");
+        near(nestedArmTop.pose.zz, 0.0, "sub.arm.top Z-axis Z = 0");
+      }
+    }
+
+    // maxDepth=1 rejects a 2-level SubAssembly cleanly.
+    switch BlueprintCompiler.compileWithRegistry(level2Bp, registry, null, 1) {
+      case Ok(unexpected):
+        unexpected.close();
+        check(false, "maxDepth=1 must reject 2-level SubAssembly");
+      case Err(msg):
+        check(msg.toLowerCase().contains("depth"), 'expected depth error, got: $msg');
+    }
+
+    // Empty SubAssembly returns a clear error.
+    final emptySub = new Blueprint("test/empty-sub", "1.0.0", SubAssembly([]), [], [], []);
+    check(BlueprintCompiler.compileWithRegistry(emptySub, registry).isErr(),
+      "empty SubAssembly must fail compilation");
+
+    // Cycle detection: A -> B -> A must return a clear circular reference error.
+    final cycleA = new ComponentDescriptor("test/cycle-a", "Cycle A", "1.0.0", Assembly, [], [],
+      (_i, _h) -> Ok(new Blueprint("test/cycle-a", "1.0.0", SubAssembly([
+        new BlueprintChild("b", "test/cycle-b", "1.0.0", new Map(), BlueprintPose.identity())
+      ]), [], [], [])));
+    final cycleB = new ComponentDescriptor("test/cycle-b", "Cycle B", "1.0.0", Assembly, [], [],
+      (_i, _h) -> Ok(new Blueprint("test/cycle-b", "1.0.0", SubAssembly([
+        new BlueprintChild("a", "test/cycle-a", "1.0.0", new Map(), BlueprintPose.identity())
+      ]), [], [], [])));
+    registry.register(cycleA).unwrap();
+    registry.register(cycleB).unwrap();
+
+    final cycleRootBp = cycleA.build(new Map()).unwrap();
+    switch BlueprintCompiler.compileWithRegistry(cycleRootBp, registry) {
+      case Ok(unexpected):
+        unexpected.close();
+        check(false, "circular SubAssembly must fail compilation");
+      case Err(msg):
+        check(msg.toLowerCase().contains("circular"), 'expected circular error, got: $msg');
+    }
+
+    // Verify zero OCCT handle leaks across all SubAssembly success & error paths.
+    final afterCounts = CadKit.resourceCountsGetChecked();
+    check(afterCounts.get_shapeCount() == beforeCounts.get_shapeCount(),
+      'shape handle leak: before=${beforeCounts.get_shapeCount()}, after=${afterCounts.get_shapeCount()}');
+    check(afterCounts.get_meshCount() == beforeCounts.get_meshCount(),
+      'mesh handle leak: before=${beforeCounts.get_meshCount()}, after=${afterCounts.get_meshCount()}');
+    check(afterCounts.get_operationCount() == beforeCounts.get_operationCount(),
+      'operation handle leak: before=${beforeCounts.get_operationCount()}, after=${afterCounts.get_operationCount()}');
+  }
+
   public static function run():Void {
     prototype1CadLug();
     prototype2StepBearing();
     featureGraphCompilation();
     zeroExportedParamsPart();
     interfaceEditingRoundTrip();
+    subAssemblyCompilation();
   }
 }
