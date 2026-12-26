@@ -2760,6 +2760,13 @@
        "signature": "(assembly:EvaluatedAssembly, compiledByOccurrence:Map<String, CompiledBlueprint>, ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport",
        "static": true,
        "doc": "Runs rest interference and support/fixed-mate contact checks against caller-owned `CompiledBlueprint`s.\nCaller-owned `CompiledBlueprint`s are borrowed and never closed; all temporary posed OCCT shapes created\nduring checking are deterministically closed before returning."
+      },
+      {
+       "name": "checkSweep",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String>",
+       "static": true,
+       "doc": "Sweeps every kinematic `mate` (`prismatic` / `revolute` with finite `[min, max]` limits) across\n`samplesPerJoint` positions (including `min`, `home`/midpoint, and `max`), evaluates shifted poses via\n`EvaluatedAssembly.withJointValues`, checks interference against all other occurrences at each sample\n(skipping fixed-mate contact complaints on moving joints), and deterministically frees EVERY OCCT handle."
       }
      ]
     },
@@ -2955,6 +2962,98 @@
       }
      ],
      "doc": "Pair of occurrences explicitly allowed to share up to `maxVolume` mm³ (unlimited when absent)."
+    },
+    {
+     "name": "BlueprintSweepReport",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
+     "doc": "Structured swept kinematic clearance report across sampled joint configurations.",
+     "fields": [
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Diagnostics",
+       "final": true
+      },
+      {
+       "name": "jointsSwept",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "samplesChecked",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "samples",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintSweepSample>",
+       "final": true
+      },
+      {
+       "name": "collisionSamples",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintSweepSample>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diagnostics:Diagnostics, jointsSwept:Int, samplesChecked:Int, samples:Array<BlueprintSweepSample>, collisionSamples:Array<BlueprintSweepSample>)"
+      },
+      {
+       "name": "errors",
+       "kind": "method",
+       "signature": "():Array<Diagnostic>"
+      },
+      {
+       "name": "isOk",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Throws every error found, one per line."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSweepSample",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/assembly/BlueprintIntegrityBridge.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mateId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "overlaps",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BlueprintOverlap>"
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":BlueprintIntegrityReport"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One sampled joint configuration evaluated during `BlueprintIntegrityBridge.checkSweep`."
     },
     {
      "name": "BomAssemblyNode",

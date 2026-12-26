@@ -13148,7 +13148,7 @@
      "name": "AssemblyMate",
      "kind": "class",
      "file": "core/projectkit/authoring/src/ComponentAssembly.hx",
-     "doc": "One port-to-port mate connecting two occurrences.",
+     "doc": "One port-to-port mate connecting two occurrences (fixed or kinematic joint).",
      "fields": [
       {
        "name": "id",
@@ -13187,10 +13187,73 @@
        "final": true
       },
       {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axisX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "axisZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "isKinematic",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasLimits",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "axisVector",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Null<String>, label:String, from:String, to:String, kind:String, offset:Int)",
-       "doc": "One port-to-port mate connecting two occurrences."
+       "signature": "(id:Null<String>, label:String, from:String, to:String, kind:String, offset:Int, axis:String = \"z\", axisX:Float = 0.0, axisY:Float = 0.0, axisZ:Float = 1.0, min:Null<Float> = null, max:Null<Float> = null, value:Float = 0.0, home:Float = 0.0)",
+       "doc": "One port-to-port mate connecting two occurrences (fixed or kinematic joint)."
       }
      ]
     },
@@ -13563,6 +13626,34 @@
        "doc": "Parse, schema-validate and evaluate a fixed-grammar assembly against a scoped ComponentRegistry.\nMissing packages and duplicate `use` aliases produce structured diagnostics rather than failing open()."
       },
       {
+       "name": "asDescriptor",
+       "kind": "method",
+       "signature": "(id:String, version:String, source:String, registry:ComponentRegistry, ?label:String):Result<ComponentDescriptor, String>",
+       "static": true,
+       "doc": "Wrap any `.assembly.hxon` source string as a first-class, pure-data `ComponentDescriptor`\n(`ComponentSourceKind.Assembly`) evaluated lazily against `registry`.\n\nExported `param` blocks (or all top-level `param` blocks when none set `export = true`) become\nthe descriptor's public `InputSpec`s. `describe()` and `build()` override those parameters,\ndetect recursive cycles cleanly, emit `BlueprintBody.SubAssembly`, transform promoted `port`s\ninto sub-assembly root coordinates, and roll up child purchasing/BOM and connection facets."
+      },
+      {
+       "name": "registerSubAssembly",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, id:String, version:String, source:String, ?label:String):Result<ComponentDescriptor, String>",
+       "static": true,
+       "doc": "Convenience helper that wraps `.assembly.hxon` via `asDescriptor` and registers it in `registry`."
+      },
+      {
+       "name": "applyParams",
+       "kind": "method",
+       "signature": "(source:String, params:Map<String, Value>):Result<String, String>",
+       "static": true,
+       "doc": "Apply parameter overrides to top-level `param` blocks in an `.assembly.hxon` source string,\npreserving comments, formulas, and layout for non-overridden blocks."
+      },
+      {
+       "name": "applyKinematicMates",
+       "kind": "method",
+       "signature": "(resolved:ReadonlyArray<ResolvedOccurrence>, mates:ReadonlyArray<AssemblyMate>, ?restPoses:Map<String, BlueprintPose>, ?jointOverrides:Map<String, Float>):Map<String, BlueprintPose>",
+       "static": true,
+       "doc": "Pure forward-kinematics solver over `prismatic`, `revolute`, and `continuous` mates.\nPreserves exact authored poses for `fixed` mates and for kinematic mates with `value == 0`."
+      },
+      {
        "name": "insertComponent",
        "kind": "method",
        "signature": "(source:String, registry:ComponentRegistry, componentId:String, label:String, ?options:InsertComponentOptions):Result<{alias:String, id:String, source:String}, String>",
@@ -13593,7 +13684,7 @@
       {
        "name": "addMate",
        "kind": "method",
-       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String):Result<{id:String, source:String}, String>",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float, ?value:Float, ?home:Float):Result<{id:String, source:String}, String>",
        "static": true,
        "doc": "Losslessly insert a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
       },
@@ -14016,10 +14107,22 @@
        "doc": "Aggregate purchasing lines uniformly from BOTH resolved components' `\"machinekit.purchasing\"` /\n`\"supplykit.item\"` facets AND assembly-level `bomItem` blocks, grouping identical part numbers\nand summing their quantities."
       },
       {
+       "name": "rollupFacets",
+       "kind": "method",
+       "signature": "():Array<BlueprintFacet>",
+       "doc": "Build structured facets rolling up child purchasing/BOM lines, assembly-level `bomItem`s,\nand `connection` declarations so parent assemblies automatically roll up BOMs and services."
+      },
+      {
        "name": "toBlueprint",
        "kind": "method",
        "signature": "(componentId:String, version:String, ?facets:Array<BlueprintFacet>):Blueprint",
-       "doc": "Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports."
+       "doc": "Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports and rolled-up BOM facets."
+      },
+      {
+       "name": "withJointValues",
+       "kind": "method",
+       "signature": "(overrides:Map<String, Float>, registry:ComponentRegistry):Result<EvaluatedAssembly, String>",
+       "doc": "Evaluate a new pure-data `EvaluatedAssembly` with kinematic joint coordinates overridden by `overrides`\n(keyed by mate `#id`, target occurrence `toInstance`, or mate label), starting from authored rest poses\nand propagating forward-kinematics transforms through all downstream occurrences and promoted ports."
       },
       {
        "name": "addComponent",

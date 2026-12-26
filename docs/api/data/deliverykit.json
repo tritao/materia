@@ -100,7 +100,7 @@
        "kind": "method",
        "signature": "(plan:Plan, ?options:BlueprintBomOptions):Result<QuantityAccount, String>",
        "static": true,
-       "doc": "Evaluates all standard modelled AEC component blueprints in `plan` (windows, doors, electrical/ITED\ncabinets, HVAC indoor/outdoor units, sanitary fixtures, kitchen cabinets, and prefabricated water\nservice frames including recursive `SubAssembly` children) and reconciles them into a `QuantityAccount`."
+       "doc": "Evaluates all modelled AEC component blueprints in `plan` (windows, doors, electrical/ITED\ncabinets, HVAC indoor/outdoor units, sanitary fixtures, kitchen cabinets, prefabricated water\nservice frames, and explicit ADR-006 `plan.components`, including recursive `SubAssembly`\nchildren) and reconciles them into a `QuantityAccount`."
       },
       {
        "name": "fromAssembly",
@@ -1120,7 +1120,7 @@
        "kind": "method",
        "signature": "(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String>",
        "static": true,
-       "doc": "Evaluates every standard modelled AEC component in `plan` through `registry` as deterministic\n`KitBlueprintPin`s: windows, doors, electrical/ITED cabinets, HVAC indoor/outdoor units,\nsanitary fixtures, kitchen cabinets, and prefabricated water service frames."
+       "doc": "Evaluates every modelled AEC component in `plan` through `registry` as deterministic\n`KitBlueprintPin`s: windows, doors, electrical/ITED cabinets, HVAC indoor/outdoor units,\nsanitary fixtures, kitchen cabinets, prefabricated water service frames, and explicit\nADR-006 `plan.components` entries authored via `use`/`component` blocks."
       },
       {
        "name": "captureAssembly",

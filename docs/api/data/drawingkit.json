@@ -371,7 +371,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, title:String, x:Float, y:Float, scale:Int, left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent)",
+       "signature": "(id:String, title:String, x:Float, y:Float, scale:Int, left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent, ?captionInset:(Float) -> Float)",
        "doc": "Bounds are in model millimetres with Y up. Keep annotations in paper units."
       },
       {

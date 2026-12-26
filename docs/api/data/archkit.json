@@ -1320,6 +1320,36 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "northAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dimensionUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "dimensionPrecision",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "dimensionMarker",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "dimensionTextHeight",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "use",
        "kind": "var",
        "signature": ":Array<UseInput>",
@@ -1478,7 +1508,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(use:Array<UseInput>, component:Array<ComponentInput>, servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, serviceFrame:Array<ServiceFrameInput>, serviceBox:Array<ServiceBoxInput>, circuit:Array<CircuitInput>, ceilingHatch:Array<CeilingHatchInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
+       "signature": "(northAngle:Float, dimensionUnit:String, dimensionPrecision:Int, dimensionMarker:String, dimensionTextHeight:Quantity, use:Array<UseInput>, component:Array<ComponentInput>, servicePoint:Array<ServicePointInput>, serviceRun:Array<ServiceRunInput>, serviceFrame:Array<ServiceFrameInput>, serviceBox:Array<ServiceBoxInput>, circuit:Array<CircuitInput>, ceilingHatch:Array<CeilingHatchInput>, terrain:Array<TerrainInput>, doorType:Array<DoorTypeInput>, windowType:Array<WindowTypeInput>, header:BlockHeader, exterior:Null<String>, partition:Null<String>, material:Array<MaterialInput>, assembly:Array<AssemblyInput>, wall:Array<WallInput>, level:Array<LevelInput>, column:Array<ColumnInput>, beam:Array<BeamInput>, section:Array<SectionInput>, elevation:Array<ElevationInput>, sheet:Array<SheetInput>, schedule:Array<ScheduleInput>, roof:Array<RoofInput>, stair:Array<StairInput>)"
       }
      ]
     },
@@ -2661,6 +2691,178 @@
        "kind": "method",
        "signature": "(x:Float, y:Float, anchorY:Float, text:String, color:String)",
        "doc": "A device label in paper millimetres. Neighbours on one wall stack instead of hiding each other."
+      }
+     ]
+    },
+    {
+     "name": "DimensionFormat",
+     "kind": "class",
+     "file": "aec/archkit/src/DimensionFormat.hx",
+     "doc": "Project display and direct dimension entry. Geometry always uses millimetres.",
+     "fields": [
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "precision",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "marker",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "textHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "linePen",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "witnessPen",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "witnessLength",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "witnessOverrun",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "tickPen",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "tickHalf",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "dotRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "screenScale",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "arrowLength",
+       "kind": "method",
+       "signature": "(span:Float):Float",
+       "static": true
+      },
+      {
+       "name": "screenHeight",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "screenGap",
+       "kind": "method",
+       "signature": "(span:Float, characters:Int):Float",
+       "doc": "Use the same footprint to position rows and mask the line behind a value."
+      },
+      {
+       "name": "setMarker",
+       "kind": "method",
+       "signature": "(plan:Plan, marker:String):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "setTextHeight",
+       "kind": "method",
+       "signature": "(plan:Plan, height:Float):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "setUnit",
+       "kind": "method",
+       "signature": "(plan:Plan, unit:String):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "setPrecision",
+       "kind": "method",
+       "signature": "(plan:Plan, digits:Int):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "value",
+       "kind": "method",
+       "signature": "(mm:Float):String"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(mm:Float):String"
+      },
+      {
+       "name": "editable",
+       "kind": "method",
+       "signature": "(mm:Float):String",
+       "doc": "Reveal the full measurement on edit, even with a rounded drawing label."
+      },
+      {
+       "name": "millimetres",
+       "kind": "method",
+       "signature": "(input:String):Float"
+      }
+     ]
+    },
+    {
+     "name": "DimensionInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:Quantity, header:BlockHeader, target:String)"
       }
      ]
     },
@@ -3961,6 +4163,18 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "markerX",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "markerY",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "header",
        "kind": "var",
        "signature": ":BlockHeader",
@@ -3975,7 +4189,73 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, from:String)"
+       "signature": "(markerX:Quantity, markerY:Quantity, header:BlockHeader, from:String)"
+      }
+     ]
+    },
+    {
+     "name": "ElevationMarker",
+     "kind": "class",
+     "file": "aec/archkit/src/ElevationMarker.hx",
+     "doc": "Positions are model millimetres. Arrow direction is in display axes with Y down.",
+     "fields": [
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":NamedElevation",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "layout",
+       "kind": "method",
+       "signature": "(plan:Plan, west:Float, south:Float, east:Float, north:Float, gap:Float):Array<ElevationMarker>",
+       "static": true
+      },
+      {
+       "name": "pointer",
+       "kind": "method",
+       "signature": "(cx:Float, cy:Float, r:Float):Array<{x:Float, y:Float}>"
+      },
+      {
+       "name": "draw",
+       "kind": "method",
+       "signature": "(port:Viewport):Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(view:NamedElevation, code:String, x:Float, y:Float, dx:Int, dy:Int)",
+       "doc": "Positions are model millimetres. Arrow direction is in display axes with Y down."
       }
      ]
     },
@@ -5113,6 +5393,18 @@
        "final": true
       },
       {
+       "name": "note",
+       "kind": "var",
+       "signature": ":Array<NoteInput>",
+       "final": true
+      },
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": ":Array<DimensionInput>",
+       "final": true
+      },
+      {
        "name": "lock",
        "kind": "var",
        "signature": ":Array<LockInput>",
@@ -5283,7 +5575,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(component:Array<ComponentInput>, frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String, ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:Null<String>, floorProfile:String, joistSpacing:Quantity, latticePattern:String, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, raftEdgeAssembly:Null<String>, raftExposure:Quantity, padFootings:Bool, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String, stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
+       "signature": "(component:Array<ComponentInput>, frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String, ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, note:Array<NoteInput>, dimension:Array<DimensionInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:Null<String>, floorProfile:String, joistSpacing:Quantity, latticePattern:String, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, raftEdgeAssembly:Null<String>, raftExposure:Quantity, padFootings:Bool, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String, stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
       }
      ]
     },
@@ -5603,6 +5895,12 @@
        "final": true
       },
       {
+       "name": "marker",
+       "kind": "var",
+       "signature": ":Null<{x:Float, y:Float}>",
+       "final": true
+      },
+      {
        "name": "title",
        "kind": "method",
        "signature": "(side:Face):String",
@@ -5621,6 +5919,13 @@
        "static": true
       },
       {
+       "name": "position",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, point:Null<{x:Int, y:Int}>):Result<Plan, String>",
+       "static": true,
+       "doc": "A null position restores automatic placement. Rebind the pair as one edit."
+      },
+      {
        "name": "save",
        "kind": "method",
        "signature": "(plan:Plan, id:Null<String>, label:String, side:Face):Result<Plan, String>",
@@ -5635,7 +5940,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, side:Face)",
+       "signature": "(id:String, name:String, side:Face, marker:Null<{x:Float, y:Float}>)",
        "doc": "The direction names the side of the building where the observer stands."
       }
      ]
@@ -5699,6 +6004,173 @@
        "kind": "method",
        "signature": "(id:String, name:String, alongX:Bool, offset:Int)",
        "doc": "Authored cutting planes belong to the drawing document, independently of physical BIM objects."
+      }
+     ]
+    },
+    {
+     "name": "NoteAnchor",
+     "kind": "class",
+     "file": "aec/archkit/src/PlanNote.hx",
+     "doc": "A target is resolved on the note's own floor. Free leaders keep an absolute tip.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(level:Storey, x:Int, y:Int, tolerance:Float):NoteAnchor",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(level:Storey, note:NoteInput):Null<NoteAnchor>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, target:String, along:Int)",
+       "doc": "A target is resolved on the note's own floor. Free leaders keep an absolute tip."
+      }
+     ]
+    },
+    {
+     "name": "NoteBox",
+     "kind": "class",
+     "file": "aec/archkit/src/NoteBox.hx",
+     "doc": "Note footprints in the same display units as the labels being placed.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "halfWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "halfHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "layout",
+       "kind": "method",
+       "signature": "(notes:Array<PlanNote>, x:(Float) -> Float, y:(Float) -> Float, size:Float, halfHeight:Float):Array<NoteBox>",
+       "static": true
+      },
+      {
+       "name": "clearY",
+       "kind": "method",
+       "signature": "(boxes:Array<NoteBox>, x:Float, y:Float, halfWidth:Float, halfHeight:Float, top:Float, bottom:Float, gap:Float):Float",
+       "static": true,
+       "doc": "Keep the room label centred horizontally. Prefer the nearest clear gap within the room."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, halfWidth:Float, halfHeight:Float)",
+       "doc": "Note footprints in the same display units as the labels being placed."
+      }
+     ]
+    },
+    {
+     "name": "NoteInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "elbow",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "leader",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "tipX",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "tipY",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, x:Quantity, y:Quantity, target:String, along:Quantity, elbow:Bool, leader:Bool, tipX:Quantity, tipY:Quantity)"
       }
      ]
     },
@@ -7095,6 +7567,12 @@
      "doc": "A validated spatial snapshot. Keep the prior plan until a replacement succeeds.",
      "fields": [
       {
+       "name": "dimensions",
+       "kind": "var",
+       "signature": ":DimensionFormat",
+       "final": true
+      },
+      {
        "name": "marks",
        "kind": "var",
        "signature": ":OpeningMarks",
@@ -7486,6 +7964,128 @@
      ]
     },
     {
+     "name": "PlanNorth",
+     "kind": "class",
+     "file": "aec/archkit/src/PlanNorth.hx",
+     "doc": "Grid north in display coordinates, clockwise from the top of the plan.",
+     "fields": [
+      {
+       "name": "degrees",
+       "kind": "method",
+       "signature": "(plan:Plan, placing:Bool = false):Float",
+       "static": true
+      },
+      {
+       "name": "set",
+       "kind": "method",
+       "signature": "(plan:Plan, angle:Float):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "arrow",
+       "kind": "method",
+       "signature": "(degrees:Float, x:Float, y:Float, r:Float):Array<{x:Float, y:Float}>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlanNote",
+     "kind": "class",
+     "file": "aec/archkit/src/PlanNote.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tip",
+       "kind": "var",
+       "signature": ":Null<NoteAnchor>",
+       "final": true
+      },
+      {
+       "name": "elbow",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bendX",
+       "kind": "method",
+       "signature": "(cx:Float, ax:Float, size:Float):Float",
+       "doc": "The landing follows the text, with the bend outside its box in display units."
+      },
+      {
+       "name": "width",
+       "kind": "method",
+       "signature": "(size:Float):Float"
+      },
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "(plan:Plan, level:Storey):Array<PlanNote>",
+       "static": true
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(plan:Plan, floor:String, text:String, x:Int, y:Int, ?tip:NoteAnchor, elbow:Bool = false):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "leader",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, tip:Null<NoteAnchor>, elbow:Bool, styleOnly:Bool = false):Result<Plan, String>",
+       "static": true,
+       "doc": "Keep label and coordinate expressions intact. Rebind once after all edits."
+      },
+      {
+       "name": "rename",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, text:String):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, text:String, x:Float, y:Float, tip:Null<NoteAnchor>, elbow:Bool)"
+      }
+     ]
+    },
+    {
      "name": "PlanPoint",
      "kind": "typedef",
      "file": "aec/archkit/src/PlanTransform.hx",
@@ -7499,6 +8099,43 @@
        "name": "y",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PlanScale",
+     "kind": "class",
+     "file": "aec/archkit/src/PlanScale.hx",
+     "doc": "A round model distance and its exact span in pixels or paper millimetres.",
+     "fields": [
+      {
+       "name": "mm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fit",
+       "kind": "method",
+       "signature": "(unitsPerMM:Float, limit:Float):PlanScale",
+       "static": true
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mm:Float, span:Float)",
+       "doc": "A round model distance and its exact span in pixels or paper millimetres."
       }
      ]
     },
@@ -10461,7 +11098,7 @@
       {
        "name": "draw",
        "kind": "method",
-       "signature": "(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float, east:Float, south:Float, eastRow:Float, southRow:Float):Void",
+       "signature": "(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float, east:Float, south:Float, eastRow:Float, southRow:Float, format:DimensionFormat):Void",
        "static": true
       }
      ]
@@ -10500,6 +11137,12 @@
        "name": "rescale",
        "kind": "method",
        "signature": "(plan:Plan, id:String, scale:Int):Result<Plan, String>",
+       "static": true
+      },
+      {
+       "name": "pinnedDimensions",
+       "kind": "method",
+       "signature": "(plan:Plan, id:String, enabled:Bool):Result<Plan, String>",
        "static": true
       },
       {
@@ -10660,6 +11303,49 @@
        "name": "write",
        "kind": "method",
        "signature": "(path:String):Result<Void, String>"
+      }
+     ]
+    },
+    {
+     "name": "SheetWallDimensions",
+     "kind": "class",
+     "file": "aec/archkit/src/SheetWallDimensions.hx",
+     "doc": "Resolve local chains before sizing the viewport. Coordinates are model mm, spacing is paper mm.",
+     "fields": [
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Plan, level:Storey, scale:Int, enabled:Bool)"
+      },
+      {
+       "name": "draw",
+       "kind": "method",
+       "signature": "(view:Viewport, format:DimensionFormat):Void"
       }
      ]
     },
@@ -12267,6 +12953,12 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "pinnedDimensions",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "cropLeft",
        "kind": "var",
        "signature": ":Quantity",
@@ -12335,7 +13027,47 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(cropLeft:Quantity, cropBottom:Quantity, cropWidth:Quantity, cropHeight:Quantity, services:String, dimensions:Bool, header:BlockHeader, view:String, scale:Int, x:Quantity, y:Quantity)"
+       "signature": "(pinnedDimensions:Bool, cropLeft:Quantity, cropBottom:Quantity, cropWidth:Quantity, cropHeight:Quantity, services:String, dimensions:Bool, header:BlockHeader, view:String, scale:Int, x:Quantity, y:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "WallDimensions",
+     "kind": "class",
+     "file": "aec/archkit/src/WallDimensions.hx",
+     "doc": "Passive storey annotations. Lengths always come from the resolved wall.",
+     "fields": [
+      {
+       "name": "exterior",
+       "kind": "method",
+       "signature": "(plan:Plan, index:Int, wall:Wall):Int",
+       "static": true,
+       "doc": "+1 is east or north, -1 west or south. Shared and open baselines have no exterior preference."
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "(plan:Plan, levelId:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(plan:Plan, levelId:String, id:String):Null<DimensionInput>",
+       "static": true
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(plan:Plan, levelId:String, id:String, mm:Int):Result<Plan, String>",
+       "static": true,
+       "doc": "Positive offsets point north for horizontal walls and east for vertical walls. Zero restores automatic layout."
+      },
+      {
+       "name": "set",
+       "kind": "method",
+       "signature": "(plan:Plan, levelId:String, id:String, enabled:Bool):Result<Plan, String>",
+       "static": true
       }
      ]
     },
