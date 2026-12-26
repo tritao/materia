@@ -214,6 +214,12 @@
        "static": true
       },
       {
+       "name": "ENERGY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
        "name": "TORQUE",
        "kind": "var",
        "signature": ":String",
@@ -245,6 +251,12 @@
       },
       {
        "name": "STIFFNESS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ROTATIONAL_STIFFNESS",
        "kind": "var",
        "signature": ":String",
        "static": true
@@ -385,6 +397,13 @@
        "doc": "Construct a force quantity in canonical newtons."
       },
       {
+       "name": "energy",
+       "kind": "method",
+       "signature": "(joules:Float):Value",
+       "static": true,
+       "doc": "Construct an energy quantity in canonical joules."
+      },
+      {
        "name": "torque",
        "kind": "method",
        "signature": "(newtonMetres:Float):Value",
@@ -422,9 +441,16 @@
       {
        "name": "stiffness",
        "kind": "method",
+       "signature": "(newtonsPerMetre:Float):Value",
+       "static": true,
+       "doc": "Construct a linear stiffness quantity in canonical N/m."
+      },
+      {
+       "name": "rotationalStiffness",
+       "kind": "method",
        "signature": "(nmPerRad:Float):Value",
        "static": true,
-       "doc": "Construct a stiffness quantity in canonical Nm/rad (or N/m)."
+       "doc": "Construct a rotational stiffness quantity in canonical Nm/rad."
       },
       {
        "name": "damping",

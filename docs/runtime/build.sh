@@ -27,12 +27,11 @@ for kit in "${kits[@]}" "${libraries[@]}"; do
 	escaping+=(--escaping-closures="$kit")
 done
 rm -f "$out/docs-runtime.wasm"
-# The kit manifests use nullSafety "warn" and default escaping closure parameters; a direct compiler run is strict and
-# borrowed unless told otherwise.
+# The kit manifests default to escaping closure parameters; a direct compiler run is borrowed unless told otherwise.
 (cd "$haxeon" && LD_LIBRARY_PATH="$haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 	HAXEON_WASM_LEGACY_EXCEPTIONS=1 \
 	"$hashlink/hl" "$compiler" --target=wasm-gc --output="$out/docs-runtime.wasm" --entry=DocsRuntime \
-	--null-safety=warn "${escaping[@]}" \
+	"${escaping[@]}" \
 	"${roots[@]}" "${sources[@]}") | grep -vE '^(loading|compiler|driver) ' || true
 [[ -f "$out/docs-runtime.wasm" ]] || { echo "docs runtime did not compile" >&2; exit 1; }
 cp "$out/docs-runtime.wasm" "$here/docs-runtime.wasm"

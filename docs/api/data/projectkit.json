@@ -13664,7 +13664,7 @@
       {
        "name": "applyKinematicMates",
        "kind": "method",
-       "signature": "(resolved:ReadonlyArray<ResolvedOccurrence>, mates:ReadonlyArray<AssemblyMate>, ?restPoses:Map<String, BlueprintPose>, ?jointOverrides:Map<String, Float>):Map<String, BlueprintPose>",
+       "signature": "(resolved:ReadonlyArray<ResolvedOccurrence>, mates:ReadonlyArray<AssemblyMate>, ?restPoses:Map<String, BlueprintPose>, ?jointOverrides:Map<String, Float>, ?rigidChildren:Map<String, Array<String>>):Map<String, BlueprintPose>",
        "static": true,
        "doc": "Pure forward-kinematics solver over `prismatic`, `revolute`, and `continuous` mates.\nPreserves exact authored poses for `fixed` mates and for kinematic mates with `value == 0`."
       },
@@ -15104,6 +15104,12 @@
        "final": true
       },
       {
+       "name": "hasExplicitPose",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "descriptor",
        "kind": "var",
        "signature": ":ComponentDescriptor",
@@ -15160,7 +15166,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, alias:String, componentId:String, version:String, sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor, authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>, hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState, blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>)"
+       "signature": "(id:String, label:String, alias:String, componentId:String, version:String, sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor, authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>, hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState, blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>, hasExplicitPose:Bool = true)"
       }
      ]
     },
