@@ -214,6 +214,12 @@ if(RK_BUILD_TESTS)
     add_test(NAME robotkit_runtime_c_api COMMAND robotkit_runtime_c_api_tests)
     set_tests_properties(robotkit_runtime_c_api PROPERTIES LABELS "robot;runtime;abi" TIMEOUT 30)
 
+    add_executable(robotkit_runtime_exit_tests tests/exit_with_live_runtime.cpp)
+    target_compile_features(robotkit_runtime_exit_tests PRIVATE cxx_std_20)
+    target_link_libraries(robotkit_runtime_exit_tests PRIVATE RobotKit::runtime)
+    add_test(NAME robotkit_runtime_exit COMMAND robotkit_runtime_exit_tests)
+    set_tests_properties(robotkit_runtime_exit PROPERTIES LABELS "robot;runtime;abi" TIMEOUT 30)
+
     add_executable(robotkit_recording_tests tests/recording.cpp)
     target_compile_features(robotkit_recording_tests PRIVATE cxx_std_20)
     target_link_libraries(robotkit_recording_tests PRIVATE RobotKit::runtime robotkit_mcap_headers robotkit_lz4)

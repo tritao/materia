@@ -104,7 +104,7 @@
      "name": "BlockReference",
      "kind": "class",
      "file": "haxeon/packages/document/src/BlockReference.hx",
-     "doc": "A `#id` token in an expression, `#` included in its half-open byte range. Quoted IDs and colors are strings, not references.",
+     "doc": "A `#id` token in an expression (standalone or as the `#id` target of `#id.field`), `#` included in its half-open byte range. Quoted IDs and colors are strings, not references.",
      "fields": [
       {
        "name": "id",

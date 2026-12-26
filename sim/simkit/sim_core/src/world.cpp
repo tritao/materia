@@ -12,8 +12,6 @@ namespace nksim {
 
 namespace {
 
-RuntimeRegistry runtime_registry;
-
 std::array<double, 4> rotation_from_matrix(const float *matrix) noexcept {
     std::array<double, 4> result{};
     const double trace = static_cast<double>(matrix[0]) + matrix[5] + matrix[10];
@@ -85,17 +83,22 @@ void normalize_quaternion(std::array<double, 4> &quaternion) noexcept {
 }
 
 RuntimeRegistry &registry() noexcept {
-    return runtime_registry;
+    // Immortal handle registry: Sessions or external C-ABI callers tearing down at process exit
+    // may still query or destroy world handles after other translation units' statics run.
+    static auto *const instance = new RuntimeRegistry();
+    return *instance;
 }
 
 std::shared_ptr<World> resolve_world(nksim_world world) noexcept {
-    std::lock_guard lock(runtime_registry.mutex);
-    return runtime_registry.worlds.get(world);
+    auto &reg = registry();
+    std::lock_guard lock(reg.mutex);
+    return reg.worlds.get(world);
 }
 
 std::shared_ptr<Snapshot> resolve_snapshot(nksim_snapshot snapshot) noexcept {
-    std::lock_guard lock(runtime_registry.mutex);
-    return runtime_registry.snapshots.get(snapshot);
+    auto &reg = registry();
+    std::lock_guard lock(reg.mutex);
+    return reg.snapshots.get(snapshot);
 }
 
 bool valid_struct_size(std::uint32_t provided, std::size_t required) noexcept {

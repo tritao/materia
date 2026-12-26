@@ -23,6 +23,122 @@ struct BlueprintPose {
   public static function translate(x:Float, y:Float, z:Float):BlueprintPose
     return new BlueprintPose(x, y, z);
 
+  /** Construct a pose from translation (mm) and intrinsic Z-Y-X Euler angles in degrees (yaw, pitch, roll). */
+  public static function fromEulerDeg(x:Float, y:Float, z:Float, yawDeg:Float, pitchDeg:Float,
+      rollDeg:Float):BlueprintPose {
+    if (yawDeg == 0.0 && pitchDeg == 0.0 && rollDeg == 0.0) return translate(x, y, z);
+    final degToRad = Math.PI / 180.0;
+    final cy = Math.cos(yawDeg * degToRad);
+    final sy = Math.sin(yawDeg * degToRad);
+    final cp = Math.cos(pitchDeg * degToRad);
+    final sp = Math.sin(pitchDeg * degToRad);
+    final cr = Math.cos(rollDeg * degToRad);
+    final sr = Math.sin(rollDeg * degToRad);
+    return new BlueprintPose(x, y, z, cy * cp, sy * cp, -sp, cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr,
+      cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr);
+  }
+
+  /** Construct a rigid rotation around axis `(ux, uy, uz)` passing through pivot `(px, py, pz)` by `angleDeg`. */
+  public static function rotationAroundAxisDeg(px:Float, py:Float, pz:Float, ux:Float, uy:Float, uz:Float,
+      angleDeg:Float):BlueprintPose {
+    final lenSq = ux * ux + uy * uy + uz * uz;
+    if (lenSq <= 1e-18 || angleDeg == 0.0) return identity();
+    final invLen = 1.0 / Math.sqrt(lenSq);
+    final nx = ux * invLen;
+    final ny = uy * invLen;
+    final nz = uz * invLen;
+    final rad = angleDeg * Math.PI / 180.0;
+    final c = Math.cos(rad);
+    final s = Math.sin(rad);
+    final t = 1.0 - c;
+
+    final rxx = t * nx * nx + c;
+    final rxy = t * nx * ny + s * nz;
+    final rxz = t * nx * nz - s * ny;
+
+    final ryx = t * nx * ny - s * nz;
+    final ryy = t * ny * ny + c;
+    final ryz = t * ny * nz + s * nx;
+
+    final rzx = t * nx * nz + s * ny;
+    final rzy = t * ny * nz - s * nx;
+    final rzz = t * nz * nz + c;
+
+    final rpx = rxx * px + ryx * py + rzx * pz;
+    final rpy = rxy * px + ryy * py + rzy * pz;
+    final rpz = rxz * px + ryz * py + rzz * pz;
+    return new BlueprintPose(px - rpx, py - rpy, pz - rpz, rxx, rxy, rxz, ryx, ryy, ryz, rzx, rzy, rzz);
+  }
+
+  /** Compose this SE(3) frame with `child` (`this * child`). */
+  public function compose(child:BlueprintPose):BlueprintPose {
+    final nox = ox + xx * child.ox + yx * child.oy + zx * child.oz;
+    final noy = oy + xy * child.ox + yy * child.oy + zy * child.oz;
+    final noz = oz + xz * child.ox + yz * child.oy + zz * child.oz;
+    final nxx = xx * child.xx + yx * child.xy + zx * child.xz;
+    final nxy = xy * child.xx + yy * child.xy + zy * child.xz;
+    final nxz = xz * child.xx + yz * child.xy + zz * child.xz;
+    final nyx = xx * child.yx + yx * child.yy + zx * child.yz;
+    final nyy = xy * child.yx + yy * child.yy + zy * child.yz;
+    final nyz = xz * child.yx + yz * child.yy + zz * child.yz;
+    final nzx = xx * child.zx + yx * child.zy + zx * child.zz;
+    final nzy = xy * child.zx + yy * child.zy + zy * child.zz;
+    final nzz = xz * child.zx + yz * child.zy + zz * child.zz;
+    return new BlueprintPose(nox, noy, noz, nxx, nxy, nxz, nyx, nyy, nyz, nzx, nzy, nzz);
+  }
+
+  /** Rigid SE(3) inverse (`R^T`, `-R^T * o`). */
+  public function invert():BlueprintPose {
+    final iox = -(xx * ox + xy * oy + xz * oz);
+    final ioy = -(yx * ox + yy * oy + yz * oz);
+    final ioz = -(zx * ox + zy * oy + zz * oz);
+    return new BlueprintPose(iox, ioy, ioz, xx, yx, zx, xy, yy, zy, xz, yz, zz);
+  }
+
+  /** Transform a 3D point `(x, y, z)` from this frame into world coordinates (`o + R * p`). */
+  public function transformPoint(x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
+    return {
+      x: ox + xx * x + yx * y + zx * z,
+      y: oy + xy * x + yy * y + zy * z,
+      z: oz + xz * x + yz * y + zz * z
+    };
+  }
+
+  /** Transform a 3D direction vector `(x, y, z)` by this frame's rotation (`R * v`). */
+  public function transformVector(x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
+    return {
+      x: xx * x + yx * y + zx * z,
+      y: xy * x + yy * y + zy * z,
+      z: xz * x + yz * y + zz * z
+    };
+  }
+
+  /** Element-wise closeness check on translation (`posTol`) and basis axes (`rotTol`). */
+  public function closeTo(other:BlueprintPose, posTol:Float = 1e-3, rotTol:Float = 1e-3):Bool {
+    return Math.abs(ox - other.ox) <= posTol && Math.abs(oy - other.oy) <= posTol && Math.abs(oz - other.oz) <= posTol
+      && Math.abs(xx - other.xx) <= rotTol && Math.abs(xy - other.xy) <= rotTol && Math.abs(xz - other.xz) <= rotTol
+      && Math.abs(yx - other.yx) <= rotTol && Math.abs(yy - other.yy) <= rotTol && Math.abs(yz - other.yz) <= rotTol
+      && Math.abs(zx - other.zx) <= rotTol && Math.abs(zy - other.zy) <= rotTol && Math.abs(zz - other.zz) <= rotTol;
+  }
+
+  /** Euclidean distance in millimetres between this pose's origin and `other`'s origin. */
+  public function positionError(other:BlueprintPose):Float {
+    final dx = ox - other.ox;
+    final dy = oy - other.oy;
+    final dz = oz - other.oz;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+
+  /** Geodesic SO(3) rotation angle error in radians between this pose and `other`. */
+  public function rotationErrorRad(other:BlueprintPose):Float {
+    final traceVal = (xx * other.xx + xy * other.xy + xz * other.xz)
+      + (yx * other.yx + yy * other.yy + yz * other.yz)
+      + (zx * other.zx + zy * other.zy + zz * other.zz);
+    final raw = (traceVal - 1.0) * 0.5;
+    final clamped = raw < -1.0 ? -1.0 : (raw > 1.0 ? 1.0 : raw);
+    return Math.acos(clamped);
+  }
+
   public function isValid():Bool {
     final values = [ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz];
     for (v in values) if (!Math.isFinite(v)) return false;

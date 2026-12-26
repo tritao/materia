@@ -13,9 +13,6 @@
 #include <vector>
 
 namespace {
-std::mutex simulations_mutex;
-std::unordered_map<rk_simulation, std::shared_ptr<robotkit::Simulation>> simulations;
-rk_simulation next_simulation = 1;
 struct Presentation {
     rk_simulation_presentation_info info{};
     std::vector<rk_simulation_presentation_pose> poses;
@@ -24,48 +21,65 @@ struct ContactList {
     uint64_t step_index = 0;
     std::vector<rk_robot_contact> contacts;
 };
-std::mutex contact_lists_mutex;
-std::unordered_map<rk_robot_contact_list, std::shared_ptr<const ContactList>> contact_lists;
-rk_robot_contact_list next_contact_list = 1;
-std::mutex presentations_mutex;
-std::unordered_map<rk_simulation_presentation, std::shared_ptr<const Presentation>> presentations;
-rk_simulation_presentation next_presentation = 1;
+struct SimulationTables {
+    std::mutex simulations_mutex;
+    std::unordered_map<rk_simulation, std::shared_ptr<robotkit::Simulation>> simulations;
+    rk_simulation next_simulation = 1;
+    std::mutex contact_lists_mutex;
+    std::unordered_map<rk_robot_contact_list, std::shared_ptr<const ContactList>> contact_lists;
+    rk_robot_contact_list next_contact_list = 1;
+    std::mutex presentations_mutex;
+    std::unordered_map<rk_simulation_presentation, std::shared_ptr<const Presentation>> presentations;
+    rk_simulation_presentation next_presentation = 1;
+};
+
+SimulationTables &tables() noexcept {
+    // Immortal handle tables avoid cross-TU static destruction order UB against SimKit/RobotRuntime
+    // when a process exits with live handles (e.g., after an uncaught exception).
+    static auto *const instance = new SimulationTables();
+    return *instance;
+}
 
 std::shared_ptr<robotkit::Simulation> resolve(rk_simulation handle) {
-    std::lock_guard lock(simulations_mutex);
-    const auto found = simulations.find(handle);
-    return found == simulations.end() ? nullptr : found->second;
+    auto &state = tables();
+    std::lock_guard lock(state.simulations_mutex);
+    const auto found = state.simulations.find(handle);
+    return found == state.simulations.end() ? nullptr : found->second;
 }
 
 rk_simulation store(std::shared_ptr<robotkit::Simulation> simulation) {
-    std::lock_guard lock(simulations_mutex);
-    while (next_simulation == RK_INVALID_SIMULATION ||
-           simulations.count(next_simulation) != 0)
-        ++next_simulation;
-    const auto handle = next_simulation++;
-    simulations.emplace(handle, std::move(simulation));
+    auto &state = tables();
+    std::lock_guard lock(state.simulations_mutex);
+    while (state.next_simulation == RK_INVALID_SIMULATION ||
+           state.simulations.count(state.next_simulation) != 0)
+        ++state.next_simulation;
+    const auto handle = state.next_simulation++;
+    state.simulations.emplace(handle, std::move(simulation));
     return handle;
 }
 
 rk_simulation_presentation store_presentation(std::shared_ptr<const Presentation> presentation) {
-    std::lock_guard lock(presentations_mutex);
-    while (next_presentation == RK_INVALID_SIMULATION_PRESENTATION ||
-           presentations.count(next_presentation) != 0)
-        ++next_presentation;
-    const auto handle = next_presentation++;
-    presentations.emplace(handle, std::move(presentation));
+    auto &state = tables();
+    std::lock_guard lock(state.presentations_mutex);
+    while (state.next_presentation == RK_INVALID_SIMULATION_PRESENTATION ||
+           state.presentations.count(state.next_presentation) != 0)
+        ++state.next_presentation;
+    const auto handle = state.next_presentation++;
+    state.presentations.emplace(handle, std::move(presentation));
     return handle;
 }
 
 std::shared_ptr<const Presentation> resolve_presentation(rk_simulation_presentation handle) {
-    std::lock_guard lock(presentations_mutex);
-    const auto found = presentations.find(handle);
-    return found == presentations.end() ? nullptr : found->second;
+    auto &state = tables();
+    std::lock_guard lock(state.presentations_mutex);
+    const auto found = state.presentations.find(handle);
+    return found == state.presentations.end() ? nullptr : found->second;
 }
 std::shared_ptr<const ContactList> resolve_contact_list(rk_robot_contact_list handle) {
-    std::lock_guard lock(contact_lists_mutex);
-    const auto found = contact_lists.find(handle);
-    return found == contact_lists.end() ? nullptr : found->second;
+    auto &state = tables();
+    std::lock_guard lock(state.contact_lists_mutex);
+    const auto found = state.contact_lists.find(handle);
+    return found == state.contact_lists.end() ? nullptr : found->second;
 }
 } // namespace
 
@@ -81,11 +95,12 @@ rk_result RK_CALL rk_simulation_capture_robot_contacts(rk_simulation simulation,
         auto list = std::make_shared<ContactList>();
         const auto status = value->get_robot_contacts(runtime, list->contacts, &list->step_index);
         if (status != RK_OK) return status;
-        std::lock_guard lock(contact_lists_mutex);
-        while (next_contact_list == RK_INVALID_ROBOT_CONTACT_LIST ||
-               contact_lists.count(next_contact_list) != 0) ++next_contact_list;
-        *out_list = next_contact_list++;
-        contact_lists.emplace(*out_list, std::move(list));
+        auto &state = tables();
+        std::lock_guard lock(state.contact_lists_mutex);
+        while (state.next_contact_list == RK_INVALID_ROBOT_CONTACT_LIST ||
+               state.contact_lists.count(state.next_contact_list) != 0) ++state.next_contact_list;
+        *out_list = state.next_contact_list++;
+        state.contact_lists.emplace(*out_list, std::move(list));
         return RK_OK;
     } catch (const std::bad_alloc &) { return RK_ERROR_OUT_OF_MEMORY; }
     catch (...) { return RK_ERROR_BACKEND; }
@@ -120,8 +135,9 @@ rk_result RK_CALL rk_robot_contact_list_step_index(rk_robot_contact_list list,
 }
 
 void RK_CALL rk_robot_contact_list_destroy(rk_robot_contact_list list) {
-    std::lock_guard lock(contact_lists_mutex);
-    contact_lists.erase(list);
+    auto &state = tables();
+    std::lock_guard lock(state.contact_lists_mutex);
+    state.contact_lists.erase(list);
 }
 
 rk_result RK_CALL rk_simulation_create_in_session(nksim_session session,
@@ -148,12 +164,13 @@ rk_result RK_CALL rk_simulation_create_in_session(nksim_session session,
 void RK_CALL rk_simulation_destroy(rk_simulation simulation) {
     std::shared_ptr<robotkit::Simulation> released;
     {
-        std::lock_guard lock(simulations_mutex);
-        const auto found = simulations.find(simulation);
-        if (found == simulations.end())
+        auto &state = tables();
+        std::lock_guard lock(state.simulations_mutex);
+        const auto found = state.simulations.find(simulation);
+        if (found == state.simulations.end())
             return;
         released = std::move(found->second);
-        simulations.erase(found);
+        state.simulations.erase(found);
     }
 }
 
@@ -655,8 +672,9 @@ rk_result RK_CALL rk_simulation_presentation_get_pose(
 }
 
 void RK_CALL rk_simulation_presentation_destroy(rk_simulation_presentation presentation) {
-    std::lock_guard lock(presentations_mutex);
-    presentations.erase(presentation);
+    auto &state = tables();
+    std::lock_guard lock(state.presentations_mutex);
+    state.presentations.erase(presentation);
 }
 
 } // extern "C"

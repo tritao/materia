@@ -55,81 +55,12 @@ private typedef ResolvedFieldMeta = {
     and bridges assembly display-unit `Map<String, Value>` maps with SI-typed `std.units.*` structs. */
 class StructDescriptor {
   /** Default display / assembly HXON unit suffix for a physical quantity dimension. */
-  public static function displayUnit(dimension:String, ?canonicalUnit:String):String {
-    return switch dimension {
-      case "length": "mm";
-      case "area": "mm2";
-      case "volume": "mm3";
-      case "angle": "deg";
-      case "angular_velocity": "rpm";
-      case "pressure": "kPa";
-      case "power": "W";
-      case "torque": "Nm";
-      case "force": "N";
-      case "mass": "kg";
-      case "time": "s";
-      case "voltage": "V";
-      case "current": "A";
-      case "frequency": "Hz";
-      case "linear_velocity": "m_s";
-      case "energy": "J";
-      case "stiffness": "N_m";
-      case "rotational_stiffness": "Nm_rad";
-      default: canonicalUnit ?? "";
-    };
-  }
+  public static function displayUnit(dimension:String, ?canonicalUnit:String):String
+    return QuantityUnits.displayUnit(dimension, canonicalUnit);
 
   /** Scale factor converting a value from its `std.units` SI canonical unit into `targetUnit` (`display = si * factor`). */
-  public static function siToDisplayFactor(canonicalUnit:String, targetUnit:String):Float {
-    if (canonicalUnit == targetUnit || targetUnit == "") return 1.0;
-    return switch [canonicalUnit, targetUnit] {
-      case ["m", "mm"]: 1000.0;
-      case ["m", "cm"]: 100.0;
-      case ["m", "um"]: 1e6;
-      case ["m", "km"]: 1e-3;
-      case ["m", "in"]: 1.0 / 0.0254;
-      case ["m", "ft"]: 1.0 / 0.3048;
-      case ["m2", "mm2"]: 1e6;
-      case ["m2", "cm2"]: 1e4;
-      case ["m3", "mm3"]: 1e9;
-      case ["m3", "cm3"]: 1e6;
-      case ["m3", "L"]: 1e3;
-      case ["rad", "deg"]: 180.0 / Math.PI;
-      case ["rad", "mrad"]: 1e3;
-      case ["rad", "rev"]: 1.0 / (2.0 * Math.PI);
-      case ["rad_s", "rpm"]: 30.0 / Math.PI;
-      case ["rad_s", "deg_s"]: 180.0 / Math.PI;
-      case ["Pa", "kPa"]: 1e-3;
-      case ["Pa", "MPa"]: 1e-6;
-      case ["Pa", "GPa"]: 1e-9;
-      case ["Pa", "bar"]: 1e-5;
-      case ["W", "kW"]: 1e-3;
-      case ["W", "mW"]: 1e3;
-      case ["W", "MW"]: 1e-6;
-      case ["Nm", "mNm"], ["Nm", "Nmm"]: 1e3;
-      case ["N", "kN"]: 1e-3;
-      case ["N", "mN"]: 1e3;
-      case ["kg", "g"]: 1e3;
-      case ["kg", "mg"]: 1e6;
-      case ["kg", "t"]: 1e-3;
-      case ["s", "ms"]: 1e3;
-      case ["s", "us"]: 1e6;
-      case ["s", "min"]: 1.0 / 60.0;
-      case ["V", "mV"]: 1e3;
-      case ["V", "kV"]: 1e-3;
-      case ["A", "mA"]: 1e3;
-      case ["A", "uA"]: 1e6;
-      case ["Hz", "kHz"]: 1e-3;
-      case ["Hz", "MHz"]: 1e-6;
-      case ["m_s", "mm_s"]: 1e3;
-      case ["m_s", "km_h"]: 3.6;
-      case ["J", "kJ"]: 1e-3;
-      case ["J", "Wh"]: 1.0 / 3600.0;
-      case ["J", "kWh"]: 1.0 / 3.6e6;
-      case ["N_m", "N_mm"], ["N_m", "kN_m"]: 1e-3;
-      default: 1.0;
-    };
-  }
+  public static function siToDisplayFactor(canonicalUnit:String, targetUnit:String):Float
+    return QuantityUnits.siToDisplayFactor(canonicalUnit, targetUnit);
 
   public static function inputsFrom(info:TypeInfo):Result<Array<InputSpec>, String> {
     if (info.sourceKind != "struct") return Err('Expected a struct for "${info.name}", got ${info.sourceKind}');
@@ -397,17 +328,8 @@ class StructDescriptor {
     };
   }
 
-  static function cleanScaled(value:Float, scale:Float):Float {
-    if (!Math.isFinite(value)) return value;
-    if (value == 0.0) return 0.0;
-    if (scale == 1.0) return value;
-    final sign = value < 0.0 ? -1.0 : 1.0;
-    final absVal = Math.abs(value);
-    var p = 1e9;
-    while (absVal * p > 1e12 && p > 1.0) p *= 0.1;
-    final snapped = Math.floor(absVal * p + 0.5) / p;
-    return Math.abs(absVal - snapped) <= Math.max(1e-12, absVal * 1e-12) ? sign * snapped : value;
-  }
+  static function cleanScaled(value:Float, scale:Float):Float
+    return scale == 1.0 ? value : QuantityUnits.cleanScaled(value);
 
   static function toFloat<T>(v:T):Float return Float.parse('$v').unwrapOr(0.0);
 
