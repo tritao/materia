@@ -1,6 +1,11 @@
 version = 1
 entry = "ServoBlueprintTests"
-sources = ["src/ServoBlueprintTests.hx", "../../haxe/src/machinekit/component/ServoBlueprint.hx"]
+sources = [
+  "src/ServoBlueprintTests.hx",
+  "src/XyzStageBlueprintTests.hx",
+  "../../haxe/src/machinekit/component/ServoBlueprint.hx",
+  "../../haxe/src/machinekit/component/XyzStageBlueprint.hx",
+]
 sourceRoots = ["src", "../../haxe/src"]
 outputDir = "build"
 
@@ -9,6 +14,7 @@ name = "machinekit-blueprint-tests"
 
 [dependencies]
 "componentkit" = { workspace = true }
+"projectkit.authoring" = { workspace = true }
 
 [format]
 indent = "spaces"

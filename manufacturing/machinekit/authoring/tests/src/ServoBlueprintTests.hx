@@ -317,7 +317,7 @@ function servoUnits():Context {
 }
 
 function main():Int {
-  return TestRun.run([
+  final all = [
     new TestCase("singleSourceStructDerivesContractAndTypeFamilyRoundTrip",
       singleSourceStructDerivesContractAndTypeFamilyRoundTrip),
     new TestCase("describeUpdatesCatalogBoundsAndBuildEnforcesThem", describeUpdatesCatalogBoundsAndBuildEnforcesThem),
@@ -325,5 +325,6 @@ function main():Int {
       buildEmitsFeatureGraphPortsFacetsAndFindingsWithoutCadKernel),
     new TestCase("generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump",
       generatorGeometryChangeUpdatesBlueprintHashWithoutVersionBump)
-  ]);
+  ].concat(XyzStageBlueprintTests.cases());
+  return TestRun.run(all);
 }
