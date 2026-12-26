@@ -5,9 +5,22 @@ import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import componentkit.StructDescriptor;
 import std.document.Document;
+import std.expression.Units;
 import std.expression.Value;
 import std.json.Json;
+import std.schema.Hxon;
+import std.schema.Schema;
 import std.test.Expect;
+import std.units.Angle;
+import std.units.AngularVelocity;
+import std.units.Current;
+import std.units.Force;
+import std.units.Length;
+import std.units.Mass;
+import std.units.Power;
+import std.units.Pressure;
+import std.units.Torque;
+import std.units.Voltage;
 
 struct SampleServoParams {
   @:Quantity(dimension: "power", unit: "W") @:Range(min: 50.0, max: 5000.0) @:Doc(text: "Rated shaft power")
@@ -22,6 +35,36 @@ struct SampleServoParams {
   public final brake:Bool = false;
   @:Quantity(dimension: "length", unit: "mm")
   public final cableLength:Null<Float> = null;
+}
+
+struct TypedPhysicalParams {
+  @:Range(min: 6mm, max: 60mm) @:Doc(text: "Output shaft diameter")
+  public final shaftDiameter:Length = 14mm;
+  @:Range(min: -180deg, max: 180deg) @:Doc(text: "Joint travel limit")
+  public final travelLimit:Angle = 90deg;
+  @:Range(min: 50W, max: 2kW) @:Doc(text: "Rated shaft power")
+  public final power:Power = 400W;
+  @:Range(min: 0.2Nm, max: 25Nm)
+  public final torque:Torque = 1.27Nm;
+  @:Range(min: 0.5kg, max: 100kg)
+  public final payload:Mass = 8kg;
+  @:Range(min: 10kPa, max: 95kPa)
+  public final vacuum:Pressure = 65kPa;
+  @:Range(min: 10N, max: 2000N)
+  public final gripForce:Force = 140N;
+  @:Range(min: 6000rpm, max: 36000rpm)
+  public final maxSpeed:AngularVelocity = 24000rpm;
+  @:Range(min: 24V, max: 400V)
+  public final busVoltage:Voltage = 230V;
+  @:Range(min: 5A, max: 500A)
+  public final maxCurrent:Current = 350A;
+  @:Range(min: 0.15mm, max: 1.2mm)
+  public final wireDia:Length = 0.35mm;
+  public final clearance:Null<Length> = null;
+  @:Range(min: 1, max: 8)
+  public final poles:Int = 4;
+  @:Choice(values: "IP54,IP65,IP67")
+  public final sealing:String = "IP65";
 }
 
 @:test function blueprintHashDetectsChangesAndNormalizesOrder():Void {
@@ -314,4 +357,118 @@ part "Mount Plate" #p0 {
     []);
   Expect.equal(invalidA.hash().codePointCount(), 64);
   Expect.that(invalidA.hash() != invalidB.hash());
+}
+
+@:test function structDescriptorAutoDerivesPhysicalQuantitiesAndRoundTrips():Void {
+  final inputs = StructDescriptor.inputsFrom(typeInfo<TypedPhysicalParams>()).unwrap();
+  Expect.equal(inputs.length, 14);
+  final byName = new Map<String, InputSpec>();
+  for (s in inputs) byName.set(s.name, s);
+
+  function expectQuantitySpec(name:String, expectedType:String, expectedUnit:String, expectedDefault:Float,
+      expectedMin:Float, expectedMax:Float):Void {
+    final spec = byName.get(name);
+    Expect.that(spec != null);
+    if (spec == null) return;
+    Expect.equal(spec.type, expectedType);
+    Expect.equal(spec.unit ?? "", expectedUnit);
+    Expect.that(!spec.required);
+    Expect.that(spec.hints.minimum != null && Math.abs(spec.hints.minimum - expectedMin) < 1e-9);
+    Expect.that(spec.hints.maximum != null && Math.abs(spec.hints.maximum - expectedMax) < 1e-9);
+    switch spec.defaultValue {
+      case Number(n, dim):
+        Expect.that(Math.abs(n - expectedDefault) < 1e-9);
+        Expect.equal(dim, expectedType.removePrefix("quantity:"));
+      default:
+        Expect.that(false);
+    }
+  }
+
+  expectQuantitySpec("shaftDiameter", "quantity:length", "mm", 14.0, 6.0, 60.0);
+  expectQuantitySpec("travelLimit", "quantity:angle", "deg", 90.0, -180.0, 180.0);
+  expectQuantitySpec("power", "quantity:power", "W", 400.0, 50.0, 2000.0);
+  expectQuantitySpec("torque", "quantity:torque", "Nm", 1.27, 0.2, 25.0);
+  expectQuantitySpec("payload", "quantity:mass", "kg", 8.0, 0.5, 100.0);
+  expectQuantitySpec("vacuum", "quantity:pressure", "kPa", 65.0, 10.0, 95.0);
+  expectQuantitySpec("gripForce", "quantity:force", "N", 140.0, 10.0, 2000.0);
+  expectQuantitySpec("maxSpeed", "quantity:angular_velocity", "rpm", 24000.0, 6000.0, 36000.0);
+  expectQuantitySpec("busVoltage", "quantity:voltage", "V", 230.0, 24.0, 400.0);
+  expectQuantitySpec("maxCurrent", "quantity:current", "A", 350.0, 5.0, 500.0);
+  expectQuantitySpec("wireDia", "quantity:length", "mm", 0.35, 0.15, 1.2);
+
+  final clearance = byName.get("clearance");
+  Expect.that(clearance != null && clearance.type == "Null<quantity:length>" && clearance.unit == "mm"
+    && !clearance.required);
+
+  final poles = byName.get("poles");
+  Expect.that(poles != null && poles.type == "Int" && poles.hints.minimum == 1.0 && poles.hints.maximum == 8.0);
+
+  // fromValueMap handles BOTH dimensioned display values (14mm -> 14.0 "length") AND legacy unitless display numbers (65 -> 65.0 "")
+  final authored:Map<String, Value> = [
+    "shaftDiameter" => Number(19.0, "length"),
+    "travelLimit" => Number(-45.0, "angle"),
+    "power" => Number(750.0, "power"),
+    "torque" => Number(2.39, "torque"),
+    "payload" => Number(12.5, "mass"),
+    "vacuum" => Number(70.0, ""), // legacy unitless display kPa
+    "gripForce" => Number(250.0, "force"),
+    "maxSpeed" => Number(18000.0, ""), // legacy unitless display rpm
+    "busVoltage" => Number(48.0, "voltage"),
+    "maxCurrent" => Number(400.0, "current"),
+    "wireDia" => Number(0.5, "length"),
+    "clearance" => Number(2.5, "length"),
+    "poles" => Number(6.0, ""),
+    "sealing" => Text("IP67")
+  ];
+  final decoded = StructDescriptor.fromValueMap<TypedPhysicalParams>(authored).unwrap();
+  Expect.that(decoded.shaftDiameter.approxEqual(19mm, 1e-6mm));
+  Expect.that(decoded.travelLimit.approxEqual(-45deg, 1e-9rad));
+  Expect.that(decoded.power.approxEqual(750W, 1e-6W));
+  Expect.that(decoded.torque.approxEqual(2.39Nm, 1e-6Nm));
+  Expect.that(decoded.payload.approxEqual(12.5kg, 1e-6kg));
+  Expect.that(decoded.vacuum.approxEqual(70kPa, 1e-3Pa));
+  Expect.that(decoded.gripForce.approxEqual(250N, 1e-6N));
+  Expect.that(decoded.maxSpeed.approxEqual(18000rpm, 1e-3rpm));
+  Expect.that(decoded.busVoltage.approxEqual(48V, 1e-6V));
+  Expect.that(decoded.maxCurrent.approxEqual(400A, 1e-6A));
+  Expect.that(decoded.wireDia.approxEqual(0.5mm, 1e-6mm));
+  Expect.that(decoded.clearance != null && decoded.clearance.approxEqual(2.5mm, 1e-6mm));
+  Expect.equal(decoded.poles, 6);
+  Expect.equal(decoded.sealing, "IP67");
+
+  // Round-trip back via toValueMap<T> produces canonical display-unit Value entries
+  final roundTripped = StructDescriptor.toValueMap(decoded).unwrap();
+  Expect.that(roundTripped.get("shaftDiameter") == Value.Number(19.0, "length"));
+  Expect.that(roundTripped.get("travelLimit") == Value.Number(-45.0, "angle"));
+  Expect.that(roundTripped.get("power") == Value.Number(750.0, "power"));
+  Expect.that(roundTripped.get("vacuum") == Value.Number(70.0, "pressure"));
+  Expect.that(roundTripped.get("maxSpeed") == Value.Number(18000.0, "angular_velocity"));
+  Expect.that(roundTripped.get("clearance") == Value.Number(2.5, "length"));
+
+  // Dimension mismatch is explicitly rejected
+  final wrongDim:Map<String, Value> = ["shaftDiameter" => Number(30.0, "angle")];
+  Expect.that(StructDescriptor.fromValueMap<TypedPhysicalParams>(wrongDim).isErr());
+
+  // Nullable quantity decodes Nil to null
+  final withNullClearance = StructDescriptor.fromValueMap<TypedPhysicalParams>(["clearance" => Nil]).unwrap();
+  Expect.that(withNullClearance.clearance == null);
+  Expect.that(withNullClearance.shaftDiameter.approxEqual(14mm, 1e-6mm));
+
+  // Schema.derive<T>() and ComponentDescriptor.contract() both work seamlessly with the same struct
+  final derived = Schema.derive<TypedPhysicalParams>().unwrap();
+  final shaftRule = derived.fieldRule("TypedPhysicalParams", "shaftDiameter");
+  Expect.that(shaftRule != null && shaftRule.type == "quantity:length" && shaftRule.range != null);
+  final encodedHxon = Hxon.encode(decoded, null, Units.metricMm()).unwrap();
+  final decodedHxon = Hxon.decode<TypedPhysicalParams>(encodedHxon, null, Units.metricMm()).unwrap();
+  Expect.that(decodedHxon.shaftDiameter.approxEqual(19mm, 1e-6mm));
+  Expect.that(decodedHxon.vacuum.approxEqual(70kPa, 1e-3Pa));
+
+  final desc = new ComponentDescriptor("test.typed", "Typed", "1.0", Code, inputs, [],
+    (_, _) -> Ok(new Blueprint("test.typed", "1.0", FeatureGraph([]), [], [], [])));
+  final contract = desc.contract("typedType", "typed").unwrap();
+  Expect.equal(contract.parameters.length, 14);
+  Expect.equal(contract.unitSuffix("length") ?? "", "mm");
+  Expect.equal(contract.unitSuffix("angle") ?? "", "deg");
+  Expect.equal(contract.unitSuffix("pressure") ?? "", "kPa");
+  Expect.equal(contract.unitSuffix("angular_velocity") ?? "", "rpm");
 }

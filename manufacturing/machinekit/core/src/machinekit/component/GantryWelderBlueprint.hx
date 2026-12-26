@@ -8,7 +8,6 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.WeldingFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Current;
 import std.units.Length;
 import std.units.Power;
@@ -18,17 +17,14 @@ import std.units.Volume;
 
 /** Single-source parameter struct for the ADR-006 coded gantry welder blueprint. */
 struct GantryWelderParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 600.0, max: 3000.0) @:Doc(text: "Gantry X-axis bridge span")
-  public final spanX:Float = 1200.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 400.0,
-    max: 2500.0) @:Doc(text: "Gantry Y-axis carriage travel")
-  public final travelY:Float = 1000.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 200.0,
-    max: 1200.0) @:Doc(text: "Vertical Z-axis torch stroke")
-  public final zStroke:Float = 600.0;
-  @:Quantity(dimension: "current", unit: "A") @:Range(min: 150.0,
-    max: 500.0) @:Doc(text: "MIG welding torch continuous current rating")
-  public final torchAmpRating:Float = 350.0;
+  @:Range(min: 600mm, max: 3000mm) @:Doc(text: "Gantry X-axis bridge span")
+  public final spanX:Length = 1200mm;
+  @:Range(min: 400mm, max: 2500mm) @:Doc(text: "Gantry Y-axis carriage travel")
+  public final travelY:Length = 1000mm;
+  @:Range(min: 200mm, max: 1200mm) @:Doc(text: "Vertical Z-axis torch stroke")
+  public final zStroke:Length = 600mm;
+  @:Range(min: 150A, max: 500A) @:Doc(text: "MIG welding torch continuous current rating")
+  public final torchAmpRating:Current = 350A;
   @:Choice(values: "integrated,external,push-pull") @:Doc(text: "MIG wire feed configuration")
   public final wireFeed:String = "integrated";
 }
@@ -117,18 +113,17 @@ class GantryWelderBlueprint {
 
   static function build(version:String, frameMarginDelta:Length, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<GantryWelderParams>(json)
+    final params = try StructDescriptor.fromValueMap<GantryWelderParams>(inputs)
       .mapErr(e -> 'Invalid gantry welder parameters: $e');
 
     if (!wireFeedChoices().contains(params.wireFeed)) {
       return Err('Unknown wireFeed configuration "${params.wireFeed}"');
     }
 
-    final spanX = Length.mm(params.spanX);
-    final travelY = Length.mm(params.travelY);
-    final zStroke = Length.mm(params.zStroke);
-    final torchCurrent = Current.amps(params.torchAmpRating);
+    final spanX = params.spanX;
+    final travelY = params.travelY;
+    final zStroke = params.zStroke;
+    final torchCurrent = params.torchAmpRating;
 
     final endMargin = FRAME_END_MARGIN + frameMarginDelta;
     final footprintXLen = spanX + endMargin * 2.0;
@@ -226,7 +221,7 @@ class GantryWelderBlueprint {
         "partNumber" => Text(sku),
         "sku" => Text(sku),
         "description"
-          => Text('Gantry Welder (${Math.round(params.spanX)}x${Math.round(params.travelY)}x${Math.round(params.zStroke)}mm, ${Math.round(params.torchAmpRating)}A)'),
+          => Text('Gantry Welder (${Math.round(spanX.toMm())}x${Math.round(travelY.toMm())}x${Math.round(zStroke.toMm())}mm, ${Math.round(torchCurrent.toAmps())}A)'),
         "quantity" => Number(1.0, ""),
         "unit" => Text("ea")
       ]),
@@ -265,7 +260,7 @@ class GantryWelderBlueprint {
       case "push-pull": "PP";
       default: "EXT";
     };
-    return 'MK-GWL-${Math.round(params.spanX)}X${Math.round(params.travelY)}X${Math.round(params.zStroke)}-${Math.round(params.torchAmpRating)}A-$feedCode';
+    return 'MK-GWL-${Math.round(params.spanX.toMm())}X${Math.round(params.travelY.toMm())}X${Math.round(params.zStroke.toMm())}-${Math.round(params.torchAmpRating.toAmps())}A-$feedCode';
   }
 
   static function longConduitFinding(spanX:Length, wireFeed:String):Null<ComponentDiagnostic> {

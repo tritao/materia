@@ -8,7 +8,6 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.AngularVelocity;
 import std.units.Current;
 import std.units.Force;
@@ -21,16 +20,16 @@ import std.units.Voltage;
 
 /** Single-source parameter struct for the differential-drive mobile robot chassis blueprint. */
 struct MobileChassisParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 400.0, max: 1800.0) @:Doc(text: "Chassis overall length")
-  public final lengthMm:Float = 700.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 320.0, max: 1400.0) @:Doc(text: "Chassis overall width")
-  public final widthMm:Float = 520.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 80.0, max: 320.0) @:Doc(text: "Drive wheel outer diameter")
-  public final wheelDiameterMm:Float = 160.0;
+  @:Range(min: 400mm, max: 1800mm) @:Doc(text: "Chassis overall length")
+  public final lengthMm:Length = 700mm;
+  @:Range(min: 320mm, max: 1400mm) @:Doc(text: "Chassis overall width")
+  public final widthMm:Length = 520mm;
+  @:Range(min: 80mm, max: 320mm) @:Doc(text: "Drive wheel outer diameter")
+  public final wheelDiameterMm:Length = 160mm;
   @:Range(min: 100.0, max: 5000.0) @:Doc(text: "Onboard battery pack capacity (Wh)")
   public final batteryWh:Float = 600.0;
-  @:Quantity(dimension: "mass", unit: "kg") @:Range(min: 5.0, max: 500.0) @:Doc(text: "Rated top-deck payload")
-  public final payloadKg:Float = 40.0;
+  @:Range(min: 5kg, max: 500kg) @:Doc(text: "Rated top-deck payload")
+  public final payloadKg:Mass = 40kg;
 }
 
 /**
@@ -113,14 +112,17 @@ class MobileChassisBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<MobileChassisParams>(json).mapErr(e -> 'Invalid mobile chassis parameters: $e');
+    final params = try StructDescriptor.fromValueMap<MobileChassisParams>(inputs)
+      .mapErr(e -> 'Invalid mobile chassis parameters: $e');
 
-    final wheelD = params.wheelDiameterMm;
+    final lengthMmVal = MechanismHelpers.round3(params.lengthMm.toMm());
+    final widthMmVal = MechanismHelpers.round3(params.widthMm.toMm());
+    final wheelD = MechanismHelpers.round3(params.wheelDiameterMm.toMm());
+    final payloadKgVal = MechanismHelpers.round3(params.payloadKg.toKg());
     final wheelR = wheelD * 0.5;
     final wheelWidth = MechanismHelpers.clamp(wheelD * 0.25, 28.0, 65.0);
     final wheelGap = 12.0;
-    final hullY = Math.max(params.widthMm - 2.0 * (wheelWidth + wheelGap), 120.0);
+    final hullY = Math.max(widthMmVal - 2.0 * (wheelWidth + wheelGap), 120.0);
 
     final casterD = MechanismHelpers.clamp(wheelD * 0.45, 36.0, 96.0);
     final casterR = casterD * 0.5;
@@ -130,13 +132,13 @@ class MobileChassisBlueprint {
     final deckT = DECK_THICKNESS.toMm();
     final topDeckZ = wheelD + deckT;
 
-    final bodyLen = params.lengthMm - 32.0;
+    final bodyLen = lengthMmVal - 32.0;
     final batteryLen = MechanismHelpers.clamp(bodyLen * 0.36, 110.0, bodyLen * 0.5);
     final endBayLen = (bodyLen - batteryLen) * 0.5;
     final endBayOffsetX = (batteryLen + endBayLen) * 0.5;
     final wheelInnerY = hullY * 0.5 + wheelGap;
     final axleD = MechanismHelpers.clamp(wheelD * 0.16, 16.0, 34.0);
-    final casterOffsetX = Math.max(params.lengthMm * 0.5 - casterR - 26.0, batteryLen * 0.5 + casterR + 8.0);
+    final casterOffsetX = Math.max(lengthMmVal * 0.5 - casterR - 26.0, batteryLen * 0.5 + casterR + 8.0);
     final casterStemD = MechanismHelpers.clamp(casterW * 0.65, 14.0, 28.0);
 
     final features:Array<BlueprintFeature> = [
@@ -145,7 +147,7 @@ class MobileChassisBlueprint {
       MechanismHelpers.boxFeature("front_chassis", endBayLen, hullY, hullZ, endBayOffsetX, 0.0, deckBottomZ),
       MechanismHelpers.boxFeature("rear_chassis", endBayLen, hullY, hullZ, -endBayOffsetX, 0.0, deckBottomZ),
       // Full-footprint top mounting deck strictly above wheels and hull sections
-      MechanismHelpers.boxFeature("top_deck_plate", params.lengthMm, params.widthMm, deckT, 0.0, 0.0, wheelD),
+      MechanismHelpers.boxFeature("top_deck_plate", lengthMmVal, widthMmVal, deckT, 0.0, 0.0, wheelD),
       // Left and right drive wheels + connecting axle stubs
       MechanismHelpers.cylinderFeature("axle_left", axleD, wheelGap, 0.0, hullY * 0.5, wheelR, 0.0, 1.0, 0.0, 0.0),
       MechanismHelpers.cylinderFeature("axle_right", axleD, wheelGap, 0.0, -hullY * 0.5, wheelR, 0.0, -1.0, 0.0, 0.0),
@@ -164,11 +166,11 @@ class MobileChassisBlueprint {
         casterD, 0.0, 0.0, 1.0, 0.0)
     ];
 
-    final lenQty = Length.mm(params.lengthMm);
-    final widQty = Length.mm(params.widthMm);
-    final wheelQty = Length.mm(wheelD);
+    final lenQty = params.lengthMm;
+    final widQty = params.widthMm;
+    final wheelQty = params.wheelDiameterMm;
     final mass = curbMass(lenQty, widQty, params.batteryWh);
-    final grossMass = mass + Mass.kg(params.payloadKg);
+    final grossMass = mass + params.payloadKg;
     final ratedTorque = tractionTorque(grossMass, wheelQty);
     final peakTorque = ratedTorque * 2.5;
     final ratedSpeed = nominalWheelSpeed(wheelQty);
@@ -179,18 +181,18 @@ class MobileChassisBlueprint {
     final topDeckPose = BlueprintPose.translate(0.0, 0.0, MechanismHelpers.round3(topDeckZ));
     final ports:Array<BlueprintPort> = [
       BlueprintPort.datum("floor_contact", "machinekit.floor", BlueprintPose.identity(), [
-        "lengthMm" => Number(params.lengthMm, Length.DIMENSION),
-        "widthMm" => Number(params.widthMm, Length.DIMENSION)
+        "lengthMm" => Number(lengthMmVal, Length.DIMENSION),
+        "widthMm" => Number(widthMmVal, Length.DIMENSION)
       ]),
       BlueprintPort.datum("top_deck", "machinekit.mount", topDeckPose, [
-        "lengthMm" => Number(params.lengthMm, Length.DIMENSION),
-        "widthMm" => Number(params.widthMm, Length.DIMENSION),
-        "payloadKg" => Number(params.payloadKg, Mass.DIMENSION)
+        "lengthMm" => Number(lengthMmVal, Length.DIMENSION),
+        "widthMm" => Number(widthMmVal, Length.DIMENSION),
+        "payloadKg" => Number(payloadKgVal, Mass.DIMENSION)
       ]),
       BlueprintPort.datum("front_bumper", "machinekit.bumper",
-        MechanismHelpers.poseFacingPosX(params.lengthMm * 0.5, 0.0, wheelD + deckT * 0.5)),
+        MechanismHelpers.poseFacingPosX(lengthMmVal * 0.5, 0.0, wheelD + deckT * 0.5)),
       BlueprintPort.datum("rear_panel", "machinekit.panel",
-        MechanismHelpers.poseFacingNegX(-params.lengthMm * 0.5, 0.0, wheelD + deckT * 0.5)),
+        MechanismHelpers.poseFacingNegX(-lengthMmVal * 0.5, 0.0, wheelD + deckT * 0.5)),
       BlueprintPort.datum("charge_port", "electrical.charge",
         MechanismHelpers.poseFacingNegX(-bodyLen * 0.5, 0.0, deckBottomZ + hullZ * 0.5), [
           "voltage" => Number(BUS_VOLTAGE.toVolts(), Voltage.DIMENSION),
@@ -198,15 +200,15 @@ class MobileChassisBlueprint {
         ])
     ];
 
-    final boltSpanX = Length.mm(Math.max(params.lengthMm - 100.0, 160.0));
-    final boltSpanY = Length.mm(Math.max(params.widthMm - 100.0, 140.0));
+    final boltSpanX = Length.mm(Math.max(lengthMmVal - 100.0, 160.0));
+    final boltSpanY = Length.mm(Math.max(widthMmVal - 100.0, 140.0));
     final topDeckBoltedFace = BoltedFaceFacet.tapped("top_deck", topDeckPose,
       BoltedFaceFacet.rectangularHoles(boltSpanX, boltSpanY), "M6", Length.mm(12.0), DECK_THICKNESS, false, Aluminium,
       true, "top_deck");
     final motorFacet = new MotorDriveFacet('amr-diff-${Math.round(wheelD)}mm', power, ratedTorque, peakTorque,
       ratedSpeed, maxSpeed, true, "IP54", BUS_VOLTAGE, current, "floor_contact", "top_deck");
 
-    final sku = 'MK-AMR-${Math.round(params.lengthMm)}X${Math.round(params.widthMm)}-${Math.round(params.batteryWh)}WH';
+    final sku = 'MK-AMR-${Math.round(lengthMmVal)}X${Math.round(widthMmVal)}-${Math.round(params.batteryWh)}WH';
     final bomItems:Array<Value> = [
       MechanismHelpers.bomItem(sku, 'Differential Mobile Robot Chassis Frame & Deck', 1),
       MechanismHelpers.bomItem('MK-WHL-DRV-${Math.round(wheelD)}',
@@ -221,12 +223,12 @@ class MobileChassisBlueprint {
       motorFacet.toFacet(),
       topDeckBoltedFace.toFacet(),
       new BlueprintFacet("machinekit.mobile-spec", [
-        "lengthMm" => Number(params.lengthMm, Length.DIMENSION),
-        "widthMm" => Number(params.widthMm, Length.DIMENSION),
+        "lengthMm" => Number(lengthMmVal, Length.DIMENSION),
+        "widthMm" => Number(widthMmVal, Length.DIMENSION),
         "wheelDiameterMm" => Number(wheelD, Length.DIMENSION),
         "deckHeightMm" => Number(MechanismHelpers.round3(topDeckZ), Length.DIMENSION),
         "batteryWh" => Number(params.batteryWh, ""),
-        "payloadKg" => Number(params.payloadKg, Mass.DIMENSION),
+        "payloadKg" => Number(payloadKgVal, Mass.DIMENSION),
         "curbMassKg" => Number(mass.toKg(), Mass.DIMENSION)
       ]),
       new BlueprintFacet("materialkit.material", [
@@ -234,7 +236,7 @@ class MobileChassisBlueprint {
         "tires" => Text("polyurethane-90a")
       ])
     ].concat(MechanismHelpers.purchasingAndBomFacets(sku,
-      'Autonomous Mobile Chassis (${Math.round(params.lengthMm)}x${Math.round(params.widthMm)}mm, ${Math.round(params.payloadKg)}kg)',
+      'Autonomous Mobile Chassis (${Math.round(lengthMmVal)}x${Math.round(widthMmVal)}mm, ${Math.round(payloadKgVal)}kg)',
       "make-assembly", "MachineKit Mobility", mass, bomItems));
 
     final findings = describe(inputs, _host).findings;

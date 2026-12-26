@@ -8,7 +8,6 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.PneumaticFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Angle;
 import std.units.Area;
 import std.units.Force;
@@ -19,14 +18,12 @@ import std.units.Torque;
 
 /** Single-source parameter struct for the reusable multi-cup vacuum end-effector blueprint. */
 struct VacuumHeadParams {
-  @:Range(min: 1.0, max: 8.0) @:Doc(text: "Number of vacuum suction cups in the array")
+  @:Range(min: 1, max: 8) @:Doc(text: "Number of vacuum suction cups in the array")
   public final cupCount:Int = 4;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 10.0,
-    max: 50.0) @:Doc(text: "Suction cup lip diameter")
-  public final cupDiameterMm:Float = 30.0;
-  @:Quantity(dimension: "pressure", unit: "kPa") @:Range(min: 10.0,
-    max: 95.0) @:Doc(text: "Operating gauge vacuum level")
-  public final vacuumKpa:Float = 65.0;
+  @:Range(min: 10mm, max: 50mm) @:Doc(text: "Suction cup lip diameter")
+  public final cupDiameterMm:Length = 30mm;
+  @:Range(min: 10kPa, max: 95kPa) @:Doc(text: "Operating gauge vacuum level")
+  public final vacuumKpa:Pressure = 65kPa;
   @:Doc(text: "Include integrated yaw rotation collar above the manifold")
   public final hasYawAxis:Bool = false;
 }
@@ -108,32 +105,33 @@ class VacuumHeadBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<VacuumHeadParams>(json)
+    final params = try StructDescriptor.fromValueMap<VacuumHeadParams>(inputs)
       .mapErr(e -> 'Invalid vacuum head parameters: $e');
 
     if (params.cupCount < 1 || params.cupCount > 8) {
       return Err('Vacuum head cupCount (${params.cupCount}) must be between 1 and 8');
     }
 
-    final cupDia = Length.mm(params.cupDiameterMm);
-    final vacuum = Pressure.kpa(params.vacuumKpa);
+    final cupDia = params.cupDiameterMm;
+    final vacuum = params.vacuumKpa;
+    final cupDiaMm = cupDia.toMm();
+    final vacuumKpaVal = vacuum.toKpa();
 
     final rows = params.cupCount <= 2 ? 1 : 2;
     final cols = params.cupCount <= 2 ? params.cupCount : Math.ceil(params.cupCount / 2.0);
-    final pitch = params.cupDiameterMm + CUP_CLEARANCE_GAP.toMm();
-    final manifoldW = round3(Math.max(80.0, (cols - 1) * pitch + params.cupDiameterMm + 20.0));
-    final manifoldD = round3(Math.max(60.0, (rows - 1) * pitch + params.cupDiameterMm + 20.0));
+    final pitch = cupDiaMm + CUP_CLEARANCE_GAP.toMm();
+    final manifoldW = round3(Math.max(80.0, (cols - 1) * pitch + cupDiaMm + 20.0));
+    final manifoldD = round3(Math.max(60.0, (rows - 1) * pitch + cupDiaMm + 20.0));
     final manifoldH = MANIFOLD_HEIGHT.toMm();
     final yawH = params.hasYawAxis ? YAW_COLLAR_HEIGHT.toMm() : 0.0;
     final stemH = STEM_HEIGHT.toMm();
-    final cupH = round3(Math.max(12.0, params.cupDiameterMm * 0.45));
+    final cupH = round3(Math.max(12.0, cupDiaMm * 0.45));
 
     final zManifoldTop = -yawH;
     final zManifoldBottom = zManifoldTop - manifoldH;
     final zCupTop = zManifoldBottom - stemH;
     final zPickTip = round3(zCupTop - cupH);
-    final stemDia = round3(Math.min(12.0, params.cupDiameterMm * 0.4));
+    final stemDia = round3(Math.min(12.0, cupDiaMm * 0.4));
 
     final features:Array<BlueprintFeature> = [];
 
@@ -153,7 +151,7 @@ class VacuumHeadBlueprint {
       final cx = round3((c - (inRow - 1) * 0.5) * pitch);
       final cy = rows == 1 ? 0.0 : round3((r == 0 ? -pitch * 0.5 : pitch * 0.5));
       features.push(cylinderZ('stem_$i', cx, cy, zCupTop, zManifoldBottom, stemDia));
-      features.push(cylinderZ('cup_$i', cx, cy, zPickTip, zCupTop, params.cupDiameterMm));
+      features.push(cylinderZ('cup_$i', cx, cy, zPickTip, zCupTop, cupDiaMm));
     }
 
     // Exact outer-surface DatumFrame ports.
@@ -187,11 +185,11 @@ class VacuumHeadBlueprint {
       BlueprintPort.datum("vacuum_in", "machinekit.pneumatic.vacuum", vacuumInPose, [
         "service" => Text("pneumatic.vacuum"),
         "fitting" => Text("G1/8-BSP"),
-        "operatingVacuumKpa" => Number(round3(params.vacuumKpa), Pressure.DIMENSION)
+        "operatingVacuumKpa" => Number(round3(vacuumKpaVal), Pressure.DIMENSION)
       ]),
       BlueprintPort.datum("pick_tcp", "machinekit.tcp.vacuum", pickTcpPose, [
         "cupCount" => Number(params.cupCount, ""),
-        "cupDiameterMm" => Number(round3(params.cupDiameterMm), Length.DIMENSION),
+        "cupDiameterMm" => Number(round3(cupDiaMm), Length.DIMENSION),
         "holdingForceN" => Number(round3(holdingForceVal.toN()), Force.DIMENSION)
       ])
     ];
@@ -205,8 +203,8 @@ class VacuumHeadBlueprint {
     facets.push(mountBoltedFace.toFacet());
     facets.push(new BlueprintFacet("machinekit.vacuum-spec", [
       "cupCount" => Number(params.cupCount, ""),
-      "cupDiameterMm" => Number(round3(params.cupDiameterMm), Length.DIMENSION),
-      "vacuumKpa" => Number(round3(params.vacuumKpa), Pressure.DIMENSION),
+      "cupDiameterMm" => Number(round3(cupDiaMm), Length.DIMENSION),
+      "vacuumKpa" => Number(round3(vacuumKpaVal), Pressure.DIMENSION),
       "hasYawAxis" => Boolean(params.hasYawAxis),
       "effectiveAreaMm2" => Number(round3(effectiveArea.toMm2()), Area.DIMENSION),
       "holdingForceN" => Number(round3(holdingForceVal.toN()), Force.DIMENSION),
@@ -255,7 +253,7 @@ class VacuumHeadBlueprint {
 
   static function partNumber(params:VacuumHeadParams):String {
     final yawCode = params.hasYawAxis ? "YAW" : "FIX";
-    return 'MK-VAC-${params.cupCount}X${Math.round(params.cupDiameterMm)}-${Math.round(params.vacuumKpa)}KPA-$yawCode';
+    return 'MK-VAC-${params.cupCount}X${Math.round(params.cupDiameterMm.toMm())}-${Math.round(params.vacuumKpa.toKpa())}KPA-$yawCode';
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {

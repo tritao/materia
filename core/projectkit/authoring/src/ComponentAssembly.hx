@@ -616,15 +616,25 @@ class ComponentAssembly {
 
   public static function schema():Schema return parsedSchema;
 
-  /** Standard physical units supported in assembly expressions (canonical base units: mm, deg, W, Nm, ...). */
+  /** Standard physical units supported in assembly expressions (canonical base units: mm, deg, W, Nm, kPa, rpm, ...). */
   public static function context():Context {
     final ctx = new Context();
     // Length (canonical: mm)
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
+    ctx.units.set("um", {factor: 0.001, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});
     ctx.units.set("in", {factor: 25.4, dimension: "length"});
     ctx.units.set("ft", {factor: 304.8, dimension: "length"});
+    // Area (canonical: mm2)
+    ctx.units.set("mm2", {factor: 1.0, dimension: "area"});
+    ctx.units.set("cm2", {factor: 100.0, dimension: "area"});
+    ctx.units.set("m2", {factor: 1e6, dimension: "area"});
+    // Volume (canonical: mm3)
+    ctx.units.set("mm3", {factor: 1.0, dimension: "volume"});
+    ctx.units.set("cm3", {factor: 1000.0, dimension: "volume"});
+    ctx.units.set("L", {factor: 1e6, dimension: "volume"});
+    ctx.units.set("m3", {factor: 1e9, dimension: "volume"});
     // Angle (canonical: deg)
     ctx.units.set("deg", {factor: 1.0, dimension: "angle"});
     ctx.units.set("rad", {factor: 180.0 / Math.PI, dimension: "angle"});
@@ -638,22 +648,41 @@ class ComponentAssembly {
     ctx.units.set("Nmm", {factor: 0.001, dimension: "torque"});
     // Force (canonical: N)
     ctx.units.set("N", {factor: 1.0, dimension: "force"});
+    ctx.units.set("mN", {factor: 0.001, dimension: "force"});
     ctx.units.set("kN", {factor: 1000.0, dimension: "force"});
+    // Pressure (canonical: kPa)
+    ctx.units.set("kPa", {factor: 1.0, dimension: "pressure"});
+    ctx.units.set("Pa", {factor: 0.001, dimension: "pressure"});
+    ctx.units.set("MPa", {factor: 1000.0, dimension: "pressure"});
+    ctx.units.set("bar", {factor: 100.0, dimension: "pressure"});
     // Mass (canonical: kg)
     ctx.units.set("kg", {factor: 1.0, dimension: "mass"});
     ctx.units.set("g", {factor: 0.001, dimension: "mass"});
+    ctx.units.set("mg", {factor: 1e-6, dimension: "mass"});
+    ctx.units.set("t", {factor: 1000.0, dimension: "mass"});
     // Time (canonical: s)
     ctx.units.set("s", {factor: 1.0, dimension: "time"});
     ctx.units.set("ms", {factor: 0.001, dimension: "time"});
     ctx.units.set("min", {factor: 60.0, dimension: "time"});
-    // Electrical / rotational
+    // Electrical / rotational / velocity / energy
     ctx.units.set("V", {factor: 1.0, dimension: "voltage"});
     ctx.units.set("mV", {factor: 0.001, dimension: "voltage"});
+    ctx.units.set("kV", {factor: 1000.0, dimension: "voltage"});
     ctx.units.set("A", {factor: 1.0, dimension: "current"});
     ctx.units.set("mA", {factor: 0.001, dimension: "current"});
+    ctx.units.set("uA", {factor: 1e-6, dimension: "current"});
     ctx.units.set("Hz", {factor: 1.0, dimension: "frequency"});
     ctx.units.set("kHz", {factor: 1000.0, dimension: "frequency"});
+    ctx.units.set("MHz", {factor: 1e6, dimension: "frequency"});
     ctx.units.set("rpm", {factor: 1.0, dimension: "angular_velocity"});
+    ctx.units.set("rad_s", {factor: 30.0 / Math.PI, dimension: "angular_velocity"});
+    ctx.units.set("deg_s", {factor: 1.0 / 6.0, dimension: "angular_velocity"});
+    ctx.units.set("m_s", {factor: 1.0, dimension: "linear_velocity"});
+    ctx.units.set("mm_s", {factor: 0.001, dimension: "linear_velocity"});
+    ctx.units.set("J", {factor: 1.0, dimension: "energy"});
+    ctx.units.set("kJ", {factor: 1000.0, dimension: "energy"});
+    ctx.units.set("Wh", {factor: 3600.0, dimension: "energy"});
+    ctx.units.set("kWh", {factor: 3.6e6, dimension: "energy"});
     return ctx;
   }
 
@@ -661,16 +690,21 @@ class ComponentAssembly {
   public static function canonicalUnit(dimension:String):Null<String> {
     return switch dimension {
       case "length": "mm";
+      case "area": "mm2";
+      case "volume": "mm3";
       case "angle": "deg";
       case "power": "W";
       case "torque": "Nm";
       case "force": "N";
+      case "pressure": "kPa";
       case "mass": "kg";
       case "time": "s";
       case "voltage": "V";
       case "current": "A";
       case "frequency": "Hz";
       case "angular_velocity": "rpm";
+      case "linear_velocity": "m_s";
+      case "energy": "J";
       default: null;
     };
   }

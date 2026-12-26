@@ -6,20 +6,20 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import std.expression.Value;
-import std.json.Json;
+import std.units.Length;
 
 /** Single-source parameter contract for the ADR-006 modular kitchen cabinet component. */
 struct KitchenCabinetBlueprintParams {
   @:Choice("base,sink_base,hob_base,tall,wall_unit") @:Doc("Kitchen cabinet module kind")
   public final kind:String = "base";
-  @:Quantity("length", "mm") @:Range(300.0, 1200.0) @:Doc("Cabinet module width")
-  public final width:Float = 600.0;
-  @:Quantity("length", "mm") @:Range(280.0, 700.0) @:Doc("Cabinet carcass depth")
-  public final depth:Float = 600.0;
-  @:Quantity("length", "mm") @:Range(360.0, 2400.0) @:Doc("Cabinet carcass height excluding plinth")
-  public final height:Float = 720.0;
-  @:Quantity("length", "mm") @:Range(0.0, 200.0) @:Doc("Floor plinth height")
-  public final plinthHeight:Float = 150.0;
+  @:Range(min: 300mm, max: 1200mm) @:Doc("Cabinet module width")
+  public final width:Length = 600mm;
+  @:Range(min: 280mm, max: 700mm) @:Doc("Cabinet carcass depth")
+  public final depth:Length = 600mm;
+  @:Range(min: 360mm, max: 2400mm) @:Doc("Cabinet carcass height excluding plinth")
+  public final height:Length = 720mm;
+  @:Range(min: 0mm, max: 200mm) @:Doc("Floor plinth height")
+  public final plinthHeight:Length = 150mm;
   @:Choice("slab,shaker,handleless,glazed") @:Doc("Door front panel style")
   public final doorStyle:String = "slab";
   @:Choice("north,south,east,west") @:Doc("Cardinal direction the cabinet front faces")
@@ -80,43 +80,48 @@ class KitchenCabinetBlueprint {
     final findings:Array<ComponentDiagnostic> = [];
     collectFindings(params, findings);
 
+    final widthMm = params.width.toMm();
+    final depthMm = params.depth.toMm();
+    final heightMm = params.height.toMm();
+    final plinthHeightMm = params.plinthHeight.toMm();
+
     final isWall = params.kind == "wall_unit";
     final isCounterBase = params.kind == "base" || params.kind == "sink_base" || params.kind == "hob_base";
-    final baseZ = isWall ? WALL_UNIT_ELEVATION_MM : params.plinthHeight;
+    final baseZ = isWall ? WALL_UNIT_ELEVATION_MM : plinthHeightMm;
     final features:Array<BlueprintFeature> = [];
 
-    if (!isWall && params.plinthHeight > 0.0) {
-      features.push(boxFeature("plinth", params.width, Math.max(100.0, params.depth - PLINTH_RECESS_MM),
-        params.plinthHeight, 0.0, 0.0, 0.0));
+    if (!isWall && plinthHeightMm > 0.0) {
+      features.push(boxFeature("plinth", widthMm, Math.max(100.0, depthMm - PLINTH_RECESS_MM),
+        plinthHeightMm, 0.0, 0.0, 0.0));
     }
-    features.push(boxFeature("carcass", params.width, params.depth, params.height, 0.0, 0.0, baseZ));
-    features.push(boxFeature("door_front", Math.max(100.0, params.width - 4.0), DOOR_THICKNESS_MM,
-      Math.max(100.0, params.height - 4.0), 2.0, params.depth, baseZ + 2.0));
+    features.push(boxFeature("carcass", widthMm, depthMm, heightMm, 0.0, 0.0, baseZ));
+    features.push(boxFeature("door_front", Math.max(100.0, widthMm - 4.0), DOOR_THICKNESS_MM,
+      Math.max(100.0, heightMm - 4.0), 2.0, depthMm, baseZ + 2.0));
 
     if (params.kind == "sink_base") {
       features.push(new BlueprintFeature("sink_cutout", "cut", [
         "target" => Text("carcass"),
-        "x" => Number(Math.max(350.0, params.width - 100.0), "length"),
-        "y" => Number(Math.max(350.0, params.depth - 140.0), "length"),
+        "x" => Number(Math.max(350.0, widthMm - 100.0), "length"),
+        "y" => Number(Math.max(350.0, depthMm - 140.0), "length"),
         "z" => Number(200.0, "length"),
         "ox" => Number(50.0, "length"),
         "oy" => Number(70.0, "length"),
-        "oz" => Number(baseZ + params.height - 190.0, "length")
+        "oz" => Number(baseZ + heightMm - 190.0, "length")
       ]));
     } else if (params.kind == "hob_base") {
       features.push(new BlueprintFeature("hob_cutout", "cut", [
         "target" => Text("carcass"),
-        "x" => Number(Math.max(480.0, params.width - 60.0), "length"),
+        "x" => Number(Math.max(480.0, widthMm - 60.0), "length"),
         "y" => Number(490.0, "length"),
         "z" => Number(80.0, "length"),
         "ox" => Number(30.0, "length"),
         "oy" => Number(55.0, "length"),
-        "oz" => Number(baseZ + params.height - 70.0, "length")
+        "oz" => Number(baseZ + heightMm - 70.0, "length")
       ]));
     }
 
-    final midX = round3(params.width * 0.5);
-    final worktopZ = round3(baseZ + params.height);
+    final midX = round3(widthMm * 0.5);
+    final worktopZ = round3(baseZ + heightMm);
     final ports:Array<BlueprintPort> = [
       BlueprintPort.topology("wall_mount", "archkit.mount", "carcass", Face, "back", [
         "facing" => Text(params.facing),
@@ -126,9 +131,9 @@ class KitchenCabinetBlueprint {
 
     if (isCounterBase) {
       ports.push(BlueprintPort.datum("counter_top", "archkit.worktop",
-        BlueprintPose.translate(midX, round3(params.depth * 0.5), worktopZ), [
-          "width" => Number(params.width, "length"),
-          "depth" => Number(params.depth, "length"),
+        BlueprintPose.translate(midX, round3(depthMm * 0.5), worktopZ), [
+          "width" => Number(widthMm, "length"),
+          "depth" => Number(depthMm, "length"),
           "worktopHeight" => Number(worktopZ, "length"),
           "facing" => Text(params.facing)
         ]));
@@ -160,20 +165,20 @@ class KitchenCabinetBlueprint {
         ]));
     }
 
-    final doorCount = params.width > 600.0 ? 2 : 1;
+    final doorCount = widthMm > 600.0 ? 2 : 1;
     final hingeCount = doorCount * (params.kind == "tall" ? 4 : 2);
-    final boardAreaM2 = round3((2.0 * params.depth * params.height + 2.0 * params.width * params.depth
-      + params.width * params.height) / 1000000.0);
-    final overallHeight = round3(params.height + (isWall ? 0.0 : params.plinthHeight));
-    final sku = 'ARCH-CAB-${params.kind.toUpperCase()}-${Math.round(params.width)}-${params.doorStyle.toUpperCase()}';
+    final boardAreaM2 = round3((2.0 * depthMm * heightMm + 2.0 * widthMm * depthMm
+      + widthMm * heightMm) / 1000000.0);
+    final overallHeight = round3(heightMm + (isWall ? 0.0 : plinthHeightMm));
+    final sku = 'ARCH-CAB-${params.kind.toUpperCase()}-${Math.round(widthMm)}-${params.doorStyle.toUpperCase()}';
 
     final facets:Array<BlueprintFacet> = [
       new BlueprintFacet("archkit.cabinetry", [
         "kind" => Text(params.kind),
-        "width" => Number(params.width, "length"),
-        "depth" => Number(params.depth, "length"),
-        "height" => Number(params.height, "length"),
-        "plinthHeight" => Number(isWall ? 0.0 : params.plinthHeight, "length"),
+        "width" => Number(widthMm, "length"),
+        "depth" => Number(depthMm, "length"),
+        "height" => Number(heightMm, "length"),
+        "plinthHeight" => Number(isWall ? 0.0 : plinthHeightMm, "length"),
         "overallHeight" => Number(overallHeight, "length"),
         "doorStyle" => Text(params.doorStyle),
         "facing" => Text(params.facing),
@@ -200,21 +205,19 @@ class KitchenCabinetBlueprint {
   }
 
   static function decodeParams(inputs:Map<String, Value>):Result<KitchenCabinetBlueprintParams, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    return switch Json.decode<KitchenCabinetBlueprintParams>(json) {
-      case Ok(params): Ok(params);
-      case Err(error): Err('Failed to decode KitchenCabinetBlueprintParams: $error');
-    };
+    return StructDescriptor.fromValueMap<KitchenCabinetBlueprintParams>(inputs);
   }
 
   static function collectFindings(params:KitchenCabinetBlueprintParams, out:Array<ComponentDiagnostic>):Void {
-    if (params.kind == "sink_base" && params.width < 600.0) {
+    final widthMm = params.width.toMm();
+    final depthMm = params.depth.toMm();
+    if (params.kind == "sink_base" && widthMm < 600.0) {
       out.push(new ComponentDiagnostic("kitchen-cabinet.sink-width", "width",
-        'Sink base width (${params.width} mm) only accommodates a compact single bowl', Warning));
+        'Sink base width (${widthMm} mm) only accommodates a compact single bowl', Warning));
     }
-    if (params.kind == "hob_base" && params.depth < 580.0) {
+    if (params.kind == "hob_base" && depthMm < 580.0) {
       out.push(new ComponentDiagnostic("kitchen-cabinet.hob-depth", "depth",
-        'Hob base depth (${params.depth} mm) may restrict rear ventilation clearance', Warning));
+        'Hob base depth (${depthMm} mm) may restrict rear ventilation clearance', Warning));
     }
   }
 

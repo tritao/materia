@@ -46,7 +46,9 @@ struct PneumaticFacet {
   /** Theoretical axial holding force `vacuum * effectiveArea` for a `Suction` facet with known area. */
   public function holdingForceAt(vacuum:Pressure):Null<Force> {
     return switch role {
-      case Suction(area, _, _, _) if (area != null): vacuum * area;
+      case Suction(area, _, _, _) if (area != null):
+        final force:Force = vacuum * area;
+        force;
       default: null;
     };
   }

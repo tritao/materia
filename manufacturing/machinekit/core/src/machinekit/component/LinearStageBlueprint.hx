@@ -8,7 +8,6 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.AngularVelocity;
 import std.units.Current;
 import std.units.Length;
@@ -20,19 +19,16 @@ import std.units.Voltage;
 
 /** Single-source parameter struct for the reusable linear actuator stage blueprint. */
 struct LinearStageParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 50.0,
-    max: 2000.0) @:Doc(text: "Usable linear carriage stroke")
-  public final travel:Float = 500.0;
+  @:Range(min: 50mm, max: 2000mm) @:Doc(text: "Usable linear carriage stroke")
+  public final travel:Length = 500mm;
   @:Choice(values: "ballscrew,belt") @:Doc(text: "Linear actuation drive mechanism")
   public final drive:String = "ballscrew";
   @:Catalog(enabled: true) @:Choice(values: "nema17,nema23,60mm,80mm") @:Doc(text: "Drive motor frame size series")
   public final series:String = "nema23";
-  @:Quantity(dimension: "mass", unit: "kg") @:Range(min: 0.5,
-    max: 100.0) @:Doc(text: "Nominal moving payload mass")
-  public final payloadKg:Float = 8.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 0.0,
-    max: 2000.0) @:Doc(text: "Current carriage position along travel axis (0..travel)")
-  public final position:Float = 0.0;
+  @:Range(min: 0.5kg, max: 100kg) @:Doc(text: "Nominal moving payload mass")
+  public final payloadKg:Mass = 8kg;
+  @:Range(min: 0mm, max: 2000mm) @:Doc(text: "Current carriage position along travel axis (0..travel)")
+  public final position:Length = 0mm;
 }
 
 /** Catalog row for a linear stage motor / rail frame family. */
@@ -184,8 +180,7 @@ class LinearStageBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<LinearStageParams>(json)
+    final params = try StructDescriptor.fromValueMap<LinearStageParams>(inputs)
       .mapErr(e -> 'Invalid linear stage parameters: $e');
 
     if (!driveChoices().contains(params.drive)) {
@@ -193,12 +188,16 @@ class LinearStageBlueprint {
     }
     final row = seriesRow(params.series);
     if (row == null) return Err('Unknown linear stage motor series "${params.series}"');
-    if (params.position < 0.0 || params.position > params.travel) {
-      return Err('Linear stage position (${params.position} mm) is outside [0, ${params.travel}] mm');
+
+    final travel = params.travel;
+    final payload = params.payloadKg;
+    final travelMm = travel.toMm();
+    final positionMm = params.position.toMm();
+    final payloadKgVal = payload.toKg();
+    if (positionMm < 0.0 || positionMm > travelMm) {
+      return Err('Linear stage position (${positionMm} mm) is outside [0, ${travelMm}] mm');
     }
 
-    final travel = Length.mm(params.travel);
-    final payload = Mass.kg(params.payloadKg);
     final railW = row.railWidth.toMm();
     final railH = row.railHeight.toMm();
     final carLen = row.carriageLength.toMm();
@@ -207,13 +206,13 @@ class LinearStageBlueprint {
     final motorFace = row.motorFace.toMm();
     final motorLen = row.motorLength.toMm();
 
-    final innerSpan = params.travel + carLen;
+    final innerSpan = travelMm + carLen;
     final totalBaseLen = innerSpan + 2.0 * endLen;
     final topHeight = railH + carH;
     final endCenterX = round3(innerSpan * 0.5 + endLen * 0.5);
     final motorOz = round3(Math.max(0.0, (topHeight - motorFace) * 0.5));
     final motorCenterX = round3(totalBaseLen * 0.5 + motorLen * 0.5);
-    final carriageCenterX = round3(-params.travel * 0.5 + params.position);
+    final carriageCenterX = round3(-travelMm * 0.5 + positionMm);
 
     final features:Array<BlueprintFeature> = [
       // Base extrusion rail: X in [-innerSpan/2, +innerSpan/2], Z in [0, railH].
@@ -279,8 +278,8 @@ class LinearStageBlueprint {
         "width" => Number(railW, Length.DIMENSION)
       ]),
       BlueprintPort.datum("carriage", "machinekit.carriage-mount", carriagePose, [
-        "travel" => Number(round3(params.travel), Length.DIMENSION),
-        "position" => Number(round3(params.position), Length.DIMENSION),
+        "travel" => Number(round3(travelMm), Length.DIMENSION),
+        "position" => Number(round3(positionMm), Length.DIMENSION),
         "carriageLength" => Number(carLen, Length.DIMENSION),
         "carriageWidth" => Number(railW, Length.DIMENSION)
       ]),
@@ -319,11 +318,11 @@ class LinearStageBlueprint {
       baseBoltedFace.toFacet(),
       carriageBoltedFace.toFacet(),
       new BlueprintFacet("machinekit.linear-stage-spec", [
-        "travel" => Number(round3(params.travel), Length.DIMENSION),
-        "position" => Number(round3(params.position), Length.DIMENSION),
+        "travel" => Number(round3(travelMm), Length.DIMENSION),
+        "position" => Number(round3(positionMm), Length.DIMENSION),
         "drive" => Text(params.drive),
         "series" => Text(row.series),
-        "payloadKg" => Number(round3(params.payloadKg), Mass.DIMENSION),
+        "payloadKg" => Number(round3(payloadKgVal), Mass.DIMENSION),
         "overallBaseLength" => Number(round3(totalBaseLen), Length.DIMENSION),
         "overallLengthWithMotor" => Number(round3(totalBaseLen + motorLen), Length.DIMENSION),
         "carriageHeight" => Number(round3(topHeight), Length.DIMENSION),
@@ -372,7 +371,7 @@ class LinearStageBlueprint {
   static function partNumber(params:LinearStageParams):String {
     final driveCode = params.drive == "ballscrew" ? "BS" : "BLT";
     final ser = params.series.toUpperCase();
-    return 'MK-LIN-$driveCode-$ser-${Math.round(params.travel)}';
+    return 'MK-LIN-$driveCode-$ser-${Math.round(params.travel.toMm())}';
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {

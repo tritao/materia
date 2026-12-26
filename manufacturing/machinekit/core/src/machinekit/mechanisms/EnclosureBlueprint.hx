@@ -7,19 +7,18 @@ import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Length;
 import std.units.Mass;
 import std.units.Volume;
 
 /** Single-source parameter struct for the modular machine safety enclosure blueprint. */
 struct EnclosureParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 600.0, max: 4000.0) @:Doc(text: "Outer enclosure width")
-  public final widthMm:Float = 1400.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 600.0, max: 3500.0) @:Doc(text: "Outer enclosure depth")
-  public final depthMm:Float = 1200.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 800.0, max: 3000.0) @:Doc(text: "Outer enclosure height")
-  public final heightMm:Float = 1900.0;
+  @:Range(min: 600mm, max: 4000mm) @:Doc(text: "Outer enclosure width")
+  public final widthMm:Length = 1400mm;
+  @:Range(min: 600mm, max: 3500mm) @:Doc(text: "Outer enclosure depth")
+  public final depthMm:Length = 1200mm;
+  @:Range(min: 800mm, max: 3000mm) @:Doc(text: "Outer enclosure height")
+  public final heightMm:Length = 1900mm;
   @:Doc(text: "Include front safety-interlocked access door")
   public final hasInterlockDoor:Bool = true;
   @:Doc(text: "Include roof fume extraction duct collar")
@@ -106,15 +105,15 @@ class EnclosureBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<EnclosureParams>(json).mapErr(e -> 'Invalid enclosure parameters: $e');
+    final params = try StructDescriptor.fromValueMap<EnclosureParams>(inputs)
+      .mapErr(e -> 'Invalid enclosure parameters: $e');
     if (!seriesChoices().contains(params.series)) {
       return Err('Unknown extrusion series "${params.series}"');
     }
 
-    final w = params.widthMm;
-    final d = params.depthMm;
-    final h = params.heightMm;
+    final w = MechanismHelpers.round3(params.widthMm.toMm());
+    final d = MechanismHelpers.round3(params.depthMm.toMm());
+    final h = MechanismHelpers.round3(params.heightMm.toMm());
     final p = profileSize(params.series).toMm();
     final pt = PANEL_THICKNESS.toMm();
     final innerW = w - 2.0 * p;

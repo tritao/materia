@@ -8,7 +8,6 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.WeldingFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.Area;
 import std.units.Length;
 import std.units.Mass;
@@ -17,13 +16,13 @@ import std.units.Mass;
 struct WorktableParams {
   @:Choice(values: "slotted,weld,rack") @:Doc(text: "Table construction style")
   public final kind:String = "slotted";
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 500.0, max: 3000.0) @:Doc(text: "Table width along X")
-  public final widthMm:Float = 1200.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 400.0, max: 1800.0) @:Doc(text: "Table depth along Y")
-  public final depthMm:Float = 800.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 500.0, max: 2200.0) @:Doc(text: "Working surface height")
-  public final heightMm:Float = 850.0;
-  @:Range(min: 1.0, max: 6.0) @:Doc(text: "Number of lower shelves (used when kind is rack)")
+  @:Range(min: 500mm, max: 3000mm) @:Doc(text: "Table width along X")
+  public final widthMm:Length = 1200mm;
+  @:Range(min: 400mm, max: 1800mm) @:Doc(text: "Table depth along Y")
+  public final depthMm:Length = 800mm;
+  @:Range(min: 500mm, max: 2200mm) @:Doc(text: "Working surface height")
+  public final heightMm:Length = 850mm;
+  @:Range(min: 1, max: 6) @:Doc(text: "Number of lower shelves (used when kind is rack)")
   public final shelfCount:Int = 2;
 }
 
@@ -95,15 +94,15 @@ class WorktableBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<WorktableParams>(json).mapErr(e -> 'Invalid worktable parameters: $e');
+    final params = try StructDescriptor.fromValueMap<WorktableParams>(inputs)
+      .mapErr(e -> 'Invalid worktable parameters: $e');
     if (!tableKinds().contains(params.kind)) {
       return Err('Unknown worktable kind "${params.kind}"');
     }
 
-    final w = params.widthMm;
-    final d = params.depthMm;
-    final h = params.heightMm;
+    final w = MechanismHelpers.round3(params.widthMm.toMm());
+    final d = MechanismHelpers.round3(params.depthMm.toMm());
+    final h = MechanismHelpers.round3(params.heightMm.toMm());
     final topT = topThickness(params.kind).toMm();
     final legSize = params.kind == "weld" ? 60.0 : 50.0;
     final legH = h - topT;

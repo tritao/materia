@@ -8,32 +8,28 @@ import componentkit.StructDescriptor;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.MotorDriveFacet;
 import std.expression.Value;
-import std.json.Json;
 import std.units.AngularVelocity;
 import std.units.Current;
 import std.units.Length;
 import std.units.Mass;
 import std.units.Power;
+import std.units.Torque;
 import std.units.Voltage;
 
 /** Single-source parameter struct for the reusable CoreXY belt-drive XY gantry blueprint. */
 struct BeltDriveParams {
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 100.0,
-    max: 1500.0) @:Doc(text: "Usable X-axis gantry travel span")
-  public final spanX:Float = 350.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 100.0,
-    max: 1500.0) @:Doc(text: "Usable Y-axis gantry travel span")
-  public final spanY:Float = 350.0;
+  @:Range(min: 100mm, max: 1500mm) @:Doc(text: "Usable X-axis gantry travel span")
+  public final spanX:Length = 350mm;
+  @:Range(min: 100mm, max: 1500mm) @:Doc(text: "Usable Y-axis gantry travel span")
+  public final spanY:Length = 350mm;
   @:Catalog(enabled: true) @:Choice(values: "GT2-6,GT2-10,HTD3M") @:Doc(text: "Timing belt profile and width")
   public final beltType:String = "GT2-6";
-  @:Range(min: 16.0, max: 40.0) @:Doc(text: "Drive pulley tooth count")
+  @:Range(min: 16, max: 40) @:Doc(text: "Drive pulley tooth count")
   public final pulleyTeeth:Int = 20;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 0.0,
-    max: 1500.0) @:Doc(text: "Current toolhead X position (0..spanX)")
-  public final headX:Float = 0.0;
-  @:Quantity(dimension: "length", unit: "mm") @:Range(min: 0.0,
-    max: 1500.0) @:Doc(text: "Current toolhead Y position (0..spanY)")
-  public final headY:Float = 0.0;
+  @:Range(min: 0mm, max: 1500mm) @:Doc(text: "Current toolhead X position (0..spanX)")
+  public final headX:Length = 0mm;
+  @:Range(min: 0mm, max: 1500mm) @:Doc(text: "Current toolhead Y position (0..spanY)")
+  public final headY:Length = 0mm;
 }
 
 /** Catalog row for a timing belt drive specification. */
@@ -162,21 +158,25 @@ class BeltDriveBlueprint {
 
   static function build(version:String, inputs:Map<String, Value>,
       _host:Map<String, Value>):Result<Blueprint, String> {
-    final json = try StructDescriptor.valuesToJson(inputs);
-    final params = try Json.decode<BeltDriveParams>(json)
+    final params = try StructDescriptor.fromValueMap<BeltDriveParams>(inputs)
       .mapErr(e -> 'Invalid belt drive parameters: $e');
 
     final row = beltSpec(params.beltType);
     if (row == null) return Err('Unknown belt type "${params.beltType}"');
-    if (params.headX < 0.0 || params.headX > params.spanX) {
-      return Err('Belt drive headX (${params.headX} mm) is outside [0, ${params.spanX}] mm');
+
+    final spanX = params.spanX;
+    final spanY = params.spanY;
+    final spanXMm = spanX.toMm();
+    final spanYMm = spanY.toMm();
+    final headXMm = params.headX.toMm();
+    final headYMm = params.headY.toMm();
+    if (headXMm < 0.0 || headXMm > spanXMm) {
+      return Err('Belt drive headX (${headXMm} mm) is outside [0, ${spanXMm}] mm');
     }
-    if (params.headY < 0.0 || params.headY > params.spanY) {
-      return Err('Belt drive headY (${params.headY} mm) is outside [0, ${params.spanY}] mm');
+    if (headYMm < 0.0 || headYMm > spanYMm) {
+      return Err('Belt drive headY (${headYMm} mm) is outside [0, ${spanYMm}] mm');
     }
 
-    final spanX = Length.mm(params.spanX);
-    final spanY = Length.mm(params.spanY);
     final outerXLen = outerLengthX(spanX);
     final outerYLen = outerLengthY(spanY);
     final outerX = round3(outerXLen.toMm());
@@ -194,8 +194,8 @@ class BeltDriveBlueprint {
     final pulleyDia = round3(pulleyPitchDiameter(row, params.pulleyTeeth).toMm());
     final pulleyH = round3(row.beltWidth.toMm() + 6.0);
 
-    final toolX = round3(-params.spanX * 0.5 + params.headX);
-    final toolY = round3(-params.spanY * 0.5 + params.headY);
+    final toolX = round3(-spanXMm * 0.5 + headXMm);
+    final toolY = round3(-spanYMm * 0.5 + headYMm);
     final carriageTopZ = round3(fp + barH + carH);
 
     final motorAX = round3(-(outerX * 0.5 - motorSize * 0.5));
@@ -228,7 +228,7 @@ class BeltDriveBlueprint {
     final motorBPowerPose = new BlueprintPose(motorBX, round3(outerY * 0.5 + motorSize), round3(motorH * 0.5), -1.0,
       0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0);
 
-    final ratedTorque = row.motorPower / row.ratedSpeed;
+    final ratedTorque:Torque = row.motorPower / row.ratedSpeed;
     final peakTorque = ratedTorque * 2.5;
     final ratedCurrent = row.motorPower / row.busVoltage;
 
@@ -245,10 +245,10 @@ class BeltDriveBlueprint {
         "outerY" => Number(outerY, Length.DIMENSION)
       ]),
       BlueprintPort.datum("head_carriage", "machinekit.carriage-mount", headCarriagePose, [
-        "spanX" => Number(round3(params.spanX), Length.DIMENSION),
-        "spanY" => Number(round3(params.spanY), Length.DIMENSION),
-        "headX" => Number(round3(params.headX), Length.DIMENSION),
-        "headY" => Number(round3(params.headY), Length.DIMENSION)
+        "spanX" => Number(round3(spanXMm), Length.DIMENSION),
+        "spanY" => Number(round3(spanYMm), Length.DIMENSION),
+        "headX" => Number(round3(headXMm), Length.DIMENSION),
+        "headY" => Number(round3(headYMm), Length.DIMENSION)
       ]),
       BlueprintPort.datum("motor_a_power", "machinekit.electrical.power", motorAPowerPose, [
         "axis" => Text("A"),
@@ -281,10 +281,10 @@ class BeltDriveBlueprint {
       carriageBoltedFace.toFacet(),
       new BlueprintFacet("machinekit.belt-drive-spec", [
         "kinematics" => Text("CoreXY"),
-        "spanX" => Number(round3(params.spanX), Length.DIMENSION),
-        "spanY" => Number(round3(params.spanY), Length.DIMENSION),
-        "headX" => Number(round3(params.headX), Length.DIMENSION),
-        "headY" => Number(round3(params.headY), Length.DIMENSION),
+        "spanX" => Number(round3(spanXMm), Length.DIMENSION),
+        "spanY" => Number(round3(spanYMm), Length.DIMENSION),
+        "headX" => Number(round3(headXMm), Length.DIMENSION),
+        "headY" => Number(round3(headYMm), Length.DIMENSION),
         "beltType" => Text(row.beltType),
         "pulleyTeeth" => Number(params.pulleyTeeth, ""),
         "pulleyPitchDiameter" => Number(pulleyDia, Length.DIMENSION),
@@ -330,7 +330,7 @@ class BeltDriveBlueprint {
 
   static function partNumber(params:BeltDriveParams):String {
     final beltCode = params.beltType.replace("-", "");
-    return 'MK-CXY-$beltCode-${params.pulleyTeeth}T-${Math.round(params.spanX)}X${Math.round(params.spanY)}';
+    return 'MK-CXY-$beltCode-${params.pulleyTeeth}T-${Math.round(params.spanX.toMm())}X${Math.round(params.spanY.toMm())}';
   }
 
   static function box(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float):BlueprintFeature {
