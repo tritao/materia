@@ -8,6 +8,20 @@ struct ShopPart {
   public final storey:String;
   public final host:String;
   public final entry:MemberSchedule;
+
+  /** Globally unique physical piece ID across storeys and hosts. */
+  public function pieceId():String return PieceIdentity.steelMember(storey, host, entry.member.component.id);
+}
+
+/** One bought-in roof steel member tracked alongside shop-cut framing. */
+struct BoughtRoofPart {
+  public final storey:String;
+  public final host:String;
+  public final part:PurlinRoof.RoofSteelPart;
+
+  public function pieceId():String return part.pieceId(storey, host);
+
+  public function kg():Float return part.kg();
 }
 
 private struct ToolStation {
@@ -109,9 +123,32 @@ class ManufacturingAudit {
   public final window:Float;
   /** Bought-in roof steel in the same building. Its parts have no machining schedule. */
   public final roofs:Array<PurlinRoof>;
+  public final roofParts:Array<BoughtRoofPart> = [];
   public private(set) var members = 0;
   public private(set) var operations = 0;
   public private(set) var kg = 0.0;
+  public private(set) var roofMembers = 0;
+  public private(set) var roofKg = 0.0;
+
+  public function totalMembers():Int return members + roofMembers;
+
+  public function totalKg():Float return kg + roofKg;
+
+  public function reconciliation():SteelReconciliation return new SteelReconciliation(this);
+
+  /** Deterministic, globally unique physical piece IDs across all shop-cut and bought-in roof steel. */
+  public function pieceIds():Array<String> {
+    final ids:Array<String> = [];
+    final seen:Map<String, Bool> = [];
+    function pushUnique(id:String):Void {
+      if (seen.exists(id)) throw new Exception('Duplicate physical piece ID $id');
+      seen.set(id, true);
+      ids.push(id);
+    }
+    for (f in families) for (p in f.parts) pushUnique(p.pieceId());
+    for (b in roofParts) pushUnique(b.pieceId());
+    return ids;
+  }
 
   public static function resolve(frame:ResolvedFraming, window:Float = 15):ManufacturingAudit {
     final parts:Array<ShopPart> = [];
@@ -128,6 +165,12 @@ class ManufacturingAudit {
     if (!window.isFinite() || window < 0) throw new Exception("Expected a non-negative review window in mm");
     this.window = window;
     this.roofs = roofs ?? [];
+    for (roof in this.roofs) for (p in roof.parts) {
+      final bought = new BoughtRoofPart(roof.roof.spec.level, roof.roof.spec.id, p);
+      roofParts.push(bought);
+      roofMembers++;
+      roofKg += bought.kg();
+    }
     final groups:Map<String, PartFamily> = [];
     for (part in parts) {
       final candidate = new PartFamily(part);

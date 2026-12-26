@@ -20,7 +20,8 @@ class CeilingLining {
         var bottom = y;
         while (bottom < y + depth - 0.000001) {
           final dy = Math.min(maxY, y + depth - bottom);
-          final c = new WallComponent(role + "/" + result.length, material, left, bottom, dx, dy, thickness, offset: z);
+          final c = new WallComponent(PieceIdentity.ceilingComponentId(role, left, bottom, dx, dy), material, left,
+            bottom, dx, dy, thickness, offset: z);
           result.push(new SheathingPiece(c, material, thickness, role));
           bottom += dy;
         }

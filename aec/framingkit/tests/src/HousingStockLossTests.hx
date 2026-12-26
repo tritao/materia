@@ -11,6 +11,7 @@ import projectkit.authoring.DocumentVariant;
 import std.test.Expect;
 
 final lattice = Embed.text("../../examples/housing-t2-m3.hxon");
+final sharedRoof = Embed.text("../../examples/housing-z-roof.hxon");
 final purlinRoof = Embed.text("../../examples/housing-t2-m3-z-roof.hxon");
 
 function rates():HousingPrices return HousingPrices.parse(HousingPrices.defaults()).unwrap();
@@ -51,7 +52,16 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 
 @:test function fittedPurlinsCarryNoStockLoss():Void {
   final prices = rates();
-  final m = HousingMeasures.read(Plan.load(DocumentVariant.compose(purlinRoof, lattice).unwrap()).unwrap()).unwrap();
+  final files = [
+    "housing-t2-m3.hxon" => lattice,
+    "housing-z-roof.hxon" => sharedRoof,
+    "z-roof.hxon" => purlinRoof
+  ];
+  final variant = DocumentVariant.load("z-roof.hxon", path -> {
+    final text = files.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  }).unwrap() ?? throw new Exception("Expected Z roof variant");
+  final m = HousingMeasures.read(Plan.load(variant.source).unwrap()).unwrap();
   Expect.that(m.get("purlin_kg") > 0 && m.get("roof_beam_kg") > 0);
   Expect.that(near(m.get("steel_kg"), m.get("wall_kg")));
   Expect.that(near(line(prices, "PT04").quantity(m), 0.05 * m.get("wall_kg")));

@@ -49,7 +49,7 @@ class ProductionPiece {
     length = member.length;
     span = member.sheetPiece == null ? length : Math.max(length, member.sheetPiece.blank);
     kg = family.kgPerMetre * length / 1000;
-    key = part.storey + "/" + part.host + "/" + member.component.id;
+    key = part.pieceId();
   }
 }
 
