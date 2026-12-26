@@ -347,33 +347,40 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
             }
             break;
 
-        case CAD_FEATURE_OP_CYLINDER:
-            if (!vec3_finite(op.a) || !vec3_finite(op.b) || vec3_len_sq(op.b) <= 1e-24) {
+        case CAD_FEATURE_OP_CYLINDER: {
+            const double axis_len_sq = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
+                !std::isfinite(axis_len_sq) || axis_len_sq <= 1e-24) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "cylinder requires finite origin and nonzero axis");
             }
+            const double span = op.p1 - op.p0;
             if (!std::isfinite(op.p0) || !std::isfinite(op.p1) || !std::isfinite(op.p2) ||
-                op.p2 <= 0.0 || op.p1 <= op.p0) {
+                !std::isfinite(span) || op.p2 <= 0.0 || span <= 0.0) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "cylinder requires positive radius and to > from");
+                    op_prefix(i, op.opcode) + "cylinder requires positive radius and finite to > from");
             }
             break;
+        }
 
         case CAD_FEATURE_OP_HOLE: {
             auto st = require_input(i, op.opcode, op.target, "target");
             if (!st.ok()) return st;
-            if (!vec3_finite(op.a) || !vec3_finite(op.b) || vec3_len_sq(op.b) <= 1e-24) {
+            const double axis_len_sq = vec3_len_sq(op.b);
+            if (!vec3_finite(op.a) || !vec3_finite(op.b) ||
+                !std::isfinite(axis_len_sq) || axis_len_sq <= 1e-24) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "hole requires finite origin and nonzero axis");
             }
+            const double span = op.p1 - op.p0;
             if (!std::isfinite(op.p0) || !std::isfinite(op.p1) || !std::isfinite(op.p2) ||
-                op.p2 <= 0.0 || op.p1 <= op.p0) {
+                !std::isfinite(span) || op.p2 <= 0.0 || span <= 0.0) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
-                    op_prefix(i, op.opcode) + "hole requires positive radius and to > from");
+                    op_prefix(i, op.opcode) + "hole requires positive radius and finite to > from");
             }
             break;
         }
@@ -402,16 +409,20 @@ FeatureGraphStatus validate_feature_graph_request(const FeatureGraphRequest& req
         case CAD_FEATURE_OP_TRANSFORM: {
             auto st = require_input(i, op.opcode, op.target, "target");
             if (!st.ok()) return st;
+            const double len_sq_b = vec3_len_sq(op.b);
+            const double len_sq_c = vec3_len_sq(op.c);
             if (!vec3_finite(op.a) || !vec3_finite(op.b) || !vec3_finite(op.c) ||
-                vec3_len_sq(op.b) <= 1e-24 || vec3_len_sq(op.c) <= 1e-24) {
+                !std::isfinite(len_sq_b) || len_sq_b <= 1e-24 ||
+                !std::isfinite(len_sq_c) || len_sq_c <= 1e-24) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "transform requires finite origin and nonzero x/z axes");
             }
-            const double len_b = std::sqrt(vec3_len_sq(op.b));
-            const double len_c = std::sqrt(vec3_len_sq(op.c));
-            const double dot = (op.b.x * op.c.x + op.b.y * op.c.y + op.b.z * op.c.z) / (len_b * len_c);
-            if (std::abs(dot) >= 1e-6) {
+            const double len_b = std::sqrt(len_sq_b);
+            const double len_c = std::sqrt(len_sq_c);
+            const double denom = len_b * len_c;
+            const double dot = (op.b.x * op.c.x + op.b.y * op.c.y + op.b.z * op.c.z) / denom;
+            if (!std::isfinite(dot) || std::abs(dot) >= 1e-6) {
                 return FeatureGraphStatus::error(
                     CAD_ERROR_INVALID_ARGUMENT,
                     op_prefix(i, op.opcode) + "transform x and z axes must be perpendicular");
@@ -571,9 +582,10 @@ FeatureGraphStatus OcctFeatureGraphExecutor::execute(
 
             case CAD_FEATURE_OP_TRANSFORM: {
                 const auto target_idx = static_cast<std::size_t>(op.target);
-                const gp_Dir dx(op.b.x, op.b.y, op.b.z);
+                const gp_Dir raw_dx(op.b.x, op.b.y, op.b.z);
                 const gp_Dir dz(op.c.x, op.c.y, op.c.z);
-                const gp_Dir dy = dz.Crossed(dx);
+                const gp_Dir dy = dz.Crossed(raw_dx);
+                const gp_Dir dx = dy.Crossed(dz);
                 gp_Trsf trsf;
                 trsf.SetValues(
                     dx.X(), dy.X(), dz.X(), op.a.x,
@@ -699,18 +711,26 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute(
     }
     *out_shape = 0;
 
-    cadkit::FeatureGraphRequest request;
-    request.ops = ops;
-    request.op_count = op_count;
-    request.feature_tags = split_tags(feature_tags);
-    request.output_op_index = output_op_index;
-    request.flags = flags;
-
     cadkit::FeatureGraphOutput output;
-    const cadkit::OcctFeatureGraphExecutor executor;
-    const auto status = executor.execute(request, output);
-    if (!status.ok()) {
-        return fail(status.code, status.message.c_str());
+    try {
+        cadkit::FeatureGraphRequest request;
+        request.ops = ops;
+        request.op_count = op_count;
+        request.feature_tags = split_tags(feature_tags);
+        request.output_op_index = output_op_index;
+        request.flags = flags;
+
+        const cadkit::OcctFeatureGraphExecutor executor;
+        const auto status = executor.execute(request, output);
+        if (!status.ok()) {
+            return fail(status.code, status.message.c_str());
+        }
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
 
     return insert_shape(
@@ -739,21 +759,29 @@ extern "C" CADKIT_API cad_result cad_feature_graph_execute_batch(
         return fail(CAD_ERROR_INVALID_ARGUMENT, "export_indices must not be null when export_count > 0");
     }
 
-    cadkit::FeatureGraphRequest request;
-    request.ops = ops;
-    request.op_count = op_count;
-    request.feature_tags = split_tags(feature_tags);
-    request.output_op_index = output_op_index;
-    request.flags = flags;
-    if (export_count > 0) {
-        request.export_indices.assign(export_indices, export_indices + export_count);
-    }
-
     cadkit::FeatureGraphOutput output;
-    const cadkit::OcctFeatureGraphExecutor executor;
-    const auto status = executor.execute(request, output);
-    if (!status.ok()) {
-        return fail(status.code, status.message.c_str());
+    try {
+        cadkit::FeatureGraphRequest request;
+        request.ops = ops;
+        request.op_count = op_count;
+        request.feature_tags = split_tags(feature_tags);
+        request.output_op_index = output_op_index;
+        request.flags = flags;
+        if (export_count > 0) {
+            request.export_indices.assign(export_indices, export_indices + export_count);
+        }
+
+        const cadkit::OcctFeatureGraphExecutor executor;
+        const auto status = executor.execute(request, output);
+        if (!status.ok()) {
+            return fail(status.code, status.message.c_str());
+        }
+    } catch (const std::bad_alloc& error) {
+        return fail(CAD_ERROR_OUT_OF_MEMORY, error);
+    } catch (const std::exception& error) {
+        return fail(CAD_ERROR_OPERATION_FAILED, error);
+    } catch (...) {
+        return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception");
     }
 
     return insert_feature_batch(std::move(output), out_batch);
@@ -872,6 +900,10 @@ extern "C" CADKIT_API void cad_feature_batch_destroy(cad_feature_batch batch) {
     const auto slot = static_cast<std::uint16_t>(batch & kSlotMask);
     entry->batch.reset();
     if (advance_generation(entry->generation)) {
-        g_free_feature_batch_slots.push_back(slot);
+        try {
+            g_free_feature_batch_slots.push_back(slot);
+        } catch (...) {
+            // Retire slot rather than letting an exception cross the C ABI boundary.
+        }
     }
 }

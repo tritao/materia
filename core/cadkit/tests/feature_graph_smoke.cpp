@@ -6,6 +6,7 @@
 #include <cstring>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -299,6 +300,118 @@ void test_error_paths_zero_leaks() {
     assert(std::string(cad_last_error()).find("empty solid") != std::string::npos);
     assert(out == 0);
 
+    // Overflow / NaN validation edge cases: huge axis vectors and overflowing cylinder/hole spans
+    {
+        std::vector<cad_feature_op> bad_xform;
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {10.0, 10.0, 10.0};
+        bad_xform.push_back(box);
+        auto xform = make_op(CAD_FEATURE_OP_TRANSFORM);
+        xform.target = 0;
+        xform.b = {1e200, 1e200, 0.0};
+        xform.c = {1e200, 1e200, 0.0};
+        bad_xform.push_back(xform);
+        assert(cad_feature_graph_execute(
+            bad_xform.data(), static_cast<std::uint32_t>(bad_xform.size()), "", -1, 0, &out) ==
+            CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+    {
+        auto huge_cyl = make_op(CAD_FEATURE_OP_CYLINDER);
+        huge_cyl.b = {0.0, 0.0, 1.0};
+        huge_cyl.p0 = -1e308;
+        huge_cyl.p1 = 1e308;
+        huge_cyl.p2 = 5.0;
+        assert(cad_feature_graph_execute(&huge_cyl, 1, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+
+        auto huge_axis = make_op(CAD_FEATURE_OP_CYLINDER);
+        huge_axis.b = {1e200, 0.0, 0.0};
+        huge_axis.p0 = 0.0;
+        huge_axis.p1 = 10.0;
+        huge_axis.p2 = 5.0;
+        assert(cad_feature_graph_execute(&huge_axis, 1, "", -1, 0, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+    }
+    // Stale feature batch handle and out-of-range export index
+    {
+        auto box = make_op(CAD_FEATURE_OP_BOX);
+        box.b = {10.0, 10.0, 10.0};
+        const std::uint32_t exp[1] = {0};
+        cad_feature_batch batch = 0;
+        assert(cad_feature_graph_execute_batch(&box, 1, "b", -1, 0, exp, 1, &batch) == CAD_OK);
+        assert(cad_feature_batch_export_shape_at(batch, 1, &out) == CAD_ERROR_INVALID_ARGUMENT);
+        assert(out == 0);
+        cad_feature_batch_destroy(batch);
+        // Double destroy is a safe no-op; subsequent queries report invalid handle.
+        cad_feature_batch_destroy(batch);
+        cad_bounds b{};
+        std::uint32_t n = 0;
+        assert(cad_feature_batch_bounds(batch, &b) == CAD_ERROR_INVALID_HANDLE);
+        assert(cad_feature_batch_export_count(batch, &n) == CAD_ERROR_INVALID_HANDLE);
+        assert(cad_feature_batch_result_shape(batch, &out) == CAD_ERROR_INVALID_HANDLE);
+        assert(cad_feature_batch_export_shape_at(batch, 0, &out) == CAD_ERROR_INVALID_HANDLE);
+    }
+
+    assert_zero_handles();
+}
+
+void test_concurrent_batch_execution() {
+    constexpr int kThreads = 4;
+    constexpr int kIterations = 4;
+    std::vector<std::thread> workers;
+    workers.reserve(kThreads);
+    for (int t = 0; t < kThreads; ++t) {
+        workers.emplace_back([t]() {
+            for (int iter = 0; iter < kIterations; ++iter) {
+                std::vector<cad_feature_op> ops;
+                auto base = make_op(CAD_FEATURE_OP_BOX);
+                base.a = {static_cast<double>(t), 0.0, 0.0};
+                base.b = {20.0, 20.0, 10.0};
+                ops.push_back(base);
+
+                auto hole = make_op(CAD_FEATURE_OP_HOLE);
+                hole.target = 0;
+                hole.a = {static_cast<double>(t) + 10.0, 10.0, 0.0};
+                hole.b = {0.0, 0.0, 1.0};
+                hole.p0 = -10.0;
+                hole.p1 = 20.0;
+                hole.p2 = 3.0;
+                ops.push_back(hole);
+
+                const std::uint32_t exports[1] = {0};
+                cad_feature_batch batch = 0;
+                assert(cad_feature_graph_execute_batch(
+                    ops.data(),
+                    static_cast<std::uint32_t>(ops.size()),
+                    "base\nhole",
+                    -1,
+                    CAD_FEATURE_GRAPH_FLAG_NONE,
+                    exports,
+                    1,
+                    &batch) == CAD_OK);
+
+                cad_bounds bounds{};
+                assert(cad_feature_batch_bounds(batch, &bounds) == CAD_OK);
+                assert(near(bounds.min.x, static_cast<double>(t), 1e-4));
+
+                cad_shape result = 0;
+                cad_shape exported = 0;
+                assert(cad_feature_batch_result_shape(batch, &result) == CAD_OK);
+                assert(cad_feature_batch_export_shape_at(batch, 0, &exported) == CAD_OK);
+                cad_feature_batch_destroy(batch);
+
+                double vol = 0.0;
+                assert(cad_shape_volume(result, &vol) == CAD_OK);
+                assert(near(vol, 4000.0 - kPi * 9.0 * 10.0, 0.1));
+                cad_shape_destroy(result);
+                cad_shape_destroy(exported);
+            }
+        });
+    }
+    for (auto& w : workers) {
+        w.join();
+    }
     assert_zero_handles();
 }
 
@@ -309,6 +422,7 @@ int main() {
     test_common_translate_transform_sphere_finish();
     test_batch_exports_compound();
     test_error_paths_zero_leaks();
+    test_concurrent_batch_execution();
     std::cout << "cadkit-feature-graph-smoke passed\n";
     return 0;
 }
