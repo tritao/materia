@@ -4,6 +4,7 @@ import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.BomLine;
 import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ProjectReader;
+import projectkit.authoring.PurePartComponent;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;
@@ -33,10 +34,10 @@ final ROUTER_LOCK = Embed.text("../../../sheet-router/materia.lock.hxon");
 function buildPureRegistry():ComponentRegistry {
   final reg = new ComponentRegistry();
   MachineKitBlueprints.registerAll(reg).unwrap();
-  reg.register(PurePartDescriptor.describe("project.printer.print-bed", PRINTER_BED_PART, "1.0.0").unwrap()).unwrap();
-  reg.register(PurePartDescriptor.describe("project.mobile-base.sensor-deck", MOBILE_DECK_PART, "1.0.0").unwrap())
+  reg.register(PurePartComponent.describe("project.printer.print-bed", PRINTER_BED_PART, "1.0.0").unwrap()).unwrap();
+  reg.register(PurePartComponent.describe("project.mobile-base.sensor-deck", MOBILE_DECK_PART, "1.0.0").unwrap())
     .unwrap();
-  reg.register(PurePartDescriptor.describe("project.sheet-router.spindle-carriage-plate", ROUTER_PLATE_PART, "1.0.0")
+  reg.register(PurePartComponent.describe("project.sheet-router.spindle-carriage-plate", ROUTER_PLATE_PART, "1.0.0")
     .unwrap())
     .unwrap();
   return reg;

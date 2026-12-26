@@ -5,6 +5,7 @@ import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.BomLine;
 import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ProjectReader;
+import projectkit.authoring.PurePartComponent;
 import std.expression.Value;
 import std.test.Expect;
 
@@ -58,19 +59,19 @@ class WorkcellMachinesTests {
     MachineKitBlueprints.registerAll(registry).unwrap();
 
     // Register self-describing `.part.hxon` components.
-    registry.register(WorkcellsPurePartComponent.describe("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL,
+    registry.register(PurePartComponent.describe("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL,
       "1.0.0").unwrap()).unwrap();
-    registry.register(WorkcellsPurePartComponent.describe("machines.robot-welder.welder-pedestal", WELDER_PEDESTAL,
+    registry.register(PurePartComponent.describe("machines.robot-welder.welder-pedestal", WELDER_PEDESTAL,
       "1.0.0").unwrap()).unwrap();
-    registry.register(WorkcellsPurePartComponent.describe("machines.robot-welder.mig-torch-eoat", WELDER_TORCH,
+    registry.register(PurePartComponent.describe("machines.robot-welder.mig-torch-eoat", WELDER_TORCH,
       "1.0.0").unwrap()).unwrap();
-    registry.register(WorkcellsPurePartComponent.describe("machines.robot-screwdriver.screw-feeder-bowl",
+    registry.register(PurePartComponent.describe("machines.robot-screwdriver.screw-feeder-bowl",
       SCREWDRIVER_FEEDER, "1.0.0").unwrap()).unwrap();
-    registry.register(WorkcellsPurePartComponent.describe("machines.picking-station.picking-tote", PICKING_TOTE,
+    registry.register(PurePartComponent.describe("machines.picking-station.picking-tote", PICKING_TOTE,
       "1.0.0").unwrap()).unwrap();
-    registry.register(WorkcellsPurePartComponent.describe("machines.machine-tending.cnc-column-base",
+    registry.register(PurePartComponent.describe("machines.machine-tending.cnc-column-base",
       TENDING_CNC_BASE, "1.0.0").unwrap()).unwrap();
-    registry.register(WorkcellsPurePartComponent.describe("machines.machine-tending.tending-drawer-tray",
+    registry.register(PurePartComponent.describe("machines.machine-tending.tending-drawer-tray",
       TENDING_DRAWER, "1.0.0").unwrap()).unwrap();
 
     // Register `.assembly.hxon` sub-assemblies via ComponentAssembly.asDescriptor!

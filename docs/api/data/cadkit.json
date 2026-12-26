@@ -13235,7 +13235,7 @@
      "name": "PartComponent",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/PartComponent.hx",
-     "doc": "Self-describing `.part.hxon` component loader implementing ADR-006.\n\nReads a `.part.hxon` directly (without any `.project.hxon` family block or MachineKit\ndependency), extracts exported `param` blocks as `InputSpec`s, `port` blocks as\n`DatumFrame` or `TopologyAnchor` `BlueprintPort`s, and `facet` blocks as `BlueprintFacet`s,\nand constructs a kernel-free `ComponentDescriptor` producing pure-data `Blueprint`s.",
+     "doc": "Self-describing `.part.hxon` component loader implementing ADR-006.\n\nDelegates pure-data `.part.hxon` blueprint description to `projectkit.authoring.PurePartComponent`\nand provides lossless interface reading/editing (`readInterface`, `setInterface`) and parameter\napplication (`applyParams`) for `BlueprintCompiler`.",
      "fields": [
       {
        "name": "readInterface",

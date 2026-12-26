@@ -4,6 +4,7 @@ import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.BomLine;
 import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ProjectReader;
+import projectkit.authoring.PurePartComponent;
 import std.expression.Value;
 import std.test.Expect;
 
