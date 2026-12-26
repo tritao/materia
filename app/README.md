@@ -154,6 +154,14 @@ To start with an existing HXON design, choose **New project...** and select the 
 
 The project opens with that design as its startup document. The original file stays in place. Use **Documents → Link existing…** to link other designs under the project folder.
 
+## Publishing a CAD family for this session
+
+Open a saved project part in millimetres with a material. In the Inspector, expand **Publish family**, select the literal lengths that assembly users can override and optionally add the **Base face connector at origin**. Choose **Publish**. Formulas stay in the part. The fixed connector named `base` faces down the local Z axis.
+
+The Inspector shows the recipe ID, for example `project:b1`. Open an assembly in the same project that references it, as in the [spacer pair](../manufacturing/machinekit/tests/authoring/spacer-pair.assembly.hxon). The assembly still needs a recipe declaration in its source. Ordinary **Insert part…** links keep their existing behavior.
+
+The selection is fixed for this editor session. Saving part changes refreshes dependent assemblies. Restarting clears approvals, so use a part as the startup document and publish it again before opening dependent assemblies. Hosts with explicit recipe lists manage their own approvals.
+
 ## Using a project part in an assembly
 
 Open [linked-parts.project.hxon](../linked-parts.project.hxon) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxon) refers to the part by its project link ID. Select **Insert part…** in the Inspector and choose **Pivot lug** to add a third occurrence. A translucent orange preview of the part appears at the assembly origin. It hides while you pick a mating cylinder. Drag the arrows and yaw ring to position it. Snapping and typed coordinates work during a drag. Release to keep that adjustment in the preview, or press Escape to discard the current drag. Choose **Place part** to insert and select the occurrence at that pose in one undoable edit. Choose **Cancel placement** or press Escape with the viewport focused between drags to discard the preview.

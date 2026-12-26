@@ -84,6 +84,30 @@ class ProjectFamilyTests {
       Embed.text("../../../../manufacturing/machinekit/tests/authoring/spacer.project.hxon")).unwrap();
     Files.writeText(directory + "/spacer.part.hxon", part).unwrap();
     Files.writeText(directory + "/spacer-pair.assembly.hxon", assembly).unwrap();
+    final partRoot = directory + "/publish.project.hxon";
+    Files.writeText(partRoot, Files.readText(path).unwrap().replace('root = "a1"', 'root = "b1"')).unwrap();
+    final publisher = new ReferenceEditorApp(TestPaths.hostFonts(), directory + "/publish.json", projectPath: partRoot);
+    defer publisher.dispose();
+    final origin = publisher.session;
+    final draft = origin.familyDraft() ?? throw new Exception("Missing publication controls");
+    check(draft.inputs.length == 1 && draft.inputs[0].name == "thickness", "Exposed a formula or missed a length");
+    draft.toggle("a1");
+    draft.base = true;
+    final template = directory + "/spacer.part.hxon";
+    Files.writeText(template, part.replace("20mm", "21mm")).unwrap();
+    draft.publish();
+    check(!draft.published && draft.message != "", "Published a stale revision");
+    Files.writeText(template, part).unwrap();
+    draft.publish();
+    check(draft.published, draft.message);
+    final manifest = origin.designProject ?? throw new Exception("Missing project");
+    final pair = manifest.read("a1").item.link;
+    EditorSessionManager.openProjectLink(publisher, manifest, pair);
+    final opened = publisher.session.mechanical ?? throw new Exception("Published family unavailable to assembly tab");
+    sized(opened.current, "c1", 5);
+    connectorAt(opened.current, "c2", 50, 90);
+    check(!machinekit.component.MachineKitComponents.defaultRegistry().has("project:b1"), "Published globally");
+
     function selection():ComponentRegistry {
       final linked = ProjectFiles.open(path).unwrap().byId("b1") ?? throw new Exception("Missing part");
       return approve(linked.document.source, linked.link.id, path);

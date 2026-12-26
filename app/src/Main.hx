@@ -272,10 +272,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   final domains = app.editor.EditorDomainRegistry.create();
   public private(set) var session:ProjectDocumentSession;
+  final familyApprovals = new FamilyDraft.FamilyApprovals();
   final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   /** Every tab, including a staged or restored one, uses this editor host's recipes. */
-  function createSession():ProjectDocumentSession return new ProjectDocumentSession(null, false, recipeRegistry);
+  function createSession():ProjectDocumentSession return new ProjectDocumentSession(null, false, recipeRegistry,
+    familyApprovals);
 
   final openTabs:Array<app.editor.DocumentTabBar.DocumentTab> = [];
   var activeTabIndex:Int = 0;
@@ -598,7 +600,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     this.world = world == null ? new RobotWorld() : world;
     simulation = new ApplicationSimulation(this.world, ApplicationSimulation.MUJOCO);
     simulation.backgroundPacing = hostContext != null;
-    session = new ProjectDocumentSession(demo ? BimEditorDemo.create() : null, demo, recipeRegistry);
+    session = new ProjectDocumentSession(demo ? BimEditorDemo.create() : null, demo, recipeRegistry, familyApprovals);
     storage = new FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = new WorkspaceSaveWorker(storage, WORKSPACE_KEY);
     antialiasing = preferences.antialiasing;

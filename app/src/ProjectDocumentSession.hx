@@ -179,11 +179,27 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   /** Application-owned runtime cleanup invoked only after replacement data validates. */
   public var beforeReplace:Null<Void->Void> = null;
 
-  /** Each HXON open snapshots this host selection in the recipe contract. */
+  /** Shared across tabs in this editor only. */
+  final familyApprovals:FamilyDraft.FamilyApprovals;
+  @:unobservable var publication:Null<FamilyDraft>;
+
+  /** Explicit host allowlists remain closed to editor additions. */
+  public function familyDraft():Null<FamilyDraft> {
+    final project = designProject;
+    final part = scene.part?.current?.partDocument;
+    if (recipeRegistry != null || project == null || part == null) return null;
+    final link = project.links.find(item -> item.kind == Part && project.location(item) == path);
+    if (link == null) return null;
+    if (publication == null || !publication.matches(project, link.id, part.source))
+      publication = new FamilyDraft(this, familyApprovals, project, link.id, part);
+    return publication;
+  }
+
   final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   public function new(?initialBim:BimDocument, demoContent:Bool = true,
-      ?recipeRegistry:machinekit.component.ComponentRegistry) {
+      ?recipeRegistry:machinekit.component.ComponentRegistry, ?familyApprovals:FamilyDraft.FamilyApprovals) {
+    this.familyApprovals = familyApprovals ?? new FamilyDraft.FamilyApprovals();
     this.recipeRegistry = recipeRegistry;
     this.demoContent = demoContent;
     document = createDocument();
@@ -496,10 +512,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
       case Ok(Structural): throw new Exception(structuralCapability(parsed));
       case Err(reason): throw new Exception(reason);
     }
-    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts, recipeRegistry, manifest) {
-      case Ok(value): value;
-      case Err(reason): throw new Exception(reason);
-    };
+    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts,
+      recipeRegistry ?? familyApprovals.registry(manifest), manifest) {
+        case Ok(value): value;
+        case Err(reason): throw new Exception(reason);
+      };
     var next:Null<EditorScene> = null;
     var revision = generation + 1;
     final project = new RecipeProject("project", recipe, view -> {
@@ -1073,6 +1090,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     final previousMechanical = mechanical;
     invalidateInterference();
     assemblyRefreshError = null;
+    publication = null;
     designProject = null;
     variant = null;
     mechanical = null;

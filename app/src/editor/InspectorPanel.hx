@@ -73,12 +73,22 @@ import spatialkit.Radians;
       final rows = PartInspector.rows(part);
       final focus = part.focusedStep;
       final title = focus == null ? "Part dimensions" : focus.label;
-      if (rows.length == 0) return new Text(title + " • No dimensions");
-      final inspector = new PropertyInspector(rows, style, null, null,
-        app.inspectorState("part:" + session.generation + ":" + (focus?.id ?? "")), title,
-        enabled: !app.documents.blocked() && !simulation.isActive(), labelWidth: 96.0);
-      app.sceneInspector = inspector;
-      return inspector;
+      final enabled = !app.documents.blocked() && !simulation.isActive();
+      final family = session.familyDraft();
+      var content:View;
+      if (rows.length == 0) content = new Text(title + " • No dimensions", family == null ? null : style);
+      else {
+        final inspector = new PropertyInspector(rows, style, null, null,
+          app.inspectorState("part:" + session.generation + ":" + (focus?.id ?? "")), title,
+          enabled:, labelWidth: 96.0);
+        app.sceneInspector = inspector;
+        content = inspector;
+      }
+      if (family == null) return content;
+      return new Column([
+        new Keyed("dimensions", content),
+        new Keyed("family", FamilyPublishPanel.build(family, enabled, context))
+      ], fillStyle());
     }
     var group = app.treeModel.groupInfo(groupKey);
     final mechanical = session.mechanical;
