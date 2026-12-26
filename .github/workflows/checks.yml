@@ -63,6 +63,8 @@ jobs:
         run: python3 -B tools/check-immediate-geometry.py
       - name: Check that production code does not unwrap
         run: python3 -B tools/check-library-unwrap.py
+      - name: Check that production code does not add cast(...) calls
+        run: python3 -B tools/check-production-cast.py
       - name: Check that every Haxeon manifest is covered by CI
         run: python3 -B tools/check-manifest-coverage.py
       # Follows RobotKit's dependencies into haxeon/packages.
@@ -76,6 +78,7 @@ jobs:
           python3 -B -m unittest tools/test_check_immediate_geometry.py
           python3 -B -m unittest tools/test_check_made_parts.py
           python3 -B -m unittest tools/test_check_library_unwrap.py
+          python3 -B -m unittest tools/test_check_production_cast.py
           python3 -B -m unittest tools/test_check_manifest_coverage.py
           python3 -B -m unittest tools/test_check_robotkit_packages.py
       - name: Check project-source dependencies
