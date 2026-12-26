@@ -1,5 +1,5 @@
 import archkit.BoardSchedule;
-import archkit.CableRun;
+import framingkit.authoring.CableRun;
 import archkit.ElectricalLayout;
 import archkit.Plan;
 import archkit.RoomResize;

@@ -1,7 +1,7 @@
 import archkit.Plan;
 import archkit.RoofEdit;
-import archkit.SteelLayout;
-import archkit.SteelLayout.SteelRules;
+import framingkit.authoring.SteelLayout;
+import framingkit.authoring.SteelLayout.SteelRules;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;

@@ -1,5 +1,5 @@
 import archkit.Plan;
-import archkit.SteelEdit;
+import framingkit.authoring.SteelEdit;
 import framingkit.ResolvedFraming;
 import std.test.Expect;
 

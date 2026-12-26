@@ -1,7 +1,7 @@
-import archkit.CableRun;
+import framingkit.authoring.CableRun;
 import archkit.Plan;
 import archkit.ServiceReview;
-import archkit.WorkshopFrame;
+import framingkit.authoring.WorkshopFrame;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 import framingkit.ServiceFrameSteel;

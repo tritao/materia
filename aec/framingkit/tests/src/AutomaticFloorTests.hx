@@ -1,6 +1,6 @@
 import archkit.Plan;
-import archkit.SteelLayout;
-import archkit.SteelLayout.SteelRules;
+import framingkit.authoring.SteelLayout;
+import framingkit.authoring.SteelLayout.SteelRules;
 import std.test.Expect;
 
 function source():String return Embed.text("../../examples/automatic-floor.hxon");

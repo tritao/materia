@@ -1,6 +1,6 @@
 import archkit.Plan;
-import archkit.SteelEdit;
-import archkit.SteelTemplates;
+import framingkit.authoring.SteelEdit;
+import framingkit.authoring.SteelTemplates;
 import drawingkit.SheetSvg;
 import framingkit.FabricationSheets;
 import framingkit.FramingMachining.MemberSchedule;

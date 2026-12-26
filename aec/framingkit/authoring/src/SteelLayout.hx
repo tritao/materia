@@ -1,5 +1,6 @@
-package archkit;
+package framingkit.authoring;
 
+import archkit.Plan;
 import bimkit.core.Wall;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
@@ -41,6 +42,8 @@ struct SteelRules {
 /** A read-only proposal based on one plan revision. Quantities describe the
     proposed walls, floors and roofs, while the connection audit covers the complete building. */
 class SteelLayout {
+  static function __init__():Void FramingAuthoring.register();
+
   public final base:Plan;
   public final candidate:Plan;
   public final rules:SteelRules;

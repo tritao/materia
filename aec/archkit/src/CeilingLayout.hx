@@ -6,14 +6,12 @@ import bimkit.core.FootprintPart;
 import bimkit.core.Slab;
 import bimkit.core.Space;
 import bimkit.core.Storey;
-import framingkit.FloorFraming;
-import framingkit.SteelPreset;
 
 /** Resolve authored boundaries into independent, non-overlapping rectangular frames. */
 class CeilingLayout {
   public static function add(level:Storey, spec:CeilingInput):Result<Void, String> {
     final id = try Plan.identity(spec.header);
-    final system = SteelPreset.floors().find(s -> s.profile == spec.profile);
+    final system = FramingHooks.floorProfile(spec.profile);
     if (system == null) return Err('Unknown ceiling profile on #$id');
     final spacing = try Plan.mm(spec.spacing, id, true);
     final elevation = try Plan.mm(spec.elevation, id, true);
@@ -61,7 +59,8 @@ class CeilingLayout {
       final zone = new Space(key, spec.header.labels[0], "ceiling", p.x, p.y, p.width, p.depth);
       final panel = new Slab(key, zone, system.web.toInt(), p, floorProfile: spec.profile, joistSpacing: spacing,
         ceiling:, turned:, frameCuts: cuts);
-      final error = FloorFraming.problem(panel);
+      final ext = FramingHooks.current();
+      final error = ext == null ? null : ext.floorFramingProblem(panel);
       if (error != null) return Err('Ceiling #$id has a bay too small for the selected framing');
       for (other in level.ceilings) {
         final low = other.base(0);

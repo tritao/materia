@@ -12,6 +12,7 @@ import supplykit.SupplyAccounting.QuantityBasis;
 
 /** Snapshot of the Casa Pátio assembly specification. No live plan references. */
 class HousingMeasures {
+  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   public private(set) var panels:Null<RoofPanelLayout>;
   final values:Map<String, Float> = [];
   public final keys:Array<String> = [];

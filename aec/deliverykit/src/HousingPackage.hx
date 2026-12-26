@@ -19,6 +19,7 @@ struct PackageFile {
 
 /** One review issue of a house. Every file is resolved from the same source, whose hash is the revision. */
 class HousingPackage {
+  static function __init__():Void framingkit.authoring.FramingAuthoring.register();
   public static function write(house:String, directory:String):Result<String, String> {
     final source = try DocumentVariant.open(house);
     final plan = try Plan.load(source);
@@ -59,9 +60,9 @@ class HousingPackage {
       new PackageFile("wall-panels.csv", "Weight, balance point, contents and transport position of each wall panel",
         ShopPanel.csv(wallPanels, new framingkit.ShopPanels.LorryLimits())),
       new PackageFile("cables.csv", "Every power and data cable, its wall panel, joint and length",
-        archkit.CableRun.csv(archkit.CableRun.all(plan, wallPanels))),
+        framingkit.authoring.CableRun.csv(framingkit.authoring.CableRun.all(plan, wallPanels))),
       new PackageFile("service-frames.csv", "Steel, pipes, fittings and site joints of each water frame",
-        archkit.WorkshopFrame.csv(plan)),
+        framingkit.authoring.WorkshopFrame.csv(plan)),
       new PackageFile("openings.csv", "Doors and windows for suppliers", archkit.OpeningSchedule.supplierCsv(plan)),
       new PackageFile("opening-installation.csv", "Door and window installation dimensions",
         framingkit.OpeningInstallation.csv(building)),

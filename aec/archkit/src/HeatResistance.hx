@@ -38,6 +38,14 @@ class HeatResistance {
     return Ok(total);
   }
 
+  /** Declared thermal resistance in m²K/W for prefabricated roof sandwich panels, without surface films. */
+  public static function roofPanelResistance(material:String):Null<Float> return switch material {
+    case "Alaço C5-1000 PIR 60": 2.53;
+    case "Alaço C5-1000 PIR 80": 3.39;
+    case "Alaço C5-1000 PIR 100": 4.26;
+    default: null;
+  }
+
   /** A steel-framed wall between its two air films. */
   public static function wall(assembly:Assembly):Result<Float, String> {
     final fill = assembly.cavity;

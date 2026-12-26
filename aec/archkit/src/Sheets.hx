@@ -137,9 +137,10 @@ class Sheets {
       final level = plan.levels.find(l -> l.id == v.view);
       if (level != null) page.views.push(floor(plan, level, v));
       else {
-        final steel = framingkit.ServiceFrameSteel.resolve(plan.building).find(f -> f.spec.id == v.view);
-        if (steel != null) {
-          page.views.push(new WorkshopFrame(plan, steel).drawing(v));
+        final ext = FramingHooks.current();
+        final workshop = ext == null ? null : ext.serviceFrameViewport(plan, v);
+        if (workshop != null) {
+          page.views.push(workshop);
           continue;
         }
         final board = plan.building.serviceBoxes.exists(b -> b.id == v.view) ? try BoardSchedule.resolve(plan) : null;
