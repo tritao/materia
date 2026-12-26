@@ -50,11 +50,15 @@ class ResolvedFraming {
 
   public final floors:Array<ResolvedFloorFraming>;
   public final cassettes:Array<RoofCassette>;
+  public final generalRoofs:Array<GeneralRoofFraming>;
   public final purlins:Array<PurlinRoof>;
   public final serviceFrames:Array<ServiceFrameSteel>;
 
   public static function resolveCassettes(building:Building):Array<RoofCassette>
     return [for (roof in building.roofs) for (unit in RoofCassette.resolve(roof, building)) unit];
+
+  public static function resolveGeneralRoofs(building:Building):Array<GeneralRoofFraming>
+    return GeneralRoofFraming.resolveBuilding(building);
 
   public static function resolveFloors(building:Building):Array<ResolvedFloorFraming>
     return [for (storey in building.storeys) for (panel in storey.horizontalPanels()) if (panel.floorProfile != "")
@@ -73,6 +77,7 @@ class ResolvedFraming {
     dowels = ConcreteJoint.layout(building);
     floors = resolveFloors(building);
     cassettes = resolveCassettes(building);
+    generalRoofs = resolveGeneralRoofs(building);
     purlins = PurlinRoof.resolve(building);
     serviceFrames = ServiceFrameSteel.resolve(building);
     for (storey in building.storeys) {

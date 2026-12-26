@@ -158,6 +158,8 @@ class ManufacturingAudit {
     for (wall in frame.walls) add(wall.storey.id, wall.wall.id, wall.schedule);
     for (floor in frame.floors) add(floor.storey.id, floor.panel.id, floor.schedule);
     for (unit in frame.cassettes) add(unit.roof.spec.level, unit.id, unit.schedule);
+    for (roofFrame in frame.generalRoofs)
+      add(roofFrame.roof.spec.level, roofFrame.id, [for (m in roofFrame.members) m.toMemberSchedule()]);
     return new ManufacturingAudit(parts, window, frame.purlins);
   }
 
