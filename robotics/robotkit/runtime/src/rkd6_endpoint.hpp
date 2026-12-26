@@ -251,7 +251,7 @@ private:
         std::uint64_t last_sent_ns=0;
         bool adopted=false, cancelled=false, commit_refused=false;
     };
-    std::optional<HeldRestartPublication> held_restart_;
+    std::unique_ptr<HeldRestartPublication> held_restart_;
     DeviceLink6 publication_link(const rk_robot_runtime_blueprint &) const;
     bool restart_waiting_for_source() const noexcept;
     std::uint64_t queue_cursor_ticks() const noexcept;

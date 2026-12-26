@@ -153,7 +153,7 @@ rk_result Rkd6Endpoint::submit_device_restart(const std::shared_ptr<DevicePlanPr
         held_state_->path_ticks!=request.path_ticks || held_state_->fraction_bits!=request.fraction_bits ||
         std::max(revision_,held_state_->queue_revision)>=request.queue_revision)return RK_ERROR_STALE_STATE;
     candidate->consumed_=true;
-    held_restart_.emplace(HeldRestartPublication{candidate, {}, 0, false, false, false});
+    held_restart_ = std::make_unique<HeldRestartPublication>(HeldRestartPublication{candidate, {}, 0, false, false, false});
     if(!send_restart_begin()) {held_restart_.reset();return RK_ERROR_BACKEND;}
     return RK_ERROR_QUEUE_FULL;
 }
