@@ -1,0 +1,583 @@
+import componentkit.Blueprint;
+import componentkit.ComponentContract.ParameterHints;
+import componentkit.ComponentContract.ParameterSource;
+import componentkit.ComponentDescriptor;
+import componentkit.ComponentDiagnostic;
+import componentkit.ComponentRegistry;
+import projectkit.authoring.ComponentAssembly;
+import std.expression.Value;
+import std.test.Expect;
+
+function servoDescriptor(id:String = "acme.servo", version:String = "1.0", bodyScale:Float = 1.0):ComponentDescriptor {
+  return new ComponentDescriptor(id, "Servo Motor", version, Code, [
+    new InputSpec("power", "quantity:power", Number(400.0, "power"), "W", new ParameterHints([], 50.0, 5000.0)),
+    new InputSpec("shaft", "quantity:length", Number(14.0, "length"), "mm", new ParameterHints([], 6.0, 60.0)),
+    new InputSpec("sealing", "String", Text("IP65"), null, new ParameterHints(["IP54", "IP65", "IP67"])),
+    new InputSpec("frame", "String", Text("60mm"), null,
+      new ParameterHints(["40mm", "60mm", "80mm"], null, null, true)),
+    new InputSpec("torque", "quantity:torque", Number(1.27, "torque"), "Nm", new ParameterHints([], 0.1, 50.0)),
+    new InputSpec("cableLength", "Null<quantity:length>", null, "mm", new ParameterHints(), "", false)
+  ], [], (inputs, _) -> {
+    final power = switch inputs.get("power") {
+      case Number(n, _): n;
+      default: 400.0;
+    };
+    final shaft = switch inputs.get("shaft") {
+      case Number(n, _): n;
+      default: 14.0;
+    };
+    final torque = switch inputs.get("torque") {
+      case Number(n, _): n;
+      default: 1.27;
+    };
+    final cable = inputs.get("cableLength") ?? Value.Nil;
+    Ok(new Blueprint(id, version, FeatureGraph([
+      new BlueprintFeature("body", "box", [
+        "x" => Number(60.0 * bodyScale, "length"),
+        "y" => Number(60.0 * bodyScale, "length"),
+        "z" => Number(120.0 * bodyScale, "length")
+      ]),
+      new BlueprintFeature("shaft", "cylinder", ["diameter" => Number(shaft, "length")])
+    ]), [
+      BlueprintPort.datum("shaft", "machinekit.shaft", BlueprintPose.translate(0, 0, 120 * bodyScale)),
+      BlueprintPort.topology("flange", "machinekit.flange", "body", Face, "front")
+    ], [
+      new BlueprintFacet("machinekit.motor-rating", [
+        "power" => Number(power, "power"),
+        "torque" => Number(torque, "torque"),
+        "cableLength" => cable
+      ])
+    ], []));
+  }, (inputs, _) -> {
+    final power = switch inputs.get("power") {
+      case Number(n, _): n;
+      default: 400.0;
+    };
+    // Dynamic catalog choices & bounds based on power rating.
+    final frames = power >= 750.0 ? ["60mm", "80mm"] : ["40mm", "60mm", "80mm"];
+    final maxShaft = power >= 750.0 ? 32.0 : 24.0;
+    new InterfaceState([
+      "frame" => new FieldControl(new ParameterHints(frames, null, null, true), true, true, Text(frames[0])),
+      "shaft" => new FieldControl(new ParameterHints([], 6.0, maxShaft), true, true, Number(14.0, "length"))
+    ], []);
+  });
+}
+
+function lugDescriptor():ComponentDescriptor {
+  return new ComponentDescriptor("acme.lug", "Pivot Lug", "1.0", HxonPart, [
+    new InputSpec("width", "quantity:length", Number(40.0, "length"), "mm", new ParameterHints([], 10.0, 200.0)),
+    new InputSpec("thickness", "quantity:length", Number(12.0, "length"), "mm", new ParameterHints([], 4.0, 40.0))
+  ], [], (inputs, _) -> {
+    Ok(new Blueprint("acme.lug", "1.0", HxonPart("lug-doc", 'part "Lug" {}', inputs), [
+      BlueprintPort.datum("base", "cadkit.mount", BlueprintPose.identity()),
+      BlueprintPort.topology("bore", "cadkit.axis", "hole_pin", Axis, "center")
+    ], [], []));
+  });
+}
+
+function bearingDescriptor():ComponentDescriptor {
+  return new ComponentDescriptor("supplier.bearing", "608 Bearing", "1.0", PinnedAsset, [
+    new InputSpec("lubrication", "String", Text("grease"), null, new ParameterHints(["grease", "oil", "dry"]))
+  ], [], (inputs, _) -> {
+    final lube = switch inputs.get("lubrication") {
+      case Text(s): s;
+      default: "grease";
+    };
+    Ok(new Blueprint("supplier.bearing", "1.0", PinnedAsset("assets/608.step", "deadbeef01234567", "step"), [
+      BlueprintPort.datum("inner", "machinekit.bore", BlueprintPose.identity()),
+      BlueprintPort.datum("outer", "machinekit.housing", BlueprintPose.translate(0, 0, 7))
+    ], [
+      new BlueprintFacet("supplier.spec", ["lubrication" => Text(lube)])
+    ], []));
+  });
+}
+
+function windowAssemblyDescriptor():ComponentDescriptor {
+  return new ComponentDescriptor("archkit.window-unit", "Window Assembly", "1.0", Assembly, [
+    new InputSpec("width", "quantity:length", Number(1200.0, "length"), "mm", new ParameterHints([], 400.0, 3000.0)),
+    new InputSpec("style", "String", Text("fixed"), null, new ParameterHints(["fixed", "casement"]))
+  ], [
+    new HostInputSpec("wallDepth", "quantity:length", true, "Thickness of the hosting wall")
+  ], (inputs, host) -> {
+    final w = switch inputs.get("width") {
+      case Number(n, _): n;
+      default: 1200.0;
+    };
+    final depth = switch host.get("wallDepth") {
+      case Number(n, _): n;
+      default: 200.0;
+    };
+    Ok(new Blueprint("archkit.window-unit", "1.0", SubAssembly([
+      new BlueprintChild("frame", "archkit.frame", "1.0",
+        ["width" => Number(w, "length"), "depth" => Number(depth, "length")], BlueprintPose.identity())
+    ]), [
+      BlueprintPort.datum("opening", "archkit.wall-opening", BlueprintPose.identity())
+    ], [
+      new BlueprintFacet("archkit.schedule", [
+        "width" => Number(w, "length"),
+        "wallDepth" => Number(depth, "length")
+      ])
+    ], []));
+  }, (inputs, _) -> {
+    final style = switch inputs.get("style") {
+      case Text(s): s;
+      default: "fixed";
+    };
+    final maxW = style == "casement" ? 1800.0 : 3000.0;
+    new InterfaceState([
+      "width" => new FieldControl(new ParameterHints([], 400.0, maxW), true, true, Number(1200.0, "length"))
+    ], []);
+  });
+}
+
+function fullRegistry():ComponentRegistry {
+  final reg = new ComponentRegistry();
+  reg.register(servoDescriptor()).unwrap();
+  reg.register(lugDescriptor()).unwrap();
+  reg.register(bearingDescriptor()).unwrap();
+  reg.register(windowAssemblyDescriptor()).unwrap();
+  return reg;
+}
+
+@:test function allFourSourceKindsShareOneUnifiedPath():Void {
+  final reg = fullRegistry();
+  var source = '// Mixed ADR-006 assembly\nassembly "Prototype Cell" {\n  length_unit = "mm"\n}\n';
+
+  // Insert all 4 ComponentSourceKinds through ONE insertComponent path.
+  final s1 = ComponentAssembly.insertComponent(source, reg, "acme.servo", "Main Servo",
+    new InsertComponentOptions("c1", null, null, null, null, 0, 0, 0, 0, 0, 0,
+    ["power" => Number(750.0, "power"), "torque" => Number(2.4, "torque")])).unwrap();
+  source = s1.source;
+
+  final s2 = ComponentAssembly.insertComponent(source, reg, "acme.lug", "Pivot Lug",
+    new InsertComponentOptions("c2", null, null, null, null, 120, 0, 0, 90, 0, 0,
+    ["width" => Number(55.0, "length")])).unwrap();
+  source = s2.source;
+
+  final s3 = ComponentAssembly.insertComponent(source, reg, "supplier.bearing", "Shaft Bearing",
+    new InsertComponentOptions("c3", null, null, "deadbeef01234567", null, 120, 0, 20, 0, 0, 0,
+    ["lubrication" => Text("oil")])).unwrap();
+  source = s3.source;
+
+  final s4 = ComponentAssembly.insertComponent(source, reg, "archkit.window-unit", "Inspection Window",
+    new InsertComponentOptions("c4", null, null, null, null, 0, 500, 0, 0, 0, 0,
+    ["style" => Text("casement"), "width" => Number(1400.0, "length")],
+    ["wallDepth" => Number(250.0, "length")])).unwrap();
+  source = s4.source;
+
+  // Inserting a second servo reuses the existing `use "servo"` declaration (no duplicate `use`).
+  final s5 = ComponentAssembly.insertComponent(source, reg, "acme.servo", "Aux Servo",
+    new InsertComponentOptions("c5")).unwrap();
+  source = s5.source;
+  Expect.equal(s5.alias, s1.alias);
+  Expect.that(source.startsWith("// Mixed ADR-006 assembly"));
+
+  // Open and verify all 4 source kinds resolved and built pure-data blueprints + hashes.
+  final opened = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!opened.hasErrors());
+  Expect.equal(opened.uses.length, 4);
+  Expect.equal(opened.resolved.length, 5);
+  Expect.equal(opened.unresolved.length, 0);
+
+  final occServo = opened.occurrence("c1");
+  if (occServo == null) throw new Exception("Missing c1");
+  final occLug = opened.occurrence("c2");
+  if (occLug == null) throw new Exception("Missing c2");
+  final occBearing = opened.occurrence("c3");
+  if (occBearing == null) throw new Exception("Missing c3");
+  final occWindow = opened.occurrence("c4");
+  if (occWindow == null) throw new Exception("Missing c4");
+
+  Expect.that(occServo.sourceKind.match(Code));
+  Expect.that(occLug.sourceKind.match(HxonPart));
+  Expect.that(occBearing.sourceKind.match(PinnedAsset));
+  Expect.that(occWindow.sourceKind.match(Assembly));
+  Expect.that(occLug.pose.isValid());
+  Expect.that(Math.abs(occLug.pose.ox - 120.0) < 1e-6 && Math.abs(occLug.pose.xy - 1.0) < 1e-6);
+
+  for (id in ["c1", "c2", "c3", "c4", "c5"]) {
+    final bp = opened.blueprint(id);
+    Expect.that(bp != null);
+    final h = opened.hash(id);
+    Expect.that(h != null && h.length == 64);
+  }
+
+  // Uniform inspect() works identically across all 4 kinds, including dynamic FieldControls from describe().
+  final servoFrame = ComponentAssembly.inspectParam(opened, "c1", "frame").unwrap();
+  Expect.that(servoFrame.source.match(SchemaDefault) && !servoFrame.canReset);
+  Expect.that(servoFrame.control.hints.catalog && servoFrame.control.hints.choices.length == 2); // 750W restricts frames
+
+  final lugWidth = ComponentAssembly.inspectParam(opened, "c2", "width").unwrap();
+  Expect.that(lugWidth.source.match(Authored) && lugWidth.canReset);
+  Expect.that(lugWidth.value.match(Number(55.0, "length")));
+
+  final bearingLube = ComponentAssembly.inspectParam(opened, "c3", "lubrication").unwrap();
+  Expect.that(bearingLube.source.match(Authored) && bearingLube.value.match(Text("oil")));
+
+  final windowWidth = ComponentAssembly.inspectParam(opened, "c4", "width").unwrap();
+  Expect.that(windowWidth.source.match(Authored));
+  Expect.that(windowWidth.control.hints.maximum == 1800.0); // casement dynamic max
+
+  // Edit via unified setInput + setHostInput, save, reopen, and verify blueprint hash changes cleanly.
+  final oldWindowHash = opened.hash("c4") ?? "";
+  final editedSource = ComponentAssembly.setHostInput(source, "c4", "wallDepth", Number(320.0, "length")).unwrap();
+  final reopened = ComponentAssembly.open(editedSource, reg).unwrap();
+  Expect.that(!reopened.hasErrors());
+  Expect.that((reopened.hash("c4") ?? "") != oldWindowHash);
+  final windowBp = reopened.blueprint("c4");
+  Expect.that(windowBp != null);
+  if (windowBp != null) {
+    final bp:Blueprint = windowBp;
+    final schedule = bp.facet("archkit.schedule");
+    Expect.that(schedule != null);
+    if (schedule != null) {
+      final f:BlueprintFacet = schedule;
+      final depthVal = f.fields.get("wallDepth");
+      Expect.that(depthVal != null);
+      if (depthVal != null) Expect.that(depthVal.match(Number(320.0, "length")));
+    }
+  }
+}
+
+@:test function formulasPinsInheritanceResetAndMakeUnique():Void {
+  final reg = fullRegistry();
+  final source =
+    'assembly "Gantry" {
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "lug" { package = "acme.lug" version = "1.0" }
+
+  param "basePower" { value = 400W export = true }
+  param "span" { value = 200mm }
+
+  variant "Heavy" #v1 {
+    of = "servo"
+    set "power" { value = param.basePower.value * 2 }
+    set "sealing" { value = "IP67" }
+    set "cableLength" { value = 3000mm }
+  }
+
+  component "Drive A" #c1 {
+    of = "servo"
+    variant = "v1"
+    x = param.span.value / 2
+    set "shaft" { value = 16mm }
+    // Equal-value pin: matches variant value "IP67", must stay Authored!
+    set "sealing" { value = "IP67" }
+  }
+
+  component "Drive B" #c2 {
+    of = "servo"
+    variant = "v1"
+  }
+
+  component "Bracket" #c3 {
+    of = "lug"
+    set "width" { value = component.id_c1.set.shaft.value * 4 }
+  }
+
+  mate "Flange" #m1 { from = "c1.flange" to = "c3.base" kind = "fixed" }
+  mate { from = "c2.flange" to = "c3.base" }
+  port "mainShaft" { target = "c1.shaft" }
+}';
+
+  final opened = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!opened.hasErrors());
+  Expect.equal(opened.mates.length, 2);
+  Expect.equal(opened.ports.length, 1);
+  Expect.that(opened.param("basePower")?.exported == true);
+
+  // Cross-block formulas evaluated with metric units (W, mm, deg, Nm).
+  final c1 = opened.occurrence("c1");
+  final c3 = opened.occurrence("c3");
+  if (c1 == null || c3 == null) throw new Exception("Missing c1 or c3");
+  Expect.that(Math.abs(c1.pose.ox - 100.0) < 1e-6); // param.span.value / 2 = 100mm
+  Expect.that(c1.resolvedInputs.get("power")?.match(Number(800.0, "power")) == true);
+  Expect.that(c3.resolvedInputs.get("width")?.match(Number(64.0, "length")) == true); // 16mm * 4
+
+  // Promoted port on assembly blueprint composes occurrence pose (100, 0, 0) + datum (0, 0, 120).
+  final asmBp = opened.toBlueprint("acme.gantry", "1.0");
+  final promoted = asmBp.port("mainShaft");
+  Expect.that(promoted != null);
+  if (promoted != null) switch promoted.anchor {
+    case DatumFrame(p):
+      Expect.that(Math.abs(p.ox - 100.0) < 1e-6 && Math.abs(p.oz - 120.0) < 1e-6);
+    default: Expect.that(false);
+  }
+
+  // Inspect precedence, formula flags, equal-value pins, and canReset.
+  final c1Power = ComponentAssembly.inspectParam(opened, "c1", "power").unwrap();
+  Expect.that(c1Power.source.match(Inherited("v1")) && c1Power.formula && !c1Power.canReset);
+  final c1Sealing = ComponentAssembly.inspectParam(opened, "c1", "sealing").unwrap();
+  Expect.that(c1Sealing.source.match(Authored) && !c1Sealing.formula && c1Sealing.canReset);
+  final c2Sealing = ComponentAssembly.inspectParam(opened, "c2", "sealing").unwrap();
+  Expect.that(c2Sealing.source.match(Inherited("v1")) && !c2Sealing.canReset);
+
+  // Formula protection: refuse to overwrite or reset a formula on #v1 or #c3.
+  Expect.that(ComponentAssembly.setInput(source, "v1", "power", Number(500.0, "power")).isErr());
+  Expect.that(ComponentAssembly.setInput(source, "v1", "power", null).isErr());
+  Expect.that(ComponentAssembly.setInput(source, "c3", "width", Number(50.0, "length")).isErr());
+  Expect.that(ComponentAssembly.setInput(source, "c3", "width", null).isErr());
+
+  // Equal-value pin survives variant change! Change #v1 sealing to "IP54": #c1 stays "IP67", #c2 becomes "IP54".
+  final sVariantEdit = ComponentAssembly.setInput(source, "v1", "sealing", Text("IP54")).unwrap();
+  final afterVariant = ComponentAssembly.open(sVariantEdit, reg).unwrap();
+  Expect.that(ComponentAssembly.inspectParam(afterVariant, "c1", "sealing").unwrap().value.match(Text("IP67")));
+  Expect.that(ComponentAssembly.inspectParam(afterVariant, "c2", "sealing").unwrap().value.match(Text("IP54")));
+
+  // Resetting #c1's sealing removes the local pin and inherits "IP54" from #v1.
+  final sReset = ComponentAssembly.setInput(sVariantEdit, "c1", "sealing", null).unwrap();
+  final afterReset = ComponentAssembly.open(sReset, reg).unwrap();
+  final c1SealingAfter = ComponentAssembly.inspectParam(afterReset, "c1", "sealing").unwrap();
+  Expect.that(c1SealingAfter.source.match(Inherited("v1")) && c1SealingAfter.value.match(Text("IP54")));
+
+  // Explicit null pin (Value.Nil) overrides variant's 3000mm cableLength; reset (Haxeon null) restores 3000mm.
+  final sNullPin = ComponentAssembly.setInput(sReset, "c1", "cableLength", Value.Nil).unwrap();
+  final afterNullPin = ComponentAssembly.open(sNullPin, reg).unwrap();
+  final c1CablePin = ComponentAssembly.inspectParam(afterNullPin, "c1", "cableLength").unwrap();
+  Expect.that(c1CablePin.source.match(Authored) && c1CablePin.value.match(Nil) && c1CablePin.canReset);
+  final c1Bp = afterNullPin.blueprint("c1");
+  Expect.that(c1Bp != null);
+  if (c1Bp != null) {
+    final bp:Blueprint = c1Bp;
+    final rating = bp.facet("machinekit.motor-rating");
+    Expect.that(rating != null);
+    if (rating != null) {
+      final f:BlueprintFacet = rating;
+      final cableVal = f.fields.get("cableLength");
+      Expect.that(cableVal != null);
+      if (cableVal != null) Expect.that(cableVal.match(Nil));
+    }
+  }
+
+  final sNullReset = ComponentAssembly.setInput(sNullPin, "c1", "cableLength", null).unwrap();
+  final afterNullReset = ComponentAssembly.open(sNullReset, reg).unwrap();
+  final c1CableRestored = ComponentAssembly.inspectParam(afterNullReset, "c1", "cableLength").unwrap();
+  Expect.that(c1CableRestored.source.match(Inherited("v1"))
+    && c1CableRestored.value.match(Number(3000.0, "length")));
+
+  // makeUnique forks #v1 into #v2 for #c1, preserving #v1's formula and #c1's local overrides + mates.
+  Expect.that(ComponentAssembly.makeUnique(sNullReset, "c1", "bad {}", "Bad").isErr());
+  final sUnique = ComponentAssembly.makeUnique(sNullReset, "c1", "v2", "Custom Drive A").unwrap();
+  final afterUnique = ComponentAssembly.open(sUnique, reg).unwrap();
+  Expect.that(!afterUnique.hasErrors());
+  final v2Power = ComponentAssembly.inspectParam(afterUnique, "v2", "power").unwrap();
+  Expect.that(v2Power.formula && v2Power.value.match(Number(800.0, "power")));
+  final c1Shaft = ComponentAssembly.inspectParam(afterUnique, "c1", "shaft").unwrap();
+  Expect.that(c1Shaft.source.match(Authored) && c1Shaft.value.match(Number(16.0, "length")));
+  Expect.equal(afterUnique.occurrence("c1")?.variantId ?? "", "v2");
+  Expect.equal(afterUnique.occurrence("c2")?.variantId ?? "", "v1");
+
+  // Editing #v2's sealing affects ONLY #c1, leaving #c2 on #v1 untouched.
+  final sForkEdit = ComponentAssembly.setInput(sUnique, "v2", "sealing", Text("IP67")).unwrap();
+  final afterForkEdit = ComponentAssembly.open(sForkEdit, reg).unwrap();
+  Expect.that(ComponentAssembly.inspectParam(afterForkEdit, "c1", "sealing").unwrap().value.match(Text("IP67")));
+  Expect.that(ComponentAssembly.inspectParam(afterForkEdit, "c2", "sealing").unwrap().value.match(Text("IP54")));
+}
+
+@:test function missingPackageOpensEditsAndRecoversLosslessly():Void {
+  final partial = new ComponentRegistry();
+  partial.register(servoDescriptor()).unwrap();
+
+  final source =
+    '// Preserve this header comment
+assembly "Workcell" {
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "gripper" { component = "vendor.gripper" version = "2.1" }
+
+  variant "Fast" #v1 {
+    of = "gripper"
+    set "stroke" { value = 40mm }
+  }
+
+  component "Drive" #c1 {
+    of = "servo"
+    set "power" { value = 400W }
+  }
+
+  component "Gripper" #c2 {
+    of = "gripper"
+    variant = "v1"
+    x = 150mm
+    set "force" { value = 80N }
+    host "supplyBar" { value = 6 }
+  }
+
+  mate "Mount" #m1 { from = "c1.flange" to = "c2.base" kind = "fixed" }
+}';
+
+  // Opens cleanly despite missing vendor.gripper@2.1 package!
+  final opened = ComponentAssembly.open(source, partial).unwrap();
+  Expect.equal(opened.resolved.length, 1);
+  Expect.equal(opened.unresolved.length, 1);
+  Expect.equal(opened.mates.length, 1);
+  Expect.that(!opened.hasErrors()); // missing package is a non-fatal Warning diagnostic
+
+  final missing = opened.unresolvedOccurrence("c2");
+  if (missing == null) throw new Exception("Missing unresolved c2");
+  Expect.equal(missing.diagnostic.code, "assembly.missingPackage");
+  Expect.equal(missing.diagnostic.severity, Warning);
+  Expect.equal(missing.componentId ?? "", "vendor.gripper");
+  Expect.equal(missing.version ?? "", "2.1");
+  Expect.that(missing.authoredInputs.get("force")?.value.match(Number(80.0, "force")) == true);
+  Expect.that(missing.hostInputs.get("supplyBar")?.value.match(Number(6.0, "")) == true);
+
+  // Uniform inspect() still works on the unresolved occurrence.
+  final missingForce = ComponentAssembly.inspectParam(opened, "c2", "force").unwrap();
+  Expect.that(missingForce.source.match(Authored) && missingForce.value.match(Number(80.0, "force")));
+  final missingStroke = ComponentAssembly.inspectParam(opened, "c2", "stroke").unwrap();
+  Expect.that(missingStroke.source.match(Inherited("v1")) && missingStroke.value.match(Number(40.0, "length")));
+
+  // Edit both the resolved component and the missing-package component, preserving comments & mates.
+  var saved = ComponentAssembly.setInput(source, "c1", "power", Number(750.0, "power")).unwrap();
+  saved = ComponentAssembly.setInput(saved, "c2", "force", Number(95.0, "force")).unwrap();
+  Expect.that(saved.startsWith("// Preserve this header comment"));
+  Expect.that(saved.contains('mate "Mount" #m1'));
+  Expect.that(saved.contains('host "supplyBar"'));
+
+  // Fork registry and add vendor.gripper@2.1 -> reopens and resolves cleanly!
+  final complete = partial.fork();
+  final gripper = new ComponentDescriptor("vendor.gripper", "Pneumatic Gripper", "2.1", PinnedAsset, [
+    new InputSpec("stroke", "quantity:length", Number(20.0, "length"), "mm"),
+    new InputSpec("force", "quantity:force", Number(50.0, "force"), "N")
+  ], [
+    new HostInputSpec("supplyBar", "Float", true)
+  ], (inputs, host) -> {
+    Ok(new Blueprint("vendor.gripper", "2.1", PinnedAsset("vendor/gripper.step", "cafe1234", "step"), [
+      BlueprintPort.datum("base", "machinekit.flange", BlueprintPose.identity())
+    ], [
+      new BlueprintFacet("vendor.pneumatic", [
+        "stroke" => inputs.get("stroke") ?? Value.Nil,
+        "force" => inputs.get("force") ?? Value.Nil,
+        "supplyBar" => host.get("supplyBar") ?? Value.Nil
+      ])
+    ], []));
+  });
+  complete.register(gripper).unwrap();
+
+  // Original partial registry is still isolated and does NOT have vendor.gripper.
+  Expect.that(!partial.has("vendor.gripper", "2.1"));
+
+  final recovered = ComponentAssembly.open(saved, complete).unwrap();
+  Expect.that(!recovered.hasErrors());
+  Expect.equal(recovered.unresolved.length, 0);
+  Expect.equal(recovered.resolved.length, 2);
+  final c2 = recovered.occurrence("c2");
+  if (c2 == null) throw new Exception("Missing recovered c2");
+  Expect.that(c2.resolvedInputs.get("stroke")?.match(Number(40.0, "length")) == true);
+  Expect.that(c2.resolvedInputs.get("force")?.match(Number(95.0, "force")) == true);
+  Expect.that(c2.resolvedHost.get("supplyBar")?.match(Number(6.0, "")) == true);
+  Expect.that(c2.blueprint != null && c2.hash != null && c2.hash.length == 64);
+
+  // Duplicate `use` alias is reported as a diagnostic without failing open().
+  final dupSource =
+    'assembly "Dup" {
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "servo" { component = "acme.servo" version = "1.0" }
+  component "Drive" #c1 { of = "servo" }
+}';
+  final dupOpened = ComponentAssembly.open(dupSource, complete).unwrap();
+  Expect.that(dupOpened.diagnostics.exists(d -> d.code == "assembly.duplicateUse"));
+  Expect.equal(dupOpened.resolved.length, 1);
+}
+
+@:test function scopedRegistryIsolationProducesDistinctBlueprintsAndHashes():Void {
+  final base = new ComponentRegistry();
+  final regA = base.fork();
+  final regB = base.fork();
+
+  // Same component ID and version, different generator implementations in isolated registries.
+  regA.register(servoDescriptor("acme.servo", "1.0", 1.0)).unwrap();
+  regB.register(servoDescriptor("acme.servo", "1.0", 1.5)).unwrap();
+
+  final source =
+    'assembly "Shared Design" {
+  use "servo" { component = "acme.servo" version = "1.0" }
+  component "Drive" #c1 {
+    of = "servo"
+    set "power" { value = 400W }
+  }
+}';
+
+  final evalA = ComponentAssembly.open(source, regA).unwrap();
+  final evalB = ComponentAssembly.open(source, regB).unwrap();
+  Expect.that(!evalA.hasErrors() && !evalB.hasErrors());
+
+  final hashA = evalA.hash("c1") ?? "";
+  final hashB = evalB.hash("c1") ?? "";
+  Expect.equal(hashA.length, 64);
+  Expect.equal(hashB.length, 64);
+  Expect.that(hashA != hashB);
+
+  // Re-evaluating against regA is deterministic and unaffected by regB.
+  final evalA2 = ComponentAssembly.open(source, regA).unwrap();
+  Expect.equal(evalA2.hash("c1") ?? "", hashA);
+  Expect.that(!base.has("acme.servo", "1.0"));
+}
+
+@:test function exactVersionPinBuildFailuresAndReferenceProtection():Void {
+  final reg = fullRegistry();
+
+  // Exact version pin mismatch produces missing-package diagnostic, then resolves when forked registry adds 2.0.
+  final pinned =
+    'assembly "Pinned" {
+  use "servo" { component = "acme.servo" version = "2.0" }
+  component "Drive" #c1 { of = "servo" }
+}';
+  final miss = ComponentAssembly.open(pinned, reg).unwrap();
+  Expect.equal(miss.unresolved.length, 1);
+  Expect.equal(miss.unresolved[0].diagnostic.code, "assembly.missingPackage");
+  final upgraded = reg.fork();
+  upgraded.register(servoDescriptor("acme.servo", "2.0", 1.2)).unwrap();
+  final hit = ComponentAssembly.open(pinned, upgraded).unwrap();
+  Expect.equal(hit.unresolved.length, 0);
+  Expect.equal(hit.resolved.length, 1);
+  Expect.equal(hit.resolved[0].version, "2.0");
+
+  // Missing required host input and dynamic describe() bound violation still open with assembly.buildFailed
+  // so the inspector can inspect bounds and fix them via setInput / setHostInput.
+  final badWindow =
+    'assembly "Wall" {
+  use "win" { component = "archkit.window-unit" version = "1.0" }
+  component "Window" #w1 {
+    of = "win"
+    set "style" { value = "casement" }
+    set "width" { value = 2200mm }
+  }
+}';
+  final failedOpen = ComponentAssembly.open(badWindow, reg).unwrap();
+  Expect.that(failedOpen.hasErrors());
+  Expect.that(failedOpen.diagnostics.exists(d -> d.code == "assembly.buildFailed"));
+  Expect.that(failedOpen.blueprint("w1") == null);
+  final widthState = ComponentAssembly.inspectParam(failedOpen, "w1", "width").unwrap();
+  Expect.that(widthState.control.hints.maximum == 1800.0);
+
+  // Fix width and supply wallDepth host input -> builds cleanly!
+  var fixed = ComponentAssembly.setInput(badWindow, "w1", "width", Number(1600.0, "length")).unwrap();
+  fixed = ComponentAssembly.setHostInput(fixed, "w1", "wallDepth", Number(240.0, "length")).unwrap();
+  final fixedOpen = ComponentAssembly.open(fixed, reg).unwrap();
+  Expect.that(!fixedOpen.hasErrors());
+  Expect.that(fixedOpen.blueprint("w1") != null);
+
+  // Mate referencing missing port produces assembly.mateMissingPort; mate with 2 labels is rejected.
+  final badMate =
+    'assembly "BadMate" {
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Drive" #c1 { of = "servo" }
+  component "Lug" #c2 { of = "lug" }
+  mate "Wrong" #m1 { from = "c1.nonexistent" to = "c2.base" }
+}';
+  final mateEval = ComponentAssembly.open(badMate, reg).unwrap();
+  Expect.that(mateEval.diagnostics.exists(d -> d.code == "assembly.mateMissingPort"));
+  Expect.that(ComponentAssembly.open(badMate.replace('mate "Wrong"', 'mate "A" "B"'), reg).isErr());
+
+  // Resetting a `set` block referenced by another component's formula is refused by StructureTransaction.
+  final linked =
+    'assembly "Linked" {
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "lug" { component = "acme.lug" version = "1.0" }
+  component "Drive" #c1 { of = "servo" set "shaft" { value = 16mm } }
+  component "Lug" #c2 { of = "lug" set "width" { value = component.id_c1.set.shaft.value * 4 } }
+}';
+  Expect.that(ComponentAssembly.setInput(linked, "c1", "shaft", null).isErr());
+}

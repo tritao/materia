@@ -1,0 +1,1302 @@
+package projectkit.authoring;
+
+import componentkit.Blueprint;
+import componentkit.ComponentContract.ParameterHints;
+import componentkit.ComponentContract.ParameterSource;
+import componentkit.ComponentDescriptor;
+import componentkit.ComponentDiagnostic;
+import componentkit.ComponentRegistry;
+import componentkit.TypeFamily;
+import std.collections.ReadonlyArray;
+import std.document.Block;
+import std.document.Document;
+import std.document.StructureEdit;
+import std.expression.Context;
+import std.expression.Evaluator;
+import std.expression.Expression;
+import std.expression.Value;
+import std.json.Json;
+import std.schema.Schema;
+import std.text.Format;
+import std.text.StringBuilder;
+
+/** One authored `set` or `host` assignment preserved with its original expression text. */
+struct AuthoredAssignment {
+  public final name:String;
+  public final value:Value;
+  public final expression:String;
+  public final formula:Bool;
+  public final offset:Int;
+}
+
+/** One `use` declaration binding a local alias to a component ID and optional version/digest pin. */
+class AssemblyUse {
+  public final alias:String;
+  public final componentId:String;
+  public final version:Null<String>;
+  public final sha256:Null<String>;
+  public final descriptor:Null<ComponentDescriptor>;
+  public final offset:Int;
+
+  public function new(alias:String, componentId:String, version:Null<String>, sha256:Null<String>,
+      descriptor:Null<ComponentDescriptor>, offset:Int) {
+    this.alias = alias;
+    this.componentId = componentId;
+    this.version = version;
+    this.sha256 = sha256;
+    this.descriptor = descriptor;
+    this.offset = offset;
+  }
+}
+
+/** One assembly-level `param` declaration, optionally exported when the assembly is reused as a component. */
+class AssemblyParam {
+  public final name:String;
+  public final value:Null<Value>;
+  public final exported:Bool;
+  public final formula:Bool;
+  public final expression:Null<String>;
+  public final offset:Int;
+
+  public function new(name:String, value:Null<Value>, exported:Bool, formula:Bool, expression:Null<String>,
+      offset:Int) {
+    this.name = name;
+    this.value = value;
+    this.exported = exported;
+    this.formula = formula;
+    this.expression = expression;
+    this.offset = offset;
+  }
+}
+
+/** One reusable `variant` preset targeting a `use` alias. */
+class AssemblyVariant {
+  public final id:String;
+  public final label:String;
+  public final alias:String;
+  public final authoredInputs:Map<String, AuthoredAssignment>;
+  public final offset:Int;
+
+  public function new(id:String, label:String, alias:String, authoredInputs:Map<String, AuthoredAssignment>,
+      offset:Int) {
+    this.id = id;
+    this.label = label;
+    this.alias = alias;
+    this.authoredInputs = authoredInputs;
+    this.offset = offset;
+  }
+}
+
+/** One placed occurrence whose `use` package resolved against the scoped ComponentRegistry. */
+class ResolvedOccurrence {
+  public final id:String;
+  public final label:String;
+  public final alias:String;
+  public final componentId:String;
+  public final version:String;
+  public final sourceKind:ComponentSourceKind;
+  public final variantId:Null<String>;
+  public final pose:BlueprintPose;
+  public final descriptor:ComponentDescriptor;
+  public final authoredInputs:Map<String, AuthoredAssignment>;
+  public final resolvedInputs:Map<String, Value>;
+  public final hostInputs:Map<String, AuthoredAssignment>;
+  public final resolvedHost:Map<String, Value>;
+  public final interfaceState:InterfaceState;
+  public final blueprint:Null<Blueprint>;
+  public final hash:Null<String>;
+  public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
+
+  public function new(id:String, label:String, alias:String, componentId:String, version:String,
+      sourceKind:ComponentSourceKind, variantId:Null<String>, pose:BlueprintPose, descriptor:ComponentDescriptor,
+      authoredInputs:Map<String, AuthoredAssignment>, resolvedInputs:Map<String, Value>,
+      hostInputs:Map<String, AuthoredAssignment>, resolvedHost:Map<String, Value>, interfaceState:InterfaceState,
+      blueprint:Null<Blueprint>, hash:Null<String>, diagnostics:Array<ComponentDiagnostic>) {
+    this.id = id;
+    this.label = label;
+    this.alias = alias;
+    this.componentId = componentId;
+    this.version = version;
+    this.sourceKind = sourceKind;
+    this.variantId = variantId;
+    this.pose = pose;
+    this.descriptor = descriptor;
+    this.authoredInputs = authoredInputs;
+    this.resolvedInputs = resolvedInputs;
+    this.hostInputs = hostInputs;
+    this.resolvedHost = resolvedHost;
+    this.interfaceState = interfaceState;
+    this.blueprint = blueprint;
+    this.hash = hash;
+    this.diagnostics = diagnostics;
+  }
+}
+
+/** One placed occurrence whose package is missing or unresolved, preserved intact for editing and retry. */
+class UnresolvedOccurrence {
+  public final id:String;
+  public final label:String;
+  public final alias:String;
+  public final componentId:Null<String>;
+  public final version:Null<String>;
+  public final variantId:Null<String>;
+  public final pose:BlueprintPose;
+  public final authoredInputs:Map<String, AuthoredAssignment>;
+  public final hostInputs:Map<String, AuthoredAssignment>;
+  public final diagnostic:ComponentDiagnostic;
+
+  public function new(id:String, label:String, alias:String, componentId:Null<String>, version:Null<String>,
+      variantId:Null<String>, pose:BlueprintPose, authoredInputs:Map<String, AuthoredAssignment>,
+      hostInputs:Map<String, AuthoredAssignment>, diagnostic:ComponentDiagnostic) {
+    this.id = id;
+    this.label = label;
+    this.alias = alias;
+    this.componentId = componentId;
+    this.version = version;
+    this.variantId = variantId;
+    this.pose = pose;
+    this.authoredInputs = authoredInputs;
+    this.hostInputs = hostInputs;
+    this.diagnostic = diagnostic;
+  }
+}
+
+/** One port-to-port mate connecting two occurrences. */
+struct AssemblyMate {
+  public final id:Null<String>;
+  public final label:String;
+  public final from:String;
+  public final to:String;
+  public final kind:String;
+  public final offset:Int;
+}
+
+/** One child port promoted onto the assembly boundary so the assembly can be placed as a component. */
+struct AssemblyPromotedPort {
+  public final name:String;
+  public final target:String;
+  public final resolved:Null<BlueprintPort>;
+  public final offset:Int;
+}
+
+/** Uniform inspector state for a single parameter on any component occurrence or variant. */
+struct AssemblyParameterState {
+  public final spec:InputSpec;
+  public final value:Value;
+  public final source:ParameterSource;
+  public final formula:Bool;
+  public final expression:Null<String>;
+  public final canReset:Bool;
+  public final control:FieldControl;
+}
+
+/** Optional placement, identity, variant and initial assignments for `ComponentAssembly.insertComponent`. */
+class InsertComponentOptions {
+  public final id:Null<String>;
+  public final alias:Null<String>;
+  public final version:Null<String>;
+  public final sha256:Null<String>;
+  public final variantId:Null<String>;
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final yaw:Float;
+  public final pitch:Float;
+  public final roll:Float;
+  public final inputs:Null<Map<String, Value>>;
+  public final host:Null<Map<String, Value>>;
+
+  public function new(?id:String, ?alias:String, ?version:String, ?sha256:String, ?variantId:String,
+      x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0,
+      ?inputs:Map<String, Value>, ?host:Map<String, Value>) {
+    this.id = id;
+    this.alias = alias;
+    this.version = version;
+    this.sha256 = sha256;
+    this.variantId = variantId;
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.yaw = yaw;
+    this.pitch = pitch;
+    this.roll = roll;
+    this.inputs = inputs;
+    this.host = host;
+  }
+}
+
+/** Pure-data evaluated view of a fixed-grammar HXON assembly against a scoped ComponentRegistry. */
+class EvaluatedAssembly {
+  public final name:String;
+  public final lengthUnit:String;
+  public final source:String;
+  public final document:Document;
+  public final uses:ReadonlyArray<AssemblyUse>;
+  public final params:ReadonlyArray<AssemblyParam>;
+  public final variants:ReadonlyArray<AssemblyVariant>;
+  public final resolved:ReadonlyArray<ResolvedOccurrence>;
+  public final unresolved:ReadonlyArray<UnresolvedOccurrence>;
+  public final mates:ReadonlyArray<AssemblyMate>;
+  public final ports:ReadonlyArray<AssemblyPromotedPort>;
+  public final diagnostics:ReadonlyArray<ComponentDiagnostic>;
+
+  final usesByAlias:Map<String, AssemblyUse>;
+  final paramsByName:Map<String, AssemblyParam>;
+  final variantsById:Map<String, AssemblyVariant>;
+  final resolvedById:Map<String, ResolvedOccurrence>;
+  final unresolvedById:Map<String, UnresolvedOccurrence>;
+
+  internal function new(name:String, lengthUnit:String, source:String, document:Document, uses:Array<AssemblyUse>,
+      params:Array<AssemblyParam>, variants:Array<AssemblyVariant>, resolved:Array<ResolvedOccurrence>,
+      unresolved:Array<UnresolvedOccurrence>, mates:Array<AssemblyMate>, ports:Array<AssemblyPromotedPort>,
+      diagnostics:Array<ComponentDiagnostic>) {
+    this.name = name;
+    this.lengthUnit = lengthUnit;
+    this.source = source;
+    this.document = document;
+    this.uses = uses;
+    this.params = params;
+    this.variants = variants;
+    this.resolved = resolved;
+    this.unresolved = unresolved;
+    this.mates = mates;
+    this.ports = ports;
+    this.diagnostics = diagnostics;
+    usesByAlias = new Map();
+    for (u in uses) if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);
+    paramsByName = new Map();
+    for (p in params) if (!paramsByName.exists(p.name)) paramsByName.set(p.name, p);
+    variantsById = new Map();
+    for (v in variants) if (!variantsById.exists(v.id)) variantsById.set(v.id, v);
+    resolvedById = new Map();
+    for (r in resolved) if (!resolvedById.exists(r.id)) resolvedById.set(r.id, r);
+    unresolvedById = new Map();
+    for (u in unresolved) if (!unresolvedById.exists(u.id)) unresolvedById.set(u.id, u);
+  }
+
+  public function useByAlias(alias:String):Null<AssemblyUse> return usesByAlias.get(alias);
+
+  public function param(name:String):Null<AssemblyParam> return paramsByName.get(name);
+
+  public function variant(id:String):Null<AssemblyVariant> return variantsById.get(id);
+
+  public function occurrence(id:String):Null<ResolvedOccurrence> return resolvedById.get(id);
+
+  public function unresolvedOccurrence(id:String):Null<UnresolvedOccurrence> return unresolvedById.get(id);
+
+  public function blueprint(id:String):Null<Blueprint> return resolvedById.get(id)?.blueprint;
+
+  public function hash(id:String):Null<String> return resolvedById.get(id)?.hash;
+
+  public function hasErrors():Bool {
+    for (d in diagnostics) if (d.severity == Error) return true;
+    return false;
+  }
+
+  /** Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports. */
+  public function toBlueprint(componentId:String, version:String,
+      ?facets:Array<BlueprintFacet>):Blueprint {
+    final children:Array<BlueprintChild> = [];
+    for (occ in resolved) {
+      children.push(new BlueprintChild(occ.id, occ.componentId, occ.version, occ.resolvedInputs, occ.pose));
+    }
+    final promoted:Array<BlueprintPort> = [];
+    for (p in ports) {
+      if (p.resolved != null) promoted.push(p.resolved);
+    }
+    return new Blueprint(componentId, version, SubAssembly(children), promoted, facets ?? [], diagnostics);
+  }
+}
+
+/**
+ * Pure-data evaluator, uniform inspector, and source-preserving editor for the fixed ADR-006
+ * HXON assembly grammar (`assembly.schema.hxon`). Has zero native CAD and zero MachineKit dependency.
+ */
+class ComponentAssembly {
+  static final parsedSchema = switch Schema.parse(Embed.text("../assembly.schema.hxon")) {
+    case Ok(s): s;
+    case Err(error): throw new Exception('Invalid assembly.schema.hxon: $error');
+  };
+
+  public static function schema():Schema return parsedSchema;
+
+  /** Standard physical units supported in assembly expressions (canonical base units: mm, deg, W, Nm, ...). */
+  public static function context():Context {
+    final ctx = new Context();
+    // Length (canonical: mm)
+    ctx.units.set("mm", {factor: 1.0, dimension: "length"});
+    ctx.units.set("cm", {factor: 10.0, dimension: "length"});
+    ctx.units.set("m", {factor: 1000.0, dimension: "length"});
+    ctx.units.set("in", {factor: 25.4, dimension: "length"});
+    ctx.units.set("ft", {factor: 304.8, dimension: "length"});
+    // Angle (canonical: deg)
+    ctx.units.set("deg", {factor: 1.0, dimension: "angle"});
+    ctx.units.set("rad", {factor: 180.0 / Math.PI, dimension: "angle"});
+    // Power (canonical: W)
+    ctx.units.set("W", {factor: 1.0, dimension: "power"});
+    ctx.units.set("kW", {factor: 1000.0, dimension: "power"});
+    ctx.units.set("mW", {factor: 0.001, dimension: "power"});
+    // Torque (canonical: Nm)
+    ctx.units.set("Nm", {factor: 1.0, dimension: "torque"});
+    ctx.units.set("mNm", {factor: 0.001, dimension: "torque"});
+    ctx.units.set("Nmm", {factor: 0.001, dimension: "torque"});
+    // Force (canonical: N)
+    ctx.units.set("N", {factor: 1.0, dimension: "force"});
+    ctx.units.set("kN", {factor: 1000.0, dimension: "force"});
+    // Mass (canonical: kg)
+    ctx.units.set("kg", {factor: 1.0, dimension: "mass"});
+    ctx.units.set("g", {factor: 0.001, dimension: "mass"});
+    // Time (canonical: s)
+    ctx.units.set("s", {factor: 1.0, dimension: "time"});
+    ctx.units.set("ms", {factor: 0.001, dimension: "time"});
+    ctx.units.set("min", {factor: 60.0, dimension: "time"});
+    // Electrical / rotational
+    ctx.units.set("V", {factor: 1.0, dimension: "voltage"});
+    ctx.units.set("mV", {factor: 0.001, dimension: "voltage"});
+    ctx.units.set("A", {factor: 1.0, dimension: "current"});
+    ctx.units.set("mA", {factor: 0.001, dimension: "current"});
+    ctx.units.set("Hz", {factor: 1.0, dimension: "frequency"});
+    ctx.units.set("kHz", {factor: 1000.0, dimension: "frequency"});
+    ctx.units.set("rpm", {factor: 1.0, dimension: "angular_velocity"});
+    return ctx;
+  }
+
+  /** Canonical suffix (factor = 1.0) for encoding a quantity dimension back to HXON source. */
+  public static function canonicalUnit(dimension:String):Null<String> {
+    return switch dimension {
+      case "length": "mm";
+      case "angle": "deg";
+      case "power": "W";
+      case "torque": "Nm";
+      case "force": "N";
+      case "mass": "kg";
+      case "time": "s";
+      case "voltage": "V";
+      case "current": "A";
+      case "frequency": "Hz";
+      case "angular_velocity": "rpm";
+      default: null;
+    };
+  }
+
+  /**
+   * Parse, schema-validate and evaluate a fixed-grammar assembly against a scoped ComponentRegistry.
+   * Missing packages and duplicate `use` aliases produce structured diagnostics rather than failing open().
+   */
+  public static function open(source:String, registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+    for (child in root.children) {
+      if (child.kind == "mate" && child.labels.length > 1)
+        return Err('Wrong label count for mate: expected 0 or 1, found ${child.labels.length}');
+    }
+    final pathFn = blockPaths();
+    final ctx = context();
+    final model = try parsedSchema.validate(doc, ctx, pathFn);
+
+    final assemblyName = root.labels[0];
+    final lengthUnit = switch try model.resolve(pathFn(root) + ".length_unit") {
+      case Text(u): u;
+      default: "mm";
+    };
+
+    final diagnostics:Array<ComponentDiagnostic> = [];
+    final uses:Array<AssemblyUse> = [];
+    final usesByAlias = new Map<String, AssemblyUse>();
+    final useErrors = new Map<String, ComponentDiagnostic>();
+    final params:Array<AssemblyParam> = [];
+    final paramNames = new Map<String, Bool>();
+    final variants:Array<AssemblyVariant> = [];
+    final variantsById = new Map<String, AssemblyVariant>();
+
+    // Pass 1: collect `use`, `param`, and `variant` declarations.
+    for (block in root.children) {
+      final prefix = pathFn(block);
+      switch block.kind {
+        case "use":
+          final alias = block.labels[0];
+          if (alias.trim() == "") {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidUse", "", "Empty use alias", Error, block.start));
+            continue;
+          }
+          final compText = resolveOptionalString(model, block, prefix, "component");
+          final pkgText = resolveOptionalString(model, block, prefix, "package");
+          final versionText = resolveOptionalString(model, block, prefix, "version");
+          final shaText = resolveOptionalString(model, block, prefix, "sha256");
+
+          if (usesByAlias.exists(alias)) {
+            diagnostics.push(new ComponentDiagnostic("assembly.duplicateUse", alias,
+              'Duplicate use alias "$alias"', Error, block.start));
+            continue;
+          }
+          var componentId = "";
+          var resolveDiag:Null<ComponentDiagnostic> = null;
+          if ((compText == null || compText.trim() == "") && (pkgText == null || pkgText.trim() == "")) {
+            resolveDiag = new ComponentDiagnostic("assembly.useMissingComponent", alias,
+              'use "$alias" must specify "component" or "package"', Error, block.start);
+          } else if (compText != null && pkgText != null && compText != pkgText) {
+            componentId = compText;
+            resolveDiag = new ComponentDiagnostic("assembly.useConflict", alias,
+              'use "$alias" specifies conflicting component "$compText" and package "$pkgText"', Error, block.start);
+          } else {
+            componentId = (compText != null && compText.trim() != "") ? compText : (pkgText ?? "");
+          }
+
+          var descriptor:Null<ComponentDescriptor> = null;
+          if (resolveDiag == null) {
+            final pin = (versionText != null && versionText.trim() != "") ? versionText : null;
+            switch registry.resolve(componentId, pin) {
+              case Ok(found):
+                descriptor = found;
+              case Err(reason):
+                resolveDiag = new ComponentDiagnostic("assembly.missingPackage", alias, reason, Warning, block.start);
+            }
+          }
+          if (resolveDiag != null) {
+            diagnostics.push(resolveDiag);
+            useErrors.set(alias, resolveDiag);
+          }
+          final useEntry = new AssemblyUse(alias, componentId, versionText, shaText, descriptor, block.start);
+          uses.push(useEntry);
+          usesByAlias.set(alias, useEntry);
+
+        case "param":
+          final name = block.labels[0];
+          if (paramNames.exists(name)) {
+            diagnostics.push(new ComponentDiagnostic("assembly.duplicateParam", name,
+              'Duplicate param "$name"', Error, block.start));
+            continue;
+          }
+          paramNames.set(name, true);
+          final valField = block.field("value");
+          final value:Null<Value> = valField == null ? null : switch model.resolve(prefix + ".value") {
+            case Ok(v): v;
+            case Err(_): null;
+          };
+          final exported = switch model.resolve(prefix + ".export") {
+            case Ok(Boolean(b)): b;
+            default: false;
+          };
+          final formula = valField != null && !isLiteral(valField.expression);
+          params.push(new AssemblyParam(name, value, exported, formula, valField?.text(), block.start));
+
+        case "variant":
+          final id = block.id ?? ("at_" + block.start);
+          if (block.id == null) {
+            diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
+              'Variant "${block.labels[0]}" is missing an #id', Error, block.start));
+          }
+          final alias = resolveOptionalString(model, block, prefix, "of") ?? "";
+          final sets = collectAssignments(block, "set", pathFn, model, id, diagnostics);
+          final variant = new AssemblyVariant(id, block.labels[0], alias, sets, block.start);
+          variants.push(variant);
+          variantsById.set(id, variant);
+
+        default:
+      }
+    }
+
+    // Pass 2: evaluate every `component` occurrence.
+    final resolved:Array<ResolvedOccurrence> = [];
+    final unresolved:Array<UnresolvedOccurrence> = [];
+    final resolvedById = new Map<String, ResolvedOccurrence>();
+    final unresolvedById = new Map<String, UnresolvedOccurrence>();
+
+    for (block in root.children) {
+      if (block.kind != "component") continue;
+      final prefix = pathFn(block);
+      final id = block.id ?? ("at_" + block.start);
+      if (block.id == null) {
+        diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
+          'Component "${block.labels[0]}" is missing an #id', Error, block.start));
+      }
+      final label = block.labels[0];
+      final alias = resolveOptionalString(model, block, prefix, "of") ?? "";
+      final rawVariant = resolveOptionalString(model, block, prefix, "variant");
+      final variantId = (rawVariant != null && rawVariant.trim() != "") ? rawVariant : null;
+      final pose = evaluatePose(model, prefix);
+      final authoredInputs = collectAssignments(block, "set", pathFn, model, id, diagnostics);
+      final hostInputs = collectAssignments(block, "host", pathFn, model, id, diagnostics);
+
+      final occDiagnostics:Array<ComponentDiagnostic> = [];
+
+      // Validate variant reference if present.
+      var linkedVariant:Null<AssemblyVariant> = null;
+      if (variantId != null) {
+        linkedVariant = variantsById.get(variantId);
+        if (linkedVariant == null) {
+          final d = new ComponentDiagnostic("assembly.missingVariant", id,
+            'Component #$id references missing variant "$variantId"', Error, block.start);
+          occDiagnostics.push(d);
+          diagnostics.push(d);
+        } else if (linkedVariant.alias != alias) {
+          final d = new ComponentDiagnostic("assembly.variantMismatch", id,
+            'Component #$id ("$alias") cannot use variant #$variantId ("${linkedVariant.alias}")', Error, block.start);
+          occDiagnostics.push(d);
+          diagnostics.push(d);
+          linkedVariant = null;
+        }
+      }
+
+      final useEntry = usesByAlias.get(alias);
+      if (useEntry == null) {
+        final diag = new ComponentDiagnostic("assembly.unknownAlias", id,
+          'Component #$id references undeclared use alias "$alias"', Error, block.start);
+        diagnostics.push(diag);
+        final u = new UnresolvedOccurrence(id, label, alias, null, null, variantId, pose, authoredInputs, hostInputs,
+          diag);
+        unresolved.push(u);
+        unresolvedById.set(id, u);
+        continue;
+      }
+
+      final descriptor = useEntry.descriptor;
+      if (descriptor == null) {
+        final cause = useErrors.get(alias);
+        final diag = new ComponentDiagnostic(cause?.code ?? "assembly.missingPackage", id,
+          cause?.message ?? 'Missing component "${useEntry.componentId}"', cause?.severity ?? Warning, block.start);
+        diagnostics.push(diag);
+        final u = new UnresolvedOccurrence(id, label, alias, useEntry.componentId, useEntry.version, variantId, pose,
+          authoredInputs, hostInputs, diag);
+        unresolved.push(u);
+        unresolvedById.set(id, u);
+        continue;
+      }
+
+      // Check for unknown authored inputs on occurrence or variant.
+      for (name => assignment in authoredInputs) {
+        if (descriptor.input(name) == null) {
+          final d = new ComponentDiagnostic("assembly.unknownInput", id,
+            'Unknown input "$name" for component "${descriptor.id}" on #$id', Warning, assignment.offset);
+          occDiagnostics.push(d);
+          diagnostics.push(d);
+        }
+      }
+
+      // Unified ADR-006 precedence: occurrence `set` > variant `set` > descriptor default.
+      final resolvedInputs = new Map<String, Value>();
+      for (spec in descriptor.inputs) {
+        final local = authoredInputs.get(spec.name);
+        if (local != null) {
+          resolvedInputs.set(spec.name, local.value);
+        } else if (linkedVariant != null && linkedVariant.authoredInputs.exists(spec.name)) {
+          final inherited = linkedVariant.authoredInputs.get(spec.name);
+          if (inherited != null) resolvedInputs.set(spec.name, inherited.value);
+        } else if (spec.defaultValue != null) {
+          resolvedInputs.set(spec.name, spec.defaultValue);
+        }
+      }
+
+      final resolvedHost = new Map<String, Value>();
+      for (name => assignment in hostInputs) resolvedHost.set(name, assignment.value);
+
+      final interfaceState = descriptor.describe(resolvedInputs, resolvedHost);
+      for (finding in interfaceState.findings) {
+        final attributed = new ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id, finding.message,
+          finding.severity, finding.offset ?? block.start);
+        occDiagnostics.push(attributed);
+        diagnostics.push(attributed);
+      }
+
+      var blueprint:Null<Blueprint> = null;
+      var hash:Null<String> = null;
+      switch descriptor.build(resolvedInputs, resolvedHost) {
+        case Ok(bp):
+          blueprint = bp;
+          hash = bp.hash();
+          for (finding in bp.findings) {
+            final attributed = new ComponentDiagnostic(finding.code, finding.id == "" ? id : finding.id,
+              finding.message, finding.severity, finding.offset ?? block.start);
+            occDiagnostics.push(attributed);
+            diagnostics.push(attributed);
+          }
+        case Err(reason):
+          final d = new ComponentDiagnostic("assembly.buildFailed", id, reason, Error, block.start);
+          occDiagnostics.push(d);
+          diagnostics.push(d);
+      }
+
+      final occ = new ResolvedOccurrence(id, label, alias, descriptor.id, descriptor.version, descriptor.sourceKind,
+        variantId, pose, descriptor, authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState,
+        blueprint, hash, occDiagnostics);
+      resolved.push(occ);
+      resolvedById.set(id, occ);
+    }
+
+    // Pass 3: evaluate `mate` and promoted `port` blocks.
+    final mates:Array<AssemblyMate> = [];
+    final ports:Array<AssemblyPromotedPort> = [];
+
+    for (block in root.children) {
+      final prefix = pathFn(block);
+      switch block.kind {
+        case "mate":
+          final from = resolveOptionalString(model, block, prefix, "from") ?? "";
+          final to = resolveOptionalString(model, block, prefix, "to") ?? "";
+          final kind = resolveOptionalString(model, block, prefix, "kind") ?? "fixed";
+          final mateLabel = block.labels.length > 0 ? block.labels[0] : "";
+          validatePortRef(from, "mate", block.id ?? mateLabel, block.start, resolvedById, unresolvedById, diagnostics);
+          validatePortRef(to, "mate", block.id ?? mateLabel, block.start, resolvedById, unresolvedById, diagnostics);
+          mates.push(new AssemblyMate(block.id, mateLabel, from, to, kind, block.start));
+
+        case "port":
+          final name = block.labels[0];
+          final target = resolveOptionalString(model, block, prefix, "target") ?? "";
+          final promoted = resolvePromotedPort(name, target, block.start, resolvedById, unresolvedById, diagnostics);
+          ports.push(new AssemblyPromotedPort(name, target, promoted, block.start));
+
+        default:
+      }
+    }
+
+    return Ok(new EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, resolved,
+      unresolved, mates, ports, diagnostics));
+  }
+
+  /**
+   * Unified insertion path for Code, HxonPart, PinnedAsset and Assembly components.
+   * Reuses a matching `use` block if present (or inserts one), then inserts the `component` block losslessly.
+   */
+  public static function insertComponent(source:String, registry:ComponentRegistry, componentId:String, label:String,
+      ?options:InsertComponentOptions):Result<{
+        id:String,
+        alias:String,
+        source:String
+      }, String> {
+    if (label.trim() == "") return Err("Component label must not be empty");
+    final opts = options ?? new InsertComponentOptions();
+    final descriptor = try registry.resolve(componentId, opts.version);
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final root = doc.roots[0];
+
+    final pinVersion = (opts.version != null && opts.version.trim() != "") ? opts.version : descriptor.version;
+    final pinSha = (opts.sha256 != null && opts.sha256.trim() != "") ? opts.sha256 : null;
+
+    // Inspect existing `use` declarations.
+    final existingUses = new Map<String, {componentId:String, version:Null<String>}>();
+    var reusedAlias:Null<String> = null;
+    for (child in root.children) {
+      if (child.kind != "use" || child.labels.length != 1) continue;
+      final a = child.labels[0];
+      final c = literalStringField(child, "component") ?? literalStringField(child, "package") ?? "";
+      final v = literalStringField(child, "version");
+      existingUses.set(a, {componentId: c, version: v});
+      if (reusedAlias == null && c == descriptor.id && (v == null || v == "" || v == pinVersion)) {
+        reusedAlias = a;
+      }
+    }
+
+    var alias:String;
+    var needUse = false;
+    if (opts.alias != null && opts.alias.trim() != "") {
+      alias = opts.alias.trim();
+      final existing = existingUses.get(alias);
+      if (existing != null) {
+        if (existing.componentId != descriptor.id
+          || (existing.version != null && existing.version != "" && existing.version != pinVersion))
+          return Err('Alias "$alias" is already bound to "${existing.componentId}"');
+      } else {
+        needUse = true;
+      }
+    } else if (reusedAlias != null) {
+      alias = reusedAlias;
+    } else {
+      alias = freshAlias(descriptor.id, existingUses);
+      needUse = true;
+    }
+
+    // Choose or validate occurrence #ID.
+    final occId = if (opts.id != null) {
+      if (!isValidBlockId(opts.id)) return Err('Invalid component ID "${opts.id}"');
+      if (doc.byId(opts.id) != null) return Err('Duplicate block ID #${opts.id}');
+      opts.id;
+    } else {
+      freshId(doc, "c");
+    };
+
+    // Validate optional variant link if provided.
+    if (opts.variantId != null && opts.variantId.trim() != "") {
+      final vBlock = doc.byId(opts.variantId);
+      if (vBlock == null || vBlock.kind != "variant")
+        return Err('Unknown variant #${opts.variantId}');
+      final vAlias = literalStringField(vBlock, "of");
+      if (vAlias != alias)
+        return Err('Variant #${opts.variantId} is for "$vAlias", not "$alias"');
+    }
+
+    final edits:Array<StructureEdit> = [];
+    if (needUse) {
+      final useBuf = new StringBuilder();
+      useBuf.append('use ${Json.print(Text(alias))} {\n');
+      useBuf.append('  component = ${Json.print(Text(descriptor.id))}\n');
+      useBuf.append('  version = ${Json.print(Text(pinVersion))}\n');
+      if (pinSha != null) useBuf.append('  sha256 = ${Json.print(Text(pinSha))}\n');
+      useBuf.append('}');
+      edits.push(Insert(root, useBuf.toString()));
+    }
+
+    final compBuf = new StringBuilder();
+    compBuf.append('component ${Json.print(Text(label))} #$occId {\n');
+    compBuf.append('  of = ${Json.print(Text(alias))}\n');
+    if (opts.variantId != null && opts.variantId.trim() != "")
+      compBuf.append('  variant = ${Json.print(Text(opts.variantId))}\n');
+    if (opts.x != 0.0) compBuf.append('  x = ${formatNumber(opts.x)}mm\n');
+    if (opts.y != 0.0) compBuf.append('  y = ${formatNumber(opts.y)}mm\n');
+    if (opts.z != 0.0) compBuf.append('  z = ${formatNumber(opts.z)}mm\n');
+    if (opts.yaw != 0.0) compBuf.append('  yaw = ${formatNumber(opts.yaw)}deg\n');
+    if (opts.pitch != 0.0) compBuf.append('  pitch = ${formatNumber(opts.pitch)}deg\n');
+    if (opts.roll != 0.0) compBuf.append('  roll = ${formatNumber(opts.roll)}deg\n');
+
+    if (opts.inputs != null) {
+      final keys = sortedKeys(opts.inputs);
+      for (key in keys) {
+        final v = opts.inputs.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  set ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    if (opts.host != null) {
+      final keys = sortedKeys(opts.host);
+      for (key in keys) {
+        final v = opts.host.get(key);
+        if (v == null) continue;
+        final encoded = try encodeValue(v);
+        compBuf.append('  host ${Json.print(Text(key))} { value = $encoded }\n');
+      }
+    }
+    compBuf.append('}');
+    edits.push(Insert(root, compBuf.toString()));
+
+    final nextDoc = switch doc.restructure(edits, blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok({id: occId, alias: alias, source: nextDoc.source});
+  }
+
+  /**
+   * Edit or reset a parameter assignment (`set` block) on a `component` occurrence or `variant`.
+   * - Passing `null` removes the local `set` block (resetting to inherited/default).
+   * - Passing `Value.Nil` writes an explicit `value = null` pin.
+   * - Equal-value pins are always preserved as authored `set` blocks.
+   * - Refuses to overwrite or reset an existing formula expression.
+   */
+  public static function setInput(source:String, targetId:String, paramName:String,
+      value:Null<Value>):Result<String, String> {
+    return editChildAssignment(source, targetId, "set", paramName, value, true);
+  }
+
+  /** Edit or reset a `host` input binding on a `component` occurrence. */
+  public static function setHostInput(source:String, occurrenceId:String, hostName:String,
+      value:Null<Value>):Result<String, String> {
+    return editChildAssignment(source, occurrenceId, "host", hostName, value, false);
+  }
+
+  static function editChildAssignment(source:String, targetId:String, childKind:String, name:String,
+      value:Null<Value>, allowVariant:Bool):Result<String, String> {
+    if (name.trim() == "") return Err('Parameter name must not be empty');
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    final target = doc.byId(targetId);
+    if (target == null || (target.kind != "component" && (!allowVariant || target.kind != "variant")))
+      return Err('Unknown ${allowVariant ? "component or variant" : "component"} #$targetId');
+
+    final existing = target.children.find(c -> c.kind == childKind && c.labels.length == 1 && c.labels[0] == name);
+    if (existing != null) {
+      final valField = existing.field("value");
+      if (valField != null && !isLiteral(valField.expression))
+        return Err('Cannot overwrite formula for "$name" on #$targetId; edit the expression in HXON');
+    }
+
+    final nextDoc = if (value == null) {
+      if (existing == null) doc else switch doc.restructure([Delete(existing)], blockPaths()) {
+        case Ok(d): d;
+        case Err(problem): return Err(problem.describe(source));
+      }
+    } else {
+      final encoded = try encodeValue(value);
+      if (existing != null) {
+        switch doc.setField(existing, "value", encoded) {
+          case Ok(d): d;
+          case Err(problem): return Err(problem.describe(source));
+        }
+      } else {
+        final snippet = '$childKind ${Json.print(Text(name))} { value = $encoded }';
+        switch doc.restructure([Insert(target, snippet)], blockPaths()) {
+          case Ok(d): d;
+          case Err(problem): return Err(problem.describe(source));
+        }
+      }
+    };
+    _ = try parsedSchema.validate(nextDoc, context(), blockPaths());
+    return Ok(nextDoc.source);
+  }
+
+  /**
+   * Fork a shared `variant` referenced by `occurrenceId` into a new `variant` `#newVariantId`,
+   * preserving all variant formulas verbatim and retaining all local overrides, hosts, mates and IDs on the occurrence.
+   */
+  public static function makeUnique(source:String, occurrenceId:String, newVariantId:String,
+      label:String):Result<String, String> {
+    if (label.trim() == "") return Err("Variant label must not be empty");
+    if (!isValidBlockId(newVariantId)) return Err('Invalid new variant ID "$newVariantId"');
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+    if (doc.byId(newVariantId) != null) return Err('Duplicate block ID #$newVariantId');
+
+    final occ = doc.byId(occurrenceId);
+    if (occ == null || occ.kind != "component") return Err('Missing component #$occurrenceId');
+    final variantField = occ.field("variant");
+    final currentVariantId = switch variantField?.expression {
+      case Text(id) if (id != ""): id;
+      case Reference(id): id;
+      default: return Err('Component #$occurrenceId is not linked to a variant');
+    };
+    final parent = doc.byId(currentVariantId);
+    if (parent == null || parent.kind != "variant") return Err('Missing variant #$currentVariantId');
+
+    final ofField = parent.field("of");
+    if (ofField == null) return Err('Variant #$currentVariantId is missing its "of" alias');
+
+    final buf = new StringBuilder();
+    buf.append('variant ${Json.print(Text(label))} #$newVariantId {\n');
+    buf.append('  of = ${ofField.text()}\n');
+    for (child in parent.children) {
+      if (child.kind != "set" || child.labels.length != 1) continue;
+      final valField = child.field("value");
+      if (valField == null) continue;
+      buf.append('  set ${Json.print(Text(child.labels[0]))} { value = ${valField.text()} }\n');
+    }
+    buf.append('}');
+
+    final expanded = switch doc.restructure([Insert(doc.roots[0], buf.toString())], blockPaths()) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    final updatedOcc = expanded.byId(occurrenceId);
+    if (updatedOcc == null) return Err('Missing component #$occurrenceId after variant fork');
+    final refText = variantField != null && variantField.expression.match(Reference(_))
+      ? '#$newVariantId' : Json.print(Text(newVariantId));
+    final linked = switch expanded.setField(updatedOcc, "variant", refText) {
+      case Ok(d): d;
+      case Err(problem): return Err(problem.describe(expanded.source));
+    };
+    _ = try parsedSchema.validate(linked, context(), blockPaths());
+    return Ok(linked.source);
+  }
+
+  /**
+   * Uniform inspector view across all component kinds (`Code`, `HxonPart`, `PinnedAsset`, `Assembly`),
+   * unresolved missing-package occurrences, and shared `variant` blocks.
+   */
+  public static function inspect(assembly:EvaluatedAssembly,
+      targetId:String):Result<Array<AssemblyParameterState>, String> {
+    final resolved = assembly.occurrence(targetId);
+    if (resolved != null) return Ok(inspectResolvedOccurrence(assembly, resolved));
+
+    final unresolved = assembly.unresolvedOccurrence(targetId);
+    if (unresolved != null) return Ok(inspectUnresolvedOccurrence(assembly, unresolved));
+
+    final variant = assembly.variant(targetId);
+    if (variant != null) return Ok(inspectVariant(assembly, variant));
+
+    return Err('Unknown component or variant #$targetId');
+  }
+
+  public static function inspectParam(assembly:EvaluatedAssembly, targetId:String,
+      paramName:String):Result<AssemblyParameterState, String> {
+    final states = try inspect(assembly, targetId);
+    for (state in states) if (state.spec.name == paramName) return Ok(state);
+    return Err('Unknown parameter "$paramName" on #$targetId');
+  }
+
+  static function inspectResolvedOccurrence(assembly:EvaluatedAssembly,
+      occ:ResolvedOccurrence):Array<AssemblyParameterState> {
+    final variant = occ.variantId == null ? null : assembly.variant(occ.variantId);
+    final result:Array<AssemblyParameterState> = [];
+    for (spec in occ.descriptor.inputs) {
+      final local = occ.authoredInputs.get(spec.name);
+      final inherited = (local == null && variant != null) ? variant.authoredInputs.get(spec.name) : null;
+      final source:ParameterSource = if (local != null) Authored
+        else if (inherited != null && occ.variantId != null) Inherited(occ.variantId)
+        else SchemaDefault;
+      final formula = local != null ? local.formula : (inherited != null ? inherited.formula : false);
+      final expr = local != null ? local.expression : (inherited != null ? inherited.expression : null);
+      final variantHasFallback = variant != null && variant.authoredInputs.exists(spec.name);
+      final resettable = variantHasFallback || spec.defaultValue != null || !spec.required;
+      final canReset = local != null && !local.formula && resettable;
+      final value = occ.resolvedInputs.get(spec.name) ?? spec.defaultValue ?? Value.Nil;
+      final control = occ.interfaceState.controls.get(spec.name)
+        ?? new FieldControl(spec.hints, true, true, spec.defaultValue);
+      result.push(new AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
+    }
+    return result;
+  }
+
+  static function inspectUnresolvedOccurrence(assembly:EvaluatedAssembly,
+      occ:UnresolvedOccurrence):Array<AssemblyParameterState> {
+    final variant = occ.variantId == null ? null : assembly.variant(occ.variantId);
+    final names = new Map<String, Bool>();
+    for (k in occ.authoredInputs.keys()) names.set(k, true);
+    if (variant != null) for (k in variant.authoredInputs.keys()) names.set(k, true);
+    final sorted = [for (k in names.keys()) k];
+    sorted.sort((a, b) -> std.Comparison.compare(a, b));
+    final result:Array<AssemblyParameterState> = [];
+    for (name in sorted) {
+      final local = occ.authoredInputs.get(name);
+      final inherited = (local == null && variant != null) ? variant.authoredInputs.get(name) : null;
+      final source:ParameterSource = local != null ? Authored
+        : (occ.variantId != null ? Inherited(occ.variantId) : SchemaDefault);
+      final value = local != null ? local.value : (inherited != null ? inherited.value : Value.Nil);
+      final formula = local != null ? local.formula : (inherited != null ? inherited.formula : false);
+      final expr = local != null ? local.expression : (inherited != null ? inherited.expression : null);
+      final canReset = local != null && !local.formula;
+      final spec = new InputSpec(name, "Any");
+      final control = new FieldControl(new ParameterHints(), true, true, null);
+      result.push(new AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
+    }
+    return result;
+  }
+
+  static function inspectVariant(assembly:EvaluatedAssembly,
+      variant:AssemblyVariant):Array<AssemblyParameterState> {
+    final useEntry = assembly.useByAlias(variant.alias);
+    final descriptor = useEntry?.descriptor;
+    if (descriptor == null) {
+      final sorted = sortedKeys(variant.authoredInputs);
+      final result:Array<AssemblyParameterState> = [];
+      for (name in sorted) {
+        final local = variant.authoredInputs.get(name);
+        if (local == null) continue;
+        final spec = new InputSpec(name, "Any");
+        final control = new FieldControl(new ParameterHints(), true, true, null);
+        result.push(new AssemblyParameterState(spec, local.value, Authored, local.formula, local.expression,
+          !local.formula, control));
+      }
+      return result;
+    }
+
+    final resolvedInputs = new Map<String, Value>();
+    for (spec in descriptor.inputs) {
+      final local = variant.authoredInputs.get(spec.name);
+      if (local != null) resolvedInputs.set(spec.name, local.value);
+      else if (spec.defaultValue != null) resolvedInputs.set(spec.name, spec.defaultValue);
+    }
+    final state = descriptor.describe(resolvedInputs, new Map());
+    final result:Array<AssemblyParameterState> = [];
+    for (spec in descriptor.inputs) {
+      final local = variant.authoredInputs.get(spec.name);
+      final source:ParameterSource = local != null ? Authored : SchemaDefault;
+      final value = resolvedInputs.get(spec.name) ?? spec.defaultValue ?? Value.Nil;
+      final formula = local != null && local.formula;
+      final expr = local?.expression;
+      final resettable = spec.defaultValue != null || !spec.required;
+      final canReset = local != null && !local.formula && resettable;
+      final control = state.controls.get(spec.name) ?? new FieldControl(spec.hints, true, true, spec.defaultValue);
+      result.push(new AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
+    }
+    return result;
+  }
+
+  /** Encode any evaluated HXON Value (scalars, quantities, null, lists, records) as valid HXON source text. */
+  public static function encodeValue(value:Value):Result<String, String> {
+    return switch value {
+      case Text(s): Ok(Json.print(Text(s)));
+      case Nil: Ok("null");
+      case Boolean(b): Ok(b ? "true" : "false");
+      case Number(n, dimension):
+        if (!Math.isFinite(n)) return Err("Expected a finite number");
+        final suffix = dimension == "" ? "" : canonicalUnit(dimension);
+        if (dimension != "" && suffix == null) return Err('Unknown unit dimension "$dimension"');
+        Ok(formatNumber(n) + (suffix ?? ""));
+      case List(items):
+        final encoded:Array<String> = [];
+        for (item in items) encoded.push(try encodeValue(item));
+        Ok("[" + encoded.join(", ") + "]");
+      case Record(fields):
+        final keys = sortedKeys(fields);
+        final parts:Array<String> = [];
+        for (k in keys) {
+          final v = fields.get(k);
+          if (v != null) parts.push('$k = ${try encodeValue(v)}');
+        }
+        Ok("{ " + parts.join(", ") + " }");
+    };
+  }
+
+  /**
+   * Hierarchical block path callback compatible with both `Schema.validate` and `Document.restructure`.
+   * Both traversals visit the root `assembly` block before its descendants, so seeing `assembly` populates
+   * parent-qualified paths (`component.id_c1.set.shaft`, `variant.id_v1.set.power`, `param.span`) for every
+   * block in that snapshot without collisions.
+   */
+  internal static function blockPaths():Block->String {
+    final cache = new Map<Block, String>();
+    return block -> {
+      if (block.kind == "assembly") {
+        cache.set(block, "assembly");
+        final usedTop = new Map<String, Bool>();
+        for (child in block.children) {
+          var prefix = topLevelPath(child);
+          if (usedTop.exists(prefix)) prefix = prefix + "_dup_" + child.start;
+          usedTop.set(prefix, true);
+          cache.set(child, prefix);
+          final usedGrand = new Map<String, Bool>();
+          for (grand in child.children) {
+            final seg = grand.labels.length > 0 ? sanitizeIdent(grand.labels[0]) : ("at_" + grand.start);
+            var gPath = prefix + "." + grand.kind + "." + seg;
+            if (usedGrand.exists(gPath)) gPath = gPath + "_dup_" + grand.start;
+            usedGrand.set(gPath, true);
+            cache.set(grand, gPath);
+          }
+        }
+        return "assembly";
+      }
+      return cache.get(block) ?? topLevelPath(block);
+    };
+  }
+
+  static function topLevelPath(block:Block):String {
+    return switch block.kind {
+      case "assembly": "assembly";
+      case "use", "param", "port":
+        final name = block.labels.length > 0 ? sanitizeIdent(block.labels[0]) : ("at_" + block.start);
+        block.kind + "." + name;
+      case "variant", "component":
+        if (block.id != null) block.kind + ".id_" + sanitizeIdent(block.id)
+        else block.kind + "." + (block.labels.length > 0 ? sanitizeIdent(block.labels[0]) : ("at_" + block.start));
+      case "mate":
+        if (block.id != null) "mate.id_" + sanitizeIdent(block.id)
+        else if (block.labels.length > 0) "mate." + sanitizeIdent(block.labels[0])
+        else "mate.at_" + block.start;
+      default:
+        block.kind + ".at_" + block.start;
+    };
+  }
+
+  static function collectAssignments(parent:Block, childKind:String, pathFn:Block->String, model:Evaluator,
+      ownerId:String, diagnostics:Array<ComponentDiagnostic>):Map<String, AuthoredAssignment> {
+    final map = new Map<String, AuthoredAssignment>();
+    for (child in parent.children) {
+      if (child.kind != childKind || child.labels.length != 1) continue;
+      final name = child.labels[0];
+      if (map.exists(name)) {
+        diagnostics.push(new ComponentDiagnostic("assembly.duplicate" + (childKind == "set" ? "Set" : "Host"), ownerId,
+          'Duplicate $childKind "$name" on #$ownerId', Error, child.start));
+        continue;
+      }
+      final valField = child.field("value");
+      if (valField == null) continue;
+      final value = switch model.resolve(pathFn(child) + ".value") {
+        case Ok(v): v;
+        case Err(_): Value.Nil;
+      };
+      final formula = !isLiteral(valField.expression);
+      map.set(name, new AuthoredAssignment(name, value, valField.text(), formula, child.start));
+    }
+    return map;
+  }
+
+  static function evaluatePose(model:Evaluator, prefix:String):BlueprintPose {
+    final x = resolveFloat(model, prefix + ".x");
+    final y = resolveFloat(model, prefix + ".y");
+    final z = resolveFloat(model, prefix + ".z");
+    final yaw = resolveFloat(model, prefix + ".yaw");
+    final pitch = resolveFloat(model, prefix + ".pitch");
+    final roll = resolveFloat(model, prefix + ".roll");
+    if (yaw == 0.0 && pitch == 0.0 && roll == 0.0) return BlueprintPose.translate(x, y, z);
+    final degToRad = Math.PI / 180.0;
+    final cy = Math.cos(yaw * degToRad), sy = Math.sin(yaw * degToRad);
+    final cp = Math.cos(pitch * degToRad), sp = Math.sin(pitch * degToRad);
+    final cr = Math.cos(roll * degToRad), sr = Math.sin(roll * degToRad);
+    return new BlueprintPose(x, y, z,
+      cy * cp, sy * cp, -sp,
+      cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr,
+      cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr);
+  }
+
+  static function validatePortRef(ref:String, ownerKind:String, ownerId:String, offset:Int,
+      resolvedById:Map<String, ResolvedOccurrence>, unresolvedById:Map<String, UnresolvedOccurrence>,
+      diagnostics:Array<ComponentDiagnostic>):Void {
+    final parsed = splitPortRef(ref);
+    if (parsed == null) {
+      diagnostics.push(new ComponentDiagnostic('assembly.invalid$ownerKind', ownerId,
+        'Invalid port reference "$ref" (expected "<occurrenceId>.<portName>")', Error, offset));
+      return;
+    }
+    if (unresolvedById.exists(parsed.occId)) return; // Preserve mates to missing-package occurrences cleanly.
+    final occ = resolvedById.get(parsed.occId);
+    if (occ == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.mateMissingOccurrence", ownerId,
+        'Port reference "$ref" names unknown occurrence #${parsed.occId}', Error, offset));
+      return;
+    }
+    if (occ.blueprint != null && occ.blueprint.port(parsed.portName) == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.mateMissingPort", ownerId,
+        'Occurrence #${parsed.occId} ("${occ.componentId}") has no port "${parsed.portName}"', Error, offset));
+    }
+  }
+
+  static function resolvePromotedPort(name:String, target:String, offset:Int,
+      resolvedById:Map<String, ResolvedOccurrence>, unresolvedById:Map<String, UnresolvedOccurrence>,
+      diagnostics:Array<ComponentDiagnostic>):Null<BlueprintPort> {
+    final parsed = splitPortRef(target);
+    if (parsed == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.invalidPort", name,
+        'Invalid promoted port target "$target" (expected "<occurrenceId>.<portName>")', Error, offset));
+      return null;
+    }
+    if (unresolvedById.exists(parsed.occId)) return null;
+    final occ = resolvedById.get(parsed.occId);
+    if (occ == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.portMissingOccurrence", name,
+        'Promoted port "$name" references unknown occurrence #${parsed.occId}', Error, offset));
+      return null;
+    }
+    if (occ.blueprint == null) return null;
+    final childPort = occ.blueprint.port(parsed.portName);
+    if (childPort == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.portMissingTarget", name,
+        'Promoted port "$name": occurrence #${parsed.occId} has no port "${parsed.portName}"', Error, offset));
+      return null;
+    }
+    final anchor:PortAnchor = switch childPort.anchor {
+      case DatumFrame(localPose): DatumFrame(composePose(occ.pose, localPose));
+      case TopologyAnchor(sel):
+        TopologyAnchor(new TopologySelector(occ.id + "." + sel.feature, sel.kind, sel.selector));
+    };
+    final meta = new Map<String, Value>();
+    for (k => v in childPort.metadata) meta.set(k, v);
+    meta.set("promotedFrom", Text(target));
+    return new BlueprintPort(name, childPort.kind, anchor, meta);
+  }
+
+  static function composePose(parent:BlueprintPose, child:BlueprintPose):BlueprintPose {
+    final ox = parent.ox + parent.xx * child.ox + parent.yx * child.oy + parent.zx * child.oz;
+    final oy = parent.oy + parent.xy * child.ox + parent.yy * child.oy + parent.zy * child.oz;
+    final oz = parent.oz + parent.xz * child.ox + parent.yz * child.oy + parent.zz * child.oz;
+    final xx = parent.xx * child.xx + parent.yx * child.xy + parent.zx * child.xz;
+    final xy = parent.xy * child.xx + parent.yy * child.xy + parent.zy * child.xz;
+    final xz = parent.xz * child.xx + parent.yz * child.xy + parent.zz * child.xz;
+    final yx = parent.xx * child.yx + parent.yx * child.yy + parent.zx * child.yz;
+    final yy = parent.xy * child.yx + parent.yy * child.yy + parent.zy * child.yz;
+    final yz = parent.xz * child.yx + parent.yz * child.yy + parent.zz * child.yz;
+    final zx = parent.xx * child.zx + parent.yx * child.zy + parent.zx * child.zz;
+    final zy = parent.xy * child.zx + parent.yy * child.zy + parent.zy * child.zz;
+    final zz = parent.xz * child.zx + parent.yz * child.zy + parent.zz * child.zz;
+    return new BlueprintPose(ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz);
+  }
+
+  static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
+    final dot = ref.indexOf(".");
+    if (dot <= 0 || dot >= ref.length - 1) return null;
+    final occId = ref.substr(0, dot).trim();
+    final portName = ref.substr(dot + 1).trim();
+    if (occId == "" || portName == "" || portName.contains(".")) return null;
+    return {occId: occId, portName: portName};
+  }
+
+  static function resolveOptionalString(model:Evaluator, block:Block, prefix:String, key:String):Null<String> {
+    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
+    return switch model.resolve(prefix + "." + key) {
+      case Ok(Text(s)): s;
+      default: null;
+    };
+  }
+
+  static function resolveFloat(model:Evaluator, key:String):Float {
+    return switch model.resolve(key) {
+      case Ok(Number(n, _)): n;
+      default: 0.0;
+    };
+  }
+
+  static function literalStringField(block:Block, key:String):Null<String> {
+    return switch block.field(key)?.expression {
+      case Text(s): s;
+      case Reference(id): id;
+      default: null;
+    };
+  }
+
+  static function isLiteral(expr:Expression):Bool {
+    if (TypeFamily.literal(expr)) return true;
+    return switch expr {
+      case Items(items): items.all(isLiteral);
+      case Record(fields):
+        var ok = true;
+        for (v in fields) if (!isLiteral(v)) {
+          ok = false;
+          break;
+        }
+        ok;
+      default: false;
+    };
+  }
+
+  static function isValidBlockId(id:String):Bool {
+    if (id.length == 0 || id.length > 64) return false;
+    final first = id.charCodeAt(0) ?? 0;
+    final firstOk = (first >= "0".code && first <= "9".code) || (first >= "a".code && first <= "z".code)
+      || (first >= "A".code && first <= "Z".code);
+    if (!firstOk) return false;
+    for (i in 1...id.length) {
+      final c = id.charCodeAt(i) ?? 0;
+      final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
+        || (c >= "A".code && c <= "Z".code) || c == "_".code || c == "-".code;
+      if (!ok) return false;
+    }
+    return true;
+  }
+
+  static function sanitizeIdent(text:String):String {
+    final out = new StringBuilder();
+    for (i in 0...text.length) {
+      final c = text.charCodeAt(i) ?? 0;
+      final ok = (c >= "0".code && c <= "9".code) || (c >= "a".code && c <= "z".code)
+        || (c >= "A".code && c <= "Z".code) || c == "_".code;
+      out.append(ok ? text.charAt(i) : "_");
+    }
+    final result = out.toString();
+    if (result.length == 0) return "_";
+    final first = result.charCodeAt(0) ?? 0;
+    return (first >= "0".code && first <= "9".code) ? ("_" + result) : result;
+  }
+
+  static function freshAlias(componentId:String,
+      existing:Map<String, {componentId:String, version:Null<String>}>):String {
+    final slashParts = componentId.split("/");
+    final lastSlash = slashParts[slashParts.length - 1];
+    final dotParts = lastSlash.split(".");
+    final base = sanitizeIdent(dotParts[dotParts.length - 1]);
+    if (!existing.exists(base)) return base;
+    var index = 2;
+    while (existing.exists(base + "_" + index)) index++;
+    return base + "_" + index;
+  }
+
+  static function freshId(doc:Document, prefix:String):String {
+    var index = 1;
+    while (doc.byId(prefix + Format.hex(index, 1).toLowerCase()) != null) index++;
+    return prefix + Format.hex(index, 1).toLowerCase();
+  }
+
+  static function formatNumber(n:Float):String {
+    final clean = n == 0.0 ? 0.0 : n;
+    return '${clean}';
+  }
+
+  static function sortedKeys<T>(map:Map<String, T>):Array<String> {
+    final keys = [for (k in map.keys()) k];
+    keys.sort((a, b) -> std.Comparison.compare(a, b));
+    return keys;
+  }
+}
