@@ -26,6 +26,12 @@ if(NK_BUILD_TESTS)
     target_link_libraries(nativekit_sensor_sim_tests PRIVATE NativeKit::sensor_sim)
     add_test(NAME sensor_sim COMMAND nativekit_sensor_sim_tests)
     set_tests_properties(sensor_sim PROPERTIES LABELS "sensor;sim" TIMEOUT 30)
+
+    add_executable(nativekit_sensor_sim_exit_with_live_handles tests/exit_with_live_handles.cpp)
+    target_compile_features(nativekit_sensor_sim_exit_with_live_handles PRIVATE cxx_std_20)
+    target_link_libraries(nativekit_sensor_sim_exit_with_live_handles PRIVATE NativeKit::sensor_sim)
+    add_test(NAME sensor_sim_exit_with_live_handles COMMAND nativekit_sensor_sim_exit_with_live_handles)
+    set_tests_properties(sensor_sim_exit_with_live_handles PROPERTIES LABELS "sensor;sim;abi" TIMEOUT 30)
 endif()
 
 install(TARGETS nativekit_sensor_sim EXPORT NativeKitTargets

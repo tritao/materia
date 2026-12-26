@@ -110,6 +110,16 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     target_compile_features(stockkit_component_memory_tests PRIVATE cxx_std_17)
     add_test(NAME stockkit_component_memory_tests COMMAND stockkit_component_memory_tests)
 
+    add_executable(stockkit_exit_with_live_handles tests/exit_with_live_handles.cpp)
+    target_link_libraries(stockkit_exit_with_live_handles PRIVATE stockkit_core)
+    target_compile_features(stockkit_exit_with_live_handles PRIVATE cxx_std_17)
+    if(MSVC)
+        target_compile_options(stockkit_exit_with_live_handles PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(stockkit_exit_with_live_handles PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME stockkit_exit_with_live_handles COMMAND stockkit_exit_with_live_handles)
+
     add_executable(stockkit_wire_bench tests/wire_bench.cpp)
     target_link_libraries(stockkit_wire_bench PRIVATE stockkit_core)
     target_compile_features(stockkit_wire_bench PRIVATE cxx_std_17)
@@ -120,7 +130,8 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
 
     foreach(test_target IN ITEMS stockkit_rake_tests stockkit_ring_tests stockkit_sweep_tests
             stockkit_mesh_tests stockkit_stock_tests stockkit_sheet_tests stockkit_wire_tests
-            stockkit_component_memory_tests stockkit_wire_bench stockkit_core_bench)
+            stockkit_component_memory_tests stockkit_exit_with_live_handles
+            stockkit_wire_bench stockkit_core_bench)
         materia_target_warnings(${test_target})
     endforeach()
 endif()

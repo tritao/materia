@@ -84,24 +84,35 @@ private:
     std::vector<uint32_t> free_;
 };
 
+// Process-lifetime handle tables avoid static-destruction order hazards if the
+// host VM exits with live handles (or while Stock/RingStock worker pools exist).
 inline Table<Tool, kKindTool> &tools() {
-    static Table<Tool, kKindTool> table;
-    return table;
+    static auto *const table = new Table<Tool, kKindTool>();
+    return *table;
 }
 
 inline Table<Stock, kKindStock> &stocks() {
-    static Table<Stock, kKindStock> table;
-    return table;
+    static auto *const table = new Table<Stock, kKindStock>();
+    return *table;
 }
 
 inline Table<Stock::Snapshot, kKindSnapshot> &snapshots() {
-    static Table<Stock::Snapshot, kKindSnapshot> table;
-    return table;
+    static auto *const table = new Table<Stock::Snapshot, kKindSnapshot>();
+    return *table;
 }
 
-inline Table<RakeTool, 7> &rake_tools() { static Table<RakeTool, 7> table; return table; }
-inline Table<RingStock, 5> &ring_stocks() { static Table<RingStock, 5> table; return table; }
-inline Table<RingSnapshot, 6> &ring_snapshots() { static Table<RingSnapshot, 6> table; return table; }
+inline Table<RakeTool, 7> &rake_tools() {
+    static auto *const table = new Table<RakeTool, 7>();
+    return *table;
+}
+inline Table<RingStock, 5> &ring_stocks() {
+    static auto *const table = new Table<RingStock, 5>();
+    return *table;
+}
+inline Table<RingSnapshot, 6> &ring_snapshots() {
+    static auto *const table = new Table<RingSnapshot, 6>();
+    return *table;
+}
 
 /** A preview mesh and the grid size its ray indices refer to. */
 struct MeshEntry {
@@ -112,8 +123,8 @@ struct MeshEntry {
 };
 
 inline Table<MeshEntry, kKindMesh> &meshes() {
-    static Table<MeshEntry, kKindMesh> table;
-    return table;
+    static auto *const table = new Table<MeshEntry, kKindMesh>();
+    return *table;
 }
 
 template <typename T>

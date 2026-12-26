@@ -54,7 +54,8 @@ endif()
 
 # Test setup uses assert expressions; Release must execute them as well as the checks.
 foreach(test_target IN ITEMS nativekit_sensor_core_tests nativekit_sensor_wire_tests
-        nativekit_sensor_stream_tests nativekit_sensor_sim_tests nativekit_sensor_render_tests)
+        nativekit_sensor_stream_tests nativekit_sensor_sim_tests
+        nativekit_sensor_sim_exit_with_live_handles nativekit_sensor_render_tests)
     if(TARGET ${test_target})
         materia_target_warnings(${test_target})
         if(MSVC)

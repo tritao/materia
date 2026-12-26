@@ -15,9 +15,18 @@ struct RayCamera {
     std::unique_ptr<nksensor::DepthSensor> depth;
 };
 
-std::mutex cameras_mutex;
-std::unordered_map<std::uint32_t, std::shared_ptr<RayCamera>> cameras;
-std::uint32_t next_camera = 1;
+struct CameraTable {
+    std::mutex mutex;
+    std::unordered_map<std::uint32_t, std::shared_ptr<RayCamera>> cameras;
+    std::uint32_t next = 1;
+};
+
+// Immortal handle table prevents static-destruction order hazards if the host
+// process exits with live ray-camera handles across shared libraries.
+CameraTable &camera_table() noexcept {
+    static auto *const instance = new CameraTable();
+    return *instance;
+}
 
 bool finite_positive(double value) { return std::isfinite(value) && value > 0.0; }
 
@@ -40,9 +49,10 @@ bool valid(const nksensor_ray_camera_desc *d) {
 }
 
 std::shared_ptr<RayCamera> find(nksensor_ray_camera handle) {
-    std::lock_guard lock(cameras_mutex);
-    const auto found = cameras.find(handle);
-    return found == cameras.end() ? nullptr : found->second;
+    auto &table = camera_table();
+    std::lock_guard lock(table.mutex);
+    const auto found = table.cameras.find(handle);
+    return found == table.cameras.end() ? nullptr : found->second;
 }
 
 } // namespace
@@ -75,40 +85,54 @@ extern "C" NKSENSOR_SIM_C_API nksensor_result NK_CALL nksensor_ray_camera_create
         auto created = std::make_shared<RayCamera>();
         created->camera = std::make_unique<nksensor::CameraSensor>(config, camera);
         created->depth = std::make_unique<nksensor::DepthSensor>(config, depth);
-        std::lock_guard lock(cameras_mutex);
-        const auto handle = next_camera++;
-        cameras.emplace(handle, std::move(created));
+        auto &table = camera_table();
+        std::lock_guard lock(table.mutex);
+        while (table.next == 0 || table.cameras.count(table.next) != 0)
+            ++table.next;
+        const auto handle = table.next++;
+        table.cameras.emplace(handle, std::move(created));
         *out_camera = handle;
         return NKSENSOR_OK;
     } catch (const std::bad_alloc &) {
         return NKSENSOR_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return NKSENSOR_ERROR_SCENE;
     }
 }
 
 extern "C" NKSENSOR_SIM_C_API void NK_CALL nksensor_ray_camera_destroy(nksensor_ray_camera camera) {
-    std::lock_guard lock(cameras_mutex);
-    cameras.erase(camera);
+    try {
+        std::shared_ptr<RayCamera> doomed;
+        auto &table = camera_table();
+        std::lock_guard lock(table.mutex);
+        const auto found = table.cameras.find(camera);
+        if (found == table.cameras.end())
+            return;
+        doomed = std::move(found->second);
+        table.cameras.erase(found);
+    } catch (...) {
+    }
 }
 
 extern "C" NKSENSOR_SIM_C_API nksensor_result NK_CALL nksensor_ray_camera_capture(
     nksensor_ray_camera handle, nkscene_snapshot snapshot, const nkscene_render_view *view,
     const nksensor_pose *pose, uint64_t sequence,
     uint8_t *rgb8, uint64_t rgb8_size, uint8_t *depth, uint64_t depth_size) {
-    const auto camera = find(handle);
-    if (!camera)
-        return NKSENSOR_ERROR_INVALID_HANDLE;
-    if (!pose)
-        return NKSENSOR_ERROR_INVALID_ARGUMENT;
-    const auto &projection = camera->camera->camera_config().projection;
-    const auto pixels = static_cast<std::uint64_t>(projection.width) * projection.height;
-    if ((rgb8 && rgb8_size != pixels * 3) || (!rgb8 && rgb8_size != 0) ||
-        (depth && depth_size != pixels * sizeof(float)) || (!depth && depth_size != 0))
-        return NKSENSOR_ERROR_INVALID_ARGUMENT;
-    for (double value : {pose->position[0], pose->position[1], pose->position[2], pose->orientation[0],
-                         pose->orientation[1], pose->orientation[2], pose->orientation[3]})
-        if (!std::isfinite(value))
-            return NKSENSOR_ERROR_INVALID_ARGUMENT;
     try {
+        const auto camera = find(handle);
+        if (!camera)
+            return NKSENSOR_ERROR_INVALID_HANDLE;
+        if (!pose)
+            return NKSENSOR_ERROR_INVALID_ARGUMENT;
+        const auto &projection = camera->camera->camera_config().projection;
+        const auto pixels = static_cast<std::uint64_t>(projection.width) * projection.height;
+        if ((rgb8 && rgb8_size != pixels * 3) || (!rgb8 && rgb8_size != 0) ||
+            (depth && depth_size != pixels * sizeof(float)) || (!depth && depth_size != 0))
+            return NKSENSOR_ERROR_INVALID_ARGUMENT;
+        for (double value : {pose->position[0], pose->position[1], pose->position[2], pose->orientation[0],
+                             pose->orientation[1], pose->orientation[2], pose->orientation[3]})
+            if (!std::isfinite(value))
+                return NKSENSOR_ERROR_INVALID_ARGUMENT;
         nksensor::sim::SceneRayCameraAdapter adapter;
         if (adapter.build(snapshot, view) != NKS_OK)
             return NKSENSOR_ERROR_SCENE;
@@ -133,5 +157,7 @@ extern "C" NKSENSOR_SIM_C_API nksensor_result NK_CALL nksensor_ray_camera_captur
         return NKSENSOR_OK;
     } catch (const std::bad_alloc &) {
         return NKSENSOR_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return NKSENSOR_ERROR_SCENE;
     }
 }
