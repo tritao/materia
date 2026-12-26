@@ -12125,6 +12125,1525 @@
    ]
   },
   {
+   "name": "machinekit.blueprints",
+   "types": [
+    {
+     "name": "BeltDriveBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/BeltDriveBlueprint.hx",
+     "doc": "Reusable pure-data CoreXY belt-drive XY gantry (`machinekit:belt-drive`).\n\nEmits non-overlapping `FeatureGraph` geometry (perimeter frame, rear-mounted A/B drive motors\nand pulleys, moving X-gantry rail at `headY`, and moving toolhead carriage at `(headX, headY)`),\n`base_mount` / `head_carriage` / `motor_a_power` / `motor_b_power` ports, dual `MotorDriveFacet`s,\nand `BoltedFaceFacet`s on `base_mount` and `head_carriage`.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "beltSpec",
+       "kind": "method",
+       "signature": "(beltType:String):Null<BeltSpecRow>",
+       "static": true
+      },
+      {
+       "name": "beltChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "pulleyPitchDiameter",
+       "kind": "method",
+       "signature": "(row:BeltSpecRow, pulleyTeeth:Int):Length",
+       "static": true,
+       "doc": "Pulley pitch diameter `(pitch * teeth) / pi`."
+      },
+      {
+       "name": "outerLengthX",
+       "kind": "method",
+       "signature": "(spanX:Length):Length",
+       "static": true,
+       "doc": "Outer perimeter frame X length for a given usable X travel span."
+      },
+      {
+       "name": "outerLengthY",
+       "kind": "method",
+       "signature": "(spanY:Length):Length",
+       "static": true,
+       "doc": "Outer perimeter frame Y length for a given usable Y travel span."
+      },
+      {
+       "name": "singleBeltLength",
+       "kind": "method",
+       "signature": "(spanX:Length, spanY:Length, row:BeltSpecRow, pulleyTeeth:Int):Length",
+       "static": true,
+       "doc": "Length of a single CoreXY belt loop (A or B) in `std.units.Length`."
+      },
+      {
+       "name": "totalBeltLength",
+       "kind": "method",
+       "signature": "(spanX:Length, spanY:Length, row:BeltSpecRow, pulleyTeeth:Int):Length",
+       "static": true,
+       "doc": "Combined CoreXY timing belt length (both A and B loops) in `std.units.Length`."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the CoreXY belt drive."
+      }
+     ]
+    },
+    {
+     "name": "BeltDriveParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/BeltDriveBlueprint.hx",
+     "doc": "Single-source parameter struct for the reusable CoreXY belt-drive XY gantry blueprint.",
+     "fields": [
+      {
+       "name": "spanX",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "spanY",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "beltType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pulleyTeeth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "headX",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "headY",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spanX:Length = 350mm, spanY:Length = 350mm, beltType:String = \"GT2-6\", pulleyTeeth:Int = 20, headX:Length = 0mm, headY:Length = 0mm)",
+       "doc": "Single-source parameter struct for the reusable CoreXY belt-drive XY gantry blueprint."
+      }
+     ]
+    },
+    {
+     "name": "BeltSpecRow",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/BeltDriveBlueprint.hx",
+     "doc": "Catalog row for a timing belt drive specification.",
+     "fields": [
+      {
+       "name": "beltType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "beltWidth",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "maxRecommendedSpan",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "motorSeries",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "motorSize",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "motorHeight",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "motorPower",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "ratedSpeed",
+       "kind": "var",
+       "signature": ":AngularVelocity",
+       "final": true
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":AngularVelocity",
+       "final": true
+      },
+      {
+       "name": "busVoltage",
+       "kind": "var",
+       "signature": ":Voltage",
+       "final": true
+      },
+      {
+       "name": "beltMassPerMeter",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(beltType:String, pitch:Length, beltWidth:Length, maxRecommendedSpan:Length, motorSeries:String, motorSize:Length, motorHeight:Length, motorPower:Power, ratedSpeed:AngularVelocity, maxSpeed:AngularVelocity, busVoltage:Voltage, beltMassPerMeter:Mass)",
+       "doc": "Catalog row for a timing belt drive specification."
+      }
+     ]
+    },
+    {
+     "name": "ColletSeriesRow",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/SpindleBlueprint.hx",
+     "doc": "Dimensional data for an ER collet nut series.",
+     "fields": [
+      {
+       "name": "collet",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "nutDiameter",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "nutLength",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "maxShank",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(collet:String, nutDiameter:Length, nutLength:Length, maxShank:Length)",
+       "doc": "Dimensional data for an ER collet nut series."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/ExtrusionFrameBlueprint.hx",
+     "doc": "Reusable pure-data T-slot aluminum extrusion machine frame (`machinekit:extrusion-frame`).\n\nEmits non-overlapping `FeatureGraph` solid primitives (4 corner posts, 4 bottom perimeter rails,\n4 top perimeter rails, optional center cross-brace, optional leveling feet), exact outer-surface\n`DatumFrame` ports, `BoltedFaceFacet` mounting surfaces, and `std.units` cut-length / mass specs.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "seriesRow",
+       "kind": "method",
+       "signature": "(series:String):Null<ExtrusionSeriesRow>",
+       "static": true
+      },
+      {
+       "name": "seriesChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "recommendsCrossBrace",
+       "kind": "method",
+       "signature": "(width:Length, depth:Length):Bool",
+       "static": true,
+       "doc": "Whether a center cross-brace is recommended for the given frame dimensions."
+      },
+      {
+       "name": "totalExtrusionLength",
+       "kind": "method",
+       "signature": "(width:Length, depth:Length, height:Length, row:ExtrusionSeriesRow, hasLevelingFeet:Bool, hasCrossBrace:Bool):Length",
+       "static": true,
+       "doc": "Total aluminum extrusion cut length across posts, perimeter rails, and optional cross-brace."
+      },
+      {
+       "name": "estimatedMass",
+       "kind": "method",
+       "signature": "(width:Length, depth:Length, height:Length, row:ExtrusionSeriesRow, hasLevelingFeet:Bool, hasCrossBrace:Bool):Mass",
+       "static": true,
+       "doc": "Estimated assembly mass including extrusions and optional leveling feet."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the extrusion frame."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/ExtrusionFrameBlueprint.hx",
+     "doc": "Single-source parameter struct for the reusable T-slot aluminum extrusion frame blueprint.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hasLevelingFeet",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "hasCrossBrace",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Length = 800mm, depth:Length = 1000mm, height:Length = 750mm, series:String = \"4040\", hasLevelingFeet:Bool = true, hasCrossBrace:Bool = false)",
+       "doc": "Single-source parameter struct for the reusable T-slot aluminum extrusion frame blueprint."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionSeriesRow",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/ExtrusionFrameBlueprint.hx",
+     "doc": "Catalog row for a T-slot aluminum extrusion profile family.",
+     "fields": [
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "slotWidth",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "crossSection",
+       "kind": "var",
+       "signature": ":Area",
+       "final": true
+      },
+      {
+       "name": "massPerMeter",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "footHeight",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "footDiameter",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "boltSize",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "holeClearance",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(series:String, profile:Length, slotWidth:Length, crossSection:Area, massPerMeter:Mass, footHeight:Length, footDiameter:Length, boltSize:String, holeClearance:Length)",
+       "doc": "Catalog row for a T-slot aluminum extrusion profile family."
+      }
+     ]
+    },
+    {
+     "name": "GantryWelderBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/GantryWelderBlueprint.hx",
+     "doc": "ADR-006 Order of Work #4: Coded Gantry Welder Blueprint (pure data, zero CadKit/collisionkit imports).\n\nRepresents ONLY the calculated gantry machine (bridge, carriage, Z column, CA welding head, and\noptional on-bridge wire feeder). User-authored cell items — work table, fixtures, gas cylinder,\nwelding power source, hoses, power cables, and consumables — live alongside this single occurrence\nin the fixed-grammar `.assembly.hxon` file with zero overlay reconciliation.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "wireFeedChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "requiresWaterCooling",
+       "kind": "method",
+       "signature": "(torchCurrent:Current):Bool",
+       "static": true,
+       "doc": "Whether the torch current rating requires water cooling (`> 350 A`)."
+      },
+      {
+       "name": "nominalArcPower",
+       "kind": "method",
+       "signature": "(torchCurrent:Current):Power",
+       "static": true,
+       "doc": "Nominal continuous MIG arc power at 28 V (`NOMINAL_ARC_VOLTAGE * torchCurrent`)."
+      },
+      {
+       "name": "workEnvelopeVolume",
+       "kind": "method",
+       "signature": "(spanX:Length, travelY:Length, zStroke:Length):Volume",
+       "static": true,
+       "doc": "Usable welding work envelope volume `spanX * travelY * zStroke`."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the coded gantry welder.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
+      }
+     ]
+    },
+    {
+     "name": "GantryWelderParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/GantryWelderBlueprint.hx",
+     "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint.",
+     "fields": [
+      {
+       "name": "spanX",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "travelY",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "zStroke",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "torchAmpRating",
+       "kind": "var",
+       "signature": ":Current",
+       "final": true
+      },
+      {
+       "name": "wireFeed",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spanX:Length = 1200mm, travelY:Length = 1000mm, zStroke:Length = 600mm, torchAmpRating:Current = 350A, wireFeed:String = \"integrated\")",
+       "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint."
+      }
+     ]
+    },
+    {
+     "name": "LinearStageBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/LinearStageBlueprint.hx",
+     "doc": "Reusable pure-data single-axis linear stage (`machinekit:linear-stage`).\n\nEmits non-overlapping `FeatureGraph` solid geometry (base rail extrusion, left/right end blocks,\nmoving carriage positioned dynamically at `position`, motor housing, and exposed ballscrew or belt\nspans on either side of the carriage), moving `carriage` `DatumFrame` port, `MotorDriveFacet`,\nand `BoltedFaceFacet`s on both `base_mount` and `carriage`.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "seriesRow",
+       "kind": "method",
+       "signature": "(series:String):Null<LinearStageSeriesRow>",
+       "static": true
+      },
+      {
+       "name": "seriesChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "driveChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "ratedTorque",
+       "kind": "method",
+       "signature": "(row:LinearStageSeriesRow):Torque",
+       "static": true,
+       "doc": "Continuous rated motor torque `ratedPower / ratedSpeed`."
+      },
+      {
+       "name": "peakTorque",
+       "kind": "method",
+       "signature": "(row:LinearStageSeriesRow):Torque",
+       "static": true,
+       "doc": "Peak motor torque (2.5x continuous)."
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "method",
+       "signature": "(row:LinearStageSeriesRow):Current",
+       "static": true,
+       "doc": "Nominal motor line current `ratedPower / busVoltage`."
+      },
+      {
+       "name": "maxLinearSpeed",
+       "kind": "method",
+       "signature": "(row:LinearStageSeriesRow, drive:String):Speed",
+       "static": true,
+       "doc": "Maximum linear carriage speed derived from rated speed and drive lead/pitch."
+      },
+      {
+       "name": "baseLength",
+       "kind": "method",
+       "signature": "(travel:Length, row:LinearStageSeriesRow):Length",
+       "static": true,
+       "doc": "Overall stage base length excluding the protruding motor housing."
+      },
+      {
+       "name": "estimatedMass",
+       "kind": "method",
+       "signature": "(travel:Length, row:LinearStageSeriesRow):Mass",
+       "static": true,
+       "doc": "Estimated stage mass in `std.units.Mass`."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the linear stage."
+      }
+     ]
+    },
+    {
+     "name": "LinearStageParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/LinearStageBlueprint.hx",
+     "doc": "Single-source parameter struct for the reusable linear actuator stage blueprint.",
+     "fields": [
+      {
+       "name": "travel",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "drive",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "payloadKg",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(travel:Length = 500mm, drive:String = \"ballscrew\", series:String = \"nema23\", payloadKg:Mass = 8kg, position:Length = 0mm)",
+       "doc": "Single-source parameter struct for the reusable linear actuator stage blueprint."
+      }
+     ]
+    },
+    {
+     "name": "LinearStageSeriesRow",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/LinearStageBlueprint.hx",
+     "doc": "Catalog row for a linear stage motor / rail frame family.",
+     "fields": [
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "motorFace",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "motorLength",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "railWidth",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "railHeight",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "carriageLength",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "carriageHeight",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "endBlockLength",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "screwDiameter",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "ballscrewLead",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "beltPitchPerRev",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "ratedPower",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "ratedSpeed",
+       "kind": "var",
+       "signature": ":AngularVelocity",
+       "final": true
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":AngularVelocity",
+       "final": true
+      },
+      {
+       "name": "busVoltage",
+       "kind": "var",
+       "signature": ":Voltage",
+       "final": true
+      },
+      {
+       "name": "maxPayload",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "baseMass",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "massPerMeter",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "boltSize",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "holeClearance",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(series:String, motorFace:Length, motorLength:Length, railWidth:Length, railHeight:Length, carriageLength:Length, carriageHeight:Length, endBlockLength:Length, screwDiameter:Length, ballscrewLead:Length, beltPitchPerRev:Length, ratedPower:Power, ratedSpeed:AngularVelocity, maxSpeed:AngularVelocity, busVoltage:Voltage, maxPayload:Mass, baseMass:Mass, massPerMeter:Mass, boltSize:String, holeClearance:Length)",
+       "doc": "Catalog row for a linear stage motor / rail frame family."
+      }
+     ]
+    },
+    {
+     "name": "MachineKitBlueprints",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/MachineKitBlueprints.hx",
+     "doc": "Standard registration entry point for all pure-data MachineKit blueprints in `machinekit-core`.\n\nRegisters every reusable building-block, mechanism, and machine blueprint into a host-owned\n`componentkit.ComponentRegistry` with zero native CAD dependency (Host + Wasm-GC safe).",
+     "fields": [
+      {
+       "name": "allDescriptors",
+       "kind": "method",
+       "signature": "():Array<ComponentDescriptor>",
+       "static": true,
+       "doc": "Return fresh descriptors for every built-in pure-data MachineKit blueprint."
+      },
+      {
+       "name": "registerAll",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "static": true,
+       "doc": "Register all built-in MachineKit blueprints into `registry`."
+      }
+     ]
+    },
+    {
+     "name": "ServoBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/ServoBlueprint.hx",
+     "doc": "ADR-006 Prototype #3 (Coded Servo).\n\nPure-data component descriptor backed by a single-source Haxeon parameter struct\n(`ServoBlueprintParams`), catalog-dependent dynamic `describe()` constraints, `std.units`\nengineering calculations, and a kernel-free `build()` emitting a declarative `FeatureGraph`\nblueprint, `TopologyAnchor` and `DatumFrame` ports, typed `machinekit.facets.*` facets, and\nstructured diagnostics.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(series:String):Null<ServoFrameCatalogRow>",
+       "static": true
+      },
+      {
+       "name": "seriesChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "ratedTorque",
+       "kind": "method",
+       "signature": "(power:Power, speed:AngularVelocity):Torque",
+       "static": true,
+       "doc": "Continuous rated torque `power / speed`."
+      },
+      {
+       "name": "peakTorque",
+       "kind": "method",
+       "signature": "(power:Power, speed:AngularVelocity):Torque",
+       "static": true,
+       "doc": "Intermittent peak torque (3x continuous rating)."
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "method",
+       "signature": "(power:Power, busVoltage:Voltage):Current",
+       "static": true,
+       "doc": "Nominal line current `power / busVoltage`."
+      },
+      {
+       "name": "bodyLength",
+       "kind": "method",
+       "signature": "(row:ServoFrameCatalogRow, power:Power, ?delta:Length):Length",
+       "static": true,
+       "doc": "Calculated stator housing length for the given frame row, shaft power, and optional drift delta."
+      },
+      {
+       "name": "estimatedMass",
+       "kind": "method",
+       "signature": "(row:ServoFrameCatalogRow, brake:Bool):Mass",
+       "static": true,
+       "doc": "Estimated assembly mass including optional holding brake."
+      },
+      {
+       "name": "flangeBoltedFace",
+       "kind": "method",
+       "signature": "(row:ServoFrameCatalogRow):BoltedFaceFacet",
+       "static": true,
+       "doc": "Pure-data clamped flange `BoltedFaceFacet` matching this servo frame's 4-bolt pattern."
+      },
+      {
+       "name": "motorDrive",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint):Result<Null<MotorDriveFacet>, String>",
+       "static": true,
+       "doc": "Decode the typed `MotorDriveFacet` attached to a servo `Blueprint`, if present."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String, ?lengthDeltaMm:Float):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the coded servo.\n`lengthDeltaMm` simulates a generator geometry change for blueprint-hash drift tests."
+      }
+     ]
+    },
+    {
+     "name": "ServoBlueprintParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/ServoBlueprint.hx",
+     "doc": "Single-source parameter struct for the ADR-006 coded servo prototype.",
+     "fields": [
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "shaft",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "sealing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "brake",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(series:String = \"60mm\", power:Power = 400W, shaft:Length = 14mm, sealing:String = \"IP65\", brake:Bool = false)",
+       "doc": "Single-source parameter struct for the ADR-006 coded servo prototype."
+      }
+     ]
+    },
+    {
+     "name": "ServoFrameCatalogRow",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/ServoBlueprint.hx",
+     "doc": "Catalog row for a servo frame size family stored with strongly-typed `std.units` quantities.",
+     "fields": [
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "flangeThickness",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "pilotDiameter",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "pilotHeight",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "boltCircle",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "holeDiameter",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "powerMin",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "powerMax",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "defaultPower",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "shaftMin",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "nominalShaft",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "shaftMax",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "shaftLength",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "baseBodyLength",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "lengthPerKilowatt",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true,
+       "doc": "Additional body length per kilowatt above `powerMin`."
+      },
+      {
+       "name": "brakeLength",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "ratedSpeed",
+       "kind": "var",
+       "signature": ":AngularVelocity",
+       "final": true
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":AngularVelocity",
+       "final": true
+      },
+      {
+       "name": "busVoltage",
+       "kind": "var",
+       "signature": ":Voltage",
+       "final": true
+      },
+      {
+       "name": "baseMass",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "brakeMass",
+       "kind": "var",
+       "signature": ":Mass",
+       "final": true
+      },
+      {
+       "name": "sealingChoices",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(series:String, face:Length, flangeThickness:Length, pilotDiameter:Length, pilotHeight:Length, boltCircle:Length, holeDiameter:Length, powerMin:Power, powerMax:Power, defaultPower:Power, shaftMin:Length, nominalShaft:Length, shaftMax:Length, shaftLength:Length, baseBodyLength:Length, lengthPerKilowatt:Length, brakeLength:Length, ratedSpeed:AngularVelocity, maxSpeed:AngularVelocity, busVoltage:Voltage, baseMass:Mass, brakeMass:Mass, sealingChoices:Array<String>)",
+       "doc": "Catalog row for a servo frame size family stored with strongly-typed `std.units` quantities."
+      }
+     ]
+    },
+    {
+     "name": "SpindleBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/SpindleBlueprint.hx",
+     "doc": "Reusable pure-data CNC milling spindle (`machinekit:spindle`).\n\nDynamically recommends water cooling for `powerW >= 1500 W`, constrains `collet` by power tier,\nemits non-overlapping `FeatureGraph` geometry (collet nut, nose, spindle housing, top cap, and\ntangent back mounting clamp), exact outer-surface ports (`mount`, `tool_tip`, `power_in`,\n`coolant`), `MotorDriveFacet` with torque derived from `Power / AngularVelocity`, and\n`BoltedFaceFacet` on `mount`.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "colletRow",
+       "kind": "method",
+       "signature": "(collet:String):Null<ColletSeriesRow>",
+       "static": true
+      },
+      {
+       "name": "coolingChoices",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "allowedColletsFor",
+       "kind": "method",
+       "signature": "(power:Power):Array<String>",
+       "static": true,
+       "doc": "Allowed collet series for a given spindle power tier."
+      },
+      {
+       "name": "recommendedColletFor",
+       "kind": "method",
+       "signature": "(power:Power):String",
+       "static": true,
+       "doc": "Recommended default collet series for a given spindle power tier."
+      },
+      {
+       "name": "recommendsWaterCooling",
+       "kind": "method",
+       "signature": "(power:Power):Bool",
+       "static": true,
+       "doc": "Whether water cooling is recommended at the given continuous power."
+      },
+      {
+       "name": "ratedTorque",
+       "kind": "method",
+       "signature": "(power:Power, maxSpeed:AngularVelocity):Torque",
+       "static": true,
+       "doc": "Rated torque derived via `std.units`: `Power / AngularVelocity`."
+      },
+      {
+       "name": "peakTorque",
+       "kind": "method",
+       "signature": "(power:Power, maxSpeed:AngularVelocity):Torque",
+       "static": true,
+       "doc": "Peak intermittent torque (1.5x continuous)."
+      },
+      {
+       "name": "supplyVoltage",
+       "kind": "method",
+       "signature": "(power:Power):Voltage",
+       "static": true,
+       "doc": "Nominal VFD supply voltage based on power tier."
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "method",
+       "signature": "(power:Power):Current",
+       "static": true,
+       "doc": "Nominal supply current `power / supplyVoltage`."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the CNC spindle."
+      }
+     ]
+    },
+    {
+     "name": "SpindleParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/SpindleBlueprint.hx",
+     "doc": "Single-source parameter struct for the reusable CNC milling spindle blueprint.",
+     "fields": [
+      {
+       "name": "powerW",
+       "kind": "var",
+       "signature": ":Power",
+       "final": true
+      },
+      {
+       "name": "collet",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "cooling",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "maxRpm",
+       "kind": "var",
+       "signature": ":AngularVelocity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(powerW:Power = 2200W, collet:String = \"ER20\", cooling:String = \"water\", maxRpm:AngularVelocity = 24000rpm)",
+       "doc": "Single-source parameter struct for the reusable CNC milling spindle blueprint."
+      }
+     ]
+    },
+    {
+     "name": "VacuumHeadBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/VacuumHeadBlueprint.hx",
+     "doc": "Reusable pure-data vacuum suction end-effector head (`machinekit:vacuum-head`).\n\nEmits non-overlapping `FeatureGraph` geometry (optional yaw collar, distribution manifold block,\nstems, and suction cup array), `mount` / `vacuum_in` / `pick_tcp` `DatumFrame` ports, MK1\n`PneumaticFacet.suction` + `PneumaticFacet.vacuumValve` facets, and `BoltedFaceFacet` on `mount`.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "singleCupArea",
+       "kind": "method",
+       "signature": "(cupDiameter:Length):Area",
+       "static": true,
+       "doc": "Effective suction area of a single circular cup of diameter `cupDiameter`."
+      },
+      {
+       "name": "effectiveSuctionArea",
+       "kind": "method",
+       "signature": "(cupCount:Int, cupDiameter:Length):Area",
+       "static": true,
+       "doc": "Total effective suction area across `cupCount` circular cups of diameter `cupDiameter`."
+      },
+      {
+       "name": "holdingForce",
+       "kind": "method",
+       "signature": "(cupCount:Int, cupDiameter:Length, vacuum:Pressure):Force",
+       "static": true,
+       "doc": "Theoretical axial holding force at `vacuum` via `PneumaticFacet.holdingForceAt`."
+      },
+      {
+       "name": "safePayload",
+       "kind": "method",
+       "signature": "(holdingForceN:Force):Mass",
+       "static": true,
+       "doc": "Safe lifting payload mass with 2.0x safety factor."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the vacuum head."
+      }
+     ]
+    },
+    {
+     "name": "VacuumHeadParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/VacuumHeadBlueprint.hx",
+     "doc": "Single-source parameter struct for the reusable multi-cup vacuum end-effector blueprint.",
+     "fields": [
+      {
+       "name": "cupCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cupDiameterMm",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "vacuumKpa",
+       "kind": "var",
+       "signature": ":Pressure",
+       "final": true
+      },
+      {
+       "name": "hasYawAxis",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cupCount:Int = 4, cupDiameterMm:Length = 30mm, vacuumKpa:Pressure = 65kPa, hasYawAxis:Bool = false)",
+       "doc": "Single-source parameter struct for the reusable multi-cup vacuum end-effector blueprint."
+      }
+     ]
+    },
+    {
+     "name": "XyzStageBlueprint",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/XyzStageBlueprint.hx",
+     "doc": "ADR-006 Order of Work #3: Coded Assembly as a pure-data `SubAssembly` Blueprint.\n\nModeled on `XyzStage.hx` (`travelX`, `travelY`, `travelZ`, `servoSeries`, `brake`), with\nZERO CadKit or collisionkit imports. Emits a `BlueprintBody.SubAssembly` placing X, Y, Z\n`ServoBlueprint` child occurrences at calculated poses, promoted named `BlueprintPort`s\n(`base_mount`, `tool_head`, `power_in`), and typed envelope/BOM/mounting facets so the entire\ngenerated stage can be placed as ONE occurrence inside a fixed-grammar `.assembly.hxon`\nwith zero overlay reconciliation.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LABEL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_VERSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "allowedSeriesFor",
+       "kind": "method",
+       "signature": "(travelX:Length, travelY:Length, travelZ:Length):Array<String>",
+       "static": true,
+       "doc": "Allowed servo frame series for the given typed axis travels."
+      },
+      {
+       "name": "allowedSeries",
+       "kind": "method",
+       "signature": "(travelX:Float, travelY:Float, travelZ:Float):Array<String>",
+       "static": true,
+       "doc": "Allowed servo frame series for the given axis travels (mm)."
+      },
+      {
+       "name": "recommendedSeriesFor",
+       "kind": "method",
+       "signature": "(travelX:Length, travelY:Length, travelZ:Length):String",
+       "static": true,
+       "doc": "Recommended default servo series for the given typed axis travels."
+      },
+      {
+       "name": "recommendedSeries",
+       "kind": "method",
+       "signature": "(travelX:Float, travelY:Float, travelZ:Float):String",
+       "static": true,
+       "doc": "Recommended default servo series for the given axis travels (mm)."
+      },
+      {
+       "name": "workVolume",
+       "kind": "method",
+       "signature": "(travelX:Length, travelY:Length, travelZ:Length):Volume",
+       "static": true,
+       "doc": "Usable work envelope volume `travelX * travelY * travelZ`."
+      },
+      {
+       "name": "footprint",
+       "kind": "method",
+       "signature": "(travelX:Length, travelY:Length, row:ServoFrameCatalogRow, ?marginDelta:Length):{area:Area, x:Length, y:Length}",
+       "static": true,
+       "doc": "Overall stage footprint `(x, y, area)` for the given travels and servo frame."
+      },
+      {
+       "name": "totalRatedPower",
+       "kind": "method",
+       "signature": "(row:ServoFrameCatalogRow):Power",
+       "static": true,
+       "doc": "Combined continuous rated shaft power of all three axis drives."
+      },
+      {
+       "name": "totalSupplyCurrent",
+       "kind": "method",
+       "signature": "(row:ServoFrameCatalogRow):Current",
+       "static": true,
+       "doc": "Combined nominal supply current `totalRatedPower / 230 V`."
+      },
+      {
+       "name": "descriptor",
+       "kind": "method",
+       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
+       "static": true,
+       "doc": "Create a pure-data `ComponentDescriptor` for the coded XYZ stage.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
+      }
+     ]
+    },
+    {
+     "name": "XyzStageBlueprintParams",
+     "kind": "class",
+     "file": "manufacturing/machinekit/core/src/machinekit/blueprints/XyzStageBlueprint.hx",
+     "doc": "Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint.",
+     "fields": [
+      {
+       "name": "travelX",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "travelY",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "travelZ",
+       "kind": "var",
+       "signature": ":Length",
+       "final": true
+      },
+      {
+       "name": "servoSeries",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "brake",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(travelX:Length = 200mm, travelY:Length = 150mm, travelZ:Length = 100mm, servoSeries:String = \"60mm\", brake:Bool = false)",
+       "doc": "Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.bomschema",
    "types": [
     {
@@ -13281,225 +14800,6 @@
      ]
     },
     {
-     "name": "BeltDriveBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/BeltDriveBlueprint.hx",
-     "doc": "Reusable pure-data CoreXY belt-drive XY gantry (`machinekit:belt-drive`).\n\nEmits non-overlapping `FeatureGraph` geometry (perimeter frame, rear-mounted A/B drive motors\nand pulleys, moving X-gantry rail at `headY`, and moving toolhead carriage at `(headX, headY)`),\n`base_mount` / `head_carriage` / `motor_a_power` / `motor_b_power` ports, dual `MotorDriveFacet`s,\nand `BoltedFaceFacet`s on `base_mount` and `head_carriage`.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "beltSpec",
-       "kind": "method",
-       "signature": "(beltType:String):Null<BeltSpecRow>",
-       "static": true
-      },
-      {
-       "name": "beltChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "pulleyPitchDiameter",
-       "kind": "method",
-       "signature": "(row:BeltSpecRow, pulleyTeeth:Int):Length",
-       "static": true,
-       "doc": "Pulley pitch diameter `(pitch * teeth) / pi`."
-      },
-      {
-       "name": "outerLengthX",
-       "kind": "method",
-       "signature": "(spanX:Length):Length",
-       "static": true,
-       "doc": "Outer perimeter frame X length for a given usable X travel span."
-      },
-      {
-       "name": "outerLengthY",
-       "kind": "method",
-       "signature": "(spanY:Length):Length",
-       "static": true,
-       "doc": "Outer perimeter frame Y length for a given usable Y travel span."
-      },
-      {
-       "name": "singleBeltLength",
-       "kind": "method",
-       "signature": "(spanX:Length, spanY:Length, row:BeltSpecRow, pulleyTeeth:Int):Length",
-       "static": true,
-       "doc": "Length of a single CoreXY belt loop (A or B) in `std.units.Length`."
-      },
-      {
-       "name": "totalBeltLength",
-       "kind": "method",
-       "signature": "(spanX:Length, spanY:Length, row:BeltSpecRow, pulleyTeeth:Int):Length",
-       "static": true,
-       "doc": "Combined CoreXY timing belt length (both A and B loops) in `std.units.Length`."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the CoreXY belt drive."
-      }
-     ]
-    },
-    {
-     "name": "BeltDriveParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/BeltDriveBlueprint.hx",
-     "doc": "Single-source parameter struct for the reusable CoreXY belt-drive XY gantry blueprint.",
-     "fields": [
-      {
-       "name": "spanX",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "spanY",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "beltType",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pulleyTeeth",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "headX",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "headY",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(spanX:Length = 350mm, spanY:Length = 350mm, beltType:String = \"GT2-6\", pulleyTeeth:Int = 20, headX:Length = 0mm, headY:Length = 0mm)",
-       "doc": "Single-source parameter struct for the reusable CoreXY belt-drive XY gantry blueprint."
-      }
-     ]
-    },
-    {
-     "name": "BeltSpecRow",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/BeltDriveBlueprint.hx",
-     "doc": "Catalog row for a timing belt drive specification.",
-     "fields": [
-      {
-       "name": "beltType",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "beltWidth",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "maxRecommendedSpan",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "motorSeries",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "motorSize",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "motorHeight",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "motorPower",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "ratedSpeed",
-       "kind": "var",
-       "signature": ":AngularVelocity",
-       "final": true
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "var",
-       "signature": ":AngularVelocity",
-       "final": true
-      },
-      {
-       "name": "busVoltage",
-       "kind": "var",
-       "signature": ":Voltage",
-       "final": true
-      },
-      {
-       "name": "beltMassPerMeter",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(beltType:String, pitch:Length, beltWidth:Length, maxRecommendedSpan:Length, motorSeries:String, motorSize:Length, motorHeight:Length, motorPower:Power, ratedSpeed:AngularVelocity, maxSpeed:AngularVelocity, busVoltage:Voltage, beltMassPerMeter:Mass)",
-       "doc": "Catalog row for a timing belt drive specification."
-      }
-     ]
-    },
-    {
      "name": "BoltHole",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/BoltedFace.hx",
@@ -14048,44 +15348,6 @@
        "kind": "method",
        "signature": "(key:String, generatorVersion:Int):String",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "ColletSeriesRow",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/SpindleBlueprint.hx",
-     "doc": "Dimensional data for an ER collet nut series.",
-     "fields": [
-      {
-       "name": "collet",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "nutDiameter",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "nutLength",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "maxShank",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(collet:String, nutDiameter:Length, nutLength:Length, maxShank:Length)",
-       "doc": "Dimensional data for an ER collet nut series."
       }
      ]
     },
@@ -15514,300 +16776,6 @@
      ]
     },
     {
-     "name": "ExtrusionFrameBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/ExtrusionFrameBlueprint.hx",
-     "doc": "Reusable pure-data T-slot aluminum extrusion machine frame (`machinekit:extrusion-frame`).\n\nEmits non-overlapping `FeatureGraph` solid primitives (4 corner posts, 4 bottom perimeter rails,\n4 top perimeter rails, optional center cross-brace, optional leveling feet), exact outer-surface\n`DatumFrame` ports, `BoltedFaceFacet` mounting surfaces, and `std.units` cut-length / mass specs.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "seriesRow",
-       "kind": "method",
-       "signature": "(series:String):Null<ExtrusionSeriesRow>",
-       "static": true
-      },
-      {
-       "name": "seriesChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "recommendsCrossBrace",
-       "kind": "method",
-       "signature": "(width:Length, depth:Length):Bool",
-       "static": true,
-       "doc": "Whether a center cross-brace is recommended for the given frame dimensions."
-      },
-      {
-       "name": "totalExtrusionLength",
-       "kind": "method",
-       "signature": "(width:Length, depth:Length, height:Length, row:ExtrusionSeriesRow, hasLevelingFeet:Bool, hasCrossBrace:Bool):Length",
-       "static": true,
-       "doc": "Total aluminum extrusion cut length across posts, perimeter rails, and optional cross-brace."
-      },
-      {
-       "name": "estimatedMass",
-       "kind": "method",
-       "signature": "(width:Length, depth:Length, height:Length, row:ExtrusionSeriesRow, hasLevelingFeet:Bool, hasCrossBrace:Bool):Mass",
-       "static": true,
-       "doc": "Estimated assembly mass including extrusions and optional leveling feet."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the extrusion frame."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionFrameParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/ExtrusionFrameBlueprint.hx",
-     "doc": "Single-source parameter struct for the reusable T-slot aluminum extrusion frame blueprint.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "series",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "hasLevelingFeet",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "hasCrossBrace",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Length = 800mm, depth:Length = 1000mm, height:Length = 750mm, series:String = \"4040\", hasLevelingFeet:Bool = true, hasCrossBrace:Bool = false)",
-       "doc": "Single-source parameter struct for the reusable T-slot aluminum extrusion frame blueprint."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionSeriesRow",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/ExtrusionFrameBlueprint.hx",
-     "doc": "Catalog row for a T-slot aluminum extrusion profile family.",
-     "fields": [
-      {
-       "name": "series",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "slotWidth",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "crossSection",
-       "kind": "var",
-       "signature": ":Area",
-       "final": true
-      },
-      {
-       "name": "massPerMeter",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "footHeight",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "footDiameter",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "boltSize",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "holeClearance",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(series:String, profile:Length, slotWidth:Length, crossSection:Area, massPerMeter:Mass, footHeight:Length, footDiameter:Length, boltSize:String, holeClearance:Length)",
-       "doc": "Catalog row for a T-slot aluminum extrusion profile family."
-      }
-     ]
-    },
-    {
-     "name": "GantryWelderBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/GantryWelderBlueprint.hx",
-     "doc": "ADR-006 Order of Work #4: Coded Gantry Welder Blueprint (pure data, zero CadKit/collisionkit imports).\n\nRepresents ONLY the calculated gantry machine (bridge, carriage, Z column, CA welding head, and\noptional on-bridge wire feeder). User-authored cell items — work table, fixtures, gas cylinder,\nwelding power source, hoses, power cables, and consumables — live alongside this single occurrence\nin the fixed-grammar `.assembly.hxon` file with zero overlay reconciliation.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "wireFeedChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "requiresWaterCooling",
-       "kind": "method",
-       "signature": "(torchCurrent:Current):Bool",
-       "static": true,
-       "doc": "Whether the torch current rating requires water cooling (`> 350 A`)."
-      },
-      {
-       "name": "nominalArcPower",
-       "kind": "method",
-       "signature": "(torchCurrent:Current):Power",
-       "static": true,
-       "doc": "Nominal continuous MIG arc power at 28 V (`NOMINAL_ARC_VOLTAGE * torchCurrent`)."
-      },
-      {
-       "name": "workEnvelopeVolume",
-       "kind": "method",
-       "signature": "(spanX:Length, travelY:Length, zStroke:Length):Volume",
-       "static": true,
-       "doc": "Usable welding work envelope volume `spanX * travelY * zStroke`."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the coded gantry welder.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
-      }
-     ]
-    },
-    {
-     "name": "GantryWelderParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/GantryWelderBlueprint.hx",
-     "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint.",
-     "fields": [
-      {
-       "name": "spanX",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "travelY",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "zStroke",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "torchAmpRating",
-       "kind": "var",
-       "signature": ":Current",
-       "final": true
-      },
-      {
-       "name": "wireFeed",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(spanX:Length = 1200mm, travelY:Length = 1000mm, zStroke:Length = 600mm, torchAmpRating:Current = 350A, wireFeed:String = \"integrated\")",
-       "doc": "Single-source parameter struct for the ADR-006 coded gantry welder blueprint."
-      }
-     ]
-    },
-    {
      "name": "GeometryFidelity",
      "kind": "abstract",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/GeometryFidelity.hx",
@@ -15947,280 +16915,6 @@
        "kind": "method",
        "signature": "(component:MachineComponent):Null<InterfaceLayer>",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "LinearStageBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/LinearStageBlueprint.hx",
-     "doc": "Reusable pure-data single-axis linear stage (`machinekit:linear-stage`).\n\nEmits non-overlapping `FeatureGraph` solid geometry (base rail extrusion, left/right end blocks,\nmoving carriage positioned dynamically at `position`, motor housing, and exposed ballscrew or belt\nspans on either side of the carriage), moving `carriage` `DatumFrame` port, `MotorDriveFacet`,\nand `BoltedFaceFacet`s on both `base_mount` and `carriage`.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "seriesRow",
-       "kind": "method",
-       "signature": "(series:String):Null<LinearStageSeriesRow>",
-       "static": true
-      },
-      {
-       "name": "seriesChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "driveChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "ratedTorque",
-       "kind": "method",
-       "signature": "(row:LinearStageSeriesRow):Torque",
-       "static": true,
-       "doc": "Continuous rated motor torque `ratedPower / ratedSpeed`."
-      },
-      {
-       "name": "peakTorque",
-       "kind": "method",
-       "signature": "(row:LinearStageSeriesRow):Torque",
-       "static": true,
-       "doc": "Peak motor torque (2.5x continuous)."
-      },
-      {
-       "name": "ratedCurrent",
-       "kind": "method",
-       "signature": "(row:LinearStageSeriesRow):Current",
-       "static": true,
-       "doc": "Nominal motor line current `ratedPower / busVoltage`."
-      },
-      {
-       "name": "maxLinearSpeed",
-       "kind": "method",
-       "signature": "(row:LinearStageSeriesRow, drive:String):Speed",
-       "static": true,
-       "doc": "Maximum linear carriage speed derived from rated speed and drive lead/pitch."
-      },
-      {
-       "name": "baseLength",
-       "kind": "method",
-       "signature": "(travel:Length, row:LinearStageSeriesRow):Length",
-       "static": true,
-       "doc": "Overall stage base length excluding the protruding motor housing."
-      },
-      {
-       "name": "estimatedMass",
-       "kind": "method",
-       "signature": "(travel:Length, row:LinearStageSeriesRow):Mass",
-       "static": true,
-       "doc": "Estimated stage mass in `std.units.Mass`."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the linear stage."
-      }
-     ]
-    },
-    {
-     "name": "LinearStageParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/LinearStageBlueprint.hx",
-     "doc": "Single-source parameter struct for the reusable linear actuator stage blueprint.",
-     "fields": [
-      {
-       "name": "travel",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "drive",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "series",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "payloadKg",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(travel:Length = 500mm, drive:String = \"ballscrew\", series:String = \"nema23\", payloadKg:Mass = 8kg, position:Length = 0mm)",
-       "doc": "Single-source parameter struct for the reusable linear actuator stage blueprint."
-      }
-     ]
-    },
-    {
-     "name": "LinearStageSeriesRow",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/LinearStageBlueprint.hx",
-     "doc": "Catalog row for a linear stage motor / rail frame family.",
-     "fields": [
-      {
-       "name": "series",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "motorFace",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "motorLength",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "railWidth",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "railHeight",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "carriageLength",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "carriageHeight",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "endBlockLength",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "screwDiameter",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "ballscrewLead",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "beltPitchPerRev",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "ratedPower",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "ratedSpeed",
-       "kind": "var",
-       "signature": ":AngularVelocity",
-       "final": true
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "var",
-       "signature": ":AngularVelocity",
-       "final": true
-      },
-      {
-       "name": "busVoltage",
-       "kind": "var",
-       "signature": ":Voltage",
-       "final": true
-      },
-      {
-       "name": "maxPayload",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "baseMass",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "massPerMeter",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "boltSize",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "holeClearance",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(series:String, motorFace:Length, motorLength:Length, railWidth:Length, railHeight:Length, carriageLength:Length, carriageHeight:Length, endBlockLength:Length, screwDiameter:Length, ballscrewLead:Length, beltPitchPerRev:Length, ratedPower:Power, ratedSpeed:AngularVelocity, maxSpeed:AngularVelocity, busVoltage:Voltage, maxPayload:Mass, baseMass:Mass, massPerMeter:Mass, boltSize:String, holeClearance:Length)",
-       "doc": "Catalog row for a linear stage motor / rail frame family."
       }
      ]
     },
@@ -16704,28 +17398,6 @@
       }
      ],
      "doc": "Required controller channels. Hardwired safety contacts are separate component ports."
-    },
-    {
-     "name": "MachineKitBlueprints",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/MachineKitBlueprints.hx",
-     "doc": "Standard registration entry point for all pure-data MachineKit blueprints in `machinekit-core`.\n\nRegisters every reusable building-block, mechanism, and machine blueprint into a host-owned\n`componentkit.ComponentRegistry` with zero native CAD dependency (Host + Wasm-GC safe).",
-     "fields": [
-      {
-       "name": "allDescriptors",
-       "kind": "method",
-       "signature": "():Array<ComponentDescriptor>",
-       "static": true,
-       "doc": "Return fresh descriptors for every built-in pure-data MachineKit blueprint."
-      },
-      {
-       "name": "registerAll",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry):Result<Void, String>",
-       "static": true,
-       "doc": "Register all built-in MachineKit blueprints into `registry`."
-      }
-     ]
     },
     {
      "name": "MachineKitComponents",
@@ -18162,300 +18834,6 @@
      ]
     },
     {
-     "name": "ServoBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/ServoBlueprint.hx",
-     "doc": "ADR-006 Prototype #3 (Coded Servo).\n\nPure-data component descriptor backed by a single-source Haxeon parameter struct\n(`ServoBlueprintParams`), catalog-dependent dynamic `describe()` constraints, `std.units`\nengineering calculations, and a kernel-free `build()` emitting a declarative `FeatureGraph`\nblueprint, `TopologyAnchor` and `DatumFrame` ports, typed `machinekit.facets.*` facets, and\nstructured diagnostics.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "frame",
-       "kind": "method",
-       "signature": "(series:String):Null<ServoFrameCatalogRow>",
-       "static": true
-      },
-      {
-       "name": "seriesChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "ratedTorque",
-       "kind": "method",
-       "signature": "(power:Power, speed:AngularVelocity):Torque",
-       "static": true,
-       "doc": "Continuous rated torque `power / speed`."
-      },
-      {
-       "name": "peakTorque",
-       "kind": "method",
-       "signature": "(power:Power, speed:AngularVelocity):Torque",
-       "static": true,
-       "doc": "Intermittent peak torque (3x continuous rating)."
-      },
-      {
-       "name": "ratedCurrent",
-       "kind": "method",
-       "signature": "(power:Power, busVoltage:Voltage):Current",
-       "static": true,
-       "doc": "Nominal line current `power / busVoltage`."
-      },
-      {
-       "name": "bodyLength",
-       "kind": "method",
-       "signature": "(row:ServoFrameCatalogRow, power:Power, ?delta:Length):Length",
-       "static": true,
-       "doc": "Calculated stator housing length for the given frame row, shaft power, and optional drift delta."
-      },
-      {
-       "name": "estimatedMass",
-       "kind": "method",
-       "signature": "(row:ServoFrameCatalogRow, brake:Bool):Mass",
-       "static": true,
-       "doc": "Estimated assembly mass including optional holding brake."
-      },
-      {
-       "name": "flangeBoltedFace",
-       "kind": "method",
-       "signature": "(row:ServoFrameCatalogRow):BoltedFaceFacet",
-       "static": true,
-       "doc": "Pure-data clamped flange `BoltedFaceFacet` matching this servo frame's 4-bolt pattern."
-      },
-      {
-       "name": "motorDrive",
-       "kind": "method",
-       "signature": "(blueprint:Blueprint):Result<Null<MotorDriveFacet>, String>",
-       "static": true,
-       "doc": "Decode the typed `MotorDriveFacet` attached to a servo `Blueprint`, if present."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String, ?lengthDeltaMm:Float):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the coded servo.\n`lengthDeltaMm` simulates a generator geometry change for blueprint-hash drift tests."
-      }
-     ]
-    },
-    {
-     "name": "ServoBlueprintParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/ServoBlueprint.hx",
-     "doc": "Single-source parameter struct for the ADR-006 coded servo prototype.",
-     "fields": [
-      {
-       "name": "series",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "power",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "shaft",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "sealing",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "brake",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(series:String = \"60mm\", power:Power = 400W, shaft:Length = 14mm, sealing:String = \"IP65\", brake:Bool = false)",
-       "doc": "Single-source parameter struct for the ADR-006 coded servo prototype."
-      }
-     ]
-    },
-    {
-     "name": "ServoFrameCatalogRow",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/ServoBlueprint.hx",
-     "doc": "Catalog row for a servo frame size family stored with strongly-typed `std.units` quantities.",
-     "fields": [
-      {
-       "name": "series",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "flangeThickness",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "pilotDiameter",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "pilotHeight",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "boltCircle",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "holeDiameter",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "powerMin",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "powerMax",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "defaultPower",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "shaftMin",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "nominalShaft",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "shaftMax",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "shaftLength",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "baseBodyLength",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "lengthPerKilowatt",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true,
-       "doc": "Additional body length per kilowatt above `powerMin`."
-      },
-      {
-       "name": "brakeLength",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "ratedSpeed",
-       "kind": "var",
-       "signature": ":AngularVelocity",
-       "final": true
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "var",
-       "signature": ":AngularVelocity",
-       "final": true
-      },
-      {
-       "name": "busVoltage",
-       "kind": "var",
-       "signature": ":Voltage",
-       "final": true
-      },
-      {
-       "name": "baseMass",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "brakeMass",
-       "kind": "var",
-       "signature": ":Mass",
-       "final": true
-      },
-      {
-       "name": "sealingChoices",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(series:String, face:Length, flangeThickness:Length, pilotDiameter:Length, pilotHeight:Length, boltCircle:Length, holeDiameter:Length, powerMin:Power, powerMax:Power, defaultPower:Power, shaftMin:Length, nominalShaft:Length, shaftMax:Length, shaftLength:Length, baseBodyLength:Length, lengthPerKilowatt:Length, brakeLength:Length, ratedSpeed:AngularVelocity, maxSpeed:AngularVelocity, busVoltage:Voltage, baseMass:Mass, brakeMass:Mass, sealingChoices:Array<String>)",
-       "doc": "Catalog row for a servo frame size family stored with strongly-typed `std.units` quantities."
-      }
-     ]
-    },
-    {
      "name": "SheetForm",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
@@ -18517,141 +18895,6 @@
        "signature": "(base:Part, tools:Array<Part>):Part",
        "static": true,
        "doc": "Subtract all tools and close the base and tools."
-      }
-     ]
-    },
-    {
-     "name": "SpindleBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/SpindleBlueprint.hx",
-     "doc": "Reusable pure-data CNC milling spindle (`machinekit:spindle`).\n\nDynamically recommends water cooling for `powerW >= 1500 W`, constrains `collet` by power tier,\nemits non-overlapping `FeatureGraph` geometry (collet nut, nose, spindle housing, top cap, and\ntangent back mounting clamp), exact outer-surface ports (`mount`, `tool_tip`, `power_in`,\n`coolant`), `MotorDriveFacet` with torque derived from `Power / AngularVelocity`, and\n`BoltedFaceFacet` on `mount`.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "colletRow",
-       "kind": "method",
-       "signature": "(collet:String):Null<ColletSeriesRow>",
-       "static": true
-      },
-      {
-       "name": "coolingChoices",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "allowedColletsFor",
-       "kind": "method",
-       "signature": "(power:Power):Array<String>",
-       "static": true,
-       "doc": "Allowed collet series for a given spindle power tier."
-      },
-      {
-       "name": "recommendedColletFor",
-       "kind": "method",
-       "signature": "(power:Power):String",
-       "static": true,
-       "doc": "Recommended default collet series for a given spindle power tier."
-      },
-      {
-       "name": "recommendsWaterCooling",
-       "kind": "method",
-       "signature": "(power:Power):Bool",
-       "static": true,
-       "doc": "Whether water cooling is recommended at the given continuous power."
-      },
-      {
-       "name": "ratedTorque",
-       "kind": "method",
-       "signature": "(power:Power, maxSpeed:AngularVelocity):Torque",
-       "static": true,
-       "doc": "Rated torque derived via `std.units`: `Power / AngularVelocity`."
-      },
-      {
-       "name": "peakTorque",
-       "kind": "method",
-       "signature": "(power:Power, maxSpeed:AngularVelocity):Torque",
-       "static": true,
-       "doc": "Peak intermittent torque (1.5x continuous)."
-      },
-      {
-       "name": "supplyVoltage",
-       "kind": "method",
-       "signature": "(power:Power):Voltage",
-       "static": true,
-       "doc": "Nominal VFD supply voltage based on power tier."
-      },
-      {
-       "name": "ratedCurrent",
-       "kind": "method",
-       "signature": "(power:Power):Current",
-       "static": true,
-       "doc": "Nominal supply current `power / supplyVoltage`."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the CNC spindle."
-      }
-     ]
-    },
-    {
-     "name": "SpindleParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/SpindleBlueprint.hx",
-     "doc": "Single-source parameter struct for the reusable CNC milling spindle blueprint.",
-     "fields": [
-      {
-       "name": "powerW",
-       "kind": "var",
-       "signature": ":Power",
-       "final": true
-      },
-      {
-       "name": "collet",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "cooling",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "maxRpm",
-       "kind": "var",
-       "signature": ":AngularVelocity",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(powerW:Power = 2200W, collet:String = \"ER20\", cooling:String = \"water\", maxRpm:AngularVelocity = 24000rpm)",
-       "doc": "Single-source parameter struct for the reusable CNC milling spindle blueprint."
       }
      ]
     },
@@ -18790,108 +19033,6 @@
      ]
     },
     {
-     "name": "VacuumHeadBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/VacuumHeadBlueprint.hx",
-     "doc": "Reusable pure-data vacuum suction end-effector head (`machinekit:vacuum-head`).\n\nEmits non-overlapping `FeatureGraph` geometry (optional yaw collar, distribution manifold block,\nstems, and suction cup array), `mount` / `vacuum_in` / `pick_tcp` `DatumFrame` ports, MK1\n`PneumaticFacet.suction` + `PneumaticFacet.vacuumValve` facets, and `BoltedFaceFacet` on `mount`.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "singleCupArea",
-       "kind": "method",
-       "signature": "(cupDiameter:Length):Area",
-       "static": true,
-       "doc": "Effective suction area of a single circular cup of diameter `cupDiameter`."
-      },
-      {
-       "name": "effectiveSuctionArea",
-       "kind": "method",
-       "signature": "(cupCount:Int, cupDiameter:Length):Area",
-       "static": true,
-       "doc": "Total effective suction area across `cupCount` circular cups of diameter `cupDiameter`."
-      },
-      {
-       "name": "holdingForce",
-       "kind": "method",
-       "signature": "(cupCount:Int, cupDiameter:Length, vacuum:Pressure):Force",
-       "static": true,
-       "doc": "Theoretical axial holding force at `vacuum` via `PneumaticFacet.holdingForceAt`."
-      },
-      {
-       "name": "safePayload",
-       "kind": "method",
-       "signature": "(holdingForceN:Force):Mass",
-       "static": true,
-       "doc": "Safe lifting payload mass with 2.0x safety factor."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the vacuum head."
-      }
-     ]
-    },
-    {
-     "name": "VacuumHeadParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/VacuumHeadBlueprint.hx",
-     "doc": "Single-source parameter struct for the reusable multi-cup vacuum end-effector blueprint.",
-     "fields": [
-      {
-       "name": "cupCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "cupDiameterMm",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "vacuumKpa",
-       "kind": "var",
-       "signature": ":Pressure",
-       "final": true
-      },
-      {
-       "name": "hasYawAxis",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(cupCount:Int = 4, cupDiameterMm:Length = 30mm, vacuumKpa:Pressure = 65kPa, hasYawAxis:Bool = false)",
-       "doc": "Single-source parameter struct for the reusable multi-cup vacuum end-effector blueprint."
-      }
-     ]
-    },
-    {
      "name": "VolumeProperties",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/VolumeProperties.hx",
@@ -18919,142 +19060,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(volume:Float, centre:Vector, inertia:InertiaTensor)"
-      }
-     ]
-    },
-    {
-     "name": "XyzStageBlueprint",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/XyzStageBlueprint.hx",
-     "doc": "ADR-006 Order of Work #3: Coded Assembly as a pure-data `SubAssembly` Blueprint.\n\nModeled on `XyzStage.hx` (`travelX`, `travelY`, `travelZ`, `servoSeries`, `brake`), with\nZERO CadKit or collisionkit imports. Emits a `BlueprintBody.SubAssembly` placing X, Y, Z\n`ServoBlueprint` child occurrences at calculated poses, promoted named `BlueprintPort`s\n(`base_mount`, `tool_head`, `power_in`), and typed envelope/BOM/mounting facets so the entire\ngenerated stage can be placed as ONE occurrence inside a fixed-grammar `.assembly.hxon`\nwith zero overlay reconciliation.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "LABEL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DEFAULT_VERSION",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "allowedSeriesFor",
-       "kind": "method",
-       "signature": "(travelX:Length, travelY:Length, travelZ:Length):Array<String>",
-       "static": true,
-       "doc": "Allowed servo frame series for the given typed axis travels."
-      },
-      {
-       "name": "allowedSeries",
-       "kind": "method",
-       "signature": "(travelX:Float, travelY:Float, travelZ:Float):Array<String>",
-       "static": true,
-       "doc": "Allowed servo frame series for the given axis travels (mm)."
-      },
-      {
-       "name": "recommendedSeriesFor",
-       "kind": "method",
-       "signature": "(travelX:Length, travelY:Length, travelZ:Length):String",
-       "static": true,
-       "doc": "Recommended default servo series for the given typed axis travels."
-      },
-      {
-       "name": "recommendedSeries",
-       "kind": "method",
-       "signature": "(travelX:Float, travelY:Float, travelZ:Float):String",
-       "static": true,
-       "doc": "Recommended default servo series for the given axis travels (mm)."
-      },
-      {
-       "name": "workVolume",
-       "kind": "method",
-       "signature": "(travelX:Length, travelY:Length, travelZ:Length):Volume",
-       "static": true,
-       "doc": "Usable work envelope volume `travelX * travelY * travelZ`."
-      },
-      {
-       "name": "footprint",
-       "kind": "method",
-       "signature": "(travelX:Length, travelY:Length, row:ServoFrameCatalogRow, ?marginDelta:Length):{area:Area, x:Length, y:Length}",
-       "static": true,
-       "doc": "Overall stage footprint `(x, y, area)` for the given travels and servo frame."
-      },
-      {
-       "name": "totalRatedPower",
-       "kind": "method",
-       "signature": "(row:ServoFrameCatalogRow):Power",
-       "static": true,
-       "doc": "Combined continuous rated shaft power of all three axis drives."
-      },
-      {
-       "name": "totalSupplyCurrent",
-       "kind": "method",
-       "signature": "(row:ServoFrameCatalogRow):Current",
-       "static": true,
-       "doc": "Combined nominal supply current `totalRatedPower / 230 V`."
-      },
-      {
-       "name": "descriptor",
-       "kind": "method",
-       "signature": "(?version:String, ?frameMarginDeltaMm:Float):ComponentDescriptor",
-       "static": true,
-       "doc": "Create a pure-data `ComponentDescriptor` for the coded XYZ stage.\n`frameMarginDeltaMm` simulates a generator layout change for blueprint-hash drift tests."
-      }
-     ]
-    },
-    {
-     "name": "XyzStageBlueprintParams",
-     "kind": "class",
-     "file": "manufacturing/machinekit/core/src/machinekit/component/XyzStageBlueprint.hx",
-     "doc": "Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint.",
-     "fields": [
-      {
-       "name": "travelX",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "travelY",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "travelZ",
-       "kind": "var",
-       "signature": ":Length",
-       "final": true
-      },
-      {
-       "name": "servoSeries",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "brake",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(travelX:Length = 200mm, travelY:Length = 150mm, travelZ:Length = 100mm, servoSeries:String = \"60mm\", brake:Bool = false)",
-       "doc": "Single-source parameter struct for the ADR-006 coded XYZ stage SubAssembly blueprint."
       }
      ]
     }

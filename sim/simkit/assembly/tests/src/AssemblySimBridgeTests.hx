@@ -1,7 +1,7 @@
 import componentkit.Blueprint;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
-import machinekit.component.MachineKitBlueprints;
+import machinekit.blueprints.MachineKitBlueprints;
 import nativekit.sim.MotionType;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.PurePartComponent;

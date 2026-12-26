@@ -1,11 +1,11 @@
-package machinekit.component;
+package machinekit.blueprints;
 
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.StructDescriptor;
-import machinekit.component.ServoBlueprint.ServoFrameCatalogRow;
+import machinekit.blueprints.ServoBlueprint.ServoFrameCatalogRow;
 import machinekit.facets.BoltedFaceFacet;
 import machinekit.facets.BoltedFaceFacet.BoltHole2D;
 import machinekit.facets.PinnedFaceFacet;

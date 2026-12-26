@@ -1,5 +1,5 @@
 import componentkit.ComponentRegistry;
-import machinekit.component.MachineKitBlueprints;
+import machinekit.blueprints.MachineKitBlueprints;
 import machinekit.facets.PneumaticFacet;
 import machinekit.facets.WeldingFacet;
 import projectkit.authoring.ComponentAssembly;

@@ -27,7 +27,7 @@ import componentkit.ComponentRegistry;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
-import machinekit.component.ServoBlueprint;
+import machinekit.blueprints.ServoBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.authoring.DocumentVariant;
 import std.expression.Value;

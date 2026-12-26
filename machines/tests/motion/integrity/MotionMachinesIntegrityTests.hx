@@ -3,7 +3,7 @@ import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.PartComponent;
 import componentkit.ComponentRegistry;
 import machinekit.assembly.BlueprintIntegrityBridge;
-import machinekit.component.MachineKitBlueprints;
+import machinekit.blueprints.MachineKitBlueprints;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
 import std.fs.Files;
