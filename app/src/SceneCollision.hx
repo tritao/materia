@@ -196,7 +196,7 @@ class SceneCollision implements std.Disposable {
     var open:ProjectDocumentSession = project;
     var assembly = open.projectAssemblyDefinition, physical = open.projectPhysical;
     if (assembly == null || physical == null) return described;
-    var flat = AssemblyDefinitionFlattener.flatten(assembly);
+    var flat = AssemblyDefinitionFlattener.flattenView(assembly);
     var scale = physical.metresPerUnit;
     var designed = new AssemblyState(assembly);
     var components = new Map<String, AssemblyComponentDefinition>();

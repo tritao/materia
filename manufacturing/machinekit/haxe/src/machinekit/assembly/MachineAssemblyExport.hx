@@ -182,7 +182,7 @@ class MachineAssemblyExport {
       var copy = materia.assembly.AssemblyDefinitionFlattener.copyActuator(actuator,
         MachineAssembly.join(prefix, actuator.id),
         MachineAssembly.join(prefix, actuator.joint),
-        prefix.length == 0 ? "" : prefix + "/");
+        prefix == "" ? "" : prefix + "/");
       if (actuator.encoder != null) copy = {
         id: copy.id,
         joint: copy.joint,
@@ -234,7 +234,7 @@ class MachineAssemblyExport {
       prefix:String,
       pose:Null<AssemblyFrame>,
       top:Bool):Void {
-    var map = prefix.length == 0 ? same : (id:String) -> prefix + "/" + id;
+    var map = prefix == "" ? same : (id:String) -> prefix + "/" + id;
     for (id in assembly.mechanical.order) {
       var member = assembly.mechanical.member(id);
       if (member != null) {

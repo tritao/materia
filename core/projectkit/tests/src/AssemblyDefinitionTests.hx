@@ -116,6 +116,16 @@ class AssemblyDefinitionTests {
     if (stop == null) throw "Saved assembly lost its mechanical end stop";
     near(stop.timeConstantSec, 0.001, "end-stop response time round trip");
     near(stop.dampingRatio, 1, "end-stop damping round trip");
+    for (original in [stopped, nestedSpring]) {
+      var before = AssemblyDefinitionCodec.encode(original);
+      var edited = AssemblyDefinitionFlattener.flatten(original);
+      AssemblyDefinitionCodec.validate(edited);
+      edited.occurrences[0].id = "edited";
+      edited.definitions[0].connectors.push({name: "edited", frame: AssemblyFrames.identity()});
+      check(AssemblyDefinitionCodec.encode(original) == before, "a flat copy is edited without changing its source");
+    }
+    check(AssemblyDefinitionCodec.encode(AssemblyDefinitionFlattener.flatten(stopped))
+      == AssemblyDefinitionCodec.encode(stopped), "the copy of a flat definition is the same definition");
     var flattenedStop = AssemblyDefinitionFlattener.flatten(stopped).joints[0].stop;
     check(flattenedStop != null && flattenedStop.timeConstantSec == stop.timeConstantSec,
       "flattening retains the authored mechanical end stop");

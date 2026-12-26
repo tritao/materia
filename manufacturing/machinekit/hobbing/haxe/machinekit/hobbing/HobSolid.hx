@@ -75,7 +75,7 @@ class HobSolid {
       var resident = "";
       if (std.fs.Files.readText("/proc/self/status") is Ok(content)) {
         for (line in content.split("\n"))
-          if (line.startsWith("VmRSS:")) resident = " rss=" + line.substr(6).trim();
+          if (line.startsWith("VmRSS:")) resident = " rss=" + line.removePrefix("VmRSS:").trim();
       }
       _ = std.io.Stdio.stderr().writeText("HOB_SOLID " + std.time.Clock.unixTime() + " " + message + resident + "\n");
     }

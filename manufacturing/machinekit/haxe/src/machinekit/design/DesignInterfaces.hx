@@ -130,7 +130,7 @@ class DesignInterfaces implements ComponentFacet {
     }
   }
   static function name(id:String, ids:Map<String, Bool>):Void {
-    if (id == null || id.length == 0 || ids.exists(id)) throw "Duplicate/empty design interface";
+    if (id == null || id == "" || ids.exists(id)) throw "Duplicate/empty design interface";
     ids.set(id, true);
   }
   static function positive(v:Float):Void {

@@ -82,7 +82,7 @@ class EndEffectorSet extends EndEffector {
 
   public function changer(name:String, instanceId:String, connector:String, portMap:Array<ChangerPortMap>):Void {
     if (changerRef != null) throw "End effector set already has a changer";
-    if (name == null || name.length == 0 || portMap == null) throw "Changer needs a name and port map";
+    if (name == null || name == "" || portMap == null) throw "Changer needs a name and port map";
     memberConnectorFrame(instanceId, connector);
     var master = componentAt(this, instanceId);
     var coupling = master.coupling();
@@ -91,8 +91,8 @@ class EndEffectorSet extends EndEffector {
     var robotPorts:Map<String, Bool> = [], toolPorts:Map<String, Bool> = [];
     var copied:Array<ChangerPortMap> = [];
     for (mapping in portMap) {
-      if (mapping == null || mapping.robot == null || mapping.robot.length == 0
-        || mapping.tool == null || mapping.tool.length == 0) throw "Changer port mapping needs robot and tool names";
+      if (mapping == null || mapping.robot == null || mapping.robot == ""
+        || mapping.tool == null || mapping.tool == "") throw "Changer port mapping needs robot and tool names";
       if (robotPorts.exists(mapping.robot)
         || toolPorts.exists(mapping.tool)) throw "Changer port mapping repeats a port";
       port(mapping.robot);
@@ -107,7 +107,7 @@ class EndEffectorSet extends EndEffector {
     if (changerRef == null) throw "End effector set needs a changer before adding tools";
     var changer = changerRef;
     if (id == null
-      || id.length == 0 || tool == null || tool == this) throw "Changer tool needs a distinct id and end effector";
+      || id == "" || tool == null || tool == this) throw "Changer tool needs a distinct id and end effector";
     if (tools.exists(id)) throw 'Duplicate changer tool "$id"';
     tool.mountReference();
     var findings = new Diagnostics();

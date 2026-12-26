@@ -183,7 +183,7 @@ class ReplicationJigCodec {
   }
   static function reference(row:std.json.JsonObject, name:String):String {
     var result = C.jsonString(row, name);
-    if (result.trim().length == 0 || result.length > 2048
+    if (result.trim() == "" || result.byteLength() > 2048
       || materia.assembly.AssemblyCodec.containsNul(result)) throw "Invalid replication reference: " + name;
     return result;
   }

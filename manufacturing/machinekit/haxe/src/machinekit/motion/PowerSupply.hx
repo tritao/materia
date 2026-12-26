@@ -71,7 +71,7 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
     var readable = 'PSU-ASSUMED-${Dimension.format(voltage)}V${Dimension.format(current)}A-'
       + '${Dimension.format(width)}x${Dimension.format(height)}x${Dimension.format(depth)}-'
       + '${outlets}O-${Dimension.format(regenerativePower)}';
-    if (readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
+    if (readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     var key = [for (value in [voltage, current, width, height, depth, outlets, regenerativePower])
       machinekit.component.ComponentNumberKey.encode(value)].join("|");
     return machinekit.component.PartNumbers.geometry("PSU", "ASSUMED", key);

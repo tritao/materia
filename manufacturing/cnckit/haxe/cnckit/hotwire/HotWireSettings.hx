@@ -73,15 +73,15 @@ class HotWireSettings {
     if (this.letters.length != 4) throw "Hot-wire controller needs four linear axis letters";
     for (letter in this.letters) {
       var key = canonicalLetter(flavour, letter);
-      if (letter.length != 1 || "XYZABCUVW".indexOf(letter) < 0 || used.exists(key))
+      if (letter.byteLength() != 1 || !"XYZABCUVW".contains(letter) || used.exists(key))
         throw "Hot-wire controller needs four distinct canonical axis letters";
-      if ((flavour == LinuxCnc || flavour == FluidNc) && "ABC".indexOf(letter) >= 0)
+      if ((flavour == LinuxCnc || flavour == FluidNc) && "ABC".contains(letter))
         throw "This hot-wire controller needs linear XYZ/UVW tower letters";
       used.set(key, true);
     }
     if (flavour == MarlinFoam
-      && (this.letters[0] != "X" || this.letters[1] != "Y" || "ABCUVW".indexOf(this.letters[2]) < 0
-      || "BCUVW".indexOf(this.letters[3]) < 0))
+      && (this.letters[0] != "X" || this.letters[1] != "Y" || !"ABCUVW".contains(this.letters[2])
+      || !"BCUVW".contains(this.letters[3])))
       throw "Marlin foam maps XY and the configured nonrotating I/J axis names";
     frame = new WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 0, -1), left.y, right.y);
     this.wires = wires == null ? WireSet.single() : wires;
@@ -202,7 +202,7 @@ class HotWireSettings {
     var primary = 0.0, secondary = 0.0;
     for (i in 0...4) {
       var squared = Math.pow(to[i] - from[i], 2), letter = canonical(letters[i]);
-      if (flavour != LinuxCnc || "XYZ".indexOf(letter) >= 0) primary += squared;
+      if (flavour != LinuxCnc || "XYZ".contains(letter)) primary += squared;
       else secondary += squared;
     }
     return Math.sqrt(primary > 0 ? primary : secondary);

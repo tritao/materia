@@ -400,9 +400,14 @@ class ToolpathLowering {
       for (warning in 0...blended.diagnostics.length) {
         var index = blended.diagnosticCorners[warning];
         diagnostics.push(new ToolpathDiagnostic("CNC_EXACT_STOP", pendingSpans[index], blended.diagnostics[warning]));
-        var text = blended.diagnostics[warning], open = text.indexOf("exact stop (");
+        var text = blended.diagnostics[warning], marker = "exact stop (", open = text.find(marker);
         // The angle in "turn angle 2.6 exceeds blend limit" is not part of the reason.
-        count(stripEmbeddedNumbers(open < 0 ? text : text.substring(open + 12, text.lastIndexOf(")"))));
+        var extracted = if (open == null) text else {
+          var afterOpen = text.slice(open).removePrefix(marker);
+          var close = afterOpen.findLast(")");
+          close == null ? afterOpen : afterOpen.slice(afterOpen.startIndex(), close);
+        };
+        count(stripEmbeddedNumbers(extracted));
       }
       var indices = blended.sourcePrimitiveIndices;
       // A blend arc is listed just before the move it leads into, under that move's index.
@@ -552,27 +557,30 @@ class ToolpathLowering {
 
   static function stripEmbeddedNumbers(text:String):String {
     var out = new std.text.StringBuilder();
-    var i = 0, len = text.length;
+    var bytes = text.utf8Bytes();
+    var i = 0, len = bytes.length, spanStart = 0;
     while (i < len) {
-      if (text.charCodeAt(i) == 32 && i + 1 < len) {
-        var c = text.charCodeAt(i + 1);
+      if (bytes.get(i) == 32 && i + 1 < len) {
+        var c = bytes.get(i + 1);
         if (c >= 48 && c <= 57) {
           var j = i + 2;
           while (j < len) {
-            var ch = text.charCodeAt(j);
+            var ch = bytes.get(j);
             if ((ch >= 48 && ch <= 57) || ch == 46 || ch == 101 || ch == 69 || ch == 43 || ch == 45) j++;
             else break;
           }
-          if (j < len && text.charCodeAt(j) == 32) {
+          if (j < len && bytes.get(j) == 32) {
+            out.append(text.slice(bytes.textIndex(spanStart), bytes.textIndex(i)));
             out.append(" ");
             i = j + 1;
+            spanStart = i;
             continue;
           }
         }
       }
-      out.append(text.charAt(i));
       i++;
     }
+    if (spanStart < len) out.append(text.slice(bytes.textIndex(spanStart)));
     return out.toString();
   }
 

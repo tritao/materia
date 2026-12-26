@@ -128,11 +128,12 @@ class MachineAssemblyCodec {
     // Connectors added on a subassembly's members, by subassembly and the path below it.
     var nestedConnectors = new Map<String, Map<String, Array<MemberConnectorRecord>>>();
     var below = (instanceId:String) -> {
-      var slash = instanceId.indexOf("/");
-      return slash > 0 && mechanical.subassembly(instanceId.substr(0, slash)) != null ? {
-        head: instanceId.substr(0, slash), tail: instanceId.substr(slash + 1)
-      }
-        : null;
+      var slash = instanceId.find("/");
+      if (slash == null || slash.equals(instanceId.startIndex())) return null;
+      var head = instanceId.slice(instanceId.startIndex(), slash);
+      return mechanical.subassembly(head) != null ? {
+        head: head, tail: instanceId.slice(instanceId.indexAfter(slash))
+      } : null;
     };
     var addNested = (record:MemberConnectorRecord) -> {
       var split = below(record.instanceId);
@@ -171,7 +172,7 @@ class MachineAssemblyCodec {
       var member = mechanical.member(id);
       if (member == null) {
         var sub = mechanical.requireSubassembly(id);
-        var childPath = path.length == 0 ? id : path + "/" + id;
+        var childPath = path == "" ? id : path + "/" + id;
         var extra = nestedConnectors.get(id);
         var child = describeLevel(sub.assembly, childPath, extra == null ? [] : extra, table, records, live);
         var tableId = 'machinekit-sub-${table.length}';
@@ -291,14 +292,14 @@ class MachineAssemblyCodec {
     for (occurrence in entry.occurrences) if (occurrence.id == path && occurrence.assembly == null) direct = true;
     var occurrence = path, inner = connector;
     if (!direct) {
-      var slash = path.indexOf("/");
-      if (slash < 0) throw 'Missing nested member "$path"';
-      occurrence = path.substr(0, slash);
+      var slash = path.find("/");
+      if (slash == null) throw 'Missing nested member "$path"';
+      occurrence = path.slice(path.startIndex(), slash);
       var nested:Null<AssemblySubdefinition> = null;
       for (candidate in entry.occurrences) if (candidate.id == occurrence
         && candidate.assembly != null) for (item in table) if (item.id == candidate.assembly) nested = item;
       if (nested == null) throw 'Missing nested member "$path"';
-      inner = expose(nested, table, path.substr(slash + 1), connector);
+      inner = expose(nested, table, path.slice(path.indexAfter(slash)), connector);
     }
     var exposedConnectors = entry.exposedConnectors;
     if (exposedConnectors == null) throw 'Missing exposedConnectors on subassembly "${entry.id}"';
@@ -499,7 +500,7 @@ class MachineAssemblyCodec {
       if (groupPath != null) target.memberGroups.set(occurrence.id, MachineAssembly.checkedGroup(groupPath));
       if (occurrence.assembly != null) {
         var entry = table.get(occurrence.assembly);
-        var childPath = path.length == 0 ? occurrence.id : path + "/" + occurrence.id;
+        var childPath = path == "" ? occurrence.id : path + "/" + occurrence.id;
         var record = records.get(childPath);
         if (entry == null || record == null || record.definition != entry.id) throw 'Missing subassembly "$childPath"';
         var child = new MachineAssembly();

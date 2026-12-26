@@ -26,6 +26,6 @@ lockfile {
   occurrence "sensor_deck" {
     component = "project.mobile-base.sensor-deck"
     version = "1.0.0"
-    blueprintSha256 = "ab02642813331937a6a8ef53d7a2d5b1406c25df0d80037743fc8334f5553c83"
+    blueprintSha256 = "faaff9c2b17f959be1874cebdd68f92e45b70dcffcfbc6b3db58d4370e1b8ed6"
   }
 }

@@ -22,7 +22,7 @@ lockfile {
   occurrence "mount_plate" {
     component = "parts/nema-mount-plate"
     version = "1.0.0"
-    blueprintSha256 = "17a87e533d8f89ca92e41e1c3397e4c1666d7dc727336b95a6adcd7b706c0650"
+    blueprintSha256 = "a307262ebc251c87ae4b8b8510b6f0361df5f4faad7f8cb4a3f761c054e56c36"
   }
 
   occurrence "spindle" {

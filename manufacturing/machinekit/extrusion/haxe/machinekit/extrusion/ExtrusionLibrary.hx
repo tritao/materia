@@ -75,27 +75,24 @@ class ExtrusionLibrary {
 
   static function splitWords(query:String):Array<String> {
     var trimmed = query.trim().toLowerCase();
-    if (trimmed.length == 0) return [];
+    if (trimmed == "") return [];
     var result:Array<String> = [];
-    var start = -1;
-    for (i in 0...trimmed.length) {
-      var code = trimmed.charCodeAt(i);
-      var space = code == 32 || code == 9 || code == 10 || code == 13;
-      if (space) {
-        if (start >= 0) {
-          result.push(trimmed.substring(start, i));
-          start = -1;
-        }
-      } else if (start < 0) start = i;
+    var cursor = new std.text.TextCursor(trimmed);
+    while (!cursor.atEnd()) {
+      cursor.skipWhile(code -> code == 32 || code == 9 || code == 10 || code == 13);
+      if (cursor.atEnd()) break;
+      var start = cursor.index();
+      cursor.skipWhile(code -> code != 32 && code != 9 && code != 10 && code != 13);
+      result.push(cursor.sliceFrom(start));
     }
-    if (start >= 0) result.push(trimmed.substring(start));
     return result;
   }
 
   static function matches(entry:ExtrusionLibraryEntry, words:Array<String>):Bool {
-    var system = entry.series.charAt(0) == "I" ? "Type-I" : "Type-B";
-    var text = (entry.id + " " + entry.title + " " + system + " slot " + entry.series.substr(1)).toLowerCase();
-    for (word in words) if (text.indexOf(word) < 0) return false;
+    var system = entry.series.startsWith("I") ? "Type-I" : "Type-B";
+    var slot = entry.series == "" ? "" : entry.series.slice(entry.series.indexAfter(entry.series.startIndex()));
+    var text = (entry.id + " " + entry.title + " " + system + " slot " + slot).toLowerCase();
+    for (word in words) if (!text.contains(word)) return false;
     return true;
   }
 

@@ -1,5 +1,5 @@
 #include "session_internal.hpp"
-#include "convex_overlap.hpp"
+#include "hull_plane_cache.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -723,7 +723,7 @@ nksim_result Session::prepare_object_geometry(const nksim_object_desc &desc,
         return NKSIM_ERROR_INVALID_ARGUMENT;
     if (convex) {
         part.vertices.assign(vertices, vertices + coordinates);
-        part.planes = geometry::hull_planes(part.vertices);
+        part.planes = geometry::HullPlaneCache::shared().planes(part.vertices);
         if (part.planes.size() < 4) return NKSIM_ERROR_INVALID_ARGUMENT;
     }
     if (compound) {
@@ -731,7 +731,7 @@ nksim_result Session::prepare_object_geometry(const nksim_object_desc &desc,
         for (uint32_t i = 0; i < piece_count; ++i) {
             HullPiece piece;
             piece.vertices.assign(vertices + offset, vertices + offset + piece_counts[i]);
-            piece.planes = geometry::hull_planes(piece.vertices);
+            piece.planes = geometry::HullPlaneCache::shared().planes(piece.vertices);
             if (piece.planes.size() < 4) return NKSIM_ERROR_INVALID_ARGUMENT;
             part.pieces.push_back(std::move(piece));
             offset += piece_counts[i];

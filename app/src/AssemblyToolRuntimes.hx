@@ -85,7 +85,7 @@ class AssemblyToolRuntimes implements SessionMember {
       center:String->Null<Array<Float>>,
       simulationTime:Void->Float):Void {
     var centers = new Map<String, Array<Float>>();
-    for (part in AssemblyDefinitionFlattener.flatten(definition).occurrences) {
+    for (part in AssemblyDefinitionFlattener.flattenView(definition).occurrences) {
       var value = center(part.id);
       if (value != null) centers.set(part.id, value.copy());
     }

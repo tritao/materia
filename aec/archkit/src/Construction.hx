@@ -333,9 +333,8 @@ internal class Construction {
     return Ok(assemblies);
   }
 
-  public static function build(id:String, input:BuildingInput, document:std.document.Document, levels:Array<Layout>,
-      assemblies:Map<String, Assembly>, links:MaterialLinks,
-      ?deferRooms:String, ?reuse:SpaceProjection, ?solver:OpeningConstraints):Result<Building, String> {
+  static function resolveSteelSystems(input:BuildingInput, document:std.document.Document,
+      assemblies:Map<String, Assembly>):Result<Map<String, SteelSystem>, String> {
     final systems = new Map<String, SteelSystem>();
     for (a in input.assembly) {
       final assemblyId = try Plan.identity(a.header);
@@ -355,373 +354,408 @@ internal class Construction {
       try system.validate(assembly);
       systems.set(assemblyId, system);
     }
-    function inherit(wall:Wall, blockId:String):Result<Wall, String> {
-      final system = systems.get(wall.assembly.id);
-      if (system == null) return Ok(wall);
-      final resolved = system.inherit(wall, document.byId(blockId));
-      if (resolved.bracing != null) _ = try checkBracing(wall.id, resolved.bracing);
-      return Ok(resolved);
+    return Ok(systems);
+  }
+
+  static function inheritWall(wall:Wall, blockId:String, systems:Map<String, SteelSystem>,
+      document:std.document.Document):Result<Wall, String> {
+    final system = systems.get(wall.assembly.id);
+    if (system == null) return Ok(wall);
+    final resolved = system.inherit(wall, document.byId(blockId));
+    if (resolved.bracing != null) _ = try checkBracing(wall.id, resolved.bracing);
+    return Ok(resolved);
+  }
+
+  static function assignSpaceOpening(level:Layout, spaceId:String, primary:bimkit.core.FootprintPart,
+      openingId:String, openingFace:String, width:Int, along:Null<std.schema.Quantity>,
+      fromEnd:Null<std.schema.Quantity>):Result<{
+        index:Int,
+        localAlong:Int,
+        inside:Int
+      }, String> {
+    if (openingFace == "") return Err('Opening #$openingId inside space #$spaceId requires a face');
+    if (along != null && fromEnd != null) return Err('Opening #$openingId cannot specify both along and fromEnd');
+    if (along == null && fromEnd == null) return Err('Opening #$openingId requires along or fromEnd');
+    final opp = WallFace.oppositeFace(openingFace);
+    final vertical = openingFace == "east" || openingFace == "west";
+    final faceStart = vertical ? primary.y : primary.x;
+    final faceEnd = vertical ? primary.north() : primary.east();
+    var pos = 0;
+    if (fromEnd != null) pos = faceEnd - width - (try Plan.mm(fromEnd, openingId));
+    else if (along != null) pos = faceStart + (try Plan.mm(along, openingId));
+    else return Err('Opening #$openingId requires along or fromEnd');
+    final matching:Array<Int> = [];
+    for (ei in 0...level.boundaries.length) {
+      final edge = level.boundaries[ei];
+      final side = face(edge);
+      if ((edge.owner == spaceId && side == openingFace)
+        || ((edge.neighbor ?? "") == spaceId && side == opp)) matching.push(ei);
     }
-    final used:Array<String>= [];
-    final storeys:Array<Storey>= [];
-    // Resolve every baseline before following links. A driver may be above
-    // its follower, and the previous offset may no longer fit the new wall.
-    final hosts = new Map<String, Array<Wall>>();
-    for (level in levels) {
-      final existing = reuse == null ? null : reuse.unchanged.get(level.id);
-      if (existing != null) {
-        for (w in input.wall) if (existing.spaces.exists(s -> s.id == w.owner)) used.push(try Plan.identity(w.header));
-        hosts.set(level.id, existing.walls);
-        continue;
+    if (matching.length == 0)
+      return Err('Space #$spaceId has no boundary on its $openingFace face for opening #$openingId');
+    var target = -1;
+    for (ei in matching) {
+      final edge = level.boundaries[ei];
+      final eStart = vertical ? edge.y1 : edge.x1;
+      final eEnd = vertical ? edge.y2 : edge.x2;
+      if (pos >= eStart && pos + width <= eEnd) {
+        target = ei;
+        break;
       }
-      final walls:Array<Wall>= [];
-      final labels = new Map<String, String>();
-      for (space in level.spaces) labels.set(space.id, space.label);
-      final simple = !level.spaces.exists(s -> s.parts.length > 1);
-      final hostedDoors = new Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>();
-      final hostedWindows = new Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>();
-      final levelSpec = input.level.find(l -> l.header.id == level.id);
-      if (levelSpec != null) for (sInput in levelSpec.space) {
-        if (sInput.door.length == 0 && sInput.window.length == 0) continue;
-        final spaceId = try Plan.identity(sInput.header);
-        final room = level.spaces.find(r -> r.id == spaceId);
-        if (room == null) continue;
-        final primary = room.parts[0];
-        function assignEdge(openingId:String, openingFace:String, width:Int, along:Null<std.schema.Quantity>,
-            fromEnd:Null<std.schema.Quantity>):Result<{
-              index:Int,
-              localAlong:Int,
-              inside:Int
-            }, String> {
-          if (openingFace == "") return Err('Opening #$openingId inside space #$spaceId requires a face');
-          if (along != null && fromEnd != null) return Err('Opening #$openingId cannot specify both along and fromEnd');
-          if (along == null && fromEnd == null) return Err('Opening #$openingId requires along or fromEnd');
-          final opp = WallFace.oppositeFace(openingFace);
-          final vertical = openingFace == "east" || openingFace == "west";
-          final faceStart = vertical ? primary.y : primary.x;
-          final faceEnd = vertical ? primary.north() : primary.east();
-          var pos = 0;
-          if (fromEnd != null) pos = faceEnd - width - (try Plan.mm(fromEnd, openingId));
-          else if (along != null) pos = faceStart + (try Plan.mm(along, openingId));
-          else return Err('Opening #$openingId requires along or fromEnd');
-          final matching:Array<Int> = [];
-          for (ei in 0...level.boundaries.length) {
-            final edge = level.boundaries[ei];
-            final side = face(edge);
-            if ((edge.owner == spaceId && side == openingFace)
-              || ((edge.neighbor ?? "") == spaceId && side == opp)) matching.push(ei);
-          }
-          if (matching.length == 0)
-            return Err('Space #$spaceId has no boundary on its $openingFace face for opening #$openingId');
-          var target = -1;
-          for (ei in matching) {
-            final edge = level.boundaries[ei];
-            final eStart = vertical ? edge.y1 : edge.x1;
-            final eEnd = vertical ? edge.y2 : edge.x2;
-            if (pos >= eStart && pos + width <= eEnd) {
-              target = ei;
-              break;
-            }
-          }
-          if (target < 0) {
-            if (matching.length == 1) target = matching[0];
-            else return Err('Opening #$openingId on $openingFace face of space #$spaceId does not fit within any boundary wall segment');
-          }
-          final edge = level.boundaries[target];
-          final eStart = vertical ? edge.y1 : edge.x1;
-          return Ok({
-            index: target,
-            localAlong: pos - eStart,
-            inside: openingFace == "north" || openingFace == "west" ? -1 : 1
-          });
-        }
-        for (d in sInput.door) {
-          final doorId = try Plan.identity(d.header);
-          final assigned = try assignEdge(doorId, d.face, try Plan.mm(d.width, doorId, true), d.along, d.fromEnd);
-          var list = hostedDoors.get(assigned.index);
-          if (list == null) {
-            list = [];
-            hostedDoors.set(assigned.index, list);
-          }
-          list.push({door: d, along: assigned.localAlong, inside: assigned.inside});
-        }
-        for (w in sInput.window) {
-          final windowId = try Plan.identity(w.header);
-          final assigned = try assignEdge(windowId, w.face, try Plan.mm(w.width, windowId, true), w.along, w.fromEnd);
-          var list = hostedWindows.get(assigned.index);
-          if (list == null) {
-            list = [];
-            hostedWindows.set(assigned.index, list);
-          }
-          list.push({window: w, along: assigned.localAlong, inside: assigned.inside});
-        }
-      }
-      var retainedOwner = "";
-      for (ei in 0...level.boundaries.length) {
-        final edge = level.boundaries[ei];
-        final kept = reuse == null ? null : reuse.walls.get(edge.owner);
-        if (kept != null) {
-          // Topology emits each owner's boundaries contiguously, in source order.
-          if (retainedOwner != edge.owner) {
-            for (w in kept) walls.push(w);
-            for (w in input.wall) if (w.owner == edge.owner) used.push(try Plan.identity(w.header));
-            retainedOwner = edge.owner;
-          }
-          continue;
-        }
-        final side = face(edge);
-        final other = edge.neighbor ?? "";
-        var key = (other == "" ? input.exterior : input.partition) ?? "";
-        final span = simple && edge.neighbor != null ? "shared" : WallIdentity.span(edge, level.spaces);
-        var wallId = WallIdentity.generated(edge.owner, side, other, span);
-        var label = labels.get(edge.owner) + " " + side;
-        var cuts:Array<Opening>= [];
-        var machining:Null<bimkit.core.WallMachining> = null;
-        var steelPreset = "";
-        var studSpacing = 400;
-        var steelTrack = "";
-        var steelRoofHead = false;
-        var bearing = "auto";
-        var steelBase = "none";
-        var straps:Null<bimkit.core.WallBracing> = null;
-        var rules:Null<bimkit.core.WallFastening> = null;
-        var seam:Null<bimkit.core.WallPanelBreak> = null;
-        var backing:Array<bimkit.core.WallBackingStud> = [];
-        var overrides:Array<bimkit.core.WallStudOverride> = [];
-        var exteriorPositive = side == "north" || side == "west";
-        var definition = "";
-        var matched = false;
-        for (w in input.wall) {
-          if (w.owner != edge.owner || w.face != side || (w.neighbor ?? "") != other) continue;
-          if (w.span != "" && w.span != span) continue;
-          final blockId = try Plan.identity(w.header);
-          if (matched || used.contains(blockId)) return Err('Ambiguous or duplicate wall #$blockId');
-          definition = blockId;
-          matched = true;
-          used.push(blockId);
-          if (w.span == "") wallId = blockId;
-          label = w.header.labels[0];
-          straps = try bracing(wallId, w.steelBrace, w.steelBraceWidth, w.steelBraceGauge, w.steelBridgeHeight,
-            w.steelBlockHeight, w.steelBlockSpacing);
-          rules = try fastening(wallId, w.steelRivet, w.steelPitch, w.steelEndDistance, w.steelEdgeDistance,
-            w.steelFlangeSide, w.steelRowSide);
-          bearing = w.bearing;
-          if (w.open) {
-            if (bearing == "yes") return Err("An open boundary cannot be load-bearing");
-            if (w.assembly != null || w.window.length + w.door.length + w.deck.length > 0)
-              return Err('Open boundary #$wallId cannot have an assembly or openings');
-            if (w.steelMachining.length + w.panelBreak.length + w.backingStud.length + w.moveStud.length
-              + w.suppressStud.length > 0 || w.steelPreset != "" || w.steelTrack != "" || w.steelExterior != ""
-              || w.steelRoofHead || w.steelBase != "none" || rules != null || straps != null)
-              return Err('Open boundary #$wallId cannot have steel framing settings');
-            key = "";
-          } else {
-            key = w.assembly ?? key;
-            if (key == "") return Err('Wall #$wallId needs an assembly');
-            cuts = try openings(w.door, w.window, edge.lengthMm(), links, solver,
-              side == "north" || side == "west" ? -1 : 1);
-            machining = try steelMachining(w.steelMachining, wallId);
-            steelPreset = w.steelPreset;
-            studSpacing = try Plan.mm(w.studSpacing, wallId, true);
-            steelTrack = w.steelTrack;
-            steelRoofHead = w.steelRoofHead;
-            steelBase = w.steelBase;
-            seam = try panelBreak(w.panelBreak, wallId);
-            backing = try backingStuds(w.backingStud);
-            overrides = try studOverrides(w.moveStud, w.suppressStud);
-            exteriorPositive = exteriorSide(w.steelExterior, exteriorPositive);
-          }
-        }
-        final extraDoors = hostedDoors.get(ei);
-        final extraWindows = hostedWindows.get(ei);
-        if (key == "") {
-          if (extraDoors != null || extraWindows != null)
-            return Err('Open boundary #$wallId cannot have space-hosted openings');
-          continue;
-        }
-        if (extraDoors != null || extraWindows != null) {
-          final allDoors = extraDoors == null ? [] : [for (item in extraDoors) item.door];
-          final allWindows = extraWindows == null ? [] : [for (item in extraWindows) item.window];
-          if (solver != null) _ = try solver.prepare(edge.lengthMm(), allDoors, allWindows);
-          if (extraDoors != null) for (item in extraDoors)
-            cuts.push(try doorOpening(item.door, edge.lengthMm(), item.along, links, solver, item.inside));
-          if (extraWindows != null) for (item in extraWindows)
-            cuts.push(try windowOpening(item.window, edge.lengthMm(), item.along, links, solver, item.inside));
-        }
-        final assembly = assemblies.get(key);
-        if (assembly == null) return Err('Unknown assembly #$key');
-        walls.push(try inherit(new Wall(wallId, label, edge.owner, side, other, assembly, edge.x1, edge.y1,
-          edge.x1 == edge.x2,
-          edge.lengthMm(), cuts, 0, 0, machining:, steelPreset:, exteriorPositive:, panelBreak: seam,
-          backingStuds: backing, studOverrides: overrides, steelRoofHead:, steelBase:, fastening: rules,
-          bracing: straps, bearing:, steelTrack:, studSpacing:), definition));
-      }
-      // Normalize only the physical baseline. HXON retains the authored direction.
-      for (p in level.partitions) {
-        final key = try Plan.identity(p.header);
-        final assembly = assemblies.get(p.assembly);
-        if (assembly == null) return Err('Wall #$key needs a known assembly');
-        final x = try Plan.mm(p.startX, key), y = try Plan.mm(p.startY, key);
-        final ex = try Plan.mm(p.endX, key), ey = try Plan.mm(p.endY, key);
-        if (x == ex && y == ey) return Err('Wall #$key needs two different endpoints');
-        if (x != ex && y != ey) return Err('Wall #$key must be horizontal or vertical');
-        final length = (x == ex ? ey * 1.0 - y : ex * 1.0 - x).abs();
-        if (length > 2147483647) return Err('Wall #$key exceeds the coordinate range');
-        if (p.baseRun.length > 1) return Err('Wall #$key supports one base run');
-        final cabinetRun = if (p.baseRun.length == 0) null else {
-          final baseRun = p.baseRun[0];
-          final runId = try Plan.identity(baseRun.header);
-          if (baseRun.count < 1) return Err('Base run #$runId needs at least one cabinet');
-          if (baseRun.side != "positive" && baseRun.side != "negative")
-            return Err('Base run #$runId side must be positive or negative');
-          new bimkit.core.CabinetRun(runId, baseRun.header.labels[0], try Plan.mm(baseRun.along, runId),
-            baseRun.count, baseRun.side == "positive");
-        };
-        walls.push(try inherit(new Wall(key, p.header.labels[0], "", "", "", assembly, x.min(ex), y.min(ey), x == ex,
-          length.toInt(), try openings(p.door, p.window, length.toInt(), links, solver), 0, 0, cabinetRun,
-          try steelMachining(p.steelMachining, key), p.steelPreset, exteriorSide(p.steelExterior, true),
-          try panelBreak(p.panelBreak, key), try backingStuds(p.backingStud),
-          try studOverrides(p.moveStud, p.suppressStud), p.steelRoofHead, p.steelBase,
-          try fastening(key, p.steelRivet, p.steelPitch, p.steelEndDistance, p.steelEdgeDistance, p.steelFlangeSide,
-          p.steelRowSide),
-          try bracing(key, p.steelBrace, p.steelBraceWidth, p.steelBraceGauge, p.steelBridgeHeight, p.steelBlockHeight,
-          p.steelBlockSpacing), p.bearing, p.steelTrack, try Plan.mm(p.studSpacing, key, true)), key));
-      }
-      hosts.set(level.id, walls);
     }
-    if (OpeningAlignment.active(input)) _ = try OpeningAlignment.resolve(input, hosts, solver);
-    for (i in 0...levels.length) {
-      final level = levels[i];
-      final existing = reuse == null ? null : reuse.unchanged.get(level.id);
-      if (existing != null) {
-        storeys.push(existing);
-        continue;
-      }
-      final walls = hosts.get(level.id);
-      if (walls == null) return Err("Missing wall layout");
-      final simple = !level.spaces.exists(s -> s.parts.length > 1);
-      var clear = level.height;
-      if (i + 1 < levels.length) {
-        final above = levels[i + 1];
-        final underside = above.elevation - above.slab;
-        if (underside <= level.elevation) return Err('Slab above #${level.id} leaves no clear height');
-        if (underside < level.elevation + clear) clear = underside - level.elevation;
-      }
-      for (wall in walls) try validateSteel(wall, systems.exists(wall.assembly.id));
-      final slabs:Array<Slab> = [];
-      final polygons:Array<bimkit.core.PolygonRoom> = [];
-      final sourceLevel = input.level.find(l -> l.header.id == level.id);
-      if (sourceLevel != null && sourceLevel.polygonRoom.length > 0) {
-        if (level.floorProfile != "") return Err("Polygon rooms do not support framed floors");
-        for (poly in sourceLevel.polygonRoom) {
-          final corners:Array<bimkit.core.PolygonRoom.Corner> = [];
-          for (c in poly.corner) {
-            final key = try Plan.identity(c.header);
-            corners.push(new bimkit.core.PolygonRoom.Corner(key, c.header.labels[0], try Plan.mm(c.x, key),
-              try Plan.mm(c.y, key), c.bearing, c.bearingSpans));
-          }
-          final room = try bimkit.core.PolygonRoom.create(try Plan.identity(poly.header), poly.header.labels[0],
-            corners,
-            poly.thickness.amount, level.elevation, clear, level.slab, level.slabAssembly);
-          for (ci in 0...poly.corner.length) {
-            final c = poly.corner[ci], part = room.parts[ci + 1];
-            if (c.lengthLock.amount != 0) {
-              final length = try Plan.mm(c.lengthLock, part.id + ".lengthLock", true);
-              if (Math.round(part.length()) != length)
-                return Err('Wall #${part.id} must keep its locked length of ${length} mm');
-            }
-            if (c.angleLock != 0 && (!c.angleLock.isFinite() || c.angleLock <= 0 || c.angleLock >= 360
-              || c.angleLock == 180 || Math.abs(new PolygonAngle(room, part).degrees - c.angleLock) > 0.050001))
-              return Err('Corner #${part.id} must keep its locked angle of ${c.angleLock}°');
-            for (cut in try openings(c.door, c.window, Math.floor(part.length()), links, solver,
-              bimkit.core.PolygonRoom.area(corners) > 0 ? 1 : -1)) part.openings.push(cut);
-          }
-          polygons.push(room);
-        }
-        try bimkit.core.PolygonNetwork.resolve(polygons);
-      }
-      final storey = new Storey(level.id, level.label, level.elevation, level.height, clear, level.spaces,
-        level.boundaries, slabs,
-        try PolygonClearance.butt(try Junctions.resolve(walls, simple && level.partitions.length == 0), polygons),
-        polygons, []);
-      if (sourceLevel != null) for (fix in sourceLevel.frameFixing)
-        storey.frameFixings.push(new bimkit.core.Storey.FrameFixing(try Plan.identity(fix.header), fix.frame, fix.rim,
-        fix.target, fix.mode));
-      for (wall in storey.walls) if (!wall.steelRoofHead
-        && (wall.panelBreak != null || wall.backingStuds.length + wall.studOverrides.length > 0)) {
-        if (wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
-          return Err('Authored panels and studs on wall #${wall.id} need a steel framing assembly');
-        final ext = FramingHooks.current();
-        if (ext != null) try ext.validateWallOverrides(wall, storey);
-      }
-      if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
-      try PolygonClearance.check(storey);
-      if (sourceLevel != null) {
-        try FurnitureLayout.resolve(storey, sourceLevel);
-        _ = try FloorFinishes.placeDoors(storey, sourceLevel, assemblies);
-        for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
-          && (o.installationGap > o.cutBase() || o.installationGap > clear - o.sill - o.height))
-          return Err('Installation gap exceeds wall height on #${o.id}');
-        final ext = FramingHooks.current();
-        if (ext != null) for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
-          final issue = ext.openingInstallationProblem(wall, o);
-          if (issue != null) return Err('Installation #${o.id}: $issue');
-        }
-        _ = try DeckLayout.add(storey, input, sourceLevel, assemblies);
-      }
-      if (level.slab > 0) for (space in storey.spaces) for (p in space.parts) {
-        final panel = new Slab("slab-" + p.id, space, level.slab, p, level.slabAssembly, level.floorProfile,
-          level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing,
-          floorFoundation: level.floorFoundation, turned: sourceLevel?.joistAxis == "x");
-        final ext = FramingHooks.current();
-        final problem = ext == null ? null : ext.floorFramingProblem(panel);
-        if (problem != null) return Err(problem);
-        slabs.push(panel);
-      }
-      if (sourceLevel != null) for (hole in sourceLevel.floorVoid) {
-        final cut = try HorizontalLayout.opening(hole);
-        final target = slabs.find(p -> p.part.x <= cut.x && p.part.y <= cut.y
-          && p.part.east() >= cut.east() && p.part.north() >= cut.north());
-        if (target == null) return Err('Floor opening #${cut.id} must fit in one framed bay');
-        final bays = target.part.subtract(cut, target.turned);
-        if (bays.length == 0) return Err('Floor opening #${cut.id} removes its entire frame');
-        final at = slabs.indexOf(target);
-        slabs.splice(at, 1);
-        for (bi in 0...bays.length) {
-          final key = bi == 0 ? target.id : target.id + "-" + cut.id + "-" + bi;
-          final bay = target.bay(key, bays[bi], target.frameCuts.concat([cut]));
-          final ext = FramingHooks.current();
-          final problem = ext == null ? null : ext.floorFramingProblem(bay);
-          if (problem != null) return Err(problem);
-          slabs.insert(at + bi, bay);
-        }
-      }
-      if (sourceLevel != null) for (support in sourceLevel.floorSupport) {
-        final key = try Plan.identity(support.header);
-        final station = try HorizontalLayout.station(support, sourceLevel.joistAxis == "x");
-        final count = slabs.length;
-        for (target in slabs.copy()) {
-          final parts = HorizontalLayout.split(target.part, target.turned, station);
-          if (parts.length == 1) continue;
-          final at = slabs.indexOf(target);
-          slabs[at] = target.bay(target.id, parts[0], target.frameCuts);
-          slabs.insert(at + 1, target.bay(target.id + "-" + key, parts[1], target.frameCuts));
-          final ext = FramingHooks.current();
-          if (ext != null) for (si in at...(at + 2)) {
-            final problem = ext.floorFramingProblem(slabs[si]);
-            if (problem != null) return Err(problem);
-          }
-        }
-        if (count == slabs.length) return Err('Support #$key must cross a floor bay');
-      }
-      if (sourceLevel != null) for (spec in sourceLevel.ceiling) try CeilingLayout.add(storey, spec);
-      storeys.push(storey);
+    if (target < 0) {
+      if (matching.length == 1) target = matching[0];
+      else return Err('Opening #$openingId on $openingFace face of space #$spaceId does not fit within any boundary wall segment');
     }
+    final edge = level.boundaries[target];
+    final eStart = vertical ? edge.y1 : edge.x1;
+    return Ok({
+      index: target,
+      localAlong: pos - eStart,
+      inside: openingFace == "north" || openingFace == "west" ? -1 : 1
+    });
+  }
+
+  static function collectHostedOpenings(level:Layout, input:BuildingInput):Result<{
+    doors:Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>,
+    windows:Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>
+  }, String> {
+    final hostedDoors = new Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>();
+    final hostedWindows = new Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>();
+    final levelSpec = input.level.find(l -> l.header.id == level.id);
+    if (levelSpec != null) for (sInput in levelSpec.space) {
+      if (sInput.door.length == 0 && sInput.window.length == 0) continue;
+      final spaceId = try Plan.identity(sInput.header);
+      final room = level.spaces.find(r -> r.id == spaceId);
+      if (room == null) continue;
+      final primary = room.parts[0];
+      for (d in sInput.door) {
+        final doorId = try Plan.identity(d.header);
+        final assigned = try assignSpaceOpening(level, spaceId, primary, doorId, d.face,
+          try Plan.mm(d.width, doorId, true), d.along, d.fromEnd);
+        var list = hostedDoors.get(assigned.index);
+        if (list == null) {
+          list = [];
+          hostedDoors.set(assigned.index, list);
+        }
+        list.push({door: d, along: assigned.localAlong, inside: assigned.inside});
+      }
+      for (w in sInput.window) {
+        final windowId = try Plan.identity(w.header);
+        final assigned = try assignSpaceOpening(level, spaceId, primary, windowId, w.face,
+          try Plan.mm(w.width, windowId, true), w.along, w.fromEnd);
+        var list = hostedWindows.get(assigned.index);
+        if (list == null) {
+          list = [];
+          hostedWindows.set(assigned.index, list);
+        }
+        list.push({window: w, along: assigned.localAlong, inside: assigned.inside});
+      }
+    }
+    return Ok({doors: hostedDoors, windows: hostedWindows});
+  }
+
+  static function buildBoundaryWall(edge:Boundary, ei:Int, level:Layout, input:BuildingInput,
+      labels:Map<String, String>, simple:Bool, assemblies:Map<String, Assembly>, links:MaterialLinks,
+      solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>, document:std.document.Document,
+      hostedDoors:Map<Int, Array<{door:DoorInput, along:Int, inside:Int}>>,
+      hostedWindows:Map<Int, Array<{window:WindowInput, along:Int, inside:Int}>>,
+      used:Array<String>):Result<Null<Wall>, String> {
+    final side = face(edge);
+    final other = edge.neighbor ?? "";
+    var key = (other == "" ? input.exterior : input.partition) ?? "";
+    final span = simple && edge.neighbor != null ? "shared" : WallIdentity.span(edge, level.spaces);
+    var wallId = WallIdentity.generated(edge.owner, side, other, span);
+    var label = labels.get(edge.owner) + " " + side;
+    var cuts:Array<Opening> = [];
+    var machining:Null<bimkit.core.WallMachining> = null;
+    var steelPreset = "";
+    var studSpacing = 400;
+    var steelTrack = "";
+    var steelRoofHead = false;
+    var bearing = "auto";
+    var steelBase = "none";
+    var straps:Null<bimkit.core.WallBracing> = null;
+    var rules:Null<bimkit.core.WallFastening> = null;
+    var seam:Null<bimkit.core.WallPanelBreak> = null;
+    var backing:Array<bimkit.core.WallBackingStud> = [];
+    var overrides:Array<bimkit.core.WallStudOverride> = [];
+    var exteriorPositive = side == "north" || side == "west";
+    var definition = "";
+    var matched = false;
     for (w in input.wall) {
-      final key = try Plan.identity(w.header);
-      if (!used.contains(key)) return Err('Wall #$key has no matching boundary');
+      if (w.owner != edge.owner || w.face != side || (w.neighbor ?? "") != other) continue;
+      if (w.span != "" && w.span != span) continue;
+      final blockId = try Plan.identity(w.header);
+      if (matched || used.contains(blockId)) return Err('Ambiguous or duplicate wall #$blockId');
+      definition = blockId;
+      matched = true;
+      used.push(blockId);
+      if (w.span == "") wallId = blockId;
+      label = w.header.labels[0];
+      straps = try bracing(wallId, w.steelBrace, w.steelBraceWidth, w.steelBraceGauge, w.steelBridgeHeight,
+        w.steelBlockHeight, w.steelBlockSpacing);
+      rules = try fastening(wallId, w.steelRivet, w.steelPitch, w.steelEndDistance, w.steelEdgeDistance,
+        w.steelFlangeSide, w.steelRowSide);
+      bearing = w.bearing;
+      if (w.open) {
+        if (bearing == "yes") return Err("An open boundary cannot be load-bearing");
+        if (w.assembly != null || w.window.length + w.door.length + w.deck.length > 0)
+          return Err('Open boundary #$wallId cannot have an assembly or openings');
+        if (w.steelMachining.length + w.panelBreak.length + w.backingStud.length + w.moveStud.length
+          + w.suppressStud.length > 0 || w.steelPreset != "" || w.steelTrack != "" || w.steelExterior != ""
+          || w.steelRoofHead || w.steelBase != "none" || rules != null || straps != null)
+          return Err('Open boundary #$wallId cannot have steel framing settings');
+        key = "";
+      } else {
+        key = w.assembly ?? key;
+        if (key == "") return Err('Wall #$wallId needs an assembly');
+        cuts = try openings(w.door, w.window, edge.lengthMm(), links, solver,
+          side == "north" || side == "west" ? -1 : 1);
+        machining = try steelMachining(w.steelMachining, wallId);
+        steelPreset = w.steelPreset;
+        studSpacing = try Plan.mm(w.studSpacing, wallId, true);
+        steelTrack = w.steelTrack;
+        steelRoofHead = w.steelRoofHead;
+        steelBase = w.steelBase;
+        seam = try panelBreak(w.panelBreak, wallId);
+        backing = try backingStuds(w.backingStud);
+        overrides = try studOverrides(w.moveStud, w.suppressStud);
+        exteriorPositive = exteriorSide(w.steelExterior, exteriorPositive);
+      }
     }
-    final ground = levels[0];
+    final extraDoors = hostedDoors.get(ei);
+    final extraWindows = hostedWindows.get(ei);
+    if (key == "") {
+      if (extraDoors != null || extraWindows != null)
+        return Err('Open boundary #$wallId cannot have space-hosted openings');
+      return Ok(null);
+    }
+    if (extraDoors != null || extraWindows != null) {
+      final allDoors = extraDoors == null ? [] : [for (item in extraDoors) item.door];
+      final allWindows = extraWindows == null ? [] : [for (item in extraWindows) item.window];
+      if (solver != null) _ = try solver.prepare(edge.lengthMm(), allDoors, allWindows);
+      if (extraDoors != null) for (item in extraDoors)
+        cuts.push(try doorOpening(item.door, edge.lengthMm(), item.along, links, solver, item.inside));
+      if (extraWindows != null) for (item in extraWindows)
+        cuts.push(try windowOpening(item.window, edge.lengthMm(), item.along, links, solver, item.inside));
+    }
+    final assembly = assemblies.get(key);
+    if (assembly == null) return Err('Unknown assembly #$key');
+    return Ok(try inheritWall(new Wall(wallId, label, edge.owner, side, other, assembly, edge.x1, edge.y1,
+      edge.x1 == edge.x2, edge.lengthMm(), cuts, 0, 0, machining:, steelPreset:, exteriorPositive:,
+      panelBreak: seam, backingStuds: backing, studOverrides: overrides, steelRoofHead:, steelBase:, fastening: rules,
+      bracing: straps, bearing:, steelTrack:, studSpacing:), definition, systems, document));
+  }
+
+  static function buildPartitionWall(p:archkit.BuildingInput.PartitionInput, assemblies:Map<String, Assembly>,
+      links:MaterialLinks, solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>,
+      document:std.document.Document):Result<Wall, String> {
+    final key = try Plan.identity(p.header);
+    final assembly = assemblies.get(p.assembly);
+    if (assembly == null) return Err('Wall #$key needs a known assembly');
+    final x = try Plan.mm(p.startX, key), y = try Plan.mm(p.startY, key);
+    final ex = try Plan.mm(p.endX, key), ey = try Plan.mm(p.endY, key);
+    if (x == ex && y == ey) return Err('Wall #$key needs two different endpoints');
+    if (x != ex && y != ey) return Err('Wall #$key must be horizontal or vertical');
+    final length = (x == ex ? ey * 1.0 - y : ex * 1.0 - x).abs();
+    if (length > 2147483647) return Err('Wall #$key exceeds the coordinate range');
+    if (p.baseRun.length > 1) return Err('Wall #$key supports one base run');
+    final cabinetRun = if (p.baseRun.length == 0) null else {
+      final baseRun = p.baseRun[0];
+      final runId = try Plan.identity(baseRun.header);
+      if (baseRun.count < 1) return Err('Base run #$runId needs at least one cabinet');
+      if (baseRun.side != "positive" && baseRun.side != "negative")
+        return Err('Base run #$runId side must be positive or negative');
+      new bimkit.core.CabinetRun(runId, baseRun.header.labels[0], try Plan.mm(baseRun.along, runId),
+        baseRun.count, baseRun.side == "positive");
+    };
+    return inheritWall(new Wall(key, p.header.labels[0], "", "", "", assembly, x.min(ex), y.min(ey), x == ex,
+      length.toInt(), try openings(p.door, p.window, length.toInt(), links, solver), 0, 0, cabinetRun,
+      try steelMachining(p.steelMachining, key), p.steelPreset, exteriorSide(p.steelExterior, true),
+      try panelBreak(p.panelBreak, key), try backingStuds(p.backingStud),
+      try studOverrides(p.moveStud, p.suppressStud), p.steelRoofHead, p.steelBase,
+      try fastening(key, p.steelRivet, p.steelPitch, p.steelEndDistance, p.steelEdgeDistance, p.steelFlangeSide,
+      p.steelRowSide),
+      try bracing(key, p.steelBrace, p.steelBraceWidth, p.steelBraceGauge, p.steelBridgeHeight, p.steelBlockHeight,
+      p.steelBlockSpacing), p.bearing, p.steelTrack, try Plan.mm(p.studSpacing, key, true)), key, systems, document);
+  }
+
+  static function resolveLevelWalls(level:Layout, input:BuildingInput, document:std.document.Document,
+      assemblies:Map<String, Assembly>, links:MaterialLinks, reuse:Null<SpaceProjection>,
+      solver:Null<OpeningConstraints>, systems:Map<String, SteelSystem>,
+      used:Array<String>):Result<Array<Wall>, String> {
+    final existing = reuse == null ? null : reuse.unchanged.get(level.id);
+    if (existing != null) {
+      for (w in input.wall) if (existing.spaces.exists(s -> s.id == w.owner)) used.push(try Plan.identity(w.header));
+      return Ok(existing.walls);
+    }
+    final walls:Array<Wall> = [];
+    final labels = new Map<String, String>();
+    for (space in level.spaces) labels.set(space.id, space.label);
+    final simple = !level.spaces.exists(s -> s.parts.length > 1);
+    final hosted = try collectHostedOpenings(level, input);
+    var retainedOwner = "";
+    for (ei in 0...level.boundaries.length) {
+      final edge = level.boundaries[ei];
+      final kept = reuse == null ? null : reuse.walls.get(edge.owner);
+      if (kept != null) {
+        // Topology emits each owner's boundaries contiguously, in source order.
+        if (retainedOwner != edge.owner) {
+          for (w in kept) walls.push(w);
+          for (w in input.wall) if (w.owner == edge.owner) used.push(try Plan.identity(w.header));
+          retainedOwner = edge.owner;
+        }
+        continue;
+      }
+      final wall = try buildBoundaryWall(edge, ei, level, input, labels, simple, assemblies, links, solver, systems,
+        document, hosted.doors, hosted.windows, used);
+      if (wall != null) walls.push(wall);
+    }
+    // Normalize only the physical baseline. HXON retains the authored direction.
+    for (p in level.partitions) walls.push(try buildPartitionWall(p, assemblies, links, solver, systems, document));
+    return Ok(walls);
+  }
+
+  static function buildPolygonRooms(level:Layout, sourceLevel:Null<archkit.BuildingInput.LevelInput>, clear:Int,
+      links:MaterialLinks, solver:Null<OpeningConstraints>):Result<Array<bimkit.core.PolygonRoom>, String> {
+    final polygons:Array<bimkit.core.PolygonRoom> = [];
+    if (sourceLevel == null || sourceLevel.polygonRoom.length == 0) return Ok(polygons);
+    if (level.floorProfile != "") return Err("Polygon rooms do not support framed floors");
+    for (poly in sourceLevel.polygonRoom) {
+      final corners:Array<bimkit.core.PolygonRoom.Corner> = [];
+      for (c in poly.corner) {
+        final key = try Plan.identity(c.header);
+        corners.push(new bimkit.core.PolygonRoom.Corner(key, c.header.labels[0], try Plan.mm(c.x, key),
+          try Plan.mm(c.y, key), c.bearing, c.bearingSpans));
+      }
+      final room = try bimkit.core.PolygonRoom.create(try Plan.identity(poly.header), poly.header.labels[0],
+        corners, poly.thickness.amount, level.elevation, clear, level.slab, level.slabAssembly);
+      for (ci in 0...poly.corner.length) {
+        final c = poly.corner[ci], part = room.parts[ci + 1];
+        if (c.lengthLock.amount != 0) {
+          final length = try Plan.mm(c.lengthLock, part.id + ".lengthLock", true);
+          if (Math.round(part.length()) != length)
+            return Err('Wall #${part.id} must keep its locked length of ${length} mm');
+        }
+        if (c.angleLock != 0 && (!c.angleLock.isFinite() || c.angleLock <= 0 || c.angleLock >= 360
+          || c.angleLock == 180 || Math.abs(new PolygonAngle(room, part).degrees - c.angleLock) > 0.050001))
+          return Err('Corner #${part.id} must keep its locked angle of ${c.angleLock}°');
+        for (cut in try openings(c.door, c.window, Math.floor(part.length()), links, solver,
+          bimkit.core.PolygonRoom.area(corners) > 0 ? 1 : -1)) part.openings.push(cut);
+      }
+      polygons.push(room);
+    }
+    try bimkit.core.PolygonNetwork.resolve(polygons);
+    return Ok(polygons);
+  }
+
+  static function populateFloorSlabs(storey:Storey, level:Layout,
+      sourceLevel:Null<archkit.BuildingInput.LevelInput>, slabs:Array<Slab>):Result<Void, String> {
+    if (level.slab > 0) for (space in storey.spaces) for (p in space.parts) {
+      final panel = new Slab("slab-" + p.id, space, level.slab, p, level.slabAssembly, level.floorProfile,
+        level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing,
+        floorFoundation: level.floorFoundation, turned: sourceLevel?.joistAxis == "x");
+      final ext = FramingHooks.current();
+      final problem = ext == null ? null : ext.floorFramingProblem(panel);
+      if (problem != null) return Err(problem);
+      slabs.push(panel);
+    }
+    if (sourceLevel != null) for (hole in sourceLevel.floorVoid) {
+      final cut = try HorizontalLayout.opening(hole);
+      final target = slabs.find(p -> p.part.x <= cut.x && p.part.y <= cut.y
+        && p.part.east() >= cut.east() && p.part.north() >= cut.north());
+      if (target == null) return Err('Floor opening #${cut.id} must fit in one framed bay');
+      final bays = target.part.subtract(cut, target.turned);
+      if (bays.length == 0) return Err('Floor opening #${cut.id} removes its entire frame');
+      final at = slabs.indexOf(target);
+      slabs.splice(at, 1);
+      for (bi in 0...bays.length) {
+        final key = bi == 0 ? target.id : target.id + "-" + cut.id + "-" + bi;
+        final bay = target.bay(key, bays[bi], target.frameCuts.concat([cut]));
+        final ext = FramingHooks.current();
+        final problem = ext == null ? null : ext.floorFramingProblem(bay);
+        if (problem != null) return Err(problem);
+        slabs.insert(at + bi, bay);
+      }
+    }
+    if (sourceLevel != null) for (support in sourceLevel.floorSupport) {
+      final key = try Plan.identity(support.header);
+      final station = try HorizontalLayout.station(support, sourceLevel.joistAxis == "x");
+      final count = slabs.length;
+      for (target in slabs.copy()) {
+        final parts = HorizontalLayout.split(target.part, target.turned, station);
+        if (parts.length == 1) continue;
+        final at = slabs.indexOf(target);
+        slabs[at] = target.bay(target.id, parts[0], target.frameCuts);
+        slabs.insert(at + 1, target.bay(target.id + "-" + key, parts[1], target.frameCuts));
+        final ext = FramingHooks.current();
+        if (ext != null) for (si in at...(at + 2)) {
+          final problem = ext.floorFramingProblem(slabs[si]);
+          if (problem != null) return Err(problem);
+        }
+      }
+      if (count == slabs.length) return Err('Support #$key must cross a floor bay');
+    }
+    return Ok();
+  }
+
+  static function buildStorey(levels:Array<Layout>, i:Int, input:BuildingInput, assemblies:Map<String, Assembly>,
+      links:MaterialLinks, deferRooms:Null<String>, reuse:Null<SpaceProjection>, solver:Null<OpeningConstraints>,
+      systems:Map<String, SteelSystem>, hosts:Map<String, Array<Wall>>):Result<Storey, String> {
+    final level = levels[i];
+    final existing = reuse == null ? null : reuse.unchanged.get(level.id);
+    if (existing != null) return Ok(existing);
+    final walls = hosts.get(level.id);
+    if (walls == null) return Err("Missing wall layout");
+    final simple = !level.spaces.exists(s -> s.parts.length > 1);
+    var clear = level.height;
+    if (i + 1 < levels.length) {
+      final above = levels[i + 1];
+      final underside = above.elevation - above.slab;
+      if (underside <= level.elevation) return Err('Slab above #${level.id} leaves no clear height');
+      if (underside < level.elevation + clear) clear = underside - level.elevation;
+    }
+    for (wall in walls) try validateSteel(wall, systems.exists(wall.assembly.id));
+    final slabs:Array<Slab> = [];
+    final sourceLevel = input.level.find(l -> l.header.id == level.id);
+    final polygons = try buildPolygonRooms(level, sourceLevel, clear, links, solver);
+    final storey = new Storey(level.id, level.label, level.elevation, level.height, clear, level.spaces,
+      level.boundaries, slabs,
+      try PolygonClearance.butt(try Junctions.resolve(walls, simple && level.partitions.length == 0), polygons),
+      polygons, []);
+    if (sourceLevel != null) for (fix in sourceLevel.frameFixing)
+      storey.frameFixings.push(new bimkit.core.Storey.FrameFixing(try Plan.identity(fix.header), fix.frame, fix.rim,
+      fix.target, fix.mode));
+    for (wall in storey.walls) if (!wall.steelRoofHead
+      && (wall.panelBreak != null || wall.backingStuds.length + wall.studOverrides.length > 0)) {
+      if (wall.assembly.wallContribution != FramingHooks.STEEL_CONTRIBUTION)
+        return Err('Authored panels and studs on wall #${wall.id} need a steel framing assembly');
+      final ext = FramingHooks.current();
+      if (ext != null) try ext.validateWallOverrides(wall, storey);
+    }
+    if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
+    try PolygonClearance.check(storey);
+    if (sourceLevel != null) {
+      try FurnitureLayout.resolve(storey, sourceLevel);
+      _ = try FloorFinishes.placeDoors(storey, sourceLevel, assemblies);
+      for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
+        && (o.installationGap > o.cutBase() || o.installationGap > clear - o.sill - o.height))
+        return Err('Installation gap exceeds wall height on #${o.id}');
+      final ext = FramingHooks.current();
+      if (ext != null) for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
+        final issue = ext.openingInstallationProblem(wall, o);
+        if (issue != null) return Err('Installation #${o.id}: $issue');
+      }
+      _ = try DeckLayout.add(storey, input, sourceLevel, assemblies);
+    }
+    try populateFloorSlabs(storey, level, sourceLevel, slabs);
+    if (sourceLevel != null) for (spec in sourceLevel.ceiling) try CeilingLayout.add(storey, spec);
+    return Ok(storey);
+  }
+
+  static function buildColumns(input:BuildingInput, storeys:Array<Storey>,
+      ground:Layout):Result<Array<bimkit.core.Column>, String> {
     final automaticPads = input.level.exists(l -> l.header.id == ground.id && l.padFootings);
     if (input.level.exists(l -> l.header.id != ground.id && l.padFootings))
       return Err("Enable pad footings only on the lowest level");
@@ -735,125 +769,129 @@ internal class Construction {
       final enabled = c.pad == "yes" || (c.pad == "auto" && automaticPads && c.base == ground.id);
       if (enabled && ground.floorFoundation != 0) return Err("Pad footings overlap the steel floor concrete base");
       final pad = enabled ? new bimkit.core.PadFooting.PadSpec(try Plan.mm(c.padWidth, key),
-        try Plan.mm(c.padDepth, key),
-        try Plan.mm(c.padThickness, key, true), try Plan.mm(c.pedestalHeight, key), ground.slab) : null;
+        try Plan.mm(c.padDepth, key), try Plan.mm(c.padThickness, key, true),
+        try Plan.mm(c.pedestalHeight, key), ground.slab) : null;
       columns.push(new bimkit.core.Column(key, c.header.labels[0], base, top, try Plan.mm(c.x, key),
         try Plan.mm(c.y, key), try Plan.mm(c.width, key, true), try Plan.mm(c.depth, key, true), pad));
     }
+    return Ok(columns);
+  }
+
+  static function buildBeams(input:BuildingInput):Result<Array<bimkit.core.Beam.BeamSpec>, String> {
     final beams:Array<bimkit.core.Beam.BeamSpec> = [];
     for (b in input.beam) {
       final key = try Plan.identity(b.header);
       beams.push(new bimkit.core.Beam.BeamSpec(key, b.header.labels[0], b.level, b.start, b.end,
         try Plan.mm(b.width, key, true), try Plan.mm(b.depth, key, true)));
     }
-    final roofs:Array<bimkit.core.Roof.RoofSpec> = [];
-    // A block for part of an edge describes a wall that keeps its generated ID.
-    final wallIds = [for (w in input.wall) if (w.span != "") w.header.id ?? "" => WallIdentity.generated(w.owner,
-      w.face,
-      w.neighbor ?? "", w.span)];
-    for (r in input.roof) {
-      final key = try Plan.identity(r.header);
-      final gables:Array<bimkit.core.RoofEnd.GableSpec> = [];
-      for (g in r.gable) gables.push(new bimkit.core.RoofEnd.GableSpec(try Plan.identity(g.header), g.owner, g.face));
-      final slopes:Array<bimkit.core.RoofEnd.SlopeSpec> = [];
-      for (s in r.slope) slopes.push(new bimkit.core.RoofEnd.SlopeSpec(try Plan.identity(s.header), s.owner, s.face,
-        s.pitch));
-      final eaves:Array<bimkit.core.RoofEnd.EaveSpec> = [];
-      for (e in r.eave) {
-        final eaveId = try Plan.identity(e.header);
-        eaves.push(new bimkit.core.RoofEnd.EaveSpec(eaveId, e.owner, e.face, try Plan.mm(e.overhang, eaveId)));
-      }
-      final cover = assemblies.get(r.cassetteCover ?? ""), assembly = assemblies.get(r.assembly ?? "");
-      final thickness = assembly == null ? try Plan.mm(r.thickness, key, true) : (assembly.thickness).toInt();
-      final drop = try Plan.mm(r.fasciaDrop, key + ".fasciaDrop");
-      final ft = try Plan.mm(r.fasciaThickness, key + ".fasciaThickness", true);
-      final st = try Plan.mm(r.soffitThickness, key + ".soffitThickness", true);
-      if (drop < 0) return Err("Fascia drop cannot be negative");
-      var trim:Null<bimkit.core.RoofTrim.TrimSpec> = null;
-      if (r.parapet || r.fascia || r.soffit != "none" || r.gutter != "none"
-        || r.rimAssembly != null) {
-        final rim = assemblies.get(r.rimAssembly ?? "");
-        if (rim != null && rim.wallContribution != "")
-          return Err('Choose a layered assembly for the rim of roof #$key');
-        function board(label:String, t:Int, value:String):Layer {
-          final layerId = key + "-" + label.toLowerCase();
-          final link = links.get(value);
-          return link == null ? new Layer(layerId, label, t) : new Layer(layerId, link.definition.name, t,
-            definition: link.definition, origin: link.ref.origin);
-        }
-        if (r.gutter == "scupper" && r.scupperEdge == "") return Err("Choose a scupper edge or auto");
-        final drainage = r.gutter == "none" ? null : new bimkit.core.RoofDrainage(board("Gutter", 2, r.gutterMaterial),
-          board("Downpipe", 2, r.downpipeMaterial), r.gutter == "half-round",
-          try Plan.mm(r.gutterWidth, key + ".gutterWidth", true),
-          try Plan.mm(r.gutterDepth, key + ".gutterDepth", true),
-          r.downpipe, try Plan.mm(r.downpipeSize, key + ".downpipeSize", true),
-          try Plan.mm(r.downpipeInset, key + ".downpipeInset"),
-          r.gutter == "scupper" ? r.scupperEdge : "", try Plan.mm(r.downpipeGap, key + ".downpipeGap"));
-        final parapet = !r.parapet ? null : new bimkit.core.Parapet(board("Parapet",
-          try Plan.mm(r.parapetThickness, key + ".parapetThickness", true), r.parapetMaterial),
-          try Plan.mm(r.parapetHeight, key + ".parapetHeight", true),
-          r.parapetOpen.split(" ").filter(name -> name != ""));
-        trim = new bimkit.core.RoofTrim.TrimSpec(r.fascia ? board("Fascia", ft, r.fasciaMaterial) : null, drop,
-          r.soffit == "none" ? null : board("Soffit", st, r.soffitMaterial), r.soffit == "horizontal", drainage,
-          parapet, rim?.layers ?? [], try Plan.mm(r.rimInset, key + ".rimInset"));
-      }
-      function component(partId:String, name:String, value:String, t:Int):Layer {
-        final link = links.get(value);
-        return link == null ? new Layer(partId + "-" + name, name, t)
-          : new Layer(partId + "-" + name, link.definition.name, t, definition: link.definition,
-          origin: link.ref.origin);
-      }
-      final penetrations:Array<bimkit.core.RoofPenetration> = [];
-      for (p in r.penetration) {
-        final penId = try Plan.identity(p.header);
-        penetrations.push(new bimkit.core.RoofPenetration(penId, p.header.labels[0], p.kind, p.profile,
-          try Plan.mm(p.x, penId), try Plan.mm(p.y, penId), try Plan.mm(p.width, penId, true),
-          try Plan.mm(p.depth, penId, true), try Plan.mm(p.height, penId, true),
-          component(penId, p.kind, p.bodyMaterial, try Plan.mm(p.thickness, penId, true)),
-          component(penId, "Flashing", p.flashingMaterial, 2)));
-      }
-      final dormers:Array<bimkit.core.Dormer> = [];
-      for (d in r.dormer) {
-        final dormerId = try Plan.identity(d.header);
-        dormers.push(new bimkit.core.Dormer(dormerId, d.header.labels[0], try Plan.mm(d.x, dormerId),
-          try Plan.mm(d.y, dormerId),
-          try Plan.mm(d.width, dormerId, true), try Plan.mm(d.depth, dormerId, true),
-          try Plan.mm(d.height, dormerId, true), d.form, d.pitch,
-          component(dormerId, "Walls", d.wallMaterial, 120), component(dormerId, "Roof", d.roofMaterial, 120),
-          component(dormerId, "Frame", d.frameMaterial, 60), component(dormerId, "Glass", d.glassMaterial, 24),
-          d.junction, try Plan.mm(d.overhang, dormerId + ".overhang")));
-      }
-      final lights:Array<bimkit.core.Skylight> = [];
-      for (s in r.skylight) {
-        final lightId = try Plan.identity(s.header);
-        lights.push(new bimkit.core.Skylight(lightId, s.header.labels[0], try Plan.mm(s.x, lightId),
-          try Plan.mm(s.y, lightId),
-          try Plan.mm(s.width, lightId, true), try Plan.mm(s.depth, lightId, true),
-          component(lightId, "Frame", s.frameMaterial, try Plan.mm(s.frameWidth, lightId, true)),
-          component(lightId, "Glass", s.glassMaterial, 24)));
-      }
-      if (r.purlins.length > 1) return Err('Roof #$key needs one purlins block');
-      var purlins:Null<bimkit.core.PurlinSpec> = null;
-      for (p in r.purlins) {
-        function wall(reference:String):String return wallIds.get(reference) ?? reference;
-        final girders:Array<bimkit.core.PurlinSpec.RoofGirder> = [];
-        for (g in p.girder) {
-          final girderId = try Plan.identity(g.header);
-          girders.push(new bimkit.core.PurlinSpec.RoofGirder(girderId, g.header.labels[0], g.profile,
-            wall(g.line), wall(g.start), wall(g.end), try Plan.mm(g.startOverhang, girderId),
-            try Plan.mm(g.endOverhang, girderId)));
-        }
-        final purlinId = try Plan.identity(p.header);
-        purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines,
-          p.walls.map(wall), girders,
-          try Plan.mm(p.carrierSpacing, purlinId, true), try Plan.mm(p.carrierRise, purlinId));
-      }
-      roofs.push(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,
-        thickness, try Plan.mm(r.overhang, key), gables, slopes, eaves, assembly, r.cassettePattern,
-        try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true), trim, lights, dormers, penetrations,
-        cover, try Plan.mm(r.ventGap, key + ".ventGap"),
-        cover == null || purlins != null ? 0 : FramingHooks.eaveBearingClearance(), purlins:));
+    return Ok(beams);
+  }
+
+  static function roofLayer(links:MaterialLinks, layerId:String, label:String, t:Int, value:String):Layer {
+    final link = links.get(value);
+    return link == null ? new Layer(layerId, label, t) : new Layer(layerId, link.definition.name, t,
+      definition: link.definition, origin: link.ref.origin);
+  }
+
+  static function buildRoofTrim(r:archkit.BuildingInput.RoofInput, key:String, assemblies:Map<String, Assembly>,
+      links:MaterialLinks):Result<Null<bimkit.core.RoofTrim.TrimSpec>, String> {
+    final drop = try Plan.mm(r.fasciaDrop, key + ".fasciaDrop");
+    final ft = try Plan.mm(r.fasciaThickness, key + ".fasciaThickness", true);
+    final st = try Plan.mm(r.soffitThickness, key + ".soffitThickness", true);
+    if (drop < 0) return Err("Fascia drop cannot be negative");
+    if (!r.parapet && !r.fascia && r.soffit == "none" && r.gutter == "none" && r.rimAssembly == null)
+      return Ok(null);
+    final rim = assemblies.get(r.rimAssembly ?? "");
+    if (rim != null && rim.wallContribution != "")
+      return Err('Choose a layered assembly for the rim of roof #$key');
+    function board(label:String, t:Int, value:String):Layer
+      return roofLayer(links, key + "-" + label.toLowerCase(), label, t, value);
+    if (r.gutter == "scupper" && r.scupperEdge == "") return Err("Choose a scupper edge or auto");
+    final drainage = r.gutter == "none" ? null : new bimkit.core.RoofDrainage(board("Gutter", 2, r.gutterMaterial),
+      board("Downpipe", 2, r.downpipeMaterial), r.gutter == "half-round",
+      try Plan.mm(r.gutterWidth, key + ".gutterWidth", true),
+      try Plan.mm(r.gutterDepth, key + ".gutterDepth", true),
+      r.downpipe, try Plan.mm(r.downpipeSize, key + ".downpipeSize", true),
+      try Plan.mm(r.downpipeInset, key + ".downpipeInset"),
+      r.gutter == "scupper" ? r.scupperEdge : "", try Plan.mm(r.downpipeGap, key + ".downpipeGap"));
+    final parapet = !r.parapet ? null : new bimkit.core.Parapet(board("Parapet",
+      try Plan.mm(r.parapetThickness, key + ".parapetThickness", true), r.parapetMaterial),
+      try Plan.mm(r.parapetHeight, key + ".parapetHeight", true),
+      r.parapetOpen.split(" ").filter(name -> name != ""));
+    return Ok(new bimkit.core.RoofTrim.TrimSpec(r.fascia ? board("Fascia", ft, r.fasciaMaterial) : null, drop,
+      r.soffit == "none" ? null : board("Soffit", st, r.soffitMaterial), r.soffit == "horizontal", drainage,
+      parapet, rim?.layers ?? [], try Plan.mm(r.rimInset, key + ".rimInset")));
+  }
+
+  static function buildRoofSpec(r:archkit.BuildingInput.RoofInput, assemblies:Map<String, Assembly>,
+      links:MaterialLinks, wallIds:Map<String, String>):Result<bimkit.core.Roof.RoofSpec, String> {
+    final key = try Plan.identity(r.header);
+    final gables:Array<bimkit.core.RoofEnd.GableSpec> = [];
+    for (g in r.gable) gables.push(new bimkit.core.RoofEnd.GableSpec(try Plan.identity(g.header), g.owner, g.face));
+    final slopes:Array<bimkit.core.RoofEnd.SlopeSpec> = [];
+    for (s in r.slope) slopes.push(new bimkit.core.RoofEnd.SlopeSpec(try Plan.identity(s.header), s.owner, s.face,
+      s.pitch));
+    final eaves:Array<bimkit.core.RoofEnd.EaveSpec> = [];
+    for (e in r.eave) {
+      final eaveId = try Plan.identity(e.header);
+      eaves.push(new bimkit.core.RoofEnd.EaveSpec(eaveId, e.owner, e.face, try Plan.mm(e.overhang, eaveId)));
     }
+    final cover = assemblies.get(r.cassetteCover ?? ""), assembly = assemblies.get(r.assembly ?? "");
+    final thickness = assembly == null ? try Plan.mm(r.thickness, key, true) : (assembly.thickness).toInt();
+    final trim = try buildRoofTrim(r, key, assemblies, links);
+    function component(partId:String, name:String, value:String, t:Int):Layer
+      return roofLayer(links, partId + "-" + name, name, t, value);
+    final penetrations:Array<bimkit.core.RoofPenetration> = [];
+    for (p in r.penetration) {
+      final penId = try Plan.identity(p.header);
+      penetrations.push(new bimkit.core.RoofPenetration(penId, p.header.labels[0], p.kind, p.profile,
+        try Plan.mm(p.x, penId), try Plan.mm(p.y, penId), try Plan.mm(p.width, penId, true),
+        try Plan.mm(p.depth, penId, true), try Plan.mm(p.height, penId, true),
+        component(penId, p.kind, p.bodyMaterial, try Plan.mm(p.thickness, penId, true)),
+        component(penId, "Flashing", p.flashingMaterial, 2)));
+    }
+    final dormers:Array<bimkit.core.Dormer> = [];
+    for (d in r.dormer) {
+      final dormerId = try Plan.identity(d.header);
+      dormers.push(new bimkit.core.Dormer(dormerId, d.header.labels[0], try Plan.mm(d.x, dormerId),
+        try Plan.mm(d.y, dormerId), try Plan.mm(d.width, dormerId, true), try Plan.mm(d.depth, dormerId, true),
+        try Plan.mm(d.height, dormerId, true), d.form, d.pitch,
+        component(dormerId, "Walls", d.wallMaterial, 120), component(dormerId, "Roof", d.roofMaterial, 120),
+        component(dormerId, "Frame", d.frameMaterial, 60), component(dormerId, "Glass", d.glassMaterial, 24),
+        d.junction, try Plan.mm(d.overhang, dormerId + ".overhang")));
+    }
+    final lights:Array<bimkit.core.Skylight> = [];
+    for (s in r.skylight) {
+      final lightId = try Plan.identity(s.header);
+      lights.push(new bimkit.core.Skylight(lightId, s.header.labels[0], try Plan.mm(s.x, lightId),
+        try Plan.mm(s.y, lightId), try Plan.mm(s.width, lightId, true), try Plan.mm(s.depth, lightId, true),
+        component(lightId, "Frame", s.frameMaterial, try Plan.mm(s.frameWidth, lightId, true)),
+        component(lightId, "Glass", s.glassMaterial, 24)));
+    }
+    if (r.purlins.length > 1) return Err('Roof #$key needs one purlins block');
+    var purlins:Null<bimkit.core.PurlinSpec> = null;
+    for (p in r.purlins) {
+      function wall(reference:String):String return wallIds.get(reference) ?? reference;
+      final girders:Array<bimkit.core.PurlinSpec.RoofGirder> = [];
+      for (g in p.girder) {
+        final girderId = try Plan.identity(g.header);
+        girders.push(new bimkit.core.PurlinSpec.RoofGirder(girderId, g.header.labels[0], g.profile,
+          wall(g.line), wall(g.start), wall(g.end), try Plan.mm(g.startOverhang, girderId),
+          try Plan.mm(g.endOverhang, girderId)));
+      }
+      final purlinId = try Plan.identity(p.header);
+      purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines,
+        p.walls.map(wall), girders,
+        try Plan.mm(p.carrierSpacing, purlinId, true), try Plan.mm(p.carrierRise, purlinId));
+    }
+    return Ok(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,
+      thickness, try Plan.mm(r.overhang, key), gables, slopes, eaves, assembly, r.cassettePattern,
+      try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true), trim, lights, dormers, penetrations,
+      cover, try Plan.mm(r.ventGap, key + ".ventGap"),
+      cover == null || purlins != null ? 0 : FramingHooks.eaveBearingClearance(), purlins:));
+  }
+
+  static function buildStairs(input:BuildingInput):Result<Array<bimkit.core.Stair.StairSpec>, String> {
     final stairs:Array<bimkit.core.Stair.StairSpec> = [];
     for (s in input.stair) {
       final key = try Plan.identity(s.header);
@@ -868,6 +906,13 @@ internal class Construction {
         try Plan.mm(s.infillSpacing, key, true), try Plan.mm(s.infillThickness, key, true), s.autoGuard,
         try Plan.mm(s.guardHeight, key, true))));
     }
+    return Ok(stairs);
+  }
+
+  static function buildFoundations(input:BuildingInput, ground:Layout):Result<{
+    mat:Null<bimkit.core.RaftFoundation.RaftSpec>,
+    strip:Null<bimkit.core.StripFoundation.StripSpec>
+  }, String> {
     var mat:Null<bimkit.core.RaftFoundation.RaftSpec> = null;
     var strip:Null<bimkit.core.StripFoundation.StripSpec> = null;
     for (source in input.level) {
@@ -883,12 +928,20 @@ internal class Construction {
       final width = try Plan.mm(source.stripWidth, "stripWidth");
       final depth = try Plan.mm(source.stripDepth, "stripDepth", true);
       if (width == 0) continue;
-      if (source.header.id != levels[0].id) return Err("Enable strip foundations only on the lowest level");
-      if (levels[0].floorFoundation != 0) return Err("Strip foundations overlap the steel floor concrete base");
-      strip = new bimkit.core.StripFoundation.StripSpec(levels[0].id, width, depth, levels[0].slab,
+      if (source.header.id != ground.id) return Err("Enable strip foundations only on the lowest level");
+      if (ground.floorFoundation != 0) return Err("Strip foundations overlap the steel floor concrete base");
+      strip = new bimkit.core.StripFoundation.StripSpec(ground.id, width, depth, ground.slab,
         source.stripStepAxis, try Plan.mm(source.stripStepRun, "stripStepRun", true),
         try Plan.mm(source.stripStepRise, "stripStepRise", true), try Plan.mm(source.stripEmbedment, "stripEmbedment"));
     }
+    return Ok({mat: mat, strip: strip});
+  }
+
+  static function createBuildingWithSite(id:String, input:BuildingInput, storeys:Array<Storey>,
+      columns:Array<bimkit.core.Column>, beams:Array<bimkit.core.Beam.BeamSpec>,
+      roofs:Array<bimkit.core.Roof.RoofSpec>, stairs:Array<bimkit.core.Stair.StairSpec>,
+      strip:Null<bimkit.core.StripFoundation.StripSpec>,
+      mat:Null<bimkit.core.RaftFoundation.RaftSpec>):Result<Building, String> {
     final survey = try Survey.resolve(input);
     final site = input.terrain.length > 0 ? input.terrain[0] : null;
     final platforms:Array<terrainkit.Grading.Platform> = [];
@@ -903,7 +956,7 @@ internal class Construction {
       if (site.gradeSite
         && site.boundedGrade) platforms.push(new terrainkit.Grading.Platform(platformId, p.gradeLevel.amount, spec));
     }
-    final building = try Building.create(id, input.header.labels[0], storeys, columns, beams, roofs, stairs, strip, mat,
+    return Building.create(id, input.header.labels[0], storeys, columns, beams, roofs, stairs, strip, mat,
       survey,
       site != null && site.excavate ? site.clearance.amount : null,
       site != null && site.gradeSite ? site.gradeLevel.amount : null,
@@ -918,6 +971,39 @@ internal class Construction {
       site.cutChannels ? new terrainkit.ChannelCut.ChannelProfile(site.channelWidth.amount, site.channelDepth.amount,
       site.channelBatter) : null,
       site.showRunoff) : null);
+  }
+
+  public static function build(id:String, input:BuildingInput, document:std.document.Document, levels:Array<Layout>,
+      assemblies:Map<String, Assembly>, links:MaterialLinks,
+      ?deferRooms:String, ?reuse:SpaceProjection, ?solver:OpeningConstraints):Result<Building, String> {
+    final systems = try resolveSteelSystems(input, document, assemblies);
+    final used:Array<String> = [];
+    final storeys:Array<Storey> = [];
+    // Resolve every baseline before following links. A driver may be above
+    // its follower, and the previous offset may no longer fit the new wall.
+    final hosts = new Map<String, Array<Wall>>();
+    for (level in levels)
+      hosts.set(level.id, try resolveLevelWalls(level, input, document, assemblies, links, reuse, solver, systems,
+        used));
+    if (OpeningAlignment.active(input)) _ = try OpeningAlignment.resolve(input, hosts, solver);
+    for (i in 0...levels.length)
+      storeys.push(try buildStorey(levels, i, input, assemblies, links, deferRooms, reuse, solver, systems, hosts));
+    for (w in input.wall) {
+      final key = try Plan.identity(w.header);
+      if (!used.contains(key)) return Err('Wall #$key has no matching boundary');
+    }
+    final ground = levels[0];
+    final columns = try buildColumns(input, storeys, ground);
+    final beams = try buildBeams(input);
+    // A block for part of an edge describes a wall that keeps its generated ID.
+    final wallIds = [for (w in input.wall) if (w.span != "") w.header.id ?? "" => WallIdentity.generated(w.owner,
+      w.face, w.neighbor ?? "", w.span)];
+    final roofs:Array<bimkit.core.Roof.RoofSpec> = [];
+    for (r in input.roof) roofs.push(try buildRoofSpec(r, assemblies, links, wallIds));
+    final stairs = try buildStairs(input);
+    final foundations = try buildFoundations(input, ground);
+    final building = try createBuildingWithSite(id, input, storeys, columns, beams, roofs, stairs, foundations.strip,
+      foundations.mat);
     _ = try FloorFinishes.resolve(building, input, assemblies);
     _ = try Skirting.resolve(building, input, assemblies);
     _ = try WallFinishes.resolve(building, input, assemblies);

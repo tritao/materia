@@ -81,11 +81,11 @@ class MachineAssemblyQueries {
   public static function constructionPose(assembly:MachineAssembly, id:String):AssemblyFrame {
     var own = assembly.mechanical.member(id);
     if (own != null) return own.pose;
-    var slash = id.indexOf("/");
-    if (slash < 0) throw 'Missing construction member "$id"';
-    var included = assembly.mechanical.subassembly(id.substr(0, slash));
+    var slash = id.find("/");
+    if (slash == null) throw 'Missing construction member "$id"';
+    var included = assembly.mechanical.subassembly(id.slice(id.startIndex(), slash));
     if (included == null) throw 'Missing construction assembly "$id"';
-    var local = solvedPoses(included.assembly).get(id.substr(slash + 1));
+    var local = solvedPoses(included.assembly).get(id.slice(id.indexAfter(slash)));
     if (local == null) throw 'Missing included construction pose "$id"';
     return AssemblyFrames.compose(included.pose == null ? AssemblyFrames.identity() : included.pose, local);
   }
@@ -135,10 +135,10 @@ class MachineAssemblyQueries {
     if (path == null) return null;
     var own = assembly.mechanical.member(path);
     if (own != null) return own.component;
-    var slash = path.indexOf("/");
-    if (slash < 0) return null;
-    var entry = assembly.mechanical.subassembly(path.substr(0, slash));
-    return entry == null ? null : memberAt(entry.assembly, path.substr(slash + 1));
+    var slash = path.find("/");
+    if (slash == null) return null;
+    var entry = assembly.mechanical.subassembly(path.slice(path.startIndex(), slash));
+    return entry == null ? null : memberAt(entry.assembly, path.slice(path.indexAfter(slash)));
   }
 
   /** Connector `name` of the member at `path` as this level sees it, or null. */
@@ -150,10 +150,10 @@ class MachineAssemblyQueries {
       for (connector in own.component.connectors()) if (connector.name == name) return connector.frame;
       return null;
     }
-    var slash = path.indexOf("/");
-    if (slash < 0) return null;
-    var entry = assembly.mechanical.subassembly(path.substr(0, slash));
-    return entry == null ? null : connectorFrame(entry.assembly, path.substr(slash + 1), name);
+    var slash = path.find("/");
+    if (slash == null) return null;
+    var entry = assembly.mechanical.subassembly(path.slice(path.startIndex(), slash));
+    return entry == null ? null : connectorFrame(entry.assembly, path.slice(path.indexAfter(slash)), name);
   }
 
   public static function requireMember(assembly:MachineAssembly, path:String):MachineComponent {
@@ -164,7 +164,7 @@ class MachineAssemblyQueries {
 
   public static function requireConnector(assembly:MachineAssembly, path:String, name:String):Void {
     requireMember(assembly, path);
-    if (name == null || name.length == 0
+    if (name == null || name == ""
       || connectorFrame(assembly, path, name) == null) throw 'Unknown connector "$path/$name"';
   }
 
@@ -175,7 +175,7 @@ class MachineAssemblyQueries {
     for (segment in instanceId.split("/")) {
       var entry = level.mechanical.subassembly(segment);
       if (entry == null) return ServiceNetwork.portRef(instanceId, portName);
-      prefix = prefix.length == 0 ? segment : prefix + "/" + segment;
+      prefix = prefix == "" ? segment : prefix + "/" + segment;
       level = entry.assembly;
     }
     return level.port(portName, prefix);
@@ -183,18 +183,18 @@ class MachineAssemblyQueries {
 
   public static function requirePort(assembly:MachineAssembly, reference:PortRef):machinekit.component.ComponentPort {
     var member = requireMember(assembly, reference.instanceId);
-    if (reference.portName == null || reference.portName.length == 0
+    if (reference.portName == null || reference.portName == ""
       || !member.hasPort(reference.portName)) throw 'Unknown port "${reference.instanceId}/${reference.portName}"';
     return member.port(reference.portName);
   }
 
   /** Joint, coupling and connection ids share one namespace with those of subassemblies. */
   public static function requireOperationId(assembly:MachineAssembly, id:String):Void {
-    if (id == null || id.length == 0) throw "Assembly operation needs an id";
+    if (id == null || id == "") throw "Assembly operation needs an id";
     for (joint in assembly.mechanical.joints) if (joint.id == id) throw 'Duplicate assembly operation "$id"';
     for (coupling in assembly.mechanical.couplings) if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
     for (existing in assembly.services.connections) if (existing.id == id) throw 'Duplicate assembly operation "$id"';
-    if (id.indexOf("/") < 0) return;
+    if (!id.contains("/")) return;
     var flat = assembly.flat();
     for (joint in flat.definition.joints) if (joint.id == id) throw 'Duplicate assembly operation "$id"';
     var flatCouplings = flat.definition.couplings;

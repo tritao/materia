@@ -295,11 +295,11 @@ class CastingFillGeometry implements std.Disposable {
     vertices = [for (row in keyed) row.vertex];
     // No bounding box enters identity: native bounds may include triangulation
     // tolerances and are reserved for sizing Boolean tools.
-    return "region-" + materia.tooling.ToolingCodec.digest({
+    var digest = materia.tooling.ToolingCodec.digest({
       moments: quantized,
       vertices: vertices
-    }).substr(0,
-      24);
+    });
+    return "region-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24));
   }
 
   public function highestPoint():Vector {

@@ -27,15 +27,15 @@ class ToolpathProgram {
       switch op {
         case PositionJoint(joint, position, _):
           if (joint == null
-            || joint.length == 0 || !Math.isFinite(position)) throw 'toolpath op $index: invalid auxiliary position';
+            || joint == "" || !Math.isFinite(position)) throw 'toolpath op $index: invalid auxiliary position';
         case WaitSignal(channel, _, timeout, _):
-          if (channel == null || channel.length == 0
+          if (channel == null || channel == ""
             || !Math.isFinite(timeout) || timeout <= 0) throw 'toolpath op $index: invalid measured barrier';
         case FeedPerRevolution(master, axis, distance, _):
-          if (master == null || master.length == 0 || axis == null || axis.length == 0
+          if (master == null || master == "" || axis == null || axis == ""
             || !Math.isFinite(distance) || distance < 0) throw 'toolpath op $index: invalid revolution feed';
         case ElectronicGear(follower, terms, _):
-          if (follower == null || follower.length == 0 || terms == null || terms.length == 0
+          if (follower == null || follower == "" || terms == null || terms.length == 0
             || terms.length > 8) throw 'toolpath op $index: electronic gear needs a follower and one to eight masters';
           var masters:Array<String> = [];
           for (term in terms) {
@@ -44,7 +44,7 @@ class ToolpathProgram {
             masters.push(term.master);
           }
         case ReleaseGear(follower, _):
-          if (follower == null || follower.length == 0) throw 'toolpath op $index: release gear needs a follower';
+          if (follower == null || follower == "") throw 'toolpath op $index: release gear needs a follower';
         case SetSetup(id, _):
           if (!ids.exists(id)) throw 'toolpath program names unknown setup $id';
         case _:

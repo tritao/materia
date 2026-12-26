@@ -4,6 +4,7 @@ import componentkit.ComponentDescriptor;
 import componentkit.ComponentDiagnostic;
 import componentkit.ComponentRegistry;
 import componentkit.StructDescriptor;
+import std.document.Document;
 import std.expression.Value;
 import std.json.Json;
 import std.test.Expect;
@@ -222,4 +223,95 @@ struct SampleServoParams {
   Expect.equal(projectA.resolve("acme.lug", "2.0").unwrap().version, "2.0");
   Expect.that(projectB.resolve("acme.lug", "2.0").isErr());
   Expect.equal(projectB.resolve("acme.lug").unwrap().version, "1.0");
+}
+
+@:test function hxonPartHashIsFormatInvariantAndDetectsSemanticChanges():Void {
+  final compact =
+    'part "Mount Plate" #p0 {
+  material = "aluminum-6061"
+  param "thickness" #p1 { value = 12mm export = true min = 6 max = 40 }
+  block "Body" #b1 { x = 100mm y = 80mm z = param.thickness.value }
+  port "base" #pt1 { kind = "cadkit.frame" anchor = "datum" x = 0mm y = 0mm z = 0mm axis = [0, 0, 1] }
+  facet "machinekit.purchasing" #f1 { key = "partNumber" text = "PLT-100X80X12" }
+}';
+
+  final reformatted =
+    '// Leading comment added by author
+part "Mount Plate" #p0 {
+    material = "aluminum-6061"
+
+    // Extra blank lines, multi-line fields, tabs/spaces, trailing comma, CRLF, and comments
+    param "thickness" #p1 {
+        export = true
+        max = 40
+        min = 6
+        value = 12mm
+    }
+
+
+    block "Body" #b1 {
+        x = 100mm
+        y = 80mm
+        z = param.thickness.value
+    }
+
+    port "base" #pt1 {
+        kind = "cadkit.frame"
+        anchor = "datum"
+        x = 0mm
+        y = 0mm
+        z = 0mm
+        axis = [0,0,1,]
+    }
+
+    facet "machinekit.purchasing" #f1 {
+        text = "PLT-100X80X12"
+        key = "partNumber"
+    }
+}
+';
+  final crlfReformatted = reformatted.replace("\n", "\r\n");
+  final docFormatted = Document.parse(compact).unwrap().format().unwrap().source;
+
+  final bpCompact = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", compact, new Map()), [], [], []);
+  final bpReformatted = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", reformatted, new Map()), [], [],
+    []);
+  final bpCrlf = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", crlfReformatted, new Map()), [], [], []);
+  final bpDocFmt = new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", docFormatted, new Map()), [], [], []);
+
+  final baseHash = bpCompact.hash();
+  Expect.equal(baseHash.length, 64);
+  Expect.equal(bpReformatted.hash(), baseHash);
+  Expect.equal(bpCrlf.hash(), baseHash);
+  Expect.equal(bpDocFmt.hash(), baseHash);
+
+  // Semantic changes must all produce distinct hashes:
+  // 1. Param value change
+  final paramChanged = compact.replace("value = 12mm", "value = 14mm");
+  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", paramChanged, new Map()), [], [], [])
+    .hash() != baseHash);
+  // 2. Material change
+  final materialChanged = compact.replace("aluminum-6061", "steel-304");
+  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", materialChanged, new Map()), [], [], [])
+    .hash() != baseHash);
+  // 3. Block dimension change
+  final dimChanged = compact.replace("x = 100mm", "x = 105mm");
+  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", dimChanged, new Map()), [], [], [])
+    .hash() != baseHash);
+  // 4. Port change
+  final portChanged = compact.replace("z = 0mm", "z = 5mm");
+  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", portChanged, new Map()), [], [], [])
+    .hash() != baseHash);
+  // 5. Facet change
+  final facetChanged = compact.replace("PLT-100X80X12", "PLT-100X80X14");
+  Expect.that(new Blueprint("parts/plate", "1.0.0", HxonPart("parts/plate", facetChanged, new Map()), [], [], [])
+    .hash() != baseHash);
+
+  // Unparseable source falls back safely without throwing and remains sensitive to edits.
+  final invalidA = new Blueprint("parts/raw", "1.0.0", HxonPart("parts/raw", "not { valid hxon", new Map()), [], [],
+    []);
+  final invalidB = new Blueprint("parts/raw", "1.0.0", HxonPart("parts/raw", "not { valid hxon!", new Map()), [], [],
+    []);
+  Expect.equal(invalidA.hash().length, 64);
+  Expect.that(invalidA.hash() != invalidB.hash());
 }

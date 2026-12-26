@@ -12,7 +12,7 @@ class Bom {
   public function new() {}
 
   public function add(item:BomItem, quantity:Int = 1):Void {
-    if (item.partNumber == null || item.partNumber.length == 0) throw "BOM item needs a part number";
+    if (item.partNumber == null || item.partNumber == "") throw "BOM item needs a part number";
     if (quantity <= 0) throw 'BOM quantity for "${item.partNumber}" must be positive';
     var existing = byPartNumber.get(item.partNumber);
     if (existing == null) {

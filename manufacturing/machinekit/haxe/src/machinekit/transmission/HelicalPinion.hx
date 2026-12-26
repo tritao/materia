@@ -43,7 +43,9 @@ class HelicalPinion extends AssumedCatalogComponent {
       v -> new HelicalPinion(v))
       .numbered(v -> 'PIN-ASSUMED-M${Dimension.format(v.number("normalModule"))}-${v.integer("teeth")}T-'
       + 'B${Dimension.format(v.number("bore"))}-H${Dimension.format(v.number("helixAngle"))}-'
-      + v.token("hand").substr(0, 1).toUpperCase()).procured(_ -> Buy(null, null, null)).requiringInputs([
+      + (v.token("hand") == "" ? "" : v.token("hand")
+      .slice(v.token("hand").startIndex(), v.token("hand").indexAfter(v.token("hand").startIndex()))
+      .toUpperCase())).procured(_ -> Buy(null, null, null)).requiringInputs([
         "normalModule",
         "teeth",
         "faceWidth",

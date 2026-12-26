@@ -200,7 +200,7 @@ class RotaryHead extends AxisBuilder {
   /** Attach the head's motors to cabinet drivers already wired in the carrying assembly. */
   public function bindDrives(machine:MachineAssembly, prefix:String, drivers:Array<String>):Void {
     if (drivers.length != rotaryJoints.length) throw "Each rotary head motor needs a cabinet driver";
-    function path(id:String):String return prefix.length == 0 ? id : prefix + "/" + id;
+    function path(id:String):String return prefix == "" ? id : prefix + "/" + id;
     for (index in 0...rotaryJoints.length) {
       var joint = rotaryJoints[index];
       machine.addMotor(path(joint.id + "Drive"),

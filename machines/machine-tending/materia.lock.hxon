@@ -28,7 +28,7 @@ lockfile {
   occurrence "cnc_base" {
     component = "machines.machine-tending.cnc-column-base"
     version = "1.0.0"
-    blueprintSha256 = "0ded44d9ca54430e7a5360583d7749ceba764fc3e35770c764ce7a3d799a09b7"
+    blueprintSha256 = "099bbcca936d4b844495a8371e856f7cc15d792057540b6abeb79c87395b6e91"
   }
 
   occurrence "enclosure" {
@@ -58,6 +58,6 @@ lockfile {
   occurrence "tending_drawer" {
     component = "machines.machine-tending.tending-drawer-tray"
     version = "1.0.0"
-    blueprintSha256 = "0028feb41e6bcc81c8d33e56341068acd20a35f7d8bb0d7ba13a765a89ab5df3"
+    blueprintSha256 = "60c1151a0a0004cf96216af34c72605cb033bc7042b6da2df1cfd28c7b01a7e3"
   }
 }

@@ -559,10 +559,10 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   }
 
   override public function componentType():Null<ComponentType> return codeOnly
-    ? null : variant.designation.indexOf("GENERIC-NEMA") == 0 ? genericRecipeType() : namedRecipeType();
+    ? null : variant.designation.startsWith("GENERIC-NEMA") ? genericRecipeType() : namedRecipeType();
 
   override public function values():ComponentValues {
-    if (variant.designation.indexOf("GENERIC-NEMA") == 0) return new ComponentValues().setToken("frame",
+    if (variant.designation.startsWith("GENERIC-NEMA")) return new ComponentValues().setToken("frame",
       '${this.spec.frame}').setNumber("bodyLength",
       this.bodyLength).setToken("material",
       materialSpec());

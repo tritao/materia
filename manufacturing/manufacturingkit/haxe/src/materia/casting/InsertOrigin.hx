@@ -137,7 +137,7 @@ class InsertOriginCodec {
 
   static function text(obj:std.json.JsonObject, name:String):String {
     var value = CastingRecordCodec.jsonString(obj, name);
-    if (value.trim().length == 0
+    if (value.trim() == ""
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert origin text: " + name;
     return value;
   }

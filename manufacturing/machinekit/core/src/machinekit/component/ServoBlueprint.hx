@@ -298,7 +298,8 @@ class ServoBlueprint {
   }
 
   static function partNumber(row:ServoFrameCatalogRow, params:ServoBlueprintParams):String {
-    final frameCode = row.series.endsWith("mm") ? row.series.substr(0, row.series.length - 2) : row.series;
+    final mmEnd = row.series.endsWith("mm") ? row.series.findLast("mm") : null;
+    final frameCode = mmEnd != null ? row.series.slice(row.series.startIndex(), mmEnd) : row.series;
     final roundedPower = Math.round(params.power);
     final powerCode = Math.abs(params.power - roundedPower) < 1e-6 ? '${roundedPower}W' : '${params.power}W';
     final brakeCode = params.brake ? "BRK" : "NB";

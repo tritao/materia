@@ -73,7 +73,7 @@ class EnclosureRules {
     }
     var ids = new Map<String, Bool>();
     for (use in panels) {
-      if (use.panelId == null || use.panelId.trim().length == 0
+      if (use.panelId == null || use.panelId.trim() == ""
         || ids.exists(use.panelId)) throw "Enclosure panel IDs must be nonempty and unique";
       ids.set(use.panelId, true);
       use.construction.validate();

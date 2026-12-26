@@ -27,7 +27,8 @@ class PanelDrawing {
         op.id
         + " " + op.kind + " " + op.side + " depth=" + op.depth + " tool=" + op.toolDiameter + " setup=" + op.setupId));
     }
-    entities.push(Label(Text, new Vec2(p.labelX - 15, p.labelY - 1), Math.min(2.5, 30 / (0.6 * p.id.length)), p.id));
+    entities.push(Label(Text, new Vec2(p.labelX - 15, p.labelY - 1), Math.min(2.5, 30 / (0.6 * p.id.codePointCount())),
+      p.id));
     entities.push(Label(Text,
       new Vec2(0, -8),
       2.5,

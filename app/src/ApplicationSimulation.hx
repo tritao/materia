@@ -720,7 +720,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         final previewSession = session;
         var supports = new Map<String, SimObject>();
         for (entry in candidateObjects) supports.set(entry.id, entry.object);
-        var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(assembly);
+        var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(assembly);
         var physical = previewSession.projectPhysical;
         if (physical == null) throw "Tool runtimes require CAD physical properties";
         candidateToolRuntimes.attachInitial(candidate,

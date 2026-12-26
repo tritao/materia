@@ -22,7 +22,7 @@ private class ChainAttachment {
     part = robot.part("project:" + end.occurrence);
     var source = project.projectAssemblyDefinition;
     if (source == null) throw "Cable chain visuals need a physical assembly";
-    var definition = materia.assembly.AssemblyDefinitionFlattener.flatten(source);
+    var definition = materia.assembly.AssemblyDefinitionFlattener.flattenView(source);
     var occurrence = [for (o in definition.occurrences) if (o.id == end.occurrence) o][0];
     var component = [for (c in definition.definitions) if (c.id == occurrence.definition) c][0];
     var local = [for (c in component.connectors) if (c.name == end.connector) c.frame][0];

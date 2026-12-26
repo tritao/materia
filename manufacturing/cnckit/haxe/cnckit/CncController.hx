@@ -58,7 +58,7 @@ class CncController {
   }
 
   public function setRotaryAxis(joint:String):Void {
-    if (joint == null || joint.length == 0) throw "CNC rotary axis needs a joint";
+    if (joint == null || joint == "") throw "CNC rotary axis needs a joint";
     if (dialect != LinuxCnc) throw "only a LinuxCNC controller indexes a rotary axis";
     rotaryJoint = joint;
   }

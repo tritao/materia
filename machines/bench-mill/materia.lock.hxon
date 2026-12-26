@@ -16,7 +16,7 @@ lockfile {
   occurrence "base" {
     component = "machines.bench-mill.mineral-cast-base"
     version = "1.0.0"
-    blueprintSha256 = "64afb0eb9f7ba18e027379f2312e1364c2a78ff8d85102faadcef660d4c95d1a"
+    blueprintSha256 = "d313eeb2f56a19d41f597e7b3a3c2db4d3ca727d85bc9c6e16c22692c78c61e9"
   }
 
   occurrence "enclosure" {

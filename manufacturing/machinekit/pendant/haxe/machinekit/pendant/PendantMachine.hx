@@ -78,10 +78,13 @@ class PendantMachine {
         || followers.exists(joint.id)) continue;
       var parts = joint.id.split("/");
       var label = parts[parts.length - 1].toUpperCase();
+      var labelBytes = label.utf8Bytes();
       result.push({
         axis: joint.id.replace("/", "."),
         joint: joint.id,
-        label: label.length > OperatorAxis.MAX_LABEL ? label.substr(0, OperatorAxis.MAX_LABEL) : label
+        label: labelBytes.length > OperatorAxis.MAX_LABEL
+          ? label.slice(label.startIndex(), labelBytes.textIndex(OperatorAxis.MAX_LABEL))
+          : label
       });
     }
     // The axes an operator expects first, in their usual order; any others after them, in the machine's order.

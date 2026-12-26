@@ -731,7 +731,8 @@
        "name": "flatten",
        "kind": "method",
        "signature": "(source:AssemblyDefinition):AssemblyDefinition",
-       "static": true
+       "static": true,
+       "doc": "An independent flat copy, for a caller that edits it or outlives edits to `source`. Read through flattenView."
       },
       {
        "name": "copyActuator",
@@ -15009,6 +15010,28 @@
        "name": "summary",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "PurePartComponent",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/PurePartComponent.hx",
+     "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `pinnedAsset` blocks,\nand constructs a kernel-free `ComponentDescriptor` producing pure-data `Blueprint`s.",
+     "fields": [
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(documentId:String, source:String, version:String = \"1.0.0\"):Result<ComponentDescriptor, String>",
+       "static": true,
+       "doc": "Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT."
+      },
+      {
+       "name": "extractPorts",
+       "kind": "method",
+       "signature": "(root:Block, model:Evaluator):Result<Array<BlueprintPort>, String>",
+       "static": true,
+       "doc": "Extract and validate all `port` blocks on a validated `part` root block."
       }
      ]
     },

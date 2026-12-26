@@ -276,7 +276,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var physical = project.physical();
     var metres = physical == null ? 1.0 : physical.metresPerUnit;
     var definition = project.assemblyDefinition();
-    var assembly = definition == null ? null : AssemblyDefinitionFlattener.flatten(definition);
+    var assembly = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
     placement = project.placement();
     localization = new SimulationTruthLocalization(simulation, robotIndex, FRAME, robot.rootLink);
     drive = new MissionNavigation(mission.steps, robot, simulation, robotIndex, obstacles, project.robotSensors(),

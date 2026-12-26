@@ -17,8 +17,8 @@ class HobbingErrorSource {
       basis:String,
       apply:(Float, HobbingAxes) -> HobbingAxes,
       ?warp:Vec3->Vec3) {
-    if (id == null || id.length == 0
-      || part == null || part.length == 0 || basis == null || basis.length == 0) throw "error source needs provenance";
+    if (id == null || id == ""
+      || part == null || part == "" || basis == null || basis == "") throw "error source needs provenance";
     this.id = id;
     this.part = part;
     this.basis = basis;

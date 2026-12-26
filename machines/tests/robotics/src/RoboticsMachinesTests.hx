@@ -4,6 +4,7 @@ import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.BomLine;
 import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ProjectReader;
+import projectkit.authoring.PurePartComponent;
 import std.expression.Value;
 import std.test.Expect;
 
@@ -48,11 +49,11 @@ class RoboticsMachinesTests {
   static function buildRegistry():ComponentRegistry {
     final registry = new ComponentRegistry();
     MachineKitBlueprints.registerAll(registry).unwrap();
-    registry.register(RoboticsPurePartComponent.describe("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL,
+    registry.register(PurePartComponent.describe("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL,
       "1.0.0").unwrap()).unwrap();
-    registry.register(RoboticsPurePartComponent.describe("machines.overhead-arm.overhead-mount-plate",
+    registry.register(PurePartComponent.describe("machines.overhead-arm.overhead-mount-plate",
       OVERHEAD_ARM_PLATE, "1.0.0").unwrap()).unwrap();
-    registry.register(RoboticsPurePartComponent.describe("machines.track-arm.track-riser-plate", TRACK_ARM_RISER,
+    registry.register(PurePartComponent.describe("machines.track-arm.track-riser-plate", TRACK_ARM_RISER,
       "1.0.0").unwrap()).unwrap();
     return registry;
   }

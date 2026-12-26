@@ -181,7 +181,7 @@ class OperatorProfileCodec {
   }
   static function text(obj:JsonObject, name:String):String {
     var result = required(obj, name).asText();
-    if (result == null || result.trim().length == 0) throw 'Invalid OperatorProfile field $name';
+    if (result == null || result.trim() == "") throw 'Invalid OperatorProfile field $name';
     return result;
   }
   /** Like `text` but allows the empty string, which an unused key's label is. */

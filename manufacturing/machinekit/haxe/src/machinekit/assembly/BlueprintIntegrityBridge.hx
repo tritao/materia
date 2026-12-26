@@ -518,9 +518,9 @@ class BlueprintIntegrityBridge {
       || normalizedKind == "welded" || normalizedKind == "fastened";
 
   static function parseOccurrenceId(portRef:String):Null<String> {
-    final dot = portRef.indexOf(".");
-    if (dot <= 0) return null;
-    final occ = portRef.substr(0, dot).trim();
+    final dot = portRef.find(".");
+    if (dot == null || dot.equals(portRef.startIndex())) return null;
+    final occ = portRef.slice(portRef.startIndex(), dot).trim();
     return occ == "" ? null : occ;
   }
 

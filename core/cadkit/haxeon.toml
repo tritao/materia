@@ -12,6 +12,7 @@ haxeon-schema = { workspace = true }
 kinematicskit = { workspace = true }
 materialkit = { workspace = true }
 projectkit = { workspace = true }
+"projectkit.authoring" = { workspace = true }
 spatialkit = { workspace = true }
 
 [native]

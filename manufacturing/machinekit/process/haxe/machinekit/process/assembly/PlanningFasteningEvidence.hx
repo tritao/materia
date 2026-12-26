@@ -37,7 +37,7 @@ class PlanningFasteningEvidence {
   }
 
   static function named(value:Null<String>):Bool
-    return value != null && value.trim().length > 0 && value != "unspecified";
+    return value != null && value.trim() != "" && value != "unspecified";
 
   public static function programHash(program:TighteningSettings):String
     return CanonicalJson.digest(SceneScrewDefinition.copyProgram(program));

@@ -8,11 +8,11 @@ class PartNumberLint {
 
   public static function problems(number:String):Array<String> {
     var result:Array<String> = [];
-    if (number == null || number.length == 0) return ["empty part number"];
-    if (number.length > MAX_LENGTH) result.push("longer than " + MAX_LENGTH + " characters");
+    if (number == null || number == "") return ["empty part number"];
+    if (number.byteLength() > MAX_LENGTH) result.push("longer than " + MAX_LENGTH + " characters");
     if (!Patterns.compile("^[A-Z0-9][A-Z0-9.\\-x/]*$").isMatch(number))
       result.push("invalid characters");
-    if (number.toLowerCase().indexOf("null") >= 0) result.push("contains null");
+    if (number.toLowerCase().contains("null")) result.push("contains null");
     // Dimension.format rounds to at most three fractional places. This check
     // detects long decimal renderings bounded as a dimension. Dotted catalogue
     // identifiers such as 10.08.02.00203 are not decimal dimensions.

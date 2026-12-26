@@ -1,29 +1,15 @@
-import componentkit.Blueprint;
-import componentkit.ComponentContract.ParameterHints;
-import componentkit.ComponentDescriptor;
 import componentkit.ComponentRegistry;
-import componentkit.TypeFamily;
 import machinekit.component.MachineKitBlueprints;
 import machinekit.facets.PneumaticFacet;
 import machinekit.facets.WeldingFacet;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentLockfile;
 import projectkit.authoring.ProjectReader;
-import std.document.Block;
-import std.document.Document;
-import std.expression.Context;
-import std.expression.Expression;
+import projectkit.authoring.PurePartComponent;
 import std.expression.Value;
 import std.test.Expect;
 import std.test.TestCase;
 import std.test.TestRun;
-
-private typedef ExportedPartParam = {
-  final name:String;
-  final blockId:Null<String>;
-  final dimension:Null<String>;
-  final defaultValue:Null<Value>;
-}
 
 private typedef MachineFixture = {
   final name:String;
@@ -193,210 +179,6 @@ class CartesianConfiguratorTests {
     ];
   }
 
-  /**
-   * Kernel-free `.part.hxon` descriptor matching `cadkit.parametric.PartComponent.describe`
-   * bit-for-bit on `Blueprint.hash()` so the exact same `materia.lock.hxon` verifies on Host and Wasm-GC.
-   */
-  static function describePurePart(documentId:String, source:String, version:String = "1.0.0"):ComponentDescriptor {
-    final doc = Document.parse(source).unwrap();
-    final root = doc.roots[0];
-    final ctx = ComponentAssembly.context();
-    final partLabel = root.labels.length > 0 ? root.labels[0] : documentId;
-
-    final specs:Array<InputSpec> = [];
-    final exported:Array<ExportedPartParam> = [];
-    final paramDefaults = new Map<String, Value>();
-
-    for (child in root.children) {
-      if (child.kind != "param" || child.labels.length == 0) continue;
-      final name = child.labels[0];
-      final valField = child.field("value");
-      final parsedVal = valField == null ? null : evalExpr(valField.expression, ctx, paramDefaults);
-      if (parsedVal != null) paramDefaults.set(name, parsedVal);
-
-      final isExported = switch child.field("export")?.expression {
-        case Boolean(b): b;
-        default: false;
-      };
-      if (!isExported) continue;
-
-      final minVal = literalFloat(child.field("min")?.expression);
-      final maxVal = literalFloat(child.field("max")?.expression);
-      final descText = literalString(child.field("description")?.expression) ?? "";
-      var inputType = "Any";
-      var unit:Null<String> = null;
-      var dim:Null<String> = null;
-      switch parsedVal {
-        case Number(_, d) if (d != ""):
-          inputType = "quantity:" + d;
-          unit = ComponentAssembly.canonicalUnit(d);
-          dim = d;
-        case Number(_, _):
-          inputType = "Float";
-          dim = "";
-        case Text(_):
-          inputType = "String";
-        case Boolean(_):
-          inputType = "Bool";
-        default:
-      }
-      specs.push(new InputSpec(name, inputType, parsedVal, unit, new ParameterHints([], minVal, maxVal, false),
-        descText, parsedVal == null));
-      exported.push({name: name, blockId: child.id, dimension: dim, defaultValue: parsedVal});
-    }
-
-    return new ComponentDescriptor(documentId, partLabel, version, HxonPart, specs, [], (resolved, _host) -> {
-      var currentDoc = Document.parse(source).unwrap();
-      final effectiveParams = new Map<String, Value>();
-      final activeParams = new Map<String, Value>();
-      for (k => v in paramDefaults) activeParams.set(k, v);
-
-      for (entry in exported) {
-        final raw = resolved.get(entry.name);
-        if (raw == null) continue;
-        final coerced = switch raw {
-          case Number(n, "") if (entry.dimension != null && entry.dimension != ""):
-            Number(n, entry.dimension);
-          default: raw;
-        };
-        effectiveParams.set(entry.name, coerced);
-        activeParams.set(entry.name, coerced);
-        final same = entry.defaultValue != null && valuesEqual(coerced, entry.defaultValue);
-        if (!same) {
-          final encoded = try TypeFamily.encode(coerced, ComponentAssembly.canonicalUnit);
-          final targetBlock = findParamBlock(currentDoc, entry.name, entry.blockId);
-          if (targetBlock != null) {
-            currentDoc = switch currentDoc.setField(targetBlock, "value", encoded) {
-              case Ok(next): next;
-              case Err(problem): return Err(problem.describe(currentDoc.source));
-            };
-          }
-        }
-      }
-
-      final ports:Array<BlueprintPort> = [];
-      final facets:Array<BlueprintFacet> = [];
-      for (child in currentDoc.roots[0].children) {
-        if (child.kind == "port" && child.labels.length > 0) {
-          final pname = child.labels[0];
-          final pkind = literalString(child.field("kind")?.expression) ?? "cadkit.frame";
-          final anchor = literalString(child.field("anchor")?.expression) ?? "datum";
-          if (anchor == "datum") {
-            final px = evalLength(child.field("x")?.expression, ctx, activeParams);
-            final py = evalLength(child.field("y")?.expression, ctx, activeParams);
-            final pz = evalLength(child.field("z")?.expression, ctx, activeParams);
-            ports.push(BlueprintPort.datum(pname, pkind, BlueprintPose.translate(px, py, pz)));
-          } else {
-            final feat = literalString(child.field("feature")?.expression) ?? "";
-            final sel = literalString(child.field("selector")?.expression) ?? "";
-            final topoKind = switch anchor {
-              case "face": TopologyKind.Face;
-              case "edge": TopologyKind.Edge;
-              default: TopologyKind.Axis;
-            };
-            ports.push(BlueprintPort.topology(pname, pkind, feat, topoKind, sel));
-          }
-        } else if (child.kind == "facet" && child.labels.length > 0) {
-          final fkind = child.labels[0];
-          final ffields = new Map<String, Value>();
-          final fval = literalString(child.field("value")?.expression);
-          final fkey = literalString(child.field("key")?.expression);
-          final ftext = literalString(child.field("text")?.expression);
-          final fnum = literalFloat(child.field("number")?.expression);
-          if (fval != null) ffields.set("value", Text(fval));
-          if (fkey != null && ftext != null && fnum == null) {
-            ffields.set(fkey, Text(ftext));
-          } else if (fkey != null && fnum != null && ftext == null) {
-            ffields.set(fkey, Number(fnum, ""));
-          } else {
-            if (fkey != null) ffields.set("key", Text(fkey));
-            if (ftext != null) ffields.set("text", Text(ftext));
-            if (fnum != null) ffields.set("number", Number(fnum, ""));
-          }
-          facets.push(new BlueprintFacet(fkind, ffields));
-        }
-      }
-
-      return Ok(new Blueprint(documentId, version, HxonPart(documentId, currentDoc.source, effectiveParams), ports,
-        facets, []));
-    });
-  }
-
-  static function findParamBlock(doc:Document, name:String, blockId:Null<String>):Null<Block> {
-    if (blockId != null) {
-      final byId = doc.byId(blockId);
-      if (byId != null) return byId;
-    }
-    for (child in doc.roots[0].children) {
-      if (child.kind == "param" && child.labels.length > 0 && child.labels[0] == name) return child;
-    }
-    return null;
-  }
-
-  static function evalExpr(expr:Expression, ctx:Context, params:Map<String, Value>):Null<Value> {
-    return switch expr {
-      case Decimal(raw, unit):
-        switch Float.parse(raw) {
-          case Ok(n) if (Math.isFinite(n)):
-            if (unit == "") Number(n, "")
-            else {
-              final info = ctx.units.get(unit);
-              info == null ? Number(n, "") : Number(n * info.factor, info.dimension);
-            }
-          default: null;
-        }
-      case Text(s): Text(s);
-      case Boolean(b): Boolean(b);
-      case Path(parts) if (parts.length == 3 && parts[0] == "param" && parts[2] == "value"):
-        params.get(parts[1]);
-      case Negative(inner):
-        switch evalExpr(inner, ctx, params) {
-          case Number(n, dim): Number(-n, dim);
-          default: null;
-        }
-      default: null;
-    };
-  }
-
-  static function evalLength(expr:Null<Expression>, ctx:Context, params:Map<String, Value>):Float {
-    if (expr == null) return 0.0;
-    return switch evalExpr(expr, ctx, params) {
-      case Number(n, _): n;
-      default: 0.0;
-    };
-  }
-
-  static function literalString(expr:Null<Expression>):Null<String> {
-    if (expr == null) return null;
-    return switch expr {
-      case Text(s): s;
-      case Reference(id): id;
-      default: null;
-    };
-  }
-
-  static function literalFloat(expr:Null<Expression>):Null<Float> {
-    if (expr == null) return null;
-    return switch expr {
-      case Decimal(raw, _):
-        switch Float.parse(raw) {
-          case Ok(n) if (Math.isFinite(n)): n;
-          default: null;
-        }
-      default: null;
-    };
-  }
-
-  static function valuesEqual(a:Value, b:Value):Bool {
-    return switch [a, b] {
-      case [Number(va, da), Number(vb, db)]: da == db && Math.abs(va - vb) <= 1e-12;
-      case [Text(sa), Text(sb)]: sa == sb;
-      case [Boolean(ba), Boolean(bb)]: ba == bb;
-      case [Nil, Nil]: true;
-      default: false;
-    };
-  }
-
   static function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
     for (line in bom) if (line.partNumber == partNumber) return line;
     return null;
@@ -412,7 +194,7 @@ class CartesianConfiguratorTests {
       final registry = new ComponentRegistry();
       MachineKitBlueprints.registerAll(registry).unwrap();
       for (part in fx.parts) {
-        registry.register(describePurePart(part.id, part.source, "1.0.0")).unwrap();
+        registry.register(PurePartComponent.describe(part.id, part.source, "1.0.0").unwrap()).unwrap();
       }
 
       // 3. Open & evaluate assembly

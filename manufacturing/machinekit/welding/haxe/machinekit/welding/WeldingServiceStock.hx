@@ -50,7 +50,7 @@ class WeldingServiceStock {
   }
 
   public static function torchPack(role:String, length:Float):BomItem {
-    if (role == null || role.length == 0) throw "Torch pack needs a declared role";
+    if (role == null || role == "") throw "Torch pack needs a declared role";
     return line("HOSEPACK-" + role + "-" + Dimension.format(positive(length)) + "M", "Torch hose pack",
       ["torch-pack", role, ComponentNumberKey.encode(length)], [
         ProcurementCodec.requirement("length", "m", null, null, length),

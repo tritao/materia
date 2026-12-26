@@ -499,7 +499,7 @@ class SheetProjectCodec {
     if (custom != null) for (item in custom) if (item.id == id) return true;
     return false;
   }
-  static function validText(value:Null<String>):Bool return value != null && value.trim().length > 0;
+  static function validText(value:Null<String>):Bool return value != null && value.trim() != "";
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
   static function nonNegative(value:Float):Bool return Math.isFinite(value) && value >= 0;
 }

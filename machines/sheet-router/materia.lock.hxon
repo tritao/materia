@@ -28,7 +28,7 @@ lockfile {
   occurrence "spindle_plate" {
     component = "project.sheet-router.spindle-carriage-plate"
     version = "1.0.0"
-    blueprintSha256 = "d2aa47e97a9ee154aab0064f6aa6d0ec53bc4d0d002b918f55f37562f77ed86c"
+    blueprintSha256 = "bca053658e5faa88c243fbe0e7c86017d9d61e0b6a7cf2793a1373273774fda5"
   }
 
   occurrence "x_bridge" {

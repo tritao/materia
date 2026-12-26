@@ -71,8 +71,7 @@ class CanonicalJson {
   static function quote(s:String):String {
     var out = new StringBuilder();
     out.append('"');
-    for (i in 0...s.length) {
-      var c = s.charCodeAt(i);
+    for (c in s.codePoints()) {
       switch c {
         case 0x22:
           out.append('\\"');

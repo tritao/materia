@@ -63,7 +63,7 @@ class InsertMountHoleRequirements {
       seen.set(id, true);
       var component = CastingRecordCodec.jsonString(row, "componentPath");
       CastingRecordCodec.referencePath(component);
-      if (component.length > 512) throw "Mounting component path is too long: " + id;
+      if (component.byteLength() > 512) throw "Mounting component path is too long: " + id;
       var fingerprint = CastingRecordCodec.jsonString(row, "componentFingerprint");
       if (!Patterns.compile("^[a-f0-9]{64}$").isMatch(fingerprint))
         throw "Invalid mounting component fingerprint: " + id;
@@ -72,7 +72,7 @@ class InsertMountHoleRequirements {
       var clearanceRaw = CastingRecordCodec.jsonField(row, "clearanceReference");
       var reference = CastingInput.CastingInputs.text(clearanceRaw == null ? std.json.JsonValue.Null : clearanceRaw);
       if (reference is Known(value)) {
-        if (value.length > 2048) throw "Invalid mounting clearance reference: " + id;
+        if (value.byteLength() > 2048) throw "Invalid mounting clearance reference: " + id;
       }
       var routes:Array<InsertHoleRoute> = [];
       for (value in CastingRecordCodec.jsonArray(row, "permittedRoutes")) {

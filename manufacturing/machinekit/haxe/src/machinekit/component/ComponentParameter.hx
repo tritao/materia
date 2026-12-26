@@ -18,7 +18,7 @@ class ComponentParameter {
       ?unit:String,
       ?minimum:Float,
       ?maximum:Float) {
-    if (name == null || name.length == 0) throw "Component parameter needs a name";
+    if (name == null || name == "") throw "Component parameter needs a name";
     this.name = name;
     this.type = type;
     this.defaultValue = defaultValue;

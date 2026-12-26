@@ -46,7 +46,7 @@ class Memo<V> implements MemoTable {
    * `release` frees a value the memo drops (native handles).
    */
   public function new(name:String, capacity:Int, ?copyOut:V->V, ?release:V->Void) {
-    if (name == null || name.length == 0 || capacity < 1) throw "Memo requires a name and a positive capacity";
+    if (name == null || name == "" || capacity < 1) throw "Memo requires a name and a positive capacity";
     this.name = name;
     this.capacity = capacity;
     this.copyOut = copyOut == null ? value -> value : copyOut;

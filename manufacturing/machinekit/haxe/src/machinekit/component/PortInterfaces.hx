@@ -18,9 +18,11 @@ class PortInterfaces {
       case [Thread(a), Thread(b)]:
         var aMale = a.endsWith("-M"), aFemale = a.endsWith("-F");
         var bMale = b.endsWith("-M"), bFemale = b.endsWith("-F");
-        if ((aMale || aFemale) && (bMale || bFemale)) a.substr(0,
-          a.length - 2) == b.substr(0, b.length - 2) && ((aMale && bFemale) || (aFemale && bMale));
-        else (first == second);
+        if ((aMale || aFemale) && (bMale || bFemale)) {
+          var aBase = a.slice(a.startIndex(), a.indexBefore(a.indexBefore(a.endIndex())));
+          var bBase = b.slice(b.startIndex(), b.indexBefore(b.indexBefore(b.endIndex())));
+          aBase == bBase && ((aMale && bFemale) || (aFemale && bMale));
+        } else (first == second);
       case [Plug(_, _), Plug(_, _)]:
         (first == second);
       case [Coupling(_, _), Coupling(_, _)]:

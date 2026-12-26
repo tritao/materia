@@ -23,9 +23,8 @@ class FoundationJointSourceSupport {
       if (seen.exists(member)) return;
       var part = members.get(member);
       var casting = part as? MineralCasting ?? throw "Foundation joint body is not a source casting: " + member,
-        slash = member.lastIndexOf("/"),
-        prefix = slash < 0 ? "" : member.substr(0,
-          slash + 1);
+        slash = member.findLast("/"),
+        prefix = slash == null ? "" : member.slice(member.startIndex(), member.indexAfter(slash));
       var owners:Array<String> = [];
       for (feature in casting.castingFeatures()) if (feature.kind
         == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess

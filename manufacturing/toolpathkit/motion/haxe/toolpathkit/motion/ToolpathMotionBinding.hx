@@ -363,9 +363,9 @@ class ToolpathMotionBinding {
     if (loweredProgram == null) throw "toolpath has no executable motion";
     var compiled:CompiledProgram;
     try compiled = compiler.compile(loweredProgram, initialJoints, firstPlanId) catch (error:Exception) {
-      var message = '$error', prefix = "Motion program op ", start = message.indexOf(prefix);
-      if (machine.wire != null && start >= 0) {
-        var index = parseLeadingInt(message.substring(start + prefix.length));
+      var message = '$error', prefix = "Motion program op ", start = message.find(prefix);
+      if (machine.wire != null && start != null) {
+        var index = parseLeadingInt(message.slice(start).removePrefix(prefix));
         if (index != null) {
           var source = lowered.sourceMap.provenanceAt(index, 0);
           if (source != null)
@@ -393,9 +393,8 @@ class ToolpathMotionBinding {
 
   static function parseLeadingInt(text:String):Null<Int> {
     var value = 0, digits = 0;
-    while (digits < text.length) {
-      var code = text.charCodeAt(digits);
-      if (code == null || code < 48 || code > 57) break;
+    for (code in text.codePoints()) {
+      if (code < 48 || code > 57) break;
       value = value * 10 + (code - 48);
       digits++;
     }

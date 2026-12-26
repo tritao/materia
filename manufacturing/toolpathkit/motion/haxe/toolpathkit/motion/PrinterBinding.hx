@@ -34,7 +34,7 @@ class PrinterBinding {
       ?rampLength:Float = 0.0005,
       ?pressureAdvance:Float = 0.0,
       ?pressureAdvanceWindow:Float = 0.04) {
-    if (extruderJoint == null || extruderJoint.length == 0) throw "A printer binding names its extruder joint";
+    if (extruderJoint == null || extruderJoint == "") throw "A printer binding names its extruder joint";
     for (value in [filamentDiameter, gearRadius, maxFlow, rampLength]) if (!Math.isFinite(value)
       || value <= 0.0) throw "A printer binding needs positive filament, gear, flow and ramp sizes";
     if (!Math.isFinite(pressureAdvance)

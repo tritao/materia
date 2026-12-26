@@ -14,7 +14,7 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblySubdefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import std.wire.JsonWire;
+import std.wire.MessagePack;
 import std.wire.WireFailure;
 
 private typedef FlatEndpoint = {
@@ -186,14 +186,12 @@ class AssemblyDefinitionFlattener {
     return source.assemblies == null || source.assemblies.length == 0 ? source : flatten(source);
   }
 
+  /** An independent flat copy, for a caller that edits it or outlives edits to `source`. Read through flattenView. */
   public static function flatten(source:AssemblyDefinition):AssemblyDefinition {
     if (source == null) throw "Assembly definition is null";
     var sourceAssemblies = source.assemblies;
     if (sourceAssemblies == null
-      || sourceAssemblies.length == 0) return switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(source)) {
-        case Ok(copied): copied;
-        case Err(error): throw new WireFailure(error);
-      };
+      || sourceAssemblies.length == 0) return copy(source);
     var library = new Map<String, AssemblySubdefinition>();
     for (assembly in sourceAssemblies) {
       if (assembly == null || !validName(assembly.id)
@@ -252,11 +250,14 @@ class AssemblyDefinitionFlattener {
       exposed(entry.exposedConnectors ?? [], members, entry.id);
       AssemblyDefinitionCodec.validate(unused.toDefinition());
     }
-    return switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(flat.toDefinition())) {
-      case Ok(copied): copied;
-      case Err(error): throw new WireFailure(error);
-    };
+    return copy(flat.toDefinition());
   }
+
+  /** `definition` with every nested record and array its own, through the binary form of its saved schema. */
+  static function copy(definition:AssemblyDefinition):AssemblyDefinition return switch MessagePack.decode<AssemblyDefinition>(MessagePack.encode(definition)) {
+    case Ok(copied): copied;
+    case Err(error): throw new WireFailure(error);
+  };
 
   /** A copy of `actuator` under a new id, on a new joint, with every drive field. */
   public static function copyActuator(actuator:AssemblyActuator,

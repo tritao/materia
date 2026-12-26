@@ -78,7 +78,7 @@ class CastingSourceRegions {
 
   public static function checks(geometry:CastingBoxRegions,
       prefix:String):Array<ToolingValidation> return [for (check in geometry.validation) {
-        rule: prefix + check.rule.substr(RULE.length), affectedIds: check.affectedIds.copy(),
+        rule: prefix + check.rule.removePrefix(RULE), affectedIds: check.affectedIds.copy(),
         status: check.status, severity: check.severity, message: check.message, evidence: check.evidence.copy()
       }];
 }

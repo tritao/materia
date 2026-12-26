@@ -61,7 +61,7 @@ class ComponentType {
       ?bomExcludedInputs:Array<String>,
       materialEditable:Bool = true,
       ?metadataInputs:ComponentValues) {
-    if (id == null || id.length == 0 || inputs == null || build == null) throw "Incomplete component type";
+    if (id == null || id == "" || inputs == null || build == null) throw "Incomplete component type";
     this.id = id;
     cacheIdentity = nextToken.fetchAdd(1);
     this.materialEditable = materialEditable;
@@ -243,7 +243,9 @@ class ComponentType {
     var parts = id.split(".");
     var last = parts.length == 0 ? id : parts[parts.length - 1];
     var words = last.split("-").join(" ");
-    return words.substr(0, 1).toUpperCase() + words.substr(1);
+    if (words == "") return "";
+    var second = words.indexAfter(words.startIndex());
+    return words.slice(words.startIndex(), second).toUpperCase() + words.slice(second);
   }
 
   public function matches(component:MachineComponent):Bool return component.componentType() == this;
@@ -306,7 +308,7 @@ class ComponentType {
         case null:
           throw 'Missing component input "${input.name}"';
       };
-      parts.push('${input.name}:${text.length}:$text');
+      parts.push('${input.name}:${text.byteLength()}:$text');
     }
     return id + "|" + parts.join("|");
   }

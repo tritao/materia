@@ -26,6 +26,6 @@ lockfile {
   occurrence "pedestal" {
     component = "machines.robot-arm.robot-pedestal"
     version = "1.0.0"
-    blueprintSha256 = "f03bb68e47a68a29a89861e75aebf23fcc7c80dc431622abe19e85dd5351ca65"
+    blueprintSha256 = "a83bc2b8c3ca85a9cf31d5483ed08d5ad2750f2a6d4b6f34b73bfd5c7fcd4a27"
   }
 }

@@ -66,7 +66,7 @@ class Fastening {
   public static function copyTorqueTarget(value:Null<TighteningTorqueTarget>):Null<TighteningTorqueTarget> {
     if (value == null) return null;
     if (!Math.isFinite(value.torqueNm) || value.torqueNm <= 0 || value.source == null
-      || value.source.trim().length == 0 || value.source.length > 4096)
+      || value.source.trim() == "" || value.source.byteLength() > 4096)
       throw "Joint torque target needs a positive finite torque and an identified source";
     return {torqueNm: value.torqueNm, source: value.source};
   }
@@ -74,6 +74,6 @@ class Fastening {
   /** Length prefixes make occurrence/face combinations unambiguous even when names contain separators. */
   public function name():String {
     var values = [screw.member, screw.faceName, clamped.member, clamped.faceName, threaded.member, threaded.faceName];
-    return "fastening:" + [for (value in values) value.length + ":" + value].join("|");
+    return "fastening:" + [for (value in values) value.byteLength() + ":" + value].join("|");
   }
 }

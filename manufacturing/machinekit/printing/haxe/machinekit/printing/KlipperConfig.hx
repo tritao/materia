@@ -92,7 +92,9 @@ class KlipperConfig {
     var magnitude = Math.abs(value) * 1e6 + 0.5;
     var rounded = (value < 0.0 ? -1.0 : 1.0) * (magnitude - magnitude % 1.0) / 1e6;
     var text = '${rounded == 0.0 ? 0.0 : rounded}';
-    return text.endsWith(".0") ? text.substr(0, text.length - 2) : text;
+    return text.endsWith(".0")
+      ? text.slice(text.startIndex(), text.indexBefore(text.indexBefore(text.endIndex())))
+      : text;
   }
 
   /** The controller's gain as Klipper writes it. */
@@ -245,10 +247,10 @@ class KlipperConfig {
     var current:Null<Map<String, String>> = null;
     for (raw in text.split("\n")) {
       var line = raw.trim();
-      if (line.length == 0 || line.charAt(0) == "#" || line.charAt(0) == ";") continue;
-      if (line.charAt(0) == "[") {
-        if (line.charAt(line.length - 1) != "]") throw 'Config section header "$line" is not closed';
-        var name = line.substr(1, line.length - 2);
+      if (line == "" || line.startsWith("#") || line.startsWith(";")) continue;
+      if (line.startsWith("[")) {
+        if (!line.endsWith("]")) throw 'Config section header "$line" is not closed';
+        var name = line.slice(line.indexAfter(line.startIndex()), line.indexBefore(line.endIndex()));
         var existing = result.get(name);
         var sectionMap = existing != null ? existing : new Map<String, String>();
         current = sectionMap;
@@ -257,10 +259,10 @@ class KlipperConfig {
       }
       var section = current;
       if (section == null) throw 'Config line "$line" is outside any section';
-      var colon = line.indexOf(":"), equals = line.indexOf("=");
-      var at = colon < 0 ? equals : (equals < 0 ? colon : Math.min(colon, equals).toInt());
-      if (at <= 0) throw 'Config line "$line" has no key';
-      section.set(line.substr(0, at).trim(), line.substr(at + 1).trim());
+      var colon = line.find(":"), equals = line.find("=");
+      var at = colon == null ? equals : (equals == null ? colon : (colon.isBefore(equals) ? colon : equals));
+      if (at == null || at.equals(line.startIndex())) throw 'Config line "$line" has no key';
+      section.set(line.slice(line.startIndex(), at).trim(), line.slice(line.indexAfter(at)).trim());
     }
     return result;
   }

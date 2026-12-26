@@ -90,8 +90,8 @@ class InterfaceQualification {
       : source.interfaces.filter(requirement -> requirement.route
       == materia.casting.InterfaceRequirement.InterfaceRoute.Replicated).length > 0;
     if (!required) return null;
-    if (process.masterReference != null && process.masterReference.trim().length > 0
-      && process.releaseSpec != null && process.releaseSpec.trim().length > 0) return null;
+    if (process.masterReference != null && process.masterReference.trim() != ""
+      && process.releaseSpec != null && process.releaseSpec.trim() != "") return null;
     return ToolingReadiness.pending("tooling.precision.replication." + source.id,
       [source.id],
       "The source replication route requires an identified master and release specification.");

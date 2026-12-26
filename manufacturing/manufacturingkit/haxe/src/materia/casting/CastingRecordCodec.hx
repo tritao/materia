@@ -227,7 +227,7 @@ class CastingRecordCodec {
 
   /** Assembly instance paths qualify local IDs without allowing empty or parent segments. */
   public static function referencePath(value:String):Void {
-    if (value == null || value.length == 0) throw "Invalid casting reference path";
+    if (value == null || value == "") throw "Invalid casting reference path";
     for (segment in value.split("/")) {
       if (segment == "." || segment == "..") throw "Invalid casting reference path";
       CastingFeatureCodec.identifier(segment);

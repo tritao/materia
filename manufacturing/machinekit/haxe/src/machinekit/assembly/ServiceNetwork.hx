@@ -25,7 +25,7 @@ class ServiceNetwork {
 
   public static function requirePort(flat:FlatAssembly, reference:PortRef):ComponentPort {
     var component = flat.member(reference.instanceId);
-    if (reference.portName == null || reference.portName.length == 0
+    if (reference.portName == null || reference.portName == ""
       || !component.hasPort(reference.portName)) throw 'Unknown port "${reference.instanceId}/${reference.portName}"';
     return component.port(reference.portName);
   }

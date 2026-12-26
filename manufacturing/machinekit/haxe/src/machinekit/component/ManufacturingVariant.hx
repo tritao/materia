@@ -16,12 +16,12 @@ class ManufacturingVariant {
       status:String,
       hardware:Array<{partNumber:String, quantity:Int, description:String, material:String}>,
       pendingChecks:Array<String>) {
-    if (id == null || id.length == 0 || process == null || process.length == 0 || material == null || material.length
-      == 0 || (status != "prototype" && status != "validated")) throw "Invalid manufacturing variant";
+    if (id == null || id == "" || process == null || process == "" || material == null || material == ""
+      || (status != "prototype" && status != "validated")) throw "Invalid manufacturing variant";
     if (hardware == null || pendingChecks == null
       || (status == "validated" && pendingChecks.length > 0)) throw "Inconsistent manufacturing validation status";
     for (item in hardware) {
-      if (item.partNumber.length == 0 || item.quantity <= 0) throw "Invalid variant hardware";
+      if (item.partNumber == "" || item.quantity <= 0) throw "Invalid variant hardware";
       materia.project.MaterialLibrary.fromSpec(item.material);
     }
     this.id = id;

@@ -44,7 +44,9 @@ class HelicalRack extends AssumedCatalogComponent {
       v -> new HelicalRack(v))
       .numbered(v -> 'RACK-ASSUMED-M${Dimension.format(v.number("normalModule"))}-${v.integer("teeth")}T-'
       + 'W${Dimension.format(v.number("faceWidth"))}-H${Dimension.format(v.number("helixAngle"))}-'
-      + v.token("hand").substr(0, 1).toUpperCase()).procured(_ -> Buy(null, null, null)).requiringInputs([
+      + (v.token("hand") == "" ? "" : v.token("hand")
+      .slice(v.token("hand").startIndex(), v.token("hand").indexAfter(v.token("hand").startIndex()))
+      .toUpperCase())).procured(_ -> Buy(null, null, null)).requiringInputs([
         "normalModule",
         "teeth",
         "faceWidth",

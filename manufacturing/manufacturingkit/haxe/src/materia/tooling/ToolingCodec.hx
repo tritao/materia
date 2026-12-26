@@ -709,8 +709,8 @@ class ToolingCodec {
   static function stringValue(v:JsonValue, key:String):String {
     var result = v.asText();
     if (result == null) throw 'Expected tooling text: $key';
-    if (result.trim().length == 0
-      || result.length > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
+    if (result.trim() == ""
+      || result.byteLength() > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
     if (key == "id" || key == "featureId" || key == "insertId") ToolingIds.validate(result);
     return result;
   }
@@ -718,8 +718,8 @@ class ToolingCodec {
   static function string(o:JsonObject, key:String):String {
     var result = o.string(key);
     if (result == null) throw 'Expected tooling text: $key';
-    if (result.trim().length == 0
-      || result.length > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
+    if (result.trim() == ""
+      || result.byteLength() > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
     if (key == "id" || key == "featureId" || key == "insertId") ToolingIds.validate(result);
     return result;
   }
@@ -795,7 +795,7 @@ class ToolingCodec {
   }
 
   static function checkSize(text:String):Void {
-    if (text == null || text.length > MAX_TEXT_BYTES
+    if (text == null || text.byteLength() > MAX_TEXT_BYTES
       || std.bytes.Bytes.ofString(text).length > MAX_TEXT_BYTES) throw "Tooling document exceeds size limit";
   }
 

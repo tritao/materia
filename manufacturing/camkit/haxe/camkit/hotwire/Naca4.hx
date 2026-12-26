@@ -22,12 +22,11 @@ class Naca4 {
 
   /** The aerofoil a 4-digit code names, "2412" or "0012". */
   public static function parse(code:String):Naca4 {
-    if (code.length != 4) throw 'A NACA 4-digit code has four digits, not "$code"';
+    var bytes = code.utf8Bytes();
+    if (bytes.length != 4) throw 'A NACA 4-digit code has four digits, not "$code"';
     var digits:Array<Int> = [];
     for (i in 0...4) {
-      var charCode = code.charCodeAt(i);
-      if (charCode == null) throw 'A NACA 4-digit code has four digits, not "$code"';
-      var digit = charCode - "0".code;
+      var digit = bytes.get(i) - "0".code;
       if (digit < 0 || digit > 9) throw 'A NACA 4-digit code has four digits, not "$code"';
       digits.push(digit);
     }

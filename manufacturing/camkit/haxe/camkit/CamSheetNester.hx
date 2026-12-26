@@ -49,7 +49,7 @@ private struct FreeRect {
 class CamSheetNester {
   static function hash(text:String, seed:Int):Int {
     var h = seed;
-    for (i in 0...text.length) h = (h * 31 + text.charCodeAt(i)) | 0;
+    for (code in text.codePoints()) h = (h * 31 + code) | 0;
     return h;
   }
   static function compatible(req:SheetPartRequirement, stock:SheetStockSpec):Bool {

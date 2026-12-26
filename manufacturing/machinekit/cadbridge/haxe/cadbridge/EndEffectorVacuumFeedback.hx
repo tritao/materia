@@ -40,8 +40,8 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
       throw "Simulation vacuum feedback needs a coupled pressure sensor and vacuum runtime";
     if (!Math.isFinite(sealedVacuumKpa) || sealedVacuumKpa <= 0
       || sealedVacuumKpa > 101.325) throw "Simulated sealed vacuum must be within ambient pressure";
-    if (bundle.runtime.tool.id.indexOf(configurationId + "/")
-      != 0) throw "Vacuum feedback configuration does not match the mounted tool";
+    if (!bundle.runtime.tool.id.startsWith(configurationId + "/"))
+      throw "Vacuum feedback configuration does not match the mounted tool";
     if (!robot.hasExternalSensor(sensorId,
       "tool_vacuum_kpa")) throw "Robot blueprint needs the authored EOAT pressure sensor";
     var configuration = set.configuration(configurationId);

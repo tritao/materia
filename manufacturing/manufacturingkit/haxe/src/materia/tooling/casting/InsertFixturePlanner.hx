@@ -374,9 +374,10 @@ class InsertFixturePlanner {
         if (length
           == null) throw "No stock fixture screw satisfies source thread engagement and tip gap: " + id + "/" + hole.id;
         var x = fixing.entry.x - minX, y = fixing.entry.y - minY;
+        var holeHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex();
         var siteId = materia.tooling.ToolingIds.derive("fixture-",
           id,
-          "-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex().substr(0, 12));
+          "-" + holeHash.slice(holeHash.startIndex(), holeHash.utf8Bytes().textIndex(12)));
         var clearance = withThrough(materia.tooling.panel.PanelJoints.operation(siteId,
           Drill,
           materia.tooling.panel.PanelContours.circle(x, y, fixing.clearanceDiameter / 2),
@@ -411,9 +412,10 @@ class InsertFixturePlanner {
       }
       for (hole in availableHoles(insert)) {
         if (sites.filter(site -> site.insertId == id && site.sourceHoleId == hole.id).length > 0) continue;
+        var holeHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex();
         var maskId = materia.tooling.ToolingIds.derive("mask-",
           id,
-          "-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex().substr(0, 12));
+          "-" + holeHash.slice(holeHash.startIndex(), holeHash.utf8Bytes().textIndex(12)));
         var entry = F.compose(pose, hole.frame), axis = F.transformVector(entry, 0, 0, -1);
         masks.push({insertId: id, protection: mask(hole, maskId, hardware.plugDepth, axis)});
       }

@@ -55,8 +55,8 @@ class ToolingSectionReview {
         result.sheets.push({id: id, sheet: sheet});
       } catch (error:Exception) {
         message = '$error';
-        if (message.indexOf("Unsupported section curve") < 0
-          && message.indexOf("Ambiguous section junction") < 0) throw error;
+        if (!message.contains("Unsupported section curve")
+          && !message.contains("Ambiguous section junction")) throw error;
         status = Unsupported;
       }
       var ids:Array<String> = [];

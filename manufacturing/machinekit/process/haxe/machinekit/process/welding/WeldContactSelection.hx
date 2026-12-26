@@ -40,12 +40,13 @@ class WeldContactSelection {
     if (job == null
       || planner == null || positions == null) throw "Contact selection needs a saved CAD job and observed arm joints";
     var toolPrefix:Null<String> = contactToolMember;
-    if (toolPrefix != null && toolPrefix.length == 0) throw "Contact selection needs a non-empty exact CAD tool member";
+    if (toolPrefix != null && toolPrefix == "") throw "Contact selection needs a non-empty exact CAD tool member";
     if (toolPrefix == null && contactToolOccurrence != null) {
-      var separator = contactToolOccurrence.lastIndexOf("/");
-      if (separator <= 0 || separator >= contactToolOccurrence.length
-        - 1) throw "Contact selection needs a tool connector occurrence below its collision body";
-      toolPrefix = contactToolOccurrence.substr(0, separator);
+      var separator = contactToolOccurrence.findLast("/");
+      if (separator == null || separator.equals(contactToolOccurrence.startIndex())
+        || contactToolOccurrence.indexAfter(separator).equals(contactToolOccurrence.endIndex()))
+        throw "Contact selection needs a tool connector occurrence below its collision body";
+      toolPrefix = contactToolOccurrence.slice(contactToolOccurrence.startIndex(), separator);
     }
     this.job = job;
     this.positions = positions;

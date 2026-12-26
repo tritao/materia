@@ -16,8 +16,8 @@ class ComponentFamily {
       recipe:ComponentType,
       variants:Array<ManufacturingVariant>,
       variantParameter:String = "variant") {
-    if (id == null || id.length == 0 || interfaceId == null
-      || interfaceId.length == 0 || recipe == null || variants == null || variants.length == 0
+    if (id == null || id == "" || interfaceId == null
+      || interfaceId == "" || recipe == null || variants == null || variants.length == 0
       || recipe.materialEditable)
       throw "Manufacturing family needs an interface, variants and a process-locked material recipe";
     var ids:Array<String> = [];

@@ -118,8 +118,8 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         F.translation(0, 0, (interval[0] + interval[1]) / 2),
         affectedId) catch (error:Exception) {
           var message = '$error';
-          if (message.indexOf("Unsupported section curve") < 0
-            && message.indexOf("Ambiguous section junction") < 0) throw error;
+          if (!message.contains("Unsupported section curve")
+            && !message.contains("Ambiguous section junction")) throw error;
           scope.close();
           return null;
         }

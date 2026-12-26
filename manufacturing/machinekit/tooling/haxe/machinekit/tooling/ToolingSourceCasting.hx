@@ -50,7 +50,8 @@ class ToolingSourceCasting extends MachineComponent {
     var v = P.resolve(parameters(), values);
     var input = ToolingCodec.decodeInput(v.token("source"));
     v.setToken("source", ToolingCodec.encodeInput(input));
-    super("CASTING-" + ToolingCodec.inputFingerprint(input).substr(0, 16),
+    var fp = ToolingCodec.inputFingerprint(input);
+    super("CASTING-" + fp.slice(fp.startIndex(), fp.utf8Bytes().textIndex(16)),
       "Casting from neutral source geometry",
       "mineral cast",
       false,

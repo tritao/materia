@@ -72,7 +72,7 @@ class ControlCabinet extends AssumedCatalogComponent {
       seen:Map<String, Bool> = [];
     for (entry in parts) {
       if (entry.id == null
-        || entry.id.length == 0 || seen.exists(entry.id)) throw "Cabinet component ids must be unique and nonempty";
+        || entry.id == "" || seen.exists(entry.id)) throw "Cabinet component ids must be unique and nonempty";
       seen.set(entry.id, true);
       var channels = entry.part.io();
       inputs += channels.inputs.length;

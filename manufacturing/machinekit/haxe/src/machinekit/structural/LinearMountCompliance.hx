@@ -116,7 +116,7 @@ class LinearMountCompliance implements ComponentFacet {
   }
   public function snapshot():MountComplianceRecord return copy(data);
   static function member(id:String):Void {
-    if (id == null || id.trim() == "" || id.indexOf("/") >= 0
+    if (id == null || id.trim() == "" || id.contains("/")
       || id == "." || id == "..") throw "Mount compliance needs a sibling member identity: " + id;
   }
   function validate():Void {

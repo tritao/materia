@@ -215,17 +215,23 @@ class TSlotTable extends MachineAssembly {
       "foot-",
       "leg-"
     ]) if (id.startsWith(prefix)) {
-      var corner = Patterns.compile("^(-?1)-(-?1)(.*)$").find(id.substr(prefix.length));
+      var corner = Patterns.compile("^(-?1)-(-?1)(.*)$").find(id.removePrefix(prefix));
       if (corner != null) return prefix + (corner.group(1)
         == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear") + corner.group(3);
     }
     for (prefix in ["base-side-",
       "upper-side-", "lower-side-", "base-joint-"]) if (id.startsWith(prefix)) {
-      if (id.endsWith("--1")) return id.substr(0, id.length - 3) + "-left";
-      if (id.endsWith("-1")) return id.substr(0, id.length - 2) + "-right";
+      if (id.endsWith("--1")) {
+        var cut = id.findLast("--1");
+        if (cut != null) return id.slice(id.startIndex(), cut) + "-left";
+      }
+      if (id.endsWith("-1")) {
+        var cut = id.findLast("-1");
+        if (cut != null) return id.slice(id.startIndex(), cut) + "-right";
+      }
     }
     for (prefix in ["upper-cross-", "lower-cross-"]) if (id.startsWith(prefix)) return prefix
-      + (id.substr(prefix.length) == "-1" ? "front" : "rear");
+      + (id.removePrefix(prefix) == "-1" ? "front" : "rear");
     return id;
   }
 
@@ -245,7 +251,7 @@ class TSlotTable extends MachineAssembly {
     var connection =
       Patterns.compile("^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$").find(id);
     if (connection != null) return group + "/connections/" + connection.group(1);
-    if (id.indexOf("bracket-") >= 0 || id.indexOf("joint-") >= 0 || id.startsWith("post-base-")) return group
+    if (id.contains("bracket-") || id.contains("joint-") || id.startsWith("post-base-")) return group
       + "/connections/" + id;
     return group;
   }
@@ -260,8 +266,10 @@ class TSlotTable extends MachineAssembly {
     var paths = [for (path in groups.keys()) path];
     for (path in paths) {
       var parent = path;
-      while (parent.lastIndexOf("/") >= 0) {
-        parent = parent.substr(0, parent.lastIndexOf("/"));
+      while (true) {
+        var slash = parent.findLast("/");
+        if (slash == null) break;
+        parent = parent.slice(parent.startIndex(), slash);
         if (!groups.exists(parent)) groups.set(parent, new MachineAssembly());
       }
     }
@@ -271,11 +279,11 @@ class TSlotTable extends MachineAssembly {
     for (path in paths) {
       var group = groups.get(path);
       if (group == null) continue;
-      var slash = path.lastIndexOf("/");
-      if (slash < 0) include(path, group);
+      var slash = path.findLast("/");
+      if (slash == null) include(path, group);
       else {
-        var parentGroup = groups.get(path.substr(0, slash));
-        if (parentGroup != null) parentGroup.include(path.substr(slash + 1), group);
+        var parentGroup = groups.get(path.slice(path.startIndex(), slash));
+        if (parentGroup != null) parentGroup.include(path.slice(path.indexAfter(slash)), group);
       }
     }
   }
@@ -453,8 +461,10 @@ class TSlotTable extends MachineAssembly {
     }];
 
   function collisionPath(id:String):String {
-    for (suffix in ["-horizontal", "-vertical"]) if (id.endsWith(suffix)) return partPath(id.substr(0,
-      id.length - suffix.length)) + suffix;
+    for (suffix in ["-horizontal", "-vertical"]) if (id.endsWith(suffix)) {
+      var cut = id.findLast(suffix);
+      if (cut != null) return partPath(id.slice(id.startIndex(), cut)) + suffix;
+    }
     return partPath(id);
   }
 

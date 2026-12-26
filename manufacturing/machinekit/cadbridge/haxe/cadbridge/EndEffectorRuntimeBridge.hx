@@ -147,8 +147,8 @@ class EndEffectorRuntimeBridge {
       maximumObservationAgeNs:Int64,
       ?stateForTool:String->Null<AssemblyState>,
       ?sharedChangerLock:ChangerLock):EndEffectorChangerRuntimeBundle {
-    if (set == null || frameName == null || frameName.length == 0 || initialToolId == null
-      || initialToolId.length == 0 || timestampNs == null || maximumObservationAgeNs == null
+    if (set == null || frameName == null || frameName == "" || initialToolId == null
+      || initialToolId == "" || timestampNs == null || maximumObservationAgeNs == null
       || Int64.compare(maximumObservationAgeNs,
       Int64.ofInt(0)) <= 0)
       throw "Changer runtime needs CAD, an initial tool, event time and a positive feedback-age limit";
@@ -158,7 +158,7 @@ class EndEffectorRuntimeBridge {
     var lock = sharedChangerLock == null ? new SimulatedChangerLock(initialToolId) : sharedChangerLock;
     var observed = lock.observation();
     if (observed == null || observed.sourceClockId == null
-      || observed.sourceClockId.length == 0) throw "Changer runtime needs clocked lock and tool-identity feedback";
+      || observed.sourceClockId == "") throw "Changer runtime needs clocked lock and tool-identity feedback";
     if (Int64.compare(timestampNs, Int64.ofInt(0)) < 0 || Int64.compare(observed.sourceTimestampNs,
       Int64.ofInt(0)) < 0) throw "Changer runtime event and feedback times must be non-negative";
     if (Int64.compare(observed.sourceTimestampNs,

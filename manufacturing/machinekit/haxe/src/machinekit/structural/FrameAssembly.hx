@@ -103,7 +103,7 @@ class FrameAssembly {
   public function memberList():ReadonlyArray<FrameMember> return members;
 
   public function point(name:String, x:Float, y:Float, z:Float):Void {
-    if (name == null || name.length == 0 || points.exists(name)) throw 'Duplicate frame point "$name"';
+    if (name == null || name == "" || points.exists(name)) throw 'Duplicate frame point "$name"';
     points.set(name, new Vector(x, y, z));
   }
 
@@ -114,7 +114,7 @@ class FrameAssembly {
       ?reference:Vector,
       ?startCut:FrameEndCut,
       ?endCut:FrameEndCut):Void {
-    if (name == null || name.length == 0) throw "Frame member needs a name";
+    if (name == null || name == "") throw "Frame member needs a name";
     for (existing in members) if (existing.name == name) throw 'Duplicate frame member "$name"';
     if (!points.exists(start)) throw 'Unknown frame point "$start"';
     if (!points.exists(end)) throw 'Unknown frame point "$end"';

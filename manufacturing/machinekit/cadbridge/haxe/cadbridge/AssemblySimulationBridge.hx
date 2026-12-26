@@ -1,6 +1,7 @@
 package cadbridge;
 
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.CompiledAssembly;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -101,7 +102,7 @@ class AssemblySimulationBridge {
   public static function subtree(definition:AssemblyDefinition,
       rootOccurrence:String, ?savedState:AssemblyStateRecord):AssemblySimulationSubtree {
     if (definition == null || rootOccurrence == null
-      || rootOccurrence.length == 0) throw "Assembly subtree needs a definition and named root occurrence";
+      || rootOccurrence == "") throw "Assembly subtree needs a definition and named root occurrence";
     var flat = AssemblyDefinitionFlattener.flatten(definition);
     AssemblyDefinitionCodec.validate(flat);
     var rootFound = false;
@@ -362,7 +363,9 @@ class AssemblySimulationBridge {
     for (component in definition.definitions) definitions.set(component.id, component);
     for (edge in definition.joints) if (free.exists(edge.parent) || free.exists(edge.child))
       throw 'Free part is joined by "${edge.id}"; a part the simulation holds or moves on its own cannot be joined';
-    var placement = new AssemblyState(sourceDefinition, savedState);
+    // The placement shares this function's own copy, which nothing below edits.
+    var flatState = savedState == null ? null : AssemblyDefinitionFlattener.flattenState(sourceDefinition, savedState);
+    var placement = AssemblyState.fromModel(CompiledAssembly.takeOwnership(definition), flatState);
     // Robot membership is not dynamic-body ownership: stationary external assemblies may be joined.
     if (mobileBase != null && mobileBase.robot != null) definition = selectRobot(definition, mobileBase.robot);
     var rootFrame = mobileBase == null || mobileBase.origin == null

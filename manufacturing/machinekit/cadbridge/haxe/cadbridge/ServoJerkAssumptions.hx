@@ -17,8 +17,7 @@ class ServoJerkAssumptions {
       provenance:String):Void {
     if (axes.length == 0 || !(torqueLagFraction > 0
       && torqueLagFraction <= 1) || !Math.isFinite(torqueLagFraction) || !Math.isFinite(metresPerUnit)
-      || metresPerUnit <= 0 || provenance == null || provenance.trim().length
-      == 0)
+      || metresPerUnit <= 0 || provenance == null || provenance.trim() == "")
       throw "Servo jerk commissioning assumptions need axes, a stated torque-lag allocation, units and provenance";
     var loads = DriveLoads.of(model, null, axes);
     if (loads.length != axes.length) throw "Servo jerk assumptions need every stated physical axis load";
@@ -35,7 +34,7 @@ class ServoJerkAssumptions {
       var servo = drive == null ? null : drive.servo();
       var loopSource = loop.source;
       if (servo == null || !(loop.bandwidthHz > 0) || !Math.isFinite(loop.bandwidthHz) || loopSource == null
-        || loopSource.trim().length == 0) throw 'Servo drive "$id" has invalid torque-slew assumption data';
+        || loopSource.trim() == "") throw 'Servo drive "$id" has invalid torque-slew assumption data';
       // A first-order current loop tracking a torque ramp lags by rate/(2 pi f).
       // Allocate an explicitly stated fraction of rated torque to that lag.
       var rate = 2 * Math.PI * loop.bandwidthHz * torqueLagFraction * servo.ratedTorque;

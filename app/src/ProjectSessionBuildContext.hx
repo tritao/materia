@@ -27,7 +27,8 @@ class ProjectSessionBuildContext implements SessionBuildContext {
 
   public function placement():Null<SessionAssemblyPlacement> {
     var definition = session.projectAssemblyDefinition;
-    return definition == null ? null : new SavedAssemblyPlacement(new AssemblyState(definition,
+    return definition == null ? null : new SavedAssemblyPlacement(ProjectAssemblyController.assemblyStateAt(session,
+      definition,
       session.projectAssemblyState));
   }
 

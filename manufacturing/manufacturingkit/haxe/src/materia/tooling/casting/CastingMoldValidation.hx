@@ -272,7 +272,7 @@ class CastingMoldValidation {
       if (p.kind == CoreSealed && (p.coreId == null || plan.cores.filter(c -> c.id == p.coreId
         && c.support.socketOperationId == p.operationId).length != 1)) throw "Unknown sealing core";
       if (!Math.isFinite(p.sealMargin)
-        || p.sealMargin < 0 || p.sealMaterial.trim().length == 0) throw "Invalid penetration seal";
+        || p.sealMargin < 0 || p.sealMaterial.trim() == "") throw "Invalid penetration seal";
     }
     for (m in plan.panels.members) for (id in m.panel.contactOpenings) if (!seen.exists(m.panel.id
       + "/" + id)) throw "Unclassified contact opening " + m.panel.id + "/" + id;

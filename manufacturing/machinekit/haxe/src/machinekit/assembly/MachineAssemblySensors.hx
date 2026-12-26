@@ -184,16 +184,17 @@ class MachineAssemblySensors {
   public static function presenceConnector(assembly:MachineAssembly, name:String):MachineAssemblyConnector {
     if (name == null) throw "Presence sensor needs an exposed or member connector";
     if (assembly.connectorNames().indexOf(name) >= 0) return assembly.connector(name);
-    var at = name.lastIndexOf("/");
-    if (at <= 0 || at == name.length - 1) throw 'Presence sensor connector "$name" must name occurrence/connector';
-    var instance = name.substr(0, at), connectorName = name.substr(at + 1);
+    var at = name.findLast("/");
+    if (at == null || at.equals(name.startIndex()) || name.indexAfter(at).equals(name.endIndex()))
+      throw 'Presence sensor connector "$name" must name occurrence/connector';
+    var instance = name.slice(name.startIndex(), at), connectorName = name.slice(name.indexAfter(at));
     assembly.requireConnector(instance, connectorName);
     return {instanceId: instance, connectorName: connectorName};
   }
 
   /** Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch. */
   public static function setSensorRole(assembly:MachineAssembly, id:String, role:String):Void {
-    if (role == null || role.trim().length == 0) throw 'Sensor "$id" needs a non-empty role';
+    if (role == null || role.trim() == "") throw 'Sensor "$id" needs a non-empty role';
     for (i in 0...assembly.drives.sensors.length) {
       var sensor = assembly.drives.sensors[i];
       if (sensor.id == id) {

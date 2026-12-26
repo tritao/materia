@@ -16,7 +16,7 @@ lockfile {
   occurrence "backpanel" {
     component = "machines.cabinet-assembly.din-backpanel"
     version = "1.0.0"
-    blueprintSha256 = "3b00a0c82897a7ac8ead49a18b0369c8f7b180d599ea5a3c559cabfa6d5b9a52"
+    blueprintSha256 = "84a8f5658970354188c1af21f9d3411c7fdcd3c763ec4956e619f12cd89d53dd"
   }
 
   occurrence "cabinet" {

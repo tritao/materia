@@ -34,6 +34,6 @@ lockfile {
   occurrence "mount_plate" {
     component = "machines.overhead-arm.overhead-mount-plate"
     version = "1.0.0"
-    blueprintSha256 = "0f5f1c3c13a38a3af7d1e246cd1c6e432cea1ae2ba49c44b9c6ec459046f5524"
+    blueprintSha256 = "06bdcad2b4c1d706509dd2ba88ec2b8e62521cd79dcbaf5ee9a25199d56f2a4c"
   }
 }

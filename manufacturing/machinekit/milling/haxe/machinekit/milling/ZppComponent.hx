@@ -41,11 +41,14 @@ class ZppComponent extends MachineComponent {
   public function new(role:String = "body") {
     if (roles().indexOf(role) < 0) throw "Unknown ZPP workholding member";
     this.role = role;
+    var suffix = if (isLink())(role == "stud-link96" ? "NOMINAL-M10x20" : "NOMINAL-M8x16") else {
+      var digest = hash(model());
+      digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(12));
+    };
     super("ZPP-" + (isLink() ? (role == "stud-link96" ? "TS96-M10-LINK" : "TS52-M8-LINK") : model()) + "-"
-      + role + "-" + (isLink() ? (role == "stud-link96" ? "NOMINAL-M10x20" : "NOMINAL-M8x16") : hash(model()).substr(0,
-      12)),
+      + role + "-" + suffix,
       isLink() ? "Nominal threaded pull-stud connection envelope" : "ZPP " + model() + " supplier STEP: " + role,
-      (role == "ar-body" || role.indexOf("soft-jaw") >= 0) ? "aluminium 6061" : "steel");
+      (role == "ar-body" || role.contains("soft-jaw")) ? "aluminium 6061" : "steel");
     addConnector("mount", Mount, F.axial(0, 0, 0));
     if (role == "ar-body") for (i in 0...2) {
       var name = i == 0 ? "airA" : "airB";

@@ -23,7 +23,7 @@ class PunchProfile {
       includedAngle:Float,
       height:Float,
       upperSection:ToolProfilePolygon) {
-    if (id == null || id.length == 0) throw "Punch profile needs an identity";
+    if (id == null || id == "") throw "Punch profile needs an identity";
     if (kind == null || upperSection == null) throw 'Punch profile "$id" needs a kind and an upper section';
     if (!Math.isFinite(tipRadius) || !(tipRadius > 0)) throw 'Punch profile "$id" needs a positive tip radius';
     if (!Math.isFinite(includedAngle) || !(includedAngle > 0

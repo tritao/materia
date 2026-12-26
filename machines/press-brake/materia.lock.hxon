@@ -16,7 +16,7 @@ lockfile {
   occurrence "bg_finger" {
     component = "machines.press-brake.backgauge-finger"
     version = "1.0.0"
-    blueprintSha256 = "79456b3a8603ce59446f1e71b2b3fef1100f13ae3ddb0a01bf3e6d422d63d723"
+    blueprintSha256 = "b78623fac4eefef6711cbcee0f84e07449ebe102681640456c46aa5fe9d8d6cc"
   }
 
   occurrence "bg_r_stage" {

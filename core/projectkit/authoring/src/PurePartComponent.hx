@@ -1,3 +1,5 @@
+package projectkit.authoring;
+
 import componentkit.Blueprint;
 import componentkit.Blueprint.BlueprintBody;
 import componentkit.Blueprint.BlueprintFacet;
@@ -18,7 +20,7 @@ import std.expression.Value;
 import std.schema.HxonPath;
 import std.schema.Schema;
 
-private typedef PureExportedParam = {
+private typedef ExportedParam = {
   final name:String;
   final blockKey:String;
   final fieldName:String;
@@ -26,16 +28,28 @@ private typedef PureExportedParam = {
   final defaultValue:Null<Value>;
 }
 
+private typedef PinnedAssetInfo = {
+  final asset:String;
+  final sha256:String;
+  final format:String;
+}
+
 /**
- * Pure-data (zero-OCCT, Wasm-GC safe) `.part.hxon` descriptor loader that produces the exact
- * same `Blueprint` and canonical `blueprintSha256` as `cadkit.parametric.PartComponent.describe`.
+ * Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader
+ * implementing ADR-006.
+ *
+ * Reads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported
+ * `param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`
+ * `BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `pinnedAsset` blocks,
+ * and constructs a kernel-free `ComponentDescriptor` producing pure-data `Blueprint`s.
  */
 class PurePartComponent {
-  static final partSchema = switch Schema.parse(Embed.text("../../../../core/cadkit/schemas/parametric.schema.hxon")) {
+  static final partSchema = switch Schema.parse(Embed.text("../../../cadkit/schemas/parametric.schema.hxon")) {
     case Ok(s): s;
     case Err(e): throw new Exception('Invalid parametric.schema.hxon: $e');
   };
 
+  /** Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. */
   public static function describe(documentId:String, source:String,
       version:String = "1.0.0"):Result<ComponentDescriptor, String> {
     final trimmedId = documentId.trim();
@@ -49,14 +63,26 @@ class PurePartComponent {
       return Err('Part "$trimmedId" expected one part root block');
     final model = try partSchema.validate(baseDoc, ctx, HxonPath.blockPath);
     final root = baseDoc.roots[0];
+    final keys = evaluatorKeys(root);
+
+    final activeAssets = activePinnedAssets(root, model, keys);
+    if (activeAssets.length > 1)
+      return Err('Part "$trimmedId" declares ${activeAssets.length} active pinnedAsset blocks (expected at most 1)');
+    if (activeAssets.length == 1) {
+      if (activeAssets[0].asset.trim() == "")
+        return Err('Part "$trimmedId" pinnedAsset requires a non-empty asset path');
+      if (activeAssets[0].sha256.trim() == "")
+        return Err('Part "$trimmedId" pinnedAsset requires a non-empty sha256 digest');
+    }
+    final sourceKind = activeAssets.length == 1 ? ComponentSourceKind.PinnedAsset : ComponentSourceKind.HxonPart;
 
     final inputSpecs:Array<InputSpec> = [];
-    final exported:Array<PureExportedParam> = [];
+    final exported:Array<ExportedParam> = [];
     final seenNames = new Map<String, Bool>();
 
     for (block in root.children) {
       if (block.kind != "param") continue;
-      final prefix = HxonPath.blockPath(block);
+      final prefix = keys.get(block) ?? HxonPath.blockPath(block);
       final isExported = switch model.resolve(prefix + ".export") {
         case Ok(Boolean(b)): b;
         default: false;
@@ -68,7 +94,7 @@ class PurePartComponent {
       if (seenNames.exists(name)) return Err('Part "$trimmedId" exports duplicate parameter "$name"');
       seenNames.set(name, true);
 
-      final blockKey = block.id ?? prefix;
+      final blockKey = block.id ?? HxonPath.blockPath(block);
       final hasValue = block.field("value") != null;
       final hasNumber = block.field("number") != null;
       final fieldName = hasValue ? "value" : (hasNumber ? "number" : "value");
@@ -119,53 +145,18 @@ class PurePartComponent {
       });
     }
 
+    // Validate ports eagerly so malformed port definitions fail at describe() time.
     _ = try extractPorts(root, model);
+
     final partLabel = root.labels.length > 0 ? root.labels[0] : trimmedId;
-    final descriptor = new ComponentDescriptor(trimmedId, partLabel, trimmedVersion, ComponentSourceKind.HxonPart,
-      inputSpecs, [], (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, baseDoc, exported, resolved, ctx));
+    final descriptor = new ComponentDescriptor(trimmedId, partLabel, trimmedVersion, sourceKind, inputSpecs, [],
+      (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, sourceKind, baseDoc, exported, resolved, ctx));
     return Ok(descriptor);
   }
 
-  static function buildBlueprint(documentId:String, version:String, baseDoc:Document,
-      exported:Array<PureExportedParam>, resolved:Map<String, Value>, ctx:Context):Result<Blueprint, String> {
-    var currentDoc = baseDoc;
-    final effectiveParams = new Map<String, Value>();
-    final unitFn = (dim:String) -> Units.canonicalSuffix(ctx, dim);
-
-    for (entry in exported) {
-      final raw = resolved.get(entry.name);
-      if (raw == null) continue;
-      final coerced = coerceValue(raw, entry.dimension);
-      effectiveParams.set(entry.name, coerced);
-      if (entry.defaultValue == null || !valuesEqual(coerced, entry.defaultValue)) {
-        final encoded = try TypeFamily.encode(coerced, unitFn);
-        final block = findBlock(currentDoc, entry.blockKey);
-        if (block == null) return Err('Unknown param block "${entry.blockKey}" in "$documentId"');
-        currentDoc = switch currentDoc.setField(block, entry.fieldName, encoded) {
-          case Ok(next): next;
-          case Err(problem): return Err(problem.describe(currentDoc.source));
-        };
-      }
-    }
-
-    final model = try partSchema.validate(currentDoc, ctx, HxonPath.blockPath);
-    final root = currentDoc.roots[0];
-    final ports = try extractPorts(root, model);
-    final facets = extractFacets(root, model);
-    final body = BlueprintBody.HxonPart(documentId, currentDoc.source, effectiveParams);
-    return Ok(new Blueprint(documentId, version, body, ports, facets, []));
-  }
-
-  static function findBlock(doc:Document, key:String):Null<Block> {
-    final byId = doc.byId(key);
-    if (byId != null) return byId;
-    for (child in doc.roots[0].children) {
-      if (HxonPath.blockPath(child) == key) return child;
-    }
-    return null;
-  }
-
-  static function extractPorts(root:Block, model:Evaluator):Result<Array<BlueprintPort>, String> {
+  /** Extract and validate all `port` blocks on a validated `part` root block. */
+  public static function extractPorts(root:Block, model:Evaluator):Result<Array<BlueprintPort>, String> {
+    final keys = evaluatorKeys(root);
     final result:Array<BlueprintPort> = [];
     final seen = new Map<String, Bool>();
     for (block in root.children) {
@@ -173,7 +164,7 @@ class PurePartComponent {
       final name = labelOf(block);
       if (seen.exists(name)) return Err('Duplicate port "$name"');
       seen.set(name, true);
-      final prefix = HxonPath.blockPath(block);
+      final prefix = keys.get(block) ?? HxonPath.blockPath(block);
       final kind = resolveOptionalString(model, block, prefix, "kind") ?? "cadkit.frame";
       final anchor = resolveOptionalString(model, block, prefix, "anchor") ?? "datum";
       switch anchor {
@@ -203,12 +194,81 @@ class PurePartComponent {
     return Ok(result);
   }
 
-  static function extractFacets(root:Block, model:Evaluator):Array<BlueprintFacet> {
+  static function buildBlueprint(documentId:String, version:String, sourceKind:ComponentSourceKind, baseDoc:Document,
+      exported:Array<ExportedParam>, resolved:Map<String, Value>, ctx:Context):Result<Blueprint, String> {
+    var currentDoc = baseDoc;
+    final effectiveParams = new Map<String, Value>();
+    final unitFn = (dim:String) -> Units.canonicalSuffix(ctx, dim);
+
+    for (entry in exported) {
+      final raw = resolved.get(entry.name);
+      if (raw == null) continue;
+      final coerced = coerceValue(raw, entry.dimension);
+      effectiveParams.set(entry.name, coerced);
+      if (entry.defaultValue == null || !valuesEqual(coerced, entry.defaultValue)) {
+        final encoded = try TypeFamily.encode(coerced, unitFn);
+        final block = findBlock(currentDoc, entry.blockKey);
+        if (block == null) return Err('Unknown param block "${entry.blockKey}" in "$documentId"');
+        currentDoc = switch currentDoc.setField(block, entry.fieldName, encoded) {
+          case Ok(next): next;
+          case Err(problem): return Err(problem.describe(currentDoc.source));
+        };
+      }
+    }
+
+    final model = try partSchema.validate(currentDoc, ctx, HxonPath.blockPath);
+    final root = currentDoc.roots[0];
+    final keys = evaluatorKeys(root);
+    final ports = try extractPorts(root, model);
+    final facets = extractFacets(root, model, keys);
+
+    final body:BlueprintBody = switch sourceKind {
+      case PinnedAsset:
+        final assets = activePinnedAssets(root, model, keys);
+        if (assets.length != 1)
+          return Err('Part "$documentId" expected 1 active pinnedAsset, found ${assets.length}');
+        final asset = assets[0];
+        BlueprintBody.PinnedAsset(asset.asset, asset.sha256.trim().toLowerCase(), asset.format);
+      default:
+        BlueprintBody.HxonPart(documentId, currentDoc.source, effectiveParams);
+    };
+
+    return Ok(new Blueprint(documentId, version, body, ports, facets, []));
+  }
+
+  static function activePinnedAssets(root:Block, model:Evaluator, keys:Map<Block, String>):Array<PinnedAssetInfo> {
+    final result:Array<PinnedAssetInfo> = [];
+    for (block in root.children) {
+      if (block.kind != "pinnedAsset") continue;
+      final prefix = keys.get(block) ?? HxonPath.blockPath(block);
+      final isActive = switch model.resolve(prefix + ".active") {
+        case Ok(Boolean(b)): b;
+        default: true;
+      };
+      if (!isActive) continue;
+      final asset = resolveOptionalString(model, block, prefix, "asset") ?? "";
+      final sha256 = resolveOptionalString(model, block, prefix, "sha256") ?? "";
+      final format = resolveOptionalString(model, block, prefix, "format") ?? "step";
+      result.push({asset: asset, sha256: sha256, format: format});
+    }
+    return result;
+  }
+
+  static function findBlock(doc:Document, key:String):Null<Block> {
+    final byId = doc.byId(key);
+    if (byId != null) return byId;
+    for (child in doc.roots[0].children) {
+      if (HxonPath.blockPath(child) == key) return child;
+    }
+    return null;
+  }
+
+  static function extractFacets(root:Block, model:Evaluator, keys:Map<Block, String>):Array<BlueprintFacet> {
     final result:Array<BlueprintFacet> = [];
     for (block in root.children) {
       if (block.kind != "facet") continue;
       final kind = labelOf(block);
-      final prefix = HxonPath.blockPath(block);
+      final prefix = keys.get(block) ?? HxonPath.blockPath(block);
       final valStr = resolveOptionalString(model, block, prefix, "value");
       final keyStr = resolveOptionalString(model, block, prefix, "key");
       final textStr = resolveOptionalString(model, block, prefix, "text");
@@ -243,7 +303,9 @@ class PurePartComponent {
     } else if (axisList == null) {
       x = [1.0, 0.0, 0.0];
     } else {
-      final ax = Math.abs(z[0]), ay = Math.abs(z[1]), az = Math.abs(z[2]);
+      final ax = Math.abs(z[0]);
+      final ay = Math.abs(z[1]);
+      final az = Math.abs(z[2]);
       final seed = ax <= ay && ax <= az ? [1.0, 0.0, 0.0] : (ay <= az ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0]);
       final d = dot3(seed, z);
       final proj = [seed[0] - z[0] * d, seed[1] - z[1] * d, seed[2] - z[2] * d];
@@ -334,6 +396,33 @@ class PurePartComponent {
       case [Nil, Nil]: true;
       default: false;
     };
+  }
+
+  static function evaluatorKeys(root:Block):Map<Block, String> {
+    final nodes = [root];
+    final prefixes:Array<String> = [];
+    final sharing = new Map<String, Int>();
+    var index = 0;
+    while (index < nodes.length) {
+      final node = nodes[index++];
+      final prefix = HxonPath.blockPath(node);
+      prefixes.push(prefix);
+      sharing.set(prefix, (sharing.get(prefix) ?? 0) + 1);
+      for (child in node.children) nodes.push(child);
+    }
+    final keys = new Map<Block, String>();
+    final order = new Map<String, Int>();
+    for (i in 0...nodes.length) {
+      final prefix = prefixes[i];
+      if (sharing.get(prefix) == 1) {
+        keys.set(nodes[i], prefix);
+      } else {
+        final place = (order.get(prefix) ?? 0) + 1;
+        order.set(prefix, place);
+        keys.set(nodes[i], '$prefix~$place');
+      }
+    }
+    return keys;
   }
 
   static function labelOf(block:Block):String

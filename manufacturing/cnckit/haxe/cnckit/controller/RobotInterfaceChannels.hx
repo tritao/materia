@@ -27,7 +27,7 @@ class RobotInterfaceChannels {
   ];
 
   public static function alarmCodeChannel(scope:String):String return scope == null
-    || scope.length == 0 ? "cnc.alarm_code" : scope + "/cnc.alarm_code";
+    || scope == "" ? "cnc.alarm_code" : scope + "/cnc.alarm_code";
 
   public static function robotRequests():Array<String> return [
     REQUEST_DOOR_OPEN,

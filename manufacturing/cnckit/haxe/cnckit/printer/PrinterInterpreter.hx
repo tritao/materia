@@ -249,7 +249,7 @@ class PrinterInterpreter {
 
   function motion(mode:Int, values:Map<String, CncWord>, block:CncBlock):Void {
     var line = block.span.line;
-    for (letter in values.keys()) if ("XYZEFIJRKPS".indexOf(letter) < 0) fail(line,
+    for (letter in values.keys()) if (!"XYZEFIJRKPS".contains(letter)) fail(line,
       columnOf(values.get(letter), 1),
       'unsupported $letter word');
     var f = values.get("F");
@@ -370,18 +370,23 @@ class PrinterInterpreter {
 
   // ---- markers ---------------------------------------------------------------------------
 
+  static function afterColon(text:String):String {
+    var colon = text.find(":");
+    return colon == null ? "" : text.slice(text.indexAfter(colon));
+  }
+
   function markerFrom(comment:CncComment):Void {
     var text = comment.text;
     var upper = text.toUpperCase();
     if (upper == "LAYER_CHANGE") pending.push(PendingLayer(layerCounter++, comment.span));
     else if (upper.startsWith("Z:")) {
-      var height = Float.parse(text.substr(2).trim()).unwrapOr(Float.NaN);
+      var height = Float.parse(afterColon(text).trim()).unwrapOr(Float.NaN);
       if (Math.isFinite(height)) flushMarkers(height * 0.001);
     } else if (upper.startsWith("HEIGHT:")) {
-      var height = Float.parse(text.substr(7).trim()).unwrapOr(Float.NaN);
+      var height = Float.parse(afterColon(text).trim()).unwrapOr(Float.NaN);
       if (Math.isFinite(height) && height > 0.0) layerHeight = height * 0.001;
     } else if (upper.startsWith("LAYER:")) {
-      var index = (switch Int.parse(text.substr(6).trim()) {
+      var index = (switch Int.parse(afterColon(text).trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
@@ -389,28 +394,28 @@ class PrinterInterpreter {
         pending.push(PendingLayer(index, comment.span));
         layerCounter = index + 1;
       }
-    } else if (upper.startsWith("TYPE:")) pending.push(PendingFeature(feature(text.substr(5)),
+    } else if (upper.startsWith("TYPE:")) pending.push(PendingFeature(feature(afterColon(text)),
       comment.span));
-    else if (upper.startsWith("FEATURE:")) pending.push(PendingFeature(feature(text.substr(8)),
+    else if (upper.startsWith("FEATURE:")) pending.push(PendingFeature(feature(afterColon(text)),
       comment.span));
     else if (upper.startsWith("MESH:")) {
-      var name = text.substr(5).trim();
-      if (name.length > 0 && name != "NONMESH") startObject(name, comment.span);
+      var name = afterColon(text).trim();
+      if (name != "" && name != "NONMESH") startObject(name, comment.span);
     } else if (text.startsWith("printing object ")) {
-      var name = text.substr("printing object ".length);
-      var marker = name.indexOf(" id:");
-      startObject(marker < 0 ? name : name.substr(0, marker), comment.span);
+      var name = text.removePrefix("printing object ");
+      var marker = name.find(" id:");
+      startObject(marker == null ? name : name.slice(name.startIndex(), marker), comment.span);
     } else if (text.startsWith("stop printing object ")) {
-      var name = text.substr("stop printing object ".length);
-      var marker = name.indexOf(" id:");
-      endObject(marker < 0 ? name : name.substr(0, marker), comment.span);
+      var name = text.removePrefix("stop printing object ");
+      var marker = name.find(" id:");
+      endObject(marker == null ? name : name.slice(name.startIndex(), marker), comment.span);
     }
   }
 
   /** The label slicers give a feature, as the shared vocabulary. */
   public static function feature(label:String):PrintFeature {
     var text = label.trim(), lower = text.toLowerCase();
-    function has(part:String):Bool return lower.indexOf(part) >= 0;
+    function has(part:String):Bool return lower.contains(part);
     if (has("external perimeter")
       || has("outer wall") || has("wall-outer") || has("outer perimeter")) return ExternalPerimeter;
     if (has("overhang perimeter") || has("perimeter") || has("inner wall") || has("wall-inner")) return Perimeter;
@@ -537,8 +542,10 @@ class PrinterInterpreter {
 
   static function heaterName(klipper:String):String {
     if (klipper == "extruder") return "hotend";
-    if (klipper.startsWith("extruder") && Int.parse(klipper.substr(8).trim()).isOk()) return "hotend"
-      + klipper.substr(8);
+    if (klipper.startsWith("extruder")) {
+      var suffix = klipper.removePrefix("extruder");
+      if (Int.parse(suffix.trim()).isOk()) return "hotend" + suffix;
+    }
     if (klipper == "heater_bed") return "bed";
     return klipper;
   }

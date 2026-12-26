@@ -150,7 +150,7 @@ class InsertHoleCodec {
         == null ? h.diameter : h.thread.majorDiameter)) throw "Invalid insert bolt clearance diameter: " + h.id;
       var thread = h.thread;
       if (thread != null) {
-        if (thread.designation.length == 0 || thread.toleranceClass.length == 0
+        if (thread.designation == "" || thread.toleranceClass == ""
           || thread.majorDiameter <= 0 || thread.pitch <= 0 || thread.starts < 1) throw "Invalid insert thread";
         if (h.threadDepth == null
           || h.threadDepth <= 0 || h.threadDepth > h.depth) throw "Invalid usable insert thread depth: " + h.id;

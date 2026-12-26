@@ -16,7 +16,7 @@ class BatterySimulator {
 
   public function new(batteryId:String, storage:BatteryStorage, ?initialChargeFraction:Float = 1.0) {
     if (batteryId == null
-      || batteryId.length == 0 || storage == null || !Math.isFinite(initialChargeFraction) || initialChargeFraction < 0
+      || batteryId == "" || storage == null || !Math.isFinite(initialChargeFraction) || initialChargeFraction < 0
       || initialChargeFraction > 1) throw "Battery simulation needs a pack and valid initial charge";
     this.batteryId = batteryId;
     this.storage = storage;

@@ -12,7 +12,7 @@ class DieProfile {
   public final height:Float;
 
   public function new(id:String, groove:DieGroove, width:Float, height:Float) {
-    if (id == null || id.length == 0 || groove == null) throw "Die profile needs an identity and a groove";
+    if (id == null || id == "" || groove == null) throw "Die profile needs an identity and a groove";
     if (!Math.isFinite(width)
       || !(width > groove.vWidth)) throw 'Die profile "$id" needs material outside its shoulders';
     if (!Math.isFinite(height)

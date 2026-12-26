@@ -237,10 +237,9 @@ class CastingFillAnalysis {
         var ceiling = new CastingFillGeometry(sourceId, part);
         geometries.push(ceiling);
         var point = ceiling.highestPoint(), ids = boundaryIds(part, boundaries, sourceId);
+        var pocketDigest = ToolingCodec.digest({heightMm: height, componentKey: key});
         pockets.push({
-          id: "air-" + ToolingCodec.digest({heightMm: height,
-            componentKey: key}).substr(0,
-            16),
+          id: "air-" + pocketDigest.slice(pocketDigest.startIndex(), pocketDigest.utf8Bytes().textIndex(16)),
           sealedAtMm: height,
           volumeMm3: part.volume(),
           geometry: CadAirAbove(height, key),

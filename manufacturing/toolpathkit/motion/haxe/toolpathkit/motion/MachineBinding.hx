@@ -53,8 +53,8 @@ class MachineBinding {
       positionTolerance:Float = 0.0005,
       orientationTolerance:Float = 0.02,
       maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
-    if (frameId == null || frameId.length == 0 || xAxisId == null || yAxisId == null
-      || zAxisId == null || xAxisId.length == 0 || yAxisId.length == 0 || zAxisId.length == 0 || xAxisId == yAxisId
+    if (frameId == null || frameId == "" || xAxisId == null || yAxisId == null
+      || zAxisId == null || xAxisId == "" || yAxisId == "" || zAxisId == "" || xAxisId == yAxisId
       || xAxisId == zAxisId || yAxisId == zAxisId) throw "machine binding needs a frame and three distinct axes";
     if (!Math.isFinite(rapidSpeed) || rapidSpeed <= 0.0
       || !Math.isFinite(positionTolerance) || positionTolerance <= 0.0 || !Math.isFinite(orientationTolerance)

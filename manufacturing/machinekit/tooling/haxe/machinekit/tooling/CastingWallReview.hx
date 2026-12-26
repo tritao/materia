@@ -221,8 +221,9 @@ class CastingWallReview {
           method: method,
           witness: witness
         };
+        var seedDigest = ToolingCodec.digest(seed);
         var derivedId = materia.tooling.ToolingIds.derive("aggregate-gap-",
-          ToolingCodec.digest(seed).substr(0, 24));
+          seedDigest.slice(seedDigest.startIndex(), seedDigest.utf8Bytes().textIndex(24)));
         var row:AggregateGap = {
           id: derivedId,
           kind: seed.kind,
@@ -271,14 +272,14 @@ class CastingWallReview {
             var swept:Part;
             try swept = local.own(SweptRemoval.sweep(local.own(new Part(missing.shape.cloneShape())),
               vector(lower.axis, -2 * delta))) catch (error:Exception) {
-                if ('$error'.indexOf("Unsupported removal boundary surface") < 0) throw error;
+                if (!'$error'.contains("Unsupported removal boundary surface")) throw error;
                 var owner = ownership(missing), region = bounds(prism);
-                var id = ToolingCodec.digest({
+                var digest = ToolingCodec.digest({
                   source: sourceId,
                   owners: owner.ids,
                   region: region
-                }).substr(0,
-                  24);
+                });
+                var id = digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(24));
                 var check = materia.tooling.process.FillAnalysis.check("process.castability.aggregate-coverage." + id,
                   owner.ids,
                   materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,

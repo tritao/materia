@@ -94,7 +94,7 @@ class MarlinFoamInterpreter {
     }
     var code = command.value.toInt(), letter = command.letter;
     function only(allowed:String):Void {
-      for (key in values.keys()) if (allowed.indexOf(key) < 0) fail(block, 'Unsupported $letter$code parameter $key');
+      for (key in values.keys()) if (!allowed.contains(key)) fail(block, 'Unsupported $letter$code parameter $key');
     }
     if (command.letter == "G") switch code {
       case 0, 1:

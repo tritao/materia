@@ -59,7 +59,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     if (references == null) return null;
     var definition = project.assemblyDefinition(), physical = project.physical();
     if (definition == null || physical == null) throw "Suction contacts need the project's assembly";
-    var flat = AssemblyDefinitionFlattener.flatten(definition);
+    var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var result:Array<robotkit.simulation.SimulatedSuctionTool.SuctionContactFrame> = [];
     for (reference in references) {
       var connector:Null<AssemblyFrame> = null;
@@ -106,7 +106,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     var metres = physical == null ? 1.0 : physical.metresPerUnit;
     var definition = project.assemblyDefinition();
     if (definition == null) throw "A torch needs the project's assembly";
-    var flat = AssemblyDefinitionFlattener.flatten(definition);
+    var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var contact:Null<AssemblyFrame> = null;
     for (item in flat.occurrences) if (item.id
       == tool.contact.occurrence) for (component in flat.definitions) if (component.id
@@ -160,7 +160,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     var driver = tool.screwdriver, sensor = tool.sensor, definition = project.assemblyDefinition();
     if (driver == null
       || sensor == null || definition == null) throw "A screwdriver needs its capability, sensor and assembly";
-    var flat = AssemblyDefinitionFlattener.flatten(definition);
+    var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var physical = project.physical();
     var metres = physical == null ? 1.0 : physical.metresPerUnit;
     var contact:Null<AssemblyFrame> = null;

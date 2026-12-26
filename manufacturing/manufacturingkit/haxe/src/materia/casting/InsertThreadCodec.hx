@@ -43,8 +43,8 @@ class InsertThreadCodec {
       toleranceClass: CastingRecordCodec.jsonString(obj, "toleranceClass"),
       profile: profile
     };
-    if (thread.designation.trim().length == 0
-      || thread.toleranceClass.trim().length == 0 || thread.majorDiameter <= 0 || thread.pitch <= 0
+    if (thread.designation.trim() == ""
+      || thread.toleranceClass.trim() == "" || thread.majorDiameter <= 0 || thread.pitch <= 0
       || thread.starts < 1 || !Math.isFinite(thread.pitch * thread.starts)) throw "Invalid insert thread";
     return thread;
   }

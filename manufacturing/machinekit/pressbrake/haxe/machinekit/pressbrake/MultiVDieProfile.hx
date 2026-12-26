@@ -11,7 +11,7 @@ class MultiVDieProfile {
   final faces:Array<DieGroove>;
 
   public function new(id:String, size:Float, grooves:Array<DieGroove>) {
-    if (id == null || id.length == 0
+    if (id == null || id == ""
       || !Math.isFinite(size) || !(size > 0)) throw "Four-V die needs an identity and a positive block size";
     if (grooves == null || grooves.length != 4) throw 'Four-V die "$id" needs four grooves';
     faces = grooves.copy();

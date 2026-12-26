@@ -188,8 +188,9 @@ class OrthogonalSections {
           });
           var span = spans.get(key);
           if (span == null) {
+            var keyHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
             span = new SpanAccum(ToolingIds.derive("section-",
-              std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20)),
+              keyHash.slice(keyHash.startIndex(), keyHash.utf8Bytes().textIndex(20))),
               axes[axis],
               run.start,
               run.end,

@@ -22,7 +22,7 @@ class GasCylinder extends MachineComponent {
   public final mixture:String;
 
   public function new(mixture:String = "Ar/CO2 82/18") {
-    if (mixture == null || mixture.length == 0) throw "Gas cylinder needs a gas mixture";
+    if (mixture == null || mixture == "") throw "Gas cylinder needs a gas mixture";
     super('GAS-CYLINDER-50L-${mixture.split(" ").join("-").split("/").join("-")}',
       'Shielding gas cylinder, 50 L, $mixture, with regulator',
       "painted steel",

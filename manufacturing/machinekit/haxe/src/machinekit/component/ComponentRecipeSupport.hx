@@ -48,8 +48,9 @@ class ComponentRecipeSupport {
     var key = materia.project.CanonicalJson.write([for (name in names) {
       name: name, value: '${values.get(name)}'
     }]);
+    var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
     return id.toUpperCase() + "-" + tag.toUpperCase() + "-"
-      + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 12);
+      + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(12));
   }
 
   /** A quantity whose engineering unit travels with its recipe schema. */

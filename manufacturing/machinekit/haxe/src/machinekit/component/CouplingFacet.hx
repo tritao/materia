@@ -11,7 +11,7 @@ class CouplingFacet implements ComponentFacet {
   }
 
   public function check(component:MachineComponent):Void {
-    if (key == null || key.length == 0) throw 'Coupling on "${component.designation}" needs a key';
+    if (key == null || key == "") throw 'Coupling on "${component.designation}" needs a key';
     component.connector(connector);
   }
 

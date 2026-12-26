@@ -243,7 +243,7 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
-            nativekit_sim_convex_overlap_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
+            nativekit_sim_convex_overlap_tests nativekit_sim_hull_planes_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^sim_'
@@ -580,7 +580,7 @@ jobs:
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci-asan/simkit --parallel "$(nproc)" --target \
-            nativekit_sim_convex_overlap_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
+            nativekit_sim_convex_overlap_tests nativekit_sim_hull_planes_tests nativekit_sim_effort_tests nativekit_sim_brake_state_tests \
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
               -R '^sim_'

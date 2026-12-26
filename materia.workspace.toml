@@ -193,7 +193,7 @@ redundant-defaults = true
 split-packages = ["machinekit.component"]
 
 [lint.excludeFilesByRule]
-# Validation evidence records the hashes of the single files listed for these three rules.
+# Validation evidence records the hashes of the single files listed for these four rules.
 single-arm-switch = [
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
@@ -203,6 +203,13 @@ legacy-property = [
 ]
 object-initializer = [
   "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
+]
+integer-text = [
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 # Private helpers called via @:privateAccess from non-workspace benchmark/example scripts (ArtifactDecodingBenchmark, MillMachiningChecks).
 unreachable = [

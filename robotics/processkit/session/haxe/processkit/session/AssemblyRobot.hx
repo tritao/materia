@@ -10,8 +10,8 @@ import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.Simulation;
 
 /**
  * A simulated part: it rides link `linkIndex` of robot `robotIndex` at `offset` (metres, in the
@@ -168,7 +168,7 @@ class AssemblyRobot {
    * units, whichever occurrence of a shared definition it is.
    */
   public static function connectorFrame(assembly:AssemblyDefinition, at:SceneArtifactPlace):AssemblyFrame {
-    var flat = AssemblyDefinitionFlattener.flatten(assembly);
+    var flat = AssemblyDefinitionFlattener.flattenView(assembly);
     var definitionId:Null<String> = null;
     for (item in flat.occurrences) if (item.id == at.occurrence) definitionId = item.definition;
     if (definitionId == null) throw 'The assembly has no occurrence "${at.occurrence}"';

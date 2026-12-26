@@ -36,7 +36,7 @@ lockfile {
   occurrence "print_bed" {
     component = "project.printer.print-bed"
     version = "1.0.0"
-    blueprintSha256 = "92fb57d7225a1f1e7ad3667454e41873424efaa9581359dd3d28cc8d8e5093f9"
+    blueprintSha256 = "8eb6cdff36176abc1f9b960cf032a3281c0cf1111ba9f3e9a721aec826111473"
   }
 
   occurrence "z_stage" {

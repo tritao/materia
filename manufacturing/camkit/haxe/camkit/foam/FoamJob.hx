@@ -45,7 +45,7 @@ class FoamJob {
 
   public function new(setup:Setup, initial:StationPoints, settings:FoamCutSettings, heater:String = "wire",
       ?protectedParts:Array<Array<Fixture>>) {
-    if (heater.length == 0) {
+    if (heater == "") {
       throw "Foam job needs setup, initial stations, settings and a heater channel";
     }
     var stock = setup.stock;

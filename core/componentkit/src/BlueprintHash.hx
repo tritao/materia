@@ -3,6 +3,9 @@ package componentkit;
 import componentkit.Blueprint;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import std.document.Block;
+import std.document.Document;
+import std.expression.Expression;
 import std.expression.Value;
 import std.json.Json;
 import std.text.StringBuilder;
@@ -78,7 +81,7 @@ class BlueprintHash {
         out.append("hxonPart{doc=");
         appendText(out, documentId);
         out.append(",src=");
-        appendText(out, source);
+        appendHxonSource(out, source);
         out.append(",p=");
         appendMap(out, params);
         out.append("}");
@@ -210,6 +213,147 @@ class BlueprintHash {
     if (!Math.isFinite(v)) return v > 0 ? "+Inf" : "-Inf";
     final normalized = v == 0.0 ? 0.0 : v;
     return '${normalized}';
+  }
+
+  static function appendHxonSource(out:StringBuilder, source:String):Void {
+    switch Document.parse(source) {
+      case Ok(doc):
+        out.append("ast{im=[");
+        for (i in 0...doc.imports.length) {
+          if (i > 0) out.append(",");
+          appendText(out, doc.imports[i].target);
+        }
+        out.append("],def=[");
+        final topDefaults = doc.files.length > 0 ? doc.files[0].defaultBlocks() : [];
+        for (i in 0...topDefaults.length) {
+          if (i > 0) out.append(",");
+          appendBlock(out, topDefaults[i]);
+        }
+        out.append("],roots=[");
+        for (i in 0...doc.roots.length) {
+          if (i > 0) out.append(",");
+          appendBlock(out, doc.roots[i]);
+        }
+        out.append("]}");
+      case Err(_):
+        out.append("raw:");
+        appendText(out, source);
+    }
+  }
+
+  static function appendBlock(out:StringBuilder, block:Block):Void {
+    out.append("{k=");
+    appendText(out, block.kind);
+    out.append(",l=[");
+    for (i in 0...block.labels.length) {
+      if (i > 0) out.append(",");
+      appendText(out, block.labels[i]);
+    }
+    out.append("],id=");
+    if (block.id == null) out.append("nil") else appendText(out, block.id);
+    final sortedFields = [for (f in block.fields) f];
+    sortedFields.sort((a, b) -> std.Comparison.compare(a.name, b.name));
+    out.append(",f={");
+    for (i in 0...sortedFields.length) {
+      if (i > 0) out.append(",");
+      appendText(out, sortedFields[i].name);
+      out.append(":");
+      appendExpression(out, sortedFields[i].expression);
+    }
+    out.append("},def=[");
+    for (i in 0...block.defaults.length) {
+      if (i > 0) out.append(",");
+      appendBlock(out, block.defaults[i]);
+    }
+    out.append("],ch=[");
+    for (i in 0...block.children.length) {
+      if (i > 0) out.append(",");
+      appendBlock(out, block.children[i]);
+    }
+    out.append("]}");
+  }
+
+  static function appendExpression(out:StringBuilder, expr:Expression):Void {
+    switch expr {
+      case Decimal(spelling, suffix):
+        out.append("D(");
+        appendText(out, spelling);
+        out.append(",");
+        appendText(out, suffix);
+        out.append(")");
+      case Text(value):
+        out.append("T(");
+        appendText(out, value);
+        out.append(")");
+      case Boolean(value):
+        out.append(value ? "B(1)" : "B(0)");
+      case Nil:
+        out.append("Nil");
+      case Path(parts):
+        out.append("P[");
+        for (i in 0...parts.length) {
+          if (i > 0) out.append(",");
+          appendText(out, parts[i]);
+        }
+        out.append("]");
+      case Reference(id):
+        out.append("Ref(");
+        appendText(out, id);
+        out.append(")");
+      case Items(values):
+        out.append("I[");
+        for (i in 0...values.length) {
+          if (i > 0) out.append(",");
+          appendExpression(out, values[i]);
+        }
+        out.append("]");
+      case Record(fields):
+        final keys = [for (k in fields.keys()) k];
+        keys.sort((a, b) -> std.Comparison.compare(a, b));
+        out.append("R{");
+        for (i in 0...keys.length) {
+          if (i > 0) out.append(",");
+          final key = keys[i];
+          appendText(out, key);
+          out.append(":");
+          final val = fields.get(key);
+          if (val == null) out.append("nil") else appendExpression(out, val);
+        }
+        out.append("}");
+      case Call(name, arguments):
+        out.append("C(");
+        appendText(out, name);
+        out.append(",[");
+        for (i in 0...arguments.length) {
+          if (i > 0) out.append(",");
+          appendExpression(out, arguments[i]);
+        }
+        out.append("])");
+      case Negative(operand):
+        out.append("Neg(");
+        appendExpression(out, operand);
+        out.append(")");
+      case Not(operand):
+        out.append("Not(");
+        appendExpression(out, operand);
+        out.append(")");
+      case Binary(op, left, right):
+        out.append("Bin(");
+        appendText(out, op);
+        out.append(",");
+        appendExpression(out, left);
+        out.append(",");
+        appendExpression(out, right);
+        out.append(")");
+      case Conditional(condition, thenExpr, otherwiseExpr):
+        out.append("If(");
+        appendExpression(out, condition);
+        out.append(",");
+        appendExpression(out, thenExpr);
+        out.append(",");
+        appendExpression(out, otherwiseExpr);
+        out.append(")");
+    }
   }
 
   static function appendText(out:StringBuilder, value:String):Void

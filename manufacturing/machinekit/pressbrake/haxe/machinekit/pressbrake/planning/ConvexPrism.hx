@@ -15,7 +15,7 @@ class ConvexPrism {
 
   public function new(id:String, polygon:Array<Vector>, extrusion:Vector) {
     if (id == null
-      || id.length == 0 || polygon == null || polygon.length < 3
+      || id == "" || polygon == null || polygon.length < 3
       || extrusion == null) throw new SheetDiagnosis("press.convex-prism",
       "A prism needs an identity, polygon and extrusion");
     this.id = id;
