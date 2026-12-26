@@ -581,3 +581,191 @@ assembly "Workcell" {
 }';
   Expect.that(ComponentAssembly.setInput(linked, "c1", "shaft", null).isErr());
 }
+
+function gasSupplyDescriptor():ComponentDescriptor {
+  return new ComponentDescriptor("acme.gas-cylinder", "Shielding Gas Cylinder", "1.0", PinnedAsset, [], [], (_, _) -> {
+    Ok(new Blueprint("acme.gas-cylinder", "1.0", PinnedAsset("assets/gas.step", "aa11bb22", "step"), [
+      BlueprintPort.datum("outlet", "fluid.gas", BlueprintPose.translate(0, 0, 1200), [
+        "service" => Text("fluid.gas")
+      ])
+    ], [
+      new BlueprintFacet("supplykit.item", [
+        "partNumber" => Text("SUP-GAS-50L"),
+        "description" => Text("50L Ar/CO2 Cylinder"),
+        "quantity" => Number(1.0, ""),
+        "unit" => Text("ea"),
+        "category" => Text("gas-supply"),
+        "manufacturer" => Text("Linde")
+      ])
+    ], []));
+  });
+}
+
+function welderHeadDescriptor():ComponentDescriptor {
+  return new ComponentDescriptor("acme.welder-head", "Welder Head", "1.0", Code, [], [], (_, _) -> {
+    Ok(new Blueprint("acme.welder-head", "1.0", FeatureGraph([
+      new BlueprintFeature("body", "box", ["x" => Number(200.0, "length")])
+    ]), [
+      BlueprintPort.datum("gas_in", "fluid.gas", BlueprintPose.identity(), [
+        "service" => Text("fluid.gas")
+      ]),
+      BlueprintPort.datum("power_in", "electrical.power", BlueprintPose.translate(0, 50, 0), [
+        "service" => Text("electrical.power")
+      ]),
+      BlueprintPort.datum("aux_io", "machinekit.port", BlueprintPose.translate(0, 100, 0), [
+        "domain" => Text("signal.io")
+      ])
+    ], [
+      new BlueprintFacet("machinekit.purchasing", [
+        "partNumber" => Text("MK-HEAD-350A"),
+        "description" => Text("350A MIG Welder Head"),
+        "quantity" => Number(1.0, ""),
+        "unit" => Text("ea"),
+        "category" => Text("machine"),
+        "manufacturer" => Text("Acme Welding")
+      ])
+    ], []));
+  });
+}
+
+@:test function connectionsValidationMissingPackagePreservationAndLosslessHelpers():Void {
+  final reg = new ComponentRegistry();
+  reg.register(gasSupplyDescriptor()).unwrap();
+  reg.register(welderHeadDescriptor()).unwrap();
+
+  var source = '// Keep header comment intact\nassembly "Service Cell" {\n  length_unit = "mm"\n}\n';
+  source = ComponentAssembly.insertComponent(source, reg, "acme.gas-cylinder", "Gas Bottle",
+    new InsertComponentOptions("gas", "gas")).unwrap().source;
+  source = ComponentAssembly.insertComponent(source, reg, "acme.welder-head", "Torch Head",
+    new InsertComponentOptions("head", "head")).unwrap().source;
+
+  // Losslessly add valid connection and bomItem blocks.
+  final c1 = ComponentAssembly.addConnection(source, "Shielding Gas Hose", "fluid.gas", "gas.outlet", "head.gas_in",
+    "6mm PU hose", 3000.0, "hose1").unwrap();
+  source = c1.source;
+  Expect.equal(c1.id, "hose1");
+  Expect.that(source.startsWith("// Keep header comment intact"));
+
+  final b1 = ComponentAssembly.addBomItem(source, "ER70S-6 Wire Spool", "WLD-WIRE-1.2", 2.0, "spool", "consumable",
+    "ESAB", "head", "wire1").unwrap();
+  source = b1.source;
+  Expect.equal(b1.id, "wire1");
+
+  // Reject duplicate IDs and invalid port references in helpers.
+  Expect.that(ComponentAssembly.addConnection(source, "Dup", "fluid.gas", "gas.outlet", "head.gas_in", null, null,
+    "hose1").isErr());
+  Expect.that(ComponentAssembly.addConnection(source, "BadRef", "fluid.gas", "no_dot", "head.gas_in").isErr());
+  Expect.that(ComponentAssembly.addBomItem(source, "ZeroQty", "PN-0", 0.0).isErr());
+
+  final valid = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!valid.hasErrors());
+  Expect.equal(valid.connections.length, 1);
+  Expect.equal(valid.connections[0].label, "Shielding Gas Hose");
+  Expect.equal(valid.connections[0].kind, "fluid.gas");
+  Expect.equal(valid.connections[0].spec ?? "", "6mm PU hose");
+  Expect.equal(valid.connections[0].length ?? 0.0, 3000.0);
+  Expect.equal(valid.bomItems.length, 1);
+  Expect.equal(valid.bomItems[0].partNumber, "WLD-WIRE-1.2");
+  Expect.equal(valid.bomItems[0].quantity, 2.0);
+  Expect.equal(valid.bomItems[0].forOccurrence ?? "", "head");
+
+  // Missing port produces assembly.connectionMissingPort.
+  final badPortSrc = ComponentAssembly.addConnection(source, "Bad Port", "fluid.gas", "gas.outlet",
+    "head.nonexistent").unwrap().source;
+  final badPort = ComponentAssembly.open(badPortSrc, reg).unwrap();
+  Expect.that(badPort.hasErrors());
+  Expect.that(badPort.diagnostics.exists(d -> d.code == "assembly.connectionMissingPort"));
+
+  // Kind mismatch against port.kind / port.metadata produces assembly.connectionKindMismatch.
+  final mismatchSrc = ComponentAssembly.addConnection(source, "Wrong Service", "fluid.gas", "gas.outlet",
+    "head.power_in").unwrap().source;
+  final mismatch = ComponentAssembly.open(mismatchSrc, reg).unwrap();
+  Expect.that(mismatch.hasErrors());
+  Expect.that(mismatch.diagnostics.exists(d -> d.code == "assembly.connectionKindMismatch"));
+
+  // Kind mismatch against metadata domain on a generic port also produces assembly.connectionKindMismatch.
+  final metaMismatchSrc = ComponentAssembly.addConnection(source, "Wrong Meta", "pneumatic.air", "gas.outlet",
+    "head.aux_io").unwrap().source;
+  final metaMismatch = ComponentAssembly.open(metaMismatchSrc, reg).unwrap();
+  Expect.that(metaMismatch.hasErrors());
+  Expect.that(metaMismatch.diagnostics.exists(d -> d.code == "assembly.connectionKindMismatch"));
+
+  // Missing-package occurrence preserves connections & bomItems cleanly without errors!
+  final partialReg = new ComponentRegistry();
+  partialReg.register(gasSupplyDescriptor()).unwrap();
+  final partialEval = ComponentAssembly.open(source, partialReg).unwrap();
+  Expect.that(!partialEval.hasErrors());
+  Expect.equal(partialEval.resolved.length, 1);
+  Expect.equal(partialEval.unresolved.length, 1);
+  Expect.equal(partialEval.connections.length, 1);
+  Expect.equal(partialEval.connections[0].to, "head.gas_in");
+  Expect.equal(partialEval.bomItems.length, 1);
+  Expect.equal(partialEval.bomItems[0].forOccurrence ?? "", "head");
+
+  // bomItem referencing truly unknown occurrence emits assembly.bomItemMissingOccurrence.
+  final badBomSrc = ComponentAssembly.addBomItem(source, "Orphan Tip", "TIP-M6", 5.0, "ea", "consumable", null,
+    "ghost").unwrap().source;
+  final badBom = ComponentAssembly.open(badBomSrc, reg).unwrap();
+  Expect.that(badBom.hasErrors());
+  Expect.that(badBom.diagnostics.exists(d -> d.code == "assembly.bomItemMissingOccurrence"));
+}
+
+@:test function unifiedBillOfMaterialsAggregatesFacetsAndBomItems():Void {
+  final reg = new ComponentRegistry();
+  reg.register(gasSupplyDescriptor()).unwrap();
+  reg.register(welderHeadDescriptor()).unwrap();
+
+  var source = 'assembly "BOM Aggregation" {\n  length_unit = "mm"\n}\n';
+  // Two welder heads with identical part number MK-HEAD-350A -> should group to quantity 2.0.
+  source = ComponentAssembly.insertComponent(source, reg, "acme.welder-head", "Head A",
+    new InsertComponentOptions("h1", "head")).unwrap().source;
+  source = ComponentAssembly.insertComponent(source, reg, "acme.welder-head", "Head B",
+    new InsertComponentOptions("h2", "head")).unwrap().source;
+  // One gas cylinder via supplykit.item facet -> SUP-GAS-50L qty 1.0.
+  source = ComponentAssembly.insertComponent(source, reg, "acme.gas-cylinder", "Gas Bottle",
+    new InsertComponentOptions("g1", "gas")).unwrap().source;
+
+  // Assembly-level bomItems: two separate tip packs sharing TIP-M6-1.2 plus one extra gas cylinder line.
+  source = ComponentAssembly.addBomItem(source, "M6 Contact Tips", "TIP-M6-1.2", 10.0, "ea", "consumable", "Binzel",
+    "h1").unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "Spare Contact Tips", "TIP-M6-1.2", 5.0, "ea", "consumable", "Binzel",
+    "h2").unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "Backup Ar/CO2 Bottle", "SUP-GAS-50L", 1.0, "ea", "gas-supply",
+    "Linde").unwrap().source;
+
+  final opened = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!opened.hasErrors());
+  final bom = opened.billOfMaterials();
+  Expect.equal(bom.length, 3);
+
+  function findLine(pn:String):Null<BomLine> {
+    for (line in bom) if (line.partNumber == pn) return line;
+    return null;
+  }
+
+  final headLine = findLine("MK-HEAD-350A");
+  Expect.that(headLine != null);
+  if (headLine != null) {
+    Expect.equal(headLine.quantity, 2.0);
+    Expect.equal(headLine.manufacturer ?? "", "Acme Welding");
+    Expect.equal(headLine.sources.length, 2);
+  }
+
+  final gasLine = findLine("SUP-GAS-50L");
+  Expect.that(gasLine != null);
+  if (gasLine != null) {
+    // 1 from resolved supplykit.item facet + 1 from assembly-level bomItem = 2.0
+    Expect.equal(gasLine.quantity, 2.0);
+    Expect.equal(gasLine.manufacturer ?? "", "Linde");
+    Expect.equal(gasLine.sources.length, 2);
+  }
+
+  final tipLine = findLine("TIP-M6-1.2");
+  Expect.that(tipLine != null);
+  if (tipLine != null) {
+    Expect.equal(tipLine.quantity, 15.0);
+    Expect.equal(tipLine.category, "consumable");
+    Expect.equal(tipLine.manufacturer ?? "", "Binzel");
+    Expect.equal(tipLine.sources.length, 2);
+  }
+}
