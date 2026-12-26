@@ -148,6 +148,14 @@ class DeliveryCli {
       if (!checkAll(args.slice(1))) Environment.exit(1);
       return Ok();
     }
+    if (args.length > 0 && args[0] == "--check-site") {
+      if (args.length != 2) return Err("Usage: --check-site site.hxon");
+      final doc = try SiteDocument.load(args[1]);
+      final check = SiteCheck.read(doc.site);
+      println(check.report());
+      if (check.problems.length > 0) Environment.exit(1);
+      return Ok();
+    }
     if (args.length > 0 && args[0] == "--package") {
       if (args.length != 3) return Err("Usage: --package building.hxon output-directory");
       println(try HousingPackage.write(args[1], args[2]));

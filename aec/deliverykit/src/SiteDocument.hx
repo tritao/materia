@@ -1,0 +1,361 @@
+package deliverykit;
+
+import archkit.Plan;
+import archkit.Survey;
+import bimkit.core.Site;
+import bimkit.core.Site.PlacedBuilding;
+import bimkit.core.Site.SiteBenchmark;
+import geokit.SurveyFrame;
+import projectkit.authoring.DocumentVariant;
+import std.document.Block;
+import std.expression.Context;
+import std.fs.Files;
+import std.fs.Path;
+import std.schema.BlockHeader;
+import std.schema.Hxon;
+import std.schema.Quantity;
+import std.schema.Schema;
+import terrainkit.ChannelCut.ChannelProfile;
+import terrainkit.Drainage.DrainSpec;
+import terrainkit.Grading;
+import terrainkit.Grading.Platform;
+import terrainkit.Grading.WallBaseSpec;
+import terrainkit.Parcel;
+import terrainkit.Terrain;
+import terrainkit.Terrain.SurveyPoint;
+import terrainkit.Terrain.Vertex;
+
+struct SiteOriginInput {
+  public final header:BlockHeader;
+  public final easting:Quantity;
+  public final northing:Quantity;
+  public final datum:Quantity;
+  public final gridAngle:Float;
+}
+
+struct SiteSurveyPointInput {
+  public final header:BlockHeader;
+  public final easting:Quantity;
+  public final northing:Quantity;
+  public final elevation:Quantity;
+  public final code:String;
+}
+
+struct SiteBenchmarkInput {
+  public final header:BlockHeader;
+  public final easting:Quantity;
+  public final northing:Quantity;
+  public final elevation:Quantity;
+}
+
+struct SiteParcelCornerInput {
+  public final header:BlockHeader;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final setback:Quantity;
+}
+
+struct SiteParcelInput {
+  public final header:BlockHeader;
+  public final corner:Array<SiteParcelCornerInput>;
+}
+
+struct SitePlatformInput {
+  public final header:BlockHeader;
+  public final elevation:Quantity;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final rings:String;
+  public final slopeX:Float;
+  public final slopeY:Float;
+  public final edge:String;
+  public final batter:Float;
+  public final wallThickness:Quantity;
+  public final wallBase:Bool;
+  public final wallBaseThickness:Quantity;
+  public final wallToe:Quantity;
+  public final wallHeel:Quantity;
+  public final pitBatter:Float;
+}
+
+struct SiteChannelInput {
+  public final header:BlockHeader;
+  public final points:Array<String>;
+  public final width:Null<Quantity>;
+  public final depth:Null<Quantity>;
+  public final batter:Null<Float>;
+}
+
+struct SiteOutletInput {
+  public final header:BlockHeader;
+  public final point:String;
+}
+
+struct SiteTerrainInput {
+  public final header:BlockHeader;
+  public final interval:Quantity;
+  public final crs:String;
+  public final faces:String;
+  public final siteBoundary:String;
+  public final breaklines:String;
+  public final surveyExclusions:String;
+  public final showRunoff:Bool;
+  public final channelWidth:Null<Quantity>;
+  public final channelDepth:Null<Quantity>;
+  public final channelBatter:Float;
+  public final origin:Array<SiteOriginInput>;
+  public final surveyPoint:Array<SiteSurveyPointInput>;
+  public final benchmark:Array<SiteBenchmarkInput>;
+  public final parcel:Array<SiteParcelInput>;
+  public final platform:Array<SitePlatformInput>;
+  public final channel:Array<SiteChannelInput>;
+  public final outlet:Array<SiteOutletInput>;
+}
+
+struct SiteBuildingInput {
+  public final header:BlockHeader;
+  public final source:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final elevation:Quantity;
+  public final rotation:Float;
+  public final label:String;
+  public final excavationClearance:Null<Quantity>;
+}
+
+struct SiteInput {
+  public final header:BlockHeader;
+  public final label:String;
+  public final title:String;
+  public final excavationClearance:Null<Quantity>;
+  public final earthworkStage:String;
+  public final minBuildingSeparation:Quantity;
+  public final terrain:Array<SiteTerrainInput>;
+  public final building:Array<SiteBuildingInput>;
+}
+
+/** Authored multi-building site document resolved into a validated bimkit.core.Site. */
+class SiteDocument {
+  static final contract = Schema.parse(Embed.text("../schemas/site.schema.hxon"));
+
+  public final site:Site;
+  public final input:SiteInput;
+  public final sourcePath:String;
+  public final plans:Map<String, Plan>;
+
+  function new(site:Site, input:SiteInput, sourcePath:String, plans:Map<String, Plan>) {
+    this.site = site;
+    this.input = input;
+    this.sourcePath = sourcePath;
+    this.plans = plans;
+  }
+
+  public static function schema():Result<Schema, String> return contract;
+
+  /** Load a site HXON document from disk, resolving relative building paths beside it. */
+  public static function load(path:String):Result<SiteDocument, String> {
+    final source = try readFile(path);
+    return loadText(source, readFile, path);
+  }
+
+  /** Load a site HXON document from text, resolving referenced building files through `loader`. */
+  public static function loadText(source:String, loader:String->Result<String, String>,
+      sourcePath:String = ""):Result<SiteDocument, String> {
+    final schema = try contract;
+    final bound = try Hxon.bind<SiteInput>(source, schema, units(), blockPath);
+    final input = bound.value;
+    final siteId = blockId(input.header, "site");
+    final siteLabel = resolveSiteLabel(input, siteId);
+
+    if (input.terrain.length != 1)
+      return Err(input.terrain.length == 0 ? 'Site #$siteId requires a terrain block'
+        : 'Site #$siteId supports only one terrain block');
+    final terrainInput = input.terrain[0];
+    if (terrainInput.origin.length > 1) return Err("Terrain supports at most one origin block");
+    if (terrainInput.parcel.length > 1) return Err("Terrain supports at most one parcel block");
+
+    final terrain = try buildTerrain(terrainInput);
+    final benchmarks = try buildBenchmarks(terrainInput);
+    final platforms = try buildPlatforms(terrainInput);
+    final drains = try buildDrainage(terrainInput);
+
+    if (input.building.length == 0) return Err('Site #$siteId requires at least one building block');
+    final baseDir = sourcePath == "" ? null : Path.of(sourcePath).parent();
+    final textCache:Map<String, String> = [];
+    final planCache:Map<String, Plan> = [];
+    final plans:Map<String, Plan> = [];
+    final placed:Array<PlacedBuilding> = [];
+
+    function cachedRead(filePath:String):Result<String, String> {
+      final cached = textCache.get(filePath);
+      if (cached != null) return Ok(cached);
+      final text = try loader(filePath);
+      textCache.set(filePath, text);
+      return Ok(text);
+    }
+
+    for (i in 0...input.building.length) {
+      final entry = input.building[i];
+      final id = blockId(entry.header, 'building-${i + 1}');
+      final rawSource = entry.source.trim();
+      if (rawSource == "") return Err('Building #$id requires a source path');
+      final resolvedPath = resolveSourcePath(baseDir, rawSource);
+      var plan = planCache.get(resolvedPath);
+      if (plan == null) {
+        final variant = try DocumentVariant.load(resolvedPath, cachedRead)
+          .mapErr(error -> 'Building #$id ($rawSource): $error');
+        final buildingText = variant != null ? variant.source
+          : try cachedRead(resolvedPath).mapErr(error -> 'Building #$id ($rawSource): $error');
+        plan = try Plan.load(buildingText).mapErr(error -> 'Building #$id ($rawSource): $error');
+        planCache.set(resolvedPath, plan);
+      }
+      plans.set(id, plan);
+      final label = resolveBuildingLabel(entry);
+      final clearance = entry.excavationClearance?.amount;
+      placed.push(new PlacedBuilding(id, plan.building, entry.x.amount, entry.y.amount, entry.elevation.amount,
+        entry.rotation, label, clearance));
+    }
+
+    final defaultClearance = input.excavationClearance?.amount;
+    final site = try Site.create(siteId, siteLabel, terrain, placed, null, benchmarks, platforms, null, null,
+      defaultClearance, input.earthworkStage, drains, input.minBuildingSeparation.amount);
+    return Ok(new SiteDocument(site, input, sourcePath, plans));
+  }
+
+  static function buildTerrain(input:SiteTerrainInput):Result<Terrain, String> {
+    final terrainId = blockId(input.header, "terrain");
+    final frame = input.origin.length == 0 ? new SurveyFrame(0, 0, 0, 0) : {final o = input.origin[0];
+    new SurveyFrame(o.easting.amount, o.northing.amount, o.datum.amount, o.gridAngle);
+    };
+    final points:Array<SurveyPoint> = [];
+    for (i in 0...input.surveyPoint.length) {
+      final p = input.surveyPoint[i];
+      final id = blockId(p.header, 'sp-${i + 1}');
+      final label = headerLabel(p.header);
+      points.push(new SurveyPoint(id, label, p.easting.amount, p.northing.amount, p.elevation.amount));
+    }
+    final parcel = input.parcel.length == 0 ? null : try buildParcel(input.parcel[0]);
+    return Terrain.create(terrainId, frame, points, input.interval.amount, input.faces, input.siteBoundary,
+      input.breaklines, parcel, null, input.surveyExclusions);
+  }
+
+  static function buildParcel(input:SiteParcelInput):Result<Parcel, String> {
+    final vertices:Array<Vertex> = [];
+    final setbacks:Array<Float> = [];
+    for (corner in input.corner) {
+      vertices.push(new Vertex(corner.x.amount, corner.y.amount, 0));
+      setbacks.push(corner.setback.amount);
+    }
+    return Parcel.create(vertices, setbacks);
+  }
+
+  static function buildBenchmarks(input:SiteTerrainInput):Result<Array<SiteBenchmark>, String> {
+    final benchmarks:Array<SiteBenchmark> = [];
+    for (i in 0...input.benchmark.length) {
+      final bm = input.benchmark[i];
+      final id = blockId(bm.header, 'bm-${i + 1}');
+      final label = headerLabel(bm.header);
+      benchmarks.push(new SiteBenchmark(id, label == "" ? id : label, bm.easting.amount, bm.northing.amount,
+        bm.elevation.amount));
+    }
+    return Ok(benchmarks);
+  }
+
+  static function buildPlatforms(input:SiteTerrainInput):Result<Array<Platform>, String> {
+    final platforms:Array<Platform> = [];
+    for (i in 0...input.platform.length) {
+      final p = input.platform[i];
+      final id = blockId(p.header, 'platform-${i + 1}');
+      final base = p.wallBase ? new WallBaseSpec(p.wallBaseThickness.amount, p.wallToe.amount,
+        p.wallHeel.amount) : null;
+      final shape = p.rings.trim() == "" ? null : try Survey.footprint(p.rings);
+      if (shape == null && (p.width.amount <= 0 || p.depth.amount <= 0))
+        return Err('Platform #$id requires positive width and depth, or polygon rings');
+      final spec = new Grading(true, p.x.amount, p.y.amount, p.width.amount, p.depth.amount, p.slopeX, p.slopeY,
+        p.edge, p.batter, p.wallThickness.amount, p.pitBatter, shape, base);
+      _ = try spec.validate();
+      platforms.push(new Platform(id, p.elevation.amount, spec));
+    }
+    return Ok(platforms);
+  }
+
+  static function buildDrainage(input:SiteTerrainInput):Result<Null<DrainSpec>, String> {
+    final hasOutlets = input.outlet.length > 0;
+    final hasChannels = input.channel.length > 0;
+    if (!input.showRunoff && !hasOutlets && !hasChannels) return Ok(null);
+
+    final outletIds = [for (o in input.outlet) o.point];
+    final channelPaths:Array<String> = [];
+    var profile:Null<ChannelProfile> = null;
+    if (input.channelWidth != null || input.channelDepth != null) {
+      final w = input.channelWidth, d = input.channelDepth;
+      if (w == null || d == null) return Err("Terrain channel profile requires both channelWidth and channelDepth");
+      profile = new ChannelProfile(w.amount, d.amount, input.channelBatter);
+    }
+
+    for (i in 0...input.channel.length) {
+      final ch = input.channel[i];
+      final id = blockId(ch.header, 'channel-${i + 1}');
+      if (ch.points.length < 2) return Err('Channel #$id requires at least two survey points');
+      channelPaths.push(ch.points.join(" "));
+      if (ch.width != null || ch.depth != null || ch.batter != null) {
+        final w = ch.width ?? input.channelWidth;
+        final d = ch.depth ?? input.channelDepth;
+        if (w == null || d == null) return Err('Channel #$id requires both width and depth to cut a profile');
+        final candidate = new ChannelProfile(w.amount, d.amount, ch.batter ?? input.channelBatter);
+        if (profile != null
+          && (profile.width != candidate.width || profile.depth != candidate.depth
+          || profile.batter != candidate.batter))
+          return Err('Channel #$id profile differs from earlier channel profile');
+        profile = candidate;
+      }
+    }
+    return Ok(new DrainSpec(outletIds.join(" "), channelPaths.join("; "), profile, true));
+  }
+
+  static function resolveSourcePath(baseDir:Null<Path>, rawSource:String):String {
+    final target = Path.of(rawSource);
+    if (baseDir == null || target.isAbsolute()) return target.toString();
+    return baseDir.join(target).toString();
+  }
+
+  static function resolveSiteLabel(input:SiteInput, fallback:String):String {
+    final title = input.title.trim();
+    if (title != "") return title;
+    final label = input.label.trim();
+    if (label != "") return label;
+    final header = headerLabel(input.header);
+    return header == "" ? fallback : header;
+  }
+
+  static function resolveBuildingLabel(entry:SiteBuildingInput):String {
+    final label = entry.label.trim();
+    return label != "" ? label : headerLabel(entry.header);
+  }
+
+  static function headerLabel(header:BlockHeader):String
+    return header.labels.length > 0 ? header.labels[0].trim() : "";
+
+  static function blockId(header:BlockHeader, fallback:String):String {
+    final id = header.id;
+    return id == null || id.trim() == "" ? fallback : id;
+  }
+
+  static function blockPath(block:Block):String {
+    final id = block.id;
+    return id == null ? '${block.kind}_${block.start}' : '${block.kind}.id_$id';
+  }
+
+  static function units():Context {
+    final ctx = new Context();
+    ctx.units.set("mm", {factor: 1.0, dimension: "length"});
+    ctx.units.set("cm", {factor: 10.0, dimension: "length"});
+    ctx.units.set("m", {factor: 1000.0, dimension: "length"});
+    return ctx;
+  }
+
+  static function readFile(path:String):Result<String, String>
+    return Files.readText(path).mapErr(error -> 'Cannot read $path: ${error.describe()}');
+}

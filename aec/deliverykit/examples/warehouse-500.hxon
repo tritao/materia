@@ -1,0 +1,116 @@
+Building "Warehouse 500" #w1 {
+  exterior = "wa1"
+  material "Insulated wall panel" #wm1 { color = "#D8D6CF" density = 650 }
+  material "Roof panel" #wm2 { color = "#4A5258" density = 150 }
+  material "Zinc rainwater" #wm3 { color = "#5C646B" density = 7850 }
+  assembly "Industrial wall 250" #wa1 {
+    layer "Insulated panel" #wl1 { thickness = 250mm material = "wm1" }
+  }
+  assembly "Warehouse roof cover" #wa2 {
+    layer "Roof sandwich panel" #wl2 { thickness = 100mm material = "wm2" }
+  }
+  doorType "Loading gate" #wd1 {
+    width = 4000mm
+    height = 4200mm
+    operation = "sliding"
+    frameWidth = 80mm
+    frameDepth = 140mm
+    frameFinish = "black"
+  }
+  doorType "Personnel door" #wd2 {
+    width = 1000mm
+    height = 2100mm
+    frameWidth = 55mm
+    frameDepth = 100mm
+    frameFinish = "black"
+  }
+  windowType "High clerestory" #ww1 {
+    width = 2400mm
+    height = 1000mm
+    sill = 3600mm
+    operation = "fixed"
+    frameWidth = 55mm
+    frameDepth = 80mm
+    frameFinish = "black"
+  }
+  level "Ground" #w10 {
+    elevation = 0mm
+    height = 6000mm
+    slab = 250mm
+    stripWidth = 800mm
+    stripDepth = 450mm
+    padFootings = true
+    space "Warehouse Hall" #ws1 {
+      use = "industrial"
+      width = 25000mm
+      depth = 20000mm
+    }
+  }
+  wall "South facade" #wb1 {
+    owner = "ws1"
+    face = "south"
+    assembly = "wa1"
+    door "Loading bay" #wdoor1 { along = 10500mm type = "wd1" mark = "G01" }
+    door "Staff entry" #wdoor2 { along = 2500mm type = "wd2" mark = "D01" }
+  }
+  wall "North facade" #wb2 {
+    owner = "ws1"
+    face = "north"
+    assembly = "wa1"
+    window "North light 1" #wwin1 { along = 5000mm type = "ww1" mark = "W01" }
+    window "North light 2" #wwin2 { along = 17600mm type = "ww1" mark = "W02" }
+  }
+  wall "West facade" #wb3 {
+    owner = "ws1"
+    face = "west"
+    assembly = "wa1"
+    window "West light" #wwin3 { along = 8800mm type = "ww1" mark = "W03" }
+  }
+  wall "East facade" #wb4 {
+    owner = "ws1"
+    face = "east"
+    assembly = "wa1"
+    window "East light" #wwin4 { along = 8800mm type = "ww1" mark = "W04" }
+  }
+  column "Interior Column 1" #wc1 {
+    base = "w10"
+    top = "w10"
+    x = 8000mm
+    y = 10000mm
+    width = 300mm
+    depth = 300mm
+    pad = "yes"
+    padWidth = 1400mm
+    padDepth = 1400mm
+    padThickness = 500mm
+  }
+  column "Interior Column 2" #wc2 {
+    base = "w10"
+    top = "w10"
+    x = 17000mm
+    y = 10000mm
+    width = 300mm
+    depth = 300mm
+    pad = "yes"
+    padWidth = 1400mm
+    padDepth = 1400mm
+    padThickness = 500mm
+  }
+  roof "Warehouse Gable" #wr1 {
+    level = "w10"
+    form = "gable"
+    ridge = "x"
+    pitch = 15
+    assembly = "wa2"
+    overhang = 400mm
+    gutter = "rectangular"
+    gutterWidth = 150mm
+    gutterDepth = 100mm
+    gutterMaterial = "wm3"
+    downpipe = "auto"
+    downpipeSize = 100mm
+    downpipeInset = 400mm
+    downpipeGap = 100mm
+    downpipeMaterial = "wm3"
+  }
+}
