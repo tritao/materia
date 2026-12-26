@@ -246,6 +246,11 @@ class EditorToolbar {
       layers.push(new StackChild("sketch-hud", new Column(hudItems, hudStyle), 10.0, 52.0, 2,
         LayoutAxis.fixed(Math.max(200.0, app.viewportWidth * 0.5))));
     }
+    final partContext = PartContextPopover.buildLayer(app);
+    if (partContext != null) {
+      layers.push(new StackChild("part-context-popover", partContext, 0.0, 0.0, 3,
+        LayoutAxis.grow(), LayoutAxis.grow(), false));
+    }
     var variantState = app.projectVariants.snapshot();
     var sceneControls:Array<Keyed> = [];
     var activeViewport = app.perspectiveViewport;

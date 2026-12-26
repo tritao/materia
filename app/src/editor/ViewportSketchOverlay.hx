@@ -3,7 +3,9 @@ package app.editor;
 import app.EditorScene;
 import app.PerspectiveCamera;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
+import app.drawing.DrawingSurface;
 import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchSpace;
 import haxeon.ui.Canvas;
@@ -11,6 +13,14 @@ import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.host.UiHostContext;
+
+/** Summary of a sketch's current constraint degrees-of-freedom state for HUD display and tests. */
+typedef SketchDofSummary = {
+  /** `"constrained"`, `"under"`, or `"conflict"`. */
+  final status:String;
+  final freeCount:Int;
+  final label:String;
+}
 
 /**
  * Draws the scene's sketch over the 3D view: the draft being edited with its grid, tool preview, glyphs and dimensions,
@@ -26,14 +36,18 @@ class ViewportSketchOverlay implements std.Disposable {
   static final GUIDE_COLOR = Color.rgba(0.6, 0.9, 0.6, 0.7);
 
   /** Sketch geometry whose constraints contradict each other. */
-  static final CONFLICT_COLOR = Color.rgba(0.9, 0.1, 0.16, 1.0);
+  static final CONFLICT_COLOR = Color.rgba(0.92, 0.14, 0.18, 1.0);
+
+  /** Sketch geometry that is fully constrained by its solver constraints. */
+  static final CONSTRAINED_COLOR = Color.rgba(0.16, 0.78, 0.42, 0.98);
 
   /** Sketch geometry its constraints still leave free to move. */
-  static final FREE_COLOR = Color.rgba(0.36, 0.72, 1.0, 0.98);
+  static final FREE_COLOR = Color.rgba(0.32, 0.68, 1.0, 0.98);
 
   final scene:EditorScene;
   final camera:PerspectiveCamera;
   final host:UiHostContext;
+  final hudSurface = new DrawingSurface();
   var annotations:Null<SketchAnnotationPainter> = null;
 
   public function new(scene:EditorScene, camera:PerspectiveCamera, host:UiHostContext) {
@@ -44,8 +58,30 @@ class ViewportSketchOverlay implements std.Disposable {
 
   /** Releases the shaped text; the next paint shapes it again. */
   public function dispose():Void {
+    hudSurface.dispose();
     if (annotations != null) annotations.dispose();
     annotations = null;
+  }
+
+  /** Compute the live DOF summary (`constrained` / `under` / `conflict`) for a sketch and its latest solution. */
+  public static function computeDofSummary(sketch:ConstrainedSketch, solution:Null<SolvedSketch>,
+      hasConflicts:Bool = false):SketchDofSummary {
+    final diag = solution?.diagnostic;
+    if (hasConflicts || (diag != null && (diag.status == "conflicting" || diag.status == "nonconvergent"))
+      || (solution != null && (solution.failedPoints.length > 0 || solution.failedEntities.length > 0))) {
+      return {status: "conflict", freeCount: 0, label: "Over-constrained / Conflict"};
+    }
+    if (solution == null) {
+      final pts = sketch.viewPoints().length;
+      return pts == 0
+        ? {status: "constrained", freeCount: 0, label: "Empty sketch"}
+        : {status: "under", freeCount: pts, label: 'Under-constrained · $pts free'};
+    }
+    final free = solution.freePoints.length + solution.freeEntities.length;
+    if (free == 0) {
+      return {status: "constrained", freeCount: 0, label: "Fully constrained · 0 DOF"};
+    }
+    return {status: "under", freeCount: free, label: 'Under-constrained · $free free'};
   }
 
   /** The constraint whose glyph or label was last drawn at a viewport point, or null. */
@@ -171,7 +207,7 @@ class ViewportSketchOverlay implements std.Disposable {
       }
     }
     if (hasConstruction) canvas.strokeTransient(construction.build(), CONSTRUCTION_COLOR, 1.0);
-    if (hasConstrained) canvas.strokeTransient(constrained.build(), Color.rgba(1.0, 0.82, 0.22, 0.98), 2.0);
+    if (hasConstrained) canvas.strokeTransient(constrained.build(), CONSTRAINED_COLOR, 2.2);
     if (hasFree) canvas.strokeTransient(free.build(), FREE_COLOR, 2.0);
     if (hasConflicting) canvas.strokeTransient(conflicting.build(), CONFLICT_COLOR, 3.0);
     if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_COLOR, 3.0);
@@ -198,7 +234,7 @@ class ViewportSketchOverlay implements std.Disposable {
       var size = isSelected ? 8.0 : 6.0;
       canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
         isSelected ? SELECTED_COLOR : conflicts.exists(point.id) ? CONFLICT_COLOR : isFree
-        ? FREE_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
+        ? FREE_COLOR : CONSTRAINED_COLOR);
     }
     final painter = annotationPainter();
     painter.paint(canvas, scene.sketchAnnotations(pixel), project, scene.sketchEditingDimension(),
@@ -207,6 +243,26 @@ class ViewportSketchOverlay implements std.Disposable {
     if (hudFields.length > 0)
       painter.paintHud(canvas, hudFields, scene.sketchHudFocus(), pointerX, pointerY);
     if (preview != null) paintPreview(canvas, preview, project);
+    paintDofBadge(canvas, sketch, solution, hasConflicting, width, height);
+  }
+
+  function paintDofBadge(canvas:Canvas, sketch:ConstrainedSketch, solution:Null<SolvedSketch>,
+      hasConflicts:Bool, width:Float, height:Float):Void {
+    final summary = computeDofSummary(sketch, solution, hasConflicts);
+    final bg = switch summary.status {
+      case "conflict": Color.rgba(0.45, 0.08, 0.10, 0.92);
+      case "constrained": Color.rgba(0.08, 0.30, 0.18, 0.92);
+      default: Color.rgba(0.10, 0.20, 0.36, 0.92);
+    };
+    final border = switch summary.status {
+      case "conflict": CONFLICT_COLOR;
+      case "constrained": CONSTRAINED_COLOR;
+      default: FREE_COLOR;
+    };
+    hudSurface.beginPaint();
+    final pillW = Math.max(124.0, summary.label.codePointCount() * 6.8 + 18.0);
+    ViewportHandleGizmo.paintReadoutPill(canvas, hudSurface, host.fonts, width - pillW * 0.5 - 12.0, 24.0,
+      width, height, summary.label, bg, border);
   }
 
   /**

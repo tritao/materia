@@ -1,5 +1,6 @@
 package app;
 
+import app.ViewportParameters.InlineNumericEdit;
 import app.ViewportParameters.PrecisionDrag;
 import app.drawing.DrawingSurface;
 import app.editor.ViewportHandleGizmo;
@@ -11,6 +12,7 @@ import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.Rect;
 import haxeon.ui.core.UiKey;
 
 private typedef PartHandleSpec = {
@@ -62,7 +64,7 @@ private class ActivePartDrag {
  * Extrude/Pad/Pocket depth (+ flip), Fillet/Chamfer radius/distance, Revolve/Draft angle,
  * Shell thickness, Pattern spacing/radius, and Hole diameter/depth.
  */
-class PartHandles implements ViewportParameters implements PrecisionDrag implements std.Disposable {
+class PartHandles implements ViewportParameters implements PrecisionDrag implements InlineNumericEdit implements std.Disposable {
   static inline var SHAFT_PIXELS:Float = 58.0;
   static inline var HIT_RADIUS_PIXELS:Float = 14.0;
   static inline var FLIP_OFFSET_PIXELS:Float = 24.0;
@@ -73,7 +75,11 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   final part:HxonPartProject;
   final scene:EditorScene;
   final surface = new DrawingSurface();
+  final pillRects:Map<String, Rect> = [];
   var drag:Null<ActivePartDrag> = null;
+  var inlineSpec:Null<PartHandleSpec> = null;
+  var inlineText:String = "";
+  var inlineError:String = "";
   var revision:Int = 0;
 
   public function new(part:HxonPartProject, scene:EditorScene) {
@@ -83,14 +89,16 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
 
   public function key():String {
     final draft = part.featureDraft;
+    final inlineKey = inlineSpec == null ? "no-inline" : inlineSpec.id + ":" + inlineText + ":" + inlineError;
     return part.revision + ":" + (draft == null ? "none" : draft.input.id + ":" + draft.input.kind) + ":"
-      + (part.fastPreviewActive ? "fast" : "exact") + ":"
+      + (part.fastPreviewActive ? "fast" : "exact") + ":" + inlineKey + ":"
       + (drag == null ? "idle" : drag.spec.id + ":" + drag.value + ":" + drag.flipped + ":" + drag.input) + ":"
       + revision;
   }
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
+    pillRects.clear();
     final handles = activeHandles();
     if (handles.length == 0) return;
     surface.beginPaint();
@@ -99,12 +107,13 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
       if (projected == null) continue;
       final activeDrag = drag;
       final isActive = activeDrag != null && activeDrag.spec.id == spec.id;
-      final accent = isActive ? Color.rgba(1.0, 0.62, 0.12, 1.0) : Color.rgba(0.24, 0.56, 0.98, 0.96);
+      final isInline = inlineSpec != null && inlineSpec.id == spec.id;
+      final accent = (isActive || isInline) ? Color.rgba(1.0, 0.62, 0.12, 1.0) : Color.rgba(0.24, 0.56, 0.98, 0.96);
       final dx = projected.dx, dy = projected.dy;
       final px = -dy, py = dx;
 
-      ViewportHandleGizmo.paintArrow(canvas, projected.ox, projected.oy, projected.tx, projected.ty, accent, isActive,
-        Color.rgba(1.0, 1.0, 1.0, 0.30), false);
+      ViewportHandleGizmo.paintArrow(canvas, projected.ox, projected.oy, projected.tx, projected.ty, accent,
+        isActive || isInline, Color.rgba(1.0, 1.0, 1.0, 0.30), false);
 
       // Optional flip button behind origin for reversible extrusions.
       if (spec.canFlip) {
@@ -116,16 +125,29 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         surface.label(canvas, fonts, "⇄", fx, fy, 16.0, Color.rgba(0.95, 0.97, 1.0, 0.95), 11.0);
       }
 
-      // Live readout pill beside the tip.
-      final shown = activeDrag != null && isActive && activeDrag.input != ""
-        ? activeDrag.input + " " + spec.unit
-        : spec.label + " " + formatNum(activeDrag != null && isActive ? activeDrag.value : spec.value) + " "
+      // Live readout pill beside the tip (clickable for direct inline dimension entry).
+      final shown = if (isInline) {
+        spec.label + ": " + inlineText + "| " + spec.unit;
+      } else if (activeDrag != null && isActive && activeDrag.input != "") {
+        activeDrag.input + " " + spec.unit;
+      } else {
+        spec.label + " " + formatNum(activeDrag != null && isActive ? activeDrag.value : spec.value) + " "
         + spec.unit;
+      };
       final lx = projected.tx + dx * 12.0 + px * 14.0;
       final ly = projected.ty + dy * 12.0 + py * 14.0;
+      final pillW = Math.max(58.0, shown.codePointCount() * 6.8 + 14.0);
+      final pillH = 22.0;
+      final pillX = Math.max(8.0, Math.min(width - pillW - 8.0, lx - pillW * 0.5));
+      final pillY = Math.max(8.0, Math.min(height - pillH - 8.0, ly - pillH * 0.5));
+      pillRects.set(spec.id, new Rect(pillX, pillY, pillW, pillH));
       ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, lx, ly, width, height, shown,
-        isActive ? Color.rgba(0.18, 0.14, 0.08, 0.92) : Color.rgba(0.12, 0.15, 0.20, 0.86),
-        isActive ? accent : null);
+        (isActive || isInline) ? Color.rgba(0.18, 0.14, 0.08, 0.94) : Color.rgba(0.12, 0.15, 0.20, 0.86),
+        (isActive || isInline) ? accent : null);
+      if (isInline && inlineError != "") {
+        ViewportHandleGizmo.paintReadoutPill(canvas, surface, fonts, lx, ly + 24.0, width, height, inlineError,
+          Color.rgba(0.45, 0.08, 0.08, 0.94), Color.rgba(0.95, 0.30, 0.30, 1.0));
+      }
     }
     if (part.fastPreviewActive) {
       final activeDrag = drag;
@@ -138,6 +160,18 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     if (drag != null) return false;
     final handles = activeHandles();
+    // 1. Click directly on a handle's readout pill to enter click-to-type inline dimension editing.
+    for (spec in handles) {
+      final rect = pillRects.get(spec.id);
+      if (rect != null && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height) {
+        inlineSpec = spec;
+        inlineText = formatNum(spec.value);
+        inlineError = "";
+        revision++;
+        return false;
+      }
+    }
+    if (inlineSpec != null) cancelInline();
     for (spec in handles) {
       final projected = projectHandle(spec, camera, width, height);
       if (projected == null) continue;
@@ -250,8 +284,90 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     };
   }
 
+  public function isEditingInline():Bool return inlineSpec != null;
+
+  /** Open inline numeric editing for a handle by id (or the first active handle when omitted). */
+  public function beginInlineEdit(?handleId:String):Bool {
+    final handles = activeHandles();
+    final target = handleId == null ? (handles.length > 0 ? handles[0] : null)
+      : handles.find(h -> h.id == handleId);
+    if (target == null) return false;
+    inlineSpec = target;
+    inlineText = formatNum(target.value);
+    inlineError = "";
+    revision++;
+    return true;
+  }
+
+  public function inlineEditText():String return inlineText;
+
+  public function typeInlineKey(key:UiKey):Bool {
+    if (inlineSpec == null) return false;
+    if (key == UiKey.Backspace) {
+      if (inlineText != "")
+        inlineText = inlineText.slice(inlineText.startIndex(), inlineText.indexBefore(inlineText.endIndex()));
+      inlineError = "";
+      revision++;
+      return true;
+    }
+    final ch = switch key {
+      case UiKey.KpAdd: "+";
+      case UiKey.KpMultiply: "*";
+      case UiKey.Slash | UiKey.KpDivide: "/";
+      default:
+        if (key.rawValue == 43) "+" else if (key.rawValue == 42) "*" else ViewportHandleGizmo.parseNumericKey(key);
+    };
+    if (ch == null) return false;
+    inlineText += ch;
+    inlineError = "";
+    revision++;
+    return true;
+  }
+
+  public function commitInline():Bool {
+    final spec = inlineSpec;
+    if (spec == null) return false;
+    final trimmed = inlineText.trim();
+    final parsedVal:Null<Float> = switch Float.parse(trimmed) {
+      case Ok(v) if (Math.isFinite(v)): v;
+      default:
+        final kind = spec.unit == "deg" ? ParameterKind.Angle : ParameterKind.Length;
+        final unit = spec.unit == "deg" ? "deg" : (part.current.partDocument?.part?.length_unit ?? "mm");
+        final res = DimensionInput.parse(trimmed, kind, unit);
+        if (res.ok && Math.isFinite(res.canonical)) {
+          spec.unit == "deg" ? res.canonical * 180.0 / Math.PI : res.canonical;
+        } else null;
+    };
+    if (parsedVal == null || parsedVal < spec.minValue || parsedVal > spec.maxValue) {
+      inlineError = 'Enter ${formatNum(spec.minValue)}..${formatNum(spec.maxValue)} ${spec.unit}';
+      revision++;
+      return false;
+    }
+    final ok = spec.apply(parsedVal, spec.flipped, false);
+    if (!ok) {
+      inlineError = "Invalid dimension";
+      revision++;
+      return false;
+    }
+    inlineSpec = null;
+    inlineText = "";
+    inlineError = "";
+    revision++;
+    return true;
+  }
+
+  public function cancelInline():Void {
+    if (inlineSpec == null) return;
+    inlineSpec = null;
+    inlineText = "";
+    inlineError = "";
+    revision++;
+  }
+
   public function dispose():Void {
     drag = null;
+    inlineSpec = null;
+    pillRects.clear();
     surface.dispose();
   }
 

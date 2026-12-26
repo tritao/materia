@@ -22,6 +22,14 @@ interface PrecisionDrag {
   public function canAccept():Bool;
 }
 
+/** Optional click-to-type inline numeric editor active on a viewport handle pill without holding mouse drag. */
+interface InlineNumericEdit {
+  public function isEditingInline():Bool;
+  public function typeInlineKey(key:haxeon.ui.core.UiKey):Bool;
+  public function commitInline():Bool;
+  public function cancelInline():Void;
+}
+
 /** A pending edit can span several independent pointer gestures. */
 interface ViewportDraft {
   /** True while a deferred preview needs another owner frame. */

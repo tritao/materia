@@ -6,6 +6,7 @@ import app.EditorPerspectiveViewport.PerspectivePointer;
 import app.FrameAssemblyDrag;
 import app.MatePickTool;
 import app.PerspectiveSceneDrag;
+import app.ViewportParameters.InlineNumericEdit;
 import app.ViewportParameters.PrecisionDrag;
 import app.ViewportParameters.ViewportDraft;
 import haxeon.ui.core.RenderNode;
@@ -489,6 +490,22 @@ class ViewportInputController {
   }
 
   static function parameterKeyDown(vp:EditorPerspectiveViewport, event:UiEvent):Void {
+    final inlineEdit = vp.parameters as? InlineNumericEdit;
+    if (inlineEdit != null && inlineEdit.isEditingInline() && vp.editingEnabled()) {
+      if (event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super)) return;
+      if (event.key == UiKey.Escape) {
+        inlineEdit.cancelInline();
+      } else if (event.key == UiKey.Enter || event.key == UiKey.KpEnter) {
+        _ = inlineEdit.commitInline();
+      } else if (!inlineEdit.typeInlineKey(event.key)) {
+        return;
+      }
+      vp.parameterRevision++;
+      vp.host.requestFrame();
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     final tool = precisionDrag(vp);
     if (tool == null || !vp.editingEnabled()) return;
     updateDragSnap(vp, event.modifiers);

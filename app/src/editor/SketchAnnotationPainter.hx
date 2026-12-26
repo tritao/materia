@@ -79,6 +79,18 @@ class SketchAnnotationPainter implements std.Disposable {
     hitDimensions.push(dimension);
   }
 
+  /** Map raw CadKit constraint glyph tokens to crisp engineering symbols for the 3D sketch overlay. */
+  public static function displayGlyph(raw:String):String {
+    return switch raw {
+      case "//": "∥";
+      case "L": "⊥";
+      case "T": "⌒";
+      case "O": "◎";
+      case "S": "⇄";
+      default: raw;
+    };
+  }
+
   /**
    * Paints every annotation; `project` maps sketch units to screen pixels (null when behind the eye). The dimension named by
    * `editing` shows `editText` with a caret (and `editError` under it) instead of its value.
@@ -138,7 +150,7 @@ class SketchAnnotationPainter implements std.Disposable {
       } else if (item.glyph == "o") {
         dot(canvas, at.x + item.slot * 10.0, at.y, item.inactive);
       } else {
-        var rect = pill(canvas, item.glyph, at.x + 12.0 + item.slot * 20.0, at.y - 12.0,
+        var rect = pill(canvas, displayGlyph(item.glyph), at.x + 12.0 + item.slot * 20.0, at.y - 12.0,
           item.inactive ? INACTIVE_COLOR : GLYPH_COLOR, item.inactive ? "off" : "glyph",
           selected != null && selected.indexOf(item.constraintId) >= 0);
         addHit(item.constraintId, rect, false);
