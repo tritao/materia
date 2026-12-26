@@ -79,8 +79,6 @@ class ExampleBrowser implements Observable {
       "robot-welding";
     case "mobile-robot-welder", "mobile-welding-mission":
       "mobile-welding";
-    case "cobot-reach500", "cobot-reach850", "cobot-reach900", "cobot-reach1300":
-      "cobots";
     case "bench-mill", "enclosed-bench-mill":
       "bench-mills";
     default:
@@ -92,8 +90,6 @@ class ExampleBrowser implements Observable {
       "Robot welding";
     case "mobile-welding":
       "Mobile welding";
-    case "cobots":
-      "Collaborative robots";
     case "bench-mills":
       "Bench mills";
     default:

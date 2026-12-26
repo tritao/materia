@@ -1,12 +1,150 @@
 package app;
 
-
+import RobotArm.ArmBlock;
+import RobotArm.ArmTable;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.gantry.Gantry;
+import machinekit.gantry.GantryParts.GantryBoredBracket;
+import machinekit.gantry.GantrySpec;
+import machinekit.gantry.GantrySpec.GantryDrive;
+import machinekit.robot.RobotScene;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
+import materia.project.SceneArtifact.SceneArtifactJointTarget;
+import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import motionkit.path.PoseMath;
 import motionkit.robot.EaikKinematics;
 import motionkit.robot.ManipulatorKinematics;
 import processkit.session.MissionPlayer;
 import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
+
+private class OverheadArmSceneFixture extends Gantry {
+  public static inline var TABLE_TOP:Float = 800;
+  public static inline var TRAVEL_X:Float = 3000;
+  public static inline var TRAVEL_Y:Float = 1500;
+  public final arm:RobotArm;
+  public final workY:Float;
+  public final ready:Array<Float>;
+
+  public function new() {
+    var rack:GantryDrive = Rack(2, 20, 20);
+    super(new GantrySpec(TRAVEL_X,
+      TRAVEL_Y,
+      300,
+      rack,
+      rack,
+      null,
+      false,
+      "HGH15CA",
+      34,
+      "HFS5-4040",
+      "HFS5-4040",
+      false,
+      None,
+      0.5,
+      new machinekit.power.DcVoltage(48),
+      16,
+      800,
+      200,
+      1400,
+      650), "OHA");
+    arm = new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
+    ready = [for (joint in arm.specs) joint.initial];
+    workY = flangeZero.y - 550;
+    var flange = cast(component("flange"), machinekit.robotics.RobotFlange);
+    group("Robot");
+    attach("armAdapter",
+      new GantryBoredBracket("OHA-ARM-ADAPTER",
+      "overhead arm adapter",
+      360,
+      360,
+      30,
+      AssemblyFrames.identity(),
+      flange.pilotDiameter + 0.5),
+      flangeZero,
+      "flange");
+    addMemberConnector("armAdapter", "arm", AssemblyFrames.axial(0, 0, 30));
+    include("arm", arm);
+    var floor = arm.connector("floor");
+    addMate("arm-mount", "fixed", "armAdapter", "arm", "arm/" + floor.instanceId, floor.connectorName);
+    for (name in arm.portNames()) {
+      var port = arm.port(name, "arm");
+      exposePort("arm/" + name, port.instanceId, port.portName);
+    }
+    group("Workholding");
+    addComponent("table",
+      new ArmTable(TRAVEL_X + 200, TRAVEL_Y + 200, TABLE_TOP),
+      AssemblyFrames.translation(TRAVEL_X / 2, workY + TRAVEL_Y / 2, 0));
+    var pad = new ArmBlock(80, 80, RobotArm.PAD_HEIGHT, "rubber", "overhead station", true);
+    addComponent("padPick", pad, AssemblyFrames.translation(200, workY, TABLE_TOP));
+    addComponent("padPlace", pad, AssemblyFrames.translation(2800, workY + TRAVEL_Y, TABLE_TOP));
+    addComponent("workpiece",
+      new ArmBlock(RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_WIDTH,
+      RobotArm.WORKPIECE_HEIGHT,
+      "birch plywood",
+      "overhead workpiece", true),
+      AssemblyFrames.translation(200, workY, TABLE_TOP + RobotArm.PAD_HEIGHT));
+  }
+
+  public static function load():GeneratedAssemblyScene {
+    var cell = new OverheadArmSceneFixture();
+    var scene = AssemblyPreview.scene(cell, "overhead-arm");
+    function ready(x:Float, y:Float):SceneArtifactMissionStep {
+      var targets:Array<SceneArtifactJointTarget> = [
+        {joint: "x", position: x / 1000},
+        {joint: "y", position: y / 1000},
+        {joint: "z", position: 0.15}
+      ];
+      for (index in 0...cell.arm.specs.length) targets.push({
+        joint: "arm/" + cell.arm.specs[index].id,
+        position: cell.ready[index]
+      });
+      return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
+    }
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{
+        loop: false,
+        steps: [
+          ready(200, 0),
+          {kind: "pick", at: {occurrence: "workpiece", connector: "top"}},
+          ready(200, 0),
+          ready(2800, 1500),
+          {kind: "place", at: {occurrence: "padPlace", connector: "top"}},
+          ready(2800, 1500)
+        ]
+      }],
+      robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
+    var generated = new ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    var found = false;
+    for (record in generated.objects) if (record.id == "project:workpiece") {
+      record.dynamicBody = true;
+      found = true;
+    }
+    if (!found) throw 'Overhead arm fixture is missing dynamic part "workpiece"';
+    return generated;
+  }
+}
 
 @:access(processkit.session.MissionPlayer) @:access(processkit.session
   .MissionHandling) class OverheadArmTests {
@@ -15,15 +153,13 @@ import spatialkit.Transform3;
   }
 
   public static function run(root:String):Void {
-    var manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/overhead-arm/materia.project.hxon").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    _ = root;
+    var generated = OverheadArmSceneFixture.load();
     // Like G17, handling needs MuJoCo's compound-body contacts: the table is
     // part of the fixed gantry body, rather than an independent box obstacle.
     for (backend in [ApplicationSimulation.MUJOCO]) {
       var session = new ProjectDocumentSession(false);
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       var simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       defer {

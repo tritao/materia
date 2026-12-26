@@ -172,7 +172,7 @@ class StartExamplePreview {
         referenceArms(o, d);
       case "arm-comparison":
         armComparison(o, d);
-      case "cobots", "machine-cobot-arm":
+      case "machine-cobot-arm":
         cobots(o, d);
       case "gantry-picker", "machine-gantry-picker", "machine-xyz-stage":
         gantryPicker(o, d);

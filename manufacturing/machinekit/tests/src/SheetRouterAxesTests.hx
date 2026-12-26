@@ -28,7 +28,7 @@ class SheetRouterAxesTests {
       {name: 'desktop-router', machine: new CncRouter()},
       {name: 'gantry-picker', machine: new GantryPicker()},
       {name: 'gantry-welder', machine: new GantryWelder()},
-      {name: 'overhead-arm', machine: new OverheadArm()},
+      {name: 'overhead-arm', machine: new OverheadArmChecks.OverheadArmFixture()},
       {name: 'corexy', machine: new CoreXyPlotter()}
     ];
     var expected = [

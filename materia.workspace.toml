@@ -61,7 +61,6 @@ machinekit-bench-mill-example = { path = "manufacturing/machinekit/examples/benc
 machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
 machinekit-catalog = { path = "manufacturing/machinekit/catalog" }
 machinekit-cnc-router-example = { path = "manufacturing/machinekit/examples/cnc-router" }
-machinekit-cobot-arm-example = { path = "manufacturing/machinekit/examples/cobot-arm" }
 machinekit-component = { path = "manufacturing/machinekit/component" }
 machinekit-control = { path = "manufacturing/machinekit/control" }
 machinekit-core = { path = "manufacturing/machinekit/core" }
@@ -94,7 +93,6 @@ machinekit-mobile-base-example = { path = "manufacturing/machinekit/examples/mob
 machinekit-motion = { path = "manufacturing/machinekit/motion" }
 machinekit-motor-shaft-example = { path = "manufacturing/machinekit/examples" }
 machinekit-operator = { path = "manufacturing/machinekit/operator" }
-machinekit-overhead-arm-example = { path = "manufacturing/machinekit/examples/overhead-arm" }
 machinekit-panels = { path = "manufacturing/machinekit/panels" }
 machinekit-pendant = { path = "manufacturing/machinekit/pendant" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }

@@ -14,6 +14,7 @@ import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.WelderProjectTests.checkWholeWeldment;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
+import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyFrames;
@@ -149,15 +150,13 @@ class ManipulatorProjectTests {
    * tool's vacuum sensor, and a reset puts the workpiece back for the next run.
    */
   public static function checkCobotArms(root:String, ?sizes:Array<Int>):Void {
+    _ = root;
     for (size in sizes == null ? [500, 850, 900, 1300] : sizes) {
-      var filename = size == 850 ? "materia.project.hxon" : 'materia.reach$size.project.hxon';
-      var manifest =
-        std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
-      var generated = MateriaProjectRunner.loadProject(manifest);
+      var generated = CobotArmFixture.load(CobotArmFixture.sizeClass(size));
       check(generated.robotMotions == null || generated.robotMotions.length == 0,
         "the cobot runs its declared mission through the planner");
       var session = new ProjectDocumentSession(false);
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       var joints = ["j1", "j2", "j3", "j4", "j5", "j6"];
       checkLimitsFromDrives(session, joints, "the cobot");
       var world = new RobotWorld();
@@ -574,11 +573,9 @@ class ManipulatorProjectTests {
 
   /** PP1: analytic round trips on the authored MachineKit arm, including its mounted tool. */
   public static function checkCobotAnalytic(root:String):Void {
+    _ = root;
     for (size in [500, 850, 900, 1300]) {
-      var filename = size == 850 ? "materia.project.hxon" : 'materia.reach$size.project.hxon';
-      var manifest =
-        std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
-      var generated = MateriaProjectRunner.loadProject(manifest);
+      var generated = CobotArmFixture.load(CobotArmFixture.sizeClass(size));
       // Analytic FK/IK is model evidence. Use the same canonical assembly
       // conversion and authored flange directly, without a runtime/device world.
       var converted = AssemblySimulationBridge.toRobotModel(Present.of(generated.assemblyDefinition),
@@ -682,10 +679,8 @@ class ManipulatorProjectTests {
 
   /** A scene prop outside controller ownership must block a joint plan before submission. */
   public static function checkJointSceneClearance(root:String):Void {
-    var manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cobot-arm/materia.project.hxon").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    _ = root;
+    var generated = CobotArmFixture.load(CobotClass.Reach850);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
     var flange = placement.worldPose("toolFlange");
@@ -708,7 +703,7 @@ class ManipulatorProjectTests {
       visible = true
     });
     var session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),
@@ -730,10 +725,8 @@ class ManipulatorProjectTests {
 
   /** A held blank's swept path follows its carrier, rather than remaining a fixed scene obstacle. */
   public static function checkHeldJointSceneClearance(root:String, nested:Bool = false):Void {
-    var manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cobot-arm/materia.project.hxon").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    _ = root;
+    var generated = CobotArmFixture.load(CobotClass.Reach850);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var initial = new AssemblyState(definition, generated.assemblyState);
     var ending = new AssemblyState(definition, generated.assemblyState);
@@ -788,7 +781,7 @@ class ManipulatorProjectTests {
       visible = true
     });
     var session = new ProjectDocumentSession(false);
-    session.openGeneratedProject(generated, manifest);
+    session.openGeneratedProject(generated, null);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session),

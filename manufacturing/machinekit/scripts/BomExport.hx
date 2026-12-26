@@ -87,6 +87,7 @@ class BomExport {
 
   static function blueprintExamples():Array<BlueprintBomExample> return [
     {name: "cabinet-assembly", assemblyPath: "machines/cabinet-assembly/cabinet-assembly.assembly.hxon"},
+    {name: "cobot-arm", assemblyPath: "machines/cobot-arm/cobot-arm.assembly.hxon"},
     {name: "corexy", assemblyPath: "machines/corexy/corexy.assembly.hxon"},
     {name: "foam-cutter", assemblyPath: "machines/foam-cutter/foam-cutter.assembly.hxon"},
     {name: "gantry-picker", assemblyPath: "machines/gantry-picker/gantry-picker.assembly.hxon"},
@@ -133,7 +134,6 @@ class BomExport {
     new BomExample("mobile-base", () -> new MobileBase()),
     new BomExample("mobile-base-cell", () -> new MobileBaseCell()),
     new BomExample("linear-stage", () -> machinekit.structural.LinearAxis.forRailProfile("MGN12C", 23, 10, 200)),
-    new BomExample("cobot-arm", () -> new machinekit.robotics.CobotArm(machinekit.robotics.CobotClass.Reach850)),
     new BomExample("picking-station", pickingStation),
     new BomExample("press-brake", () -> new PressBrake()),
     new BomExample("flexspline-hobber", () -> new FlexsplineHobber()),

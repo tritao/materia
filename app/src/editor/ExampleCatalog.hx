@@ -126,38 +126,6 @@ class ExampleCatalog {
       kind: Project("manufacturing/machinekit/examples/reference-arms/comparison.project.hxon")
     },
     {
-      id: "cobot-reach500",
-      title: "Cobot 500 mm",
-      description: ["3 kg payload size class", "running a six-joint motion loop"],
-      tag: "Interactive simulation",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach500.project.hxon")
-    },
-    {
-      id: "cobot-reach850",
-      title: "Cobot 850 mm",
-      description: ["5 kg payload size class", "running a six-joint motion loop"],
-      tag: "Interactive simulation",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.project.hxon")
-    },
-    {
-      id: "cobot-reach900",
-      title: "Cobot 900 mm",
-      description: ["16 kg payload size class", "running a six-joint motion loop"],
-      tag: "Interactive simulation",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach900.project.hxon")
-    },
-    {
-      id: "cobot-reach1300",
-      title: "Cobot 1300 mm",
-      description: ["12.5 kg payload size class", "running a six-joint motion loop"],
-      tag: "Interactive simulation",
-      category: ExampleCategory.RoboticsAndHandling,
-      kind: Project("manufacturing/machinekit/examples/cobot-arm/materia.reach1300.project.hxon")
-    },
-    {
       id: "flexspline-hobber",
       title: "Flexspline hobber",
       description: ["Six-axis precision hobbing machine", "with cast-in steel mounting inserts"],

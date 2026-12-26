@@ -1,8 +1,0 @@
-project "Inverted arm on an overhead XYZ gantry" {
-  version = 1
-  manifest = "haxeon.toml"
-  defaultEntrypoint = "cell"
-  dynamicParts = ["workpiece"]
-
-  entrypoint "cell" { module = "OverheadArmPreview" function = "cell" cache = true }
-}

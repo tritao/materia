@@ -2,7 +2,6 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.ComponentDetail;
@@ -15,116 +14,21 @@ import machinekit.robotics.CobotToolLink;
 import machinekit.robotics.CobotWristLink;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneArtifact;
-import std.bytes.Bytes;
-/** Each class runs a planned free-motion loop, exercising all six joint drives. */
-class CobotArmPreview {
-  public static function scene(cls:CobotClass):materia.project.SceneArtifact.SceneArtifactData {
-    var arm = new CobotArm(cls);
-    var ready = arm.ready();
-    var baseScene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
-    var definition = baseScene.assemblyDefinition;
-    if (definition == null) throw "Cobot arm preview has no assembly definition";
-    var placed = new AssemblyState(definition);
-    for (i in 0...6) placed.setJoint('j${i + 1}', ready[i]);
-    var excursions = [
-      [0.12, 0.08, -0.1, 0.08, 0.1, -0.12],
-      [-0.12, -0.08, 0.1, -0.08, -0.1, 0.12],
-      [0.0, 0, 0, 0, 0, 0]
-    ];
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
-      sheets: baseScene.sheets,
-      lengthUnit: baseScene.lengthUnit,
-      metresPerUnit: baseScene.metresPerUnit,
-      parts: baseScene.parts,
-      assemblyDefinition: baseScene.assemblyDefinition,
-      assemblyState: placed.record(),
-      presentation: baseScene.presentation,
-      recipeDocument: baseScene.recipeDocument,
-      recipeDiagnostics: baseScene.recipeDiagnostics,
-      machining: baseScene.machining,
-      mobileBase: baseScene.mobileBase,
-      missions: [{
-        loop: true,
-        steps: [for (offset in excursions) {
-          kind: "moveJoints", at: {occurrence: "toolFlange", connector: "face"}, joints: [for (i in 0...6) {
-            joint: 'j${i + 1}', position: ready[i] + offset[i]
-          }]
-        }]
-      }],
-      robotTools: baseScene.robotTools,
-      robotSensors: baseScene.robotSensors,
-      machineMotion: baseScene.machineMotion,
-      controllers: baseScene.controllers,
-      signals: baseScene.signals,
-      project: baseScene.project,
-      printing: baseScene.printing,
-      wireCutting: baseScene.wireCutting
-    };
-    return scene;
-  }
-  public static function arm(cls:CobotClass):Bytes return SceneArtifact.encode(scene(cls));
-  public static function reach500():Bytes return arm(Reach500);
-  public static function reach850():Bytes return arm(Reach850);
-  public static function reach900():Bytes return arm(Reach900);
-  public static function reach1300():Bytes return arm(Reach1300);
 
-  /** Reviewable scene plus posed mesh data, generated directly from the model. */
-  public static function export():Void {
-    var directory = "manufacturing/machinekit/examples/cobot-arm/build";
-    for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
-      var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
-      if (selected.length > 0 && selected.indexOf("--class=" + '$cls') < 0) continue;
-      var data:materia.project.SceneArtifact.SceneArtifactData = CobotArmPreview.scene(cls);
-      var definition = data.assemblyDefinition;
-      if (definition == null) throw "Cobot arm export has no assembly definition";
-      var state = new AssemblyState(definition, data.assemblyState);
-      var stem = directory + "/" + '$cls'.toLowerCase();
-      std.fs.Files.write(stem + ".scene", SceneArtifact.encode(data)).unwrap();
-      var meshes:Array<{id:String, material:Null<String>, vertices:Array<Float>, indices:Array<Int>}> = [];
-      for (occurrence in definition.occurrences) {
-        var id = occurrence.id;
-        if (id == "powerSupply" || id.startsWith("driver") || id.startsWith("gearbox")) continue;
-        var pose = state.worldPose(id);
-        for (part in data.parts) if (part.id == occurrence.definition) {
-          var vertices:Array<Float> = [];
-          for (i in 0...part.vertexCount) {
-            var p = AssemblyFrames.transformPoint(pose,
-              part.vertices.getDouble(i * 24),
-              part.vertices.getDouble(i * 24 + 8),
-              part.vertices.getDouble(i * 24 + 16));
-            vertices.push(p.x);
-            vertices.push(p.y);
-            vertices.push(p.z);
-          }
-          meshes.push({
-            id: id,
-            material: part.materialId,
-            vertices: vertices,
-            indices: [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]
-          });
-        }
-      }
-      std.fs.Files.writeText(stem + ".mesh.json", materia.project.CanonicalJson.write(meshes)).unwrap();
-      println('Exported $stem.scene and $stem.mesh.json');
-      _ = std.io.Stdio.stdout().flush();
-    }
-  }
-}
-
-/** Independent DH arithmetic checks the mechanically assembled flange. */
+/** Independent DH arithmetic checks the mechanically assembled cobot flange across all four reach classes. */
 class CobotArmChecks {
-  static function near(a:Float, b:Float,
-      label:String,
-      tolerance:Float = 0.01):Void if (!(Math.abs(a - b) <= tolerance)) throw '$label: expected $b, got $a';
+  static function near(a:Float, b:Float, label:String, tolerance:Float = 0.01):Void {
+    if (!(Math.abs(a - b) <= tolerance)) throw '$label: expected $b, got $a';
+  }
 
   public static function run():Void {
     var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
     var matched = false;
-    for (cls in [Reach500,
-      Reach850, Reach900, Reach1300]) if (selected.length == 0 || selected.indexOf("--class=" + '$cls') >= 0) {
-      matched = true;
-      PosedParts.scope(parts -> checkClass(cls, parts));
+    for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
+      if (selected.length == 0 || selected.indexOf("--class=" + '$cls') >= 0) {
+        matched = true;
+        PosedParts.scope(parts -> checkClass(cls, parts));
+      }
     }
     if (!matched) throw "Unknown cobot class selection";
   }
@@ -190,8 +94,7 @@ class CobotArmChecks {
       Math.sqrt(length * length + offset * offset + arm.reference.d[4] * arm.reference.d[4]),
       "DH-zero shoulder reference distance");
     var torques = arm.holdingTorques(state, arm.reference.payload);
-    for (i in 0...6) if (Math.abs(torques[i]) > arm.modules[i]
-      .outputRatedTorque)
+    for (i in 0...6) if (Math.abs(torques[i]) > arm.modules[i].outputRatedTorque)
       throw '${arm.reference.designation} joint ${i + 1} needs ${Math.abs(torques[i])} N m, exceeds ${arm.modules[i].outputRatedTorque} N m rated torque';
     var mass = arm.armMass();
     var checkedMass = switch cls {
@@ -204,18 +107,17 @@ class CobotArmChecks {
       case Reach1300:
         36.79045128655561;
     };
-    if (!Math.isFinite(mass) || Math.abs(mass - checkedMass)
-      > 0.02)
+    if (!Math.isFinite(mass) || Math.abs(mass - checkedMass) > 0.02)
       throw '${arm.reference.designation} assembled mass $mass kg differs from its checked assumed assembly mass $checkedMass kg';
     if (definition.encoders == null || definition.encoders.length != 6) throw "Cobot needs six output encoders";
     println('${arm.reference.designation}: $mass kg assembled (published reference ${arm.reference.mass} kg), DH-zero shoulder distance $reach mm, holding N m $torques, DH FK and CAD overlap at ${poses.length} poses, exported limits passed');
   }
 
   /** Contacts and actual CAD section properties complement the overlap test:
-	 * empty space passes a collision check just as readily as a connected elbow.
-	 * Section stiffness is compared with the old neck; this is a geometry
-	 * regression, not a substitute for whole-elbow FEA or bearing selection.
-	 */
+   * empty space passes a collision check just as readily as a connected elbow.
+   * Section stiffness is compared with the old neck; this is a geometry
+   * regression, not a substitute for whole-elbow FEA or bearing selection.
+   */
   static function checkWristConstruction(arm:CobotArm, state:AssemblyState, parts:PosedParts):Void {
     for (i in [0, 3, 4]) {
       if (!(arm.links[i] is CobotWristLink)) throw "Cobot wrist needs structural elbows";
@@ -234,13 +136,12 @@ class CobotArmChecks {
         section.close();
         if (!(mass.volume > 0)) throw "Wrist elbow has an empty load section";
         var tensor = mass.inertia;
-        var lower = (tensor.xx + tensor.yy - Math.sqrt(Math.pow(tensor.xx - tensor.yy,
-          2) + 4 * tensor.xy * tensor.xy)) / 2;
+        var lower = (tensor.xx + tensor.yy - Math.sqrt(Math.pow(tensor.xx - tensor.yy, 2)
+          + 4 * tensor.xy * tensor.xy)) / 2;
         var inertia = lower / thickness - mass.volume * thickness / 12;
         minimum = Math.min(minimum, inertia);
       }
-      if (!(minimum > 2
-        * oldInertia))
+      if (!(minimum > 2 * oldInertia))
         throw '${arm.reference.designation} wrist elbow ${i + 1} section stiffness $minimum mm^4 must exceed twice the old neck $oldInertia mm^4';
       for (pair in [
         [i == 0 ? "shoulderRotor" : "wristRotor" + (i + 1), "link" + (i + 1)],
@@ -252,8 +153,9 @@ class CobotArmChecks {
       if (inputType == null) throw "Wrist input has no component type";
       var rebuilt = cast(inputType.create(elbow.input.values()), CobotJoint);
       if (rebuilt.wristRotor != elbow.input.wristRotor
-        || rebuilt.wristStator != elbow.input.wristStator || rebuilt.geometryKey()
-        != elbow.input.geometryKey()) throw "Wrist interface must survive a saved module recipe";
+        || rebuilt.wristStator != elbow.input.wristStator
+        || rebuilt.geometryKey() != elbow.input.geometryKey())
+        throw "Wrist interface must survive a saved module recipe";
       println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
     }
     if (!(arm.links[5] is CobotToolLink)) throw "Cobot tool flange needs an enclosed output housing";
@@ -369,11 +271,11 @@ class CobotArmChecks {
   }
 
   /**
-	 * No two links share volume. Pairs are tested with a boolean only when their boxes (each link's own box carried to its
-	 * pose, see `PosedParts.box`) are not `PosedParts.apart`, and each link is moved to its pose only for such a pair.
-	 */
-  static function checkOverlap(arm:CobotArm,
-      state:AssemblyState, parts:PosedParts, rigidChecks:Map<String, Bool>):Void {
+   * No two links share volume. Pairs are tested with a boolean only when their boxes (each link's own box carried to its
+   * pose, see `PosedParts.box`) are not `PosedParts.apart`, and each link is moved to its pose only for such a pair.
+   */
+  static function checkOverlap(arm:CobotArm, state:AssemblyState, parts:PosedParts,
+      rigidChecks:Map<String, Bool>):Void {
     var entries = arm.components(), boxes:Array<PartBox> = [], placed:Array<Null<Part>> = [];
     // Fixed-connected members have identical relative geometry at every pose.
     // Check each such pair once; pairs across moving joints are checked at every pose.
@@ -386,8 +288,8 @@ class CobotArmChecks {
       while (fixedParents.exists(root)) root = fixedParents.get(root);
       roots.push(root);
       var local = parts.local(entry.component);
-      if (!local.valid()
-        || local.solidCount() != 1) throw '${arm.reference.designation}: ${entry.id} must be one valid solid';
+      if (!local.valid() || local.solidCount() != 1)
+        throw '${arm.reference.designation}: ${entry.id} must be one valid solid';
       boxes.push(parts.box(entry.component, state.worldPose(entry.id)));
       placed.push(null);
     }
@@ -409,8 +311,8 @@ class CobotArmChecks {
         }
         var common = at(i).intersect(at(j)), volume = common.volume();
         common.close();
-        if (volume
-          > 1e-3) throw '${arm.reference.designation}: ${entries[i].id} overlaps ${entries[j].id} by $volume mm³';
+        if (volume > 1e-3)
+          throw '${arm.reference.designation}: ${entries[i].id} overlaps ${entries[j].id} by $volume mm³';
         if (rigid) rigidChecks.set(key, true);
       }
     } catch (error:Exception) {
@@ -419,9 +321,4 @@ class CobotArmChecks {
     }
     PosedParts.closeAll([for (part in placed) if (part != null) part]);
   }
-}
-
-function main():Void {
-  if (std.process.Environment.arguments().indexOf("--export") >= 0) CobotArmPreview.export();
-  else CobotArmChecks.run();
 }

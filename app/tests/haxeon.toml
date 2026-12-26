@@ -29,7 +29,9 @@ processkit-testing = { workspace = true }
 robotkit-autonomy = { workspace = true }
 simkit-assembly = { workspace = true }
 machinekit-document = { workspace = true }
+machinekit-gantry = { workspace = true }
 machinekit-pneumatic = { workspace = true }
+machinekit-robot = { workspace = true }
 machinekit-robotics = { workspace = true }
 machinekit-catalog = { workspace = true }
 machinekit-drive = { workspace = true }

@@ -5,7 +5,6 @@ import CoreXyPrinterPreview.CoreXyPrinterChecks;
 import FoamCutterPreview.FoamCutterChecks;
 import GantryPickerPreview.GantryPickerChecks;
 import MobileBasePreview.MobileBaseChecks;
-import OverheadArmPreview.OverheadArmChecks;
 import RobotArmPreview.RobotArmChecks;
 import RobotWelderPreview.RobotWelderChecks;
 import TrackArmPreview.TrackArmChecks;
@@ -212,8 +211,8 @@ class MachineKitSmoke {
       run: () -> MotorBrakeTests.run(),
       weight: 0.5
     }, {
-      name: "CobotArmPreview.CobotArmChecks",
-      run: () -> CobotArmPreview.CobotArmChecks.run(),
+      name: "CobotArmChecks",
+      run: () -> CobotArmChecks.run(),
       weight: 1.0
     }, {
       name: "MobileWelderChecks",

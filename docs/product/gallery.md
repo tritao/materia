@@ -176,10 +176,7 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [Mechanical truth](../concepts/modelling/mechanical-truth.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach500.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach900.project.hxon
-./app/run-built.sh --project=./manufacturing/machinekit/examples/cobot-arm/materia.reach1300.project.hxon
+./app/run-built.sh --project=./machines/cobot-arm/materia.project.hxon
 ```
 
 ### UR and FAIRINO reference arms
@@ -220,7 +217,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Collision model](../concepts/modelling/collision.md).
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/overhead-arm/materia.project.hxon
+./app/run-built.sh --project=./machines/overhead-arm/materia.project.hxon
 ```
 
 ## Mobile robots

@@ -1,16 +1,15 @@
 package app;
 
 import cnckit.controller.RobotCellAlarm;
+import machinekit.robotics.CobotClass;
 import robotkit.world.RobotWorld;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */
 class RobotOnlyRecoveryTests {
   public static function run(root:String):Void {
-    var manifest =
-      std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cobot-arm/materia.project.hxon").unwrap().toString();
+    _ = root;
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
-      var generated = MateriaProjectRunner.loadProject(manifest);
+      var generated = CobotArmFixture.load(CobotClass.Reach850);
       // Keep this control regression independent of the demonstration arm's motion route.
       // An unconnected external start remains unknown and cannot complete this wait.
       Present.of(generated.missions)[0].loop = false;
@@ -24,7 +23,7 @@ class RobotOnlyRecoveryTests {
         simulation.dispose();
         session.dispose();
       }
-      session.openGeneratedProject(generated, manifest);
+      session.openGeneratedProject(generated, null);
       if (!simulation.rebuild(session.sensors,
         session.scene, session)) throw 'Robot recovery rebuild: ${simulation.error}';
       var mission = processkit.session.MissionSessionProvider.player(simulation);
