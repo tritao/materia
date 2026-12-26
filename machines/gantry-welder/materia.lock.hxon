@@ -20,13 +20,13 @@ lockfile {
   occurrence "gas_cylinder" {
     component = "parts/gas-supply"
     version = "1.0.0"
-    blueprintSha256 = "cc24e6744529831ab9feae4dd126ba3c227c39bccf531afb6d589a3688d699c9"
+    blueprintSha256 = "64105788b7624010a2183f347487da92663e00d35d86a35081585b1053045bcd"
   }
 
   occurrence "power_source" {
     component = "parts/mig-power-source"
     version = "1.0.0"
-    blueprintSha256 = "254c6c1632dc43303d7a3c9de3edde5444cb9d05fd0644377127ab0ad62e4e06"
+    blueprintSha256 = "2c3f356572cd34374c2de648aeab67f77a72f68a134e37c41c30293d722e01e2"
   }
 
   occurrence "welder" {
