@@ -7,7 +7,6 @@ import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 
 /** The CAD workbench's commands: parts, features on the selected one, sheet metal and STEP files. */
-@:access(app.SceneFileDialogs)
 class CadCommands {
   /** The step row selected in the tree (`occurrence#featureId`), or null when something else is. */
   static function selectedStep(host:WorkbenchHost):Null<String> {

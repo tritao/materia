@@ -31,7 +31,7 @@ import materia.project.MaterialLibrary;
 import spatialkit.Radians;
 
 /** Selected-object inspector dock panel. */
-@:access(app.Main.ReferenceEditorApp) class InspectorPanel {
+class InspectorPanel {
   static function buildBlueprintSection(app:ReferenceEditorApp, blueprint:app.BlueprintAssemblySession, groupKey:String,
       context:BuildContext, style:LayoutStyle):View {
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
@@ -557,7 +557,7 @@ import spatialkit.Radians;
 }
 
 /** Rebuilds only the title when the selected object's label changes. */
-@:access(app.Main.ReferenceEditorApp) private class ObservableInspectorHeading implements View {
+private class ObservableInspectorHeading implements View {
   final app:ReferenceEditorApp;
   final selected:EditorSceneObject;
 

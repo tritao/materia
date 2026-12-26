@@ -27,7 +27,7 @@ class RecipeDocument {
   public static inline final occurrenceProperty = "machinekit.occurrence";
   public final binding:RecipeContract;
   public final document:Document;
-  final model:Evaluator;
+  internal final model:Evaluator;
   // Hand the validated graph to the first export only. History retains the
   // source and evaluator after projection, without a graph per undo entry.
   var pendingAssembly:Null<RecipeAssembly>;
@@ -117,7 +117,8 @@ class RecipeDocument {
   /** Whether the assembly places project documents, directly as parts or through linked assemblies. */
   public function hasLinkedParts():Bool return document.roots[0].children.exists(isLink);
 
-  static function isLink(block:Block):Bool return block.kind == "linkedPart" || block.kind == NestedAssembly.KIND;
+  internal static function isLink(block:Block):Bool return block.kind == "linkedPart"
+    || block.kind == NestedAssembly.KIND;
 
   internal static function resolveField(model:Evaluator, block:Block, key:String):Value {
     final path = ComponentContract.path(block) + "." + key;
@@ -269,7 +270,7 @@ class RecipeDocument {
   }
 
   /** Author the roll, pitch and yaw that reproduce `plane`. A formula that would have to change is refused. */
-  function withOrientation(id:String, plane:cadkit.modeling.Plane):Result<RecipeDocument, String> {
+  internal function withOrientation(id:String, plane:cadkit.modeling.Plane):Result<RecipeDocument, String> {
     var free = this;
     final angles = orientationAngles(plane);
     for (i => key in ["roll", "pitch", "yaw"]) {
@@ -339,7 +340,7 @@ class RecipeDocument {
   }
 
   var worldPatternSeeds:Array<String> = [];
-  var joints:Array<PrismaticJoint> = [];
+  internal var joints:Array<PrismaticJoint> = [];
   public function prismaticJoints():Array<PrismaticJoint> return joints.copy();
 
   /** Why `mate` cannot become a prismatic joint, or null when `makePrismatic` supports it. */
@@ -372,7 +373,7 @@ class RecipeDocument {
     return joints.contains(joint) && literalQuantity(joint.id, "position");
 
   /** A missing or literal field. Expressions are edited in HXON. */
-  function literalQuantity(id:String, key:String):Bool {
+  internal function literalQuantity(id:String, key:String):Bool {
     final field = document.byId(id)?.field(key);
     if (field == null) return true;
     return switch field.expression {
@@ -393,7 +394,7 @@ class RecipeDocument {
     };
   }
 
-  var turns:Array<RevoluteJoint> = [];
+  internal var turns:Array<RevoluteJoint> = [];
   public function revoluteJoints():Array<RevoluteJoint> return turns.copy();
 
   /** Why `mate` cannot become a revolute joint, or null when `makeRevolute` supports it. */
@@ -588,7 +589,7 @@ class RecipeDocument {
     return ctx;
   }
 
-  static function validate(binding:RecipeContract, doc:Document,
+  internal static function validate(binding:RecipeContract, doc:Document,
       ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
     final ctx = units();
     // Check literal type links before schema defaults follow them. Otherwise a

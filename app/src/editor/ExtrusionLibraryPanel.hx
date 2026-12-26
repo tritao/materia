@@ -29,7 +29,7 @@ import machinekit.extrusion.ExtrusionCatalog;
 import materia.project.AtomicWrite;
 
 /** Docked library: filters, actual geometry preview, insertion and repeat. */
-@:access(app.Main.ReferenceEditorApp) @:access(app.editor.ExtrusionBrowser) class ExtrusionLibraryPanel {
+class ExtrusionLibraryPanel {
   /** About five results, which scroll inside the panel. */
   static inline final RESULTS_HEIGHT = 200.0;
 

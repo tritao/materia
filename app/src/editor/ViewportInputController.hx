@@ -15,7 +15,7 @@ import haxeon.ui.core.UiKey;
 import nativekit.ffi.NativeKitTypes.ScrollSource;
 
 /** Pointer, keyboard, touchpad, picking, hover, and drag interaction for `EditorPerspectiveViewport`. */
-@:access(app.EditorPerspectiveViewport) class ViewportInputController {
+class ViewportInputController {
   static inline var BENCHMARK_POINTER_ID:Int = 2147483646;
 
   /** Route one degree of captured middle-drag through the same UI handlers as desktop input. */

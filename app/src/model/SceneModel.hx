@@ -17,7 +17,7 @@ typedef SceneRecordChange = {
 }
 
 /** Authored scene records and structural undo deltas. */
-@:access(app.EditorScene) class SceneModel {
+class SceneModel {
   public var objects:Array<EditorSceneObject> = [];
   public var nextObjectId:Int = 1;
   /** Called with the ID of each object `createDefault` adds, so a host can bring it into view. */

@@ -30,7 +30,7 @@ import std.collections.ReadonlyArray;
 import std.fs.Files;
 
 /** Creates, edits and exports the features of the selected CAD part, sheet metal included, as undoable edits. */
-@:access(app.EditorScene) class SceneCadFeatures {
+class SceneCadFeatures {
   /** What the history calls the edit that makes a sheet base. */
   static inline var CREATE_SHEET_BASE = "Create sheet base";
 

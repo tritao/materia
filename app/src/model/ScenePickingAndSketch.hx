@@ -26,8 +26,6 @@ import nativekit.scene.PickResult;
 import nativekit.scene.SceneView;
 
 /** Ray picking, hover, face/edge selection, CAD history rollback, and sketch-draft lifecycle for `EditorScene`. */
-@:access(app.EditorScene)
-@:access(app.HxonPartProject)
 class ScenePickingAndSketch {
   public static function runCadEdit(s:EditorScene,
       id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void {
@@ -142,8 +140,7 @@ class ScenePickingAndSketch {
   }
 
   public static function clearSelectedCadFace(s:EditorScene):Void {
-    s.partEdgeIndices = [];
-    s.partEdgeSegments = null;
+    s.setPartEdgeSelection([], null);
     s.selection.selectedCadEdgeIndex = -1;
     var session = s.cadSessions.get(s.selectedId);
     if (session != null) session.selectedTopology = null;
@@ -647,10 +644,9 @@ class ScenePickingAndSketch {
   }
 
   static function setPartEdges(s:EditorScene, cad:CadGeometryData, indices:Array<Int>):Void {
-    s.partEdgeIndices = indices.copy();
     s.selection.selectedCadEdgeIndex = indices.length == 0 ? -1 : indices[indices.length - 1];
-    s.partEdgeSegments = indices.length == 0
-      ? null : [for (index in indices) for (segment in cad.edgeSegments(index)) segment];
+    s.setPartEdgeSelection(indices.copy(),
+      indices.length == 0 ? null : [for (index in indices) for (segment in cad.edgeSegments(index)) segment]);
   }
 
   public static function selectHit(s:EditorScene, hit:PickResult, toggle:Bool = false):String {

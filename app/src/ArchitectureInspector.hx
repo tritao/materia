@@ -24,7 +24,7 @@ class ArchitectureInspector {
   static inline var FOUNDATIONS = "Foundations";
 
   /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
-  static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
+  internal static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
 
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
     final block = state.plan.binding.document.byId(id);

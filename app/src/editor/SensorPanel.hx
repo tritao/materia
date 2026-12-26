@@ -36,7 +36,7 @@ import robotkit.core.SensorFrame;
 import std.Int64;
 
 /** Sensor dock panel and its script-owned controls. */
-@:access(app.Main.ReferenceEditorApp) class SensorPanel {
+class SensorPanel {
   static function actionRowStyle():LayoutStyle {
     var rowStyle = ReferenceEditorApp.actionRowStyle();
     rowStyle.childGap = 6.0;

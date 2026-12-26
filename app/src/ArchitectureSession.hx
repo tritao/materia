@@ -19,13 +19,12 @@ typedef WarningTarget = app.bim.BuildingChecks.WarningTarget;
 typedef BuildingWarning = app.bim.BuildingChecks.BuildingWarning;
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
-@:access(app.AssemblyPanel) @:access(app.OpeningLibrary) @:access(app.ArchitectureInspector)
 class ArchitectureSession implements Observable {
   public final live:LiveModel;
   public var frameSelection:Null<Void->Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
   public private(set) var plan:Plan;
-  final session:ProjectDocumentSession;
+  internal final session:ProjectDocumentSession;
 
   public function revision():Int return session.document.revision;
 
@@ -49,6 +48,8 @@ class ArchitectureSession implements Observable {
 
   /** The last report of a tool, a panel or a refused edit. */
   public private(set) var status:String = "";
+
+  internal function setStatus(value:String):Void status = value;
 
   /** What Code shows and a refused save reports: the draft's own problem before any tool status. */
   public var message:String {
@@ -96,6 +97,8 @@ class ArchitectureSession implements Observable {
   public var surveyPoint = "";
   public var compareTerrain = false;
   public private(set) var drainageIssue = -1;
+
+  internal function setDrainageIssue(value:Int):Void drainageIssue = value;
 
   public function showChannelSection():Void checks.showChannelSection();
 
@@ -716,7 +719,7 @@ class ArchitectureSession implements Observable {
   /** The history state in which the current draft was typed. */
   var draftToken:Int = -1;
   /** The draft came back through undo or redo, so it is checked but not applied by itself. */
-  var restored:Bool = false;
+  internal var restored:Bool = false;
   public final workbenches = BuiltinWorkbenches.standard();
   public final geometry:ArchitectureGeometry;
 
@@ -851,7 +854,7 @@ class ArchitectureSession implements Observable {
   }
 
   /** Returns true when the draft can come back with Redo, false when with Undo. */
-  function revertDraft():Bool {
+  internal function revertDraft():Bool {
     if (session.document.history.stateToken == draftToken && session.document.undo()) return true;
     _ = transact(plan, accepted, false);
     return false;
@@ -881,7 +884,7 @@ class ArchitectureSession implements Observable {
     };
   }
 
-  function resolveDraft():Result<Plan, String>
+  internal function resolveDraft():Result<Plan, String>
     return archkit.OpeningMarks.preserve(plan, try Plan.load(draft, plan.framing));
 
   public function submit():Void {

@@ -50,7 +50,7 @@ class PendingReferenceChoice {
 }
 
 /** Names topology references, and repairs the ones an edit broke or made ambiguous. */
-@:access(app.EditorScene) class SceneReferenceRepair {
+class SceneReferenceRepair {
   public static function selectedReferenceIssues(scene:EditorScene):Array<CadReferenceIssue> {
     var issues:Array<CadReferenceIssue> = [];
     var feature = scene.activeSketchEdit != null ? null : scene.selectedCadFeature(scene.selectedId);

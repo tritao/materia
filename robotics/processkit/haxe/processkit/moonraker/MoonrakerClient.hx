@@ -42,19 +42,18 @@ class MoonrakerRequest {
   public private(set) var uploadedBytes = 0;
   /** Seconds it may take once it is sent. */
   public final timeout:Float;
-  final method:String;
-  final target:String;
-  final headers:Map<String, String>;
-  final body:Bytes;
-  final complete:HttpResponse->Void;
-  final failed:Null<MoonrakerError->Void>;
-  var exchange:Null<HttpExchange> = null;
-  var reply:Null<HttpResponse> = null;
-  var failure:Null<MoonrakerError> = null;
-  var deadline = 0.0;
+  internal final method:String;
+  internal final target:String;
+  internal final headers:Map<String, String>;
+  internal final body:Bytes;
+  internal final complete:HttpResponse->Void;
+  internal final failed:Null<MoonrakerError->Void>;
+  internal var exchange:Null<HttpExchange> = null;
+  internal var reply:Null<HttpResponse> = null;
+  internal var failure:Null<MoonrakerError> = null;
+  internal var deadline = 0.0;
 
-  @:allow(processkit.moonraker.MoonrakerClient)
-  function new(lane:MoonrakerLane,
+  internal function new(lane:MoonrakerLane,
       method:String,
       target:String,
       headers:Map<String, String>,
@@ -73,6 +72,8 @@ class MoonrakerRequest {
     this.failed = failed;
   }
 
+  internal function setUploadedBytes(bytes:Int):Void uploadedBytes = bytes;
+
   /** The part of the body that has gone out, 0 to 1. */
   public function progress():Float return bodyBytes == 0 ? 0.0 : Math.min(1.0, uploadedBytes / bodyBytes);
 }
@@ -86,7 +87,6 @@ class MoonrakerRequest {
  * client goes on. Only a question that cannot be delivered or is not answered within `timeout` seconds is the client's
  * `fault`, and ends it: the machine is not there, and everything outstanding fails with it.
  */
-@:access(processkit.moonraker.MoonrakerRequest)
 class MoonrakerClient implements std.Disposable {
   final client:HttpClient;
   final secure:Bool;
@@ -465,7 +465,7 @@ class MoonrakerClient implements std.Disposable {
     request.maxResponseBytes = 64 * 1024 * 1024;
     var sent = client.send(request);
     next.exchange = sent;
-    sent.onProgress(progress -> next.uploadedBytes = progress.uploaded.toInt());
+    sent.onProgress(progress -> next.setUploadedBytes(progress.uploaded.toInt()));
     sent.complete.onComplete(outcome -> {
       if (closed || next.exchange != sent) return;
       next.exchange = null;

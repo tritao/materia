@@ -12,7 +12,7 @@ import nativekit.scene.Transform;
 import nativekit.scene.TransformUpdate;
 
 /** Shows derived geometry in place of authored objects: simulated stock and the runtime meshes of machines and previews. */
-@:access(app.EditorScene) class SceneRuntimeGeometry {
+class SceneRuntimeGeometry {
   public static function plainGeometry(owner:EditorScene, id:String, kind:String, width:Float,
       height:Float, depth:Float):GeometryData return kind == StockSimulationSession.KIND ? stockSimulationFor(owner, id,
     width,

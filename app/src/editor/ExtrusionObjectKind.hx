@@ -10,7 +10,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 
 /** Authored library parts retain their recipe and use scene-level history. */
-@:access(app.EditorScene) class ExtrusionObjectKind implements ObjectKindProvider {
+class ExtrusionObjectKind implements ObjectKindProvider {
   public static inline var KIND = "cad-extrusion-library";
 
   public function new() {}

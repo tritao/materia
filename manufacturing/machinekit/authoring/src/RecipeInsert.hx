@@ -9,7 +9,6 @@ import std.json.Json;
 import projectkit.authoring.ProjectReader;
 
 /** Assemble declarations, shared types, occurrences and mates in one source-preserving edit. */
-@:access(machinekit.authoring.RecipeDocument)
 class RecipeInsert {
   final source:RecipeDocument;
   var contract:RecipeContract;

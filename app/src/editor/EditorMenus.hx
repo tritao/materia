@@ -30,7 +30,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** The editor's menus, popups and dialogs: everything that opens over the workspace. */
-@:access(app.Main.ReferenceEditorApp) class EditorMenus {
+class EditorMenus {
   /** The open menus, popups and dialogs over the workspace, in stacking order. A document dialog replaces them all. */
   public static function layers(app:ReferenceEditorApp):Array<StackChild> {
     var layers:Array<StackChild> = [];

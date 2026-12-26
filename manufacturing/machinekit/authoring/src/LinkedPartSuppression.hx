@@ -7,7 +7,6 @@ import std.expression.Evaluator;
  * Persistent suppression of `linkedPart` blocks. A suppressed part keeps its source, ID and placement but has no
  * occurrence in any projection. Relations and patterns that need it are refused rather than suppressed with it.
  */
-@:access(machinekit.authoring.RecipeDocument)
 class LinkedPartSuppression {
   static inline final FIELD = "suppressed";
 

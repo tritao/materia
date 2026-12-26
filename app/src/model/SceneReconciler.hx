@@ -15,7 +15,7 @@ import nativekit.scene.NodeId;
 import nativekit.scene.Transaction;
 
 /** Stages record reconciliation and commits scene, CAD, and selection changes atomically. */
-@:access(app.EditorScene) class SceneReconciler {
+class SceneReconciler {
   static function sameWorker(a:Null<app.WorkerObjectData>, b:Null<app.WorkerObjectData>):Bool {
     if (a == null || b == null) return a == null && b == null;
     if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
@@ -341,7 +341,7 @@ import nativekit.scene.Transaction;
 
 }
 /** All fallible scene-edit work staged before the native transaction commits. */
-@:access(app.EditorScene) private class PreparedSceneEdit {
+private class PreparedSceneEdit {
   public final transaction:Transaction;
   public final objects:Array<EditorSceneObject>;
   public final bridgeEntries:Map<String, EditorSceneRuntimeObject>;

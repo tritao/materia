@@ -54,7 +54,7 @@ class ArchKitPanel {
     {id: "Delivery", label: "Delivery"}
   ];
 
-  static function isDocumentView(tool:String):Bool {
+  internal static function isDocumentView(tool:String):Bool {
     return tool == "Section" || tool == "Elevation" || tool == "Sheet" || tool == "Quantities" || tool == "Delivery";
   }
 
@@ -168,7 +168,7 @@ class ArchKitPanel {
   }
 
   /** Cancels the terrain edit in progress, as Escape in the plan does, or else returns to Select. */
-  static function leaveTool(state:ArchitectureSession):Void {
+  internal static function leaveTool(state:ArchitectureSession):Void {
     if (state.controlData != null) state.showControls(null);
     else if (state.drainEdit != null || state.editingEdges || state.lineIndex != -2 || state.ringIndex >= 0)
       state.beginSurveyPath(-2);

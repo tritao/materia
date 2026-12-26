@@ -18,7 +18,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 
 /** Regenerates the existing project inside its shared history; authored attachments keep stable parent IDs. */
-@:access(app.ProjectDocumentSession) @:access(app.EditorScene) class ExtrusionFrameEditing {
+class ExtrusionFrameEditing {
   public static function settings(session:ProjectDocumentSession):Null<ExtrusionFrameBuilder> {
     var recipe = session.recipeDocument, definition = session.projectAssemblyDefinition;
     if (recipe == null || definition == null || definition.id != "rectangular-extrusion-frame") return null;
@@ -158,16 +158,16 @@ import materia.project.SceneArtifact;
       var oldRecipe = session.recipeDocument;
       try {
         session.scene.refreshGenerated(data, evaluated.geometryBySnapshot);
-        session.recipeDocument = recipe;
+        session.setRecipeDocument(recipe);
         session.projectBaseline = evaluated.objects;
         session.configureAssembly(session.scene, overlaid.definition);
         session.installAssemblyRuntime(overlaid.definition, state, evaluated.localCentersByDefinition,
           evaluated.metresPerUnit, record.assemblyDependentJoints, evaluated.faceDescriptorsByDefinition,
           overlaid.overlay, definition, overlaid.problem);
-        session.projectPhysical = evaluated.physical;
+        session.setProjectPhysical(evaluated.physical);
         session.scene.refreshAssemblyProperties();
       } catch (failure:Exception) {
-        session.recipeDocument = oldRecipe;
+        session.setRecipeDocument(oldRecipe);
         throw failure;
       }
     }

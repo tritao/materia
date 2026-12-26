@@ -29,7 +29,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** The Sketch dock panel, viewport corner controls and tool strip on keyless Haxeon UI. */
-@:access(app.Main.ReferenceEditorApp) @:access(app.EditorScene) class SketchPanel {
+class SketchPanel {
   /** The tools the strip over the viewport offers; the Sketch panel has them all. */
   static final STRIP_TOOLS:Array<String> = ["select", "line", "rectangle", "circle", "arc", "trim", "dimension"];
 

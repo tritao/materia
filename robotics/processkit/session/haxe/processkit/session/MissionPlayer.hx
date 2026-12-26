@@ -106,7 +106,6 @@ typedef MissionProgress = {
  * In background playback a worker thread runs the mission, so its fields are plain and belong to that thread. Views
  * follow `presentation`: each tick leaves an immutable `MissionStatus`, which `present` shows on the UI thread.
  */
-@:access(processkit.session.MissionHandling)
 class MissionPlayer implements SessionMember implements SessionRetry implements SessionRunState implements SessionVirtualDeviceWait {
   public function failedRobot():Null<String> return failure == null ? null : robot.robot.id();
 

@@ -59,16 +59,16 @@ class EditorPerspectiveViewport implements View implements Observable implements
   var cosmeticThreadsVisible:Bool = true;
 
   public final key:String;
-  final scene:EditorScene;
+  internal final scene:EditorScene;
   public var selectionTree:Null<EditorSceneTree> = null;
-  var pressLocalX = 0.0;
-  var pressLocalY = 0.0;
-  var pressObjectId = "scene";
-  var pressButton = -1;
-  var dragAttempted = false;
-  final host:UiHostContext;
+  internal var pressLocalX = 0.0;
+  internal var pressLocalY = 0.0;
+  internal var pressObjectId = "scene";
+  internal var pressButton = -1;
+  internal var dragAttempted = false;
+  internal final host:UiHostContext;
   // What paint() renders with and last rendered: written while painting, so no build reads them reactively.
-  @:unobservable var renderer:Null<SceneRenderer> = null;
+  @:unobservable internal var renderer:Null<SceneRenderer> = null;
   final style:LayoutStyle;
   @:unobservable var surface:Null<GraphicsSurface> = null;
   @:unobservable var renderedRevision:String = "";
@@ -77,8 +77,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var retainedFocusView:Null<SceneView>;
   @:unobservable var retainedFocusViewKey:String = "";
   // Input and overlays use layout pixels; the GPU texture can be smaller on large displays.
-  @:unobservable var viewportWidth:Float = 1.0;
-  @:unobservable var viewportHeight:Float = 1.0;
+  @:unobservable internal var viewportWidth:Float = 1.0;
+  @:unobservable internal var viewportHeight:Float = 1.0;
   @:unobservable var renderedViewportWidth:Float = 0.0;
   @:unobservable var renderedViewportHeight:Float = 0.0;
   @:unobservable var renderedWidth:Int = 0;
@@ -104,9 +104,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
   var lightingPreset:Int = 0;
   @:unobservable var renderCount:Int = 0;
   @:unobservable var lastRenderSeconds:Float = 0.0;
-  @:unobservable var lastViewSetupSeconds:Float = 0.0;
+  @:unobservable internal var lastViewSetupSeconds:Float = 0.0;
   @:unobservable var totalRenderSeconds:Float = 0.0;
-  final camera:PerspectiveCamera = new PerspectiveCamera();
+  internal final camera:PerspectiveCamera = new PerspectiveCamera();
   /** The history revision last looked at for a new sheet base. */
   @:unobservable var sheetHistoryRevision:Int = -1;
   /** The sheet base last found new, so that a redo of it does not turn the view again. */
@@ -114,12 +114,12 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** A new sheet base the view has yet to turn to, while an earlier turn is under way. */
   @:unobservable var pendingSheetBase:Null<SheetBaseFeature>;
   final overlays:ViewportOverlays;
-  final sketchOverlay:ViewportSketchOverlay;
-  @:unobservable var benchmarkGeometry:Null<ResolvedLayoutItem>;
-  @:unobservable var benchmarkDragging = false;
-  @:unobservable var benchmarkX = 0.0;
-  @:unobservable var benchmarkY = 0.0;
-  @:unobservable var benchmarkInputs:Array<{
+  internal final sketchOverlay:ViewportSketchOverlay;
+  @:unobservable internal var benchmarkGeometry:Null<ResolvedLayoutItem>;
+  @:unobservable internal var benchmarkDragging = false;
+  @:unobservable internal var benchmarkX = 0.0;
+  @:unobservable internal var benchmarkY = 0.0;
+  @:unobservable internal var benchmarkInputs:Array<{
     startedAtSeconds:Float,
     inputMilliseconds:Float,
     yaw:Float,
@@ -133,7 +133,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     ViewportInputController.benchmarkOrbitStep(this, context);
   public private(set) var presentation:Null<PresentationController>;
   @:unobservable var presentationCenters:Null<ReadonlyMap<String, Array<Float>>>;
-  @:unobservable var presentationScale = 1.0;
+  @:unobservable internal var presentationScale = 1.0;
   // Published frame state; changed only by the owner update phase.
   var presentationResult:Null<PresentationFrame>;
   var presentationRevision = "";
@@ -147,20 +147,20 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var presentationCameraDirty = true;
   @:unobservable var presentationTarget:Null<Array<Float>>;
   @:unobservable var presentationCameraView:Null<String>;
-  var readOnly = false;
-  var inspectionZoom:Float = 1;
+  internal var readOnly = false;
+  internal var inspectionZoom:Float = 1;
   public var onInspectionZoom:Null<Float->Void> = null;
   /** Section edits go through the document owner so a general plane can survive save/reopen. */
   public var onSectionEdit:Null<Array<SectionPlane>->Void> = null;
 
-  var offsetOriginal:Null<PresentationController>;
+  internal var offsetOriginal:Null<PresentationController>;
   var offsetSelectionRevision:Int = -1;
-  var offsetDraft:Null<ExplodeOffset>;
+  internal var offsetDraft:Null<ExplodeOffset>;
   var offsetSaved:Null<ExplodeOffset->Void>;
   var offsetAxis:Array<Float> = [];
-  var offsetDragAxis:Array<Float> = [];
-  var offsetDragDistance = 0.0;
-  var offsetHandleLength = 0.0;
+  internal var offsetDragAxis:Array<Float> = [];
+  internal var offsetDragDistance = 0.0;
+  internal var offsetHandleLength = 0.0;
 
   /** Drag an occurrence along its existing parent-frame direction; new offsets start along parent Z. */
   public function beginPresentationOffsetEdit(id:Null<String>, save:ExplodeOffset->Void):Bool {
@@ -206,7 +206,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     host.requestFrame();
     return true;
   }
-  function previewPresentationOffset(distance:Float):Void {
+  internal function previewPresentationOffset(distance:Float):Void {
     var original = offsetOriginal, draft = offsetDraft;
     if (original == null || draft == null) return;
     var updatedDraft = ViewportPresentation.withDistance(draft, distance);
@@ -235,7 +235,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     lightingRevision++;
     host.requestFrame();
   }
-  function finishPresentationOffsetEdit(keep:Bool):Void {
+  internal function finishPresentationOffsetEdit(keep:Bool):Void {
     var draft = offsetDraft, save = offsetSaved;
     cancelPresentationOffsetEdit();
     if (keep && draft != null && save != null) {
@@ -247,7 +247,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       save(draft);
     }
   }
-  function offsetHandle(width:Float, height:Float):Null<Array<Float>> {
+  internal function offsetHandle(width:Float, height:Float):Null<Array<Float>> {
     var draft = offsetDraft;
     if (draft == null || offsetAxis.length != 3) return null;
     var item = scene.object("project:" + draft.select.occurrence);
@@ -452,7 +452,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     host.requestFrame();
   }
 
-  function displayPoses():Null<Array<SimulationPoseVisual>> {
+  internal function displayPoses():Null<Array<SimulationPoseVisual>> {
     final preview = editPoses;
     if (preview != null && !simulationActive && presentation == null) return preview;
     return presentation == null ? (simulationActive ? simulationPoses : null) : presentationPoses;
@@ -503,53 +503,53 @@ class EditorPerspectiveViewport implements View implements Observable implements
     presentationTarget = point;
     presentationCameraView = frame.view;
   }
-  function inspectionLensScale():Float {
+  internal function inspectionLensScale():Float {
     if (!readOnly) return 1;
     var fov = Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
     return Math.tan(fov * Math.PI / 360) / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360);
   }
   public var parameters:Null<ViewportParameters>;
-  static inline final PARAMETER_DRAG = 10;
-  var parameterRevision = 0;
+  internal static inline final PARAMETER_DRAG = 10;
+  internal var parameterRevision = 0;
   function parameterKey():String return parameterRevision + ":" + (parameters?.key() ?? "");
-  var navigationPointer:Null<Int> = null;
-  var navigationMode:Int = 0;
+  internal var navigationPointer:Null<Int> = null;
+  internal var navigationMode:Int = 0;
   /** Last surface pivot, retained for empty-space drags and fixed during each gesture. */
-  var orbitPivot:Null<Array<Float>> = null;
+  internal var orbitPivot:Null<Array<Float>> = null;
   /** When the last touchpad orbit scroll arrived, in platform seconds; a longer pause starts a new gesture. */
-  var touchpadOrbitAt = Math.NEGATIVE_INFINITY;
-  static inline final TOUCHPAD_GESTURE_PAUSE = 0.25;
+  internal var touchpadOrbitAt = Math.NEGATIVE_INFINITY;
+  internal static inline final TOUCHPAD_GESTURE_PAUSE = 0.25;
   /** Called with window coordinates when a right click (a press that neither dragged nor flew) asks for the context menu. */
   public var onContextMenu:Null<(Float, Float) -> Void> = null;
-  final flyKeys:Map<Int, Bool> = new Map();
-  var flyFast:Bool = false;
-  var sketchDragRevision:Int = 0;
-  var pointerX:Float = 0.0;
-  var pointerY:Float = 0.0;
-  var pointerStartX:Float = 0.0;
-  var pointerStartY:Float = 0.0;
-  var pointerMoved:Bool = false;
-  var hoveredObjectId:Null<String> = null;
-  var hoveredFaceIndex:Int = -1;
-  var hoverRevision:Int = 0;
+  internal final flyKeys:Map<Int, Bool> = new Map();
+  internal var flyFast:Bool = false;
+  internal var sketchDragRevision:Int = 0;
+  internal var pointerX:Float = 0.0;
+  internal var pointerY:Float = 0.0;
+  internal var pointerStartX:Float = 0.0;
+  internal var pointerStartY:Float = 0.0;
+  internal var pointerMoved:Bool = false;
+  internal var hoveredObjectId:Null<String> = null;
+  internal var hoveredFaceIndex:Int = -1;
+  internal var hoverRevision:Int = 0;
   /** Where the cursor last was over the viewport (viewport coordinates), so the hover can be tested again when the scene changes under it. */
-  var cursorInside:Bool = false;
-  var cursorX:Float = 0.0;
-  var cursorY:Float = 0.0;
-  @:unobservable var hoverSceneRevision:Int = -1;
-  var objectDrag:Null<PerspectiveSceneDrag> = null;
+  internal var cursorInside:Bool = false;
+  internal var cursorX:Float = 0.0;
+  internal var cursorY:Float = 0.0;
+  @:unobservable internal var hoverSceneRevision:Int = -1;
+  internal var objectDrag:Null<PerspectiveSceneDrag> = null;
   /** An IK drag of a joint-driven part: the pressed point follows a screen-parallel plane. */
-  var assemblyDrag:Null<FrameAssemblyDrag> = null;
-  var assemblyDragPlane:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
-  var assemblyDragRevision:Int = 0;
+  internal var assemblyDrag:Null<FrameAssemblyDrag> = null;
+  internal var assemblyDragPlane:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+  internal var assemblyDragRevision:Int = 0;
   /** The face mate being picked (see `MatePickTool`), or null. */
-  var matePick:Null<MatePickTool> = null;
-  var matePickRevision:Int = 0;
-  var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
-  var extrusionPickCancelled:Null<Void->Void> = null;
+  internal var matePick:Null<MatePickTool> = null;
+  internal var matePickRevision:Int = 0;
+  internal var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
+  internal var extrusionPickCancelled:Null<Void->Void> = null;
   /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
-  var sketchGesture:Bool = false;
-  @:unobservable var lastPartClick:Null<{
+  internal var sketchGesture:Bool = false;
+  @:unobservable internal var lastPartClick:Null<{
     step:cadkit.parametric.DocumentHxon.HxonTimelineStep,
     face:Int,
     x:Float,
@@ -557,22 +557,22 @@ class EditorPerspectiveViewport implements View implements Observable implements
     time:Float
   }>;
   /** The last press that went to a sketch tool (seconds, viewport pixels), to tell a double click. */
-  @:unobservable var sketchLastPressTime:Float = -1.0;
-  @:unobservable var sketchLastPressX:Float = 0.0;
-  @:unobservable var sketchLastPressY:Float = 0.0;
+  @:unobservable internal var sketchLastPressTime:Float = -1.0;
+  @:unobservable internal var sketchLastPressX:Float = 0.0;
+  @:unobservable internal var sketchLastPressY:Float = 0.0;
   /** The last pointer position a sketch tool saw (viewport pixels), for a release that comes without one. */
-  @:unobservable var sketchPointerX:Float = 0.0;
-  @:unobservable var sketchPointerY:Float = 0.0;
+  @:unobservable internal var sketchPointerX:Float = 0.0;
+  @:unobservable internal var sketchPointerY:Float = 0.0;
   /** A dimension label being dragged (navigation mode 6): which, where the drag began in sketch units, and the label's offset then. */
-  @:unobservable var labelDragId:Null<String> = null;
-  @:unobservable var labelDragStart:Null<app.editor.SketchViewportInput.SketchViewportPoint> = null;
-  @:unobservable var labelDragOrigin:Array<Float> = [0.0, 0.0];
+  @:unobservable internal var labelDragId:Null<String> = null;
+  @:unobservable internal var labelDragStart:Null<app.editor.SketchViewportInput.SketchViewportPoint> = null;
+  @:unobservable internal var labelDragOrigin:Array<Float> = [0.0, 0.0];
   var sliceEnabled:Bool = false;
   var sliceRevision:Int = 0;
-  var gridSnapEnabled:Bool = false;
-  var gridStep:Float = app.editor.EditorGrid.STEP;
+  internal var gridSnapEnabled:Bool = false;
+  internal var gridStep:Float = app.editor.EditorGrid.STEP;
   var gridVisible:Bool = true;
-  var simulationActive:Bool = false;
+  internal var simulationActive:Bool = false;
   /** Samples per pixel the editor asked for, and what the renderer was last given. */
   var sampleCountRequested:Int = 1;
   @:unobservable var sampleCountEffective:Int = 1;
@@ -695,7 +695,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     return context.buildKeyed(new Key(key), new PerspectiveViewportComponent(this));
 
   /** The viewport's node, built in its component's scope. */
-  function render(context:BuildContext):ViewRoot {
+  internal function render(context:BuildContext):ViewRoot {
     var id = context.rootId("perspective");
     var node = context.createNode(id, LayoutVisualKind.Custom, style);
     node.onResolved(geometry -> {
@@ -1363,7 +1363,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     clipBoundsRevision = revision;
   }
 
-  function fitCameraClipRange():Void {
+  internal function fitCameraClipRange():Void {
     updateClipBounds();
     final extra = visiblePreview()?.previewBounds();
     if (extra != null) clipBounds.push(extra);
@@ -1602,7 +1602,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     return annotations.throughGeometry ? null : pickView(displayPoses(), projection);
 
   /** The posed, visible, sectioned scene picking tests, without any hover or collision highlight. */
-  function pickView(poses:Null<Array<SimulationPoseVisual>>, ?projection:Transform):SceneView
+  internal function pickView(poses:Null<Array<SimulationPoseVisual>>, ?projection:Transform):SceneView
     return sectionView(scene.configureRenderView(new SceneView(), projection ?? camera.viewProjection(aspect()), poses,
       null, -1, null, cosmeticThreadsVisible));
 
@@ -1654,7 +1654,6 @@ class PerspectivePointer {
 }
 
 /** The component an `EditorPerspectiveViewport` mounts: one viewport, equal to itself. */
-@:access(app.EditorPerspectiveViewport)
 private struct PerspectiveViewportComponent implements Component implements Equatable {
   final viewport:EditorPerspectiveViewport;
 

@@ -7,7 +7,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 
 /** Commands on any scene object, whichever workbench its kind belongs to. */
-@:access(app.Main.ReferenceEditorApp) class SceneObjectCommands {
+class SceneObjectCommands {
   /** Whether Delete applies to a building element. ArchitectureSession decides, and explains a refusal. */
   static function canDeleteBuildingElement(app:ReferenceEditorApp):Bool {
     final editing = app.session.architecture, viewport = app.perspectiveViewport;

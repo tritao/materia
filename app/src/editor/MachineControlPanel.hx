@@ -34,8 +34,7 @@ import spatialkit.Metres;
 import spatialkit.Radians;
 
 /** Manual travel testing in design mode, independent of the selected component. */
-@:access(app.Main
-  .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class MachineControlPanel implements Observable {
+class MachineControlPanel implements Observable {
   var drafts:Map<String, String> = [];
   /** Axes with detents that the user has set to turn freely instead of clicking into their positions. */
   var freeAxes:Map<String, Bool> = [];

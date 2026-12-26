@@ -77,7 +77,7 @@ private typedef ThreadGroup = {
  * Runtime children derived from the base mesh: cosmetic threads, and the knurling and scales of surface details. They share its
  * pose, appearance and highlight state, and are shown or hidden together.
  */
-@:access(app.EditorScene) class CosmeticThreadPresentation {
+class CosmeticThreadPresentation {
   final groups:Map<String, ThreadGroup> = [];
   final textures:Map<String, ThreadTextures> = [];
   /**

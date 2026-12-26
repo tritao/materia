@@ -20,7 +20,7 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** CLI argument parsing, headless snapshot runner, desktop host setup, live-reload state, and diagnostics for `Main`. */
-@:access(app.Main) @:access(app.ReferenceEditorApp) class EditorLauncher {
+class EditorLauncher {
   public static function main():Int {
     var args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
     for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
@@ -287,7 +287,7 @@ import std.json.JsonValue;
         new SceneFileDialogs(context),
         launch.projectVariant);
       activeEditor = editor;
-      Main.liveEditor = editor;
+      Main.setLiveEditor(editor);
       for (arg in args) if (arg.startsWith("--project-action=")) editor.projectInitialAction =
         arg.removePrefix("--project-action=");
       for (arg in args) if (arg.startsWith("--msaa=")) {

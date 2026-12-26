@@ -54,7 +54,7 @@ class ExtrusionBrowser implements Observable {
 
   public function new() entries = ExtrusionLibrary.search();
 
-  static function isUnsignedDecimal(text:String, allowExponent:Bool):Bool {
+  internal static function isUnsignedDecimal(text:String, allowExponent:Bool):Bool {
     if (text == "") return false;
     var cursor = new std.text.TextCursor(text), digits = 0;
     while (!cursor.atEnd()) {

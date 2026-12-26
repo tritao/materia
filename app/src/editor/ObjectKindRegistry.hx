@@ -65,7 +65,7 @@ class ObjectKindRegistry {
   }
 }
 
-@:access(app.EditorScene) private class BuiltinObjectKind implements ObjectKindProvider {
+private class BuiltinObjectKind implements ObjectKindProvider {
   final kind:String;
   final section:String;
   final label:String;

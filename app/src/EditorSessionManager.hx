@@ -46,7 +46,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import std.json.Json;
 
 /** Multi-tab document/project lifecycle, background jobs, workspace panels, commands, and modes for `ReferenceEditorApp`. */
-@:access(app.ReferenceEditorApp) class EditorSessionManager {
+class EditorSessionManager {
   public static function makeTab(app:ReferenceEditorApp,
       tabSession:ProjectDocumentSession):app.editor.DocumentTabBar.DocumentTab {
     final number = app.nextTabId++;

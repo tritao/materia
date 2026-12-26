@@ -20,7 +20,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 
 /** Runtime mission status in a dock panel or viewport card. */
-@:access(app.MissionController) class MissionStatusView {
+class MissionStatusView {
   public static function build(controller:MissionController,
       tokens:ThemeTokens, ?showSteps:Void->Void):View {
     return new MissionStatusContent(controller, tokens, showSteps);
@@ -30,7 +30,7 @@ import haxeon.ui.widgets.text.Text;
   public static function headline(view:View):Null<View>
     return view is MissionStatusContent ? view.headline() : null;
 
-  static function describeHeadline(controller:MissionController, tokens:ThemeTokens):View {
+  internal static function describeHeadline(controller:MissionController, tokens:ThemeTokens):View {
     var state = controller.snapshot();
     return new Text(state.status, null, statusColor(controller, state, tokens),
       TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
@@ -48,7 +48,7 @@ import haxeon.ui.widgets.text.Text;
     return progress != null && progress.phase == "complete" ? tokens.success : tokens.textPrimary;
   }
 
-  static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>):View {
+  internal static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>):View {
     var state = controller.snapshot();
     var machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
     var machining = state.machining;
@@ -77,7 +77,7 @@ import haxeon.ui.widgets.text.Text;
   }
 }
 
-@:access(app.editor.MissionStatusView) private class MissionStatusContent implements View {
+private class MissionStatusContent implements View {
   final controller:MissionController;
   final tokens:ThemeTokens;
   final showSteps:Null<Void->Void>;
@@ -92,7 +92,7 @@ import haxeon.ui.widgets.text.Text;
   public function headline():View return new MissionHeadline(controller, tokens);
 }
 
-@:access(app.editor.MissionStatusView) private class MissionHeadline implements View {
+private class MissionHeadline implements View {
   final controller:MissionController;
   final tokens:ThemeTokens;
   public function new(controller:MissionController, tokens:ThemeTokens) {

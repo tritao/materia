@@ -19,7 +19,6 @@ typedef LinkedAssemblyProposal = {
  * host read the documents that source needs from its project, then `publish` it. The host checks that each document
  * has the kind its link expects. Other source text is kept.
  */
-@:access(machinekit.authoring.RecipeDocument)
 class LinkedAssemblyEdit {
   /** The fields of a `placement` block. */
   public static final AXES = ["x", "y", "z", "roll", "pitch", "yaw"];

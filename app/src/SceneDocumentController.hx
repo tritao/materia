@@ -4,7 +4,7 @@ import materia.project.FileAccess;
 import std.Observable;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
-@:access(app.ArchitectureSession) class SceneDocumentController implements Observable {
+class SceneDocumentController implements Observable {
   public final session:ProjectDocumentSession;
   final choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void;
   final changed:Void->Void;

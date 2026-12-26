@@ -27,9 +27,9 @@ import std.Observable;
 /** Drafts belong to one plan snapshot. Undo and document edits dismiss them. */
 class AssemblyPanel implements Observable {
   public var open = false;
-  final library = new MaterialPanel();
+  internal final library = new MaterialPanel();
   var active = "";
-  var base:Null<Plan>;
+  internal var base:Null<Plan>;
   var mode = "";
   var layer = "";
   var name = "";

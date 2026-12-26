@@ -20,7 +20,7 @@ import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes.Result as NativeResult;
 
 /** Real Motedis products; technical downloads are never presented as verified native recipes. */
-@:access(app.Main.ReferenceEditorApp) class MotedisCatalogPanel {
+class MotedisCatalogPanel {
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     var state = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
     var style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};

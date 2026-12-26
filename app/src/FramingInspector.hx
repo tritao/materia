@@ -100,7 +100,7 @@ class FramingInspector {
   }
 
   /** A code such as `LIP_NOTCH` as words: "Lip notch". */
-  static function words(code:String):String {
+  internal static function words(code:String):String {
     if (code == "") return "";
     final next = code.indexAfter(code.startIndex());
     return code.slice(code.startIndex(), next).toUpperCase() + code.slice(next).toLowerCase().replace("_", " ");
