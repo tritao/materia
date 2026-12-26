@@ -12,12 +12,17 @@ function save(path:String, text:String):Void
 
 function main():Void {
   final args = Environment.arguments();
-  final fabrication = args[0] == "--fabrication";
-  final audit = args[0] == "--audit";
+  if (args.length > 0 && args[0] == "--solid-clashes") {
+    final code = SolidClashCli.run(args.slice(1));
+    if (code != 0) Environment.exit(code);
+    return;
+  }
+  final fabrication = args.length > 0 && args[0] == "--fabrication";
+  final audit = args.length > 0 && args[0] == "--audit";
   if (fabrication || audit) args.shift();
   if (args.length != 2 || !args[0].endsWith(".hxon")
     || !args[1].endsWith(fabrication ? ".zip" : audit ? ".csv" : ".ifc"))
-    throw new Exception("Expected building.hxon output.ifc, --audit building.hxon report.csv or --fabrication building.hxon issue.zip");
+    throw new Exception("Expected building.hxon output.ifc, --audit building.hxon report.csv, --fabrication building.hxon issue.zip or --solid-clashes building.hxon [--csv]");
   final source = switch DocumentVariant.open(args[0]) {
     case Ok(text): text;
     case Err(error): throw new Exception(error);

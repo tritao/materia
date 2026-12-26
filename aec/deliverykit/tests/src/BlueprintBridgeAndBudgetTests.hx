@@ -1,4 +1,10 @@
+import archkit.DoorBlueprint;
+import archkit.ElectricalCabinetBlueprint;
+import archkit.HvacUnitBlueprint;
+import archkit.KitchenCabinetBlueprint;
 import archkit.Plan;
+import archkit.SanitaryFixtureBlueprint;
+import archkit.ServiceFrameBlueprint;
 import archkit.WindowBlueprint;
 import componentkit.Blueprint;
 import componentkit.ComponentContract.ParameterHints;
@@ -16,6 +22,7 @@ import deliverykit.WallLiningBudget.WallLiningConfig;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.authoring.ComponentLockfile;
+import projectkit.authoring.DocumentVariant;
 import std.expression.Value;
 import std.test.Expect;
 import std.time.DateTime;
@@ -26,6 +33,8 @@ import supplykit.SupplyAccounting.SupplyStatus;
 import supplykit.SupplyCatalog;
 
 final wallFinishesSource = Embed.text("../../../archkit/examples/wall-finishes.hxon");
+final housingT2M3Source = Embed.text("../../../framingkit/examples/housing-t2-m3.hxon");
+final housingPanelsSource = Embed.text("../../../framingkit/examples/housing-panels.hxon");
 
 function approx(actual:Float, expected:Float, tol:Float = 1e-3):Void
   Expect.that((actual - expected).abs() <= tol, '$actual, expected $expected');
@@ -541,21 +550,184 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.that(!openBudget.byMaterial[0].needsHorizontalJoint);
   Expect.that(openBudget.account.verifyComplete().isOk());
 
-  // Merging WallLiningBudget account with BlueprintBomBridge account preserves uniqueness and verifies cleanly.
+  // Merging WallLiningBudget account with BlueprintBomBridge.fromPlan preserves uniqueness and verifies cleanly.
   final winPlan = Plan.load(withOpenings).unwrap();
   final pins = KitLockfile.pinsFromPlan(winPlan).unwrap();
-  Expect.equal(pins.length, 2);
-  final winAccount = BlueprintBomBridge.fromBlueprints([
-    for (p in pins) new BlueprintEntry(p.id, p.blueprint)
-  ], new BlueprintBomOptions(supplyLines: [
+  Expect.equal(pins.length, 4);
+  final compAccount = BlueprintBomBridge.fromPlan(winPlan, new BlueprintBomOptions(supplyLines: [
     "window_fixed_2000x1400" => "WIN-2000",
-    "window_fixed_1200x1200" => "WIN-1200"
+    "window_fixed_1200x1200" => "WIN-1200",
+    "door_hinged_900x2100" => "DOOR-900",
+    "door_hinged_800x2100" => "DOOR-800"
   ])).unwrap();
 
   final combined = new QuantityAccount("R-house", "combined");
   combined.merge(openBudget.account, "linings").unwrap();
-  combined.merge(winAccount, "components").unwrap();
+  combined.merge(compAccount, "components").unwrap();
   Expect.that(combined.verifyComplete().isOk());
   // Re-merging under the same prefix fails duplicate physical path detection.
-  Expect.that(combined.merge(winAccount, "components").isErr());
+  Expect.that(combined.merge(compAccount, "components").isErr());
+}
+
+// ============================================================================
+// 4. Full-Building KitLockfile & BlueprintBomBridge Coverage (housing-t2-m3)
+// ============================================================================
+
+@:test function fullBuildingHousingT2M3PinsDetectsDriftAndReconcilesBom():Void {
+  final plan = Plan.load(housingT2M3Source).unwrap();
+  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
+
+  // Verify every standard AEC component category is pinned deterministically.
+  function countKind(id:String):Int return pins.count(p -> p.blueprint.componentId == id);
+  Expect.equal(countKind(WindowBlueprint.ID), 6);
+  Expect.equal(countKind(DoorBlueprint.ID), 6);
+  Expect.equal(countKind(ElectricalCabinetBlueprint.ID), 2);
+  Expect.equal(countKind(HvacUnitBlueprint.ID), 6);
+  Expect.equal(countKind(SanitaryFixtureBlueprint.ID), 5);
+  Expect.equal(countKind(KitchenCabinetBlueprint.ID), 8);
+  Expect.equal(pins.length, 33);
+
+  // Deterministic lockfile capture and clean verification.
+  final lockA = KitLockfile.capturePlan(plan).unwrap();
+  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  Expect.equal(lockA, lockB);
+  final parsed = ComponentLockfile.parse(lockA).unwrap();
+  Expect.equal(parsed.packages.length, 6);
+  Expect.equal(parsed.occurrences.length, 33);
+  final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
+  Expect.that(cleanReport.clean);
+  Expect.equal(cleanReport.cleanEntries().length, 33);
+
+  // Mutate one component in each category (door, electrical box, sanitary fixture, kitchen cabinet, HVAC outdoor unit)
+  // and verify exact drift detection while all untouched components stay Clean.
+  var mutatedSource = housingT2M3Source;
+  mutatedSource = mutatedSource.replace('doorType "Entry" #de1 {\n    width = 1000mm',
+    'doorType "Entry" #de1 {\n    width = 1050mm');
+  mutatedSource =
+    mutatedSource.replace('serviceBox "Electrical board" #ef20 {\n    wall = "b1"\n    along = 2320mm\n    z = 1230mm\n    width = 360mm',
+    'serviceBox "Electrical board" #ef20 {\n    wall = "b1"\n    along = 2320mm\n    z = 1230mm\n    width = 420mm');
+  mutatedSource =
+    mutatedSource.replace('furniture "WC" #f124 {\n        x = 1190mm\n        y = space.id_a4.depth - 930mm\n        width = 700mm',
+    'furniture "WC" #f124 {\n        x = 1190mm\n        y = space.id_a4.depth - 930mm\n        width = 650mm');
+  mutatedSource =
+    mutatedSource.replace('furniture "Sink" #f103 {\n        x = 2489mm\n        y = space.id_a1.depth - 659mm\n        width = 600mm',
+    'furniture "Sink" #f103 {\n        x = 2489mm\n        y = space.id_a1.depth - 659mm\n        width = 750mm');
+  mutatedSource =
+    mutatedSource.replace('servicePoint "Living air conditioner outdoor unit" #eb12 {\n    device = "outdoor-unit"\n    wall = "b2"\n    along = 3200mm\n    offset = -450mm\n    height = 350mm',
+    'servicePoint "Living air conditioner outdoor unit" #eb12 {\n    device = "outdoor-unit"\n    wall = "b2"\n    along = 3200mm\n    offset = -450mm\n    height = 450mm');
+
+  final mutatedPlan = Plan.load(mutatedSource).unwrap();
+  final driftReport = KitLockfile.verifyPlan(mutatedPlan, lockA).unwrap();
+  Expect.that(!driftReport.clean);
+  final driftedIds = [for (e in driftReport.drifted()) e.id];
+  Expect.equal(driftedIds.length, 5);
+  Expect.that(driftedIds.contains("10/b1/d1"));
+  Expect.that(driftedIds.contains("10/service_box/ef20"));
+  Expect.that(driftedIds.contains("10/a4/f124"));
+  Expect.that(driftedIds.contains("10/a1/f103"));
+  Expect.that(driftedIds.contains("10/hvac/eb12"));
+  Expect.equal(driftReport.cleanEntries().length, 28);
+
+  // Upgrade lockfile to mutated plan and confirm clean re-verification.
+  final upgraded = KitLockfile.upgradePlan(mutatedPlan, lockA).unwrap();
+  Expect.equal(upgraded.updatedIds.length, 5);
+  Expect.equal(upgraded.unchangedIds.length, 28);
+  Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource).unwrap().clean);
+
+  // BlueprintBomBridge.fromPlan feeds all 33 blueprints into QuantityAccount with exact units & supply statuses.
+  final rawAccount = BlueprintBomBridge.fromPlan(plan, new BlueprintBomOptions(revision: "M3-raw")).unwrap();
+  Expect.equal(rawAccount.items.length, 33);
+  Expect.equal(rawAccount.unresolved().length, 33);
+  Expect.that(rawAccount.verifyComplete().isErr());
+  Expect.equal(requireItem(rawAccount, "10/b1/d1").quantity.unit, "un");
+  Expect.equal(requireItem(rawAccount, "10/b1/d3").quantity.unit, "un");
+  Expect.equal(requireItem(rawAccount, "10/service_box/ef20").quantity.unit, "ea");
+  Expect.equal(requireItem(rawAccount, "10/service_box/ef21").quantity.unit, "ea");
+  Expect.equal(requireItem(rawAccount, "10/hvac/ec229").quantity.unit, "ea");
+  Expect.equal(requireItem(rawAccount, "10/hvac/eb12").quantity.unit, "ea");
+  Expect.equal(requireItem(rawAccount, "10/a4/f124").quantity.unit, "ea");
+  Expect.equal(requireItem(rawAccount, "10/a1/f103").quantity.unit, "ea");
+
+  final suppliedOpts = new BlueprintBomOptions(supplyLines: [
+    WindowBlueprint.ID => "LOT-WINDOWS",
+    DoorBlueprint.ID => "LOT-DOORS",
+    ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
+    HvacUnitBlueprint.ID => "LOT-HVAC",
+    SanitaryFixtureBlueprint.ID => "LOT-SANITARY",
+    KitchenCabinetBlueprint.ID => "LOT-KITCHEN"
+  ], revision: "M3-reconciled");
+  final fullAccount = BlueprintBomBridge.fromPlan(plan, suppliedOpts).unwrap();
+  Expect.that(fullAccount.verifyComplete().isOk());
+  Expect.equal(fullAccount.items.length, 33);
+  approx(fullAccount.total("un", QuantityBasis.Net), 12.0);
+  approx(fullAccount.total("ea", QuantityBasis.Net), 21.0);
+  Expect.equal(requireItem(fullAccount, "10/service_box/ef20").status, SupplyStatus.Supplied("LOT-ELEC-ITED"));
+  Expect.equal(requireItem(fullAccount, "10/hvac/ec229").status, SupplyStatus.Supplied("LOT-HVAC"));
+  Expect.equal(requireItem(fullAccount, "10/a5/f127").status, SupplyStatus.Supplied("LOT-SANITARY"));
+  Expect.equal(requireItem(fullAccount, "10/a1/f109").status, SupplyStatus.Supplied("LOT-KITCHEN"));
+}
+
+@:test function fullBuildingPanelsVariantPinsAndExpandsServiceFrameSubAssemblies():Void {
+  final sources = [
+    "housing-t2-m3.hxon" => housingT2M3Source,
+    "housing-panels.hxon" => housingPanelsSource
+  ];
+  final composed = DocumentVariant.load("housing-panels.hxon", path -> {
+    final text = sources.get(path);
+    return text == null ? Err('Missing $path') : Ok(text);
+  }).unwrap() ?? throw new Exception("Expected panels variant");
+  final plan = Plan.load(composed.source).unwrap();
+
+  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
+  final serviceFramePins = [for (p in pins) if (p.blueprint.componentId == ServiceFrameBlueprint.ID) p];
+  Expect.equal(serviceFramePins.length, 2);
+  Expect.equal(pins.length, 35);
+
+  final lock = KitLockfile.capturePlan(plan).unwrap();
+  final parsed = ComponentLockfile.parse(lock).unwrap();
+  Expect.equal(parsed.packages.length, 7);
+  Expect.equal(parsed.occurrences.length, 35);
+  Expect.that(KitLockfile.verifyPlan(plan, lock).unwrap().clean);
+
+  // Mutate Bathroom water frame #fd10 width (narrower, still >= 1440mm) and verify drift on 10/service_frame/fd10.
+  final editedPanels = DocumentVariant.load("housing-panels.hxon", path -> switch path {
+    case "housing-t2-m3.hxon": Ok(housingT2M3Source);
+    case "housing-panels.hxon": Ok(housingPanelsSource.replace("width = 1882mm", "width = 1750mm"));
+    default: Err('Missing $path');
+  }).unwrap() ?? throw new Exception("Expected mutated panels variant");
+  final editedReport = KitLockfile.verifyPlan(Plan.load(editedPanels.source).unwrap(), lock).unwrap();
+  Expect.that(!editedReport.clean);
+  Expect.equal(editedReport.drifted().length, 1);
+  Expect.equal(editedReport.drifted()[0].id, "10/service_frame/fd10");
+
+  // BlueprintBomBridge.fromPlan recursively expands ServiceFrameBlueprint SubAssembly children
+  // (fd10 -> basin, wc; fd11 -> utility_basin, washer, water_heater) with explicit Included ownership!
+  final opts = new BlueprintBomOptions(supplyLines: [
+    WindowBlueprint.ID => "LOT-WINDOWS",
+    DoorBlueprint.ID => "LOT-DOORS",
+    ElectricalCabinetBlueprint.ID => "LOT-ELEC-ITED",
+    HvacUnitBlueprint.ID => "LOT-HVAC",
+    SanitaryFixtureBlueprint.ID => "LOT-SANITARY",
+    KitchenCabinetBlueprint.ID => "LOT-KITCHEN",
+    ServiceFrameBlueprint.ID => "LOT-PREFAB-SF"
+  ], includedOwners: [
+    "10/service_frame/fd10/basin" => "LOT-PREFAB-SF",
+    "10/service_frame/fd10/wc" => "LOT-PREFAB-SF",
+    "10/service_frame/fd11/utility_basin" => "LOT-PREFAB-SF",
+    "10/service_frame/fd11/washer" => "LOT-PREFAB-SF",
+    "10/service_frame/fd11/water_heater" => "LOT-PREFAB-SF"
+  ], revision: "M3-panels");
+  final account = BlueprintBomBridge.fromPlan(plan, opts).unwrap();
+  Expect.that(account.verifyComplete().isOk());
+  // 35 top-level blueprints + 5 recursive ServiceFrame SubAssembly children = 40 physical items.
+  Expect.equal(account.items.length, 40);
+  Expect.equal(requireItem(account, "10/service_frame/fd10").status, SupplyStatus.Supplied("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/service_frame/fd10/wc").status, SupplyStatus.Included("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/service_frame/fd10/basin").status, SupplyStatus.Included("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/service_frame/fd11/washer").status, SupplyStatus.Included("LOT-PREFAB-SF"));
+  Expect.equal(requireItem(account, "10/service_frame/fd11/water_heater").status,
+    SupplyStatus.Included("LOT-PREFAB-SF"));
+  // Supplied totals exclude Included subassembly children (no double-counting!): 12 un + 23 ea supplied.
+  approx(account.total("un", QuantityBasis.Net), 12.0);
+  approx(account.total("ea", QuantityBasis.Net), 23.0);
 }
