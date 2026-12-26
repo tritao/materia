@@ -1,4 +1,7 @@
-package archkit;
+package deliverykit;
+
+import archkit.QuantityExport;
+import supplykit.SupplyAccounting.QuantityBasis;
 
 struct PriceLine {
   public final id:String;
@@ -12,6 +15,8 @@ struct PriceLine {
 
   public function quantity(m:HousingMeasures):Float return measure == "fixed" ? factor : m.get(measure) * factor;
   public function amount(m:HousingMeasures):Float return HousingCost.money(quantity(m) * rate);
+  public function quantityBasis():QuantityBasis return HousingMeasures.basis(measure);
+  public function isLossAllowance():Bool return id == "PT04";
 }
 
 /** Keep the measurement contract stable across offers. Only factors, rates and provenance vary. */

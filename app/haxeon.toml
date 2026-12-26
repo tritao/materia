@@ -16,6 +16,7 @@ platforms = ["linux"]
 "archkit" = { workspace = true }
 "archkit-ifc" = { workspace = true }
 "cabinetrykit" = { workspace = true }
+"deliverykit" = { workspace = true }
 "materialkit" = { workspace = true }
 "terrainkit" = { workspace = true }
 "framingkit" = { workspace = true }

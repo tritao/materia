@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "deliverykit"
+
+[package]
+name = "deliverykit"
+
+[dependencies]
+"archkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
+"codes-pt" = { workspace = true }
+"framingkit" = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+"supplykit" = { workspace = true }

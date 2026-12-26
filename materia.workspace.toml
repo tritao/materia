@@ -30,6 +30,7 @@ cnckit = { path = "manufacturing/cnckit" }
 collisionkit = { path = "core/collisionkit" }
 collisionkit-native = { path = "core/collisionkit/native" }
 componentkit = { path = "core/componentkit" }
+deliverykit = { path = "aec/deliverykit" }
 drawingkit = { path = "core/drawingkit" }
 flexspline-hobber = { path = "machines/flexspline-hobber" }
 flexspline-hobber-parts = { path = "machines/flexspline-hobber/machine/hobber" }
@@ -148,7 +149,7 @@ layers = [
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
   ["robotics/robotkit/*", "archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
   ["bimkit.geometry", "codes-pt", "robotkit-recording", "robotkit-autonomy", "machinekit"],
-  ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
+  ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "deliverykit", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
@@ -191,6 +192,10 @@ name = "archkit"
 [[projects]]
 path = "aec/codes-pt/tests/haxeon.toml"
 name = "codes-pt"
+
+[[projects]]
+path = "aec/deliverykit/tests/haxeon.toml"
+name = "deliverykit"
 
 [[projects]]
 path = "aec/archkit/ifc/tests/haxeon.toml"

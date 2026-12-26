@@ -9,6 +9,7 @@ name = "app"
 [dependencies]
 animkit = { workspace = true }
 "archkit" = { workspace = true }
+"deliverykit" = { workspace = true }
 bimkit = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 "cabinetrykit" = { workspace = true }

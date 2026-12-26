@@ -1,4 +1,4 @@
-package archkit;
+package deliverykit;
 
 import bimkit.core.Building;
 import bimkit.core.FootprintPart;

@@ -5,8 +5,4 @@ entry = "Main"
 name = "framingkit-example"
 
 [dependencies]
-"projectkit.authoring" = { workspace = true }
-"archkit" = { workspace = true }
-"codes-pt" = { workspace = true }
-"framingkit" = { workspace = true }
-"supplykit" = { workspace = true }
+"deliverykit" = { workspace = true }
