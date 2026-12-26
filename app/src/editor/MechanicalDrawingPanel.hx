@@ -1,77 +1,37 @@
 package app.editor;
 
-import app.BlueprintAssemblySession;
-import app.EditorScene;
 import app.Main.ReferenceEditorApp;
 import app.SheetSettings.BackgroundExport;
-import app.drawing.DrawingSurface;
-import app.drawing.SheetRenderer;
+import app.drawing.PaperSheetCanvas;
 import app.editor.MechanicalDrawingSession.DrawingTool;
-import drawingkit.Sheet;
-import drawingkit.Sheet.Viewport;
-import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
-import haxeon.ui.Rect;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.RenderNode.LayoutVisualKind;
-import haxeon.ui.core.Stateful;
-import haxeon.ui.core.UiEvent.UiEventKind;
-import haxeon.ui.core.UiEvent.UiModifier;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
-import haxeon.ui.core.ViewRoot;
-import haxeon.ui.semantics.Semantics;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import haxeon.ui.style.StyleType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
-import std.Observable;
-
-private class DrawingCanvasState implements Observable implements Disposable {
-  public final surface = new DrawingSurface();
-  public var drag:Null<Viewport> = null;
-  public var dx:Float = 0.0;
-  public var dy:Float = 0.0;
-  public var panning:Bool = false;
-  public var startX:Float = 0.0;
-  public var startY:Float = 0.0;
-  public var pendingDimStart:Null<{x:Float, y:Float}> = null;
-
-  public function new() {}
-
-  public function dispose():Void surface.dispose();
-
-  public function cancel():Void {
-    drag = null;
-    panning = false;
-    dx = 0.0;
-    dy = 0.0;
-    pendingDimStart = null;
-  }
-}
 
 /**
  * Interactive 2D Mechanical Engineering Drawing dock panel (`"drawing"`).
  *
- * Renders associative multi-view orthographic & section drawings (`drawingkit.Sheet`) on a
- * pan/zoom paper canvas with draggable viewports, BOM tables, interactive callout balloons,
- * GD&T feature-control frames, linear dimensions, and one-click PDF / SVG / DXF export.
+ * Delegates paper-sheet rendering, zoom/pan, and magnetic viewport dragging to the shared
+ * `PaperSheetCanvas`, while adding multi-view toggles, off-thread projection & export,
+ * BOM callout balloons, ISO 1101 GD&T frames, linear dimensions, undo/redo, and `.drawing.hxon` persistence.
  */
 @:access(app.Main.ReferenceEditorApp)
 class MechanicalDrawingPanel {
   static final exports = new BackgroundExport();
+  static var pendingDimStart:Null<{x:Float, y:Float}> = null;
 
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final drawing = app.drawingSession;
-    final _ = drawing.revision;
+    final _rev = drawing.revision;
     final tokens = context.theme.tokens;
     final toolbarStyle = new LayoutStyle {
       width = LayoutAxis.grow(),
@@ -81,11 +41,11 @@ class MechanicalDrawingPanel {
       wrapMode = LayoutWrapMode.Wrap
     };
 
-    function pill(key:String, label:String, active:Bool, onClick:Void->Void):Keyed {
+    function pill(key:String, label:String, active:Bool, onClick:Void->Void, enabled:Bool = true):Keyed {
       return new Keyed(key, new Button(label, null, () -> {
         onClick();
         app.invalidateView();
-      }, true, active ? ButtonVariant.Primary : ButtonVariant.Secondary));
+      }, enabled, active ? ButtonVariant.Primary : ButtonVariant.Secondary));
     }
 
     final viewRow = new Row([
@@ -97,7 +57,9 @@ class MechanicalDrawingPanel {
       pill("opt-hid", "Hidden", drawing.showHiddenLines, () -> drawing.toggleOption("hidden")),
       pill("opt-dim", "Auto dims", drawing.showDimensions, () -> drawing.toggleOption("dims")),
       pill("opt-bom", "BOM", drawing.showBom, () -> drawing.toggleOption("bom")),
-      pill("opt-bal", "Auto balloons", drawing.showBalloons, () -> drawing.toggleOption("balloons"))
+      pill("opt-bal", "Auto balloons", drawing.showBalloons, () -> drawing.toggleOption("balloons")),
+      pill("act-undo", "Undo", false, () -> drawing.undo(), drawing.canUndo),
+      pill("act-redo", "Redo", false, () -> drawing.redo(), drawing.canRedo)
     ], toolbarStyle);
 
     final formatRow = new Row([
@@ -109,24 +71,92 @@ class MechanicalDrawingPanel {
       pill("sc-1", "1:1", Math.abs(drawing.scaleFactor - 1.0) < 1e-4, () -> drawing.setScaleFactor(1.0)),
       pill("sc-2", "1:2", Math.abs(drawing.scaleFactor - 0.5) < 1e-4, () -> drawing.setScaleFactor(0.5)),
       pill("sc-5", "1:5", Math.abs(drawing.scaleFactor - 0.2) < 1e-4, () -> drawing.setScaleFactor(0.2)),
-      pill("t-sel", "Move", drawing.activeTool == DrawingTool.Select, () -> drawing.setTool(DrawingTool.Select)),
-      pill("t-bal", "+ Balloon", drawing.activeTool == DrawingTool.Balloon,
-        () -> drawing.setTool(DrawingTool.Balloon)),
-      pill("t-gdt", "+ GD&T", drawing.activeTool == DrawingTool.Gdt, () -> drawing.setTool(DrawingTool.Gdt)),
-      pill("t-dim", "+ Dim", drawing.activeTool == DrawingTool.LinearDimension,
-        () -> drawing.setTool(DrawingTool.LinearDimension)),
+      pill("t-sel", "Move", drawing.activeTool == DrawingTool.Select, () -> {
+        pendingDimStart = null;
+        drawing.setTool(DrawingTool.Select);
+      }),
+      pill("t-bal", "+ Balloon", drawing.activeTool == DrawingTool.Balloon, () -> {
+        pendingDimStart = null;
+        drawing.setTool(DrawingTool.Balloon);
+      }),
+      pill("t-gdt", "+ GD&T", drawing.activeTool == DrawingTool.Gdt, () -> {
+        pendingDimStart = null;
+        drawing.setTool(DrawingTool.Gdt);
+      }),
+      pill("t-dim", "+ Dim", drawing.activeTool == DrawingTool.LinearDimension, () -> {
+        pendingDimStart = null;
+        drawing.setTool(DrawingTool.LinearDimension);
+      }),
       pill("t-clr", "Clear notes", false, () -> drawing.clearAnnotations()),
+      pill("hxon-save", "Save .hxon", false, () -> saveDrawingHxon(app)),
+      pill("hxon-load", "Load .hxon", false, () -> loadDrawingHxon(app)),
       pill("exp-pdf", "Export PDF", false, () -> exportDrawing(app, "pdf")),
       pill("exp-svg", "Export SVG", false, () -> exportDrawing(app, "svg")),
       pill("exp-dxf", "Export DXF", false, () -> exportDrawing(app, "dxf"))
     ], toolbarStyle);
 
     final rootStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
-    final sheetResult = drawing.compose(app.scene, app.session.blueprintAssembly);
+    final scheduler = app.files?.host?.scheduler;
+    final sheetResult = drawing.composeOrSchedule(app.scene, app.session.blueprintAssembly, scheduler,
+      () -> app.invalidateView());
+    final statusMsg = exports.label != "" ? exports.label : (drawing.projecting ? "Updating 2D projection…" : "");
+    final hint = switch drawing.activeTool {
+      case Select: "Drag views to arrange · Scroll to zoom · Middle-drag to pan";
+      case Balloon: "Click on a view to place a numbered BOM callout balloon · Esc to cancel";
+      case Gdt: 'Click to place GD&T frame [${drawing.gdtSymbol} ${drawing.gdtTolerance} | ${drawing.gdtDatumA}] · Esc to cancel';
+      case LinearDimension: pendingDimStart == null
+        ? "Click first point for linear dimension · Esc to cancel"
+        : "Click second point to finish linear dimension · Esc to cancel";
+    };
+
     final body:Keyed = switch sheetResult {
       case Ok(sheet):
-        new Keyed("canvas", new MechanicalSheetCanvas(drawing, sheet, app.scene, app.session.blueprintAssembly,
-          () -> app.invalidateView()));
+        new Keyed("canvas", new PaperSheetCanvas(sheet, drawing.camera, {
+          rootKey: "mech-sheet",
+          accessibilityLabel: "Mechanical 2D engineering drawing sheet",
+          footerHeight: 28.0,
+          marginPx: 16.0,
+          selectedViewportId: drawing.selectedViewportId,
+          snapEnabled: true,
+          dragEnabled: drawing.activeTool == DrawingTool.Select,
+          footerMessage: statusMsg,
+          footerIsError: false,
+          defaultHint: hint,
+          onSelectViewport: v -> {
+            drawing.selectedViewportId = v?.id ?? "";
+            app.invalidateView();
+          },
+          onMoveViewport: (v, dx, dy) -> {
+            drawing.moveViewport(v.id, dx, dy);
+            app.invalidateView();
+          },
+          onToolPointerDown: (paperX, paperY) -> {
+            switch drawing.activeTool {
+              case Balloon:
+                final item = '${drawing.balloons.length + 1}';
+                _ = drawing.addBalloon(item, paperX + 12.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
+                app.invalidateView();
+              case Gdt:
+                _ = drawing.addGdtFrame(paperX + 10.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
+                app.invalidateView();
+              case LinearDimension:
+                final first = pendingDimStart;
+                if (first == null) {
+                  pendingDimStart = {x: paperX, y: paperY};
+                } else {
+                  pendingDimStart = null;
+                  _ = drawing.addLinearDimension(first.x, first.y, paperX, paperY);
+                }
+                app.invalidateView();
+              case Select:
+            }
+          },
+          onEscape: _ -> {
+            pendingDimStart = null;
+            drawing.setTool(DrawingTool.Select);
+            app.invalidateView();
+          }
+        }));
       case Err(reason):
         new Keyed("empty", new Text(reason, null, tokens.textSecondary));
     };
@@ -136,6 +166,46 @@ class MechanicalDrawingPanel {
       new Keyed("format", formatRow),
       body
     ], rootStyle);
+  }
+
+  static function saveDrawingHxon(app:ReferenceEditorApp):Void {
+    final chooser = app.files;
+    if (chooser == null) return;
+    final drawing = app.drawingSession;
+    chooser.chooseExport("Save 2D Drawing (.drawing.hxon)", drawing.sheetNumber + ".drawing.hxon", (path, error) -> {
+      if (error != null) {
+        app.reportFailure(error);
+        return;
+      }
+      if (path == null) return;
+      switch drawing.saveHxonFile(path) {
+        case Ok():
+          app.clearFailure();
+          app.log("Saved 2D drawing document: " + path);
+        case Err(reason):
+          app.reportFailure(reason);
+      }
+    });
+  }
+
+  static function loadDrawingHxon(app:ReferenceEditorApp):Void {
+    final chooser = app.files;
+    if (chooser == null) return;
+    chooser.chooseImport("Open 2D Drawing (.drawing.hxon)", (path, error) -> {
+      if (error != null) {
+        app.reportFailure(error);
+        return;
+      }
+      if (path == null) return;
+      switch app.drawingSession.loadHxonFile(path) {
+        case Ok():
+          app.clearFailure();
+          app.log("Loaded 2D drawing document: " + path);
+          app.invalidateView();
+        case Err(reason):
+          app.reportFailure(reason);
+      }
+    });
   }
 
   static function exportDrawing(app:ReferenceEditorApp, ext:String):Void {
@@ -169,181 +239,5 @@ class MechanicalDrawingPanel {
           app.invalidateView();
         });
     });
-  }
-}
-
-private class MechanicalSheetCanvas implements Stateful<DrawingCanvasState> {
-  public static final Kind = new StyleType("mechanical-drawing-sheet");
-  static inline var FOOTER_PX = 28.0;
-
-  final session:MechanicalDrawingSession;
-  final page:Sheet;
-  final scene:EditorScene;
-  final blueprint:Null<BlueprintAssemblySession>;
-  final onChanged:Void->Void;
-
-  public function new(session:MechanicalDrawingSession, page:Sheet, scene:EditorScene,
-      blueprint:Null<BlueprintAssemblySession>, onChanged:Void->Void) {
-    this.session = session;
-    this.page = page;
-    this.scene = scene;
-    this.blueprint = blueprint;
-    this.onChanged = onChanged;
-  }
-
-  public function kind():StyleType return Kind;
-  public function createState(context:BuildContext):DrawingCanvasState return new DrawingCanvasState();
-
-  public function body(context:BuildContext, state:DrawingCanvasState):ViewRoot {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    final node = context.createNode(context.rootId("mech-sheet"), LayoutVisualKind.Custom, style);
-    node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, "Mechanical 2D engineering drawing sheet");
-    final tokens = context.theme.tokens;
-    final fonts = context.fonts;
-    final camera = session.camera;
-    function frame(w:Float, h:Float) return camera.frame(0, -page.height, page.width, 0, w, h - FOOTER_PX, 16);
-
-    node.onPaint((canvas, bounds) -> {
-      final w = bounds.width, h = bounds.height - FOOTER_PX;
-      if (w <= 0 || h <= 0) return;
-      final f = frame(w, bounds.height);
-      final s = f.scale;
-      final surface = state.surface;
-      surface.beginPaint();
-      canvas.save();
-      canvas.clip(new Rect(0, 0, w, h));
-      canvas.fillRect(new Rect(0, 0, w, h), tokens.surfaceSunken);
-      canvas.fillRect(new Rect(f.x(0), f.y(0), page.width * s, page.height * s), Color.rgba(1, 1, 1));
-      SheetRenderer.drawMarks(canvas, fonts, surface, page.marks, f.x(0), f.y(0), s, page.markStyles);
-      for (v in page.views) {
-        final active = state.drag == v;
-        final x = f.x(v.x + (active ? state.dx : 0.0));
-        final y = f.y(-v.y - (active ? state.dy : 0.0));
-        SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, x, y, s, v.markStyles);
-        if (active || session.selectedViewportId == v.id)
-          canvas.drawRectBorder(new Rect(x, y, v.width * s, v.height * s), 1.5, tokens.accent);
-      }
-      canvas.restore();
-      final problem = page.problem();
-      final hint = switch session.activeTool {
-        case Select: "Drag views to arrange · Scroll to zoom · Middle-drag to pan";
-        case Balloon: "Click on a view to place a numbered BOM callout balloon · Esc to cancel";
-        case Gdt: 'Click to place GD&T frame [${session.gdtSymbol} ${session.gdtTolerance} | ${session.gdtDatumA}] · Esc to cancel';
-        case LinearDimension: state.pendingDimStart == null
-          ? "Click first point for linear dimension · Esc to cancel"
-          : "Click second point to finish linear dimension · Esc to cancel";
-      };
-      final footerText = problem != "" ? problem : hint;
-      surface.label(canvas, fonts, footerText, w * 0.5, h + FOOTER_PX * 0.5, w - 12.0,
-        problem != "" ? tokens.danger : tokens.textSecondary, 11.5);
-    });
-
-    node.on(UiEventKind.Scroll, event -> {
-      final bounds = RenderNode.latest(node).resolved;
-      if (bounds == null || state.drag != null) return;
-      final p = bounds.viewportToLayout(event.x, event.y);
-      camera.zoomAt(p.x - bounds.x - bounds.width * 0.5, p.y - bounds.y - (bounds.height - FOOTER_PX) * 0.5,
-        Math.pow(2, -event.deltaY * 0.002));
-      event.preventDefault();
-      event.stopPropagation();
-    });
-
-    node.on(UiEventKind.PointerDown, event -> {
-      final bounds = RenderNode.latest(node).resolved;
-      if (bounds == null) return;
-      final p = bounds.viewportToLayout(event.x, event.y);
-      if (p.y - bounds.y >= bounds.height - FOOTER_PX) return;
-      final f = frame(bounds.width, bounds.height);
-      final paperX = f.worldX(p.x - bounds.x);
-      final paperY = -f.worldY(p.y - bounds.y);
-      if (event.button == 2) {
-        state.panning = true;
-        state.startX = p.x;
-        state.startY = p.y;
-        event.capturePointer();
-        return;
-      }
-      if (event.button != 0) return;
-      switch session.activeTool {
-        case Select:
-          state.drag = page.pick(paperX, paperY);
-          session.selectedViewportId = state.drag?.id ?? "";
-          if (state.drag != null) {
-            state.dx = 0.0;
-            state.dy = 0.0;
-            state.startX = p.x;
-            state.startY = p.y;
-            event.capturePointer();
-          }
-          onChanged();
-        case Balloon:
-          final item = '${session.balloons.length + 1}';
-          _ = session.addBalloon(item, paperX + 12.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
-          onChanged();
-        case Gdt:
-          _ = session.addGdtFrame(paperX + 10.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
-          onChanged();
-        case LinearDimension:
-          final first = state.pendingDimStart;
-          if (first == null) {
-            state.pendingDimStart = {x: paperX, y: paperY};
-          } else {
-            state.pendingDimStart = null;
-            _ = session.addLinearDimension(first.x, first.y, paperX, paperY);
-            onChanged();
-          }
-      }
-    });
-
-    node.on(UiEventKind.PointerMove, event -> {
-      final bounds = RenderNode.latest(node).resolved;
-      if (bounds == null) return;
-      final p = bounds.viewportToLayout(event.x, event.y);
-      if (state.panning) {
-        camera.pan(p.x - state.startX, p.y - state.startY);
-        state.startX = p.x;
-        state.startY = p.y;
-      } else if (state.drag != null) {
-        final s = frame(bounds.width, bounds.height).scale;
-        final v = state.drag;
-        if (v == null) return;
-        final rawX = v.x + (p.x - state.startX) / s;
-        final rawY = v.y + (p.y - state.startY) / s;
-        if (event.modifiers.contains(UiModifier.Alt)) {
-          state.dx = rawX - v.x;
-          state.dy = rawY - v.y;
-        } else {
-          final snapped = page.align(v, rawX, rawY, 6.0 / s);
-          state.dx = snapped.x - v.x;
-          state.dy = snapped.y - v.y;
-        }
-      }
-    });
-
-    node.on(UiEventKind.PointerUp, _ -> {
-      final v = state.drag;
-      final dx = state.dx, dy = state.dy;
-      state.drag = null;
-      state.panning = false;
-      state.dx = 0.0;
-      state.dy = 0.0;
-      if (v != null && (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25)) {
-        session.moveViewport(v.id, dx, dy);
-        onChanged();
-      }
-    });
-
-    node.on(UiEventKind.PointerCancel, _ -> state.cancel());
-    node.on(UiEventKind.Blur, _ -> state.cancel());
-    node.on(UiEventKind.KeyDown, event -> {
-      if (event.key == UiKey.Escape) {
-        state.cancel();
-        session.setTool(DrawingTool.Select);
-        onChanged();
-      }
-    });
-
-    return node;
   }
 }

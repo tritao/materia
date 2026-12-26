@@ -1,34 +1,24 @@
 package app;
 
-import app.drawing.DrawingSurface;
-import app.drawing.SheetRenderer;
+import app.drawing.PaperSheetCanvas;
+import app.drawing.PaperSheetCanvas.PaperSheetCanvasState;
 import app.editor.ViewportOverlayCard;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.Sheets;
 import drawingkit.Sheet;
-import drawingkit.Sheet.Viewport;
-import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentX;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
-import haxeon.ui.Rect;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.Stateful;
 import haxeon.ui.core.TextStyleOverride;
-import haxeon.ui.core.UiEvent.UiEventKind;
-import haxeon.ui.core.UiEvent.UiModifier;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
-import haxeon.ui.semantics.Semantics;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
@@ -41,22 +31,10 @@ import haxeon.ui.widgets.text.Text;
 import std.Observable;
 
 class SheetState implements Observable implements Disposable {
-  public final surface = new DrawingSurface();
-  public var drag:Null<Viewport>;
-  public var dx = 0;
-  public var dy = 0;
-  public var panning = false;
-  public var startX:Float = 0;
-  public var startY:Float = 0;
   public final cache = new SheetCache();
-
+  public final canvas = new PaperSheetCanvasState();
   public function new() {}
-  public function dispose():Void surface.dispose();
-  public function cancel():Void {
-    drag = null;
-    panning = false;
-  }
-
+  public function dispose():Void canvas.dispose();
 }
 
 /** Memoization is independent of observable interaction state. */
@@ -141,12 +119,11 @@ class SheetView implements View {
   }
 }
 
-/** Viewport placement uses paper coordinates, independently of screen zoom. */
+/** Architectural sheet canvas delegating paper framing, pan/zoom, and viewport drag to `PaperSheetCanvas`. */
 private class SheetCanvas implements Stateful<SheetState> {
   public static final Kind = new StyleType("architecture-sheet");
   final editor:ArchitectureSession;
   final id:String;
-  static inline var footer = 32;
 
   public function new(editor:ArchitectureSession, id:String) {
     this.editor = editor;
@@ -157,100 +134,29 @@ private class SheetCanvas implements Stateful<SheetState> {
   public function createState(context:BuildContext):SheetState return new SheetState();
 
   public function body(context:BuildContext, state:SheetState):ViewRoot {
-    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    final node = context.createNode(context.rootId("sheet"), LayoutVisualKind.Custom, style);
-    node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, "Drawing sheet view");
-    final t = context.theme.tokens;
-    final fonts = context.fonts;
     final plan = editor.plan;
     final page = state.cache.page(plan, id);
-    final camera = editor.sheetCamera;
-    function frame(w:Float, h:Float) return camera.frame(0, -page.height, page.width, 0, w, h - footer, 14);
-    node.onPaint((canvas, bounds) -> {
-      final w = bounds.width, h = bounds.height - footer;
-      if (w <= 0 || h <= 0) return;
-      final f = frame(w, bounds.height);
-      final s = f.scale;
-      final surface = state.surface;
-      surface.beginPaint();
-      canvas.save();
-      canvas.clip(new Rect(0, 0, w, h));
-      canvas.fillRect(new Rect(0, 0, w, h), t.surfaceSunken);
-      canvas.fillRect(new Rect(f.x(0), f.y(0), page.width * s, page.height * s), Color.rgba(1, 1, 1));
-      SheetRenderer.drawMarks(canvas, fonts, surface, page.marks, f.x(0), f.y(0), s, page.markStyles);
-      for (v in page.views) {
-        final active = state.drag == v;
-        final x = f.x(v.x + (active ? state.dx : 0));
-        final y = f.y(-v.y - (active ? state.dy : 0));
-        SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, x, y, s, v.markStyles);
-        if (active || editor.sheets.selected == v.id) canvas.drawRectBorder(new Rect(x, y, v.width * s, v.height * s),
-          1.5, t.accent);
-      }
-      canvas.restore();
-      final issue = editor.message != "" ? editor.message : page.problem();
-      final hint = (page.views.length == 0 ? "" : "Drag views   ·   ") + "Scroll to zoom   ·   Middle drag to pan";
-      surface.label(canvas, fonts, issue == "" ? hint : issue,
-        w / 2, h + 16, w - 12, issue == "" ? t.textSecondary : t.danger);
-    });
-    node.on(UiEventKind.Scroll, event -> {
-      final bounds = RenderNode.latest(node).resolved;
-      if (bounds == null || state.drag != null) return;
-      final p = bounds.viewportToLayout(event.x, event.y);
-      camera.zoomAt(p.x - bounds.x - bounds.width / 2, p.y - bounds.y - (bounds.height - footer) / 2,
-        Math.pow(2, -event.deltaY * 0.002));
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    node.on(UiEventKind.PointerDown, event -> {
-      final bounds = RenderNode.latest(node).resolved;
-      if (bounds == null) return;
-      final p = bounds.viewportToLayout(event.x, event.y);
-      final f = frame(bounds.width, bounds.height);
-      if (p.y - bounds.y >= bounds.height - footer) return;
-      if (event.button == 2) state.panning = true;
-      else if (event.button == 0) {
-        state.drag = page.pick(f.worldX(p.x - bounds.x), -f.worldY(p.y - bounds.y));
-        editor.sheets.select(plan, state.drag?.id ?? "");
-        if (state.drag == null) return;
-        state.dx = state.dy = 0;
-      } else return;
-      state.startX = p.x;
-      state.startY = p.y;
-      event.capturePointer();
-    });
-    node.on(UiEventKind.PointerMove, event -> {
-      final bounds = RenderNode.latest(node).resolved;
-      if (bounds == null) return;
-      final p = bounds.viewportToLayout(event.x, event.y);
-      if (state.panning) {
-        camera.pan(p.x - state.startX, p.y - state.startY);
-        state.startX = p.x;
-        state.startY = p.y;
-      } else if (state.drag != null) {
-        final s = frame(bounds.width, bounds.height).scale;
-        final v = state.drag;
-        if (v == null) return;
-        final threshold = editor.sheets.snap && !event.modifiers.contains(UiModifier.Alt) ? 6 / s : 0.0;
-        final position = page.align(v, v.x + (p.x - state.startX) / s, v.y + (p.y - state.startY) / s, threshold);
-        state.dx = position.x - Math.round(v.x);
-        state.dy = position.y - Math.round(v.y);
+    final hint = (page.views.length == 0 ? "" : "Drag views   ·   ") + "Scroll to zoom   ·   Middle drag to pan";
+    return PaperSheetCanvas.buildNode(context, state.canvas, page, editor.sheetCamera, {
+      rootKey: "sheet",
+      accessibilityLabel: "Drawing sheet view",
+      footerHeight: 32.0,
+      marginPx: 14.0,
+      selectedViewportId: editor.sheets.selected,
+      snapEnabled: editor.sheets.snap,
+      dragEnabled: true,
+      footerMessage: editor.message,
+      footerIsError: editor.message != "",
+      defaultHint: hint,
+      onSelectViewport: v -> editor.sheets.select(plan, v?.id ?? ""),
+      onMoveViewport: (v, dx, dy) -> {
+        final rdx = Math.round(dx), rdy = Math.round(dy);
+        if (plan == editor.plan && (rdx != 0 || rdy != 0))
+          editor.create(Sheets.move(plan, v.id, Math.round(v.x) + rdx, Math.round(v.y) + rdy));
+      },
+      onEscape: wasDragging -> {
+        if (!wasDragging) editor.setTool("Select");
       }
     });
-    node.on(UiEventKind.PointerUp, _ -> {
-      final v = state.drag;
-      state.cancel();
-      if (v != null && plan == editor.plan && page.views.contains(v) && (state.dx != 0 || state.dy != 0))
-        editor.create(Sheets.move(plan, v.id, Math.round(v.x) + state.dx, Math.round(v.y) + state.dy));
-    });
-    node.on(UiEventKind.PointerCancel, _ -> state.cancel());
-    node.on(UiEventKind.Blur, _ -> state.cancel());
-    node.on(UiEventKind.KeyDown, event -> {
-      if (event.key == UiKey.Escape) {
-        if (state.drag != null) state.cancel();
-        else editor.setTool("Select");
-      }
-    });
-    return node;
   }
 }

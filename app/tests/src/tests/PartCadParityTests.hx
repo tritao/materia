@@ -612,10 +612,43 @@ class PartCadParityTests {
     near(movedSec.x, origX + 12.0, "Dragged Section A-A viewport persisted paper X offset", 0.1);
     check(annotatedSheet.problem() == "", 'Annotated sheet remains valid without overlap (${annotatedSheet.problem()})');
     check(annotatedSheet.marks.length > sheet.marks.length, "Sheet marks include GD&T frames, balloons, and dims");
+    // Two-level caching: dragging & annotating must reuse both tessellated source and projected views!
+    check(drawing.sourceExtractCount == 1 && drawing.sourceCacheHits >= 1,
+      'Source tessellation reused across layout/annotation edits (extracts=${drawing.sourceExtractCount}, hits=${drawing.sourceCacheHits})');
+    check(drawing.projectionRunCount == 5 && drawing.projectionCacheHits >= 5,
+      'Projected views reused across layout/annotation edits (runs=${drawing.projectionRunCount}, hits=${drawing.projectionCacheHits})');
 
-    // 5. Export valid SVG, DXF, and PDF/A-2b files on disk.
+    // 5. Undo / Redo and declarative `.drawing.hxon` persistence round-trip.
+    check(drawing.canUndo && drawing.undo(), "Undo removes last annotation edit");
+    check(drawing.dimensions.length == 0 && drawing.canRedo, "Undo reverted linear dimension and enabled redo");
+    check(drawing.redo() && drawing.dimensions.length == 1, "Redo restored linear dimension cleanly");
+
     final tmp = TempDir.create().unwrap();
     defer tmp.dispose();
+    final hxonDrawingPath = '${tmp.path}/flange.drawing.hxon';
+    drawing.saveHxonFile(hxonDrawingPath).unwrap();
+    final savedHxon = Files.readText(hxonDrawingPath).unwrap();
+    check(savedHxon.startsWith('drawing "M101"') && savedHxon.contains('offset "Section A-A"')
+      && savedHxon.contains('balloon "1"') && savedHxon.contains("∅0.1"),
+      "Saved .drawing.hxon captures declarative sheet settings, offsets, balloons, and GD&T");
+    final reloaded = new MechanicalDrawingSession();
+    reloaded.loadHxonFile(hxonDrawingPath).unwrap();
+    check(reloaded.includeSection && reloaded.balloons.length == 1 && reloaded.gdtFrames.length == 1
+      && reloaded.dimensions.length == 1 && reloaded.viewportOffsets.exists("Section A-A"),
+      "Reloaded .drawing.hxon restored views, offsets, balloons, GD&T frames, and dimensions");
+
+    // 6. Async off-thread projection via composeOrSchedule on TestAsyncScheduler.
+    final asyncSched = new TestAsyncScheduler();
+    var asyncReady = false;
+    final initialAsync = reloaded.composeOrSchedule(part.scene, null, asyncSched, () -> asyncReady = true);
+    check(initialAsync.isErr() && reloaded.projecting, "Initial async projection scheduled off-thread");
+    check(asyncSched.waitUntil(() -> asyncReady && !reloaded.projecting, 5.0),
+      "Off-thread drawing projection completed on UI scheduler");
+    final asyncSheet = reloaded.composeOrSchedule(part.scene, null, asyncSched).unwrap();
+    check(asyncSheet.views.length == 6 && asyncSheet.problem() == "",
+      "Async composed drawing sheet matches synchronous 6-viewport output");
+
+    // 7. Export valid SVG, DXF R12 (with engineering layers/linetypes), and PDF/A-2b files on disk.
     final svgPath = '${tmp.path}/flange.svg';
     final dxfPath = '${tmp.path}/flange.dxf';
     final pdfPath = '${tmp.path}/flange.pdf';
@@ -627,9 +660,9 @@ class PartCadParityTests {
     check(svgText.contains("<svg") && svgText.contains("PARTS LIST") && svgText.contains("∅0.1"),
       "Exported SVG contains sheet frame, BOM table, and GD&T tolerance");
     final dxfText = Files.readText(dxfPath).unwrap();
-    check(dxfText.contains("SECTION") && dxfText.contains("ENTITIES") && dxfText.contains("PARTS LIST")
-      && dxfText.contains("%%C0.1"),
-      "Exported DXF R12 contains entities, BOM text, and standard %%C diameter escape");
+    check(dxfText.contains("AC1009") && dxfText.contains("DASHED") && dxfText.contains("ENTITIES")
+      && dxfText.contains("PARTS LIST") && dxfText.contains("%%C0.1"),
+      "Exported DXF R12 contains linetypes, entities, BOM text, and standard %%C diameter escape");
     final pdfBytes = Files.read(pdfPath).unwrap();
     check(pdfBytes.length > 500 && pdfBytes.getString(0, 5) == "%PDF-",
       'Exported PDF/A-2b header valid (${pdfBytes.length} bytes)');

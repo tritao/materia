@@ -2,12 +2,11 @@ package app.editor;
 
 import app.BlueprintAssemblySession;
 import app.EditorScene;
-import app.HxonPartProject;
 import app.drawing.DrawingCamera;
-import app.drawing.SheetRenderer;
+import app.editor.FastPreviewController.LatestWinsAsyncWorker;
+import app.editor.MechanicalDrawingDocument.MechanicalDrawingState;
 import cadkit.Mesh;
 import cadkit.Shape;
-import cadkit.drawing.Dxf;
 import cadkit.threads.Threads;
 import drawingkit.Sheet;
 import drawingkit.Sheet.DrawingRevision;
@@ -16,6 +15,7 @@ import drawingkit.Sheet.MarkStyle;
 import drawingkit.Sheet.PaperContent;
 import drawingkit.Sheet.SheetDetails;
 import drawingkit.Sheet.Viewport;
+import drawingkit.SheetDxf;
 import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import materia.drawing.DrawingProjection;
@@ -26,12 +26,12 @@ import materia.drawing.DrawingSvgExporter;
 import materia.drawing.DrawingSvgExporter.DrawingBomRow;
 import materia.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materia.project.ThreadRenderData;
 import std.Observable;
+import std.async.Scheduler;
 import std.bytes.Bytes;
 import std.fs.Files;
 
-/** Active interactive placement tool on the 2D engineering drawing sheet. */
+/** Active interactive placement tool inside the 2D Mechanical Drawings panel. */
 enum DrawingTool {
   Select;
   Balloon;
@@ -39,7 +39,7 @@ enum DrawingTool {
   LinearDimension;
 }
 
-/** User-placed circular BOM callout balloon in paper millimetres. */
+/** A user-placed circular BOM callout balloon in paper millimetres. */
 typedef DrawingBalloon = {
   final id:String;
   final itemNumber:String;
@@ -49,7 +49,7 @@ typedef DrawingBalloon = {
   final targetY:Float;
 }
 
-/** ISO 1101 geometric dimensioning & tolerancing (GD&T) feature control frame in paper mm. */
+/** A user-placed ISO 1101 GD&T feature-control frame in paper millimetres. */
 typedef DrawingGdtFrame = {
   final id:String;
   final symbol:String;
@@ -62,7 +62,7 @@ typedef DrawingGdtFrame = {
   final targetY:Float;
 }
 
-/** User-placed point-to-point linear dimension in paper millimetres (displays model mm). */
+/** A user-placed point-to-point linear dimension in paper millimetres. */
 typedef DrawingLinearDim = {
   final id:String;
   final x1:Float;
@@ -73,6 +73,7 @@ typedef DrawingLinearDim = {
   final label:String;
 }
 
+/** Evaluated geometry + BOM snapshot fed into `DrawingProjection` and `DrawingSvgExporter`. */
 private typedef DrawingSourceSnapshot = {
   final key:String;
   final part:SceneArtifactPart;
@@ -82,114 +83,157 @@ private typedef DrawingSourceSnapshot = {
   final bomRows:Array<DrawingBomRow>;
 }
 
+private typedef AsyncProjectionOutcome = {
+  final sourceKey:String;
+  final viewKey:String;
+  final projected:Result<ProjectedDrawingView, String>;
+}
+
 /**
- * Interactive 2D Mechanical Engineering Drawing workspace session.
+ * Associative 2D Mechanical Engineering Drawing session.
  *
- * Projects `.part.hxon` parts, `.assembly.hxon` blueprint assemblies, or legacy CAD parts
- * into associative multi-view `drawingkit.Sheet` sheets with hidden-line removal, section
- * cuts + hatching, ISO 6410-1 thread callouts, BOM / Parts List tables, draggable viewports,
- * interactive BOM balloons, GD&T feature-control frames, linear dimensions, and PDF/SVG/DXF export.
+ * Features:
+ * - Two-level caching: tessellated `SceneArtifactPart` cache (per part/assembly revision) and
+ *   per-view `ProjectedDrawingView` cache (so dragging views, toggling BOM/format/scale, or
+ *   placing annotations never re-tessellates or re-runs BVH hidden-line removal).
+ * - Optional off-thread projection via `LatestWinsAsyncWorker` so heavy assemblies stay smooth.
+ * - Declarative `.drawing.hxon` persistence and full undo/redo history.
+ * - Native PDF/A-2b (`SheetPdf`), SVG (`SheetSvg`), and R12 ASCII DXF (`SheetDxf`) export.
  */
 class MechanicalDrawingSession implements Observable {
+  static inline var MAX_HISTORY:Int = 64;
+
   public final camera = new DrawingCamera();
 
-  // View toggles
+  // Sheet layout & view options
+  public var format:String = "A3";
+  public var portrait:Bool = false;
+  /** `0.0` = automatic best-fit scale; otherwise explicit factor (e.g. `1.0` = 1:1, `0.5` = 1:2). */
+  public var scaleFactor:Float = 0.0;
   public var includeFront:Bool = true;
   public var includeTop:Bool = true;
   public var includeRight:Bool = true;
   public var includeIso:Bool = true;
   public var includeSection:Bool = false;
-  /** Section plane axis: 0 = X, 1 = Y, 2 = Z. */
+  /** Section plane axis: `0` = X (YZ cut), `1` = Y (XZ cut), `2` = Z (XY cut). */
   public var sectionAxis:Int = 1;
-
-  // Display options
   public var showHiddenLines:Bool = true;
   public var showDimensions:Bool = true;
   public var showBom:Bool = true;
   public var showBalloons:Bool = false;
 
-  // Paper & title block metadata
-  public var format:String = "A3";
-  public var portrait:Bool = false;
-  /** `0.0` = Auto-fit; positive values specify explicit scale factor (e.g. `1.0`, `0.5`, `0.2`). */
-  public var scaleFactor:Float = 0.0;
+  // Title block metadata
   public var sheetNumber:String = "M101";
   public var drawnBy:String = "Materia";
   public var checkedBy:String = "";
   public var revisionCode:String = "A";
 
-  // Interactive tool & annotations
-  public var activeTool:DrawingTool = Select;
-  public var selectedViewportId:String = "";
+  // Interactive tool & GD&T defaults
+  public var activeTool:DrawingTool = DrawingTool.Select;
   public var gdtSymbol:String = "⌖";
   public var gdtTolerance:String = "∅0.1";
   public var gdtDatumA:String = "A";
-  public var gdtDatumB:String = "B";
-  public var revision:Int = 0;
-  public var lastError:String = "";
+  public var gdtDatumB:String = "";
+  public var selectedViewportId:String = "";
 
+  // User layout offsets & annotations (paper mm)
+  public final viewportOffsets:Map<String, {dx:Float, dy:Float}> = [];
   public final balloons:Array<DrawingBalloon> = [];
   public final gdtFrames:Array<DrawingGdtFrame> = [];
   public final dimensions:Array<DrawingLinearDim> = [];
-  final viewportOffsets:Map<String, {dx:Float, dy:Float}> = new Map();
 
-  @:unobservable var cachedKey:String = "";
-  @:unobservable var cachedSheet:Null<Sheet> = null;
-  @:unobservable var cachedScaleFactor:Float = 1.0;
-  @:unobservable var nextAnnotationId:Int = 1;
+  /** Incremented whenever view options, layout offsets, annotations, or async projections change. */
+  public var revision:Int = 0;
+  public var lastError:String = "";
+  public var projecting:Bool = false;
+
+  // Cache diagnostics (useful for tests and profiling)
+  public var sourceExtractCount:Int = 0;
+  public var sourceCacheHits:Int = 0;
+  public var projectionRunCount:Int = 0;
+  public var projectionCacheHits:Int = 0;
+
+  // Undo / redo stacks storing canonical `.drawing.hxon` snapshots
+  final undoStack:Array<String> = [];
+  final redoStack:Array<String> = [];
+
+  // Two-level caches + composed sheet cache
+  var cachedSourceKey:String = "";
+  var cachedSource:Null<DrawingSourceSnapshot> = null;
+  final projectedViewCache:Map<String, ProjectedDrawingView> = [];
+  var cachedKey:String = "";
+  var cachedSheet:Null<Sheet> = null;
+  var cachedScaleFactor:Float = 1.0;
+  var nextAnnotationId:Int = 1;
+
+  // Off-thread latest-wins worker for heavy projections
+  final projectionWorker = new LatestWinsAsyncWorker<Array<AsyncProjectionOutcome>>();
 
   public function new() {}
 
+  public var canUndo(get, never):Bool;
+  function get_canUndo():Bool return undoStack.length > 0;
+
+  public var canRedo(get, never):Bool;
+  function get_canRedo():Bool return redoStack.length > 0;
+
   public function toggleView(which:String):Void {
+    pushUndo();
     switch which {
       case "front": includeFront = !includeFront;
       case "top": includeTop = !includeTop;
       case "right": includeRight = !includeRight;
       case "iso": includeIso = !includeIso;
       case "section": includeSection = !includeSection;
-      default: return;
+      default:
+        undoStack.pop();
+        return;
     }
-    // Always keep at least one view active.
     if (!includeFront && !includeTop && !includeRight && !includeIso && !includeSection) includeFront = true;
-    invalidate();
+    invalidateSheet();
   }
 
   public function setFormat(nextFormat:String):Void {
-    if (nextFormat != "A4" && nextFormat != "A3" && nextFormat != "A2" && nextFormat != "A1") return;
     if (format == nextFormat) return;
+    pushUndo();
     format = nextFormat;
-    viewportOffsets.clear();
-    invalidate();
+    invalidateSheet();
   }
 
   public function togglePortrait():Void {
+    pushUndo();
     portrait = !portrait;
-    viewportOffsets.clear();
-    invalidate();
+    invalidateSheet();
   }
 
   public function setScaleFactor(nextScale:Float):Void {
     if (!Math.isFinite(nextScale) || nextScale < 0.0) return;
+    if (Math.abs(scaleFactor - nextScale) < 1e-6) return;
+    pushUndo();
     scaleFactor = nextScale;
-    invalidate();
+    invalidateSheet();
   }
 
   public function setSectionAxis(axis:Int):Void {
     final clamped = axis < 0 ? 0 : (axis > 2 ? 2 : axis);
     if (sectionAxis == clamped) return;
+    pushUndo();
     sectionAxis = clamped;
-    invalidate();
+    invalidateSheet();
   }
 
   public function toggleOption(which:String):Void {
+    pushUndo();
     switch which {
       case "hidden": showHiddenLines = !showHiddenLines;
       case "dims": showDimensions = !showDimensions;
       case "bom": showBom = !showBom;
       case "balloons": showBalloons = !showBalloons;
-      default: return;
+      default:
+        undoStack.pop();
+        return;
     }
-    invalidate();
+    invalidateSheet();
   }
 
   public function setTool(tool:DrawingTool):Void {
@@ -200,28 +244,38 @@ class MechanicalDrawingSession implements Observable {
   /** Offset a dragged viewport by `(dx, dy)` paper millimetres. */
   public function moveViewport(viewportId:String, dx:Float, dy:Float):Void {
     if (viewportId == "" || !Math.isFinite(dx) || !Math.isFinite(dy)) return;
+    pushUndo();
     final cur = viewportOffsets.get(viewportId) ?? {dx: 0.0, dy: 0.0};
     viewportOffsets.set(viewportId, {dx: cur.dx + dx, dy: cur.dy + dy});
-    invalidate();
+    invalidateSheet();
   }
 
   public function resetLayout():Void {
+    var hasOffsets = false;
+    for (_ in viewportOffsets.keys()) {
+      hasOffsets = true;
+      break;
+    }
+    if (!hasOffsets) return;
+    pushUndo();
     viewportOffsets.clear();
-    invalidate();
+    invalidateSheet();
   }
 
   /** Place a circular numbered callout balloon at `(x, y)` pointing at `(targetX, targetY)` in paper mm. */
   public function addBalloon(itemNumber:String, x:Float, y:Float, targetX:Float, targetY:Float):String {
-    final id = "balloon-" + (nextAnnotationId++);
+    pushUndo();
+    final id = "balloon_" + (nextAnnotationId++);
     balloons.push({id: id, itemNumber: itemNumber, x: x, y: y, targetX: targetX, targetY: targetY});
-    invalidate();
+    invalidateSheet();
     return id;
   }
 
   /** Place an ISO 1101 GD&T feature-control frame at `(x, y)` with leader to `(targetX, targetY)` in paper mm. */
   public function addGdtFrame(x:Float, y:Float, targetX:Float, targetY:Float, ?symbol:String,
       ?tolerance:String, ?datumA:String, ?datumB:String):String {
-    final id = "gdt-" + (nextAnnotationId++);
+    pushUndo();
+    final id = "gdt_" + (nextAnnotationId++);
     gdtFrames.push({
       id: id,
       symbol: symbol ?? gdtSymbol,
@@ -233,43 +287,99 @@ class MechanicalDrawingSession implements Observable {
       targetX: targetX,
       targetY: targetY
     });
-    invalidate();
+    invalidateSheet();
     return id;
   }
 
   /** Place a linear dimension between two paper-mm points, auto-scaled into model mm. */
   public function addLinearDimension(x1:Float, y1:Float, x2:Float, y2:Float, offsetMm:Float = 8.0,
       ?customLabel:String):String {
-    final id = "dim-" + (nextAnnotationId++);
+    pushUndo();
+    final id = "dim_" + (nextAnnotationId++);
     final paperDist = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
     final modelMm = cachedScaleFactor > 1e-6 ? paperDist / cachedScaleFactor : paperDist;
     final label = customLabel ?? (formatNum(modelMm) + " mm");
     dimensions.push({id: id, x1: x1, y1: y1, x2: x2, y2: y2, offsetMm: offsetMm, label: label});
-    invalidate();
+    invalidateSheet();
     return id;
   }
 
   public function clearAnnotations():Void {
+    if (balloons.length == 0 && gdtFrames.length == 0 && dimensions.length == 0) return;
+    pushUndo();
     balloons.truncate(0);
     gdtFrames.truncate(0);
     dimensions.truncate(0);
-    invalidate();
+    invalidateSheet();
   }
 
-  public function invalidate():Void {
+  /** Undo the most recent view/layout/annotation change. */
+  public function undo():Bool {
+    final prev = undoStack.pop();
+    if (prev == null) return false;
+    redoStack.push(toHxon());
+    final applied = applyHxonSnapshot(prev);
+    return applied.isOk();
+  }
+
+  /** Redo the most recently undone change. */
+  public function redo():Bool {
+    final next = redoStack.pop();
+    if (next == null) return false;
+    undoStack.push(toHxon());
+    final applied = applyHxonSnapshot(next);
+    return applied.isOk();
+  }
+
+  /** Serialize current drawing settings, viewport offsets, and annotations to `.drawing.hxon`. */
+  public function toHxon():String {
+    return MechanicalDrawingDocument.toHxon(snapshotState());
+  }
+
+  /** Load declarative `.drawing.hxon` source into this session (undoable). */
+  public function loadHxon(source:String, recordUndo:Bool = true):Result<Void, String> {
+    final parsed = try MechanicalDrawingDocument.parseHxon(source);
+    if (recordUndo) pushUndo();
+    applyState(parsed);
+    invalidateSheet();
+    return Ok();
+  }
+
+  /** Save this drawing session's declarative layout and annotations to a `.drawing.hxon` file. */
+  public function saveHxonFile(path:String):Result<Void, String> {
+    return Files.writeAtomicText(path, toHxon()).mapErr(e -> 'Cannot save $path: ${e.describe()}');
+  }
+
+  /** Load a `.drawing.hxon` file from disk into this session. */
+  public function loadHxonFile(path:String):Result<Void, String> {
+    final text = try Files.readText(path).mapErr(e -> 'Cannot read $path: ${e.describe()}');
+    return loadHxon(text, true);
+  }
+
+  /** Invalidate composed sheet layout (retaining source & per-view projection caches). */
+  public function invalidateSheet():Void {
     cachedKey = "";
     cachedSheet = null;
     revision++;
+  }
+
+  /** Invalidate all caches (source, projections, and composed sheet). */
+  public function invalidate():Void {
+    cachedSourceKey = "";
+    cachedSource = null;
+    projectedViewCache.clear();
+    invalidateSheet();
   }
 
   /** Effective model-to-paper scale factor used on the last composed sheet. */
   public function effectiveScaleFactor():Float return cachedScaleFactor;
 
   /**
-   * Build or return the memoized `drawingkit.Sheet` for the currently open part or blueprint assembly.
+   * Synchronous compose: uses cached source + cached view projections, computing any missing
+   * projections immediately. Ideal for headless export and unit tests.
    */
   public function compose(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Sheet, String> {
-    final source = switch extractSource(scene, blueprint) {
+    final source = switch resolveSource(scene, blueprint) {
       case Ok(s): s;
       case Err(msg):
         lastError = msg;
@@ -282,14 +392,144 @@ class MechanicalDrawingSession implements Observable {
     final specs = buildViewSpecs(source.boundsCenter);
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
+      final vKey = viewCacheKey(source.key, spec);
+      final cached = projectedViewCache.get(vKey);
+      if (cached != null) {
+        projectionCacheHits++;
+        views.push(cached);
+        continue;
+      }
       try {
-        views.push(DrawingProjection.project(source.part, source.metresPerUnit, spec));
+        projectionRunCount++;
+        final proj = DrawingProjection.project(source.part, source.metresPerUnit, spec);
+        projectedViewCache.set(vKey, proj);
+        views.push(proj);
       } catch (failure:Exception) {
         lastError = failure.message;
         return Err(failure.message);
       }
     }
+    return finalizeSheet(source, views, key);
+  }
 
+  /**
+   * Non-blocking UI compose: returns immediately when cached, or schedules missing BVH
+   * projections off-thread via `LatestWinsAsyncWorker` while returning the previous sheet
+   * (if available) and invoking `onReady` on `scheduler` once projections finish.
+   */
+  public function composeOrSchedule(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+      scheduler:Null<Scheduler>, escaping ?onReady:Void->Void):Result<Sheet, String> {
+    if (scheduler == null) return compose(scene, blueprint);
+    final source = switch resolveSource(scene, blueprint) {
+      case Ok(s): s;
+      case Err(msg):
+        lastError = msg;
+        return Err(msg);
+    };
+    final key = buildCacheKey(source.key);
+    final existing = cachedSheet;
+    if (existing != null && cachedKey == key) return Ok(existing);
+
+    final specs = buildViewSpecs(source.boundsCenter);
+    final missing:Array<{viewKey:String, spec:DrawingViewSpec}> = [];
+    final readyViews:Array<ProjectedDrawingView> = [];
+    for (spec in specs) {
+      final vKey = viewCacheKey(source.key, spec);
+      final hit = projectedViewCache.get(vKey);
+      if (hit != null) {
+        projectionCacheHits++;
+        readyViews.push(hit);
+      } else {
+        missing.push({viewKey: vKey, spec: spec});
+      }
+    }
+    if (missing.length == 0) {
+      projecting = false;
+      return finalizeSheet(source, readyViews, key);
+    }
+
+    // Dispatch only the uncached views off-thread using latest-wins coalescing.
+    projecting = true;
+    final snapPart = source.part;
+    final snapScale = source.metresPerUnit;
+    final snapSourceKey = source.key;
+    projectionWorker.submit(scheduler, () -> {
+      final outcomes:Array<AsyncProjectionOutcome> = [];
+      for (item in missing) {
+        try {
+          final proj = DrawingProjection.project(snapPart, snapScale, item.spec);
+          outcomes.push({sourceKey: snapSourceKey, viewKey: item.viewKey, projected: Ok(proj)});
+        } catch (failure:Exception) {
+          outcomes.push({sourceKey: snapSourceKey, viewKey: item.viewKey, projected: Err(failure.message)});
+        }
+      }
+      return outcomes;
+    }, outcomes -> {
+      projecting = false;
+      for (o in outcomes) {
+        if (o.sourceKey != cachedSourceKey) continue;
+        switch o.projected {
+          case Ok(proj):
+            projectionRunCount++;
+            projectedViewCache.set(o.viewKey, proj);
+          case Err(msg):
+            lastError = msg;
+        }
+      }
+      cachedKey = "";
+      revision++;
+      if (onReady != null) onReady();
+    }, err -> {
+      projecting = false;
+      lastError = err;
+      revision++;
+      if (onReady != null) onReady();
+    }, "drawing-projection");
+
+    // Keep displaying the last composed sheet while the background projection finishes.
+    if (existing != null) return Ok(existing);
+    return Err("Projecting 2D engineering views…");
+  }
+
+  /** Render the current engineering drawing sheet to physical-size SVG text. */
+  public function renderSvg(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<String, String> {
+    final sheet = try compose(scene, blueprint);
+    return SheetSvg.render(sheet);
+  }
+
+  /** Render the current engineering drawing sheet to PDF/A-2b bytes. */
+  public function renderPdf(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Bytes, String> {
+    final sheet = try compose(scene, blueprint);
+    return SheetPdf.render([sheet], sheetNumber);
+  }
+
+  /** Render the current engineering drawing sheet to R12 ASCII DXF text via `SheetDxf`. */
+  public function renderDxf(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<String, String> {
+    final sheet = try compose(scene, blueprint);
+    return SheetDxf.render(sheet);
+  }
+
+  /** Write the current engineering drawing sheet directly to `.pdf`, `.svg`, or `.dxf`. */
+  public function exportFile(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
+      path:String):Result<Void, String> {
+    final sheet = try compose(scene, blueprint);
+    return writeSheetToFile(sheet, path);
+  }
+
+  /** Serialize and write an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread). */
+  public static function writeSheetToFile(sheet:Sheet, path:String):Result<Void, String> {
+    final lower = path.toLowerCase();
+    if (lower.endsWith(".pdf")) return SheetPdf.write([sheet], path);
+    if (lower.endsWith(".svg")) {
+      final text = try SheetSvg.render(sheet);
+      return Files.writeAtomicText(path, text).mapErr(e -> 'Cannot write $path: ${e.describe()}');
+    }
+    if (lower.endsWith(".dxf")) return SheetDxf.write(sheet, path);
+    return Err('Unsupported drawing export extension for "$path" (use .pdf, .svg, or .dxf)');
+  }
+
+  function finalizeSheet(source:DrawingSourceSnapshot, views:Array<ProjectedDrawingView>,
+      key:String):Result<Sheet, String> {
     final opts = new MechanicalSheetOptions(
       sheetId: sheetNumber,
       project: source.title,
@@ -312,8 +552,6 @@ class MechanicalDrawingSession implements Observable {
         return Err(reason);
     };
     final sheet = built.sheet;
-
-    // Exact model-to-paper scale factor for interactive point-to-point dimension measurements.
     cachedScaleFactor = built.scale;
 
     applyViewportOffsets(sheet);
@@ -326,45 +564,74 @@ class MechanicalDrawingSession implements Observable {
     return Ok(sheet);
   }
 
-  /** Render the current engineering drawing sheet to physical-size SVG text. */
-  public function renderSvg(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<String, String> {
-    final sheet = try compose(scene, blueprint);
-    return SheetSvg.render(sheet);
+  function pushUndo():Void {
+    undoStack.push(toHxon());
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack.truncate(0);
   }
 
-  /** Render the current engineering drawing sheet to PDF/A-2b bytes. */
-  public function renderPdf(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<Bytes, String> {
-    final sheet = try compose(scene, blueprint);
-    return SheetPdf.render([sheet], sheetNumber);
+  function applyHxonSnapshot(source:String):Result<Void, String> {
+    final parsed = try MechanicalDrawingDocument.parseHxon(source);
+    applyState(parsed);
+    invalidateSheet();
+    return Ok();
   }
 
-  /** Render the current engineering drawing sheet to CAD DXF text. */
-  public function renderDxf(scene:EditorScene, ?blueprint:BlueprintAssemblySession):Result<String, String> {
-    final sheet = try compose(scene, blueprint);
-    final drawing = SheetRenderer.toDrawing2D(sheet);
-    return Ok(Dxf.write(drawing));
+  function snapshotState():MechanicalDrawingState {
+    final offsets:Array<{id:String, dx:Float, dy:Float}> = [];
+    for (k => v in viewportOffsets) offsets.push({id: k, dx: v.dx, dy: v.dy});
+    return {
+      sheetNumber: sheetNumber,
+      format: format,
+      portrait: portrait,
+      scaleFactor: scaleFactor,
+      sectionAxis: sectionAxis,
+      includeFront: includeFront,
+      includeTop: includeTop,
+      includeRight: includeRight,
+      includeIso: includeIso,
+      includeSection: includeSection,
+      showHiddenLines: showHiddenLines,
+      showDimensions: showDimensions,
+      showBom: showBom,
+      showBalloons: showBalloons,
+      drawnBy: drawnBy,
+      checkedBy: checkedBy,
+      revisionCode: revisionCode,
+      viewportOffsets: offsets,
+      balloons: balloons.copy(),
+      gdtFrames: gdtFrames.copy(),
+      dimensions: dimensions.copy()
+    };
   }
 
-  /** Write the current engineering drawing sheet directly to `.pdf`, `.svg`, or `.dxf`. */
-  public function exportFile(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
-      path:String):Result<Void, String> {
-    final sheet = try compose(scene, blueprint);
-    return writeSheetToFile(sheet, path);
-  }
-
-  /** Serialize and write an already-composed `drawingkit.Sheet` to `.pdf`, `.svg`, or `.dxf` (safe off-thread). */
-  public static function writeSheetToFile(sheet:Sheet, path:String):Result<Void, String> {
-    final lower = path.toLowerCase();
-    if (lower.endsWith(".pdf")) return SheetPdf.write([sheet], path);
-    if (lower.endsWith(".svg")) {
-      final text = try SheetSvg.render(sheet);
-      return Files.writeAtomicText(path, text).mapErr(e -> 'Cannot write $path: ${e.describe()}');
-    }
-    if (lower.endsWith(".dxf")) {
-      final drawing = SheetRenderer.toDrawing2D(sheet);
-      return Files.writeAtomicText(path, Dxf.write(drawing)).mapErr(e -> 'Cannot write $path: ${e.describe()}');
-    }
-    return Err('Unsupported drawing export extension for "$path" (use .pdf, .svg, or .dxf)');
+  function applyState(s:MechanicalDrawingState):Void {
+    sheetNumber = s.sheetNumber;
+    format = s.format;
+    portrait = s.portrait;
+    scaleFactor = s.scaleFactor;
+    sectionAxis = s.sectionAxis;
+    includeFront = s.includeFront;
+    includeTop = s.includeTop;
+    includeRight = s.includeRight;
+    includeIso = s.includeIso;
+    includeSection = s.includeSection;
+    showHiddenLines = s.showHiddenLines;
+    showDimensions = s.showDimensions;
+    showBom = s.showBom;
+    showBalloons = s.showBalloons;
+    drawnBy = s.drawnBy;
+    checkedBy = s.checkedBy;
+    revisionCode = s.revisionCode;
+    viewportOffsets.clear();
+    for (o in s.viewportOffsets) viewportOffsets.set(o.id, {dx: o.dx, dy: o.dy});
+    balloons.truncate(0);
+    for (b in s.balloons) balloons.push(b);
+    gdtFrames.truncate(0);
+    for (g in s.gdtFrames) gdtFrames.push(g);
+    dimensions.truncate(0);
+    for (d in s.dimensions) dimensions.push(d);
+    nextAnnotationId = Math.max(nextAnnotationId, balloons.length + gdtFrames.length + dimensions.length + 1).toInt();
   }
 
   function buildCacheKey(sourceKey:String):String {
@@ -374,6 +641,11 @@ class MechanicalDrawingSession implements Observable {
       + '|$showHiddenLines:$showDimensions:$showBom:$showBalloons'
       + '|$format:$portrait:$scaleFactor:$sheetNumber:$drawnBy:$checkedBy:$revisionCode'
       + '|$offKey|b${balloons.length}:g${gdtFrames.length}:d${dimensions.length}:$revision';
+  }
+
+  function viewCacheKey(sourceKey:String, spec:DrawingViewSpec):String {
+    final secKey = spec.section == null ? "" : 'sec$sectionAxis';
+    return '$sourceKey|${spec.id}|h:${spec.showHiddenLines == true}|$secKey';
   }
 
   function buildViewSpecs(center:Array<Float>):Array<DrawingViewSpec> {
@@ -408,11 +680,10 @@ class MechanicalDrawingSession implements Observable {
     }
     if (includeSection) {
       final normal = sectionAxis == 0 ? [1.0, 0.0, 0.0] : (sectionAxis == 1 ? [0.0, -1.0, 0.0] : [0.0, 0.0, 1.0]);
-      final dir = normal;
       final up = sectionAxis == 2 ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0];
       specs.push({
         id: "Section A-A",
-        direction: dir,
+        direction: normal,
         up: up,
         showHiddenLines: false,
         section: new DrawingSectionSpec(center, normal, false)
@@ -462,7 +733,6 @@ class MechanicalDrawingSession implements Observable {
       final sy = by + (dy / len) * r;
       addSheetMark(sheet, Line(sx, sy, tx, ty, "#334155", 0.2), new MarkStyle(styleName: "callout-leader"));
     }
-    // 16-segment circular balloon ring
     final pts:Array<{x:Float, y:Float}> = [];
     for (k in 0...16) {
       final a = (k / 16.0) * Math.PI * 2.0;
@@ -478,7 +748,6 @@ class MechanicalDrawingSession implements Observable {
     if (g.datumB.trim() != "") cells.push(g.datumB.trim());
     final h = 6.0;
     final widths = [for (c in cells) Math.max(6.0, c.codePointCount() * 2.1 + 3.0)];
-    // Leader line from left edge of frame to target point.
     addSheetMark(sheet, Line(g.x, g.y + h * 0.5, g.targetX, g.targetY, "#334155", 0.2),
       new MarkStyle(styleName: "callout-leader"));
     var cursor = g.x;
@@ -512,6 +781,48 @@ class MechanicalDrawingSession implements Observable {
     if (style != null) sheet.markStyles.set(idx, style);
   }
 
+  /** Cheaply inspect the active source identity key before tessellating anything. */
+  function currentSourceKey(scene:EditorScene, blueprint:Null<BlueprintAssemblySession>):Null<String> {
+    final part = scene.part;
+    if (part != null) {
+      final doc = part.current.partDocument;
+      if (doc == null) return null;
+      final label = doc.part.header.labels.length > 0 ? doc.part.header.labels[0] : (doc.part.header.id ?? "Part");
+      final id = doc.part.header.id ?? label;
+      return "hxon:" + part.revision + ":" + id;
+    }
+    if (blueprint != null && !blueprint.closed) {
+      final eval = blueprint.evaluated();
+      if (eval != null && eval.resolved.length > 0) return "bp:" + blueprint.revision + ":" + eval.name;
+    }
+    final selected = scene.object(scene.selectedId);
+    if (selected != null && scene.isCadPart(selected.id)) {
+      final cad = scene.cadSession(selected.id);
+      if (cad.document.outputFeatureOrNull()?.currentShape() != null) return "cad:" + selected.id + ":" + cad.revision;
+    }
+    return null;
+  }
+
+  /** Resolve or return the cached tessellated `DrawingSourceSnapshot` for the current part/assembly. */
+  function resolveSource(scene:EditorScene,
+      blueprint:Null<BlueprintAssemblySession>):Result<DrawingSourceSnapshot, String> {
+    final probeKey = currentSourceKey(scene, blueprint);
+    final cached = cachedSource;
+    if (probeKey != null && cached != null && cachedSourceKey == probeKey) {
+      sourceCacheHits++;
+      return Ok(cached);
+    }
+    final fresh = switch extractSource(scene, blueprint) {
+      case Ok(s): s;
+      case Err(msg): return Err(msg);
+    };
+    sourceExtractCount++;
+    if (cachedSourceKey != fresh.key) projectedViewCache.clear();
+    cachedSourceKey = fresh.key;
+    cachedSource = fresh;
+    return Ok(fresh);
+  }
+
   function extractSource(scene:EditorScene,
       blueprint:Null<BlueprintAssemblySession>):Result<DrawingSourceSnapshot, String> {
     // 1. `.part.hxon` parametric part
@@ -531,16 +842,13 @@ class MechanicalDrawingSession implements Observable {
       final id = doc.part.header.id ?? label;
       final artifact = artifactFromShape(id, label, shape);
       final sheetMat = doc.sheetFeature()?.sheet()?.material?.id ?? "";
-      final bom = [
-        new DrawingBomRow("1", id, label, "1", sheetMat)
-      ];
       return Ok({
         key: "hxon:" + part.revision + ":" + id,
         part: artifact,
         metresPerUnit: doc.document.metresPerUnit,
         boundsCenter: center,
         title: label,
-        bomRows: bom
+        bomRows: [new DrawingBomRow("1", id, label, "1", sheetMat)]
       });
     }
 
@@ -647,31 +955,7 @@ class MechanicalDrawingSession implements Observable {
 
   static function artifactFromShape(id:String, label:String, shape:Shape):SceneArtifactPart {
     final mesh = shape.tessellate(0.08, 0.4);
-    final threads = Threads.ofShape(shape);
-    final threadData:Array<ThreadRenderData> = [];
-    for (t in threads) {
-      final spec = t.attribute.spec;
-      threadData.push({
-        faceName: t.attribute.faceName,
-        faceIndex: t.faceIndex,
-        origin: [t.frame.origin.x, t.frame.origin.y, t.frame.origin.z],
-        xDirection: [t.frame.xDirection.x, t.frame.xDirection.y, t.frame.xDirection.z],
-        direction: [t.frame.normal.x, t.frame.normal.y, t.frame.normal.z],
-        length: t.length,
-        ringAtStart: t.ringAtStart,
-        ringAtEnd: t.ringAtEnd,
-        spec: {
-          designation: spec.designation,
-          majorDiameter: spec.majorDiameter,
-          pitch: spec.pitch,
-          starts: spec.starts,
-          hand: spec.hand,
-          internal: spec.internal,
-          toleranceClass: spec.toleranceClass,
-          profile: spec.profile
-        }
-      });
-    }
+    final threads = Threads.renderData(shape);
     return {
       id: id,
       name: label,
@@ -686,12 +970,12 @@ class MechanicalDrawingSession implements Observable {
       edgeSegments: mesh.edgeSegments,
       edgeIds: mesh.edgeIds,
       faceRanges: [],
-      threads: threadData.length > 0 ? threadData : null
+      threads: threads.length > 0 ? threads : null
     };
   }
 
   static function formatNum(v:Float):String {
-    final r = Math.round(v * 10.0) / 10.0;
+    final r = Math.fround(v * 10.0) / 10.0;
     return '${Math.abs(r) < 1e-6 ? 0.0 : r}';
   }
 }

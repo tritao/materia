@@ -1,9 +1,5 @@
 package app.drawing;
 
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.DrawingLayer;
-import cadkit.sheetmetal.Segment;
 import drawingkit.Sheet;
 import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.MarkStyle;
@@ -12,13 +8,11 @@ import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
-import spatialkit.Vec2;
-import std.bytes.Bytes;
 
 /**
- * Shared 2D paper sheet renderer and DXF converter for `drawingkit.Sheet` documents.
+ * Shared 2D paper sheet mark painter for `drawingkit.Sheet` documents.
  * Used by both architectural drawing sheets (`SheetView`) and mechanical 2D engineering
- * drawings (`MechanicalDrawingPanel`), including dashed hidden-line and centerline rendering.
+ * drawings (`MechanicalDrawingPanel`), including dashed hidden-line and centreline strokes.
  */
 class SheetRenderer {
   /** Parse a `#RRGGBB` hex string into a UI `Color`. */
@@ -68,100 +62,6 @@ class SheetRenderer {
             Math.max(6.0, size * scale));
       }
     }
-  }
-
-  /**
-   * Convert an entire composed `drawingkit.Sheet` (sheet frame, title block, projected views,
-   * section hatches, BOM tables, balloons, GD&T frames, and dimensions) into a CadKit `Drawing2D`
-   * in paper millimetres (Y-up CAD coordinates) ready for `Dxf.write(...)`.
-   */
-  public static function toDrawing2D(sheet:Sheet):Drawing2D {
-    final entities:Array<DrawingEntity> = [];
-    final h = sheet.height * 1.0;
-
-    function addLine(layer:DrawingLayer, x1:Float, y1:Float, x2:Float, y2:Float):Void {
-      final dx = x2 - x1, dy = y2 - y1;
-      if (dx * dx + dy * dy <= 1e-10) return;
-      entities.push(Curve(layer, Segment.line(new Vec2(x1, h - y1), new Vec2(x2, h - y2))));
-    }
-
-    function emitMarks(marks:Array<Mark>, styles:Null<Map<Int, MarkStyle>>, ox:Float, oy:Float):Void {
-      for (index in 0...marks.length) {
-        final style = styles == null ? null : styles.get(index);
-        final layer:DrawingLayer = switch style?.styleName {
-          case "hidden": DrawingLayer.Etch;
-          case "section-hatch" | "callout-leader": DrawingLayer.Etch;
-          case "dimension" | "callout-label" | "view-title" | "view-scale": DrawingLayer.Text;
-          default: DrawingLayer.Outline;
-        };
-        switch marks[index] {
-          case Line(x, y, u, v, _, _):
-            addLine(layer, ox + x, oy + y, ox + u, oy + v);
-          case Box(x, y, w, bh, _, stroke):
-            if (stroke > 0 && w > 1e-5 && bh > 1e-5) {
-              addLine(layer, ox + x, oy + y, ox + x + w, oy + y);
-              addLine(layer, ox + x + w, oy + y, ox + x + w, oy + y + bh);
-              addLine(layer, ox + x + w, oy + y + bh, ox + x, oy + y + bh);
-              addLine(layer, ox + x, oy + y + bh, ox + x, oy + y);
-            }
-          case Polygon(points, _, _):
-            if (points.length >= 2) {
-              for (i in 0...points.length) {
-                final a = points[i];
-                final b = points[(i + 1) % points.length];
-                addLine(layer, ox + a.x, oy + a.y, ox + b.x, oy + b.y);
-              }
-            }
-          case Label(x, y, text, size, _):
-            final ascii = toDxfR12Ascii(text);
-            if (ascii != "" && size > 0.1)
-              entities.push(Label(DrawingLayer.Text, new Vec2(ox + x, h - (oy + y)), size, ascii));
-          case VerticalLabel(x, y, text, size, _):
-            final ascii = toDxfR12Ascii(text);
-            if (ascii != "" && size > 0.1)
-              entities.push(Label(DrawingLayer.Text, new Vec2(ox + x, h - (oy + y)), size, ascii));
-        }
-      }
-    }
-
-    emitMarks(sheet.marks, sheet.markStyles, 0.0, 0.0);
-    for (view in sheet.views) emitMarks(view.marks, view.markStyles, view.x, view.y);
-    return new Drawing2D(entities);
-  }
-
-  /**
-   * Transliterate Unicode engineering/GD&T symbols into standard DXF R12 printable ASCII
-   * (using AutoCAD R12 `%%C`/`%%D`/`%%P` control codes where defined).
-   */
-  public static function toDxfR12Ascii(text:String):String {
-    final mapped = text
-      .replace("∅", "%%C")
-      .replace("Ø", "%%C")
-      .replace("ø", "%%C")
-      .replace("°", "%%D")
-      .replace("±", "%%P")
-      .replace("⌖", "POS")
-      .replace("⊥", "PERP")
-      .replace("∥", "PAR")
-      .replace("◎", "CONC")
-      .replace("⌭", "CYL")
-      .replace("○", "CIRC")
-      .replace("⏥", "FLAT")
-      .replace("·", "-")
-      .replace("—", "-")
-      .replace("–", "-")
-      .replace("×", "x");
-    final src = Bytes.ofString(mapped);
-    final dst = Bytes.alloc(src.length);
-    var len = 0;
-    for (i in 0...src.length) {
-      final b = src.get(i);
-      if (b >= 32 && b <= 126) {
-        dst.set(len, b);
-        len++;
-      }
-    }
-    return dst.getString(0, len).trim();
   }
 
   /** Parse an SVG `stroke-dasharray` string (space- or comma-separated) scaled to screen pixels. */
