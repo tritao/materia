@@ -307,8 +307,8 @@ class ProjectAssemblyController {
   /** Whether the mates still let part `sceneId` move (see `AssemblyMateSolveResult.movable`). */
   public static function assemblyPartStillFree(session:ProjectDocumentSession, sceneId:String):Bool {
     var result = session.assemblyMateResult;
-    return result != null && sceneId.startsWith("project:")
-      && result.movable.indexOf(sceneId.removePrefix("project:")) >= 0;
+    var occurrence = session.assemblyOccurrenceId(sceneId);
+    return result != null && occurrence != null && result.movable.indexOf(occurrence) >= 0;
   }
 
   /** A one-line account of the mates for the status bar, or null when there are none. */
@@ -400,7 +400,7 @@ class ProjectAssemblyController {
 
   /** The root occurrence a scene id names; parts inside nested assemblies cannot be mated yet. */
   static function mateOccurrence(definition:AssemblyDefinition, sceneId:String):AssemblyComponentOccurrence {
-    var id = sceneId.removePrefix("project:");
+    var id = app.editor.ViewportPresentation.occurrenceId(sceneId);
     for (occurrence in definition.occurrences) if (occurrence.id == id) {
       if (occurrence.assembly != null) throw 'Mate a part inside "$id", not the sub-assembly itself';
       return occurrence;
@@ -413,9 +413,9 @@ class ProjectAssemblyController {
     var result:Array<PropertyDescriptor> = [];
     var wholeFrame = session.extrusionFrameSettings();
     var recipe = session.recipeDocument;
+    var occurrenceId = session.assemblyOccurrenceId(sceneId);
     if (wholeFrame != null) result = app.editor.ExtrusionFrameEditing.properties(session);
-    else if (recipe != null && sceneId.startsWith("project:")) {
-      var occurrenceId = sceneId.removePrefix("project:");
+    else if (recipe != null && occurrenceId != null) {
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
         if (!(element is InstanceElement) || identity == null || identity.value != occurrenceId) continue;
@@ -425,7 +425,6 @@ class ProjectAssemblyController {
       }
     }
     var definition = session.projectAssemblyDefinition, centers = session.assemblyLocalCentersByDefinition;
-    var occurrenceId = session.assemblyOccurrenceId(sceneId);
     if (definition == null || session.assemblyRuntime == null || centers == null
       || occurrenceId == null) return result;
     var occurrence:Null<AssemblyComponentOccurrence> = null;

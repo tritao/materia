@@ -107,7 +107,7 @@ class HierarchyPanel {
       for (index in 0...scene.cadFeatureCount(key)) if (has(scene.cadFeatureNameAt(key, index))) return true;
       final map = scene.sourceMap;
       if (map != null) for (feature in map.features)
-        if ("project:" + feature.occurrence == key && has(feature.label)) return true;
+        if (app.session.assemblySceneId(feature.occurrence) == key && has(feature.label)) return true;
     }
     for (child in tree.visibilityChildren(key)) if (matchesSearch(app, child, text)) return true;
     return false;

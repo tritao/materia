@@ -36,12 +36,22 @@ class ViewportPresentationFocus {
  * definition's centre in its own frame. The viewport keeps the state; these functions only read what they are given.
  */
 class ViewportPresentation {
-  /** The assembly occurrence a scene object shows. */
-  public static function occurrenceId(id:String):String return id.removePrefix("project:");
+  /** Whether a scene object id belongs to a generated project or ADR-006 blueprint assembly. */
+  public static function isAssemblyObject(id:String):Bool
+    return app.ProjectSceneId.isProject(id) || id.startsWith(app.BlueprintScene.OBJECT_PREFIX);
 
-  /** The scene object showing an occurrence: a project part, or a plain object of that name. */
+  /** The assembly occurrence a scene object shows. */
+  public static function occurrenceId(id:String):String {
+    if (app.ProjectSceneId.isProject(id)) return id.removePrefix(app.ProjectSceneId.PREFIX);
+    if (id.startsWith(app.BlueprintScene.OBJECT_PREFIX)) return id.removePrefix(app.BlueprintScene.OBJECT_PREFIX);
+    return id;
+  }
+
+  /** The scene object showing an occurrence: a project or blueprint part, or a plain object of that name. */
   public static function occurrenceItem(scene:EditorScene, id:String):Null<EditorSceneObject> {
-    var item = scene.object("project:" + id);
+    var item = scene.object(app.ProjectSceneId.of(id));
+    if (item != null) return item;
+    item = scene.object(app.BlueprintScene.objectId(id));
     return item == null ? scene.object(id) : item;
   }
 

@@ -197,7 +197,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function objectDetail(id:String):String {
     var number = partNumbers.get(id);
-    return number == null ? id : number + " · " + id.removePrefix("project:");
+    return number == null ? id : number + " · " + app.editor.ViewportPresentation.occurrenceId(id);
   }
   internal var assemblyPropertyProvider:Null<String->Array<PropertyDescriptor>> = null;
   var assemblyDragProvider:Null<(String, Array<Float>) -> Null<SceneAssemblyDrag>> = null;
@@ -991,7 +991,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     kinematicOccurrences.clear();
     if (occurrenceIds != null) for (id in occurrenceIds) {
       if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
-      var sceneId = (id.startsWith("project:") || id.startsWith(BlueprintScene.OBJECT_PREFIX)) ? id : "project:" + id;
+      var sceneId = app.editor.ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
       kinematicOccurrences.set(sceneId, true);
     }
     assemblyPropertyProvider = propertyProvider;
