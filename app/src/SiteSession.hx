@@ -186,11 +186,7 @@ class SiteSession implements Observable implements std.Disposable {
   public function reloadExternal(diskSource:String, ?diskPath:String):Result<PreparedSiteScene, String> {
     if (closed) return Err("Site session is closed");
     final resolvedPath = diskPath ?? sourcePath;
-    final loaded = switch loadState(diskSource, resolvedPath) {
-      case Ok(v): v;
-      case Err(reason):
-        return Err(reason);
-    };
+    final loaded = loadState(diskSource, resolvedPath)?;
     final nextCheck = SiteCheck.forDocument(loaded.document);
     final composed = try composeScene(loaded.document, revision + 1, nextCheck, false)
       catch (e:Exception) {

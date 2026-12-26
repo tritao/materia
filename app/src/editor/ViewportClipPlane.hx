@@ -54,11 +54,11 @@ struct ViewportClipPlane {
  * interiors outside sketch editing.
  */
 class SectionClipState {
-  public var active(default, null):Bool = false;
-  public var axis(default, null):Int = 2;
-  public var offsetMetres(default, null):Float = 0.0;
-  public var flipped(default, null):Bool = false;
-  public var revision(default, null):Int = 0;
+  public private(set) var active:Bool = false;
+  public private(set) var axis:Int = 2;
+  public private(set) var offsetMetres:Float = 0.0;
+  public private(set) var flipped:Bool = false;
+  public private(set) var revision:Int = 0;
 
   public function new() {}
 

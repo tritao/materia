@@ -257,7 +257,7 @@ class FeatureGraphLowerer {
             final dp = resolveDatumPlaneRef(data.datum_plane, path);
             dp == null ? null : HxonPartGraph.offsetPlane(dp, data.x.value, data.y.value, data.z.value);
           }
-          : resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+            : resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
         final lowered = plane == null ? null : lowerSketchProfile(data, plane);
         if (lowered == null) return false;
         registerProfile(path, node.id, lowered);
@@ -272,7 +272,7 @@ class FeatureGraphLowerer {
             final dp = resolveDatumPlaneRef(data.datum_plane, path);
             dp == null ? null : HxonPartGraph.offsetPlane(dp, data.x.value, data.y.value, data.z.value);
           }
-          : resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
+            : resolveSketchPlane(data.plane, data.x.value, data.y.value, data.z.value);
         final lowered = plane == null ? null : lowerPolygonProfile(data, plane);
         if (lowered == null) return false;
         registerProfile(path, node.id, lowered);
@@ -1019,7 +1019,7 @@ class FeatureGraphLowerer {
       if (lowerRecord(rec) == null || failed) return null;
     }
 
-    final outputId = if (targetOutputId != null) (idByRef.get(targetOutputId) ?? idByPath.get(targetOutputId))
+    final outputId = if (targetOutputId != null)(idByRef.get(targetOutputId) ?? idByPath.get(targetOutputId))
       else if (part.output != null) idByRef.get(part.output)
       else lastSolidId;
     if (outputId == null || loweredFeatures.length == 0) return null;

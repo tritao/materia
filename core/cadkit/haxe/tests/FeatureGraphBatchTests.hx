@@ -1457,7 +1457,8 @@ part "Partial Arc Lugs" #pal1 {
   /** Verify shared HxonPartGraph datumPlane + datumAxis lowering matches OCCT DocumentHxon. */
   static function testDatumPlaneAndAxisLoweringParity():Void {
     final before = CadKit.resourceCountsGetChecked();
-    final source = '
+    final source =
+      '
 part "Datum Reference Lowering" #drl1 {
   length_unit = "mm"
   output = #u1

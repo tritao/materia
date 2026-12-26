@@ -20,10 +20,7 @@ class SheetPdf {
     if (names != null && names.length != pages.length) return Err("Each sheet needs a PDF filename");
     final extension = names == null ? ".pdf" : ".zip";
     if (!destination.toLowerCase().endsWith(extension)) return Err('Choose a filename ending in $extension');
-    final bytes = switch renderOutput(pages, "sheets" + extension, names) {
-      case Ok(value): value;
-      case Err(e): return Err(e);
-    };
+    final bytes = renderOutput(pages, "sheets" + extension, names)?;
     return switch Files.writeAtomic(destination, bytes) {
       case Ok(): Ok();
       case Err(e): Err('Cannot save PDF: $e');

@@ -643,8 +643,11 @@ class HxonPartProject implements std.Observable {
     switch BlueprintCompiler.compileLoweredFastPreviewMesh(objectId, lowered, 48, false) {
       case Ok(fp):
         final low = fp.bounds.get_min(), high = fp.bounds.get_max();
-        final center = [(low.get_x() + high.get_x()) * 0.5, (low.get_y() + high.get_y()) * 0.5,
-          (low.get_z() + high.get_z()) * 0.5];
+        final center = [
+          (low.get_x() + high.get_x()) * 0.5,
+          (low.get_y() + high.get_y()) * 0.5,
+          (low.get_z() + high.get_z()) * 0.5
+        ];
         final scale = spatialkit.LengthUnit.METRES_PER_MM;
         final geom = CadSceneGeometry.fromFastPreviewMesh(fp.mesh, fp.bounds, fp.watertight, center, scale);
         final root = current.sceneTree()[0];
@@ -655,7 +658,7 @@ class HxonPartProject implements std.Observable {
         final item = new SceneObjectData {
           id = objectId, label = root.label, type = "cad-preview", meshSnapshot = key,
           x = center[0] * scale, y = center[1] * scale, z = center[2] * scale,
-          width = width, height = height, depth = depth,
+          width, height, depth,
           red = 0.54, green = 0.62, blue = 0.71, visible = true, mass = 0.0, dynamicBody = false,
           collisionEnabled = false
         };

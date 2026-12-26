@@ -184,7 +184,7 @@ class CadSceneGeometry {
       materialId = local.materialId,
       visible = local.visible,
       rotation = combinedRotation,
-      meshSnapshot = meshSnapshot
+      meshSnapshot
     };
   }
 

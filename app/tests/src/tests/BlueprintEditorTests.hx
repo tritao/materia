@@ -3022,8 +3022,9 @@ assembly "Locked Drive Cell" {
     scoped var temp = TempDir.create().unwrap();
     final outDir = Files.canonical(temp.path).unwrap().toString();
 
-    final docSession = new ProjectDocumentSession(false);
-    try {
+    {
+      final docSession = new ProjectDocumentSession(false);
+      defer docSession.dispose();
       check(docSession.openProject(TestPaths.of("machines/picking-station/materia.project.hxon")),
         "open machines/picking-station for production exports");
       final bp = docSession.blueprintAssembly
@@ -3072,8 +3073,9 @@ assembly "Locked Drive Cell" {
       final stepText = Files.readText(stepPath).unwrap();
       check(stepText.contains("ISO-10303-21;"), "STEP file contains ISO-10303-21 header");
 
-      final reimported = Shape.importStep(stepPath);
-      try {
+      {
+        final reimported = Shape.importStep(stepPath);
+        defer reimported.close();
         final reVol = reimported.volume();
         check(reVol > 0.0, 'reimported STEP has positive volume (got $reVol)');
         near(reVol, expectedTotalVolume, "reimported STEP volume matches sum of OCCT occurrences",
@@ -3086,10 +3088,6 @@ assembly "Locked Drive Cell" {
         near(rHi.get_x(), expMaxX, "reimported STEP maxX", 2.0);
         near(rHi.get_y(), expMaxY, "reimported STEP maxY", 2.0);
         near(rHi.get_z(), expMaxZ, "reimported STEP maxZ", 2.0);
-        reimported.close();
-      } catch (e:Exception) {
-        reimported.close();
-        throw e;
       }
 
       // 2. Binary STL Export + Header / Triangle / Bounds Validation
@@ -3199,16 +3197,13 @@ assembly "Locked Drive Cell" {
         "AssemblyMjcf.validate confirms body & actuator counts on exported MJCF");
       check(simModel.bodies.length == 6 && simModel.actuatedJoints.length == 1,
         "compileSimModel matches MJCF body & actuated joint counts");
-      final simBridge = AssemblySimBridge.fromModel(simModel, AssemblyBackend.Mujoco).unwrap();
-      try {
+      {
+        final simBridge = AssemblySimBridge.fromModel(simModel, AssemblyBackend.Mujoco).unwrap();
+        defer simBridge.dispose();
         check(simBridge.bodyIds().length == 6, "MuJoCo bridge loaded all 6 bodies");
         final settled = simBridge.driveToJointLength("j_tote_shuttle", 125mm, 400).unwrap();
         check(simBridge.isFinite(), "MuJoCo simulation state remains finite after stepping");
         near(settled.toMm(), 125.0, "MuJoCo prismatic j_tote_shuttle converged to 125mm", 2.0);
-        simBridge.dispose();
-      } catch (e:Exception) {
-        simBridge.dispose();
-        throw e;
       }
 
       // 5. Production Bundle Export (all 5 artifacts in one call)
@@ -3240,11 +3235,6 @@ assembly "Locked Drive Cell" {
       final overviewRoot = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.buildAssemblyOverview(bp, ctx)),
         new LayoutFrame(420, 1600));
       check(overviewRoot != null, "BlueprintInspectorPanel overview renders cleanly with Production Export section");
-
-      docSession.dispose();
-    } catch (e:Exception) {
-      docSession.dispose();
-      throw e;
     }
 
     final postCounts = CadKit.resourceCountsGetChecked();
@@ -3286,8 +3276,9 @@ assembly "Locked Drive Cell" {
       + '    set "travelX" { value = 300mm }\n'
       + '  }\n'
       + '}\n';
-    final session = new BlueprintAssemblySession();
-    try {
+    {
+      final session = new BlueprintAssemblySession();
+      defer session.close();
       session.open(asmSource, reg).unwrap();
       check(session.compileCount == 1 && !session.fastPreviewActive, "initial open compiled stage in OCCT");
       final baselineCounts = CadKit.resourceCountsGetChecked();
@@ -3310,10 +3301,6 @@ assembly "Locked Drive Cell" {
         "commitParameterPreview promoted SubAssembly to exact OCCT");
       check(!session.fastPreviewActive && session.previewMesh("stage1") == null && session.compileCount == 2,
         "SubAssembly promoted cleanly to exact OCCT");
-      session.close();
-    } catch (e:Exception) {
-      session.close();
-      throw e;
     }
 
     final finalCounts = CadKit.resourceCountsGetChecked();

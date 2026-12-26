@@ -11,13 +11,13 @@ import haxeon.ui.FontCollection;
 interface ViewportOverlayLayer {
   public function key():String;
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
-    height:Float):Void;
+      height:Float):Void;
 }
 
 /** Ordered stack of pluggable `ViewportOverlayLayer`s composed onto `EditorPerspectiveViewport`. */
 class ViewportOverlayStack {
   final layers:Array<ViewportOverlayLayer> = [];
-  public var revision(default, null):Int = 0;
+  public private(set) var revision:Int = 0;
 
   public function new() {}
 

@@ -174,8 +174,7 @@ class AssemblyCommands {
       host.invalidateView();
     }
 
-    final chooser = host.files;
-    if (chooser == null) {
+    if (host.files == null) {
       final fallbackDir = BlueprintAssemblyExporter.defaultExportDir(bp);
       if (fallbackDir == null) {
         host.reportFailure("Export requires a file chooser or a saved assembly path.");
@@ -186,7 +185,7 @@ class AssemblyCommands {
       runToPath(dest);
       return;
     }
-    chooser.chooseExport(title, BlueprintAssemblyExporter.suggestedFileName(bp, suffix), (chosenPath, error) -> {
+    host.files?.chooseExport(title, BlueprintAssemblyExporter.suggestedFileName(bp, suffix), (chosenPath, error) -> {
       if (error != null) {
         host.reportFailure(error);
         host.invalidateView();

@@ -175,10 +175,7 @@ class DrawingSvgExporter {
       if (invalid != "") return Err(invalid);
     }
     final opts = options ?? new MechanicalSheetOptions();
-    final paper = switch Sheet.size(opts.format) {
-      case Ok(dimensions): dimensions;
-      case Err(error): return Err(error);
-    };
+    final paper = Sheet.size(opts.format)?;
     final sheetWidth = opts.portrait ? paper.h : paper.w;
     final sheetHeight = opts.portrait ? paper.w : paper.h;
     return buildSheet(views, opts, opts.format, null, sheetWidth, sheetHeight);
@@ -503,10 +500,8 @@ class DrawingSvgExporter {
 
   static function matchIsoFormat(width:Int, height:Int):Null<String> {
     for (format in ["A0", "A1", "A2", "A3", "A4", "A5"]) {
-      switch Sheet.size(format) {
-        case Ok(dim):
-          if (dim.w == width && dim.h == height) return format;
-        case Err(_):
+      if (Sheet.size(format) is Ok(dim)) {
+        if (dim.w == width && dim.h == height) return format;
       }
     }
     return null;

@@ -240,11 +240,8 @@ class BlueprintCompiler {
             case Ok(bp): bp;
             case Err(e): return Err('SubAssembly "${blueprint.componentId}" child "${child.id}" build failed: $e');
           };
-          final childPreview = switch compileFastPreviewInternal(childBp, registry, circularSegments, strictBrepOps,
-            maxDepth - 1, nextStack, inPassCache) {
-              case Ok(m): m;
-              case Err(e): return Err(e);
-            };
+          final childPreview = compileFastPreviewInternal(childBp, registry, circularSegments, strictBrepOps,
+            maxDepth - 1, nextStack, inPassCache)?;
           final p = child.pose;
           items.push({
             mesh: childPreview.mesh,

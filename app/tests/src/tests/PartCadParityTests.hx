@@ -353,13 +353,13 @@ class PartCadParityTests {
         case other: throw 'Expected committed fast-dragged feature, got $other';
       }
       final doc = part.current.partDocument ?? throw "Missing part doc after Manifold drag commit";
-      near(doc.result().bounds().get_max().get_z(), draggedMm, "Exact OCCT solid height matches dragged Manifold preview",
+      near(doc.result().bounds().get_max().get_z(), draggedMm,
+        "Exact OCCT solid height matches dragged Manifold preview",
         0.2);
     }
 
     // 3. B-Rep-only fillet feature gracefully falls back to exact OCCT preview without error.
-    final filletSource = rectSketchSource(
-      '  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'
+    final filletSource = rectSketchSource('  extrude "Pad 1" #b1 { source = "s1" amount = 10mm }\n'
       + '  fillet "Top Fillet" #b2 { source = "b1" radius = 1mm edge_position = "max" edge_axis = [0, 0, 1] expected_count = 4 }\n');
     final filletPart = HxonPartProject.open(filletSource, new EditorDocument("test-fillet"));
     defer filletPart.close();
@@ -427,7 +427,8 @@ class PartCadParityTests {
     defer part.close();
     check(SceneCadFeatures.canCreateSheetBase(part.scene), "SceneCadFeatures.canCreateSheetBase works on .part.hxon");
     final stock = new SheetMaterial("steel.mild", 2.0);
-    check(SceneCadFeatures.createSheetBase(part.scene, stock), "SceneCadFeatures.createSheetBase creates .part.hxon sheetBase");
+    check(SceneCadFeatures.createSheetBase(part.scene, stock),
+      "SceneCadFeatures.createSheetBase creates .part.hxon sheetBase");
     check(part.isSheetPart, "Part becomes sheet-metal via unified SceneCadFeatures");
     SceneCadFeatures.setSelectedSheetFlatView(part.scene, true);
     check(part.sheetFlatView, "SceneCadFeatures.setSelectedSheetFlatView toggles .part.hxon flat view");
@@ -447,7 +448,8 @@ class PartCadParityTests {
     }
     part.scene.select(part.objectId);
     part.scene.selection.pickedFace = new PickedFace(sideFaceIdx, [0.0, 0.0, 0.0]);
-    check(SceneCadFeatures.canCreateSheetFlange(part.scene), "SceneCadFeatures.canCreateSheetFlange works on .part.hxon");
+    check(SceneCadFeatures.canCreateSheetFlange(part.scene),
+      "SceneCadFeatures.canCreateSheetFlange works on .part.hxon");
     check(SceneCadFeatures.createSheetFlange(part.scene, Millimetres.of(20.0), Radians.of(Math.PI * 0.5),
       Millimetres.of(2.0)), "SceneCadFeatures.createSheetFlange creates .part.hxon sheetFlange");
     check(part.sheetBends().length == 1, "Unified SceneCadFeatures flange creates 1 bend");
