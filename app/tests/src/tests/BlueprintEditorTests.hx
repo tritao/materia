@@ -1217,6 +1217,121 @@ assembly "Locked Drive Cell" {
       "overview panel renders floating mate gap diagnostic");
   }
 
+  static final ALL_TWENTY_MACHINES:Array<String> = [
+    "xyz-stage",
+    "gantry-picker",
+    "gantry-welder",
+    "corexy",
+    "cnc-router",
+    "foam-cutter",
+    "printer",
+    "mobile-base",
+    "sheet-router",
+    "bench-mill",
+    "press-brake",
+    "cabinet-assembly",
+    "robot-arm",
+    "cobot-arm",
+    "overhead-arm",
+    "track-arm",
+    "robot-welder",
+    "robot-screwdriver",
+    "picking-station",
+    "machine-tending"
+  ];
+
+  static function verifyAdr006MachineProject(name:String):Void {
+    final manifestPath = TestPaths.of('machines/$name/materia.project.hxon');
+    check(Files.metadata(manifestPath).isOk(), 'missing manifest for $name: $manifestPath');
+
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    check(session.openProject(manifestPath), 'ProjectDocumentSession.openProject returned false for $name');
+
+    final bp = session.blueprintAssembly
+      ?? throw new Exception('machines/$name did not open as live blueprintAssembly');
+    check(session.mechanical == null, 'machines/$name must not route to legacy mechanical session');
+    check(session.designProject != null, 'machines/$name must attach designProject');
+    check(!session.isDirty(), 'machines/$name should open clean');
+
+    final eval = bp.evaluated() ?? throw new Exception('machines/$name missing evaluated assembly');
+    check(!eval.hasErrors(), 'machines/$name has evaluation errors: '
+      + [for (d in eval.diagnostics) d.describe()].join("; "));
+    check(eval.unresolved.length == 0, 'machines/$name has unresolved occurrences: '
+      + [for (u in eval.unresolved) '${u.id}(${u.componentId ?? u.alias})'].join(", "));
+    check(eval.resolved.length > 0, 'machines/$name has zero resolved occurrences');
+
+    if (name == "robot-welder") {
+      final unit = bp.occurrence("robot_unit")
+        ?? throw new Exception("robot-welder missing local sub-assembly #robot_unit");
+      check(unit.sourceKind == ComponentSourceKind.Assembly,
+        "robot-welder #robot_unit must resolve as Assembly sub-assembly");
+    } else if (name == "machine-tending") {
+      final armUnit = bp.occurrence("robot_arm_unit")
+        ?? throw new Exception("machine-tending missing cross-machine sub-assembly #robot_arm_unit");
+      check(armUnit.sourceKind == ComponentSourceKind.Assembly,
+        "machine-tending #robot_arm_unit must resolve as cross-machine Assembly sub-assembly");
+    }
+
+    final lockStatus = bp.lockfileStatus()
+      ?? throw new Exception('machines/$name missing auto-detected sibling materia.lock.hxon');
+    check(lockStatus.clean && lockStatus.findings.length == 0,
+      'machines/$name lockfile not clean: '
+      + [for (f in lockStatus.findings) '${f.kind}:${f.message}'].join("; "));
+
+    var meshCount = 0;
+    for (occ in eval.resolved) {
+      final sceneId = BlueprintScene.objectId(occ.id);
+      final obj = session.scene.object(sceneId)
+        ?? throw new Exception('machines/$name missing 3D scene object $sceneId');
+      check(obj.kind == "cad-preview" && obj.meshSnapshot != null && obj.meshSnapshot != "",
+        'machines/$name scene object $sceneId missing CAD mesh');
+      check(obj.width > 0.0 && obj.height > 0.0 && obj.depth > 0.0,
+        'machines/$name scene object $sceneId has non-positive bounds');
+      meshCount++;
+    }
+    check(meshCount > 0 && meshCount == eval.resolved.length,
+      'machines/$name expected ${eval.resolved.length} 3D meshes, got $meshCount');
+
+    final overviewLabels = renderOverviewLabels(bp);
+    check(hasText(overviewLabels, "Pinned"), 'machines/$name overview panel missing Pinned lockfile badge');
+    check(hasText(overviewLabels, eval.name), 'machines/$name overview panel missing assembly title "${eval.name}"');
+  }
+
+  static function openAllTwentyAdr006Machines():Void {
+    check(ALL_TWENTY_MACHINES.length == 20, "expected 20 ADR-006 machines");
+    final failures:Array<String> = [];
+    for (name in ALL_TWENTY_MACHINES) {
+      try {
+        verifyAdr006MachineProject(name);
+      } catch (e:Exception) {
+        failures.push('$name: ${e.message}');
+      }
+    }
+    if (failures.length > 0) {
+      throw new Exception("ADR-006 machine failures:\n  " + failures.join("\n  "));
+    }
+
+    // Verify Start Page catalog opening through ReferenceEditorApp for both sub-assembly workcells.
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    for (id in ["machine-robot-welder", "machine-machine-tending"]) {
+      final entry = app.editor.ExampleCatalog.find(id)
+        ?? throw new Exception('Start Page catalog missing "$id"');
+      final editor = new ReferenceEditorApp(TestPaths.hostFonts(), Path.of(dir).join('$id.json').toString());
+      defer editor.dispose();
+      app.editor.ExampleCatalog.open(editor, entry);
+      final bp = editor.session.blueprintAssembly
+        ?? throw new Exception('ExampleCatalog.open("$id") did not open live blueprintAssembly');
+      final eval = bp.evaluated() ?? throw new Exception('ExampleCatalog.open("$id") missing evaluated assembly');
+      check(eval.unresolved.length == 0 && !eval.hasErrors(),
+        'ExampleCatalog.open("$id") had unresolved or error occurrences');
+      check(bp.lockfileStatus()?.clean == true, 'ExampleCatalog.open("$id") lockfile not Pinned');
+      check(editor.scene.records().length >= eval.resolved.length,
+        'ExampleCatalog.open("$id") did not populate 3D scene objects');
+    }
+  }
+
   public static function run():Void {
     endToEndAllFourKindsAndStage();
     makeUniqueFormulasAndUndoRedo();
@@ -1225,5 +1340,6 @@ assembly "Locked Drive Cell" {
     structuralEditsLiveSceneAndUndoRedo();
     lockfileCaptureDriftUpgradeRollbackAndBomPanel();
     integrityBridgeValidOverlapGapAndPanel();
+    openAllTwentyAdr006Machines();
   }
 }

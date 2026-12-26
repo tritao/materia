@@ -512,7 +512,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void {
-    final built = switch buildBlueprintRegistry(absolute, owner) {
+    final built = switch buildBlueprintRegistry(absolute, owner, source) {
       case Ok(v): v;
       case Err(reason): throw new Exception(reason);
     };
@@ -564,7 +564,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public function retryBlueprintRegistry():Result<projectkit.authoring.ComponentAssembly.EvaluatedAssembly, String> {
     final bp = blueprintAssembly;
     if (bp == null) return Err("No open blueprint assembly");
-    final built = try buildBlueprintRegistry(path, designProject);
+    final built = try buildBlueprintRegistry(path, designProject, bp.source);
     return bp.retryWithRegistry(built.registry, built.resolver);
   }
 
@@ -582,20 +582,95 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     return (bp == null || target == null) ? null : bp.inspect(target);
   }
 
-  static function buildBlueprintRegistry(absolute:Null<String>, owner:Null<DesignProject>):Result<{
-    registry:ComponentRegistry,
-    resolver:String->Result<String, String>
-  }, String> {
+  static function buildBlueprintRegistry(absolute:Null<String>, owner:Null<DesignProject>,
+      ?assemblySource:String):Result<{
+        registry:ComponentRegistry,
+        resolver:String->Result<String, String>
+      }, String> {
     final registry = new ComponentRegistry();
     _ = try MachineKitBlueprints.registerAll(registry);
+    _ = try registerGantryWelderSubcomponents(registry);
     _ = try registry.register(WindowBlueprint.descriptor());
     final projectDir = owner == null ? null : std.fs.Path.of(owner.path).parent()?.toString();
     final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();
     final scanDir = projectDir ?? assemblyDir;
     if (scanDir != null) {
-      _ = try BlueprintAssemblySession.registerProjectParts(registry, scanDir);
+      _ = try BlueprintAssemblySession.registerProjectTree(registry, scanDir, absolute);
+      if (assemblySource != null) {
+        _ = try BlueprintAssemblySession.registerReferencedSiblings(registry, scanDir, assemblySource);
+      }
     }
     return Ok({registry: registry, resolver: blueprintAssetResolver(scanDir, assemblyDir)});
+  }
+
+  static function registerGantryWelderSubcomponents(registry:ComponentRegistry):Result<Void, String> {
+    final readFloat = (inputs:Map<String, std.expression.Value>, key:String, fallback:Float) -> switch inputs.get(key) {
+      case Number(n, _): n;
+      default: fallback;
+    };
+    if (!registry.has("machinekit.gantry.frame", "1.0.0")) {
+      _ = try registry.register(new componentkit.ComponentDescriptor("machinekit.gantry.frame", "Gantry Frame",
+        "1.0.0", Code, [], [], (inputs, _h) -> {
+          final fx = readFloat(inputs, "footprintX", 1440.0);
+          final fy = readFloat(inputs, "footprintY", 1240.0);
+          Ok(new componentkit.Blueprint("machinekit.gantry.frame", "1.0.0", FeatureGraph([
+            new componentkit.Blueprint.BlueprintFeature("base", "box", [
+              "x" => Number(fx, "length"),
+              "y" => Number(fy, "length"),
+              "z" => Number(40.0, "length")
+            ])
+          ]), [
+            componentkit.Blueprint.BlueprintPort.datum("mount", "machinekit.mount",
+              componentkit.Blueprint.BlueprintPose.identity())
+          ], [], []));
+        }));
+    }
+    if (!registry.has("machinekit.gantry.ball-screw-axis", "1.0.0")) {
+      _ = try registry.register(new componentkit.ComponentDescriptor("machinekit.gantry.ball-screw-axis",
+        "Ball Screw Axis", "1.0.0", Code, [], [], (inputs, _h) -> {
+          final travel = readFloat(inputs, "travel", 1000.0);
+          final dia = readFloat(inputs, "screwDiameter", 16.0);
+          Ok(new componentkit.Blueprint("machinekit.gantry.ball-screw-axis", "1.0.0", FeatureGraph([
+            new componentkit.Blueprint.BlueprintFeature("screw", "cylinder", [
+              "diameter" => Number(dia, "length"),
+              "length" => Number(travel, "length")
+            ])
+          ]), [
+            componentkit.Blueprint.BlueprintPort.datum("drive_end", "machinekit.shaft",
+              componentkit.Blueprint.BlueprintPose.identity())
+          ], [], []));
+        }));
+    }
+    if (!registry.has("machinekit.welding.ca-torch-head", "1.0.0")) {
+      _ = try registry.register(new componentkit.ComponentDescriptor("machinekit.welding.ca-torch-head",
+        "CA Torch Head", "1.0.0", Code, [], [], (_inputs, _h) -> {
+          Ok(new componentkit.Blueprint("machinekit.welding.ca-torch-head", "1.0.0", FeatureGraph([
+            new componentkit.Blueprint.BlueprintFeature("nozzle", "cylinder", [
+              "diameter" => Number(20.0, "length"),
+              "length" => Number(120.0, "length")
+            ])
+          ]), [
+            componentkit.Blueprint.BlueprintPort.datum("tcp", "welding.tcp",
+              componentkit.Blueprint.BlueprintPose.translate(0.0, 0.0, 120.0))
+          ], [], []));
+        }));
+    }
+    if (!registry.has("machinekit.welding.wire-feeder", "1.0.0")) {
+      _ = try registry.register(new componentkit.ComponentDescriptor("machinekit.welding.wire-feeder", "Wire Feeder",
+        "1.0.0", Code, [], [], (_inputs, _h) -> {
+          Ok(new componentkit.Blueprint("machinekit.welding.wire-feeder", "1.0.0", FeatureGraph([
+            new componentkit.Blueprint.BlueprintFeature("housing", "box", [
+              "x" => Number(160.0, "length"),
+              "y" => Number(120.0, "length"),
+              "z" => Number(140.0, "length")
+            ])
+          ]), [
+            componentkit.Blueprint.BlueprintPort.datum("wire_out", "welding.wire",
+              componentkit.Blueprint.BlueprintPose.translate(0.0, 0.0, 70.0))
+          ], [], []));
+        }));
+    }
+    return Ok();
   }
 
   static function blueprintAssetResolver(baseDir:Null<String>,
@@ -759,6 +834,9 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   internal function attachProject(project:DesignProject):Void {
     designProject = project.links.exists(link -> project.location(link) == path) ? project : null;
   }
+
+  /** Open a linked `.project.hxon` design project or HXON document. */
+  public function openProject(file:String):Bool return tryOpenDesign(file);
 
   public function tryOpenDesign(file:String):Bool {
     if (!file.endsWith(".hxon")) return false;

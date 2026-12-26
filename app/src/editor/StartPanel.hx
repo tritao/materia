@@ -244,7 +244,7 @@ import haxeon.ui.widgets.text.Text;
       new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
     details = details.concat(description(app, entry.description, exampleBadge(entry)));
     var actionLabel = switch (entry.kind) {
-      case Project(_):
+      case Project(_) | DocumentProject(_):
         "Open project";
       case Script(_) | WorkerRackToTable | WorkerGallery:
         "Open example";
@@ -424,7 +424,7 @@ import haxeon.ui.widgets.text.Text;
   }
 
   static function exampleIcon(entry:ExampleEntry):IconName return switch (entry.kind) {
-    case Project(_):
+    case Project(_) | DocumentProject(_):
       IconName.Cube;
     case Script(_) | WorkerRackToTable | WorkerGallery:
       IconName.Radar;

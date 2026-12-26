@@ -74,7 +74,7 @@ class StartExamplePreview {
   static function savedPicture(entry:ExampleEntry, thumbnails:DocumentThumbnails):Null<Image> {
     if (entry.variantId != null) return null;
     return switch entry.kind {
-      case Project(path): thumbnails.load(RepositoryFiles.resolve(path));
+      case Project(path) | DocumentProject(path): thumbnails.load(RepositoryFiles.resolve(path));
       default: null;
     };
   }
@@ -164,51 +164,51 @@ class StartExamplePreview {
 
   static function draw(id:String, o:PreviewPen, d:PreviewPen):Void {
     switch id {
-      case "picking-station":
+      case "picking-station", "machine-picking-station":
         pickingStation(o, d);
-      case "robot-arm":
+      case "robot-arm", "machine-robot-arm":
         robotArm(o, d);
       case "reference-arms":
         referenceArms(o, d);
       case "arm-comparison":
         armComparison(o, d);
-      case "cobots":
+      case "cobots", "machine-cobot-arm":
         cobots(o, d);
-      case "gantry-picker":
+      case "gantry-picker", "machine-gantry-picker", "machine-xyz-stage":
         gantryPicker(o, d);
-      case "overhead-arm":
+      case "overhead-arm", "machine-overhead-arm":
         overheadArm(o, d);
-      case "mobile-base":
+      case "mobile-base", "machine-mobile-base":
         mobileBase(o, d);
-      case "tending-controllers":
+      case "tending-controllers", "machine-cabinet-assembly":
         tendingControllers(o, d);
-      case "machine-tending":
+      case "machine-tending", "machine-machine-tending":
         machineTending(o, d);
-      case "robot-screwdriving":
+      case "robot-screwdriving", "machine-robot-screwdriver":
         robotScrewdriving(o, d);
-      case "robot-welding":
+      case "robot-welding", "machine-robot-welder":
         robotWelding(o, d);
       case "mobile-welding":
         mobileWelding(o, d);
-      case "gantry-welder":
+      case "gantry-welder", "machine-gantry-welder":
         gantryWelder(o, d);
-      case "track-welder":
+      case "track-welder", "machine-track-arm":
         trackWelder(o, d);
       case "flexspline-hobber":
         flexsplineHobber(o, d);
       case "mill":
         machiningCentre(o, d);
-      case "bench-mills":
+      case "bench-mills", "machine-bench-mill":
         benchMill(o, d);
-      case "cnc-router":
+      case "cnc-router", "machine-cnc-router":
         desktopRouter(o, d);
-      case "sheet-router":
+      case "sheet-router", "machine-sheet-router":
         sheetRouter(o, d);
-      case "foam-cutter":
+      case "foam-cutter", "machine-foam-cutter":
         foamCutter(o, d);
-      case "press-brake":
+      case "press-brake", "machine-press-brake":
         pressBrake(o, d);
-      case "printer":
+      case "printer", "machine-printer", "machine-corexy":
         printer(o, d);
       case "extrusion-frame":
         extrusionFrame(o, d);

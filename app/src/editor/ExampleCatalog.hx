@@ -15,6 +15,8 @@ import projectkit.authoring.ProjectReader;
 enum ExampleKind {
   /** A Materia project manifest, compiled and run by Haxeon. */
   Project(path:String);
+  /** A document-backed ADR-006 / design project manifest opened directly without code execution. */
+  DocumentProject(path:String);
   /** A registered, compiled setup script (see SetupScriptRegistry). */
   Script(reference:String);
   /** The saved rack-to-table worker document, started in realtime. */
@@ -33,6 +35,7 @@ enum abstract ExampleCategory(String) to String {
   var FoamCutting = "Foam cutting";
   var CadAndDesign = "CAD & design";
   var PeopleAndSimulation = "People & simulation";
+  var Machines = "Machines";
 }
 
 typedef ExampleEntry = {
@@ -57,7 +60,8 @@ typedef ExampleEntry = {
     ExampleCategory.Printing3d,
     ExampleCategory.FoamCutting,
     ExampleCategory.CadAndDesign,
-    ExampleCategory.PeopleAndSimulation
+    ExampleCategory.PeopleAndSimulation,
+    ExampleCategory.Machines
   ];
 
   public static final entries:Array<ExampleEntry> = [
@@ -409,6 +413,166 @@ typedef ExampleEntry = {
       tag: "Simulation · starts running",
       category: ExampleCategory.PeopleAndSimulation,
       kind: WorkerGallery
+    },
+    {
+      id: "machine-xyz-stage",
+      title: "XYZ Stage",
+      description: ["3-axis modular Cartesian stage", "with locked BOM and kinematic joints"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/xyz-stage/materia.project.hxon")
+    },
+    {
+      id: "machine-gantry-picker",
+      title: "Gantry Picker",
+      description: ["Cartesian suction pick-and-place", "gantry with vacuum ejector"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/gantry-picker/materia.project.hxon")
+    },
+    {
+      id: "machine-gantry-welder",
+      title: "Gantry Welder",
+      description: ["Modular Cartesian MIG gantry", "with power source and gas supply"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/gantry-welder/materia.project.hxon")
+    },
+    {
+      id: "machine-corexy",
+      title: "CoreXY Gantry",
+      description: ["Belt-driven CoreXY motion platform", "with Z linear stage and frame"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/corexy/materia.project.hxon")
+    },
+    {
+      id: "machine-cnc-router",
+      title: "Desktop CNC Router",
+      description: ["3-axis desktop router with spindle,", "linear stages and mount plate"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/cnc-router/materia.project.hxon")
+    },
+    {
+      id: "machine-foam-cutter",
+      title: "4-Axis Hot-Wire Foam Cutter",
+      description: ["Dual-tower EPS foam cutter", "with heated wire bow and table"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/foam-cutter/materia.project.hxon")
+    },
+    {
+      id: "machine-printer",
+      title: "Enclosed CoreXY 3D Printer",
+      description: ["Enclosed belt-driven 3D printer", "with heated print bed and Z stage"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/printer/materia.project.hxon")
+    },
+    {
+      id: "machine-mobile-base",
+      title: "Differential-Drive Mobile Robot",
+      description: ["Autonomous mobile chassis", "with sensor deck and frame"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/mobile-base/materia.project.hxon")
+    },
+    {
+      id: "machine-sheet-router",
+      title: "Full-Sheet 1220x2440 CNC Router",
+      description: ["Full-sheet gantry router with", "spindle carriage and linear stages"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/sheet-router/materia.project.hxon")
+    },
+    {
+      id: "machine-bench-mill",
+      title: "BT30 Mineral-Cast Bench Mill",
+      description: ["Enclosed BT30 benchtop mill", "on a mineral-cast base and stages"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/bench-mill/materia.project.hxon")
+    },
+    {
+      id: "machine-press-brake",
+      title: "Hydraulic Servo Press Brake",
+      description: ["35-ton press brake with ram,", "backgauge stages and safety enclosure"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/press-brake/materia.project.hxon")
+    },
+    {
+      id: "machine-cabinet-assembly",
+      title: "CNC Control and Tool-Changer Cabinet",
+      description: ["Control enclosure with DIN backpanel,", "shared servo variant and rack"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/cabinet-assembly/materia.project.hxon")
+    },
+    {
+      id: "machine-robot-arm",
+      title: "6-Axis Industrial Robot Arm",
+      description: ["Serial 6-axis robot arm on a steel", "pedestal with electric parallel gripper"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/robot-arm/materia.project.hxon")
+    },
+    {
+      id: "machine-cobot-arm",
+      title: "Reach850 Collaborative Robot Arm",
+      description: ["Table-mounted collaborative robot", "with parallel gripper and worktable"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/cobot-arm/materia.project.hxon")
+    },
+    {
+      id: "machine-overhead-arm",
+      title: "Overhead Inverted Robot Arm",
+      description: ["Inverted 6-axis arm suspended from", "a gantry frame with mount plate"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/overhead-arm/materia.project.hxon")
+    },
+    {
+      id: "machine-track-arm",
+      title: "7-Axis Track-Mounted Robot Arm",
+      description: ["6-axis robot arm riding a linear", "track stage on an extrusion frame"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/track-arm/materia.project.hxon")
+    },
+    {
+      id: "machine-robot-welder",
+      title: "6-Axis MIG Robot Welding Cell",
+      description: ["Enclosed MIG cell composing the", "welding-robot-unit sub-assembly"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/robot-welder/materia.project.hxon")
+    },
+    {
+      id: "machine-robot-screwdriver",
+      title: "Robotic Auto-Feed Screwdriving Cell",
+      description: ["Cobot cell with vacuum screwdriver", "head and vibratory bowl feeder"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/robot-screwdriver/materia.project.hxon")
+    },
+    {
+      id: "machine-picking-station",
+      title: "Robotic Bin-Picking Station",
+      description: ["3-shelf rack, cobot vacuum head", "and prismatic tote shuttle"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/picking-station/materia.project.hxon")
+    },
+    {
+      id: "machine-machine-tending",
+      title: "Multi-Machine CNC Tending Cell",
+      description: ["Cross-machine robot-arm sub-assembly,", "BT30 CNC mill and billet drawer"],
+      tag: "ADR-006 machine",
+      category: ExampleCategory.Machines,
+      kind: DocumentProject("machines/machine-tending/materia.project.hxon")
     }
   ];
 
@@ -461,7 +625,7 @@ typedef ExampleEntry = {
     return BrowserExamples.has(entry.id);
     #else
     return switch (entry.kind) {
-      case Project(path):
+      case Project(path) | DocumentProject(path):
         RepositoryFiles.exists(path);
       case Script(reference):
         SetupScriptRegistry.references().indexOf(reference) >= 0;
@@ -519,6 +683,13 @@ typedef ExampleEntry = {
       case Project(path):
         finish(app, entry, ProjectSourceLoader.load(RepositoryFiles.resolve(path), null, null, entry.variantId));
         return;
+      case DocumentProject(path):
+        final resolved = RepositoryFiles.resolve(path);
+        final selection = app.DesignProject.inspect(resolved);
+        if (selection == null) throw 'Not a design project: $resolved';
+        app.session.openLinked(selection);
+        app.documentChanged();
+        showModel(app);
       case Script(reference):
         var scripted = app.session.openScript(reference);
         app.simulation.setBackend(scripted.backend);

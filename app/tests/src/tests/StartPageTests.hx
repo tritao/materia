@@ -104,6 +104,35 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(cabinetEntry != null
       && std.fs.Files.metadata("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxon").isOk(),
       "cabinet assembly project exists");
+    browser.selectCategory("Machines");
+    var adrMachines = browser.filtered(all);
+    check(adrMachines.length == 20, 'all 20 ADR-006 machines appear under Machines (found ${adrMachines.length})');
+    for (name in [
+      "xyz-stage",
+      "gantry-picker",
+      "gantry-welder",
+      "corexy",
+      "cnc-router",
+      "foam-cutter",
+      "printer",
+      "mobile-base",
+      "sheet-router",
+      "bench-mill",
+      "press-brake",
+      "cabinet-assembly",
+      "robot-arm",
+      "cobot-arm",
+      "overhead-arm",
+      "track-arm",
+      "robot-welder",
+      "robot-screwdriver",
+      "picking-station",
+      "machine-tending"
+    ]) {
+      var entry = ExampleCatalog.find("machine-" + name);
+      check(entry != null && std.fs.Files.metadata('machines/$name/materia.project.hxon').isOk(),
+        'ADR-006 machine catalog entry and project exist: $name');
+    }
     browser.selectCategory("All");
 
     // A partial installation still groups only the variants that are actually available.

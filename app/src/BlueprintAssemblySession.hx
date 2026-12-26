@@ -269,6 +269,237 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return Ok(registered);
   }
 
+  /**
+   * Discover and register all local `.part.hxon` files and ADR-006 `.assembly.hxon` sub-assemblies
+   * beneath `directory`, registering each under its relative slash path (`parts/<stem>`) as well as
+   * its project-scoped dotted aliases (`project.<folder>.<stem>`, `<parent>.<folder>.<stem>`, and
+   * `<parent>.<folder>` for a root `<folder>.assembly.hxon`). Skips `excludeAssemblyPath` when given.
+   */
+  public static function registerProjectTree(registry:ComponentRegistry, directory:String,
+      ?excludeAssemblyPath:String, version:String = "1.0.0"):Result<Array<String>, String> {
+    final registered:Array<String> = [];
+    final partIds = try registerScopedParts(registry, directory, version);
+    for (id in partIds) registered.push(id);
+    final asmIds = try registerScopedAssemblies(registry, directory, excludeAssemblyPath, version);
+    for (id in asmIds) registered.push(id);
+    return Ok(registered);
+  }
+
+  /**
+   * Inspect `use` declarations in `assemblySource` and auto-register any unresolved sibling
+   * cross-machine projects under `Path.of(rootDir).parent()` whose IDs match `<parent>.<sibling>`
+   * or `<parent>.<sibling>.<item>` (for example `machines.robot-arm` from `../robot-arm/`).
+   */
+  public static function registerReferencedSiblings(registry:ComponentRegistry, rootDir:String,
+      assemblySource:String, version:String = "1.0.0"):Result<Array<String>, String> {
+    final rootPath = Path.of(rootDir);
+    final ownFolder = rootPath.name();
+    final parentPath = rootPath.parent();
+    if (parentPath == null) return Ok([]);
+    final parentName = parentPath.name();
+    if (parentName == "") return Ok([]);
+
+    final prefix = parentName + ".";
+    final visited = new Map<String, Bool>();
+    if (ownFolder != "") visited.set(ownFolder, true);
+
+    final siblingDirs:Array<String> = [];
+    final pendingSources:Array<String> = [assemblySource];
+    final maxSiblings = 16;
+
+    while (pendingSources.length > 0 && siblingDirs.length < maxSiblings) {
+      final src = pendingSources.shift();
+      if (src == null) break;
+      for (compId in extractUseComponentIds(src)) {
+        if (registry.has(compId) || !compId.startsWith(prefix)) continue;
+        final rest = compId.substr(prefix.length);
+        final dotIndex = rest.indexOf(".");
+        final siblingName = dotIndex < 0 ? rest : rest.substr(0, dotIndex);
+        if (siblingName == "" || visited.exists(siblingName)) continue;
+        visited.set(siblingName, true);
+        final siblingDir = parentPath.join(siblingName).toString();
+        final isDir = switch Files.metadata(siblingDir) {
+          case Ok(meta): meta.isDirectory();
+          case Err(_): false;
+        };
+        if (!isDir) continue;
+        siblingDirs.push(siblingDir);
+        final foundAsms:Array<{id:String, filePath:String}> = [];
+        if (collectFilesWithSuffix(siblingDir, "", "", ".assembly.hxon", foundAsms) is Ok(_)) {
+          for (entry in foundAsms) {
+            switch Files.readText(entry.filePath) {
+              case Ok(text) if (isBlueprintAssembly(text)):
+                pendingSources.push(text);
+              default:
+            }
+          }
+        }
+      }
+    }
+
+    if (siblingDirs.length == 0) return Ok([]);
+    final registered:Array<String> = [];
+    for (dir in siblingDirs) {
+      final partIds = try registerScopedParts(registry, dir, version);
+      for (id in partIds) registered.push(id);
+    }
+    var progress = true;
+    var pass = 0;
+    while (progress && pass < MAX_SUBASSEMBLY_DEPTH) {
+      progress = false;
+      pass++;
+      for (dir in siblingDirs) {
+        final asmIds = try registerScopedAssemblies(registry, dir, null, version);
+        if (asmIds.length > 0) {
+          progress = true;
+          for (id in asmIds) registered.push(id);
+        }
+      }
+    }
+    return Ok(registered);
+  }
+
+  static function registerScopedParts(registry:ComponentRegistry, directory:String,
+      version:String):Result<Array<String>, String> {
+    final found:Array<{id:String, filePath:String}> = [];
+    _ = try collectFilesWithSuffix(directory, "", "", ".part.hxon", found);
+    found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    final dirPath = Path.of(directory);
+    final folderName = dirPath.name();
+    final parentName = dirPath.parent()?.name() ?? "";
+    final registered:Array<String> = [];
+    for (entry in found) {
+      final fileName = Path.of(entry.filePath).name();
+      final stem = fileName.substr(0, fileName.length - ".part.hxon".length);
+      final candidateIds = partCandidateIds(entry.id, folderName, parentName, stem);
+      var needsAny = false;
+      for (cid in candidateIds) {
+        if (!registry.has(cid, version)) {
+          needsAny = true;
+          break;
+        }
+      }
+      if (!needsAny) continue;
+      final text = switch Files.readText(entry.filePath) {
+        case Ok(content): content;
+        case Err(error): return Err('Could not read part "${entry.filePath}": ${error.describe()}');
+      };
+      for (cid in candidateIds) {
+        if (registry.has(cid, version)) continue;
+        final descriptor = try PartComponent.describe(cid, text, version);
+        _ = try registry.register(descriptor);
+        registered.push(cid);
+      }
+    }
+    return Ok(registered);
+  }
+
+  static function registerScopedAssemblies(registry:ComponentRegistry, directory:String,
+      excludeAssemblyPath:Null<String>, version:String):Result<Array<String>, String> {
+    final found:Array<{id:String, filePath:String}> = [];
+    _ = try collectFilesWithSuffix(directory, "", "", ".assembly.hxon", found);
+    found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    final excludedCanonical = canonicalOrRaw(excludeAssemblyPath);
+    final dirPath = Path.of(directory);
+    final folderName = dirPath.name();
+    final parentName = dirPath.parent()?.name() ?? "";
+
+    final candidates:Array<{ids:Array<String>, text:String}> = [];
+    for (entry in found) {
+      if (excludedCanonical != null && canonicalOrRaw(entry.filePath) == excludedCanonical) continue;
+      final fileName = Path.of(entry.filePath).name();
+      final stem = fileName.substr(0, fileName.length - ".assembly.hxon".length);
+      final ids = assemblyCandidateIds(entry.id, folderName, parentName, stem);
+      var needsAny = false;
+      for (cid in ids) {
+        if (!registry.has(cid, version)) {
+          needsAny = true;
+          break;
+        }
+      }
+      if (!needsAny) continue;
+      final text = switch Files.readText(entry.filePath) {
+        case Ok(content): content;
+        case Err(error): return Err('Could not read assembly "${entry.filePath}": ${error.describe()}');
+      };
+      if (!isBlueprintAssembly(text)) continue;
+      candidates.push({ids: ids, text: text});
+    }
+
+    final registered:Array<String> = [];
+    var progress = true;
+    var pass = 0;
+    while (progress && pass < MAX_SUBASSEMBLY_DEPTH) {
+      progress = false;
+      pass++;
+      for (item in candidates) {
+        for (cid in item.ids) {
+          if (registry.has(cid, version)) continue;
+          switch ComponentAssembly.asDescriptor(cid, version, item.text, registry) {
+            case Ok(desc):
+              _ = try registry.register(desc);
+              registered.push(cid);
+              progress = true;
+            case Err(_):
+          }
+        }
+      }
+    }
+    return Ok(registered);
+  }
+
+  static function partCandidateIds(relStem:String, folderName:String, parentName:String,
+      stem:String):Array<String> {
+    final ids:Array<String> = [relStem];
+    if (folderName != "" && stem != "") {
+      final projectScoped = 'project.$folderName.$stem';
+      if (!ids.contains(projectScoped)) ids.push(projectScoped);
+      if (parentName != "") {
+        final parentScoped = '$parentName.$folderName.$stem';
+        if (!ids.contains(parentScoped)) ids.push(parentScoped);
+      }
+    }
+    return ids;
+  }
+
+  static function assemblyCandidateIds(relStem:String, folderName:String, parentName:String,
+      stem:String):Array<String> {
+    final ids = partCandidateIds(relStem, folderName, parentName, stem);
+    if (parentName != "" && folderName != "" && stem == folderName) {
+      final machineId = '$parentName.$folderName';
+      if (!ids.contains(machineId)) ids.push(machineId);
+    }
+    return ids;
+  }
+
+  static function extractUseComponentIds(source:String):Array<String> {
+    final ids:Array<String> = [];
+    final doc = switch std.document.Document.parse(source) {
+      case Ok(parsed): parsed;
+      case Err(_): return ids;
+    };
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly") return ids;
+    for (child in doc.roots[0].children) {
+      if (child.kind != "use") continue;
+      final comp = switch child.field("component")?.expression {
+        case Text(s): s;
+        default: null;
+      };
+      if (comp != null && comp.trim() != "" && !ids.contains(comp.trim())) {
+        ids.push(comp.trim());
+      }
+    }
+    return ids;
+  }
+
+  static function canonicalOrRaw(filePath:Null<String>):Null<String> {
+    if (filePath == null || filePath.trim() == "") return null;
+    return switch Files.canonical(filePath) {
+      case Ok(p): p.toString();
+      case Err(_): filePath;
+    };
+  }
+
   /** Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`. */
   public function open(source:String, registry:ComponentRegistry,
       ?assetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
