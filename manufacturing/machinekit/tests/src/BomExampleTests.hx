@@ -61,6 +61,29 @@ class BomExampleTests {
       "MK-CC-10X20",
       "MK-DRV-24V-3AX"
     ]);
+    for (machine in [
+      "bench-mill",
+      "cabinet-assembly",
+      "cnc-router",
+      "cobot-arm",
+      "corexy",
+      "foam-cutter",
+      "gantry-picker",
+      "gantry-welder",
+      "machine-tending",
+      "mobile-base",
+      "overhead-arm",
+      "picking-station",
+      "press-brake",
+      "printer",
+      "robot-arm",
+      "robot-screwdriver",
+      "robot-welder",
+      "sheet-router",
+      "track-arm"
+    ]) {
+      checkAdr006(machine, 'machines/$machine/$machine.assembly.hxon', []);
+    }
     check("linear-stage", LinearStage.axis());
     check("picking-station", new pickingstation.PickingStation().assembly());
     check("corexy-plotter", new CoreXyPlotter());

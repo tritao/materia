@@ -26,21 +26,22 @@ class BomExport {
       OccurrenceNamesAudit.main();
       return;
     }
+    if (args.length == 5 && args[0] == "--adr006") {
+      var document = exportAdr006Document(args[1], args[2], args[3]);
+      FileAccess.writeText(args[4],
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
+      return;
+    }
     if (args.length != 4) throw "Expected machine, source commit, generation time and output path";
     var document = exportDocument(args[0], args[1], args[2]);
     FileAccess.writeText(args[3],
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "  ") + "\n");
   }
 
-  /** Builds a schema-v1 BOM document for either an ADR-006 machine or a legacy generator example. */
+  /** Builds a schema-v1 BOM document for either an ADR-006-only machine or a legacy generator example. */
   public static function exportDocument(name:String, sourceCommit:String, generatedAt:String):BomDocument {
     var adrPath = adr006Path(name);
-    if (adrPath != null) {
-      var releasePath = "machines/" + name + "/releases.json";
-      var releases = std.fs.Files.metadata(releasePath).isOk()
-        ? machinekit.component.BomReleases.parse(FileAccess.readText(releasePath)) : null;
-      return Adr006Bom.fromAssemblyFile(name, adrPath, sourceCommit, generatedAt, releases);
-    }
+    if (adrPath != null) return exportAdr006FromPath(name, adrPath, sourceCommit, generatedAt);
     var machine = build(name);
     var releasePath = "manufacturing/machinekit/examples/" + name + "/releases.json";
     var releases = std.fs.Files.metadata(releasePath).isOk()
@@ -48,11 +49,30 @@ class BomExport {
     return machine.bomDocument(name, sourceCommit, generatedAt, releases);
   }
 
+  /** Builds a schema-v1 BOM document explicitly from `machines/<name>/<name>.assembly.hxon`. */
+  public static function exportAdr006Document(name:String, sourceCommit:String, generatedAt:String):BomDocument {
+    for (example in allAdr006Examples()) {
+      if (example.name == name) return exportAdr006FromPath(name, example.assemblyPath, sourceCommit, generatedAt);
+    }
+    throw 'Unknown ADR-006 machine "$name"';
+  }
+
+  static function exportAdr006FromPath(name:String, assemblyPath:String, sourceCommit:String,
+      generatedAt:String):BomDocument {
+    var releasePath = "machines/" + name + "/releases.json";
+    var releases = std.fs.Files.metadata(releasePath).isOk()
+      ? machinekit.component.BomReleases.parse(FileAccess.readText(releasePath)) : null;
+    return Adr006Bom.fromAssemblyFile(name, assemblyPath, sourceCommit, generatedAt, releases);
+  }
+
   /** Legacy `MachineAssembly` names supported by `build()` and `OccurrenceNamesAudit`. */
   public static function names():Array<String> return [for (example in examples()) example.name];
 
-  /** ADR-006 document-backed machine names exported directly from `machines/<name>/`. */
+  /** ADR-006-only machine names routed directly through `exportDocument()`. */
   public static function adr006Names():Array<String> return [for (example in adr006Examples()) example.name];
+
+  /** All 20 ADR-006 document-backed machine names under `machines/`. */
+  public static function allAdr006Names():Array<String> return [for (example in allAdr006Examples()) example.name];
 
   public static function adr006Path(name:String):Null<String> {
     for (example in adr006Examples()) if (example.name == name) return example.assemblyPath;
@@ -65,6 +85,33 @@ class BomExport {
   }
 
   static function adr006Examples():Array<Adr006BomExample> return [
+    {name: "cabinet-assembly", assemblyPath: "machines/cabinet-assembly/cabinet-assembly.assembly.hxon"},
+    {name: "corexy", assemblyPath: "machines/corexy/corexy.assembly.hxon"},
+    {name: "foam-cutter", assemblyPath: "machines/foam-cutter/foam-cutter.assembly.hxon"},
+    {name: "printer", assemblyPath: "machines/printer/printer.assembly.hxon"},
+    {name: "xyz-stage", assemblyPath: "machines/xyz-stage/xyz-stage.assembly.hxon"}
+  ];
+
+  static function allAdr006Examples():Array<Adr006BomExample> return [
+    {name: "bench-mill", assemblyPath: "machines/bench-mill/bench-mill.assembly.hxon"},
+    {name: "cabinet-assembly", assemblyPath: "machines/cabinet-assembly/cabinet-assembly.assembly.hxon"},
+    {name: "cnc-router", assemblyPath: "machines/cnc-router/cnc-router.assembly.hxon"},
+    {name: "cobot-arm", assemblyPath: "machines/cobot-arm/cobot-arm.assembly.hxon"},
+    {name: "corexy", assemblyPath: "machines/corexy/corexy.assembly.hxon"},
+    {name: "foam-cutter", assemblyPath: "machines/foam-cutter/foam-cutter.assembly.hxon"},
+    {name: "gantry-picker", assemblyPath: "machines/gantry-picker/gantry-picker.assembly.hxon"},
+    {name: "gantry-welder", assemblyPath: "machines/gantry-welder/gantry-welder.assembly.hxon"},
+    {name: "machine-tending", assemblyPath: "machines/machine-tending/machine-tending.assembly.hxon"},
+    {name: "mobile-base", assemblyPath: "machines/mobile-base/mobile-base.assembly.hxon"},
+    {name: "overhead-arm", assemblyPath: "machines/overhead-arm/overhead-arm.assembly.hxon"},
+    {name: "picking-station", assemblyPath: "machines/picking-station/picking-station.assembly.hxon"},
+    {name: "press-brake", assemblyPath: "machines/press-brake/press-brake.assembly.hxon"},
+    {name: "printer", assemblyPath: "machines/printer/printer.assembly.hxon"},
+    {name: "robot-arm", assemblyPath: "machines/robot-arm/robot-arm.assembly.hxon"},
+    {name: "robot-screwdriver", assemblyPath: "machines/robot-screwdriver/robot-screwdriver.assembly.hxon"},
+    {name: "robot-welder", assemblyPath: "machines/robot-welder/robot-welder.assembly.hxon"},
+    {name: "sheet-router", assemblyPath: "machines/sheet-router/sheet-router.assembly.hxon"},
+    {name: "track-arm", assemblyPath: "machines/track-arm/track-arm.assembly.hxon"},
     {name: "xyz-stage", assemblyPath: "machines/xyz-stage/xyz-stage.assembly.hxon"}
   ];
 
