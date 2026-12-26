@@ -58,6 +58,7 @@ class UsabilitySuite {
     {name: "cadNewPartAndDeleteFeature", run: suite -> CadAndBimBasicsJourneys.cadNewPartAndDeleteFeature(suite)},
     {name: "cadSketchAndFeatureKeyboard", run: suite -> CadAndBimBasicsJourneys.cadSketchAndFeatureKeyboard(suite)},
     {name: "sheetMetalAndAssemblyJourney", run: suite -> SheetMetalAndAssemblyJourney.run(suite)},
+    {name: "hobberAndSketchJourney", run: suite -> HobberAndSketchJourney.run(suite)},
     {name: "bimAndTelemetryBasics", run: suite -> CadAndBimBasicsJourneys.bimAndTelemetryBasics(suite)},
     {name: "bimBeginnerWorkflow", run: suite -> CadAndBimBasicsJourneys.bimBeginnerWorkflow(suite)},
     {name: "bimOpeningsJourney", run: suite -> BimOpeningsJourney.run(suite)},

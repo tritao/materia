@@ -337,12 +337,15 @@ mk_result MK_CALL mk_shape_trajectory(mk_trajectory_handle trajectory, const uin
         table_size != joint_count * static_cast<uint32_t>(MK_MAX_SHAPER_IMPULSES))
         return MK_ERROR_INVALID_ARGUMENT;
     constexpr uint32_t kSlots = MK_MAX_SHAPER_IMPULSES;
+    // The tables are copied before the convolution, which can take long: it reads nothing of the caller's from here on.
+    const std::vector<uint32_t> impulses(impulse_counts, impulse_counts + joint_count);
+    const std::vector<double> weights(amplitudes, amplitudes + table_size);
     std::vector<int64_t> delay_ns(table_size, 0);
     for (uint32_t j = 0; j < joint_count; ++j) {
-        if (impulse_counts[j] == 0 || impulse_counts[j] > kSlots) return MK_ERROR_INVALID_ARGUMENT;
+        if (impulses[j] == 0 || impulses[j] > kSlots) return MK_ERROR_INVALID_ARGUMENT;
         double sum = 0.0;
-        for (uint32_t i = 0; i < impulse_counts[j]; ++i) {
-            const double delay = delays_seconds[j * kSlots + i], amplitude = amplitudes[j * kSlots + i];
+        for (uint32_t i = 0; i < impulses[j]; ++i) {
+            const double delay = delays_seconds[j * kSlots + i], amplitude = weights[j * kSlots + i];
             if (!std::isfinite(delay) || delay < 0.0 || delay > 60.0 || !std::isfinite(amplitude) || !(amplitude > 0.0))
                 return MK_ERROR_INVALID_ARGUMENT;
             delay_ns[j * kSlots + i] = static_cast<int64_t>(std::llround(delay * 1e9));
@@ -395,7 +398,7 @@ mk_result MK_CALL mk_shape_trajectory(mk_trajectory_handle trajectory, const uin
         // Every instant at which some delayed copy of some joint changes segment, the start and the end of the result.
         std::vector<int64_t> distinct;
         for (uint32_t j = 0; j < joints; ++j)
-            for (uint32_t i = 0; i < impulse_counts[j]; ++i) {
+            for (uint32_t i = 0; i < impulses[j]; ++i) {
                 const auto offset = delay_ns[j * kSlots + i];
                 if (std::find(distinct.begin(), distinct.end(), offset) == distinct.end()) distinct.push_back(offset);
             }
@@ -431,8 +434,8 @@ mk_result MK_CALL mk_shape_trajectory(mk_trajectory_handle trajectory, const uin
             uint32_t used_degree = 0;
             for (uint32_t j = 0; j < joints; ++j) {
                 double sum[kTerms] = {};
-                for (uint32_t i = 0; i < impulse_counts[j]; ++i) {
-                    const double amplitude = amplitudes[j * kSlots + i];
+                for (uint32_t i = 0; i < impulses[j]; ++i) {
+                    const double amplitude = weights[j * kSlots + i];
                     const int64_t begin = u0 - delay_ns[j * kSlots + i];
                     // The copy is in the segment it spends the interval in (its middle says which, for a cut that was dropped
                     // as too close leaves a change of segment a hair inside the interval).

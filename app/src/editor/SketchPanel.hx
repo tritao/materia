@@ -29,9 +29,7 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** The Sketch dock panel, viewport corner controls and tool strip on keyless Haxeon UI. */
-@:access(app.Main.ReferenceEditorApp) class SketchPanel {
-  /** Buttons per row in a tool group. */
-  static inline var PER_ROW:Int = 4;
+@:access(app.Main.ReferenceEditorApp) @:access(app.EditorScene) class SketchPanel {
   /** The tools the strip over the viewport offers; the Sketch panel has them all. */
   static final STRIP_TOOLS:Array<String> = ["select", "line", "rectangle", "circle", "arc", "trim", "dimension"];
 
@@ -67,7 +65,9 @@ import haxeon.ui.widgets.text.TextField;
       new Keyed("apply", apply),
       new Keyed("cancel", cancel)
     ];
-    final problem = scene.part?.sketchMessage ?? "";
+    // A refused command answers here too: the Sketch panel may be scrolled, or behind another.
+    final refusal = scene.sketchController.refused ? scene.sketchMessage() : "";
+    final problem = refusal == "" ? scene.part?.sketchMessage ?? "" : refusal;
     if (problem != "")
       items.push(new Keyed("problem", new Text(problem, null, tokens.danger)));
     // Last, so that a hint changing with the pointer does not move the buttons; in its own scope, so that only it is rebuilt.
@@ -138,7 +138,7 @@ import haxeon.ui.widgets.text.TextField;
         return new Keyed(command + "-" + id, new Button(label, null, () -> {
           scene.sketchCommand(command, id);
           app.invalidateView();
-        }, true));
+        }, true, accessibilityLabel: label + " · " + id));
       }
       result.push(new Keyed("pattern-actions-" + id, new Row([
         action("Select all", "pattern-select"), action("Dissolve", "pattern-dissolve"),
@@ -156,7 +156,9 @@ import haxeon.ui.widgets.text.TextField;
         }
       }
       function field(label:String, value:String, command:String, key:String):Void {
-        var input = new TextField(value, text -> scene.previewPattern(id, command, key, text), null, label,
+        final fill = new LayoutStyle {width = LayoutAxis.stretch()};
+        // A sketch may have several patterns, so the name says which one a field is of.
+        var input = new TextField(value, text -> scene.previewPattern(id, command, key, text), fill, label + " · " + id,
           onSubmit: (text:String) -> {
             scene.sketchCommand(command, key + "=" + text);
             app.invalidateView();
@@ -172,7 +174,7 @@ import haxeon.ui.widgets.text.TextField;
         result.push(new Keyed("pattern-center-" + id, new Button("Use selected point as center", null, () -> {
           scene.sketchCommand("pattern-center", id);
           app.invalidateView();
-        }, editor.selection.points().length == 1)));
+        }, editor.selection.points().length == 1, accessibilityLabel: "Use selected point as center · " + id)));
       } else {
         var vector = editor.peek().viewEntities().find(e -> e.id == link.third);
         if (vector != null) for (c in editor.peek().viewConstraints())
@@ -206,10 +208,13 @@ import haxeon.ui.widgets.text.TextField;
     pack(result, "sketch-constraints", constraintButtons, rowStyle);
     result.push(sectionHeader(app, "solver", "SOLVER"));
     var diagnostic = editor.diagnostic();
-    result.push(new Keyed("sketch-status", new Text(statusText(editor))));
+    result.push(new Keyed("sketch-status", new Text(statusText(editor), null,
+      inConflict(editor) ? app.appearance.theme.tokens.danger : null)));
     var message = scene.sketchMessage();
     if (message == "") message = scene.part?.sketchMessage ?? "";
-    if (message != "") result.push(new Keyed("sketch-message", new Text(message)));
+    if (message != "") result.push(new Keyed("sketch-message", new Text(message, null,
+      scene.sketchController.refused || scene.part?.sketchMessage == message ? app.appearance.theme.tokens.danger
+      : null)));
     var repairs:Array<Keyed> = [];
     if (scene.sketchSupportsCommand("fully-define"))
       repairs.push(button("sketch-fully-define", "sketch.fully-define", "Fully define"));
@@ -243,7 +248,7 @@ import haxeon.ui.widgets.text.TextField;
           var fieldStyle = new LayoutStyle();
           fieldStyle.width = LayoutAxis.stretch();
           var field = new TextField(formatValue(constraint), null, fieldStyle,
-            constraint.kind + " " + (names.get(id) ?? id), onSubmit: (text:String) -> {
+            kindLabel(constraint.kind) + " " + (names.get(id) ?? id), onSubmit: (text:String) -> {
               scene.sketchCommand("dimension", id + "=" + text);
               app.invalidateView();
             });
@@ -284,12 +289,23 @@ import haxeon.ui.widgets.text.TextField;
     return field != null && part.current.inspectorRow(node.id, field)?.isEditableLiteral == true;
   }
 
+  /** A constraint's kind in words: "horizontal distance" for "horizontalDistance". */
+  static function kindLabel(kind:String):String {
+    var words = "";
+    for (index in 0...kind.length) {
+      final letter = kind.charAt(index), small = letter.toLowerCase();
+      words += letter == small ? letter : " " + small;
+    }
+    return words;
+  }
+
   static function describe(constraint:SketchConstraint, editor:SketchEditor, name:Null<String>):String {
     final pose = editor.solution();
     var value = constraint.reference
       && pose != null ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
       : SketchConstraint.isDimension(constraint.kind) ? " = " + formatValue(constraint) : "";
-    return (name == null ? constraint.kind + " · " + constraint.id : name + " · " + constraint.kind) + value
+    final kind = kindLabel(constraint.kind);
+    return (name == null ? kind + " · " + constraint.id : name + " · " + kind) + value
       + (constraint.reference ? " (ref)" : "") + (constraint.inactive ? " (off)" : "");
   }
 
@@ -297,15 +313,9 @@ import haxeon.ui.widgets.text.TextField;
     return ("" + (SketchNumbers.toPlaces(constraint.kind == "angle" ? constraint.value * 180 / Math.PI
       : constraint.value, 4))) + (constraint.kind == "angle" ? " deg" : "");
 
-  /** Lays buttons out in rows of `PER_ROW`. */
-  static function pack(result:Array<Keyed>, prefix:String, buttons:Array<Keyed>, rowStyle:Void->LayoutStyle):Void {
-    var index = 0;
-    while (index < buttons.length) {
-      var slice = buttons.slice(index, index + PER_ROW);
-      result.push(new Keyed(prefix + "-row-" + (index / PER_ROW).toInt(), new Row(slice, rowStyle())));
-      index += PER_ROW;
-    }
-  }
+  /** Lays a group's buttons out in one row that wraps where the panel ends, so a narrow one leaves no gaps in it. */
+  static function pack(result:Array<Keyed>, prefix:String, buttons:Array<Keyed>, rowStyle:Void->LayoutStyle):Void
+    if (buttons.length > 0) result.push(new Keyed(prefix + "-row", new Row(buttons, rowStyle())));
 
   /** A flat heading, set as the other panels' are, that folds the rows under it away; what is folded is kept on the app by section name. */
   static function sectionHeader(app:ReferenceEditorApp, name:String, title:String):Keyed {

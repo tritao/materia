@@ -130,6 +130,12 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   final retained:Array<RetainedEngagement> = [];
   var pendingEngagement:Null<RetainedEngagement> = null;
   var carriage:ScrewCarriage = Empty;
+  /** Time into the current stall window of a run-down on a physical thread (s), and the angle it opened at. */
+  var stallSeconds = 0.0;
+  var stallAngle = 0.0;
+  static inline var STALL_SECONDS:Float = 0.1;
+  /** A driven run-down that averages less than this share of its programmed speed over a window has stopped. */
+  static inline var STALL_SPEED_SHARE:Float = 0.01;
 
   public function new(simulation:Simulation,
       runtime:RobotRuntime,
@@ -284,6 +290,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     origin = 0;
     activeSlot = 0;
     lastStart = false;
+    stallSeconds = 0;
+    stallAngle = 0;
     observed = ScrewdriverSensor.idle();
     retained.truncate(0);
     pendingEngagement = null;
@@ -511,6 +519,15 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     var leadM = requiredPositive(setup.threadLeadMm, "Physical thread lost its CAD lead") / 1000.0;
     var cap = requiredPositive(setup.physicalThreadMaxForceN, "Physical thread lost its axial force cap");
     return Math.min(setup.program.settings.runDownTorqueLimit, cap * leadM / (2 * Math.PI));
+  }
+  /**
+   * The least a run-down turns in one stall window unless its head bears (rad). A heavy spindle on the thread's small
+   * torque is slow from rest too, so this is never more than half of what that torque turns it from rest.
+   */
+  function stallTravel(setup:ScrewdriverSetup):Float {
+    var cruising = STALL_SPEED_SHARE * setup.program.settings.runDownSpeed * STALL_SECONDS;
+    var spinningUp = 0.5 * threadTorqueLimit(setup) / spindleInertia * STALL_SECONDS * STALL_SECONDS;
+    return Math.min(cruising, 0.5 * spinningUp);
   }
   /** At the model's seat the screw leaves the thread for its member, retained at its measured seated pose. */
   function seat(setup:ScrewdriverSetup):Void {
@@ -799,6 +816,20 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       } else if (!reversed) {
         if (start) angle = Math.max(angle,
           setup.hand * ((joints == null ? q.get(spindleJoint) : joints.spindlePosition) - origin));
+        // The solver stops a threaded screw where its head meets the parts, which need not stand at their drawn height.
+        if (start && threadedScrew() != null && process.reading.phase == ScrewdriverContract.RUN_DOWN) {
+          stallSeconds += dt;
+          if (stallSeconds >= STALL_SECONDS) {
+            if (angle - stallAngle < stallTravel(setup)) {
+              process.bearAt(angle);
+            }
+            stallSeconds = 0;
+            stallAngle = angle;
+          }
+        } else {
+          stallSeconds = 0;
+          stallAngle = angle;
+        }
         var screwRetained = setup.screw != null && carried() == setup.screw;
         observed = process.step(new TighteningInput(screwPresent: setup.screw != null && screwRetained,
           vacuum: sealed && screwRetained,

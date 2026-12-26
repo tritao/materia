@@ -1,7 +1,9 @@
 package app;
 
 import RobotKitRuntime;
+import app.editor.MachineControlPanel;
 import app.workbench.BuiltinWorkbenches;
+import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyFrames;
 import motionkit.event.EventValue;
 import nativekit.sim.MotionType;
@@ -9,13 +11,13 @@ import nativekit.sim.SimContactFilter;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.AssemblyRobot;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.CellSignals;
 import processkit.session.MissionPlayer;
 import processkit.session.MissionSessionProvider;
-import processkit.session.SessionBuild.SessionEntry;
 import processkit.session.SessionBuild;
+import processkit.session.SessionBuild.SessionEntry;
 import processkit.session.SessionCapabilities.SessionOwnerThread;
 import processkit.session.SessionCapabilities.SessionPhysicsPresentation;
 import processkit.session.SessionCapabilities.SessionPlanAhead;
@@ -39,7 +41,6 @@ import robotkit.core.Robot;
 import robotkit.core.SensorFrame;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
-import spatialkit.Transform3;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulatedFluidSupplies;
 import robotkit.simulation.SimulatedPresenceInputAdapter;
@@ -50,6 +51,7 @@ import robotkit.simulation.SimulationPresentationSnapshot;
 import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import robotkit.world.WorldSnapshot;
+import spatialkit.Transform3;
 import std.Int64;
 import std.Observable;
 import std.collections.ReadonlyArray;
@@ -210,7 +212,39 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       || (machine != null && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
       || machine.hobbing != null)))
       return "it cannot replay coordinated, sheet or non-print programs";
-    return hasMovingClosure(definition) ? "it cannot solve assembly closures" : null;
+    if (hasMovingClosure(definition)) return "it cannot solve assembly closures";
+    var joint = undrivenJoint(session);
+    if (joint == null) return null;
+    var name = joint.type == Prismatic ? joint.id : MachineControlPanel.rotaryTitle(joint.id);
+    return 'the print job does not drive "$name"';
+  }
+
+  /**
+   * The first moving joint that is neither an axis of the print job, nor its extruder, nor coupled to those alone. The
+   * geometry preview follows the job, and refuses a machine with a joint the job says nothing about.
+   */
+  static function undrivenJoint(session:ProjectDocumentSession):Null<KinematicJoint> {
+    var definition = session.projectAssemblyDefinition, job = session.printJob;
+    if (definition == null || job == null) return null;
+    var driven = new Map<String, Bool>();
+    for (id in job.axes) driven.set(id, true);
+    driven.set(job.extruder, true);
+    var couplings = definition.couplings ?? [], changed = true;
+    while (changed) {
+      changed = false;
+      for (coupling in couplings) if (!driven.exists(coupling.target)
+        && couplings.filter(other -> other.target == coupling.target && !driven.exists(other.source)).length == 0) {
+        driven.set(coupling.target, true);
+        changed = true;
+      }
+    }
+    var undriven = definition.joints.filter(joint -> joint.role == Tree && joint.type != Fixed
+      && !driven.exists(joint.id));
+    if (undriven.length == 0) return null;
+    // A part simulated as a free object is not on the machine, and neither is its joint.
+    var free = AssemblyRobotBuilder.freeOccurrences(session.scene, definition);
+    for (joint in undriven) if (!free.exists(joint.child) && !free.exists(joint.parent)) return joint;
+    return null;
   }
 
   /** Whether a closure joins separate rigid bodies. A fixed one between parts already fixed together does not. */

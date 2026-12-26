@@ -15,6 +15,8 @@ import app.editor.ViewportInputController;
 import app.editor.ViewportOverlays;
 import app.editor.ViewportPresentation;
 import app.editor.ViewportSketchOverlay;
+import app.model.SceneCadFeatures;
+import cadkit.sheetmetal.SheetBaseFeature;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -105,6 +107,12 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var lastViewSetupSeconds:Float = 0.0;
   @:unobservable var totalRenderSeconds:Float = 0.0;
   final camera:PerspectiveCamera = new PerspectiveCamera();
+  /** The history revision last looked at for a new sheet base. */
+  @:unobservable var sheetHistoryRevision:Int = -1;
+  /** The sheet base last found new, so that a redo of it does not turn the view again. */
+  @:unobservable var shownSheetBase:Null<SheetBaseFeature>;
+  /** A new sheet base the view has yet to turn to, while an earlier turn is under way. */
+  @:unobservable var pendingSheetBase:Null<SheetBaseFeature>;
   final overlays:ViewportOverlays;
   final sketchOverlay:ViewportSketchOverlay;
   @:unobservable var benchmarkGeometry:Null<ResolvedLayoutItem>;
@@ -964,8 +972,60 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** Steps a camera transition; call once per frame before the view is built. True while it is still moving. */
   public function advanceCamera():Bool {
     var moving = camera.advance(std.time.Clock.unixTime());
+    if (tiltToNewSheet()) moving = true;
     if (moving) host.requestFrame();
     return moving;
+  }
+
+  /** A view closer than this to a sheet's normal (the cosine of 20 degrees) hardly shows its thin side faces. */
+  static inline var FACING_SHEET = 0.94;
+
+  /**
+   * Drawing a sheet's outline leaves the view looking straight at it, which hides the side faces a flange starts from.
+   * A new sheet base seen that way turns the view to an angle, once. Any other view is the user's own and stays.
+   */
+  function tiltToNewSheet():Bool {
+    final revision = scene.document.history.revision;
+    if (revision != sheetHistoryRevision) {
+      sheetHistoryRevision = revision;
+      final created = SceneCadFeatures.justCreatedSheetBase(scene);
+      pendingSheetBase = created == shownSheetBase ? null : created;
+      if (created != null) shownSheetBase = created;
+    }
+    final base = pendingSheetBase;
+    if (base == null || camera.animating()) return false;
+    pendingSheetBase = null;
+    final item = scene.object(scene.selectedId);
+    if (item == null || presentation != null || simulationActive || scene.hasActiveSketchEdit()
+      || scene.selectedSheetFeature() != base) return false;
+    final normal = SceneCadFeatures.sheetBaseNormal(scene, base);
+    final backward = camera.viewDirection();
+    if (Math.abs(backward[0] * normal.x + backward[1] * normal.y + backward[2] * normal.z) < FACING_SHEET) return false;
+    final start = camera.state();
+    tiltCamera(backward);
+    final bounds = displayBounds(item);
+    orbitPivot = null;
+    camera.frame((bounds[0] + bounds[3]) / 2, (bounds[1] + bounds[4]) / 2, (bounds[2] + bounds[5]) / 2,
+      bounds[3] - bounds[0], bounds[4] - bounds[1], bounds[5] - bounds[2], aspect());
+    final goal = camera.state();
+    camera.restore(start);
+    camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, std.time.Clock.unixTime());
+    return true;
+  }
+
+  /**
+   * Turns a camera looking along a plane's normal to a three-quarter view of it, `backward` being the direction from
+   * its focus to its eye. The eye moves to the right, and up; one looking straight down or up has no such way, and
+   * moves towards the bottom of the picture. From straight above with X to the right this is the reset view's angle.
+   */
+  function tiltCamera(backward:Array<Float>):Void {
+    final rightX = -Math.sin(camera.yaw), rightY = Math.cos(camera.yaw);
+    // The top of the picture, which is backward x right.
+    final upX = -backward[2] * rightY, upY = backward[2] * rightX;
+    final upZ = backward[0] * rightY - backward[1] * rightX;
+    final across = 0.48, along = Math.abs(backward[2]) > 0.7 ? -0.7 : 0.5, away = 0.54;
+    camera.lookAlong(-(backward[0] * away + rightX * across + upX * along),
+      -(backward[1] * away + rightY * across + upY * along), -(backward[2] * away + upZ * along));
   }
 
   public function cameraAnimating():Bool return camera.animating();

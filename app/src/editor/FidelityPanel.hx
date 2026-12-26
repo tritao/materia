@@ -1,6 +1,5 @@
 package app.editor;
 
-import app.AssemblyRobotBuilder;
 import app.KinematicPreview;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.Color;
@@ -19,9 +18,6 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
-import materia.assembly.AssemblyDefinition.AssemblyJointRole;
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
-import materia.assembly.AssemblyDefinition.KinematicJoint;
 import nativekit.sim.SimulationCheck;
 import nativekit.sim.SimulationFidelity;
 import std.Observable;
@@ -46,7 +42,7 @@ import std.Observable;
     for (level in LEVELS) {
       var chosen = level;
       var label = SimulationCheck.label(chosen);
-      var blocked = previewBlock(app, chosen);
+      var blocked = app.simulation.previewBlock(chosen, app.session);
       var button = new Button(label, null, () -> {
         app.previewFidelity = chosen;
         app.invalidateView();
@@ -80,7 +76,7 @@ import std.Observable;
     // An open geometry preview is played on and paused below; opening it again would do nothing new.
     if (preview == null || app.previewFidelity != SimulationFidelity.Kinematic) {
       var previewLabel = "Preview " + SimulationCheck.label(app.previewFidelity);
-      rows.insert(3, new Keyed("preview", previewBlock(app, app.previewFidelity) == null
+      rows.insert(3, new Keyed("preview", app.simulation.previewBlock(app.previewFidelity, app.session) == null
         ? new CommandButton("sim.preview", app.commands, displayLabel: previewLabel)
         : new Button(previewLabel, null, () -> {}, enabled: false)));
     }
@@ -121,44 +117,6 @@ import std.Observable;
         : "The program is not waiting for an input now.")));
     }
     return new Column(rows, style);
-  }
-
-  /** Why the open project cannot be previewed at `level`, or null when nothing known beforehand prevents it. */
-  static function previewBlock(app:ReferenceEditorApp, level:SimulationFidelity):Null<String> {
-    var blocked = app.simulation.previewBlock(level, app.session);
-    if (blocked != null || level != SimulationFidelity.Kinematic) return blocked;
-    var joint = undrivenJoint(app);
-    if (joint == null) return null;
-    var name = joint.type == AssemblyJointType.Prismatic ? joint.id : MachineControlPanel.rotaryTitle(joint.id);
-    return 'the print job does not drive "$name"';
-  }
-
-  /**
-   * The first moving joint that is neither an axis of the print job, nor its extruder, nor coupled to those alone. The
-   * geometry preview follows the job, and refuses a machine with a joint the job says nothing about.
-   */
-  static function undrivenJoint(app:ReferenceEditorApp):Null<KinematicJoint> {
-    var definition = app.session.projectAssemblyDefinition, job = app.session.printJob;
-    if (definition == null || job == null) return null;
-    var driven = new Map<String, Bool>();
-    for (id in job.axes) driven.set(id, true);
-    driven.set(job.extruder, true);
-    var couplings = definition.couplings ?? [], changed = true;
-    while (changed) {
-      changed = false;
-      for (coupling in couplings) if (!driven.exists(coupling.target)
-        && couplings.filter(other -> other.target == coupling.target && !driven.exists(other.source)).length == 0) {
-        driven.set(coupling.target, true);
-        changed = true;
-      }
-    }
-    var undriven = definition.joints.filter(joint -> joint.role == AssemblyJointRole.Tree
-      && joint.type != AssemblyJointType.Fixed && !driven.exists(joint.id));
-    if (undriven.length == 0) return null;
-    // A part simulated as a free object is not on the machine, and neither is its joint.
-    var free = AssemblyRobotBuilder.freeOccurrences(app.scene, definition);
-    for (joint in undriven) if (!free.exists(joint.child) && !free.exists(joint.parent)) return joint;
-    return null;
   }
 
   static function explained(anchor:View, text:String):View

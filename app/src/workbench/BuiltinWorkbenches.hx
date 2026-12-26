@@ -72,6 +72,7 @@ class BuiltinWorkbenches {
         "assembly.mate-coaxial",
         "assembly.mate-parallel",
         "assembly.mate-perpendicular",
+        "assembly.check-interference",
         "assembly.convert-to-joint",
         "extrusion.browse",
         "extrusion.frame-edit",

@@ -23,6 +23,7 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetMaterial;
+import cadkit.sketch.edit.SketchSpace;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import std.collections.ReadonlyArray;
@@ -30,6 +31,9 @@ import std.fs.Files;
 
 /** Creates, edits and exports the features of the selected CAD part, sheet metal included, as undoable edits. */
 @:access(app.EditorScene) class SceneCadFeatures {
+  /** What the history calls the edit that makes a sheet base. */
+  static inline var CREATE_SHEET_BASE = "Create sheet base";
+
   public static function canCreateFaceSketch(scene:EditorScene):Bool {
     if (scene.part != null) return scene.part?.rolledBack == false && scene.part?.editingFeature == false
       && scene.part?.flatFacePicked == true;
@@ -78,10 +82,25 @@ import std.fs.Files;
     var source = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
     if (source == null) return false;
     var feature = new SheetBaseFeature(source, stock);
-    if (!addCadFeature(scene, scene.selectedId, "Create sheet base", feature)) return false;
+    if (!addCadFeature(scene, scene.selectedId, CREATE_SHEET_BASE, feature)) return false;
     selectCadFeature(scene, scene.selectedId, feature);
     scene.refreshSelectionRevision();
     return true;
+  }
+
+  /** The selected sheet base when making it was the latest edit, with nothing undone since; null otherwise. */
+  public static function justCreatedSheetBase(scene:EditorScene):Null<SheetBaseFeature> {
+    final history = scene.document.history;
+    if (history.canRedo || history.undoLabel() != CREATE_SHEET_BASE) return null;
+    return selectedSheetFeature(scene) as? SheetBaseFeature;
+  }
+
+  /** The unit normal in the world of the flat faces of `base`, a feature of the selected part. */
+  public static function sheetBaseNormal(scene:EditorScene, base:SheetBaseFeature):Vector {
+    final item = scene.requiredObject(scene.selectedId);
+    var rotation:Null<Array<Float>> = item.rotation;
+    if (rotation != null && rotation.length != 4) rotation = null;
+    return new SketchSpace(base.source.workplane(), base.source.sketch().units, null, rotation).worldNormal();
   }
 
   public static function selectedSheetFeature(scene:EditorScene):Null<SheetFeature> {

@@ -136,8 +136,8 @@ class LaserSourceTests {
     var gpu = Renderer.create(surface).unwrap();
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
-    if (std.process.Environment.variable("LASER_WELD_BACKEND") == "mujoco")
-      simulation.setBackend(ApplicationSimulation.MUJOCO);
+    // Both cases are registered as physical checks.
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.laserRendererFactory = () -> SceneRenderer.create(gpu.nativeHandle());
     defer {
       simulation.dispose();
@@ -148,10 +148,12 @@ class LaserSourceTests {
       runtime.dispose();
     }
     var diagnosticProject = std.process.Environment.variable("LASER_WELD_PROJECT");
-    var manifest = Files.canonical(diagnosticProject == null
-      ? root + "/manufacturing/machinekit/examples/robot-welder/materia.tracking.project.hxon"
-      : diagnosticProject).unwrap()
-      .toString();
+    // The sensor's lifecycle needs one checked station carrying the CAD-mounted laser, not the whole weldment's station
+    // cover; `laser-weld` is the case that welds the tracked production mission.
+    var welding = std.process.Environment.variable("PROJECT_SOURCE_ONLY") == "laser-weld";
+    var manifest = Files.canonical(diagnosticProject ?? root + (welding
+      ? "/manufacturing/machinekit/examples/robot-welder/materia.tracking.project.hxon"
+      : "/manufacturing/machinekit/tests/station-views/materia.optical.project.hxon")).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     session.openGeneratedProject(generated, manifest);
     if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
@@ -197,10 +199,18 @@ class LaserSourceTests {
     var later = host.observation(id, "map", Transform3.identity());
     if (later.profile.sequence <= sequence || later.profile.captureTime <= first.profile.captureTime)
       throw "Application laser observations did not advance with simulation time";
+    // The arm starts folded clear of the work, where an empty profile is right. The mission then carries the sheet onto it.
+    var seen = later.profile.points.length;
+    if (!welding) {
+      var end = Present.of(simulation.activeSession()).simulationTime() + 60;
+      while (seen == 0
+        && Present.of(simulation.activeSession()).simulationTime() < end) seen = receive().profile.points.length;
+      if (seen == 0) throw "Application rendered source never saw the work";
+    }
     viewer.dispose();
     if (host.latestObservation(id, "map", Transform3.identity()) != null)
       throw "Released optical source retained a delivered observation";
-    if (std.process.Environment.variable("PROJECT_SOURCE_ONLY") == "laser-weld") {
+    if (welding) {
       var wholeMission = std.process.Environment.variable("LASER_WELD_FULL") == "1";
       var missions = generated.missions;
       if (missions == null || missions.length == 0) throw "Tracked CAD project has no mission";
@@ -387,6 +397,6 @@ class LaserSourceTests {
     resetStream.dispose();
     if (reset.profile.sequence != 1 || reset.profile.captureTime >= later.profile.captureTime)
       throw "Application reset did not begin a new laser source epoch";
-    println('Application rendered laser source: ${first.profile.points.length} points, delayed advancing captures and reset epoch passed');
+    println('Application rendered laser source: $seen points, delayed advancing captures and reset epoch passed');
   }
 }

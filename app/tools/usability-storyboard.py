@@ -116,6 +116,8 @@ EXTENDED_SHOTS = (
     Shot("assembly-presentation-1024", 1024, 720, document=EXTRUSION_FRAME, needs_objects=True),
     Shot("cutting-plan-1024", 1024, 720, document=PICKING_STATION, needs_objects=True),
     Shot("cutting-plan-dark", 1600, 1000, ("--dark",), document=PICKING_STATION, needs_objects=True),
+    Shot("cad-sketch-narrow", 900, 720, ("--sketch-demo",)),
+    Shot("cad-sketch-dark-1024", 1024, 720, ("--dark", "--sketch-demo")),
 )
 ALL_SHOTS = SHOTS + EXTENDED_SHOTS
 

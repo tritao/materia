@@ -116,7 +116,7 @@ class PrintingCncExtrusionJourney {
   function refusePreview():Void {
     openLevels();
     checkOffered("Kinematic", false, "a level that would be refused cannot be chosen");
-    checkOffered("Preview Kinematic", false, "a preview that would be refused cannot be opened");
+    checkOffered("Preview Ideal", true, "Preview falls back to a level the machine supports");
     _ = editor.reveal('Kinematic is unavailable: the print job does not drive "Spool rotation"',
       AccessibilityRole.Text);
     everywhere("kinematic unavailable");

@@ -1,5 +1,3 @@
-import motionkit.path.DistanceDrive.DriveInterval;
-import motionkit.testing.MotionKitTestSupport;
 import MotionKitNative;
 import RobotKitRuntime;
 import TrajectoryCore;
@@ -15,13 +13,14 @@ import motionkit.path.ArcSegment;
 import motionkit.path.CircularPlane;
 import motionkit.path.CircularSegment;
 import motionkit.path.CornerBlender;
+import motionkit.path.DistanceDrive.DriveInterval;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.NativeJointPath;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PathPoint;
-import motionkit.path.PathTimeLaw.PathTimeStage;
 import motionkit.path.PathTimeLaw;
+import motionkit.path.PathTimeLaw.PathTimeStage;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePath;
 import motionkit.path.PoseWaypoint;
@@ -39,6 +38,7 @@ import motionkit.robot.AxisKinematics;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.MotionLimits;
 import motionkit.trajectory.PlanLimitError;
@@ -1100,6 +1100,44 @@ class PlannerTests extends MotionKitTestSupport {
     source.dispose();
     old.dispose();
     made.dispose();
+  }
+
+  /** Shaping reads its tables while it runs, so they must hold while another thread collects and reuses what it frees. */
+  public function testShapingDuringCollections():Void {
+    var joints = 16, pieces = 1000;
+    var original = motionkit.trajectory.Trajectory.fromSegments([for (piece in 0...pieces) {
+      timeFromStartNs: Int64.ofInt(piece * 1000000),
+      durationNs: Int64.ofInt(1000000),
+      coefficients: [for (joint in 0...joints)[piece * 0.001 * (joint + 1), joint + 1.0]]
+    }]);
+    defer original.dispose();
+    // Equal impulses 1 ms apart delay a constant velocity by their mean.
+    var impulses = motionkit.trajectory.Trajectory.MAX_SHAPER_IMPULSES;
+    var delays = [for (_ in 0...joints)[for (i in 0...impulses) i * 0.001]];
+    var amplitudes = [for (_ in 0...joints)[for (_ in 0...impulses) 1.0 / impulses]];
+    var stop = new std.thread.Semaphore(), stopped = new std.thread.Semaphore();
+    std.thread.Thread.spawn("Collections", () -> {
+      while (!stop.tryAcquire()) {
+        std.memory.Collector.collectFully();
+        // Takes the place of whatever the collection freed.
+        for (_ in 0...200) _ = [for (_ in 0...joints * impulses) 1e6];
+      }
+      stopped.release();
+    });
+    var worst = 0.0, runs = 0, end = std.time.Clock.unixTime() + 3.0;
+    while (std.time.Clock.unixTime() < end) {
+      var shaped = original.shape(delays, amplitudes);
+      for (step in 1...10) {
+        var time = 0.1 * step, positions = shaped.evaluatePositions(time);
+        for (joint in 0...joints) worst = Math.max(worst,
+          Math.abs(positions[joint] - (joint + 1) * (time - 0.0005 * (impulses - 1))));
+      }
+      shaped.dispose();
+      runs++;
+    }
+    stop.release();
+    stopped.acquire();
+    check(worst < 1e-9, 'shaping during collections keeps its tables (off by $worst in $runs runs)');
   }
 
   public function testShapedTrajectoryIsTheWeightedSumOfDelays():Void {

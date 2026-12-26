@@ -92,6 +92,7 @@ class MotionKitBootstrapTests {
     if (std.process.Environment.variable("MOTIONKIT_SHAPING_ONLY") == "1") {
       plannerTests.testShapingUsesOnlyMovingAxes();
       plannerTests.testShapedTrajectoryIsTheWeightedSumOfDelays();
+      plannerTests.testShapingDuringCollections();
       println('Input shaping tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
@@ -470,6 +471,11 @@ class MotionKitBootstrapTests {
         name: "plannerTests.testShapedTrajectoryIsTheWeightedSumOfDelays",
         run: () -> plannerTests.testShapedTrajectoryIsTheWeightedSumOfDelays(),
         weight: 0.1
+      },
+      {
+        name: "plannerTests.testShapingDuringCollections",
+        run: () -> plannerTests.testShapingDuringCollections(),
+        weight: 3.0
       },
       {
         name: "plannerTests.testShapingUsesOnlyMovingAxes",

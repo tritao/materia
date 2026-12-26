@@ -141,6 +141,30 @@ class ScrewdriverProcessTests {
         "Measured lead-in contact offset changes travel while retaining the CAD seat");
     }
 
+    // Parts settled 0.05 mm proud stop the head early; the seat is where it bears, and the final angle counts from there.
+    var proud = new TighteningModel(program(), joint());
+    proud.step(input(0));
+    var bearing = 2 * Math.PI * 1.95;
+    proud.step(input(bearing));
+    proud.bearAt(bearing);
+    check(proud.step(input(bearing)).phase == ScrewdriverContract.SNUG && Math.abs(proud.advanceMm - 1.95) < 1e-9,
+      "A head that bears within the lead-in of its nominal seat is snug where it bears");
+    var proudResult = proud.step(input(bearing + 0.6));
+    check(proudResult.result == ScrewdriverContract.OK && Math.abs(proudResult.angle - bearing - 0.5) < 1e-9
+      && proudResult.torqueNm == 9.9,
+      "The final angle and torque are measured from the seat the head found");
+    var jammed = new TighteningModel(program(), joint());
+    jammed.step(input(0));
+    jammed.step(input(2 * Math.PI));
+    jammed.bearAt(2 * Math.PI);
+    check(jammed.reading.result == ScrewdriverContract.EARLY_HIGH_TORQUE && jammed.reading.torqueNm == 1
+      && Math.abs(jammed.advanceMm - 1) < 1e-9,
+      "A run-down stopped away from its seat is jammed, not seated");
+    var unstarted = new TighteningModel(program(), joint());
+    unstarted.bearAt(0);
+    check(unstarted.reading.result == ScrewdriverContract.NONE && unstarted.advanceMm == 0,
+      "A screw that has not engaged its thread cannot bear");
+
     var a = new TighteningModel(program(), joint()), b = new TighteningModel(program(), joint());
     var same = true;
     for (i in 0...1500) if (materia.project.CanonicalJson.write(a.step(input(i * 0.01)))

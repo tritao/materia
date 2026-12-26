@@ -13570,6 +13570,83 @@
        "doc": "Unified insertion path for Code, HxonPart, PinnedAsset and Assembly components.\nReuses a matching `use` block if present (or inserts one), then inserts the `component` block losslessly."
       },
       {
+       "name": "addComponent",
+       "kind": "method",
+       "signature": "(source:String, id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly add a `component` occurrence referencing an already-declared `use` alias,\npreserving surrounding formatting and comments."
+      },
+      {
+       "name": "removeComponent",
+       "kind": "method",
+       "signature": "(source:String, id:String, pruneReferences:Bool = true):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove component `#id` from `source`.\nWhen `pruneReferences` is true (default), also removes any `mate`, `connection`, promoted `port`,\nand occurrence-scoped `bomItem` blocks that reference `#id` in one atomic transaction so no\ndangling references remain. Set `pruneReferences = false` to remove only the component block."
+      },
+      {
+       "name": "setPose",
+       "kind": "method",
+       "signature": "(source:String, occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float, ?roll:Float):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly update the pose fields (`x`, `y`, `z`, and optional `yaw`/`pitch`/`roll`) on component `#occurrenceId`."
+      },
+      {
+       "name": "addMate",
+       "kind": "method",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String):Result<{id:String, source:String}, String>",
+       "static": true,
+       "doc": "Losslessly insert a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
+      },
+      {
+       "name": "removeMate",
+       "kind": "method",
+       "signature": "(source:String, index:Int):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove the `mate` block at 0-based `index` (matching `EvaluatedAssembly.mates[index]`)."
+      },
+      {
+       "name": "removeMateById",
+       "kind": "method",
+       "signature": "(source:String, id:String):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove the `mate` block with `#id`."
+      },
+      {
+       "name": "removeMateByEndpoints",
+       "kind": "method",
+       "signature": "(source:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove the first `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
+      },
+      {
+       "name": "addConnectionBetween",
+       "kind": "method",
+       "signature": "(source:String, id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<{id:String, source:String}, String>",
+       "static": true,
+       "doc": "Losslessly add a `connection` block by explicit `(id, fromInstance, fromPort, toInstance, toPort, kind, ?length)`.\nAccepts physical length strings like `\"3000mm\"`, `\"2.5m\"`, `\"12in\"`, or plain numbers in mm."
+      },
+      {
+       "name": "removeConnection",
+       "kind": "method",
+       "signature": "(source:String, id:String):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove a `connection` block by `#id` (or matching label when un-ID'd)."
+      },
+      {
+       "name": "removeBomItem",
+       "kind": "method",
+       "signature": "(source:String, id:String):Result<String, String>",
+       "static": true,
+       "doc": "Losslessly remove a `bomItem` block by `#id` (or matching label when un-ID'd)."
+      },
+      {
+       "name": "parseLengthMm",
+       "kind": "method",
+       "signature": "(text:String):Result<Float, String>",
+       "static": true,
+       "doc": "Parse a positive length quantity string (`\"3000mm\"`, `\"2.5m\"`, `\"15cm\"`, `\"12in\"`, `\"2ft\"`, or `\"500\"`) into mm."
+      },
+      {
        "name": "setInput",
        "kind": "method",
        "signature": "(source:String, targetId:String, paramName:String, value:Null<Value>):Result<String, String>",
@@ -13943,6 +14020,72 @@
        "kind": "method",
        "signature": "(componentId:String, version:String, ?facets:Array<BlueprintFacet>):Blueprint",
        "doc": "Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports."
+      },
+      {
+       "name": "addComponent",
+       "kind": "method",
+       "signature": "(id:String, alias:String, ?variantName:String, ?inputs:Map<String, Value>, ?label:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, yaw:Float = 0.0, pitch:Float = 0.0, roll:Float = 0.0, ?host:Map<String, Value>):Result<String, String>",
+       "doc": "Losslessly add a `component` occurrence referencing an existing `use` alias."
+      },
+      {
+       "name": "removeComponent",
+       "kind": "method",
+       "signature": "(id:String, pruneReferences:Bool = true):Result<String, String>",
+       "doc": "Losslessly remove component `#id`. When `pruneReferences` is true (default), also removes mates,\nconnections, promoted ports, and occurrence-scoped `bomItem`s referencing `#id` in one transaction."
+      },
+      {
+       "name": "setPose",
+       "kind": "method",
+       "signature": "(occurrenceId:String, x:Float, y:Float, z:Float, ?yaw:Float, ?pitch:Float, ?roll:Float):Result<String, String>",
+       "doc": "Losslessly update the pose fields (`x`, `y`, `z`, and optional rotation) of component `#occurrenceId`."
+      },
+      {
+       "name": "addMate",
+       "kind": "method",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String = \"fixed\", ?label:String, ?id:String):Result<String, String>",
+       "doc": "Losslessly add a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`."
+      },
+      {
+       "name": "removeMate",
+       "kind": "method",
+       "signature": "(index:Int):Result<String, String>",
+       "doc": "Losslessly remove the `mate` block at 0-based `index`."
+      },
+      {
+       "name": "removeMateById",
+       "kind": "method",
+       "signature": "(id:String):Result<String, String>",
+       "doc": "Losslessly remove a `mate` block by its `#id`."
+      },
+      {
+       "name": "removeMateByEndpoints",
+       "kind": "method",
+       "signature": "(fromInstance:String, fromPort:String, toInstance:String, toPort:String):Result<String, String>",
+       "doc": "Losslessly remove the first `mate` block matching `(fromInstance.fromPort, toInstance.toPort)`."
+      },
+      {
+       "name": "addConnection",
+       "kind": "method",
+       "signature": "(id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, kind:String, ?length:String, ?spec:String, ?label:String):Result<String, String>",
+       "doc": "Losslessly add a `connection` block routing a service between two occurrence ports."
+      },
+      {
+       "name": "removeConnection",
+       "kind": "method",
+       "signature": "(id:String):Result<String, String>",
+       "doc": "Losslessly remove the `connection` block with `#id` (or matching label)."
+      },
+      {
+       "name": "addBomItem",
+       "kind": "method",
+       "signature": "(id:String, sku:String, qty:Float, unit:String = \"ea\", ?description:String, category:String = \"consumable\", ?manufacturer:String, ?forOccurrence:String):Result<String, String>",
+       "doc": "Losslessly add a parts-list-only `bomItem` block (`sku` stored as `partNumber`)."
+      },
+      {
+       "name": "removeBomItem",
+       "kind": "method",
+       "signature": "(id:String):Result<String, String>",
+       "doc": "Losslessly remove the `bomItem` block with `#id` (or matching label)."
       }
      ]
     },

@@ -123,6 +123,27 @@ class TighteningModel {
     resumed.reading = resumed.snapshot();
     return resumed;
   }
+  /**
+   * The head bears at `angle` and stops the run-down short of the nominal seat: the parts under it stand where they
+   * settled, not at their drawn height. The seat may sit off nominal by as much as the thread's start may, so within the
+   * lead-in this measured seat replaces it. A run-down stopped further out is jammed and ends in early high torque.
+   */
+  public function bearAt(angle:Float):Void {
+    if (!Math.isFinite(angle) || angle < lastAngle) throw "A bearing head needs its measured, monotonic angle";
+    if (result != ScrewdriverContract.NONE || !engaged || angle >= snugAngle) return;
+    var engagementAngle = snugAngle - runDownAngle();
+    var travelled = Math.max(0, (angle - engagementAngle) * joint.leadMm / (2 * Math.PI));
+    if (contactRunDownMm - travelled > joint.leadInMm) {
+      this.angle = angle;
+      lastAngle = angle;
+      advanceMm = travelled;
+      torqueNm = Math.max(joint.prevailingTorque, program.settings.runDownTorqueLimit);
+      _ = finish(ScrewdriverContract.EARLY_HIGH_TORQUE);
+      return;
+    }
+    contactRunDownMm = travelled;
+    snugAngle = angle;
+  }
   public function speed():Float return result != ScrewdriverContract.NONE
     || !started ? 0 : (phase == ScrewdriverContract.FINAL
     || phase == ScrewdriverContract.SNUG) ? program.settings.finalSpeed : program.settings.runDownSpeed;

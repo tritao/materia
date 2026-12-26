@@ -10154,6 +10154,12 @@
        "doc": "Continue a successfully seated joint without losing its calibrated travel or elastic rotation."
       },
       {
+       "name": "bearAt",
+       "kind": "method",
+       "signature": "(angle:Float):Void",
+       "doc": "The head bears at `angle` and stops the run-down short of the nominal seat: the parts under it stand where they\nsettled, not at their drawn height. The seat may sit off nominal by as much as the thread's start may, so within the\nlead-in this measured seat replaces it. A run-down stopped further out is jammed and ends in early high torque."
+      },
+      {
        "name": "speed",
        "kind": "method",
        "signature": "():Float"

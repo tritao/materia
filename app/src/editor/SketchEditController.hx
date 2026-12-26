@@ -41,6 +41,12 @@ class SketchEditController implements Observable {
   /** What the last sketch command said (an error, or a warning on success); empty when it said nothing. */
   public var message:String = "";
 
+  /** Whether `message` says why the last command was refused, and is not a tool's advice or a warning on success. */
+  public var refused:Bool {
+    get return message != "" && message == refusal;
+  }
+  var refusal:String = "";
+
   /** Bumped when the tool's preview (rubber band, snap marker) changes; the viewport repaints for it, nothing else rebuilds. */
   public var previewRevision:Int = 0;
   @:unobservable var fieldPreview:Null<cadkit.sketch.edit.PatternPreview> = null;
@@ -508,10 +514,14 @@ class SketchEditController implements Observable {
           : SketchDimensions.setValue(current, argument.substr(0, split), argument.substr(split + 1));
       default: SketchActionResult.failure("unknown sketch command: " + name);
     };
-    message = result.message;
+    message = sentence(result.message);
+    refusal = result.ok ? "" : message;
     changed();
     return result.ok;
   }
+
+  /** The sketch tools word their results as parts of a sentence; on screen one starts with a capital. */
+  static function sentence(text:String):String return text.charAt(0).toUpperCase() + text.substr(1);
 
   /** The draft changed: the viewport and the selection-dependent UI refresh. */
   public function changed():Void {

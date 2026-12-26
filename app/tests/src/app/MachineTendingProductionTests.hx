@@ -148,7 +148,8 @@ class MachineTendingProductionTests {
         check(jawTravel > 0.0025 && jawTravel < 0.0035,
           'The real clamp closes onto the preset blank rather than an empty stroke ($jawTravel m)');
         // MT14 C2: the real blank, not a joint limit, takes p·A through the moving jaw, and the clamp holds it
-        // under the cut's peak tooth force pushed along each horizontal axis in turn.
+        // under the cut's peak tooth force pushed along each horizontal axis in turn. The load also bends the table
+        // drives the vise rides on, so the blank's slip is measured against the vise and that deflection apart from it.
         var jawJoints = [for (joint in cnc.robot.model.joints) if (joint.id == "mill/mill/vise/jaw") joint];
         if (jawJoints.length != 1) throw "Vise seating fixture lost its jaw joint";
         var jawLink = cnc.robot.model.links.indexOf(jawJoints[0].child);
@@ -167,26 +168,34 @@ class MachineTendingProductionTests {
         check(Math.abs(clampForce - drive.extensionForce) <= drive.extensionForce * 0.1,
           'the moving jaw presses the real blank with p·A within 10% (${clampForce} N against ${drive.extensionForce} N)');
         var cut = BearingBlockJob.peakToothForce(new BenchMill(true, false)),
-          held = mission.handling.partFrame("infeed/blank-0-0"),
-          worst = 0.0;
+          viseOccurrence = station.occurrence,
+          handling = mission.handling,
+          blankInVise =
+            () -> AssemblyFrames.compose(AssemblyFrames.inverse(handling.designFrame(viseOccurrence)),
+            handling.partFrame("infeed/blank-0-0")),
+          held = blankInVise(),
+          viseHeld = handling.designFrame(viseOccurrence),
+          worst = 0.0,
+          deflection = 0.0;
         var stillGripped = true;
+        function distance(a:materia.assembly.AssemblyRecord.AssemblyFrame,
+            b:materia.assembly.AssemblyRecord.AssemblyFrame):Float
+          return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2) + Math.pow(a.z - b.z, 2));
         for (direction in [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]]) {
           for (_ in 0...20) {
             freeBlank.pushForNextTick([for (axis in direction) axis * cut], [0.0, 0.0, 0.0]);
             nativeSession.step();
           }
-          var pushed = mission.handling.partFrame("infeed/blank-0-0");
-          var moved = Math.sqrt(Math.pow(pushed.x - held.x, 2) + Math.pow(pushed.y - held.y, 2)
-            + Math.pow(pushed.z - held.z, 2));
-          worst = Math.max(worst, moved);
+          worst = Math.max(worst, distance(blankInVise(), held));
+          deflection = Math.max(deflection, distance(handling.designFrame(viseOccurrence), viseHeld));
           if ([for (contact in jawContacts()) if (contact.linkIndex == jawLink) contact].length == 0)
             stillGripped = false;
           for (_ in 0...10) nativeSession.step();
         }
         check(worst <= 2e-5 && stillGripped,
-          'the clamped blank holds under the ${cut} N peak tooth force along each axis (moved ${worst * 1000} mm)');
+          'the clamped blank holds under the ${cut} N peak tooth force along each axis (slipped ${worst * 1000} mm in the vise)');
         println('vise clamp on the real blank: ${clampForce} N against p·A ${drive.extensionForce} N; '
-          + '${cut} N cutting load moves it ${worst * 1000} mm');
+          + '${cut} N cutting load slips it ${worst * 1000} mm in the vise, which deflects ${deflection * 1000} mm');
         simulation.dispose();
         session.dispose();
         return;
