@@ -74,6 +74,31 @@ schema "assembly" {
       description = "Target occurrence port in '<occurrenceId>.<portName>' form."
     }
     field "kind" { type = "String" default = "fixed" }
+    field "axis" {
+      type = "Any"
+      required = false
+      description = "Optional kinematic joint axis ('x', 'y', 'z', '-x', '-y', '-z', or 3-vector; default 'z')."
+    }
+    field "min" {
+      type = "Any"
+      required = false
+      description = "Optional lower joint limit (mm for prismatic, deg for revolute)."
+    }
+    field "max" {
+      type = "Any"
+      required = false
+      description = "Optional upper joint limit (mm for prismatic, deg for revolute)."
+    }
+    field "value" {
+      type = "Any"
+      required = false
+      description = "Optional current joint coordinate (mm for prismatic, deg for revolute/continuous; default 0)."
+    }
+    field "home" {
+      type = "Any"
+      required = false
+      description = "Optional home joint coordinate (mm for prismatic, deg for revolute/continuous; default 0)."
+    }
   }
 
   block "connection" {

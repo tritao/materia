@@ -890,3 +890,348 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.that(src.startsWith("// Preserve top comment"));
   Expect.that(src.contains("// Keep use declarations"));
 }
+
+@:test function subAssemblyAsDescriptorComposesParamsPortsBomHashAndCycleProtection():Void {
+  final reg = fullRegistry();
+  reg.register(gasSupplyDescriptor()).unwrap();
+  reg.register(welderHeadDescriptor()).unwrap();
+
+  // Sub-assembly with exported + internal params, child components with purchasing facets,
+  // assembly-level bomItem, service connection, and promoted DatumFrame + TopologyAnchor ports.
+  final subSource =
+    'assembly "Torch Module" {
+  length_unit = "mm"
+  use "servo" { component = "acme.servo" version = "1.0" }
+  use "head" { component = "acme.welder-head" version = "1.0" }
+  use "gas" { component = "acme.gas-cylinder" version = "1.0" }
+
+  param "reach" { value = 100mm export = true }
+  param "drivePower" { value = 400W export = true }
+  param "internalBias" { value = 15mm }
+
+  component "Feed Servo" #drv {
+    of = "servo"
+    x = param.reach.value
+    y = param.internalBias.value
+    z = 0mm
+    yaw = 90deg
+    set "power" { value = param.drivePower.value }
+  }
+
+  component "Torch Head" #head {
+    of = "head"
+    x = param.reach.value + 50mm
+    y = 0mm
+    z = 0mm
+  }
+
+  component "Gas Bottle" #gas {
+    of = "gas"
+    x = 0mm
+    y = 200mm
+    z = 0mm
+  }
+
+  connection "Module Gas Hose" #hose {
+    kind = "fluid.gas"
+    from = "gas.outlet"
+    to = "head.gas_in"
+    spec = "6mm PU"
+    length = 1500mm
+  }
+
+  bomItem "Contact Tip Pack" #tips {
+    partNumber = "TIP-M6-SUB"
+    quantity = 4
+    unit = "ea"
+    category = "consumable"
+    manufacturer = "Binzel"
+  }
+
+  port "drive_shaft" { target = "drv.shaft" }
+  port "drive_flange" { target = "drv.flange" }
+}';
+
+  final subDesc = ComponentAssembly.registerSubAssembly(reg, "acme.torch-module", "1.0.0", subSource).unwrap();
+  Expect.that(subDesc.sourceKind.match(Assembly));
+  Expect.equal(subDesc.label, "Torch Module");
+  // Because `export = true` is used, only exported params ("reach", "drivePower") are public inputs.
+  Expect.equal(subDesc.inputs.length, 2);
+  Expect.that(subDesc.input("reach") != null);
+  Expect.that(subDesc.input("drivePower") != null);
+  Expect.that(subDesc.input("internalBias") == null);
+
+  // Parent assembly places TWO instances of the sub-assembly with different `reach` overrides.
+  final parentSource =
+    'assembly "Twin Torch Cell" {
+  length_unit = "mm"
+  use "mod" { component = "acme.torch-module" version = "1.0.0" }
+
+  component "Left Module" #left {
+    of = "mod"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "reach" { value = 120mm }
+    set "drivePower" { value = 750W }
+  }
+
+  component "Right Module" #right {
+    of = "mod"
+    x = 500mm
+    y = 0mm
+    z = 0mm
+    set "reach" { value = 200mm }
+  }
+
+  port "left_shaft" { target = "left.drive_shaft" }
+}';
+
+  final opened = ComponentAssembly.open(parentSource, reg).unwrap();
+  Expect.that(!opened.hasErrors());
+  Expect.equal(opened.resolved.length, 2);
+
+  final leftOcc = opened.occurrence("left");
+  final rightOcc = opened.occurrence("right");
+  if (leftOcc == null || rightOcc == null) throw new Exception("Missing left/right occurrences");
+  final leftBp = leftOcc.blueprint;
+  final rightBp = rightOcc.blueprint;
+  if (leftBp == null || rightBp == null) throw new Exception("Missing left/right blueprints");
+
+  // SubAssembly body has 3 children with parameter-driven poses & inputs.
+  switch leftBp.body {
+    case SubAssembly(children):
+      Expect.equal(children.length, 3);
+      Expect.equal(children[0].id, "drv");
+      Expect.that(Math.abs(children[0].pose.ox - 120.0) < 1e-6);
+      Expect.that(Math.abs(children[0].pose.oy - 15.0) < 1e-6);
+      Expect.that(children[0].inputs.get("power")?.match(Number(750.0, "power")) == true);
+      Expect.that(Math.abs(children[1].pose.ox - 170.0) < 1e-6); // reach (120) + 50
+    default:
+      Expect.that(false);
+  }
+
+  // Promoted DatumFrame port transforms child port (0,0,120) through rotated occurrence pose (120,15,0, yaw=90).
+  final shaftPort = leftBp.port("drive_shaft");
+  Expect.that(shaftPort != null);
+  if (shaftPort != null) switch shaftPort.anchor {
+    case DatumFrame(p):
+      Expect.that(Math.abs(p.ox - 120.0) < 1e-6);
+      Expect.that(Math.abs(p.oy - 15.0) < 1e-6);
+      Expect.that(Math.abs(p.oz - 120.0) < 1e-6);
+      Expect.that(Math.abs(p.xy - 1.0) < 1e-6); // yaw = 90deg rotated X-axis to +Y
+    default:
+      Expect.that(false);
+  }
+  // Promoted TopologyAnchor port references child occurrence ID directly for BlueprintCompiler compatibility.
+  final flangePort = leftBp.port("drive_flange");
+  Expect.that(flangePort != null);
+  if (flangePort != null) switch flangePort.anchor {
+    case TopologyAnchor(sel):
+      Expect.equal(sel.feature, "drv");
+      Expect.equal(sel.selector, "front");
+    default:
+      Expect.that(false);
+  }
+
+  // Deterministic hashing: repeated open produces identical hash; different param gives distinct hash.
+  final leftHash = leftOcc.hash ?? "";
+  final rightHash = rightOcc.hash ?? "";
+  Expect.equal(leftHash.length, 64);
+  Expect.equal(rightHash.length, 64);
+  Expect.that(leftHash != rightHash);
+  final reopened = ComponentAssembly.open(parentSource, reg).unwrap();
+  Expect.equal(reopened.hash("left") ?? "", leftHash);
+  Expect.equal(reopened.hash("right") ?? "", rightHash);
+
+  // Automatic BOM rollup across BOTH sub-assembly instances (child purchasing facets + sub-assembly bomItem)!
+  final bom = opened.billOfMaterials();
+  function bomQty(pn:String):Float {
+    for (line in bom) if (line.partNumber == pn) return line.quantity;
+    return -1.0;
+  }
+  Expect.equal(bomQty("MK-HEAD-350A"), 2.0); // 1 per sub-assembly * 2 instances
+  Expect.equal(bomQty("SUP-GAS-50L"), 2.0); // 1 per sub-assembly * 2 instances
+  Expect.equal(bomQty("TIP-M6-SUB"), 8.0); // 4 per sub-assembly * 2 instances
+  // Sub-assembly connection propagated as structured facet.
+  Expect.equal(leftBp.facetsOf("assembly.connection").length, 1);
+
+  // Top-level params without explicit `export = true` are still exposed when none set `export = true`.
+  final implicitSource =
+    'assembly "Implicit Param Sub" {
+  use "lug" { component = "acme.lug" version = "1.0" }
+  param "w" { value = 65mm }
+  component "Lug" #l1 { of = "lug" set "width" { value = param.w.value } }
+}';
+  final implicitDesc = ComponentAssembly.asDescriptor("acme.implicit", "1.0", implicitSource, reg).unwrap();
+  Expect.equal(implicitDesc.inputs.length, 1);
+  Expect.equal(implicitDesc.inputs[0].name, "w");
+
+  // Cycle protection: direct self-reference A -> A and mutual cycle B -> C -> B fail cleanly without stack overflow.
+  final cycleReg = new ComponentRegistry();
+  final selfSrc =
+    'assembly "Self" {
+  use "self" { component = "cycle.self" version = "1.0" }
+  component "Loop" #l1 { of = "self" }
+}';
+  final selfDesc = ComponentAssembly.registerSubAssembly(cycleReg, "cycle.self", "1.0", selfSrc).unwrap();
+  final selfBuilt = selfDesc.build(new Map());
+  Expect.that(selfBuilt.isErr());
+  final selfOpened = ComponentAssembly.open(selfSrc, cycleReg).unwrap();
+  Expect.that(selfOpened.hasErrors());
+  Expect.that(selfOpened.diagnostics.exists(d -> d.code == "assembly.circularReference"));
+
+  final mutualA =
+    'assembly "Mutual A" {
+  use "b" { component = "cycle.b" version = "1.0" }
+  component "Child B" #cb { of = "b" }
+}';
+  final mutualB =
+    'assembly "Mutual B" {
+  use "a" { component = "cycle.a" version = "1.0" }
+  component "Child A" #ca { of = "a" }
+}';
+  final descA = ComponentAssembly.registerSubAssembly(cycleReg, "cycle.a", "1.0", mutualA).unwrap();
+  _ = ComponentAssembly.registerSubAssembly(cycleReg, "cycle.b", "1.0", mutualB).unwrap();
+  Expect.that(descA.build(new Map()).isErr());
+  final mutualOpened = ComponentAssembly.open(mutualA, cycleReg).unwrap();
+  Expect.that(mutualOpened.hasErrors());
+  Expect.that(mutualOpened.diagnostics.exists(d -> d.code == "assembly.circularReference"));
+}
+
+@:test function kinematicMatesValidationAndForwardKinematicsPosePropagation():Void {
+  final reg = new ComponentRegistry();
+  final linkDesc = new ComponentDescriptor("kin.link", "Rigid Link", "1.0", Code, [], [], (_, _) -> {
+    Ok(new Blueprint("kin.link", "1.0", FeatureGraph([
+      new BlueprintFeature("body", "box", [
+        "x" => Number(100.0, "length"),
+        "y" => Number(20.0, "length"),
+        "z" => Number(20.0, "length")
+      ])
+    ]), [
+      BlueprintPort.datum("base", "kin.mount", BlueprintPose.identity()),
+      BlueprintPort.datum("tip", "kin.mount", BlueprintPose.translate(100.0, 0.0, 0.0))
+    ], [], []));
+  });
+  reg.register(linkDesc).unwrap();
+
+  // Serial chain: base -(prismatic x, [0..200], value=50)-> carriage -(revolute z, [-90..90], value=90)-> arm
+  //               -(fixed)-> tool
+  final kinSource =
+    'assembly "Kinematic Chain" {
+  length_unit = "mm"
+  use "link" { component = "kin.link" version = "1.0" }
+
+  component "Base" #base { of = "link" x = 0mm y = 0mm z = 0mm }
+  component "Carriage" #carriage { of = "link" x = 100mm y = 0mm z = 0mm }
+  component "Arm" #arm { of = "link" x = 200mm y = 0mm z = 0mm }
+  component "Tool" #tool { of = "link" x = 300mm y = 0mm z = 0mm }
+
+  mate "Slide" #j_slide {
+    from = "base.tip"
+    to = "carriage.base"
+    kind = "prismatic"
+    axis = "x"
+    min = 0mm
+    max = 200mm
+    value = 50mm
+    home = 0mm
+  }
+
+  mate "Pivot" #j_pivot {
+    from = "carriage.tip"
+    to = "arm.base"
+    kind = "revolute"
+    axis = [0, 0, 1]
+    min = -90deg
+    max = 90deg
+    value = 90deg
+    home = 0deg
+  }
+
+  mate "Tool Mount" #m_tool {
+    from = "arm.tip"
+    to = "tool.base"
+    kind = "fixed"
+  }
+
+  port "tool_tip" { target = "tool.tip" }
+}';
+
+  final eval = ComponentAssembly.open(kinSource, reg).unwrap();
+  Expect.that(!eval.hasErrors());
+  Expect.equal(eval.mates.length, 3);
+
+  // Parsed kinematic fields exposed on AssemblyMate.
+  Expect.equal(eval.mates[0].kind, "prismatic");
+  Expect.equal(eval.mates[0].axis, "x");
+  Expect.equal(eval.mates[0].min ?? -1.0, 0.0);
+  Expect.equal(eval.mates[0].max ?? -1.0, 200.0);
+  Expect.equal(eval.mates[0].value, 50.0);
+  Expect.equal(eval.mates[0].home, 0.0);
+  Expect.that(eval.mates[0].isKinematic() && eval.mates[0].hasLimits());
+  Expect.that(!eval.mates[2].isKinematic());
+
+  // Forward kinematics at initial authored values (slide=50mm, pivot=90deg):
+  // - base stays at (0, 0, 0)
+  // - carriage translates +50mm along X -> (150, 0, 0)
+  // - carriage.tip is at (250, 0, 0); arm (rest 200->250 after slide) rotates 90deg around (250, 0, 0):
+  //   arm origin stays at (250, 0, 0), arm X-axis rotates to +Y!
+  // - tool (rest 300->350 after slide, +100 along X from pivot) rotates 90deg around (250, 0, 0) -> (250, 100, 0)!
+  // - promoted tool_tip (+100 along tool local X = +Y) -> (250, 200, 0)!
+  final baseP = eval.occurrence("base")?.pose;
+  final carrP = eval.occurrence("carriage")?.pose;
+  final armP = eval.occurrence("arm")?.pose;
+  final toolP = eval.occurrence("tool")?.pose;
+  if (baseP == null || carrP == null || armP == null || toolP == null) throw new Exception("Missing kinematic poses");
+
+  Expect.that(Math.abs(baseP.ox) < 1e-6 && Math.abs(baseP.oy) < 1e-6);
+  Expect.that(Math.abs(carrP.ox - 150.0) < 1e-6 && Math.abs(carrP.oy) < 1e-6);
+  Expect.that(Math.abs(armP.ox - 250.0) < 1e-6 && Math.abs(armP.oy) < 1e-6);
+  Expect.that(Math.abs(armP.xx) < 1e-6 && Math.abs(armP.xy - 1.0) < 1e-6);
+  Expect.that(Math.abs(toolP.ox - 250.0) < 1e-6 && Math.abs(toolP.oy - 100.0) < 1e-6);
+  Expect.that(Math.abs(toolP.xx) < 1e-6 && Math.abs(toolP.xy - 1.0) < 1e-6);
+
+  final tipPort = eval.ports[0].resolved;
+  Expect.that(tipPort != null);
+  if (tipPort != null) switch tipPort.anchor {
+    case DatumFrame(tp):
+      Expect.that(Math.abs(tp.ox - 250.0) < 1e-6 && Math.abs(tp.oy - 200.0) < 1e-6);
+    default:
+      Expect.that(false);
+  }
+
+  // withJointValues overrides from REST poses (not cumulative!) and supports keying by mate #id OR toInstance!
+  final zeroed = eval.withJointValues(["j_slide" => 0.0, "arm" => 0.0], reg).unwrap();
+  Expect.that(!zeroed.hasErrors());
+  Expect.that(Math.abs((zeroed.occurrence("carriage")?.pose?.ox ?? -1.0) - 100.0) < 1e-6);
+  Expect.that(Math.abs((zeroed.occurrence("arm")?.pose?.ox ?? -1.0) - 200.0) < 1e-6);
+  Expect.that(Math.abs((zeroed.occurrence("tool")?.pose?.ox ?? -1.0) - 300.0) < 1e-6);
+  Expect.that(Math.abs(zeroed.occurrence("tool")?.pose?.oy ?? -1.0) < 1e-6);
+  // Original eval remains immutable!
+  Expect.that(Math.abs((eval.occurrence("carriage")?.pose?.ox ?? -1.0) - 150.0) < 1e-6);
+
+  // Override slide to 120mm and pivot to -90deg (by toInstance "carriage" and mate id "j_pivot"):
+  final swung = eval.withJointValues(["carriage" => 120.0, "j_pivot" => -90.0], reg).unwrap();
+  Expect.that(!swung.hasErrors());
+  Expect.that(Math.abs((swung.occurrence("carriage")?.pose?.ox ?? -1.0) - 220.0) < 1e-6);
+  Expect.that(Math.abs((swung.occurrence("tool")?.pose?.ox ?? -1.0) - 320.0) < 1e-6);
+  Expect.that(Math.abs((swung.occurrence("tool")?.pose?.oy ?? 0.0) - (-100.0)) < 1e-6);
+
+  // Unknown mate key or fixed mate key rejected cleanly.
+  Expect.that(eval.withJointValues(["nonexistent" => 10.0], reg).isErr());
+  Expect.that(eval.withJointValues(["m_tool" => 10.0], reg).isErr());
+
+  // Out-of-range value in HXON emits clear `assembly.mateValueOutOfRange` diagnostic.
+  final outOfRangeSrc = kinSource.replace("value = 50mm", "value = 250mm");
+  final oorEval = ComponentAssembly.open(outOfRangeSrc, reg).unwrap();
+  Expect.that(oorEval.hasErrors());
+  Expect.that(oorEval.diagnostics.exists(d -> d.code == "assembly.mateValueOutOfRange"));
+
+  // Overriding back in-range via withJointValues clears the out-of-range diagnostic; out-of-range override emits it.
+  final recovered = oorEval.withJointValues(["j_slide" => 100.0], reg).unwrap();
+  Expect.that(!recovered.hasErrors());
+  final badOverride = eval.withJointValues(["j_slide" => -5.0], reg).unwrap();
+  Expect.that(badOverride.hasErrors());
+  Expect.that(badOverride.diagnostics.exists(d -> d.code == "assembly.mateValueOutOfRange"));
+}

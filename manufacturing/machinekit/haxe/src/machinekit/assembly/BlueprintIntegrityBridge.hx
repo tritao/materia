@@ -77,6 +77,40 @@ class BlueprintIntegrityReport {
   public function require():Void diagnostics.throwIfErrors();
 }
 
+/** One sampled joint configuration evaluated during `BlueprintIntegrityBridge.checkSweep`. */
+typedef BlueprintSweepSample = {
+  var mateId:String;
+  var kind:String;
+  var value:Float;
+  var report:BlueprintIntegrityReport;
+  var overlaps:ReadonlyArray<BlueprintOverlap>;
+}
+
+/** Structured swept kinematic clearance report across sampled joint configurations. */
+class BlueprintSweepReport {
+  public final diagnostics:Diagnostics;
+  public final jointsSwept:Int;
+  public final samplesChecked:Int;
+  public final samples:ReadonlyArray<BlueprintSweepSample>;
+  public final collisionSamples:ReadonlyArray<BlueprintSweepSample>;
+
+  public function new(diagnostics:Diagnostics, jointsSwept:Int, samplesChecked:Int,
+      samples:Array<BlueprintSweepSample>, collisionSamples:Array<BlueprintSweepSample>) {
+    this.diagnostics = diagnostics;
+    this.jointsSwept = jointsSwept;
+    this.samplesChecked = samplesChecked;
+    this.samples = samples;
+    this.collisionSamples = collisionSamples;
+  }
+
+  public function errors():Array<Diagnostic> return [for (item in diagnostics.items) if (item.severity == Error) item];
+
+  public function isOk():Bool return !diagnostics.hasErrors();
+
+  /** Throws every error found, one per line. */
+  public function require():Void diagnostics.throwIfErrors();
+}
+
 /**
  * Lifts `AssemblyIntegrity` physical checks (rest interference + fixed-mate contact/support) onto
  * ADR-006 `EvaluatedAssembly` and `CompiledBlueprint` shapes with deterministic OCCT handle cleanup.
@@ -133,9 +167,138 @@ class BlueprintIntegrityBridge {
     return runChecks(assembly, compiledByOccurrence, opts, new Diagnostics(), new Map<String, Bool>());
   }
 
+  /**
+   * Sweeps every kinematic `mate` (`prismatic` / `revolute` with finite `[min, max]` limits) across
+   * `samplesPerJoint` positions (including `min`, `home`/midpoint, and `max`), evaluates shifted poses via
+   * `EvaluatedAssembly.withJointValues`, checks interference against all other occurrences at each sample
+   * (skipping fixed-mate contact complaints on moving joints), and deterministically frees EVERY OCCT handle.
+   */
+  public static function checkSweep(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      ?samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String> {
+    final count = samplesPerJoint ?? 3;
+    if (count < 1) return Err('samplesPerJoint must be >= 1 (got $count)');
+
+    final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
+    final maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
+    final sweepDiagnostics = new Diagnostics();
+    final compiledByOcc = new Map<String, CompiledBlueprint>();
+    final compileFailed = new Map<String, Bool>();
+    defer {
+      for (compiled in compiledByOcc) compiled.close();
+    }
+
+    for (unresolved in assembly.unresolved) {
+      sweepDiagnostics.error("integrity.blueprint.unresolved", unresolved.id,
+        'Unresolved occurrence "${unresolved.id}" (${unresolved.alias}): ${unresolved.diagnostic.message}');
+    }
+
+    for (occ in assembly.resolved) {
+      final bp = occ.blueprint;
+      if (bp == null) {
+        compileFailed.set(occ.id, true);
+        sweepDiagnostics.error("integrity.blueprint.missing", occ.id,
+          'Occurrence "${occ.id}" (${occ.componentId}) has no evaluated blueprint');
+        continue;
+      }
+      switch BlueprintCompiler.compileWithRegistry(bp, registry, opts.assetResolver, maxDepth) {
+        case Ok(compiled):
+          compiledByOcc.set(occ.id, compiled);
+        case Err(reason):
+          compileFailed.set(occ.id, true);
+          sweepDiagnostics.error("integrity.blueprint.compile", occ.id,
+            'Occurrence "${occ.id}" (${occ.componentId}) failed to compile: $reason');
+      }
+    }
+
+    final samples:Array<BlueprintSweepSample> = [];
+    final collisionSamples:Array<BlueprintSweepSample> = [];
+    var jointsSwept = 0;
+
+    for (mate in assembly.mates) {
+      if (!mate.isKinematic() || !mate.hasLimits()) continue;
+      final lo = mate.min;
+      final hi = mate.max;
+      if (lo == null || hi == null) continue;
+      final toOcc = parseOccurrenceId(mate.to);
+      final mateKey = mate.id ?? (toOcc ?? mate.label);
+      if (mateKey.trim() == "") continue;
+      final mateLabel = mate.id ?? (mate.label.trim() != "" ? mate.label.trim() : '${mate.from}->${mate.to}');
+      final unitSuffix = mate.kind.trim().toLowerCase() == "prismatic" ? "mm" : "deg";
+
+      jointsSwept++;
+      final values = sweepSampleValues(lo, hi, mate.home, count);
+      for (value in values) {
+        final overrides = new Map<String, Float>();
+        overrides.set(mateKey, value);
+        final shifted = try assembly.withJointValues(overrides, registry);
+        final sampleReport = runChecks(shifted, compiledByOcc, opts, new Diagnostics(), compileFailed, true);
+        final sample:BlueprintSweepSample = {
+          mateId: mateLabel,
+          kind: mate.kind,
+          value: value,
+          report: sampleReport,
+          overlaps: sampleReport.overlaps
+        };
+        samples.push(sample);
+
+        if (sampleReport.overlaps.length > 0) {
+          collisionSamples.push(sample);
+          for (ov in sampleReport.overlaps) {
+            sweepDiagnostics.error("integrity.sweep.overlap", '$mateLabel@${round(value)}|${ov.a}|${ov.b}',
+              'Kinematic sweep of "$mateLabel" (${mate.kind}) at ${round(value)}$unitSuffix: '
+              + '${ov.a} and ${ov.b} overlap by ${round(ov.volume)} mm³');
+          }
+        }
+        for (err in sampleReport.errors()) {
+          if (err.code == "integrity.overlap") continue;
+          sweepDiagnostics.error("integrity.sweep.error", '$mateLabel@${round(value)}|${err.subject}',
+            'Kinematic sweep of "$mateLabel" (${mate.kind}) at ${round(value)}$unitSuffix: ${err.message}');
+        }
+      }
+    }
+
+    return Ok(new BlueprintSweepReport(sweepDiagnostics, jointsSwept, samples.length, samples, collisionSamples));
+  }
+
+  static function sweepSampleValues(lo:Float, hi:Float, home:Float, samplesPerJoint:Int):Array<Float> {
+    if (Math.abs(hi - lo) <= 1e-9) return [lo];
+    final homeInside = Math.isFinite(home) && home > lo + 1e-9 && home < hi - 1e-9;
+    if (samplesPerJoint == 1) return [homeInside ? home : (lo + hi) * 0.5];
+    if (samplesPerJoint == 2) return [lo, hi];
+    if (samplesPerJoint == 3) return [lo, homeInside ? home : (lo + hi) * 0.5, hi];
+
+    final out:Array<Float> = [];
+    for (k in 0...samplesPerJoint) {
+      final t = k / (samplesPerJoint - 1);
+      out.push(lo + (hi - lo) * t);
+    }
+    if (homeInside) {
+      var hasHome = false;
+      for (v in out) {
+        if (Math.abs(v - home) <= 1e-6) {
+          hasHome = true;
+          break;
+        }
+      }
+      if (!hasHome) {
+        var bestIdx = 1;
+        var bestDist = Math.abs(out[1] - home);
+        for (i in 2...(out.length - 1)) {
+          final d = Math.abs(out[i] - home);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        out[bestIdx] = home;
+      }
+    }
+    return out;
+  }
+
   static function runChecks(assembly:EvaluatedAssembly, compiledByOccurrence:Map<String, CompiledBlueprint>,
       opts:BlueprintIntegrityOptions, diagnostics:Diagnostics,
-      compileFailed:Map<String, Bool>):BlueprintIntegrityReport {
+      compileFailed:Map<String, Bool>, sweepMode:Bool = false):BlueprintIntegrityReport {
     final contactTolerance = opts.contactTolerance ?? AssemblyIntegrity.CONTACT_TOLERANCE;
     final overlapLimit = opts.overlapLimit ?? AssemblyIntegrity.OVERLAP_LIMIT;
     final meshOverlapLimit = opts.meshOverlapLimit ?? AssemblyIntegrity.MESH_OVERLAP_LIMIT;
@@ -183,7 +346,8 @@ class BlueprintIntegrityBridge {
 
     final allowedVolumes = buildAllowedVolumes(assembly, opts, meshOverlapLimit);
     final overlaps = checkInterference(checkedIds, posedParts, boxes, overlapLimit, allowedVolumes, diagnostics);
-    final mateContacts = checkSupport(assembly, checkedIds, posedParts, boxes, contactTolerance, floorZ, diagnostics);
+    final mateContacts = checkSupport(assembly, checkedIds, posedParts, boxes, contactTolerance, floorZ, diagnostics,
+      sweepMode);
 
     return new BlueprintIntegrityReport(diagnostics, checkedIds.length, overlaps, mateContacts);
   }
@@ -249,7 +413,7 @@ class BlueprintIntegrityBridge {
 
   static function checkSupport(assembly:EvaluatedAssembly, ids:Array<String>, parts:Map<String, Part>,
       boxes:Map<String, PartBox>, contactTolerance:Float, floorZ:Null<Float>,
-      diagnostics:Diagnostics):Array<BlueprintMateContact> {
+      diagnostics:Diagnostics, sweepMode:Bool = false):Array<BlueprintMateContact> {
     final parent = new Map<String, String>();
     function find(id:String):String {
       var current = id;
@@ -307,7 +471,7 @@ class BlueprintIntegrityBridge {
             'Mate $mateId (${mate.kind}) holds $toOcc on $fromOcc, '
             + (Math.isFinite(gap) ? 'which it does not touch: ${round(gap)} mm apart' : 'which it does not reach'));
         }
-      } else if (isTouching) {
+      } else if (isTouching || (sweepMode && mate.isKinematic())) {
         join(fromOcc, toOcc);
       }
     }

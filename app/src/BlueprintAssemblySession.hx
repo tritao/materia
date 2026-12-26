@@ -215,14 +215,15 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   /**
-   * Recursively discover all `.part.hxon` files beneath `partsDirectory`, describe each via
-   * `PartComponent.describe`, and register them into `registry`. Returns sorted registered IDs.
+   * Recursively discover all `.part.hxon` files (and sibling ADR-006 `.assembly.hxon` sub-assemblies)
+   * beneath `partsDirectory`, describe each via `PartComponent.describe` / `ComponentAssembly.asDescriptor`,
+   * and register them into `registry`. Returns sorted registered IDs.
    */
   public static function registerProjectParts(registry:ComponentRegistry, partsDirectory:String,
       ?idPrefix:String):Result<Array<String>, String> {
     final found:Array<{id:String, filePath:String}> = [];
     final prefix = (idPrefix != null && idPrefix.trim() != "") ? trimSlashes(idPrefix.trim()) : "";
-    _ = try collectPartFiles(partsDirectory, "", prefix, found);
+    _ = try collectFilesWithSuffix(partsDirectory, "", prefix, ".part.hxon", found);
     found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     final registered:Array<String> = [];
     for (entry in found) {
@@ -231,6 +232,37 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
         case Err(error): return Err('Could not read part "${entry.filePath}": ${error.describe()}');
       };
       final descriptor = try PartComponent.describe(entry.id, text);
+      _ = try registry.register(descriptor);
+      registered.push(entry.id);
+    }
+    final subAssemblies = try registerProjectAssemblies(registry, partsDirectory, idPrefix);
+    for (subId in subAssemblies) registered.push(subId);
+    return Ok(registered);
+  }
+
+  /**
+   * Recursively discover all ADR-006 `.assembly.hxon` files beneath `assembliesDirectory`, wrap each
+   * via `ComponentAssembly.asDescriptor`, and register them into `registry` (skipping legacy non-ADR-006
+   * assemblies and any already-registered component IDs). Returns sorted registered IDs.
+   */
+  public static function registerProjectAssemblies(registry:ComponentRegistry, assembliesDirectory:String,
+      ?idPrefix:String, version:String = "1.0.0"):Result<Array<String>, String> {
+    final found:Array<{id:String, filePath:String}> = [];
+    final prefix = (idPrefix != null && idPrefix.trim() != "") ? trimSlashes(idPrefix.trim()) : "";
+    _ = try collectFilesWithSuffix(assembliesDirectory, "", prefix, ".assembly.hxon", found);
+    found.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    final registered:Array<String> = [];
+    for (entry in found) {
+      if (registry.has(entry.id, version)) continue;
+      final text = switch Files.readText(entry.filePath) {
+        case Ok(content): content;
+        case Err(error): return Err('Could not read assembly "${entry.filePath}": ${error.describe()}');
+      };
+      if (!isBlueprintAssembly(text)) continue;
+      final descriptor = switch ComponentAssembly.asDescriptor(entry.id, version, text, registry) {
+        case Ok(desc): desc;
+        case Err(_): continue;
+      };
       _ = try registry.register(descriptor);
       registered.push(entry.id);
     }
@@ -1196,7 +1228,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     return Ok({assembly: evaluated, compiled: compiledMap});
   }
 
-  static function collectPartFiles(dirPath:String, relativeDir:String, idPrefix:String,
+  static function collectFilesWithSuffix(dirPath:String, relativeDir:String, idPrefix:String, suffix:String,
       out:Array<{id:String, filePath:String}>):Result<Void, String> {
     final entries = switch Files.list(dirPath) {
       case Ok(list): list;
@@ -1209,9 +1241,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
       final relPath = relativeDir == "" ? entry.name : (relativeDir + "/" + entry.name);
       if (entry.kind == EntryKind.Directory) {
         if (entry.name == "build" || entry.name == "vendor") continue;
-        _ = try collectPartFiles(fullPath, relPath, idPrefix, out);
-      } else if (entry.kind == EntryKind.File && entry.name.endsWith(".part.hxon")) {
-        final stem = relPath.substr(0, relPath.length - ".part.hxon".length);
+        _ = try collectFilesWithSuffix(fullPath, relPath, idPrefix, suffix, out);
+      } else if (entry.kind == EntryKind.File && entry.name.endsWith(suffix)) {
+        final stem = relPath.substr(0, relPath.length - suffix.length);
         final id = idPrefix == "" ? stem : (idPrefix + "/" + stem);
         out.push({id: id, filePath: fullPath});
       }

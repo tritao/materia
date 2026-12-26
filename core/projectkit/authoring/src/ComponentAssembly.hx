@@ -130,6 +130,12 @@ class ResolvedOccurrence {
     this.hash = hash;
     this.diagnostics = diagnostics;
   }
+
+  internal function withPose(nextPose:BlueprintPose):ResolvedOccurrence {
+    return new ResolvedOccurrence(id, label, alias, componentId, version, sourceKind, variantId, nextPose, descriptor,
+      authoredInputs, resolvedInputs, hostInputs, resolvedHost, interfaceState, blueprint, hash,
+      [for (d in diagnostics) d]);
+  }
 }
 
 /** One placed occurrence whose package is missing or unresolved, preserved intact for editing and retry. */
@@ -161,7 +167,7 @@ class UnresolvedOccurrence {
   }
 }
 
-/** One port-to-port mate connecting two occurrences. */
+/** One port-to-port mate connecting two occurrences (fixed or kinematic joint). */
 struct AssemblyMate {
   public final id:Null<String>;
   public final label:String;
@@ -169,6 +175,28 @@ struct AssemblyMate {
   public final to:String;
   public final kind:String;
   public final offset:Int;
+  public final axis:String = "z";
+  public final axisX:Float = 0.0;
+  public final axisY:Float = 0.0;
+  public final axisZ:Float = 1.0;
+  public final min:Null<Float> = null;
+  public final max:Null<Float> = null;
+  public final value:Float = 0.0;
+  public final home:Float = 0.0;
+
+  public function isKinematic():Bool {
+    final k = kind.trim().toLowerCase();
+    return k == "prismatic" || k == "revolute" || k == "continuous";
+  }
+
+  public function hasLimits():Bool
+    return min != null && max != null && Math.isFinite(min) && Math.isFinite(max) && max >= min;
+
+  public function axisVector():Array<Float> return [axisX, axisY, axisZ];
+
+  internal function withValue(nextValue:Float):AssemblyMate {
+    return new AssemblyMate(id, label, from, to, kind, offset, axis, axisX, axisY, axisZ, min, max, nextValue, home);
+  }
 }
 
 /** One service connection (hose, cable, pneumatic line, signal bus) routed between two occurrence ports. */
@@ -283,11 +311,13 @@ class EvaluatedAssembly {
   final variantsById:Map<String, AssemblyVariant>;
   final resolvedById:Map<String, ResolvedOccurrence>;
   final unresolvedById:Map<String, UnresolvedOccurrence>;
+  final restPosesById:Map<String, BlueprintPose>;
 
   internal function new(name:String, lengthUnit:String, source:String, document:Document, uses:Array<AssemblyUse>,
       params:Array<AssemblyParam>, variants:Array<AssemblyVariant>, resolved:Array<ResolvedOccurrence>,
       unresolved:Array<UnresolvedOccurrence>, mates:Array<AssemblyMate>, connections:Array<AssemblyConnection>,
-      bomItems:Array<AssemblyBomItem>, ports:Array<AssemblyPromotedPort>, diagnostics:Array<ComponentDiagnostic>) {
+      bomItems:Array<AssemblyBomItem>, ports:Array<AssemblyPromotedPort>, diagnostics:Array<ComponentDiagnostic>,
+      ?restPoses:Map<String, BlueprintPose>) {
     this.name = name;
     this.lengthUnit = lengthUnit;
     this.source = source;
@@ -312,6 +342,12 @@ class EvaluatedAssembly {
     for (r in resolved) if (!resolvedById.exists(r.id)) resolvedById.set(r.id, r);
     unresolvedById = new Map();
     for (u in unresolved) if (!unresolvedById.exists(u.id)) unresolvedById.set(u.id, u);
+    restPosesById = new Map();
+    if (restPoses != null) {
+      for (k => p in restPoses) restPosesById.set(k, p);
+    } else {
+      for (r in resolved) restPosesById.set(r.id, r.pose);
+    }
   }
 
   public function useByAlias(alias:String):Null<AssemblyUse> return usesByAlias.get(alias);
@@ -429,7 +465,49 @@ class EvaluatedAssembly {
     };
   }
 
-  /** Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports. */
+  /**
+   * Build structured facets rolling up child purchasing/BOM lines, assembly-level `bomItem`s,
+   * and `connection` declarations so parent assemblies automatically roll up BOMs and services.
+   */
+  public function rollupFacets():Array<BlueprintFacet> {
+    final out:Array<BlueprintFacet> = [];
+    for (line in billOfMaterials()) {
+      final fields = new Map<String, Value>();
+      fields.set("partNumber", Text(line.partNumber));
+      fields.set("description", Text(line.description));
+      fields.set("quantity", Number(line.quantity, ""));
+      fields.set("unit", Text(line.unit));
+      fields.set("category", Text(line.category));
+      if (line.manufacturer != null) fields.set("manufacturer", Text(line.manufacturer));
+      out.push(new BlueprintFacet("machinekit.purchasing", fields));
+    }
+    for (conn in connections) {
+      final fields = new Map<String, Value>();
+      if (conn.id != null) fields.set("id", Text(conn.id));
+      fields.set("label", Text(conn.label));
+      fields.set("kind", Text(conn.kind));
+      fields.set("from", Text(conn.from));
+      fields.set("to", Text(conn.to));
+      if (conn.spec != null) fields.set("spec", Text(conn.spec));
+      if (conn.length != null) fields.set("length", Number(conn.length, "length"));
+      out.push(new BlueprintFacet("assembly.connection", fields));
+    }
+    for (item in bomItems) {
+      final fields = new Map<String, Value>();
+      if (item.id != null) fields.set("id", Text(item.id));
+      fields.set("description", Text(item.description));
+      fields.set("partNumber", Text(item.partNumber));
+      fields.set("quantity", Number(item.quantity, ""));
+      fields.set("unit", Text(item.unit));
+      fields.set("category", Text(item.category));
+      if (item.manufacturer != null) fields.set("manufacturer", Text(item.manufacturer));
+      if (item.forOccurrence != null) fields.set("forOccurrence", Text(item.forOccurrence));
+      out.push(new BlueprintFacet("assembly.bomItem", fields));
+    }
+    return out;
+  }
+
+  /** Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports and rolled-up BOM facets. */
   public function toBlueprint(componentId:String, version:String,
       ?facets:Array<BlueprintFacet>):Blueprint {
     final children:Array<BlueprintChild> = [];
@@ -440,7 +518,90 @@ class EvaluatedAssembly {
     for (p in ports) {
       if (p.resolved != null) promoted.push(p.resolved);
     }
-    return new Blueprint(componentId, version, SubAssembly(children), promoted, facets ?? [], diagnostics);
+    final combinedFacets = rollupFacets();
+    if (facets != null) for (f in facets) combinedFacets.push(f);
+    return new Blueprint(componentId, version, SubAssembly(children), promoted, combinedFacets, diagnostics);
+  }
+
+  /**
+   * Evaluate a new pure-data `EvaluatedAssembly` with kinematic joint coordinates overridden by `overrides`
+   * (keyed by mate `#id`, target occurrence `toInstance`, or mate label), starting from authored rest poses
+   * and propagating forward-kinematics transforms through all downstream occurrences and promoted ports.
+   */
+  public function withJointValues(overrides:Map<String, Float>,
+      registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
+    _ = registry;
+    final matchedOverride = new Map<String, Bool>();
+    for (key => val in overrides) {
+      if (!Math.isFinite(val)) return Err('Joint override "$key" must be a finite number');
+    }
+
+    final nextMates:Array<AssemblyMate> = [];
+    final nextDiagnostics:Array<ComponentDiagnostic> = [
+      for (d in diagnostics) if (d.code != "assembly.mateValueOutOfRange") d
+    ];
+
+    for (mate in mates) {
+      final toOcc = ComponentAssembly.occurrenceIdFromPortRef(mate.to);
+      var overridden:Null<Float> = null;
+      var usedKey:Null<String> = null;
+      if (mate.id != null && overrides.exists(mate.id)) {
+        overridden = overrides.get(mate.id);
+        usedKey = mate.id;
+      } else if (toOcc != null && overrides.exists(toOcc)) {
+        overridden = overrides.get(toOcc);
+        usedKey = toOcc;
+      } else if (mate.label.trim() != "" && overrides.exists(mate.label)) {
+        overridden = overrides.get(mate.label);
+        usedKey = mate.label;
+      }
+
+      if (usedKey != null && overridden != null) {
+        if (!mate.isKinematic()) {
+          return Err('Mate "$usedKey" is not kinematic (kind="${mate.kind}")');
+        }
+        matchedOverride.set(usedKey, true);
+      }
+
+      final updated = overridden != null ? mate.withValue(overridden) : mate;
+      if (updated.isKinematic()) {
+        final ownerId = updated.id ?? (updated.label.trim() != "" ? updated.label : updated.to);
+        if ((updated.min != null && updated.value < updated.min - 1e-9)
+          || (updated.max != null && updated.value > updated.max + 1e-9)) {
+          final loStr = updated.min != null ? '${updated.min}' : "-inf";
+          final hiStr = updated.max != null ? '${updated.max}' : "+inf";
+          nextDiagnostics.push(new ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
+            'Mate "$ownerId" value (${updated.value}) is outside limits [$loStr, $hiStr]', Error, updated.offset));
+        }
+      }
+      nextMates.push(updated);
+    }
+
+    for (key in overrides.keys()) {
+      if (!matchedOverride.exists(key)) return Err('Unknown kinematic mate "$key"');
+    }
+
+    final nextPoses = ComponentAssembly.applyKinematicMates(resolved, nextMates, restPosesById);
+    final nextResolved:Array<ResolvedOccurrence> = [];
+    final nextResolvedById = new Map<String, ResolvedOccurrence>();
+    for (occ in resolved) {
+      final pose = nextPoses.get(occ.id) ?? occ.pose;
+      final shifted = occ.withPose(pose);
+      nextResolved.push(shifted);
+      nextResolvedById.set(shifted.id, shifted);
+    }
+
+    final portDiagnostics:Array<ComponentDiagnostic> = [];
+    final nextPorts:Array<AssemblyPromotedPort> = [];
+    for (p in ports) {
+      final resolvedPort = ComponentAssembly.resolvePromotedPortFor(p.name, p.target, p.offset, nextResolvedById,
+        unresolvedById, portDiagnostics);
+      nextPorts.push(new AssemblyPromotedPort(p.name, p.target, resolvedPort, p.offset));
+    }
+
+    return Ok(new EvaluatedAssembly(name, lengthUnit, source, document, [for (u in uses) u], [for (p in params) p],
+      [for (v in variants) v], nextResolved, [for (u in unresolved) u], nextMates, [for (c in connections) c],
+      [for (b in bomItems) b], nextPorts, nextDiagnostics, restPosesById));
   }
 
   /** Losslessly add a `component` occurrence referencing an existing `use` alias. */
@@ -518,6 +679,9 @@ class EvaluatedAssembly {
  * HXON assembly grammar (`assembly.schema.hxon`). Has zero native CAD and zero MachineKit dependency.
  */
 class ComponentAssembly {
+  static inline final MAX_SUBASSEMBLY_DEPTH = 16;
+  static final activeSubAssemblies:Array<String> = [];
+
   static final parsedSchema = switch Schema.parse(Embed.text("../assembly.schema.hxon")) {
     case Ok(s): s;
     case Err(error): throw new Exception('Invalid assembly.schema.hxon: $error');
@@ -818,7 +982,8 @@ class ComponentAssembly {
             diagnostics.push(attributed);
           }
         case Err(reason):
-          final d = new ComponentDiagnostic("assembly.buildFailed", id, reason, Error, block.start);
+          final code = reason.contains("Circular sub-assembly") ? "assembly.circularReference" : "assembly.buildFailed";
+          final d = new ComponentDiagnostic(code, id, reason, Error, block.start);
           occDiagnostics.push(d);
           diagnostics.push(d);
       }
@@ -830,11 +995,11 @@ class ComponentAssembly {
       resolvedById.set(id, occ);
     }
 
-    // Pass 3: evaluate `mate`, `connection`, `bomItem`, and promoted `port` blocks.
+    // Pass 3: evaluate `mate`, `connection`, `bomItem`, and collect promoted `port` specs.
     final mates:Array<AssemblyMate> = [];
     final connections:Array<AssemblyConnection> = [];
     final bomItems:Array<AssemblyBomItem> = [];
-    final ports:Array<AssemblyPromotedPort> = [];
+    final pendingPorts:Array<{name:String, target:String, offset:Int}> = [];
 
     for (block in root.children) {
       final prefix = pathFn(block);
@@ -844,9 +1009,43 @@ class ComponentAssembly {
           final to = resolveOptionalString(model, block, prefix, "to") ?? "";
           final kind = resolveOptionalString(model, block, prefix, "kind") ?? "fixed";
           final mateLabel = block.labels.length > 0 ? block.labels[0] : "";
-          validatePortRef(from, "mate", block.id ?? mateLabel, block.start, resolvedById, unresolvedById, diagnostics);
-          validatePortRef(to, "mate", block.id ?? mateLabel, block.start, resolvedById, unresolvedById, diagnostics);
-          mates.push(new AssemblyMate(block.id, mateLabel, from, to, kind, block.start));
+          final ownerId = block.id ?? (mateLabel.trim() != "" ? mateLabel : to);
+          validatePortRef(from, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+          validatePortRef(to, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+          final parsedAxis = parseMateAxis(model, block, prefix, ownerId, diagnostics);
+          final normKind = kind.trim().toLowerCase();
+          final expectedDim:Null<String> = switch normKind {
+            case "prismatic": "length";
+            case "revolute", "continuous": "angle";
+            default: null;
+          };
+          final minVal = resolveMateNumber(model, block, prefix, "min", expectedDim, ownerId, diagnostics);
+          final maxVal = resolveMateNumber(model, block, prefix, "max", expectedDim, ownerId, diagnostics);
+          final rawVal = resolveMateNumber(model, block, prefix, "value", expectedDim, ownerId, diagnostics);
+          final rawHome = resolveMateNumber(model, block, prefix, "home", expectedDim, ownerId, diagnostics);
+          final value = rawVal ?? 0.0;
+          final home = rawHome ?? 0.0;
+
+          if (minVal != null && maxVal != null && minVal > maxVal) {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateLimits", ownerId,
+              'Mate "$ownerId" has min ($minVal) > max ($maxVal)', Error, block.start));
+          } else {
+            if ((minVal != null && value < minVal - 1e-9) || (maxVal != null && value > maxVal + 1e-9)) {
+              final loStr = minVal != null ? '$minVal' : "-inf";
+              final hiStr = maxVal != null ? '$maxVal' : "+inf";
+              diagnostics.push(new ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
+                'Mate "$ownerId" value ($value) is outside limits [$loStr, $hiStr]', Error, block.start));
+            }
+            if (rawHome != null
+              && ((minVal != null && home < minVal - 1e-9) || (maxVal != null && home > maxVal + 1e-9))) {
+              final loStr = minVal != null ? '$minVal' : "-inf";
+              final hiStr = maxVal != null ? '$maxVal' : "+inf";
+              diagnostics.push(new ComponentDiagnostic("assembly.mateHomeOutOfRange", ownerId,
+                'Mate "$ownerId" home ($home) is outside limits [$loStr, $hiStr]', Warning, block.start));
+            }
+          }
+          mates.push(new AssemblyMate(block.id, mateLabel, from, to, kind, block.start, parsedAxis.text,
+            parsedAxis.x, parsedAxis.y, parsedAxis.z, minVal, maxVal, value, home));
 
         case "connection":
           final connLabel = block.labels[0];
@@ -896,15 +1095,388 @@ class ComponentAssembly {
         case "port":
           final name = block.labels[0];
           final target = resolveOptionalString(model, block, prefix, "target") ?? "";
-          final promoted = resolvePromotedPort(name, target, block.start, resolvedById, unresolvedById, diagnostics);
-          ports.push(new AssemblyPromotedPort(name, target, promoted, block.start));
+          pendingPorts.push({name: name, target: target, offset: block.start});
 
         default:
       }
     }
 
-    return Ok(new EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, resolved,
-      unresolved, mates, connections, bomItems, ports, diagnostics));
+    // Pass 4: record authored rest poses, apply non-zero kinematic mates, then resolve promoted ports.
+    final restPoses = new Map<String, BlueprintPose>();
+    for (occ in resolved) restPoses.set(occ.id, occ.pose);
+
+    var hasActiveKinematic = false;
+    for (m in mates) {
+      if (m.isKinematic() && m.value != 0.0) {
+        hasActiveKinematic = true;
+        break;
+      }
+    }
+
+    final finalResolved:Array<ResolvedOccurrence> = if (!hasActiveKinematic) {
+      resolved;
+    } else {
+      final shiftedPoses = applyKinematicMates(resolved, mates, restPoses);
+      final updatedList:Array<ResolvedOccurrence> = [];
+      for (occ in resolved) {
+        final nextPose = shiftedPoses.get(occ.id) ?? occ.pose;
+        final updatedOcc = occ.withPose(nextPose);
+        updatedList.push(updatedOcc);
+        resolvedById.set(updatedOcc.id, updatedOcc);
+      }
+      updatedList;
+    };
+
+    final ports:Array<AssemblyPromotedPort> = [];
+    for (p in pendingPorts) {
+      final promoted = resolvePromotedPort(p.name, p.target, p.offset, resolvedById, unresolvedById, diagnostics);
+      ports.push(new AssemblyPromotedPort(p.name, p.target, promoted, p.offset));
+    }
+
+    return Ok(new EvaluatedAssembly(assemblyName, lengthUnit, source, doc, uses, params, variants, finalResolved,
+      unresolved, mates, connections, bomItems, ports, diagnostics, restPoses));
+  }
+
+  /**
+   * Wrap any `.assembly.hxon` source string as a first-class, pure-data `ComponentDescriptor`
+   * (`ComponentSourceKind.Assembly`) evaluated lazily against `registry`.
+   *
+   * Exported `param` blocks (or all top-level `param` blocks when none set `export = true`) become
+   * the descriptor's public `InputSpec`s. `describe()` and `build()` override those parameters,
+   * detect recursive cycles cleanly, emit `BlueprintBody.SubAssembly`, transform promoted `port`s
+   * into sub-assembly root coordinates, and roll up child purchasing/BOM and connection facets.
+   */
+  public static function asDescriptor(id:String, version:String, source:String, registry:ComponentRegistry,
+      ?label:String):Result<ComponentDescriptor, String> {
+    final trimmedId = id.trim();
+    if (trimmedId == "") return Err("Sub-assembly component ID must not be empty");
+    final trimmedVersion = version.trim();
+    if (trimmedVersion == "") return Err('Sub-assembly "$trimmedId" version must not be empty');
+
+    final doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err('Sub-assembly "$trimmedId": expected one assembly root block');
+    final root = doc.roots[0];
+    final pathFn = blockPaths();
+    final model = try parsedSchema.validate(doc, context(), pathFn);
+
+    final allParams:Array<{
+      name:String,
+      exported:Bool,
+      value:Null<Value>,
+      hasValueField:Bool
+    }> = [];
+    final seenNames = new Map<String, Bool>();
+    for (block in root.children) {
+      if (block.kind != "param" || block.labels.length != 1) continue;
+      final name = block.labels[0];
+      if (seenNames.exists(name)) return Err('Sub-assembly "$trimmedId" declares duplicate param "$name"');
+      seenNames.set(name, true);
+      final prefix = pathFn(block);
+      final valField = block.field("value");
+      final val:Null<Value> = valField == null ? null : switch model.resolve(prefix + ".value") {
+        case Ok(v): v;
+        case Err(_): null;
+      };
+      final exported = switch model.resolve(prefix + ".export") {
+        case Ok(Boolean(b)): b;
+        default: false;
+      };
+      allParams.push({
+        name: name,
+        exported: exported,
+        value: val,
+        hasValueField: valField != null
+      });
+    }
+
+    final hasExplicitExport = allParams.exists(p -> p.exported);
+    final exposed = hasExplicitExport ? [for (p in allParams) if (p.exported) p] : allParams;
+
+    final inputSpecs:Array<InputSpec> = [];
+    final dimensionsByParam = new Map<String, String>();
+    for (entry in exposed) {
+      var inputType = "Any";
+      var defaultValue:Null<Value> = null;
+      var unit:Null<String> = null;
+      if (entry.value != null) {
+        switch entry.value {
+          case Number(amount, dim) if (dim != ""):
+            inputType = "quantity:" + dim;
+            defaultValue = Number(amount, dim);
+            unit = canonicalUnit(dim);
+            dimensionsByParam.set(entry.name, dim);
+          case Number(amount, _):
+            inputType = "Float";
+            defaultValue = Number(amount, "");
+          case Text(text):
+            inputType = "String";
+            defaultValue = Text(text);
+          case Boolean(flag):
+            inputType = "Bool";
+            defaultValue = Boolean(flag);
+          case Nil:
+            inputType = "Any";
+            defaultValue = null;
+          case other:
+            inputType = "Any";
+            defaultValue = other;
+        }
+      }
+      final required = !entry.hasValueField;
+      inputSpecs.push(new InputSpec(entry.name, inputType, defaultValue, unit, new ParameterHints(), "", required));
+    }
+
+    final displayLabel = (label != null && label.trim() != "")
+      ? label.trim()
+      : (root.labels.length > 0 && root.labels[0].trim() != "" ? root.labels[0].trim() : trimmedId);
+    final stackKey = trimmedId + "@" + trimmedVersion;
+
+    function describeFn(inputs:Map<String, Value>, _host:Map<String, Value>):InterfaceState {
+      final controls = new Map<String, FieldControl>();
+      for (spec in inputSpecs) controls.set(spec.name, new FieldControl(spec.hints, true, true, spec.defaultValue));
+
+      if (activeSubAssemblies.contains(stackKey)) {
+        final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
+        return new InterfaceState(controls, [
+          new ComponentDiagnostic("assembly.circularReference", trimmedId,
+            'Circular sub-assembly reference detected: $cyclePath', Error)
+        ]);
+      }
+      if (activeSubAssemblies.length >= MAX_SUBASSEMBLY_DEPTH) {
+        return new InterfaceState(controls, [
+          new ComponentDiagnostic("assembly.circularReference", trimmedId,
+            'Circular sub-assembly depth limit ($MAX_SUBASSEMBLY_DEPTH) exceeded at $stackKey', Error)
+        ]);
+      }
+
+      activeSubAssemblies.push(stackKey);
+      defer activeSubAssemblies.pop();
+
+      final effectiveSource = switch applyParamsWithDimensions(source, inputs, dimensionsByParam) {
+        case Ok(s): s;
+        case Err(reason):
+          return new InterfaceState(controls, [
+            new ComponentDiagnostic("assembly.invalidSubAssemblyParams", trimmedId, reason, Error)
+          ]);
+      };
+      return switch open(effectiveSource, registry) {
+        case Ok(evaluated):
+          new InterfaceState(controls, [for (d in evaluated.diagnostics) d]);
+        case Err(reason):
+          new InterfaceState(controls, [
+            new ComponentDiagnostic("assembly.subAssemblyEvalFailed", trimmedId, reason, Error)
+          ]);
+      };
+    }
+
+    function buildFn(inputs:Map<String, Value>, _host:Map<String, Value>):Result<Blueprint, String> {
+      if (activeSubAssemblies.contains(stackKey)) {
+        final cyclePath = activeSubAssemblies.concat([stackKey]).join(" -> ");
+        return Err('Circular sub-assembly reference detected: $cyclePath');
+      }
+      if (activeSubAssemblies.length >= MAX_SUBASSEMBLY_DEPTH) {
+        return Err('Circular sub-assembly depth limit ($MAX_SUBASSEMBLY_DEPTH) exceeded at $stackKey');
+      }
+
+      activeSubAssemblies.push(stackKey);
+      defer activeSubAssemblies.pop();
+
+      final effectiveSource = try applyParamsWithDimensions(source, inputs, dimensionsByParam);
+      final evaluated = try open(effectiveSource, registry);
+      for (diag in evaluated.diagnostics) {
+        if (diag.code == "assembly.circularReference" || diag.message.contains("Circular sub-assembly")) {
+          return Err(diag.message);
+        }
+      }
+      return Ok(evaluated.toBlueprint(trimmedId, trimmedVersion));
+    }
+
+    return Ok(new ComponentDescriptor(trimmedId, displayLabel, trimmedVersion, ComponentSourceKind.Assembly,
+      inputSpecs, [], buildFn, describeFn));
+  }
+
+  /** Convenience helper that wraps `.assembly.hxon` via `asDescriptor` and registers it in `registry`. */
+  public static function registerSubAssembly(registry:ComponentRegistry, id:String, version:String, source:String,
+      ?label:String):Result<ComponentDescriptor, String> {
+    final descriptor = try asDescriptor(id, version, source, registry, label);
+    _ = try registry.register(descriptor);
+    return Ok(descriptor);
+  }
+
+  /**
+   * Apply parameter overrides to top-level `param` blocks in an `.assembly.hxon` source string,
+   * preserving comments, formulas, and layout for non-overridden blocks.
+   */
+  public static function applyParams(source:String, params:Map<String, Value>):Result<String, String> {
+    return applyParamsWithDimensions(source, params, null);
+  }
+
+  static function applyParamsWithDimensions(source:String, params:Map<String, Value>,
+      dimensionsByParam:Null<Map<String, String>>):Result<String, String> {
+    final keys = sortedKeys(params);
+    if (keys.length == 0) return Ok(source);
+    var doc = try Document.parse(source).mapErr(e -> e.describe(source));
+    if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
+      return Err("Expected one assembly root block");
+
+    for (name in keys) {
+      final raw = params.get(name);
+      if (raw == null) continue;
+      final dim = dimensionsByParam?.get(name);
+      final coerced = switch raw {
+        case Number(n, "") if (dim != null && dim != ""): Value.Number(n, dim);
+        default: raw;
+      };
+      var target:Null<Block> = null;
+      for (child in doc.roots[0].children) {
+        if (child.kind == "param" && child.labels.length == 1 && child.labels[0] == name) {
+          target = child;
+          break;
+        }
+      }
+      if (target == null) continue;
+      final encoded = try encodeValue(coerced);
+      doc = switch doc.setField(target, "value", encoded) {
+        case Ok(next): next;
+        case Err(problem): return Err(problem.describe(doc.source));
+      };
+    }
+    return Ok(doc.source);
+  }
+
+  /**
+   * Pure forward-kinematics solver over `prismatic`, `revolute`, and `continuous` mates.
+   * Preserves exact authored poses for `fixed` mates and for kinematic mates with `value == 0`.
+   */
+  public static function applyKinematicMates(resolved:ReadonlyArray<ResolvedOccurrence>,
+      mates:ReadonlyArray<AssemblyMate>, ?restPoses:Map<String, BlueprintPose>,
+      ?jointOverrides:Map<String, Float>):Map<String, BlueprintPose> {
+    final poses = new Map<String, BlueprintPose>();
+    final occById = new Map<String, ResolvedOccurrence>();
+    final occIndex = new Map<String, Int>();
+    for (i in 0...resolved.length) {
+      final occ = resolved[i];
+      occById.set(occ.id, occ);
+      occIndex.set(occ.id, i);
+      poses.set(occ.id, restPoses?.get(occ.id) ?? occ.pose);
+    }
+
+    function effectiveValue(mate:AssemblyMate, toOcc:String):Float {
+      if (jointOverrides != null) {
+        if (mate.id != null && jointOverrides.exists(mate.id)) return jointOverrides.get(mate.id) ?? mate.value;
+        if (jointOverrides.exists(toOcc)) return jointOverrides.get(toOcc) ?? mate.value;
+        if (mate.label.trim() != "" && jointOverrides.exists(mate.label))
+          return jointOverrides.get(mate.label) ?? mate.value;
+      }
+      return mate.value;
+    }
+
+    // Build directed mate graph (fromOcc -> toOcc) for topological ordering and downstream propagation.
+    final childrenByOcc = new Map<String, Array<String>>();
+    final inDegree = new Map<String, Int>();
+    for (occ in resolved) inDegree.set(occ.id, 0);
+
+    final parsedMates:Array<{
+      mate:AssemblyMate,
+      index:Int,
+      fromOcc:String,
+      fromPort:String,
+      toOcc:String,
+      toPort:String
+    }> = [];
+    var hasActive = false;
+    for (i in 0...mates.length) {
+      final m = mates[i];
+      final f = splitPortRef(m.from);
+      final t = splitPortRef(m.to);
+      if (f == null || t == null || f.occId == t.occId) continue;
+      if (!occById.exists(f.occId) || !occById.exists(t.occId)) continue;
+      parsedMates.push({
+        mate: m,
+        index: i,
+        fromOcc: f.occId,
+        fromPort: f.portName,
+        toOcc: t.occId,
+        toPort: t.portName
+      });
+      var list = childrenByOcc.get(f.occId);
+      if (list == null) {
+        list = [];
+        childrenByOcc.set(f.occId, list);
+      }
+      if (!list.contains(t.occId)) {
+        list.push(t.occId);
+        inDegree.set(t.occId, (inDegree.get(t.occId) ?? 0) + 1);
+      }
+      if (m.isKinematic() && effectiveValue(m, t.occId) != 0.0) hasActive = true;
+    }
+    if (!hasActive) return poses;
+
+    // Kahn's topological sort for deterministic parent-before-child evaluation.
+    final topoRank = new Map<String, Int>();
+    final queue:Array<String> = [];
+    for (occ in resolved) if ((inDegree.get(occ.id) ?? 0) == 0) queue.push(occ.id);
+    var head = 0;
+    var rank = 0;
+    while (head < queue.length) {
+      final cur = queue[head++];
+      topoRank.set(cur, rank++);
+      final kids = childrenByOcc.get(cur);
+      if (kids == null) continue;
+      for (kid in kids) {
+        final nextDeg = (inDegree.get(kid) ?? 0) - 1;
+        inDegree.set(kid, nextDeg);
+        if (nextDeg == 0) queue.push(kid);
+      }
+    }
+    for (occ in resolved) if (!topoRank.exists(occ.id)) topoRank.set(occ.id, rank++);
+
+    parsedMates.sort((a, b) -> {
+      final ra = topoRank.get(a.fromOcc) ?? 0;
+      final rb = topoRank.get(b.fromOcc) ?? 0;
+      if (ra != rb) return ra < rb ? -1 : 1;
+      return a.index < b.index ? -1 : (a.index > b.index ? 1 : 0);
+    });
+
+    for (entry in parsedMates) {
+      final mate = entry.mate;
+      if (!mate.isKinematic()) continue;
+      final q = effectiveValue(mate, entry.toOcc);
+      if (!Math.isFinite(q) || q == 0.0) continue;
+
+      final parentOcc = occById.get(entry.fromOcc);
+      final childOcc = occById.get(entry.toOcc);
+      final parentPose = poses.get(entry.fromOcc);
+      final childPose = poses.get(entry.toOcc);
+      if (parentOcc == null || childOcc == null || parentPose == null || childPose == null) continue;
+
+      final jointFrame = resolveJointFrame(parentOcc, entry.fromPort, parentPose, childOcc, entry.toPort, childPose);
+      final wx = jointFrame.xx * mate.axisX + jointFrame.yx * mate.axisY + jointFrame.zx * mate.axisZ;
+      final wy = jointFrame.xy * mate.axisX + jointFrame.yy * mate.axisY + jointFrame.zy * mate.axisZ;
+      final wz = jointFrame.xz * mate.axisX + jointFrame.yz * mate.axisY + jointFrame.zz * mate.axisZ;
+      final wLen = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      if (wLen <= 1e-9) continue;
+      final ux = wx / wLen;
+      final uy = wy / wLen;
+      final uz = wz / wLen;
+
+      final normKind = mate.kind.trim().toLowerCase();
+      final delta:BlueprintPose = if (normKind == "prismatic") {
+        BlueprintPose.translate(ux * q, uy * q, uz * q);
+      } else {
+        rotationAroundAxis(jointFrame.ox, jointFrame.oy, jointFrame.oz, ux, uy, uz, q);
+      };
+
+      // Propagate rigid transform to child and all downstream occurrences in its kinematic subtree.
+      final subtree = collectDownstream(entry.toOcc, entry.fromOcc, childrenByOcc);
+      for (id in subtree) {
+        final existing = poses.get(id);
+        if (existing != null) poses.set(id, composePose(delta, existing));
+      }
+    }
+
+    return poses;
   }
 
   /**
@@ -1204,7 +1776,8 @@ class ComponentAssembly {
    * Losslessly insert a `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`.
    */
   public static function addMate(source:String, fromInstance:String, fromPort:String, toInstance:String,
-      toPort:String, kind:String = "fixed", ?label:String, ?id:String):Result<{
+      toPort:String, kind:String = "fixed", ?label:String, ?id:String, ?axis:String, ?min:Float, ?max:Float,
+      ?value:Float, ?home:Float):Result<{
         id:String,
         source:String
       }, String> {
@@ -1212,6 +1785,9 @@ class ComponentAssembly {
     final toRef = try formatPortRef(toInstance, toPort, "to");
     final cleanKind = kind.trim();
     if (cleanKind == "") return Err("Mate kind must not be empty");
+    if ((min != null && !Math.isFinite(min)) || (max != null && !Math.isFinite(max))
+      || (value != null && !Math.isFinite(value)) || (home != null && !Math.isFinite(home)))
+      return Err("Mate kinematic bounds and coordinates must be finite numbers");
 
     final doc = try Document.parse(source).mapErr(e -> e.describe(source));
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
@@ -1235,6 +1811,11 @@ class ComponentAssembly {
     buf.append('  from = ${Json.print(Text(fromRef))}\n');
     buf.append('  to = ${Json.print(Text(toRef))}\n');
     buf.append('  kind = ${Json.print(Text(cleanKind))}\n');
+    if (axis != null && axis.trim() != "") buf.append('  axis = ${Json.print(Text(axis.trim()))}\n');
+    if (min != null) buf.append('  min = ${formatNumber(min)}\n');
+    if (max != null) buf.append('  max = ${formatNumber(max)}\n');
+    if (value != null) buf.append('  value = ${formatNumber(value)}\n');
+    if (home != null) buf.append('  home = ${formatNumber(home)}\n');
     buf.append('}');
 
     final nextDoc = switch doc.restructure([Insert(root, buf.toString())], blockPaths()) {
@@ -1938,12 +2519,176 @@ class ComponentAssembly {
     final anchor:PortAnchor = switch childPort.anchor {
       case DatumFrame(localPose): DatumFrame(composePose(occ.pose, localPose));
       case TopologyAnchor(sel):
-        TopologyAnchor(new TopologySelector(occ.id + "." + sel.feature, sel.kind, sel.selector));
+        TopologyAnchor(new TopologySelector(occ.id, sel.kind, sel.selector));
     };
     final meta = new Map<String, Value>();
     for (k => v in childPort.metadata) meta.set(k, v);
     meta.set("promotedFrom", Text(target));
     return new BlueprintPort(name, childPort.kind, anchor, meta);
+  }
+
+  internal static function resolvePromotedPortFor(name:String, target:String, offset:Int,
+      resolvedById:Map<String, ResolvedOccurrence>, unresolvedById:Map<String, UnresolvedOccurrence>,
+      diagnostics:Array<ComponentDiagnostic>):Null<BlueprintPort> {
+    return resolvePromotedPort(name, target, offset, resolvedById, unresolvedById, diagnostics);
+  }
+
+  internal static function occurrenceIdFromPortRef(ref:String):Null<String> {
+    final parsed = splitPortRef(ref);
+    return parsed == null ? null : parsed.occId;
+  }
+
+  static function parseMateAxis(model:Evaluator, block:Block, prefix:String, ownerId:String,
+      diagnostics:Array<ComponentDiagnostic>):{
+        text:String,
+        x:Float,
+        y:Float,
+        z:Float
+      } {
+    final fallback = {text: "z", x: 0.0, y: 0.0, z: 1.0};
+    if (block.field("axis") == null && !model.hasBinding(prefix + ".axis")) return fallback;
+    return switch model.resolve(prefix + ".axis") {
+      case Ok(Text(raw)):
+        final norm = raw.trim().toLowerCase();
+        switch norm {
+          case "x", "+x": {text: "x", x: 1.0, y: 0.0, z: 0.0};
+          case "-x": {text: "-x", x: -1.0, y: 0.0, z: 0.0};
+          case "y", "+y": {text: "y", x: 0.0, y: 1.0, z: 0.0};
+          case "-y": {text: "-y", x: 0.0, y: -1.0, z: 0.0};
+          case "z", "+z": {text: "z", x: 0.0, y: 0.0, z: 1.0};
+          case "-z": {text: "-z", x: 0.0, y: 0.0, z: -1.0};
+          default:
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+              'Invalid mate axis "$raw" (expected "x", "y", "z", "-x", "-y", "-z", or 3-vector)', Error, block.start));
+            fallback;
+        }
+      case Ok(List(items)) if (items.length == 3):
+        final nums:Array<Float> = [];
+        for (item in items) {
+          switch item {
+            case Number(n, _) if (Math.isFinite(n)): nums.push(n);
+            default:
+          }
+        }
+        if (nums.length != 3) {
+          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+            'Mate "$ownerId" axis 3-vector must contain 3 finite numbers', Error, block.start));
+          return fallback;
+        }
+        final len = Math.sqrt(nums[0] * nums[0] + nums[1] * nums[1] + nums[2] * nums[2]);
+        if (len <= 1e-9) {
+          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+            'Mate "$ownerId" axis 3-vector must be non-zero', Error, block.start));
+          return fallback;
+        }
+        final ux = nums[0] / len;
+        final uy = nums[1] / len;
+        final uz = nums[2] / len;
+        {
+          text: '[${formatNumber(ux)}, ${formatNumber(uy)}, ${formatNumber(uz)}]',
+          x: ux,
+          y: uy,
+          z: uz
+        };
+      default:
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
+          'Mate "$ownerId" axis must be an axis string ("x".."z") or 3-vector', Error, block.start));
+        fallback;
+    };
+  }
+
+  static function resolveMateNumber(model:Evaluator, block:Block, prefix:String, key:String,
+      expectedDim:Null<String>, ownerId:String, diagnostics:Array<ComponentDiagnostic>):Null<Float> {
+    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
+    return switch model.resolve(prefix + "." + key) {
+      case Ok(Number(n, dim)):
+        if (!Math.isFinite(n)) {
+          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
+            'Mate "$ownerId" field "$key" must be a finite number', Error, block.start));
+          return null;
+        }
+        if (dim != "" && expectedDim != null && dim != expectedDim) {
+          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+            'Mate "$ownerId" field "$key" has incompatible unit dimension "$dim" (expected "$expectedDim")', Error,
+            block.start));
+        }
+        n;
+      case Ok(Nil):
+        null;
+      default:
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
+          'Mate "$ownerId" field "$key" must be a number', Error, block.start));
+        null;
+    };
+  }
+
+  static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
+      childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose):BlueprintPose {
+    final fromPort = parentOcc.blueprint?.port(fromPortName);
+    if (fromPort != null) switch fromPort.anchor {
+      case DatumFrame(localFrom): return composePose(parentPose, localFrom);
+      default:
+    }
+    final toPort = childOcc.blueprint?.port(toPortName);
+    if (toPort != null) switch toPort.anchor {
+      case DatumFrame(localTo): return composePose(childPose, localTo);
+      default:
+    }
+    return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz,
+      parentPose.xx, parentPose.xy, parentPose.xz,
+      parentPose.yx, parentPose.yy, parentPose.yz,
+      parentPose.zx, parentPose.zy, parentPose.zz);
+  }
+
+  static function rotationAroundAxis(px:Float, py:Float, pz:Float, ux:Float, uy:Float, uz:Float,
+      angleDeg:Float):BlueprintPose {
+    final rad = angleDeg * Math.PI / 180.0;
+    final c = Math.cos(rad);
+    final s = Math.sin(rad);
+    final t = 1.0 - c;
+
+    // Columns of Rodrigues rotation matrix R(u, rad).
+    final xx = t * ux * ux + c;
+    final xy = t * ux * uy + s * uz;
+    final xz = t * ux * uz - s * uy;
+
+    final yx = t * ux * uy - s * uz;
+    final yy = t * uy * uy + c;
+    final yz = t * uy * uz + s * ux;
+
+    final zx = t * ux * uz + s * uy;
+    final zy = t * uy * uz - s * ux;
+    final zz = t * uz * uz + c;
+
+    // Origin shift: o = p - R * p so pivot p remains fixed.
+    final rpx = xx * px + yx * py + zx * pz;
+    final rpy = xy * px + yy * py + zy * pz;
+    final rpz = xz * px + yz * py + zz * pz;
+    return new BlueprintPose(px - rpx, py - rpy, pz - rpz, xx, xy, xz, yx, yy, yz, zx, zy, zz);
+  }
+
+  static function collectDownstream(startOcc:String, parentOcc:String,
+      childrenByOcc:Map<String, Array<String>>):Array<String> {
+    final visited = new Map<String, Bool>();
+    final out:Array<String> = [];
+    visited.set(parentOcc, true);
+    if (!visited.exists(startOcc)) {
+      visited.set(startOcc, true);
+      out.push(startOcc);
+    }
+    var head = 0;
+    while (head < out.length) {
+      final cur = out[head++];
+      final kids = childrenByOcc.get(cur);
+      if (kids == null) continue;
+      for (kid in kids) {
+        if (!visited.exists(kid)) {
+          visited.set(kid, true);
+          out.push(kid);
+        }
+      }
+    }
+    return out;
   }
 
   static function composePose(parent:BlueprintPose, child:BlueprintPose):BlueprintPose {
