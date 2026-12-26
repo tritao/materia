@@ -1,5 +1,5 @@
-// Casa Pátio T2 clean prototype: shared LGS kit import, project defaults, face-hosted openings,
-// interior-face furniture chaining, room-owned MEP devices, and ADR-006 components.
+// Casa Pátio T2 clean standalone: shared LGS kit import, face-hosted openings,
+// interior-face furniture, ADR-006 components, and declarative mepCircuit / mepPipe intent.
 import "../../archkit/examples/kits/casa-patio-lgs.hxon"
 
 Building "Casa Pátio T2 Clean" #1 {
@@ -11,23 +11,71 @@ Building "Casa Pátio T2 Clean" #1 {
   use "Wet-Wall Frame" #u_frame { component = "archkit.service_frame" }
 
   defaults furniture { width = 600mm depth = 600mm }
-  defaults serviceRun { system = "electrical" diameter = 20mm }
+  defaults servicePoint { height = 450mm }
+  defaults mepCircuit {
+    system = "electrical"
+    diameter = 20mm
+    corridor = "skirting"
+    maxPoints = 8
+  }
+  defaults mepPipe { diameter = 20mm corridor = "chase" }
 
   circuit "Lighting" #c01 { code = "01" type = "lighting" group = "A" }
-  circuit "Sockets" #c02 { code = "02" type = "sockets" group = "B" }
+  circuit "Living sockets" #c02 { code = "02" type = "sockets" group = "B" }
+  circuit "Bed 1 sockets" #c03 { code = "03" type = "sockets" group = "A" }
+  circuit "Bed 2 sockets" #c04 { code = "04" type = "sockets" group = "B" }
 
-  // Logical 2-point service connectivity (zero waypoints; MepRouter derives 3D orthogonal runs).
-  serviceRun "Living light" #rl1 { path = [#db, #l_liv] }
-  serviceRun "Bed 1 light" #rl2 { path = [#db, #l_b1] }
-  serviceRun "ATI socket" #rs0 { path = [#db, #s_ati] }
-  serviceRun "Living socket" #rs1 { path = [#db, #s_liv] }
-  serviceRun "ZAP PC" #rt1 { system = "telecom" diameter = 25mm path = [#ati, #zap1] }
-  serviceRun "ZAP CC" #rt2 { system = "telecom" diameter = 25mm path = [#ati, #zap2] }
-  serviceRun "ZAP FO" #rt3 { system = "telecom" diameter = 25mm path = [#ati, #zap3] }
-  serviceRun "Bed 1 data" #rt4 { system = "telecom" diameter = 25mm path = [#ati, #t_b1] }
-  serviceRun "Bed 2 data" #rt5 { system = "telecom" diameter = 25mm path = [#ati, #t_b2] }
-  serviceRun "Street entry" #rt6 { system = "telecom" diameter = 40mm path = [#ati, #t_str] }
-  serviceRun "Roof entry" #rt7 { system = "telecom" diameter = 40mm path = [#ati, #t_roof] }
+  mepCircuit "Lighting" #mc_01 {
+    circuit = "01"
+    source = #db
+    targets = [#l_liv, #l_hall, #l_bath, #l_b1]
+    corridor = "loft"
+  }
+  mepCircuit "Living sockets" #mc_02 {
+    circuit = "02"
+    source = #db
+    targets = [#s_ati, #s_liv_1, #s_liv_2]
+  }
+  mepCircuit "Bed 1 sockets" #mc_03 { circuit = "03" source = #db targets = [#s_b1_1, #s_b1_2] }
+  mepCircuit "Bed 2 sockets" #mc_04 { circuit = "04" source = #db targets = [#s_b2_1, #s_b2_2] }
+  mepCircuit "ITED outlets" #mc_ited {
+    system = "telecom"
+    source = #ati
+    targets = [#zap1, #zap2, #zap3, #t_b1, #t_b2]
+    diameter = 25mm
+    corridor = "loft"
+  }
+  mepCircuit "ITED entries" #mc_ited_ent {
+    system = "telecom"
+    source = #ati
+    targets = [#t_str, #t_roof]
+    diameter = 40mm
+    corridor = "loft"
+  }
+  mepPipe "Bath cold" #mp_cold { system = "cold" from = #cold_m to = #cold_b }
+  mepPipe "Bath hot" #mp_hot { system = "hot" from = #hot_m to = #hot_b }
+  mepPipe "Bath waste" #mp_waste {
+    system = "waste"
+    from = #w_in
+    to = #w_out
+    diameter = 50mm
+    corridor = "underSlab"
+    minSlope = 2
+  }
+  mepPipe "Living AC ref" #mp_ref {
+    system = "refrigerant"
+    from = #ac_in
+    to = #ac_out
+    diameter = 40mm
+    corridor = "cavity"
+  }
+  mepPipe "Living AC cond" #mp_cond {
+    system = "condensate"
+    from = #cd_in
+    to = #cd_out
+    corridor = "cavity"
+    minSlope = 2
+  }
 
   level "Ground" #10 {
     elevation = 0mm
@@ -43,14 +91,11 @@ Building "Casa Pátio T2 Clean" #1 {
       use = "living"
       width = space.id_a2.width + space.id_a3.width + space.id_a6.width
       depth = 4200mm
-
       door "Entry" #d_entry { face = "south" along = 1100mm type = #de1 }
       window "Living" #w_liv_s { face = "south" along = 4200mm type = #fe1 }
       door "Terrace" #d_terrace { face = "south" along = 7800mm type = #de2 }
       window "East" #w_liv_e { face = "east" along = 1800mm type = #fe1 }
       window "Kitchen" #w_kit { face = "west" along = 1800mm type = #fe1 }
-
-      // L-shaped kitchen anchored to interior faces and chained via `after`.
       furniture "Corner" #k_cor { face = "north" along = 0mm role = "corner" }
       furniture "Prep N" #k_pn { after = #k_cor role = "storage" }
       furniture "Hob" #k_hob { after = #k_pn role = "hob" }
@@ -65,7 +110,6 @@ Building "Casa Pátio T2 Clean" #1 {
       }
       furniture "Prep W" #k_pw { after = #k_frg role = "storage" }
       furniture "Counter" #k_c1 { after = #k_pw role = "storage" }
-
       serviceBox "Board" #sb_db {
         face = "south"
         along = 2320mm
@@ -83,7 +127,6 @@ Building "Casa Pátio T2 Clean" #1 {
         depth = 130mm
         height = 600mm
       }
-
       servicePoint "DB" #db {
         device = "board"
         face = "south"
@@ -100,7 +143,6 @@ Building "Casa Pátio T2 Clean" #1 {
       }
       servicePoint "ATI pwr" #s_ati {
         device = "socket"
-        circuit = "02"
         face = "south"
         along = 2940mm
         offset = -49mm
@@ -115,43 +157,36 @@ Building "Casa Pátio T2 Clean" #1 {
       }
       servicePoint "Roof" #t_roof {
         device = "roof-entry"
-        x = 3045mm
-        y = 200mm
-        drop = -350mm
+        x = 3255mm
+        y = 750mm
+        height = 3040mm
       }
       servicePoint "Living light" #l_liv {
         device = "light"
-        circuit = "01"
         x = 5400mm
         y = 2100mm
-        drop = 0mm
+        height = 2800mm
       }
-      servicePoint "Living socket" #s_liv {
-        device = "socket"
-        circuit = "02"
+      servicePoint "Living S" #s_liv_1 { device = "socket" face = "east" along = 900mm }
+      servicePoint "Living N" #s_liv_2 { device = "socket" face = "east" along = 3300mm }
+      servicePoint "ZAP PC" #zap1 { device = "main-outlet" face = "north" along = 8100mm }
+      servicePoint "ZAP CC" #zap2 { device = "main-outlet" face = "north" along = 8160mm }
+      servicePoint "ZAP FO" #zap3 { device = "main-outlet" face = "north" along = 8220mm }
+      servicePoint "AC ref in" #ac_in { face = "east" along = 3200mm height = 2400mm }
+      servicePoint "AC ref out" #ac_out {
+        device = "outdoor-unit"
         face = "east"
-        along = 1000mm
-        height = 450mm
+        along = 3200mm
+        offset = -450mm
+        height = 350mm
       }
-      servicePoint "ZAP 1" #zap1 {
-        device = "main-outlet"
-        face = "north"
-        along = 8100mm
-        height = 450mm
+      servicePoint "AC cond in" #cd_in { face = "east" along = 3280mm height = 2370mm }
+      servicePoint "AC cond out" #cd_out {
+        face = "east"
+        along = 3280mm
+        offset = -450mm
+        height = -50mm
       }
-      servicePoint "ZAP 2" #zap2 {
-        device = "main-outlet"
-        face = "north"
-        along = 8160mm
-        height = 450mm
-      }
-      servicePoint "ZAP 3" #zap3 {
-        device = "main-outlet"
-        face = "north"
-        along = 8220mm
-        height = 450mm
-      }
-
       component "Living AC" #c_ac_liv {
         of = #u_hvac
         face = "east"
@@ -177,23 +212,17 @@ Building "Casa Pátio T2 Clean" #1 {
       y = space.id_a1.depth
       width = 3600mm
       depth = 4200mm
-
       window "Bed 1" #w_b1 { face = "north" along = 1200mm type = #fe1 }
       furniture "Wardrobe 1" #f_w1 { face = "south" along = 160mm width = 2100mm }
-
       servicePoint "Bed 1 light" #l_b1 {
         device = "light"
-        circuit = "01"
         x = 1800mm
         y = 2100mm
-        drop = 0mm
+        height = 2800mm
       }
-      servicePoint "Bed 1 data" #t_b1 {
-        device = "outlet"
-        face = "north"
-        along = 2750mm
-        height = 450mm
-      }
+      servicePoint "Bed 1 S" #s_b1_1 { device = "socket" face = "west" along = 1000mm }
+      servicePoint "Bed 1 N" #s_b1_2 { device = "socket" face = "west" along = 3300mm }
+      servicePoint "Bed 1 data" #t_b1 { device = "outlet" face = "north" along = 2750mm }
     }
 
     space "Hall" #a3 {
@@ -202,9 +231,10 @@ Building "Casa Pátio T2 Clean" #1 {
       y = space.id_a1.depth
       width = 3600mm
       depth = 1500mm
-
       door "Bed 1" #d_b1 { face = "west" along = 300mm type = #de3 }
       door "Bed 2" #d_b2 { face = "east" along = 300mm type = #de3 }
+      defaults servicePoint { device = "light" height = 2800mm }
+      servicePoint "Hall light" #l_hall { x = 1800mm y = 750mm }
     }
 
     space "Bathroom" #a4 {
@@ -214,10 +244,8 @@ Building "Casa Pátio T2 Clean" #1 {
       y = space.id_a3.y + space.id_a3.depth
       width = 2100mm
       depth = space.id_a2.depth - space.id_a3.depth
-
       window "Bath" #w_bath { face = "north" along = 750mm type = #fe2 }
       door "Bath" #d_bath { face = "south" along = 600mm type = #de3 }
-
       furniture "Shower" #f_shw {
         face = "north"
         along = 100mm
@@ -238,7 +266,18 @@ Building "Casa Pátio T2 Clean" #1 {
         width = 450mm
         role = "basin"
       }
-
+      servicePoint "Bath light" #l_bath {
+        device = "light"
+        x = 1050mm
+        y = 1350mm
+        height = 2800mm
+      }
+      servicePoint "Bath cold m" #cold_m { face = "north" along = 1800mm height = 550mm }
+      servicePoint "Bath cold s" #cold_b { face = "north" along = 250mm height = 550mm }
+      servicePoint "Bath hot m" #hot_m { face = "north" along = 1800mm height = 720mm }
+      servicePoint "Bath hot s" #hot_b { face = "north" along = 250mm height = 720mm }
+      servicePoint "Basin trap" #w_in { x = 350mm y = 1050mm }
+      servicePoint "Bath drain" #w_out { x = 1600mm y = 2200mm height = -400mm }
       component "Bath wet-wall" #c_sf_bath {
         of = #u_frame
         face = "north"
@@ -256,7 +295,6 @@ Building "Casa Pátio T2 Clean" #1 {
       y = space.id_a4.y
       width = space.id_a3.width - space.id_a4.width
       depth = space.id_a4.depth
-
       door "Laundry" #d_laun { face = "south" along = 300mm type = #de3 }
       furniture "Washer" #f_wash {
         face = "north"
@@ -280,20 +318,14 @@ Building "Casa Pátio T2 Clean" #1 {
       y = space.id_a1.depth
       width = 3600mm
       depth = space.id_a2.depth
-
       window "Bed 2" #w_b2 { face = "north" along = 1200mm type = #fe1 }
       furniture "Wardrobe 2" #f_w2 { face = "south" fromEnd = 160mm width = 2100mm }
-
-      servicePoint "Bed 2 data" #t_b2 {
-        device = "outlet"
-        face = "north"
-        along = 450mm
-        height = 450mm
-      }
+      servicePoint "Bed 2 S" #s_b2_1 { device = "socket" face = "east" along = 1000mm }
+      servicePoint "Bed 2 N" #s_b2_2 { device = "socket" face = "east" along = 3300mm }
+      servicePoint "Bed 2 data" #t_b2 { device = "outlet" face = "east" along = 2100mm }
     }
   }
 
-  // Structural wall overrides only: open hall boundary and gable-end roof heads.
   wall "Open hall" #w_open {
     owner = #a1
     face = "north"
