@@ -87,7 +87,10 @@ class HxonBlockWriter {
 
   /** Allocate the next unused block ID `<prefix><N>` (and matching label `<labelPrefix> <N>` if provided). */
   public static function nextId(doc:DocumentHxon, prefix:String, ?existingLabels:ReadonlyArray<String>,
-      ?labelPrefix:String):{id:String, number:Int} {
+      ?labelPrefix:String):{
+        id:String,
+        number:Int
+      } {
     var number = 1;
     while (doc.blockById(prefix + number) != null
       || (existingLabels != null && labelPrefix != null

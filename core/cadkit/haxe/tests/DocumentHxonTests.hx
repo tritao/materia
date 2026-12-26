@@ -490,7 +490,8 @@ part "Turned Bushing" #b001 {
     near(doc.result().bounds().get_max().get_z(), 25.0, "mirror across datumPlane dp1 keeps Z=25");
 
     // Datum axis drives revolve and circularPattern too.
-    final revSource = 'part "Datum Revolve" #d002 {
+    final revSource =
+      'part "Datum Revolve" #d002 {
   length_unit = "mm"
   output = "r1"
   datumAxis "Z Axis" #da1 { origin_x = 0mm origin_y = 0mm origin_z = 0mm direction = [0, 0, 1] }
@@ -562,7 +563,8 @@ part "Turned Bushing" #b001 {
     final doc = DocumentHxon.parse(source).unwrap();
     defer doc.close();
     final sheet = doc.sheetFeature() ?? throw new Exception("Missing sheet output feature");
-    check(sheet.sheet().walls().length == 3, 'expected 3 walls (base + flange + hem), got ${sheet.sheet().walls().length}');
+    check(sheet.sheet().walls().length == 3,
+      'expected 3 walls (base + flange + hem), got ${sheet.sheet().walls().length}');
     check(sheet.sheet().bends().length == 2, 'expected 2 bends (flange + hem), got ${sheet.sheet().bends().length}');
 
     final pattern = doc.sheetFlatPattern() ?? throw new Exception("Missing flat pattern");
@@ -591,7 +593,8 @@ part "Turned Bushing" #b001 {
 
     // Adjacent flanges + corner relief compile cleanly in .part.hxon.
     final cornerSource = source.replace('output = "h1"', 'output = "cr1"')
-      .replace('sheetHem "Top Hem" #h1 {', 'sheetFlange "Top Flange" #fl2 { source = "fl1" wall = 1 edge_id = "sketch:l3" length = 25mm angle = 90deg radius = 2mm }\n  sheetCorner "Corner Seam" #cr1 { source = "fl2" first_wall = 2 first_edge = "flange:end" second_wall = 3 second_edge = "flange:start" join = "gap" gap = 1mm relief = "round" relief_size = 2mm }\n  sheetHem "Top Hem" #h1 { active = false');
+      .replace('sheetHem "Top Hem" #h1 {',
+      'sheetFlange "Top Flange" #fl2 { source = "fl1" wall = 1 edge_id = "sketch:l3" length = 25mm angle = 90deg radius = 2mm }\n  sheetCorner "Corner Seam" #cr1 { source = "fl2" first_wall = 2 first_edge = "flange:end" second_wall = 3 second_edge = "flange:start" join = "gap" gap = 1mm relief = "round" relief_size = 2mm }\n  sheetHem "Top Hem" #h1 { active = false');
     final cornerDoc = DocumentHxon.parse(cornerSource).unwrap();
     defer cornerDoc.close();
     check(cornerDoc.sheetFeature() != null, "sheetCorner compiles into sheet output");
@@ -599,7 +602,8 @@ part "Turned Bushing" #b001 {
 
   static function freeformSketchCurves():Void {
     // 1. Ellipse profile in .part.hxon -> exact analytical extruded volume pi * a * b * h.
-    final ellipseSrc = 'part "Elliptic Boss" #ef01 {
+    final ellipseSrc =
+      'part "Elliptic Boss" #ef01 {
   length_unit = "mm"
   output = "b1"
   constrained "Oval" #s1 {
@@ -617,7 +621,8 @@ part "Turned Bushing" #b001 {
     near(ellipseDoc.result().volume(), Math.PI * 20.0 * 10.0 * 5.0, "extruded ellipse solid volume", 1.5);
 
     // 2. Spline + line profile with G1 continuity -> valid OCCT solid + HxonSketchPatch round trip.
-    final splineSrc = 'part "Spline Cam" #ef02 {
+    final splineSrc =
+      'part "Spline Cam" #ef02 {
   length_unit = "mm"
   output = "b1"
   constrained "Cam" #s1 {
@@ -644,7 +649,8 @@ part "Turned Bushing" #b001 {
     check(splineDoc.result().volume() > 30.0 * 20.0 * 8.0, "spline cam extrudes with positive dome volume");
 
     // 3. Conic arc profile + HxonSketchPatch conic rho edit.
-    final conicSrc = 'part "Conic Fin" #ef03 {
+    final conicSrc =
+      'part "Conic Fin" #ef03 {
   length_unit = "mm"
   output = "b1"
   constrained "Fin" #s1 {

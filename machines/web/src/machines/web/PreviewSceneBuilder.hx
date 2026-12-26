@@ -14,14 +14,16 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 import std.schema.HxonPath;
 
-private typedef BoundsAccum = {
-  var initialized:Bool;
-  var minX:Float;
-  var minY:Float;
-  var minZ:Float;
-  var maxX:Float;
-  var maxY:Float;
-  var maxZ:Float;
+private class BoundsAccum {
+  public var initialized:Bool = false;
+  public var minX:Float = 0.0;
+  public var minY:Float = 0.0;
+  public var minZ:Float = 0.0;
+  public var maxX:Float = 0.0;
+  public var maxY:Float = 0.0;
+  public var maxZ:Float = 0.0;
+
+  public function new() {}
 }
 
 /**
@@ -41,15 +43,7 @@ class PreviewSceneBuilder {
     final primitives:Array<JsonValue> = [];
     final occurrences:Array<JsonValue> = [];
     final parts:Array<JsonValue> = [];
-    final bounds:BoundsAccum = {
-      initialized: false,
-      minX: 0.0,
-      minY: 0.0,
-      minZ: 0.0,
-      maxX: 0.0,
-      maxY: 0.0,
-      maxZ: 0.0
-    };
+    final bounds = new BoundsAccum();
 
     for (occ in assembly.resolved) {
       occurrences.push(occurrenceJson(occ.id, occ.label, occ.componentId, occ.pose, null));

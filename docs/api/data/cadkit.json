@@ -7677,6 +7677,12 @@
        "kind": "method",
        "signature": "():CompiledBlueprint",
        "doc": "Return an independently owned `CompiledBlueprint` clone. Caller owns and must close it."
+      },
+      {
+       "name": "borrowCompiled",
+       "kind": "method",
+       "signature": "():CompiledBlueprint",
+       "doc": "Borrow the cache-owned `CompiledBlueprint` without cloning. Caller must NOT close it."
       }
      ]
     },
@@ -7963,6 +7969,18 @@
        "signature": "(source:CompiledBlueprint):CompiledBlueprint",
        "static": true,
        "doc": "Create an independently owned `CompiledBlueprint` whose OCCT shapes are cloned via\n`Shape.cloneShape()`. Closing the returned clone never closes `source`."
+      },
+      {
+       "name": "absorb",
+       "kind": "method",
+       "signature": "(hash:String, compiled:CompiledBlueprint, replaceExisting:Bool = false):CachedBlueprint",
+       "doc": "Store an already-compiled `CompiledBlueprint` under `hash`, transferring ownership to this cache.\nWhen `replaceExisting` is true and an entry already exists for `hash`, the old entry is closed and\nreplaced; when false and an entry already exists, `compiled` is closed and the existing view is returned."
+      },
+      {
+       "name": "recordHits",
+       "kind": "method",
+       "signature": "(count:Int):Void",
+       "doc": "Record cache hits for previously peeked entries once an atomic transaction commits."
       },
       {
        "name": "evict",
@@ -10399,7 +10417,8 @@
     {
      "name": "DocumentHxonProjection",
      "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonProjection.hx"
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DocumentHxonProjection.hx",
+     "doc": "Classifies dirty keys from `Evaluator.evaluatedKeys()` and applies editable parameter updates\nin-place to live CadKit features so clean OCCT features stay cached.\n\nTyped `HxonPart` struct decoding is delegated directly to `Binding.editProjected`'s schema decoder\nso adding fields or blocks to `parametric.schema.hxon` requires zero manual struct-copy boilerplate."
     },
     {
      "name": "DocumentId",
@@ -12485,6 +12504,101 @@
      "doc": "The internal thread of a tapped hole: `spec` (designation, major diameter, pitch, hand, starts), cut `length` mm from the\nmouth (to the bottom of the bore when absent). `engagement` is the thread the screw needs, mm: a bore that breaks into\na cavity or a cross hole keeps less thread than its length, and must keep at least this much."
     },
     {
+     "name": "HxonBlockWriter",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonBlockWriter.hx",
+     "doc": "Typed builder for emitting valid HXON blocks with escaped labels/strings, unit-formatted quantities,\nunique ID allocation, and span-validated block-kind retyping.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, ?label:String, ?id:String)"
+      },
+      {
+       "name": "block",
+       "kind": "method",
+       "signature": "(kind:String, ?label:String, ?id:String):HxonBlockWriter",
+       "static": true
+      },
+      {
+       "name": "quote",
+       "kind": "method",
+       "signature": "(value:String):String",
+       "static": true
+      },
+      {
+       "name": "text",
+       "kind": "method",
+       "signature": "(name:String, value:String):HxonBlockWriter"
+      },
+      {
+       "name": "ref",
+       "kind": "method",
+       "signature": "(name:String, targetId:String):HxonBlockWriter"
+      },
+      {
+       "name": "lengthMm",
+       "kind": "method",
+       "signature": "(name:String, valueMm:Float):HxonBlockWriter"
+      },
+      {
+       "name": "angleDeg",
+       "kind": "method",
+       "signature": "(name:String, degrees:Float):HxonBlockWriter"
+      },
+      {
+       "name": "bool",
+       "kind": "method",
+       "signature": "(name:String, value:Bool):HxonBlockWriter"
+      },
+      {
+       "name": "int",
+       "kind": "method",
+       "signature": "(name:String, value:Int):HxonBlockWriter"
+      },
+      {
+       "name": "float",
+       "kind": "method",
+       "signature": "(name:String, value:Float):HxonBlockWriter"
+      },
+      {
+       "name": "listStrings",
+       "kind": "method",
+       "signature": "(name:String, values:ReadonlyArray<String>):HxonBlockWriter"
+      },
+      {
+       "name": "listFloats",
+       "kind": "method",
+       "signature": "(name:String, values:ReadonlyArray<Float>):HxonBlockWriter"
+      },
+      {
+       "name": "rawFields",
+       "kind": "method",
+       "signature": "(fragment:String):HxonBlockWriter",
+       "doc": "Append pre-formatted field assignments (such as `HxonFaceSupport.fields()` or `HxonEdgePicks.source()`)."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(multiline:Bool = false):String"
+      },
+      {
+       "name": "nextId",
+       "kind": "method",
+       "signature": "(doc:DocumentHxon, prefix:String, ?existingLabels:ReadonlyArray<String>, ?labelPrefix:String):{id:String, number:Int}",
+       "static": true,
+       "doc": "Allocate the next unused block ID `<prefix><N>` (and matching label `<labelPrefix> <N>` if provided)."
+      },
+      {
+       "name": "retypeBlock",
+       "kind": "method",
+       "signature": "(document:Document, blockId:String, expectedKind:String, newKind:String):Result<String, String>",
+       "static": true,
+       "doc": "Retype an existing block's kind token in place after verifying its exact byte span matches `expectedKind`.\nPreserves comments, field formatting, and surrounding document spans losslessly."
+      }
+     ]
+    },
+    {
      "name": "HxonEdgePicks",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/HxonEdgePicks.hx",
@@ -12762,6 +12876,27 @@
        "kind": "method",
        "signature": "(kind:String):Null<String>",
        "static": true
+      },
+      {
+       "name": "toModel",
+       "kind": "method",
+       "signature": "(mm:Float, units:String):Float",
+       "static": true,
+       "doc": "Convert millimetres into this part's model coordinate units."
+      },
+      {
+       "name": "toMm",
+       "kind": "method",
+       "signature": "(modelValue:Float, units:String):Float",
+       "static": true,
+       "doc": "Convert a model-unit scalar back into millimetres."
+      },
+      {
+       "name": "worldPlaneMm",
+       "kind": "method",
+       "signature": "(plane:Plane, units:String):Plane",
+       "static": true,
+       "doc": "Scale a model-coordinate sketch plane into millimetre world space for `SketchSpace`."
       },
       {
        "name": "build",
@@ -14188,11 +14323,6 @@
        "name": "dirtyPaths",
        "kind": "var",
        "signature": ":Array<String>"
-      },
-      {
-       "name": "projected",
-       "kind": "var",
-       "signature": ":Null<HxonPart>"
       }
      ]
     },

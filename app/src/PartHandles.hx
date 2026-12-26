@@ -133,7 +133,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         ? activeDrag.input + " " + spec.unit
         : spec.label + " " + formatNum(activeDrag != null && isActive ? activeDrag.value : spec.value) + " "
         + spec.unit;
-      final pillW = Math.max(54.0, shown.length * 7.0 + 14.0);
+      final pillW = Math.max(54.0, shown.codePointCount() * 7.0 + 14.0);
       final pillH = 20.0;
       final lx = projected.tx + dx * 12.0 + px * 14.0;
       final ly = projected.ty + dy * 12.0 + py * 14.0;
@@ -221,7 +221,8 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (active == null) return false;
     final code = key.rawValue;
     if (key == UiKey.Backspace) {
-      if (active.input.length > 0) active.input = active.input.substr(0, active.input.length - 1);
+      if (active.input != "")
+        active.input = active.input.slice(active.input.startIndex(), active.input.indexBefore(active.input.endIndex()));
       revision++;
       return true;
     }

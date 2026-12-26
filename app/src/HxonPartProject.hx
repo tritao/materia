@@ -1152,8 +1152,7 @@ class HxonPartProject implements std.Observable {
     // A profile on a face extrudes along that face. A first solid states its plane's normal, without negative zeros.
     final normal = view.sketch.plane.normal;
     final profile = view.id;
-    return {
-      id: id,
+    return {id: id,
       block: amount -> {
         final w = HxonBlockWriter.block("extrude", name, id).ref("source", profile);
         if (view.onOutput) w.text("operation", operation);

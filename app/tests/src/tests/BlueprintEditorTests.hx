@@ -2550,8 +2550,9 @@ assembly "Locked Drive Cell" {
     final asmPath = Path.of(dir).join("manifold_drag.assembly.hxon").toString();
     Files.writeText(asmPath, asmSource).unwrap();
 
-    final docSession = new ProjectDocumentSession(false);
-    try {
+    {
+      final docSession = new ProjectDocumentSession(false);
+      defer docSession.dispose();
       docSession.open(asmPath);
       final bp = docSession.blueprintAssembly ?? throw new Exception("Missing blueprintAssembly");
       final scene = docSession.scene;
@@ -2687,11 +2688,6 @@ assembly "Locked Drive Cell" {
       check(!bp.fastPreviewActive && bp.previewMesh("frm1") == null, "undo cleared active preview");
       near((scene.object(frameSceneId) ?? throw new Exception("Missing frm1 after undo")).width, 0.804,
         "undo restored original 804mm frame outer width", 1e-3);
-
-      docSession.dispose();
-    } catch (e:Exception) {
-      docSession.dispose();
-      throw e;
     }
 
     // 4. Close session and assert ZERO OCCT shape leaks, ZERO mesh handle leaks, ZERO operation leaks!

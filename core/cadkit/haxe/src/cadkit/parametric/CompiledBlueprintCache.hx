@@ -240,8 +240,7 @@ class CompiledBlueprintCache implements std.Disposable {
    * When `replaceExisting` is true and an entry already exists for `hash`, the old entry is closed and
    * replaced; when false and an entry already exists, `compiled` is closed and the existing view is returned.
    */
-  @:allow(app.BlueprintAssemblySession)
-  private function absorb(hash:String, compiled:CompiledBlueprint, replaceExisting:Bool = false):CachedBlueprint {
+  public function absorb(hash:String, compiled:CompiledBlueprint, replaceExisting:Bool = false):CachedBlueprint {
     if (closed) {
       compiled.close();
       throw new Exception("CompiledBlueprintCache is closed");
@@ -264,8 +263,7 @@ class CompiledBlueprintCache implements std.Disposable {
   }
 
   /** Record cache hits for previously peeked entries once an atomic transaction commits. */
-  @:allow(app.BlueprintAssemblySession)
-  private function recordHits(count:Int):Void {
+  public function recordHits(count:Int):Void {
     if (count > 0) hits += count;
   }
 

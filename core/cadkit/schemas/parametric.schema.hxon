@@ -686,7 +686,11 @@ schema "part" {
     field "first_edge" { type = "String" }
     field "second_wall" { type = "Int" default = 1 }
     field "second_edge" { type = "String" }
-    field "join" { type = "String" default = "gap" values = ["gap", "overlap-first", "overlap-second"] }
+    field "join" {
+      type = "String"
+      default = "gap"
+      values = ["gap", "overlap-first", "overlap-second"]
+    }
     field "gap" { type = "quantity:length" default = 0mm }
     field "overlap" { type = "quantity:length" default = 0mm }
     field "relief" { type = "String" default = "round" values = ["round", "square"] }

@@ -386,10 +386,10 @@ class SketchPanel {
       buttons.push(new Keyed("sketch-strip-" + name, toolButton(app, name, tool[1])));
     buttons.push(new Keyed("sketch-strip-construction",
       new Tooltip(new CommandButton("sketch.construction", app.commands, displayLabel: "Construction"),
-        new Text("Construction" + app.shortcutHint("sketch.construction")), placement: TooltipPlacement.Below)));
+      new Text("Construction" + app.shortcutHint("sketch.construction")), placement: TooltipPlacement.Below)));
     buttons.push(new Keyed("sketch-strip-slice",
       new Tooltip(new CommandButton("sketch.slice", app.commands, displayLabel: "Slice"),
-        new Text("Slice model at sketch plane"), placement: TooltipPlacement.Below)));
+      new Text("Slice model at sketch plane"), placement: TooltipPlacement.Below)));
     return new Row(buttons, style);
   }
 }

@@ -5,7 +5,7 @@ outputDir = "build"
 
 [package]
 name = "app"
-friends = ["app-tests", "app-usability-tests", "project-source-tests"]
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]
 
 [app]
 version = "0.1.0"

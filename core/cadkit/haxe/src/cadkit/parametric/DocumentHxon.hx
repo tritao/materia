@@ -114,7 +114,7 @@ class DocumentHxon implements std.Disposable {
   public function datumAxis(id:String):Null<DatumAxisData> return datumAxes.get(id);
 
   /** Active sheet-metal output feature, or null when this part is not a sheet metal part. */
-  public function sheetFeature():Null<SheetFeature>
+  @:borrowed public function sheetFeature():Null<SheetFeature>
     return document.displayedFeature() as? SheetFeature;
 
   /** Developed flat pattern for the current sheet-metal output, or null for non-sheet parts. */

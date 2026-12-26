@@ -38,7 +38,7 @@ class ProjectionFaces {
   }
 
   public static function multi(entries:Array<{mesh:Mesh, scale:Float, faceCount:Int,
-      outline:Int->Array<Array<Vector>>}>):ProjectionFaces {
+    outline:Int->Array<Array<Vector>>}>):ProjectionFaces {
     final list:Array<ProjectionBodyMesh> = [];
     var offset = 0;
     for (entry in entries) {

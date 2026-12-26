@@ -185,7 +185,7 @@ class ViewportOrientationCube implements std.Disposable {
       });
     }
     // Paint back-to-front; hit-test front-to-back.
-    result.sort((a, b) -> a.depth < b.depth ? -1 : a.depth > b.depth ? 1 : 0);
+    result.sort((first, second) -> first.depth < second.depth ? -1 : first.depth > second.depth ? 1 : 0);
     return result;
   }
 

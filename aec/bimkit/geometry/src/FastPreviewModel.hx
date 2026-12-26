@@ -545,13 +545,11 @@ class FastPreviewModel {
           return;
         }
       }
-      switch buildManifold() {
-        case Ok(out):
-          final entry = makeEntry(id, out, Manifold, fullKey);
-          if (cache != null) cache.putElement(entry);
-          record(entry, false);
-          return;
-        case Err(_):
+      if (buildManifold() is Ok(out)) {
+        final entry = makeEntry(id, out, Manifold, fullKey);
+        if (cache != null) cache.putElement(entry);
+        record(entry, false);
+        return;
       }
       final liveFallback = lookupFallback(id);
       if (liveFallback != null) {
@@ -561,25 +559,21 @@ class FastPreviewModel {
         return;
       }
       if (occtSingleFallback != null) {
-        switch occtSingleFallback() {
-          case Ok(out):
-            final entry = makeEntry(id, out, OcctFallback, fullKey);
-            if (cache != null) cache.putElement(entry);
-            record(entry, false);
-            return;
-          case Err(_):
+        if (occtSingleFallback() is Ok(out)) {
+          final entry = makeEntry(id, out, OcctFallback, fullKey);
+          if (cache != null) cache.putElement(entry);
+          record(entry, false);
+          return;
         }
       }
       if (analyticFallback != null) {
         final boxSpec = analyticFallback();
         if (boxSpec != null) {
-          switch executeAnalyticBox(boxSpec.ox, boxSpec.oy, boxSpec.oz, boxSpec.sx, boxSpec.sy, boxSpec.sz) {
-            case Ok(out):
-              final entry = makeEntry(id, out, AnalyticBox, fullKey);
-              if (cache != null) cache.putElement(entry);
-              record(entry, false);
-              return;
-            case Err(_):
+          if (executeAnalyticBox(boxSpec.ox, boxSpec.oy, boxSpec.oz, boxSpec.sx, boxSpec.sy, boxSpec.sz) is Ok(out)) {
+            final entry = makeEntry(id, out, AnalyticBox, fullKey);
+            if (cache != null) cache.putElement(entry);
+            record(entry, false);
+            return;
           }
         }
       }
@@ -1082,10 +1076,8 @@ class FastPreviewModel {
     final buckets = new Map<String, PreviewMeshEntry>();
     for (bucketIdx in 0...5) {
       final bucketName = bucketNameFor(bucketIdx);
-      switch buildBlueprintPlaced(bp, ox, oy, oz, xDir, circularSegments, bucketIdx) {
-        case Ok(out):
-          buckets.set(bucketName, makeEntry('${o.id}:$bucketName', out, Manifold, fullKey));
-        case Err(_):
+      if (buildBlueprintPlaced(bp, ox, oy, oz, xDir, circularSegments, bucketIdx) is Ok(out)) {
+        buckets.set(bucketName, makeEntry('${o.id}:$bucketName', out, Manifold, fullKey));
       }
     }
     if (buckets.keys().hasNext()) {

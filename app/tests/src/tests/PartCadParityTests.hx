@@ -279,7 +279,8 @@ class PartCadParityTests {
     // 2. Multi-body projection exposes edges from BOTH upstream bodies (b1 box = 12 edges, b2 cylinder = 3 edges).
     check(part.scene.sketchSetTool("tool:project-edge"), "Switches to project-edge tool");
     final projTool = part.scene.sketchController.projectionTool() ?? throw "Missing ProjectGeometryTool";
-    check(projTool.edges.length >= 15, 'Multi-body projection collects edges from both bodies, got ${projTool.edges.length}');
+    check(projTool.edges.length >= 15,
+      'Multi-body projection collects edges from both bodies, got ${projTool.edges.length}');
 
     // 3. Direct point drag in Select mode moves unconstrained corner p3 from (20, 10) -> (35, 18) and commits cleanly!
     check(part.scene.sketchSetTool("tool:select"), "Switches back to select tool");

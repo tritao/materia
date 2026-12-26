@@ -108,8 +108,7 @@ class HxonSketchDraft {
       final mesh = shape.tessellateRelative(0.001);
       final faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
       final bodyShape:Shape = shape;
-      faceEntries.push({
-        mesh: mesh,
+      faceEntries.push({mesh: mesh,
         scale: scale,
         faceCount: faceCount,
         outline: localIdx -> {

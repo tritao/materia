@@ -41,15 +41,13 @@ class ManufacturingReport {
       final kg = hostKg.get(host.level + "/" + host.id) ?? 0.0;
       out.append('| ${host.level} | ${host.id} | ${host.kind()} | ${host.schedule.length} | ${host.fastenerCount()} | ${rounded(kg)} |\n');
     }
-    for (host in frame.roofs()) switch host.source {
-      case GeneralRoofHost(rf):
-        var bevelCuts = 0;
-        for (m in rf.members) if (m.startCut.kind != Square || m.endCut.kind != Square) bevelCuts++;
-        out.append('\n- **${rf.id}** (${rf.roof.spec.label}) · ${rf.topology.faces.length} faces, '
-          + '${rf.topology.sharedEdges().length} shared roof edges, ${rf.dormers.length} dormers, '
-          + '${rf.penetrations.length} penetrations, $bevelCuts non-square end-cut members, '
-          + '${rf.connections.length} verified roof connections.\n');
-      case WallHost(_) | FloorHost(_) | CassetteHost(_):
+    for (host in frame.roofs()) if (host.source is GeneralRoofHost(rf)) {
+      var bevelCuts = 0;
+      for (m in rf.members) if (m.startCut.kind != Square || m.endCut.kind != Square) bevelCuts++;
+      out.append('\n- **${rf.id}** (${rf.roof.spec.label}) · ${rf.topology.faces.length} faces, '
+        + '${rf.topology.sharedEdges().length} shared roof edges, ${rf.dormers.length} dormers, '
+        + '${rf.penetrations.length} penetrations, $bevelCuts non-square end-cut members, '
+        + '${rf.connections.length} verified roof connections.\n');
     }
     out.append('\n## Stock and repetition\n\n| Stock | Pieces | Blanks | Families | Singletons | kg | Operations |\n|---|---:|---:|---:|---:|---:|---:|\n');
     for (name in names) {

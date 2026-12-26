@@ -261,7 +261,8 @@ class DocumentHxonCompiler {
           final data = datumPlaneDefs.get(path);
           if (data == null) throw new ParametricError('Missing bound datumPlane at $path');
           if (data.active) {
-            final resolved = compileDatumPlane(data, node, path, mmPerUnit, cadDoc, compileByRef, datumPlaneByRef);
+            final resolved = compileDatumPlane(data, node, path, mmPerUnit, cadDoc,
+              (key, owner) -> compileByRef(key, owner).id, datumPlaneByRef);
             final id = data.header.id;
             if (id != null) datumPlanes.set(id, resolved);
             datumPlanes.set(path, resolved);
@@ -874,7 +875,7 @@ class DocumentHxonCompiler {
 
   static function compileDatumPlane(data:cadkit.parametric.DocumentHxonSchema.HxonPartDatumPlane,
       node:Block, path:String, mmPerUnit:Float, cadDoc:Document,
-      compileByRef:(String, String) -> Feature,
+      compileRefId:(String, String) -> FeatureId,
       datumPlaneByRef:(String, String) -> Plane):Plane {
     final owner = 'datumPlane "${labelOf(data.header)}"';
     var result:Plane;
@@ -896,7 +897,8 @@ class DocumentHxonCompiler {
       var base:Plane = if (data.support != null) {
         final axis = data.face_axis ?? throw new ParametricError('$owner support requires face_axis');
         final normal = resolveVector(axis, '$owner face_axis');
-        final source = compileByRef(data.support, '$owner support');
+        final sourceId = compileRefId(data.support, '$owner support');
+        final source = cadDoc.featureById(sourceId) ?? throw new ParametricError('$owner support not found');
         final recipe = HxonFaceSupport.recipe(normal, data.face_name, data.face_position,
           node.field("face_position") != null);
         cadDoc.recompute();

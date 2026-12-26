@@ -23,21 +23,17 @@ class FabricationSheets {
     final result = resolved ?? new ResolvedFraming(building);
     result.requireSnapshot(building);
     final sheets:Array<Sheet> = [];
-    for (host in result.hosts()) switch host.source {
-      case WallHost(wall):
-        sheets.push(elevation(building.label, wall.storey, wall.wall, wall.schedule, wall.junctions));
-      case FloorHost(_) | CassetteHost(_) | GeneralRoofHost(_):
+    for (host in result.hosts()) if (host.source is WallHost(wall)) {
+      sheets.push(elevation(building.label, wall.storey, wall.wall, wall.schedule, wall.junctions));
     }
     for (run in result.walls) {
       final anchors = result.anchors.filter(a -> a.run.wall.id == run.wall.id);
       for (i in 0...Math.ceil(anchors.length / 10))
         sheets.push(anchorDetail(building.label, anchors.slice(i * 10, i * 10 + 10), i + 1));
     }
-    for (host in result.hosts()) switch host.source {
-      case FloorHost(floor):
-        sheets.push(floorPlan(building.label, floor, result.bearings.filter(a -> a.spec.frame == floor.panel.id)));
-        if (floor.panel.latticePattern != "") sheets.push(latticeElevation(building.label, floor));
-      case WallHost(_) | CassetteHost(_) | GeneralRoofHost(_):
+    for (host in result.hosts()) if (host.source is FloorHost(floor)) {
+      sheets.push(floorPlan(building.label, floor, result.bearings.filter(a -> a.spec.frame == floor.panel.id)));
+      if (floor.panel.latticePattern != "") sheets.push(latticeElevation(building.label, floor));
     }
     for (i in 0...Math.ceil(result.dowels.length / 12))
       sheets.push(dowelDetail(building.label, result.dowels.slice(i * 12, i * 12 + 12), i + 1));
