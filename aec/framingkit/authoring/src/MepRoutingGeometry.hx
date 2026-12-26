@@ -269,6 +269,7 @@ internal class MepRoutingGeometry {
         final u0 = uStart + dir * t0;
         final u1 = uStart + dir * t1;
         for (hopZ in zCandidates) {
+          if (Math.abs(hopZ - z) < 2 * radius + 1.0) continue;
           final p0 = makePt(u0, vConst, z);
           final p1 = makePt(u0, vConst, hopZ);
           final p2 = makePt(u1, vConst, hopZ);

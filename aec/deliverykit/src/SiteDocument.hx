@@ -328,18 +328,25 @@ class SiteDocument {
       if (rawSource == "") return Err('Building #$id requires a source path');
       final resolvedPath = resolveSourcePath(baseDir, rawSource);
       var plan = planCache.get(resolvedPath);
-      if (plan == null) {
+      final resolvedPlan:Plan = if (plan != null) {
+        plan;
+      } else {
         final variant = try DocumentVariant.load(resolvedPath, cachedRead)
           .mapErr(error -> 'Building #$id ($rawSource): $error');
-        final buildingText = variant != null ? variant.source
-          : try cachedRead(resolvedPath).mapErr(error -> 'Building #$id ($rawSource): $error');
-        plan = try FramingPipeline.load(buildingText).mapErr(error -> 'Building #$id ($rawSource): $error');
-        planCache.set(resolvedPath, plan);
-      }
-      plans.set(id, plan);
+        final loaded = if (variant != null) {
+          try FramingPipeline.load(variant.source).mapErr(error -> 'Building #$id ($rawSource): $error');
+        } else {
+          final buildingText = try cachedRead(resolvedPath).mapErr(error -> 'Building #$id ($rawSource): $error');
+          try FramingPipeline.loadWithImports(buildingText, importPath -> cachedRead(importPath), resolvedPath)
+            .mapErr(error -> 'Building #$id ($rawSource): $error');
+        };
+        planCache.set(resolvedPath, loaded);
+        loaded;
+      };
+      plans.set(id, resolvedPlan);
       final label = resolveBuildingLabel(entry);
       final clearance = entry.excavationClearance?.amount;
-      placed.push(new PlacedBuilding(id, plan.building, entry.x.amount, entry.y.amount, entry.elevation.amount,
+      placed.push(new PlacedBuilding(id, resolvedPlan.building, entry.x.amount, entry.y.amount, entry.elevation.amount,
         entry.rotation, label, clearance));
     }
 

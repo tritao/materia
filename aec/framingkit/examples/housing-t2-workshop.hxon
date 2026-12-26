@@ -1,0 +1,4 @@
+variant "Workshop walls and Z purlin roof" {
+  base = "housing-t2.hxon"
+  overlays = ["housing-t2-z-roof.hxon", "housing-t2-panels.hxon"]
+}
