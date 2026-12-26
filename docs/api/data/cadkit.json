@@ -12800,6 +12800,76 @@
      ]
     },
     {
+     "name": "HxonPartGraph",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/HxonPartGraph.hx",
+     "doc": "Shared `.part.hxon` indexing, vector/plane math, and datum plane/axis resolution used by both\n`DocumentHxonCompiler` (OCCT B-Rep) and `FeatureGraphLowerer` (Manifold / FeatureGraph IR).",
+     "fields": [
+      {
+       "name": "headerPath",
+       "kind": "method",
+       "signature": "(header:BlockHeader):String",
+       "static": true
+      },
+      {
+       "name": "labelOf",
+       "kind": "method",
+       "signature": "(header:BlockHeader):String",
+       "static": true
+      },
+      {
+       "name": "featureIndex",
+       "kind": "method",
+       "signature": "<T>(root:Array<T>, bodies:Array<HxonPartBody>, children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T>",
+       "static": true
+      },
+      {
+       "name": "normalizeVector",
+       "kind": "method",
+       "signature": "(values:Array<Float>):Null<Vector>",
+       "static": true
+      },
+      {
+       "name": "requireVector",
+       "kind": "method",
+       "signature": "(values:Array<Float>, owner:String):Vector",
+       "static": true
+      },
+      {
+       "name": "basePlane",
+       "kind": "method",
+       "signature": "(name:String, x:Float = 0.0, y:Float = 0.0, z:Float = 0.0):Null<Plane>",
+       "static": true
+      },
+      {
+       "name": "offsetPlane",
+       "kind": "method",
+       "signature": "(base:Plane, x:Float, y:Float, z:Float):Plane",
+       "static": true
+      },
+      {
+       "name": "rotateAround",
+       "kind": "method",
+       "signature": "(v:Vector, axis:Vector, angle:Float):Vector",
+       "static": true
+      },
+      {
+       "name": "resolveDatumPlane",
+       "kind": "method",
+       "signature": "(data:HxonPartDatumPlane, mmPerUnit:Float, datumPlaneByRef:(String, String) -> Null<Plane>, ?supportResolver:(HxonPartDatumPlane) -> Null<Plane>):Null<Plane>",
+       "static": true,
+       "doc": "Resolve a `datumPlane` block (`offset`, `midplane`, `angle`, `threePoint`, `from` chaining,\noptional face `support` via callback, and `flipped`). Returns `null` when a required input or\nface support callback is unavailable (so `FeatureGraphLowerer` can fall back cleanly to OCCT)."
+      },
+      {
+       "name": "resolveDatumAxis",
+       "kind": "method",
+       "signature": "(data:HxonPartDatumAxis, mmPerUnit:Float):Null<DatumAxisData>",
+       "static": true,
+       "doc": "Resolve a `datumAxis` block into origin + unit direction, or `null` when invalid."
+      }
+     ]
+    },
+    {
      "name": "HxonPickTarget",
      "kind": "typedef",
      "file": "core/cadkit/haxe/src/cadkit/parametric/HxonReferenceRepair.hx",

@@ -2951,6 +2951,12 @@
        "optional": true
       },
       {
+       "name": "portsByBodyId",
+       "kind": "var",
+       "signature": ":Map<String, Map<String, BlueprintPose>>",
+       "optional": true
+      },
+      {
        "name": "timestep",
        "kind": "var",
        "signature": ":Float",

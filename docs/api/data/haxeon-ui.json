@@ -4452,7 +4452,7 @@
       {
        "name": "onPropertyEdit",
        "kind": "var",
-       "signature": ":Null<(Dynamic) -> Void>",
+       "signature": ":Null<(PropertyEditEvent) -> Void>",
        "doc": "Optional application trace hook for inspector edits."
       },
       {
@@ -4472,6 +4472,55 @@
        "kind": "method",
        "signature": "(id:String):Bool",
        "doc": "Whether `id` is among the selected."
+      }
+     ]
+    },
+    {
+     "name": "CommandFailure",
+     "kind": "abstract",
+     "file": "haxeon/packages/ui/src/core/Command.hx",
+     "underlying": "String",
+     "doc": "Error text or `Exception` accepted by `CommandResult.failed`.",
+     "fields": [
+      {
+       "name": "fromString",
+       "kind": "method",
+       "signature": "(message:String):CommandFailure",
+       "static": true,
+       "doc": "Wraps failure message text for `CommandResult.failed`."
+      },
+      {
+       "name": "from",
+       "kind": "method",
+       "signature": "(message:String):CommandFailure",
+       "static": true,
+       "doc": "Wraps failure message text for `CommandResult.failed`."
+      },
+      {
+       "name": "fromException",
+       "kind": "method",
+       "signature": "(error:Exception):CommandFailure",
+       "static": true,
+       "doc": "Wraps an `Exception` for `CommandResult.failed`."
+      },
+      {
+       "name": "from",
+       "kind": "method",
+       "signature": "(error:Exception):CommandFailure",
+       "static": true,
+       "doc": "Wraps an `Exception` for `CommandResult.failed`."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The failure message as text."
+      },
+      {
+       "name": "to",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The failure message as text."
       }
      ]
     },
@@ -4817,7 +4866,7 @@
       {
        "name": "failed",
        "kind": "method",
-       "signature": "(error:Dynamic):CommandResult",
+       "signature": "(error:Null<CommandFailure>):CommandResult",
        "static": true,
        "doc": "The command failed with `error`, described as text."
       }
@@ -5412,6 +5461,34 @@
        "doc": "The path as text, `byteLength:key|` per slot then `byteLength:localKey`: what its ID hashes, for diagnostics."
       }
      ]
+    },
+    {
+     "name": "PropertyEditEvent",
+     "kind": "typedef",
+     "file": "haxeon/packages/ui/src/core/Command.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "result",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Trace payload emitted for each property edit attempt (`CommandContext.onPropertyEdit`)."
     },
     {
      "name": "RenderNode",
