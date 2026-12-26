@@ -1179,6 +1179,7 @@ class ArchitectureSession implements Observable implements std.Disposable {
   }
 
   public function dispose():Void {
+    geometry.clearFastPreviewCache();
     live.close();
     blueprintCache.dispose();
   }
@@ -1298,9 +1299,10 @@ class ArchitectureSession implements Observable implements std.Disposable {
 
   public function reportPreviewError(problem:String):Void status = problem;
 
-  /** Update the live solids only. Source, accepted plan and history remain unchanged. */
+  /** Update the live preview meshes via Manifold fast-preview. Source, accepted plan, OCCT live model and history remain unchanged. */
   public function previewGeometry(candidate:Plan, preserveError:Bool = false):Bool {
-    try projectGeometry(candidate) catch (error:Exception) {
+    try geometry.prepareFastPreview(candidate.building, session.scene, shownServices(candidate), live)
+    catch (error:Exception) {
       status = error.message;
       return false;
     }

@@ -8587,6 +8587,218 @@
      "doc": "Recompute hook handles registered on a CadKit document by `LiveModel`."
     },
     {
+     "name": "FastPreviewCache",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/FastPreviewModel.hx",
+     "doc": "Reusable pure-Haxe cache for Manifold fast-preview meshes across interactive drag frames.\n\nStores only Haxe-owned `PreviewMeshEntry` and `FastPreviewMesh` snapshots (`std.bytes.Bytes`\nbuffers) with zero lingering native CadKit handles.",
+     "fields": [
+      {
+       "name": "hits",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "misses",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "blueprintCacheSize",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "resetStats",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "retainIds",
+       "kind": "method",
+       "signature": "(activeIds:Map<String, Bool>):Int",
+       "doc": "Retain only cached element entries whose IDs are in `activeIds`. Returns evicted count."
+      }
+     ]
+    },
+    {
+     "name": "FastPreviewModel",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/FastPreviewModel.hx",
+     "doc": "Opt-in Manifold fast-preview mesh model for `bimkit.core.Building`.\n\nUses CadKit's Manifold FeatureGraph C ABI to build watertight preview meshes for walls\n(with rectangular opening cutouts and roof heads), slabs (with threshold pockets), roofs,\nroof trim, beams, columns, foundations, stairs, polygon parts, and eligible ADR-006\nopening/cabinet blueprints — falling back cleanly to exact OCCT tessellation or analytic\nbounding boxes for shapes Manifold cannot lower yet.\n\nExact OCCT `LiveModel` remains the authoritative path for commit, IFC4 export, and\n`SolidClashReview`.",
+     "fields": [
+      {
+       "name": "PART_INFILL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PART_FRAME",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PART_TRIM",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PART_THRESHOLD",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PART_CASING",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":Building",
+       "final": true
+      },
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":Map<String, PreviewMeshEntry>",
+       "final": true
+      },
+      {
+       "name": "openingParts",
+       "kind": "var",
+       "signature": ":Map<String, Map<String, PreviewMeshEntry>>",
+       "final": true
+      },
+      {
+       "name": "orderedIds",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "stats",
+       "kind": "var",
+       "signature": ":FastPreviewStats",
+       "final": true
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(id:String):Null<PreviewMeshEntry>"
+      },
+      {
+       "name": "has",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "boundsOf",
+       "kind": "method",
+       "signature": "(id:String):Null<Bounds>"
+      },
+      {
+       "name": "openingPart",
+       "kind": "method",
+       "signature": "(openingId:String, partName:String):Null<PreviewMeshEntry>",
+       "doc": "Per-material opening bucket mesh (`infill`, `frame`, `trim`, `threshold`, `casing`), if built."
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<PreviewMeshEntry>"
+      },
+      {
+       "name": "previewBlueprint",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?cache:FastPreviewCache, circularSegments:Int = 0):Result<FastPreviewMesh, String>",
+       "static": true,
+       "doc": "Compile an eligible ADR-006 `Blueprint` (window, door, kitchen cabinet, or lowerable part)\ndirectly into a Manifold `FastPreviewMesh`, with optional cache deduplication."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(building:Building, ?cache:FastPreviewCache, ?fallbackLive:LiveModel, circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel",
+       "static": true,
+       "doc": "Build a Manifold fast-preview model for `building` without allocating an OCCT `Document`\non supported geometry. Pass `cache` across interactive drag frames to skip rebuilding\nunchanged elements, and pass `includeOpeningParts = true` when rendering per-material\nopening sub-parts (`infill`, `frame`, `trim`, `threshold`, `casing`) in `EditorScene`."
+      }
+     ]
+    },
+    {
+     "name": "FastPreviewStats",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/FastPreviewModel.hx",
+     "doc": "Build summary statistics for a `FastPreviewModel` snapshot.",
+     "fields": [
+      {
+       "name": "totalEntries",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "manifoldEntries",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "analyticBoxEntries",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "occtFallbackEntries",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cacheHits",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "totalTriangles",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(totalEntries:Int, manifoldEntries:Int, analyticBoxEntries:Int, occtFallbackEntries:Int, cacheHits:Int, totalTriangles:Int)",
+       "doc": "Build summary statistics for a `FastPreviewModel` snapshot."
+      }
+     ]
+    },
+    {
      "name": "GeometryIndex",
      "kind": "class",
      "file": "aec/bimkit/geometry/src/GeometryIndex.hx",
@@ -8703,6 +8915,19 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "previewMeshes",
+       "kind": "method",
+       "signature": "(building:Building, ?cache:FastPreviewCache, circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel",
+       "static": true,
+       "doc": "Build an opt-in Manifold fast-preview mesh model for `building` without allocating an OCCT\n`LiveModel` or mutating any CAD document."
+      },
+      {
+       "name": "previewCandidate",
+       "kind": "method",
+       "signature": "(candidate:Building, ?cache:FastPreviewCache, circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel",
+       "doc": "Preview a candidate `Building` snapshot via Manifold without mutating this authoritative OCCT\n`LiveModel` (nor its undo history or IFC state). Falls back to this model's exact OCCT shapes\nonly for unchanged elements whose geometry Manifold cannot lower directly."
       }
      ]
     },
@@ -8773,6 +8998,20 @@
        "signature": "(snapshot:Building, ?cache:CompiledBlueprintCache):Document",
        "static": true,
        "doc": "Caller owns the returned CadKit document. A failed candidate is closed before propagation."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(snapshot:Building, ?cache:FastPreviewCache, ?fallbackLive:LiveModel, circularSegments:Int = 0, includeOpeningParts:Bool = false):FastPreviewModel",
+       "static": true,
+       "doc": "Build an opt-in Manifold fast-preview mesh model for `snapshot` without allocating an OCCT\n`Document` on supported geometry (walls with rectangular opening cutouts, slabs, roofs,\nbeams, columns, foundations, stairs, polygon parts, and FeatureGraph opening blueprints)."
+      },
+      {
+       "name": "previewBlueprint",
+       "kind": "method",
+       "signature": "(blueprint:Blueprint, ?cache:FastPreviewCache, circularSegments:Int = 0):Result<FastPreviewMesh, String>",
+       "static": true,
+       "doc": "Compile an eligible ADR-006 `Blueprint` (window, door, kitchen cabinet, or lowerable part)\ndirectly into a Manifold `FastPreviewMesh`."
       }
      ]
     },
@@ -8809,6 +9048,91 @@
        "signature": "(blueprint:Blueprint):Bool",
        "static": true,
        "doc": "Whether an evaluated opening `Blueprint` represents a door (`IfcDoor` / `archkit.door`)."
+      }
+     ]
+    },
+    {
+     "name": "PreviewBackend",
+     "kind": "enum",
+     "file": "aec/bimkit/geometry/src/FastPreviewModel.hx",
+     "doc": "Geometry backend that produced a `PreviewMeshEntry`.",
+     "fields": [
+      {
+       "name": "Manifold",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AnalyticBox",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "OcctFallback",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PreviewMeshEntry",
+     "kind": "class",
+     "file": "aec/bimkit/geometry/src/FastPreviewModel.hx",
+     "doc": "World-space triangle mesh and summary for one AEC element in fast-preview mode.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mesh",
+       "kind": "var",
+       "signature": ":Mesh",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Bounds",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "watertight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":PreviewBackend",
+       "final": true
+      },
+      {
+       "name": "contentKey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, mesh:Mesh, bounds:Bounds, volume:Float, triangleCount:Int, watertight:Bool, backend:PreviewBackend, contentKey:String)",
+       "doc": "World-space triangle mesh and summary for one AEC element in fast-preview mode."
       }
      ]
     }

@@ -14056,7 +14056,7 @@
       {
        "name": "open",
        "kind": "method",
-       "signature": "(path:String):Result<String, String>",
+       "signature": "(path:String, ?read:(String) -> Result<String, String>):Result<String, String>",
        "static": true,
        "doc": "Read a document, composing variants and expanding `import` statements into a single self-contained document."
       },

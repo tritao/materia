@@ -2180,6 +2180,11 @@
        "signature": "():String"
       },
       {
+       "name": "payload",
+       "kind": "method",
+       "signature": "():JsonValue"
+      },
+      {
        "name": "html",
        "kind": "method",
        "signature": "():String"
@@ -3993,9 +3998,141 @@
        "signature": "(source:Building):Void"
       },
       {
+       "name": "hosts",
+       "kind": "method",
+       "signature": "():Array<ResolvedHost>",
+       "doc": "Unified ordered view of all framed shop hosts: walls, floors/ceilings, roof cassettes and general roofs."
+      },
+      {
+       "name": "roofs",
+       "kind": "method",
+       "signature": "():Array<ResolvedHost>",
+       "doc": "Unified view of all framed roof assemblies (rectangular cassettes and general roofs)."
+      },
+      {
+       "name": "hostById",
+       "kind": "method",
+       "signature": "(id:String, ?level:String):Null<ResolvedHost>",
+       "doc": "Find a resolved host by ID (and optional storey level)."
+      },
+      {
+       "name": "hardwareById",
+       "kind": "method",
+       "signature": "():Map<String, String>",
+       "doc": "Hardware description indexed by fastener/anchor/bearing ID across every framed host."
+      },
+      {
+       "name": "generalRoofHardware",
+       "kind": "method",
+       "signature": "(conn:RoofConnection):String",
+       "static": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(building:Building, preferCentredFeet:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "ResolvedHost",
+     "kind": "class",
+     "file": "aec/framingkit/src/ResolvedFraming.hx",
+     "doc": "Unified view over one framed host assembly (wall, floor/ceiling, roof cassette, or general roof).",
+     "fields": [
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":ResolvedHostSource",
+       "final": true
+      },
+      {
+       "name": "schedule",
+       "kind": "var",
+       "signature": ":Array<MemberSchedule>",
+       "final": true
+      },
+      {
+       "name": "isWall",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isFloor",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isRoof",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "floorPanel",
+       "kind": "method",
+       "signature": "():Null<Slab>"
+      },
+      {
+       "name": "fastenerCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:String, id:String, label:String, source:ResolvedHostSource, schedule:Array<MemberSchedule>)",
+       "doc": "Unified view over one framed host assembly (wall, floor/ceiling, roof cassette, or general roof)."
+      }
+     ]
+    },
+    {
+     "name": "ResolvedHostSource",
+     "kind": "enum",
+     "file": "aec/framingkit/src/ResolvedFraming.hx",
+     "doc": "Discriminated host assembly backing a `ResolvedHost` entry.",
+     "fields": [
+      {
+       "name": "WallHost",
+       "kind": "case",
+       "signature": "(wall:ResolvedWallFraming)"
+      },
+      {
+       "name": "FloorHost",
+       "kind": "case",
+       "signature": "(floor:ResolvedFloorFraming)"
+      },
+      {
+       "name": "CassetteHost",
+       "kind": "case",
+       "signature": "(cassette:RoofCassette)"
+      },
+      {
+       "name": "GeneralRoofHost",
+       "kind": "case",
+       "signature": "(roof:GeneralRoofFraming)"
       }
      ]
     },

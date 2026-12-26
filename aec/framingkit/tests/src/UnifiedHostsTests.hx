@@ -35,6 +35,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 }
 
 @:test function unifiedHostsCoverWallsFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
   final framing = new ResolvedFraming(plan.building);
 
@@ -70,6 +71,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 }
 
 @:test function fabricationSheetsCoverFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
   final framing = new ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
@@ -127,6 +129,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 }
 
 @:test function houseManualAndWallGuideIncludeFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
   final framing = new ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
@@ -194,6 +197,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 }
 
 @:test function orientedBoxCutListMachiningTakeoffAndReportCoverFloorsAndGeneralRoof():Void {
+  HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
   final framing = new ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
