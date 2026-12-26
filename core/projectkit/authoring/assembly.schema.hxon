@@ -1,0 +1,104 @@
+// Fixed ADR-006 assembly grammar for Haxeon Document (HXON).
+// Component kinds are never injected into this schema: adding, removing, or missing a
+// component package never mutates the assembly grammar, so any assembly parses, opens,
+// inspects, and saves losslessly even when packages are absent.
+schema "assembly" {
+  block "assembly" {
+    labels = 1
+    children = ["use", "param", "variant", "component", "mate", "port"]
+    field "length_unit" {
+      type = "String"
+      default = "mm"
+      values = ["mm", "cm", "m", "in", "ft"]
+    }
+  }
+
+  block "use" {
+    labels = 1
+    field "component" {
+      type = "String"
+      required = false
+      description = "Canonical component ID resolved against the scoped ComponentRegistry."
+    }
+    field "package" {
+      type = "String"
+      required = false
+      description = "Optional alias for the component ID when referencing a package-qualified component."
+    }
+    field "version" {
+      type = "String"
+      required = false
+      description = "Optional exact version pin."
+    }
+    field "sha256" {
+      type = "String"
+      required = false
+      description = "Optional content digest pin."
+    }
+  }
+
+  block "param" {
+    labels = 1
+    field "value" { type = "Any" required = false }
+    field "export" { type = "Bool" default = false }
+  }
+
+  block "variant" {
+    labels = 1
+    children = ["set"]
+    field "of" {
+      type = "String"
+      description = "The alias declared by a `use` block."
+    }
+  }
+
+  block "component" {
+    labels = 1
+    children = ["set", "host"]
+    field "of" {
+      type = "String"
+      description = "The alias declared by a `use` block."
+    }
+    field "variant" {
+      type = "String"
+      required = false
+      description = "Optional #ID of a `variant` block supplying inherited parameter assignments."
+    }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "yaw" { type = "quantity:angle" default = 0deg }
+    field "pitch" { type = "quantity:angle" default = 0deg }
+    field "roll" { type = "quantity:angle" default = 0deg }
+  }
+
+  block "set" {
+    labels = 1
+    field "value" { type = "Any" }
+  }
+
+  block "host" {
+    labels = 1
+    field "value" { type = "Any" }
+  }
+
+  block "mate" {
+    field "from" {
+      type = "String"
+      description = "Source occurrence port in '<occurrenceId>.<portName>' form."
+    }
+    field "to" {
+      type = "String"
+      description = "Target occurrence port in '<occurrenceId>.<portName>' form."
+    }
+    field "kind" { type = "String" default = "fixed" }
+  }
+
+  block "port" {
+    labels = 1
+    field "target" {
+      type = "String"
+      description = "Child occurrence port in '<occurrenceId>.<portName>' form."
+    }
+  }
+}

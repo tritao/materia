@@ -6,6 +6,7 @@ rootPackage = "projectkit.authoring"
 name = "projectkit.authoring"
 
 [dependencies]
+"componentkit" = { workspace = true }
 "haxeon-schema" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-expression" = { workspace = true }
