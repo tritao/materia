@@ -520,6 +520,17 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   Expect.that(svgText.startsWith("<svg") && svgText.contains("Isometric") && svgText.contains("</svg>"));
   Expect.that((svgOut.field("edgeCount")?.asInteger()?.toInt() ?? 0) > 0);
 
+  // Full HLR/section/BOM 2D engineering drawing export via `cad.export_drawing` (.svg and .dxf).
+  final drwSvgPath = '${directory.path}/plate-drawing.svg';
+  final drwDxfPath = '${directory.path}/plate-drawing.dxf';
+  final drwSvgRes = call(server, "cad.export_drawing",
+    '{"path":"$drwSvgPath","format":"A3","includeSection":true}');
+  Expect.equal(drwSvgRes.field("viewCount")?.asInteger()?.toInt() ?? 0, 6);
+  Expect.that(Files.readText(drwSvgPath).unwrap().contains("PARTS LIST"));
+  _ = call(server, "cad.export_drawing", '{"path":"$drwDxfPath","format":"A3","includeSection":true}');
+  final drwDxfText = Files.readText(drwDxfPath).unwrap();
+  Expect.that(drwDxfText.contains("AC1009") && drwDxfText.contains("DASHED") && drwDxfText.contains("PARTS LIST"));
+
   final hxonPath = '${directory.path}/plate.part.hxon';
   _ = call(server, "cad.save_document", '{"path":"$hxonPath"}');
   final reopenedPart = openPart(hxonPath).unwrap();
