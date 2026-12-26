@@ -11,7 +11,7 @@
      "implements": [
       "WallContribution"
      ],
-     "doc": "One straight run of frameless base carcasses using Cabinetry's panel defaults.",
+     "doc": "Straight base-cabinet runs and CNC panel-blank extraction powered by `CabinetModel`.",
      "fields": [
       {
        "name": "new",
@@ -37,10 +37,391 @@
        "doc": "A single standard cabinet in local coordinates for independent cut schedules."
       },
       {
+       "name": "fromPlan",
+       "kind": "method",
+       "signature": "(plan:CabinetPlan, id:String, label:String, cabinet:Int = 1, along:Float = 0.0, wallFace:Float = 0.0, sign:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Project any canonical `CabinetPlan` into CNC `CabinetPart` panel blanks in wall-local or cabinet-local space."
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:CabinetSpec, id:String, label:String, cabinet:Int = 1, along:Float = 0.0, wallFace:Float = 0.0, sign:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Derive CNC `CabinetPart` panel blanks from any `CabinetSpec`."
+      },
+      {
+       "name": "fromBlueprint",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams, id:String = \"cabinet/1\", label:String = \"Kitchen Cabinet\", cabinet:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Derive CNC `CabinetPart` panel blanks directly from ADR-006 `KitchenCabinetBlueprintParams`."
+      },
+      {
+       "name": "boardAreaM2",
+       "kind": "method",
+       "signature": "(parts:Array<CabinetPart>):Float",
+       "static": true,
+       "doc": "Total gross board area in square metres across a list of `CabinetPart` blanks."
+      },
+      {
        "name": "cutList",
        "kind": "method",
        "signature": "(building:Building):String",
+       "static": true,
+       "doc": "CSV cut list for all wall-hosted base cabinet runs in a `Building`."
+      },
+      {
+       "name": "cutListForBlueprints",
+       "kind": "method",
+       "signature": "(entries:Array<BlueprintCabinetEntry>):String",
+       "static": true,
+       "doc": "CSV cut list for one or more ADR-006 `KitchenCabinetBlueprint` entries using the exact same schema."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCabinetEntry",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/BaseCabinets.hx",
+     "doc": "One blueprint-backed cabinet entry for CNC CSV cut-list export.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":KitchenCabinetBlueprintParams",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, params:KitchenCabinetBlueprintParams, storey:String = \"\", wall:String = \"\")",
+       "doc": "One blueprint-backed cabinet entry for CNC CSV cut-list export."
+      }
+     ]
+    },
+    {
+     "name": "CabinetCutout",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/CabinetModel.hx",
+     "doc": "Top carcass cutout geometry for sink and hob base cabinets.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ox",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "oz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, x:Float, y:Float, z:Float, ox:Float, oy:Float, oz:Float)",
+       "doc": "Top carcass cutout geometry for sink and hob base cabinets."
+      }
+     ]
+    },
+    {
+     "name": "CabinetModel",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/CabinetModel.hx",
+     "doc": "Canonical cabinet geometry and CNC panel-blank engine shared by `BaseCabinets` and `KitchenCabinetBlueprint`.",
+     "fields": [
+      {
+       "name": "STANDARD_WIDTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_HEIGHT_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_TOE_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STANDARD_PLINTH_SETBACK_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PANEL_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "BACK_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOOR_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DOOR_REVEAL_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SHELF_SETBACK_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "STRETCHER_DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WALL_UNIT_ELEVATION_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MODULAR_PLINTH_RECESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "standardBaseSpec",
+       "kind": "method",
+       "signature": "():CabinetSpec",
+       "static": true,
+       "doc": "Standard 600 x 720 x 560 mm frameless base carcass matching the FreeCAD Cabinetry defaults."
+      },
+      {
+       "name": "fromBlueprintParams",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams):CabinetSpec",
+       "static": true,
+       "doc": "Convert ADR-006 `KitchenCabinetBlueprintParams` into the canonical cabinet specification."
+      },
+      {
+       "name": "doorCountFor",
+       "kind": "method",
+       "signature": "(widthMm:Float):Int",
+       "static": true,
+       "doc": "Number of door leaves for a cabinet width in millimetres."
+      },
+      {
+       "name": "hingeCountFor",
+       "kind": "method",
+       "signature": "(kind:String, widthMm:Float):Int",
+       "static": true,
+       "doc": "Number of concealed hinges for a cabinet kind and width in millimetres."
+      },
+      {
+       "name": "shelfCountFor",
+       "kind": "method",
+       "signature": "(kind:String, heightMm:Float):Int",
+       "static": true,
+       "doc": "Default adjustable interior shelf count for a modular cabinet kind and carcass height."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(spec:CabinetSpec):CabinetPlan",
+       "static": true,
+       "doc": "Derive all panel blanks, cutouts, board areas, edge banding, and hardware counts from one spec."
+      },
+      {
+       "name": "round3",
+       "kind": "method",
+       "signature": "(value:Float):Float",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "CabinetPanel",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/CabinetModel.hx",
+     "doc": "One panel blank in cabinet-local millimetres (X along width, Y from wall forward, Z upward from floor).",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sizeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sizeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sizeZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cutLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cutWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "edgeBandingMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "areaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Gross cut-blank surface area in square metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, x:Float, y:Float, z:Float, sizeX:Float, sizeY:Float, sizeZ:Float, cutLength:Float, cutWidth:Float, thickness:Float, material:String, edgeBandingMm:Float)",
+       "doc": "One panel blank in cabinet-local millimetres (X along width, Y from wall forward, Z upward from floor)."
       }
      ]
     },
@@ -93,9 +474,242 @@
        "doc": "Panels with the same key are cut from interchangeable blanks."
       },
       {
+       "name": "areaM2",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Gross cut-blank surface area in square metres."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(component:WallComponent, length:Float, width:Float, thickness:Float, material:String, cabinet:Int)"
+      }
+     ]
+    },
+    {
+     "name": "CabinetPlan",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/CabinetModel.hx",
+     "doc": "Single-source panel, hardware, cutout, and takeoff derivation for one cabinet module.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":CabinetSpec",
+       "final": true
+      },
+      {
+       "name": "isWall",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "isCounterBase",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "baseZMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "effectivePlinthHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "overallHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "insideWidthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":Array<CabinetPanel>",
+       "final": true
+      },
+      {
+       "name": "cutout",
+       "kind": "var",
+       "signature": ":Null<CabinetCutout>",
+       "final": true
+      },
+      {
+       "name": "doorCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "hingeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelfCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelfPinCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "boardAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "carcassAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frontAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edgeBandingM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sku",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:CabinetSpec, isWall:Bool, isCounterBase:Bool, baseZMm:Float, effectivePlinthHeightMm:Float, overallHeightMm:Float, insideWidthMm:Float, panels:Array<CabinetPanel>, cutout:Null<CabinetCutout>, doorCount:Int, hingeCount:Int, shelfCount:Int, shelfPinCount:Int, panelCount:Int, boardAreaM2:Float, carcassAreaM2:Float, backAreaM2:Float, frontAreaM2:Float, edgeBandingM:Float, sku:String)",
+       "doc": "Single-source panel, hardware, cutout, and takeoff derivation for one cabinet module."
+      }
+     ]
+    },
+    {
+     "name": "CabinetSpec",
+     "kind": "class",
+     "file": "aec/cabinetrykit/src/CabinetModel.hx",
+     "doc": "Canonical specification for a kitchen cabinet carcass and its optional fronts, shelves, and cutouts.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthHeightMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "plinthSetbackMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "panelThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backThicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "doorStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "facing",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sideToFloor",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when side panels run full height to the floor with an inset plinth rail (FreeCAD base carcass style)."
+      },
+      {
+       "name": "includeShelves",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includeDoors",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, widthMm:Float, depthMm:Float, heightMm:Float, plinthHeightMm:Float, plinthSetbackMm:Float, panelThicknessMm:Float, backThicknessMm:Float, doorStyle:String, facing:String, sideToFloor:Bool, includeShelves:Bool, includeDoors:Bool)",
+       "doc": "Canonical specification for a kitchen cabinet carcass and its optional fronts, shelves, and cutouts."
       }
      ]
     },
@@ -131,6 +745,34 @@
        "kind": "method",
        "signature": "():ComponentDescriptor",
        "static": true
+      },
+      {
+       "name": "defaultParams",
+       "kind": "method",
+       "signature": "(kind:String = \"base\"):KitchenCabinetBlueprintParams",
+       "static": true,
+       "doc": "Canonical default parameters for a cabinet kind (`base`, `sink_base`, `hob_base`, `tall`, `wall_unit`)."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams):CabinetPlan",
+       "static": true,
+       "doc": "Derive the canonical `CabinetPlan` (panels, cutouts, areas, hardware) for a blueprint parameter set."
+      },
+      {
+       "name": "panelParts",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams, id:String = \"cabinet/1\", label:String = \"Kitchen Cabinet\", cabinet:Int = 1):Array<CabinetPart>",
+       "static": true,
+       "doc": "Derive deterministic CNC `CabinetPart` panel blanks directly from blueprint parameters."
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "(params:KitchenCabinetBlueprintParams, id:String = \"cabinet/1\", label:String = \"Kitchen Cabinet\", storey:String = \"\", wall:String = \"\"):String",
+       "static": true,
+       "doc": "Render a single-cabinet CNC CSV cut list directly from blueprint parameters."
       }
      ]
     },

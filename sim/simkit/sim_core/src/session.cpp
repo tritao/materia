@@ -678,8 +678,8 @@ HandleMap<Session> &sessions() {
 }
 
 HandleMap<Frame> &frames() {
-    static HandleMap<Frame> value;
-    return value;
+    static auto *const value = new HandleMap<Frame>();
+    return *value;
 }
 
 } // namespace nksim::session_detail

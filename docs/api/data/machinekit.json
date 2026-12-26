@@ -2307,9 +2307,6 @@
      "extends": [
       "MachineAssembly"
      ],
-     "implements": [
-      "CoverMembers"
-     ],
      "doc": "Shared member placement and rail travel for assemblies built from linear axes.",
      "fields": [
       {
@@ -14988,6 +14985,13 @@
        "static": true
       },
       {
+       "name": "clampedRecord",
+       "kind": "method",
+       "signature": "(id:String, frame:AssemblyFrame, size:Null<String>, clearance:Float, grip:Float, recess:Null<BoltRecess>, holes:Null<Array<BoltHole>>, width:Float, height:Float, drawn:Bool, washer:Bool, alternative:Null<String>, rated:Bool):BoltedFace",
+       "static": true,
+       "doc": "Reconstructs a clamped bolted face from a serialized attachment record (fixed holes or drilled-to-suit footprint)."
+      },
+      {
        "name": "through",
        "kind": "method",
        "signature": "(id:String, frame:AssemblyFrame, holes:Array<BoltHole>, clearance:Float, thickness:Float, ?size:String, drawn:Bool = true):BoltedFace",
@@ -16552,6 +16556,70 @@
      ]
     },
     {
+     "name": "ControllerCabinetFacet",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/component/ControllerCabinetFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "Marks a component as a physical controller cabinet with typed signal and analog I/O terminals.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":CabinetKind",
+       "final": true
+      },
+      {
+       "name": "analogInputs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "analogOutputs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:CabinetKind, analogInputs:Int, analogOutputs:Int, generalOutputs:Array<String>)"
+      },
+      {
+       "name": "analogTerminal",
+       "kind": "method",
+       "signature": "(port:String):Bool",
+       "doc": "Whether `port` is an analog terminal; every other signal terminal is digital."
+      },
+      {
+       "name": "signalOutputs",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "General signal terminals, distinct from drive references and valve coil outputs."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<ControllerCabinetFacet>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CouplingFacet",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/CouplingFacet.hx",
@@ -16595,6 +16663,46 @@
        "signature": "(component:MachineComponent):Null<CouplingFacet>",
        "static": true,
        "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
+    },
+    {
+     "name": "DigitalSensorFacet",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/component/DigitalSensorFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "Marks a component as a digital field sensor head (reed, presence, scanner, or pressure switch).",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<DigitalSensorFacet>",
+       "static": true
       }
      ]
     },
@@ -16771,6 +16879,52 @@
        "name": "pieces",
        "kind": "method",
        "signature": "(parts:Array<Part>):CollisionHullFacet",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "GearboxPocketFacet",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/component/GearboxPocketFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "Marks a motor housing that encloses a separate gearbox in a machined pocket of bounded diameter and length.",
+     "fields": [
+      {
+       "name": "pocketDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pocketLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pocketDiameter:Float, pocketLength:Float)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<GearboxPocketFacet>",
        "static": true
       }
      ]
@@ -18651,6 +18805,46 @@
      "doc": "A part's saved recording and its top-level steps (history row id, label with its group, faces it made)."
     },
     {
+     "name": "RobotFlangeFacet",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/component/RobotFlangeFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "Physical tool flange connector, independent of concrete robotics components.",
+     "fields": [
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(connector:String)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<RobotFlangeFacet>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "RouteHole",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/component/ManufacturingRoute.hx",
@@ -19071,7 +19265,7 @@
     {
      "name": "BissMaster",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/BissMaster.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/BissMaster.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -19169,7 +19363,7 @@
     {
      "name": "CncController",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/CncController.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/CncController.hx",
      "extends": [
       "ControllerCabinet"
      ],
@@ -19202,7 +19396,7 @@
     {
      "name": "ControlCabinet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/ControlCabinet.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/ControlCabinet.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -19242,21 +19436,35 @@
     {
      "name": "ControlComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/ControlComponents.hx",
-     "doc": "The control package's component recipes.",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/ControlComponents.hx",
+     "doc": "The control package's component recipes and catalogue classification.",
      "fields": [
       {
        "name": "register",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all control recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all control recipes are registered in `MachineKitComponents.defaultRegistry()`."
       }
      ]
     },
     {
      "name": "ControllerCabinet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/ControllerCabinet.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/ControllerCabinet.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -19354,7 +19562,7 @@
     {
      "name": "DigitalSensor",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/DigitalSensor.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/DigitalSensor.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -19431,7 +19639,7 @@
     {
      "name": "PressBrakeController",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/PressBrakeController.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/PressBrakeController.hx",
      "extends": [
       "ControllerCabinet"
      ],
@@ -19464,7 +19672,7 @@
     {
      "name": "RobotController",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/RobotController.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/RobotController.hx",
      "extends": [
       "ControllerCabinet"
      ],
@@ -19497,7 +19705,7 @@
     {
      "name": "SafetyRelay",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/SafetyRelay.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/SafetyRelay.hx",
      "extends": [
       "AssumedCatalogComponent"
      ],
@@ -19541,7 +19749,7 @@
     {
      "name": "ThermistorInput",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/ThermistorInput.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/ThermistorInput.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -19648,7 +19856,7 @@
     {
      "name": "ERobDriveInterface",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/erob/ERobDriveInterface.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/erob/ERobDriveInterface.hx",
      "doc": "SI-unit boundary; a future EtherCAT backend owns ESI/PDO scaling and CiA402 transitions.",
      "fields": [
       {
@@ -19681,7 +19889,7 @@
     {
      "name": "ERobDriveStub",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/erob/ERobDriveStub.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/erob/ERobDriveStub.hx",
      "implements": [
       "ERobDriveInterface",
       "Disposable"
@@ -19740,7 +19948,7 @@
     {
      "name": "ERobHardwareProfile",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/control/erob/ERobDriveStub.hx",
+     "file": "manufacturing/machinekit/control/haxe/machinekit/control/erob/ERobDriveStub.hx",
      "fields": [
       {
        "name": "commandSigns",
@@ -19778,1023 +19986,6 @@
        "signature": ":Null<Array<Array<Float>>>"
       }
      ]
-    }
-   ]
-  },
-  {
-   "name": "machinekit.cover",
-   "types": [
-    {
-     "name": "CoverMembers",
-     "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCover.hx",
-     "doc": "What `WayCover.installOn` needs of an assembly besides the joints and couplings every `MachineAssembly` has: the direction an\naxis moves its carriage, and placing a member (fixed to its parent, or hung on it with the joint to be added by the caller) at a pose\nwith all axes at zero. `AxisBuilder` is one; a machine that builds its own members (the bench mill) implements it too.",
-     "fields": [
-      {
-       "name": "axisDirection",
-       "kind": "method",
-       "signature": "(id:String):ReadonlyArray<Float>"
-      },
-      {
-       "name": "attach",
-       "kind": "method",
-       "signature": "(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void"
-      },
-      {
-       "name": "hang",
-       "kind": "method",
-       "signature": "(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void"
-      }
-     ]
-    },
-    {
-     "name": "CoverShape",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverPlan.hx",
-     "fields": [
-      {
-       "name": "hostHalfWidth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hostMax",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hostMin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "open",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "reversed",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ],
-     "doc": "The cross-section family of a cover. A ring surrounds its opening on all four sides, centred on the axis it protects. An open\ncover (a box cover) has a roof and two walls and no floor: it stands on a surface of the machine (the base, a saddle top, a\ncolumn face) that closes it, its frame origin on that surface and its opening running from there up `height`. The skins of an open\ncover nest outward on the three walled sides only, so they never grow into the surface they stand on."
-    },
-    {
-     "name": "MountAttachment",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverMount.hx",
-     "fields": [
-      {
-       "name": "bolted",
-       "kind": "var",
-       "signature": ":Array<BoltedFace>"
-      },
-      {
-       "name": "pinned",
-       "kind": "var",
-       "signature": ":Array<PinnedFace>"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":Array<MountStock>"
-      }
-     ],
-     "doc": "The machined foot of a mount: its stock and the mating faces that locate and clamp it to the machine."
-    },
-    {
-     "name": "MountBore",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverMount.hx",
-     "fields": [
-      {
-       "name": "d",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A round hole through a cover mount, in the mount's frame: `x` across, `y` up from the surface the cover stands on, `d` its diameter, mm."
-    },
-    {
-     "name": "MountCut",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverMount.hx",
-     "fields": [
-      {
-       "name": "x0",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "x1",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y0",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y1",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A rectangular cut-out through a cover mount (`y0` of 0 or less cuts to the surface), mm."
-    },
-    {
-     "name": "MountStock",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverMount.hx",
-     "fields": [
-      {
-       "name": "x0",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "x1",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y0",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y1",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "z0",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "z1",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Monolithic added stock in the mounting plate's frame, mm."
-    },
-    {
-     "name": "WayCover",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCover.hx",
-     "doc": "A bought way cover (bellows or telescopic) between a fixed and a moving member of a prismatic joint. `install` derives it\nfrom the catalogue row, the opening, and the travel of the joint: its folds or sections, its folded and extended length\n(it throws, with the numbers, when it will not fold into the space at the end stop or cannot reach the far stop), and the\nmembers that make it: two end flanges and the loose skins between them, each on its own prismatic joint coupled to the leader\n(`WayCoverPlan` explains the nested skins). The sweep of `AssemblyIntegrity` then sees the cover at every sampled state of the joint,\nits ends move with the members they are fixed to, and the flange bolts are derived from their `BoltedFace`s\n(`MachineAssembly.deriveFasteners`). One BOM line: the whole cover.",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":WayCoverPlan",
-       "final": true
-      },
-      {
-       "name": "fixedMember",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "movingMember",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "skinMembers",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "foldedAt",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "The joint value at which the cover is folded shortest."
-      },
-      {
-       "name": "members",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "Every member of the cover, fixed flange first."
-      },
-      {
-       "name": "install",
-       "kind": "method",
-       "signature": "(builder:AxisBuilder, p:WayCoverPlacement):WayCover",
-       "static": true
-      },
-      {
-       "name": "installOn",
-       "kind": "method",
-       "signature": "(builder:MachineAssembly, members:CoverMembers, p:WayCoverPlacement):WayCover",
-       "static": true,
-       "doc": "`install` on any assembly that places its own members (`CoverMembers`)."
-      }
-     ]
-    },
-    {
-     "name": "WayCoverCatalog",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverCatalog.hx",
-     "doc": "The way covers a design can choose from.",
-     "fields": [
-      {
-       "name": "rows",
-       "kind": "method",
-       "signature": "():ReadonlyArray<WayCoverRow>",
-       "static": true
-      },
-      {
-       "name": "ids",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "get",
-       "kind": "method",
-       "signature": "(id:String):WayCoverRow",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "WayCoverKind",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverCatalog.hx",
-     "fields": [
-      {
-       "name": "Bellows",
-       "kind": "case",
-       "signature": "",
-       "doc": "Folded bellows: compressed length per fold, extended up to `ratio` times the compressed length."
-      },
-      {
-       "name": "Telescopic",
-       "kind": "case",
-       "signature": "",
-       "doc": "Nested rigid sections that slide out of each other."
-      }
-     ]
-    },
-    {
-     "name": "WayCoverMount",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverMount.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "The plate a way cover's flange is bolted to where the machine has no face of its own: an end wall behind the folded cover or a carrier\non the moving member. Frame: the mounting face at z = 0 with the plate behind it (z from `-thickness` to 0), `x` across, `y` up from the\nsurface the cover stands on, the same frame a cover's flange has (`WayCoverSection`), so a mount and the flange it holds are placed with\none pose. The face is a tapped, drilled-to-suit receiving face over the whole plate: the flange's holes decide where it is tapped.\nBores let a screw journal or a shaft through; cuts clear the rails and blocks a wall stands over.",
-     "fields": [
-      {
-       "name": "halfWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "below",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "How far the plate reaches below the surface the cover stands on (a wall on a bridge lower than the surface), mm."
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bores",
-       "kind": "var",
-       "signature": ":Array<MountBore>",
-       "final": true
-      },
-      {
-       "name": "cuts",
-       "kind": "var",
-       "signature": ":Array<MountCut>",
-       "final": true
-      },
-      {
-       "name": "attachment",
-       "kind": "var",
-       "signature": ":Null<MountAttachment>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:String, halfWidth:Float, height:Float, thickness:Float, ?bores:Array<MountBore>, ?cuts:Array<MountCut>, below:Float = 0, ?attachment:MountAttachment)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "fasteningFaces",
-       "kind": "method",
-       "signature": "():Array<BoltedFace>",
-       "doc": "The face the cover's flange is bolted to: the whole front of the plate, tapped to suit the flange's holes."
-      },
-      {
-       "name": "pinnedFaces",
-       "kind": "method",
-       "signature": "():Array<PinnedFace>",
-       "doc": "The faces where this part is located to another by dowel pins (see `PinnedFace`); `JointFasteners` derives the pins."
-      },
-      {
-       "name": "machinable",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether this part cuts the holes `JointFasteners` derives for it into its geometry: its `geometry()` ends with\n`machined(...)`. A part that lacks it cannot be a drilled-to-suit host (nor a clamped face with undrawn holes);\nderiving such a joint is refused rather than leaving the solid without the hole."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "WayCoverPlacement",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCover.hx",
-     "fields": [
-      {
-       "name": "along",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "fixedParent",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "leader",
-       "kind": "var",
-       "signature": ":AxisSpec"
-      },
-      {
-       "name": "movingParent",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "row",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "shape",
-       "kind": "var",
-       "signature": ":CoverShape",
-       "optional": true
-      },
-      {
-       "name": "space",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "up",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Where a way cover goes: between a fixed and a moving member along a prismatic joint."
-    },
-    {
-     "name": "WayCoverPlan",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverPlan.hx",
-     "doc": "What a way cover is for a given opening and stroke, derived from its catalogue row: how many folds or sections, its\ncompressed and extended length, and the nested skins that stand in for its envelope. Everything follows from the row,\nthe clear opening and the stroke; nothing is typed in per machine.\n\nA cover is drawn as `levels + 1` skins that nest, each a thin rectangular sleeve one `step` larger than the one before,\nmoving `level / levels` of the extension: the envelope of the cover at every state of its joint, which is what a sweep\nmust clear, with the folds themselves not drawn. The fixed flange carries skin 0, the moving flange skin `levels`.",
-     "fields": [
-      {
-       "name": "row",
-       "kind": "var",
-       "signature": ":WayCoverRow",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "The clear opening the cover surrounds (the protected profile and its running clearance), mm."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "folds",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Folds (a bellows) or sections (telescopic); 0 for the other kind."
-      },
-      {
-       "name": "sections",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "space",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "The length between the mounting planes at the end stop where the cover is shortest, and at the far stop, mm."
-      },
-      {
-       "name": "extended",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "compressed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "The shortest the cover can fold to between its mounting planes, mm."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Axial length of the folded body between the flange plates when fully folded, mm."
-      },
-      {
-       "name": "levels",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Skins that move relative to each other beyond the flange carrying skin 0 and the one carrying `levels`."
-      },
-      {
-       "name": "shape",
-       "kind": "var",
-       "signature": ":CoverShape",
-       "final": true
-      },
-      {
-       "name": "FLOOR_GAP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "The clearance an open cover's walls keep above the surface they stand on, mm."
-      },
-      {
-       "name": "AXIAL_GAP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Axial clearance between a skin's end and the flange plate it faces, mm."
-      },
-      {
-       "name": "LIP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Length of the slide lip with which a loose skin rides on the next smaller one, mm."
-      },
-      {
-       "name": "ring",
-       "kind": "method",
-       "signature": "():CoverShape",
-       "static": true,
-       "doc": "`space` is the length between the two mounting planes at the end stop where they are closest; `stroke` is how far they\npart. The cover must fold into `space` and reach `space + stroke`, which fixes its folds (or sections): the fewest that\nextend far enough, and then they must fold short enough."
-      },
-      {
-       "name": "boxCover",
-       "kind": "method",
-       "signature": "(hostMin:Float = 0, hostMax:Float = 100000, hostHalfWidth:Float = 100000, reversed:Bool = false):CoverShape",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(row:WayCoverRow, width:Float, height:Float, stroke:Float, space:Float, ?shape:CoverShape)"
-      },
-      {
-       "name": "slack",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Slack of the body at the compressed stop: how much longer the free span is than the fully folded body, mm."
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The step between two nested skins, mm."
-      },
-      {
-       "name": "innerHalfWidth",
-       "kind": "method",
-       "signature": "(level:Int):Float",
-       "doc": "Half the opening of skin `level`, across and up, mm."
-      },
-      {
-       "name": "innerHalfHeight",
-       "kind": "method",
-       "signature": "(level:Int):Float"
-      },
-      {
-       "name": "innerLow",
-       "kind": "method",
-       "signature": "(level:Int):Float",
-       "doc": "The inner extent of skin `level` up the section frame (y), mm: a ring is centred on the axis; an open cover runs from the\nsurface (below it, so the cut goes through) to its roof."
-      },
-      {
-       "name": "innerHigh",
-       "kind": "method",
-       "signature": "(level:Int):Float"
-      },
-      {
-       "name": "openingLow",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The nominal opening up the frame (below the surface for an open cover, so a cut goes through), mm."
-      },
-      {
-       "name": "openingHigh",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "outerLow",
-       "kind": "method",
-       "signature": "(level:Int):Float",
-       "doc": "The outer extent of skin `level` up the frame: its walls and roof added to the inner extent, the open cover's feet `FLOOR_GAP` above the surface."
-      },
-      {
-       "name": "outerHigh",
-       "kind": "method",
-       "signature": "(level:Int):Float"
-      },
-      {
-       "name": "fixedLevel",
-       "kind": "method",
-       "signature": "():Int",
-       "doc": "The skin level the fixed flange carries and the moving flange carries, and that of the k-th loose skin from the fixed end (1 to `levels - 1`)."
-      },
-      {
-       "name": "movingLevel",
-       "kind": "method",
-       "signature": "():Int"
-      },
-      {
-       "name": "sleeveLevel",
-       "kind": "method",
-       "signature": "(k:Int):Int"
-      },
-      {
-       "name": "plateHalf",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Half the width of a flange plate: the largest skin and the lip round it, so the screws in the lip are clear of every skin, but no wider\nthan the narrowest host face. A plate cut back to the host has no holes in the walls' lips (`WayCoverSection.holes`)."
-      },
-      {
-       "name": "fullPlateHalf",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "outerWidth",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The largest flange's outer footprint, mm."
-      },
-      {
-       "name": "outerHeight",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "plateLow",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "A flange plate spans this range up the frame: the largest skin's outer extent and the lip, mm."
-      },
-      {
-       "name": "plateHigh",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "looseSkin",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Length of the loose skins and of the two attached to the flanges, mm."
-      },
-      {
-       "name": "flangeSkin",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The speed the cover is rated for, mm/s."
-      }
-     ]
-    },
-    {
-     "name": "WayCoverRole",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverSection.hx",
-     "doc": "Which piece of a way cover a `WayCoverSection` is.",
-     "fields": [
-      {
-       "name": "Fixed",
-       "kind": "case",
-       "signature": "",
-       "doc": "The flange that bolts to the fixed member, with the first skin."
-      },
-      {
-       "name": "Sleeve",
-       "kind": "case",
-       "signature": "",
-       "doc": "A loose skin between the two."
-      },
-      {
-       "name": "Moving",
-       "kind": "case",
-       "signature": "",
-       "doc": "The flange that bolts to the moving member, with the last skin and the wiper."
-      }
-     ]
-    },
-    {
-     "name": "WayCoverRow",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverCatalog.hx",
-     "fields": [
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "clearance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "description",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "flangeThickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "foldCompressed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gap",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "holePitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":WayCoverKind"
-      },
-      {
-       "name": "lip",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "overlap",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "purchaseCode",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sectionLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stackStep",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wiper",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "One way cover (bellows or telescopic) as a maker lists it: how long it is folded and extended, the thickness of its skin and the\nflange it bolts down by. The values are typical catalogue values of the family (`basis`), not one maker's datasheet; a\ndesign that buys against a maker's row replaces the row."
-    },
-    {
-     "name": "WayCoverSection",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayCoverSection.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "One piece of a way cover (`WayCover.install` places them): an end flange with its skin, or a loose skin. All pieces of one\ncover are one purchase: the fixed flange carries the BOM line and the rest are included in it.\n\nFrame of a flange: the mounting plane at z = 0 with the cover's axis through the origin, +Z into the plate and on along the\nskin, +X across the opening and +Y up; the moving flange is the fixed one turned to face the other way. A loose skin starts\nat z = 0 and runs along +Z. The flange's holes are a clamped `BoltedFace` drilled to suit the host.",
-     "fields": [
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":WayCoverPlan",
-       "final": true
-      },
-      {
-       "name": "role",
-       "kind": "var",
-       "signature": ":WayCoverRole",
-       "final": true
-      },
-      {
-       "name": "level",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(row:WayCoverRow, role:WayCoverRole, level:Int, width:Float, height:Float, stroke:Float, space:Float, ?shape:CoverShape)"
-      },
-      {
-       "name": "purchaseNumber",
-       "kind": "method",
-       "signature": "(row:WayCoverRow, width:Float, height:Float, stroke:Float, space:Float, ?shape:CoverShape):String",
-       "static": true,
-       "doc": "Readable purchase identity; full family and dimensional selection remain structured BOM requirements."
-      },
-      {
-       "name": "fasteningFaces",
-       "kind": "method",
-       "signature": "():Array<BoltedFace>",
-       "doc": "The face the flange bolts down by."
-      },
-      {
-       "name": "holes",
-       "kind": "method",
-       "signature": "():Array<{x:Float, y:Float}>",
-       "doc": "The flange holes in its face frame: along the middle of the lip, at most `holePitch` apart. An open cover has no bottom row; its\nholes are only where the host face exists (`CoverShape.hostMin`/`hostMax`, heights above the surface), at least an edge distance in."
-      },
-      {
-       "name": "machinable",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether this part cuts the holes `JointFasteners` derives for it into its geometry: its `geometry()` ends with\n`machined(...)`. A part that lacks it cannot be a drilled-to-suit host (nor a clamped face with undrawn holes);\nderiving such a joint is refused rather than leaving the solid without the hole."
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "WayWiperCatalog",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayWiperCatalog.hx",
-     "doc": "The block wipers a design can choose from, and the BOM line for a set of them.",
-     "fields": [
-      {
-       "name": "rows",
-       "kind": "method",
-       "signature": "():ReadonlyArray<WayWiperRow>",
-       "static": true
-      },
-      {
-       "name": "ids",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "static": true
-      },
-      {
-       "name": "get",
-       "kind": "method",
-       "signature": "(id:String):WayWiperRow",
-       "static": true
-      },
-      {
-       "name": "bomItem",
-       "kind": "method",
-       "signature": "(id:String, ends:Int):BomItem",
-       "static": true,
-       "doc": "One BOM line for `ends` block ends fitted with wiper `id`."
-      }
-     ]
-    },
-    {
-     "name": "WayWiperKind",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayWiperCatalog.hx",
-     "doc": "What a wiper does for a guide block.",
-     "fields": [
-      {
-       "name": "EndSeal",
-       "kind": "case",
-       "signature": "",
-       "doc": "The block's own double-lip end seal (what most catalogue blocks already carry, bought as a spare or added to a block without)."
-      },
-      {
-       "name": "MetalScraper",
-       "kind": "case",
-       "signature": "",
-       "doc": "A metal scraper plate in front of the end seal: it takes the swarf off the rail before the seal sees it."
-      }
-     ]
-    },
-    {
-     "name": "WayWiperRow",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/cover/WayWiperCatalog.hx",
-     "fields": [
-      {
-       "name": "added",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "description",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":WayWiperKind"
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A wiper bought for the blocks of a profile rail: a row says which carriage profile it fits, what it adds to the block's length at each\nend, and where the values come from. The values are the family's typical ones (`basis`), labelled assumed until a design buys against a\nmaker's drawing."
     }
    ]
   },
@@ -21604,7 +20795,7 @@
     {
      "name": "CanonicalJson",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/CanonicalJson.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/CanonicalJson.hx",
      "doc": "Deterministic JSON for records other tools read and hash (pcbkit's envelope, for one): keys sorted, two-space indent,\nnumbers rounded to `digits` decimals and written without a trailing \".0\", so regenerating an unchanged record gives the\nsame bytes and a change shows as a small diff.",
      "fields": [
       {
@@ -21624,7 +20815,7 @@
     {
      "name": "JsonValue",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/CanonicalJson.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/CanonicalJson.hx",
      "doc": "A JSON value built in code, written with sorted keys so a record's text depends only on its content.",
      "fields": [
       {
@@ -21662,7 +20853,7 @@
     {
      "name": "MachineAssemblyDocuments",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/MachineAssemblyDocuments.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/MachineAssemblyDocuments.hx",
      "doc": "Stores mechanical data through CadKit and MachineKit facts beside it.",
      "fields": [
       {
@@ -21701,7 +20892,7 @@
     {
      "name": "MachineDocumentKind",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/MachineAssemblyDocuments.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/MachineAssemblyDocuments.hx",
      "doc": "What kind of MachineKit assembly a document holds, with the data its kind adds.",
      "fields": [
       {
@@ -21724,7 +20915,7 @@
     {
      "name": "MachineDocumentRecord",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/MachineAssemblyDocuments.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/MachineAssemblyDocuments.hx",
      "fields": [
       {
        "name": "assembly",
@@ -21742,7 +20933,7 @@
     {
      "name": "MachineKitDocumentAssembly",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/MachineKitDocumentAssembly.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/MachineKitDocumentAssembly.hx",
      "doc": "Adds a document instance and its named connector outputs to a kinematics assembly.",
      "fields": [
       {
@@ -21756,7 +20947,7 @@
     {
      "name": "MachineKitDocuments",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/MachineKitDocuments.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/MachineKitDocuments.hx",
      "doc": "Definition construction and BOM extraction for MachineKit document instances.",
      "fields": [
       {
@@ -21794,7 +20985,7 @@
     {
      "name": "MachineKitRecipes",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx",
+     "file": "manufacturing/machinekit/document/haxe/machinekit/document/MachineKitRecipes.hx",
      "doc": "CadKit evaluator registration for editable MachineKit single-part recipes.",
      "fields": [
       {
@@ -24584,6 +23775,49 @@
      ]
     },
     {
+     "name": "FluidBodies",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/FluidBodies.hx",
+     "doc": "Shared CAD geometry helpers for fluid parts (manifolds, piston rods, chamfered blocks, and front ports).",
+     "fields": [
+      {
+       "name": "manifold",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, width:Float, depth:Float, height:Float, outlets:Int):Feature",
+       "static": true,
+       "doc": "A manifold bar along z with `outlets` ports drilled into its front and the inlet into its base."
+      },
+      {
+       "name": "rod",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, diameter:Float, length:Float):Feature",
+       "static": true,
+       "doc": "A piston rod from z = -`length` to 0: chamfered ends, a wrench neck and a threaded-end shoulder at its tip."
+      },
+      {
+       "name": "front",
+       "kind": "method",
+       "signature": "(depth:Float):AssemblyFrame",
+       "static": true,
+       "doc": "The front face (y = -depth / 2), drilled along +Y: the face's x is the part's, its y runs down (-Z)."
+      },
+      {
+       "name": "port",
+       "kind": "method",
+       "signature": "(face:AssemblyFrame, x:Float, y:Float, diameter:Float, depth:Float, k:Int):HoleSpec",
+       "static": true,
+       "doc": "Port `k` (named from 1), a blind bore of `diameter` and `depth` at (x, y) in `face`."
+      },
+      {
+       "name": "chamferedBox",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, dx:Float, dy:Float, dz:Float, c:Float, x0:Float, z0:Float = 0):Feature",
+       "static": true,
+       "doc": "A box from x0 along +x of `dx`, `dy` across centred and `dz` up from `z0`, its top long edges chamfered by `c`."
+      }
+     ]
+    },
+    {
      "name": "FluidCylinderRod",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/fluid/FluidCylinderRod.hx",
@@ -24631,7 +23865,7 @@
        "name": "record",
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Chamfered rod with its threaded tip (`PneumaticBodies.rod`). Envelope detail is the bar, which also sets the mass."
+       "doc": "Chamfered rod with its threaded tip (`FluidBodies.rod`). Envelope detail is the bar, which also sets the mass."
       },
       {
        "name": "massGeometry",
@@ -24787,1563 +24021,6 @@
        "signature": "():ValveControlSpec"
       }
      ]
-    }
-   ]
-  },
-  {
-   "name": "machinekit.gantry",
-   "types": [
-    {
-     "name": "CHead",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/RotaryHead.hx",
-     "extends": [
-      "RotaryHead"
-     ],
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(cCableWrap:Float = Math.PI)"
-      }
-     ]
-    },
-    {
-     "name": "CaHead",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/RotaryHead.hx",
-     "extends": [
-      "RotaryHead"
-     ],
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(cCableWrap:Float = Math.PI, aCableWrap:Float = Math.PI / 2)"
-      }
-     ]
-    },
-    {
-     "name": "FrontGuideLayout",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySpec.hx",
-     "fields": [
-      {
-       "name": "carriageThickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "movingThickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "xBlockSpacing",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "xRailSpacing",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "zBlockSpacing",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "zGuideOffset",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "zRailSpacing",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "zRibDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "zRibWall",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "zRibWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "Front-face four-block X carriage with fixed Z blocks and moving Z rails."
-    },
-    {
-     "name": "Gantry",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/Gantry.hx",
-     "extends": [
-      "AxisBuilder"
-     ],
-     "doc": "Three translational axes assembled from real guides, drives and a standard robot tool flange.",
-     "fields": [
-      {
-       "name": "spec",
-       "kind": "var",
-       "signature": ":GantrySpec",
-       "final": true
-      },
-      {
-       "name": "drawingNamespace",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<AxisSpec>",
-       "final": true
-      },
-      {
-       "name": "flangeZero",
-       "kind": "var",
-       "signature": "(default, null):AssemblyFrame"
-      },
-      {
-       "name": "railMargin",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "head",
-       "kind": "var",
-       "signature": ":Null<RotaryHead>",
-       "final": true
-      },
-      {
-       "name": "rackMounts",
-       "kind": "var",
-       "signature": ":Map<String, RackMount>",
-       "final": true
-      },
-      {
-       "name": "cableChainBindings",
-       "kind": "var",
-       "signature": ":Array<{axis:String, carrier:String, chain:CableChain, member:String, pose:AssemblyFrame, positionOffset:Float, travel:Float}>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(spec:GantrySpec, drawingNamespace:String = \"GANTRY\")"
-      },
-      {
-       "name": "cableChainEnd",
-       "kind": "method",
-       "signature": "(axis:String, position:Float):AssemblyFrame"
-      },
-      {
-       "name": "cableChainGeometry",
-       "kind": "method",
-       "signature": "(axis:String, position:Float):Part"
-      },
-      {
-       "name": "rackMountFor",
-       "kind": "method",
-       "signature": "(axis:AxisSpec, rack:MachineComponent, fixed:String):RackMount"
-      }
-     ]
-    },
-    {
-     "name": "GantryBeltClamp",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Belt jaw with a through slot around the belt's actual width and band thickness.",
-     "fields": [
-      {
-       "name": "beltWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bandThickness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:String, beltWidth:Float, bandThickness:Float)"
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantryBoredBracket",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "GantryPlate"
-     ],
-     "doc": "Connected bracket sections with a bored mounting interface.",
-     "fields": [
-      {
-       "name": "boreFace",
-       "kind": "var",
-       "signature": ":AssemblyFrame",
-       "final": true
-      },
-      {
-       "name": "clearanceDiameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sections",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:Null<String>, name:String, width:Float, depth:Float, height:Float, boreFace:AssemblyFrame, clearanceDiameter:Float, ?sections:Array<Array<Float>>)"
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantryBox",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySupports.hx",
-     "fields": [
-      {
-       "name": "max",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "min",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ]
-    },
-    {
-     "name": "GantryCableChain",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryCableChain.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Initial routed chain body. The machine owns the axis coordinate and asks\nthe source chain for posed geometry when updating its preview.",
-     "fields": [
-      {
-       "name": "chain",
-       "kind": "var",
-       "signature": ":CableChain",
-       "final": true
-      },
-      {
-       "name": "fixedHost",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "movingHost",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "endConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "positionOffset",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(chain:CableChain, fixedHost:String = \"fixedHost\", movingHost:String = \"movingHost\", axis:String = \"x\", positionOffset:Float = 0)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantryDrive",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySpec.hx",
-     "doc": "Mechanical drive choice: ratios are derived from these physical parts.",
-     "fields": [
-      {
-       "name": "Screw",
-       "kind": "case",
-       "signature": "(thread:LeadScrewThread)"
-      },
-      {
-       "name": "Belt",
-       "kind": "case",
-       "signature": "(profile:TimingBeltProfile, teeth:Int, width:Float)"
-      },
-      {
-       "name": "Rack",
-       "kind": "case",
-       "signature": "(moduleSize:Float, pinionTeeth:Int, width:Float)"
-      },
-      {
-       "name": "HelicalRack",
-       "kind": "case",
-       "signature": "(normalModule:Float, pinionTeeth:Int, width:Float, helixAngle:Float)"
-      }
-     ]
-    },
-    {
-     "name": "GantryDrives",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryDrives.hx",
-     "doc": "Drive sizing, motor driver selection, screw/belt/rack drive builders for `Gantry`.",
-     "fields": [
-      {
-       "name": "driverPart",
-       "kind": "method",
-       "signature": "(gantry:Gantry, part:MachineComponent):MotorDriver",
-       "static": true
-      },
-      {
-       "name": "axisPower",
-       "kind": "method",
-       "signature": "(gantry:Gantry):{peak:Float, regeneration:Float}",
-       "static": true
-      },
-      {
-       "name": "addDriver",
-       "kind": "method",
-       "signature": "(gantry:Gantry, motorId:String):String",
-       "static": true
-      },
-      {
-       "name": "buildDrive",
-       "kind": "method",
-       "signature": "(gantry:Gantry, axis:AxisSpec, drive:GantryDrive, suffix:String, fixed:String, moving:String, origin:Array<Float>, direction:Array<Float>):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "GantryExtrusion",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Cut extrusion, centred in its cross-section and extending along local +Z.",
-     "fields": [
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":TSlotExtrusion",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(profile:TSlotExtrusion, length:Float)"
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantryHead",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySpec.hx",
-     "doc": "Optional rotary head; the translational assembly exposes the flange without one.",
-     "fields": [
-      {
-       "name": "None",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "C",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "CA",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "GantryIdlerPin",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Stationary journal supporting a belt idler's bore.",
-     "fields": [
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:String, diameter:Float, length:Float)"
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantryLayout",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryLayout.hx",
-     "doc": "Frame, rails, beam, carriages, head/flange, power supply, and cable-chain builders for `Gantry`.",
-     "fields": [
-      {
-       "name": "buildStructure",
-       "kind": "method",
-       "signature": "(gantry:Gantry, headDepth:Float, headRadius:Float):Void",
-       "static": true
-      },
-      {
-       "name": "buildCableChains",
-       "kind": "method",
-       "signature": "(gantry:Gantry):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "GantryMotor",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySpec.hx",
-     "doc": "Motor selection is explicit; a braked motor exposes its physical brake for commissioning.",
-     "fields": [
-      {
-       "name": "Stepper",
-       "kind": "case",
-       "signature": "(frame:Int)"
-      },
-      {
-       "name": "Servo",
-       "kind": "case",
-       "signature": "(designation:String)"
-      },
-      {
-       "name": "BrakedServo",
-       "kind": "case",
-       "signature": "(power:String)"
-      }
-     ]
-    },
-    {
-     "name": "GantryMotorSupport",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "GantryBoredBracket"
-     ],
-     "doc": "Frame/carriage bridge with clearance for the actual motor shaft or pinion.",
-     "fields": [
-      {
-       "name": "mountedMotor",
-       "kind": "var",
-       "signature": ":MachineComponent",
-       "final": true
-      },
-      {
-       "name": "shaftFace",
-       "kind": "var",
-       "signature": ":AssemblyFrame",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:Null<String>, name:String, width:Float, depth:Float, height:Float, motor:MachineComponent, shaftFace:AssemblyFrame, ?sections:Array<Array<Float>>, ?clearanceDiameter:Float)"
-      }
-     ]
-    },
-    {
-     "name": "GantryNutMount",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Mounting plate seated against the nut flange; bore and bolt holes come from the nut.",
-     "fields": [
-      {
-       "name": "nut",
-       "kind": "var",
-       "signature": ":LeadScrewNut",
-       "final": true
-      },
-      {
-       "name": "size",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "THICKNESS",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:String, nut:LeadScrewNut)"
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantryOptions",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySpec.hx",
-     "fields": [
-      {
-       "name": "beamFootMaterial",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "beamFootThickness",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "beamFootWelded",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "cableChain",
-       "kind": "var",
-       "signature": ":CableChain",
-       "optional": true
-      },
-      {
-       "name": "cableChainOffsetX",
-       "kind": "var",
-       "signature": ":AssemblyVector",
-       "optional": true
-      },
-      {
-       "name": "cableChainOffsetY",
-       "kind": "var",
-       "signature": ":AssemblyVector",
-       "optional": true
-      },
-      {
-       "name": "catalogueRackMount",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "frontGuides",
-       "kind": "var",
-       "signature": ":FrontGuideLayout",
-       "optional": true
-      },
-      {
-       "name": "motor",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "optional": true
-      },
-      {
-       "name": "motorX",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "optional": true
-      },
-      {
-       "name": "motorY",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "optional": true
-      },
-      {
-       "name": "motorZ",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "optional": true
-      },
-      {
-       "name": "preload",
-       "kind": "var",
-       "signature": ":PreloadedPinionMount",
-       "optional": true
-      },
-      {
-       "name": "railPadHeight",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "railProfileY",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "reducer",
-       "kind": "var",
-       "signature": ":PlanetaryReducer",
-       "optional": true
-      },
-      {
-       "name": "reducerX",
-       "kind": "var",
-       "signature": ":PlanetaryReducer",
-       "optional": true
-      },
-      {
-       "name": "reducerY",
-       "kind": "var",
-       "signature": ":PlanetaryReducer",
-       "optional": true
-      },
-      {
-       "name": "reducerZ",
-       "kind": "var",
-       "signature": ":PlanetaryReducer",
-       "optional": true
-      },
-      {
-       "name": "structure",
-       "kind": "var",
-       "signature": ":GantryStructure",
-       "optional": true
-      },
-      {
-       "name": "supplyCurrent",
-       "kind": "var",
-       "signature": ":Null<DcCurrent>",
-       "optional": true
-      },
-      {
-       "name": "yBlockSpacing",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      }
-     ]
-    },
-    {
-     "name": "GantryPlate",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Mounting plate, centred in X/Y with its bottom at Z=0.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "motor",
-       "kind": "var",
-       "signature": ":Null<MachineComponent>",
-       "final": true
-      },
-      {
-       "name": "motorFace",
-       "kind": "var",
-       "signature": ":Null<AssemblyFrame>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:Null<String>, name:String, width:Float, depth:Float, height:Float, ?motor:MachineComponent, ?motorFace:AssemblyFrame)"
-      },
-      {
-       "name": "number",
-       "kind": "method",
-       "signature": "(value:Float):String",
-       "static": true
-      },
-      {
-       "name": "frameKey",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame):String",
-       "static": true
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantrySection",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySection.hx",
-     "doc": "Cross-section used by layout and by the actual cut member.",
-     "fields": [
-      {
-       "name": "size",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?extrusion:TSlotExtrusion, ?tube:RectTube)"
-      },
-      {
-       "name": "member",
-       "kind": "method",
-       "signature": "(length:Float):MachineComponent"
-      }
-     ]
-    },
-    {
-     "name": "GantrySpec",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySpec.hx",
-     "doc": "Travel is in millimetres. Frame and guide dimensions describe parts, not virtual joints.",
-     "fields": [
-      {
-       "name": "travelX",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "catalogueRackMount",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "travelY",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "travelZ",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "driveX",
-       "kind": "var",
-       "signature": ":GantryDrive",
-       "final": true
-      },
-      {
-       "name": "driveY",
-       "kind": "var",
-       "signature": ":GantryDrive",
-       "final": true
-      },
-      {
-       "name": "driveZ",
-       "kind": "var",
-       "signature": ":GantryDrive",
-       "final": true
-      },
-      {
-       "name": "dualY",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "railProfile",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "motorFrame",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "frontGuides",
-       "kind": "var",
-       "signature": ":Null<FrontGuideLayout>",
-       "final": true
-      },
-      {
-       "name": "beamFootThickness",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "beamFootWelded",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "beamFootMaterial",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "railProfileY",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "yBlockSpacing",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "railPadHeight",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "motor",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "final": true
-      },
-      {
-       "name": "motorX",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "final": true
-      },
-      {
-       "name": "motorY",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "final": true
-      },
-      {
-       "name": "motorZ",
-       "kind": "var",
-       "signature": ":GantryMotor",
-       "final": true
-      },
-      {
-       "name": "reducer",
-       "kind": "var",
-       "signature": ":Null<PlanetaryReducer>",
-       "final": true
-      },
-      {
-       "name": "reducerX",
-       "kind": "var",
-       "signature": ":Null<PlanetaryReducer>",
-       "final": true
-      },
-      {
-       "name": "reducerY",
-       "kind": "var",
-       "signature": ":Null<PlanetaryReducer>",
-       "final": true
-      },
-      {
-       "name": "reducerZ",
-       "kind": "var",
-       "signature": ":Null<PlanetaryReducer>",
-       "final": true
-      },
-      {
-       "name": "preload",
-       "kind": "var",
-       "signature": ":Null<PreloadedPinionMount>",
-       "final": true
-      },
-      {
-       "name": "structure",
-       "kind": "var",
-       "signature": ":GantryStructure",
-       "final": true
-      },
-      {
-       "name": "cableChain",
-       "kind": "var",
-       "signature": ":Null<CableChain>",
-       "final": true
-      },
-      {
-       "name": "cableChainOffsetX",
-       "kind": "var",
-       "signature": ":AssemblyVector",
-       "final": true
-      },
-      {
-       "name": "cableChainOffsetY",
-       "kind": "var",
-       "signature": ":AssemblyVector",
-       "final": true
-      },
-      {
-       "name": "supplyCurrent",
-       "kind": "var",
-       "signature": ":Null<DcCurrent>",
-       "final": true
-      },
-      {
-       "name": "frameProfile",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "beamProfile",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "tableMounted",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "frontExtension",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Extra frame length ahead of Y travel, clearing an overhanging tool's vertical sweep."
-      },
-      {
-       "name": "sideExtension",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Extra space on each X side between the tool travel and the Y frame guides."
-      },
-      {
-       "name": "frameLift",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Extra frame elevation above the default work envelope, in millimetres."
-      },
-      {
-       "name": "toolReach",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Requested forward flange reach, in millimetres; enlarged as needed to clear the Z column."
-      },
-      {
-       "name": "head",
-       "kind": "var",
-       "signature": ":GantryHead",
-       "final": true
-      },
-      {
-       "name": "racking",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Allowed side-to-side displacement; a stated design assumption until measured."
-      },
-      {
-       "name": "rackingBasis",
-       "kind": "var",
-       "signature": ":ValueBasis",
-       "final": true
-      },
-      {
-       "name": "supplyVoltage",
-       "kind": "var",
-       "signature": ":DcVoltage",
-       "final": true
-      },
-      {
-       "name": "microsteps",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "assumedFields",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true,
-       "doc": "Provenance for the authored machine layout and electrical settings."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(travelX:Float = 1500, travelY:Float = 1000, travelZ:Float = 500, ?driveX:GantryDrive, ?driveY:GantryDrive, ?driveZ:GantryDrive, dualY:Bool = true, railProfile:String = \"MGN12C\", motorFrame:Int = 23, frameProfile:String = \"HFS5-4040\", beamProfile:String = \"HFS5-4040\", tableMounted:Bool = false, head:GantryHead = None, racking:Float = 0.5, ?supplyVoltage:DcVoltage, microsteps:Int = 16, frontExtension:Float = 0, sideExtension:Float = 0, frameLift:Float = 0, toolReach:Float = 0, ?options:GantryOptions)"
-      },
-      {
-       "name": "isStepper",
-       "kind": "method",
-       "signature": "(choice:GantryMotor):Bool",
-       "static": true
-      },
-      {
-       "name": "motorFor",
-       "kind": "method",
-       "signature": "(axis:String):GantryMotor"
-      },
-      {
-       "name": "motorPart",
-       "kind": "method",
-       "signature": "(axis:String):MachineComponent"
-      },
-      {
-       "name": "reducerFor",
-       "kind": "method",
-       "signature": "(axis:String):Null<PlanetaryReducer>"
-      },
-      {
-       "name": "frameSection",
-       "kind": "method",
-       "signature": "(beam:Bool = false):GantrySection"
-      },
-      {
-       "name": "driveFootprint",
-       "kind": "method",
-       "signature": "(axis:String, baseline:Float):Float"
-      }
-     ]
-    },
-    {
-     "name": "GantryStiffenedPlate",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "GantryPlate"
-     ],
-     "doc": "Built-up Z plate with two closed side stiffeners; rail mounting face stays flat.\nWeld/heat-treatment and final machining remain fabrication qualification inputs.",
-     "fields": [
-      {
-       "name": "ribDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "ribWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "ribWall",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:String, width:Float, depth:Float, height:Float, ribDepth:Float, ribWidth:Float, ribWall:Float)"
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantryStructure",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySpec.hx",
-     "fields": [
-      {
-       "name": "Aluminium",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Steel",
-       "kind": "case",
-       "signature": "(frame:RectTube, beam:RectTube)"
-      }
-     ]
-    },
-    {
-     "name": "GantrySupports",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySupports.hx",
-     "doc": "Component envelope bounds and motor/clamp support bracket builders for `Gantry`.",
-     "fields": [
-      {
-       "name": "mountMotor",
-       "kind": "method",
-       "signature": "(gantry:Gantry, id:String, parent:String, face:AssemblyFrame, ?clearanceDiameter:Float):MachineComponent",
-       "static": true
-      },
-      {
-       "name": "mountBounds",
-       "kind": "method",
-       "signature": "(member:MachineComponent, pose:AssemblyFrame):GantryBox",
-       "static": true
-      },
-      {
-       "name": "supportMotor",
-       "kind": "method",
-       "signature": "(gantry:Gantry, id:String, parent:String, plate:GantryPlate, face:AssemblyFrame, motor:MachineComponent, ?clearanceDiameter:Float):String",
-       "static": true
-      },
-      {
-       "name": "supportClamp",
-       "kind": "method",
-       "signature": "(gantry:Gantry, id:String, parent:String, point:Array<Float>, direction:Array<Float>, transverse:Array<Float>, normal:Array<Float>, beltWidth:Float):String",
-       "static": true
-      },
-      {
-       "name": "supportBox",
-       "kind": "method",
-       "signature": "(gantry:Gantry, id:String, parent:String, point:Array<Float>, radiusX:Float, radiusY:Float, height:Float, z:Float):String",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "GantrySwitchTrigger",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Side tab and front bridge around a column wider than its Z carriage.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(drawing:String, width:Float, depth:Float, height:Float, bridgeWidth:Float, bridgeDepth:Float, bridgeX:Float, bridgeY:Float)"
-      },
-      {
-       "name": "revisionFingerprint",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Code-only components override this when their generator inputs are declared."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
-      }
-     ]
-    },
-    {
-     "name": "GantrySwitches",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/GantrySwitches.hx",
-     "doc": "Home/limit switch triggers, bored switch brackets, and carried envelope bounds for `Gantry`.",
-     "fields": [
-      {
-       "name": "buildSwitches",
-       "kind": "method",
-       "signature": "(gantry:Gantry, axis:AxisSpec, suffix:String, fixed:String, moving:String, outboardAxis:Int, sign:Int, direction:Array<Float>):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "LinearTrack",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/LinearTrack.hx",
-     "extends": [
-      "AxisBuilder"
-     ],
-     "doc": "Floor-mounted external axis. Dimensions and cable-chain clearance are design assumptions,\nwhile the rack ratio and drive envelope come from its physical parts. Coordinates are mm.",
-     "fields": [
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":AxisSpec",
-       "final": true
-      },
-      {
-       "name": "flange",
-       "kind": "var",
-       "signature": ":RobotFlange",
-       "final": true
-      },
-      {
-       "name": "mountZero",
-       "kind": "var",
-       "signature": ":AssemblyFrame",
-       "final": true
-      },
-      {
-       "name": "railMargin",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "cableChainRoom",
-       "kind": "var",
-       "signature": ":{maxY:Float, maxZ:Float, minY:Float, minZ:Float}",
-       "final": true,
-       "doc": "Unoccupied longitudinal strip beside the carriage for the moving service chain."
-      },
-      {
-       "name": "assumedFields",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(travel:Float = 3000, initial:Float = 0)"
-      },
-      {
-       "name": "includeArm",
-       "kind": "method",
-       "signature": "(id:String, arm:MachineAssembly):Void",
-       "doc": "Preserve the arm's level and its drives; only its floor interface is mated here."
-      }
-     ]
-    },
-    {
-     "name": "RotaryHead",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/RotaryHead.hx",
-     "extends": [
-      "AxisBuilder"
-     ],
-     "doc": "Servo/gearhead mechanics in a local frame with +Z toward the tool.\nDrivers and their power wiring belong to the carrying machine's fixed cabinet.\nDimensions, cable allowances and generic drive ratings are stated design assumptions.",
-     "fields": [
-      {
-       "name": "rotaryJoints",
-       "kind": "var",
-       "signature": ":Array<RotaryHeadJoint>",
-       "final": true
-      },
-      {
-       "name": "flange",
-       "kind": "var",
-       "signature": ":RobotFlange",
-       "final": true
-      },
-      {
-       "name": "flangeZero",
-       "kind": "var",
-       "signature": ":AssemblyFrame",
-       "final": true
-      },
-      {
-       "name": "hasTilt",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "driverPhaseCurrent",
-       "kind": "var",
-       "signature": ":PhaseRmsCurrent",
-       "final": true,
-       "doc": "Driver phase current and brake-resistor demand derived from the installed motor curve."
-      },
-      {
-       "name": "regenerativePower",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "radialEnvelopeMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Conservative radial clearance for every permitted C/A pose, in millimetres."
-      },
-      {
-       "name": "axialEnvelopeMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Furthest extent toward the tool over permitted poses, in millimetres."
-      },
-      {
-       "name": "C_OUTPUT",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "A_AXIS",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "A_REACH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "A_STOP_TOP",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(hasTilt:Bool = false, cCableWrap:Float = Math.PI, aCableWrap:Float = Math.PI / 2)"
-      },
-      {
-       "name": "bindDrives",
-       "kind": "method",
-       "signature": "(machine:MachineAssembly, prefix:String, drivers:Array<String>):Void",
-       "doc": "Attach the head's motors to cabinet drivers already wired in the carrying assembly."
-      }
-     ]
-    },
-    {
-     "name": "RotaryHeadJoint",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/gantry/RotaryHead.hx",
-     "fields": [
-      {
-       "name": "cableWrap",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gearbox",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "hardStop",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "lower",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "motor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "upper",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A head's travel is the intersection of its cable allowance and mechanical stop."
     }
    ]
   },
@@ -35092,6 +32769,80 @@
      ]
     },
     {
+     "name": "RoutedCableChain",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/motion/RoutedCableChain.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Initial routed chain body. The machine owns the axis coordinate and asks\nthe source chain for posed geometry when updating its preview.",
+     "fields": [
+      {
+       "name": "chain",
+       "kind": "var",
+       "signature": ":CableChain",
+       "final": true
+      },
+      {
+       "name": "fixedHost",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "movingHost",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "endConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "positionOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(chain:CableChain, fixedHost:String = \"fixedHost\", movingHost:String = \"movingHost\", axis:String = \"x\", positionOffset:Float = 0)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
      "name": "ScrewDriveAxis",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/motion/SupportedScrewDrive.hx",
@@ -41375,7 +39126,7 @@
     {
      "name": "AirSupply",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/AirSupply.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/AirSupply.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -41451,7 +39202,7 @@
     {
      "name": "CylinderBores",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/CylinderBores.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/CylinderBores.hx",
      "doc": "The void a fluid-power cylinder's barrel is bored with, along +Z from its base at 0.",
      "fields": [
       {
@@ -41466,7 +39217,7 @@
     {
      "name": "HoseStockRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/RoutedHose.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/RoutedHose.hx",
      "fields": [
       {
        "name": "designation",
@@ -41509,7 +39260,7 @@
     {
      "name": "PneumaticBodies",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/PneumaticBodies.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/PneumaticBodies.hx",
      "doc": "Drawings of purchased pneumatic parts inside their envelope, frame x across (centred), y through (centred, front\nat -y), z up from the mounting face at 0: valves with solenoid coils, manifolds, vacuum generators and sensors,\nthe FRL unit, suction cups and cylinder rods. Ports are drilled into faces rather than standing proud, so the\nenvelope stays the clearance shape; fittings are their own parts.",
      "fields": [
       {
@@ -41566,21 +39317,35 @@
     {
      "name": "PneumaticComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/PneumaticComponents.hx",
-     "doc": "The pneumatic package's component recipes.",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/PneumaticComponents.hx",
+     "doc": "The pneumatic package's component recipes and catalogue classification.",
      "fields": [
       {
        "name": "register",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all pneumatic recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all pneumatic recipes are registered in `MachineKitComponents.defaultRegistry()`."
       }
      ]
     },
     {
      "name": "PneumaticCylinder",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/PneumaticCylinder.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/PneumaticCylinder.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -41739,7 +39504,7 @@
     {
      "name": "PressureRegulator",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/PressureRegulator.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/PressureRegulator.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -41809,7 +39574,7 @@
     {
      "name": "PushInFitting",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/PushInFitting.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/PushInFitting.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -41866,7 +39631,7 @@
     {
      "name": "PushInFittingRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/PushInFitting.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/PushInFitting.hx",
      "fields": [
       {
        "name": "designation",
@@ -41913,7 +39678,7 @@
     {
      "name": "RoutedHose",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/RoutedHose.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/RoutedHose.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -42020,7 +39785,7 @@
     {
      "name": "SolenoidValve",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/SolenoidValve.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/SolenoidValve.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -42128,7 +39893,7 @@
     {
      "name": "SuctionCup",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/SuctionCup.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/SuctionCup.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -42231,7 +39996,7 @@
     {
      "name": "SuctionCupRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/SuctionCup.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/SuctionCup.hx",
      "fields": [
       {
        "name": "designation",
@@ -42289,7 +40054,7 @@
     {
      "name": "SuctionFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/SuctionFacet.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/SuctionFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -42350,7 +40115,7 @@
     {
      "name": "VacuumActuatorFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumActuatorFacet.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumActuatorFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -42391,7 +40156,7 @@
     {
      "name": "VacuumControlValve",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumControlValve.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumControlValve.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -42442,7 +40207,7 @@
     {
      "name": "VacuumGenerator",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumGenerator.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumGenerator.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -42526,7 +40291,7 @@
     {
      "name": "VacuumGeneratorRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumGenerator.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumGenerator.hx",
      "fields": [
       {
        "name": "airConsumptionLMin",
@@ -42589,7 +40354,7 @@
     {
      "name": "VacuumPressureSensor",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumPressureSensor.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumPressureSensor.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -42640,7 +40405,7 @@
     {
      "name": "VacuumPressureSensorFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumPressureSensorFacet.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumPressureSensorFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -42687,7 +40452,7 @@
     {
      "name": "VacuumSourceFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumSourceFacet.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumSourceFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -42734,7 +40499,7 @@
     {
      "name": "VacuumValveFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/pneumatic/VacuumValveFacet.hx",
+     "file": "manufacturing/machinekit/pneumatic/haxe/machinekit/pneumatic/VacuumValveFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -51956,7 +49721,7 @@
     {
      "name": "ArmAxis",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ArmLink.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ArmLink.hx",
      "doc": "Direction of a joint axis, in the frame of the link that carries the joint.",
      "fields": [
       {
@@ -51979,7 +49744,7 @@
     {
      "name": "ArmGripperTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ArmGripperTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ArmGripperTool.hx",
      "implements": [
       "ArmTool"
      ],
@@ -52019,7 +49784,7 @@
     {
      "name": "ArmJoint",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ArmJoint.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ArmJoint.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -52116,7 +49881,7 @@
     {
      "name": "ArmLink",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ArmLink.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ArmLink.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -52222,7 +49987,7 @@
     {
      "name": "ArmSuctionTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ArmSuctionTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ArmSuctionTool.hx",
      "implements": [
       "ArmTool"
      ],
@@ -52250,7 +50015,7 @@
     {
      "name": "ArmTool",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ArmTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ArmTool.hx",
      "doc": "What the arm carries on its tool flange: the end effector built for that flange, and the\nconnectors and service inlets of it that the arm publishes as its own. The arm includes the\neffector as `tool`, so `expose` names its members `tool/<member>`.",
      "fields": [
       {
@@ -52270,7 +50035,7 @@
     {
      "name": "ArmWristFork",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ArmWristFork.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ArmWristFork.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -52338,7 +50103,7 @@
     {
      "name": "BayonetChangerMaster",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/BayonetChangerMaster.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/BayonetChangerMaster.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -52395,7 +50160,7 @@
     {
      "name": "BayonetChangerMasterRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/BayonetChangerMaster.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/BayonetChangerMaster.hx",
      "fields": [
       {
        "name": "channels",
@@ -52452,7 +50217,7 @@
     {
      "name": "BayonetChangerTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/BayonetChangerTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/BayonetChangerTool.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -52509,7 +50274,7 @@
     {
      "name": "BayonetChangerToolRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/BayonetChangerTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/BayonetChangerTool.hx",
      "fields": [
       {
        "name": "channels",
@@ -52561,7 +50326,7 @@
     {
      "name": "ChangerLockFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ChangerLockFacet.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ChangerLockFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -52602,7 +50367,7 @@
     {
      "name": "ChangerPortMap",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorSet.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorSet.hx",
      "fields": [
       {
        "name": "robot",
@@ -52619,7 +50384,7 @@
     {
      "name": "ChangerPortRecord",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorDescription.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorDescription.hx",
      "fields": [
       {
        "name": "robot",
@@ -52636,7 +50401,7 @@
     {
      "name": "ChangerRecord",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorDescription.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorDescription.hx",
      "fields": [
       {
        "name": "connectorName",
@@ -52663,7 +50428,7 @@
     {
      "name": "ChangerToolRecord",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorDescription.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorDescription.hx",
      "fields": [
       {
        "name": "id",
@@ -52680,7 +50445,7 @@
     {
      "name": "CobotArm",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotArm.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotArm.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -52762,7 +50527,7 @@
     {
      "name": "CobotArmLink",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotArmLink.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotArmLink.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -52903,7 +50668,7 @@
     {
      "name": "CobotClass",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotClass.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotClass.hx",
      "doc": "Size families of the offset six-axis cobot layout.",
      "fields": [
       {
@@ -52931,7 +50696,7 @@
     {
      "name": "CobotJoint",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotJoint.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotJoint.hx",
      "extends": [
       "GearedArmJoint"
      ],
@@ -53053,7 +50818,7 @@
     {
      "name": "CobotLink",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotLink.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotLink.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53116,7 +50881,7 @@
     {
      "name": "CobotLinkCover",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotLinkCover.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotLinkCover.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53185,7 +50950,7 @@
     {
      "name": "CobotReference",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotReference.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotReference.hx",
      "doc": "UR e-series reference geometry. Mass includes the maker's stated cable allowance.\nSources: universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/\nand the collective technical data sheet, November 2023. These describe size classes;\nthe generic module model does not claim to reproduce the manufacturer's internals.",
      "fields": [
       {
@@ -53199,7 +50964,7 @@
     {
      "name": "CobotReferenceRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotReference.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotReference.hx",
      "fields": [
       {
        "name": "a",
@@ -53252,7 +51017,7 @@
     {
      "name": "CobotToolLink",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotToolLink.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotToolLink.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53345,7 +51110,7 @@
     {
      "name": "CobotToolServiceMount",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotToolServiceMount.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotToolServiceMount.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53396,7 +51161,7 @@
     {
      "name": "CobotToolServices",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotToolServices.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotToolServices.hx",
      "doc": "Optional electrical service provision for any generic CobotArm size class.\nInput ports are controller-side boundaries. Bridges declare connectivity only:\nno cable path through joints, rotary feedthrough, or unlimited wrist rotation is implied.",
      "fields": [
       {
@@ -53410,7 +51175,7 @@
     {
      "name": "CobotWristLink",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotWristLink.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotWristLink.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53485,7 +51250,7 @@
     {
      "name": "CobotWristMount",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotWristMount.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotWristMount.hx",
      "doc": "Assumed M4 wrist interface. A shallow annular locating shoulder stays outside\nthe installed gearhead; six holes share the remaining housing annulus. The\ncounterbore locates a structural hub, not a separately specified rolling bearing.",
      "fields": [
       {
@@ -53562,7 +51327,7 @@
     {
      "name": "CobotWristRotor",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/CobotWristRotor.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/CobotWristRotor.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -53607,7 +51372,7 @@
     {
      "name": "ConnectorFrame",
      "kind": "abstract",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ConnectorFrame.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ConnectorFrame.hx",
      "underlying": "AssemblyFrame",
      "doc": "Millimetre frame whose connector approach axis is +Y.",
      "fields": [
@@ -53626,7 +51391,7 @@
     {
      "name": "DhDualGripperServices",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/DhDualGripperServices.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/DhDualGripperServices.hx",
      "doc": "Selected purchased harness for the two PGC-140-50 concept.\nExpert provides an external-power entry; DH wiring compatibility and installation\nremain unqualified. Selection is not a current rating or a collision certificate.",
      "fields": [
       {
@@ -53647,7 +51412,7 @@
     {
      "name": "DualArmGripperTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/DualArmGripperTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/DualArmGripperTool.hx",
      "implements": [
       "ArmTool"
      ],
@@ -53772,7 +51537,7 @@
     {
      "name": "EndEffector",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffector.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffector.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -53886,7 +51651,7 @@
     {
      "name": "EndEffectorDescription",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorDescription.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorDescription.hx",
      "fields": [
       {
        "name": "assembly",
@@ -53904,7 +51669,7 @@
     {
      "name": "EndEffectorFrames",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorFrames.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorFrames.hx",
      "doc": "Frame conversions for end effector (EOAT) integration with RobotKit.",
      "fields": [
       {
@@ -53932,7 +51697,7 @@
     {
      "name": "EndEffectorPlate",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorPlate.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorPlate.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54018,7 +51783,7 @@
     {
      "name": "EndEffectorRecord",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorDescription.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorDescription.hx",
      "fields": [
       {
        "name": "collisionExclusions",
@@ -54045,7 +51810,7 @@
     {
      "name": "EndEffectorSet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorSet.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorSet.hx",
      "extends": [
       "EndEffector"
      ],
@@ -54116,7 +51881,7 @@
     {
      "name": "EndEffectorSetDescription",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffectorDescription.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffectorDescription.hx",
      "fields": [
       {
        "name": "base",
@@ -54139,7 +51904,7 @@
     {
      "name": "EndEffectorSolvedContext",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/EndEffector.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/EndEffector.hx",
      "fields": [
       {
        "name": "mountWorld",
@@ -54156,7 +51921,7 @@
     {
      "name": "FairinoDualToolAdapter",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/FairinoDualToolAdapter.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/FairinoDualToolAdapter.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54254,7 +52019,7 @@
     {
      "name": "FrameBar",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/FrameBar.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/FrameBar.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54317,7 +52082,7 @@
     {
      "name": "GearedArmJoint",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/GearedArmJoint.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/GearedArmJoint.hx",
      "extends": [
       "ArmJoint"
      ],
@@ -54369,7 +52134,7 @@
     {
      "name": "GripFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/GripFacet.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/GripFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -54497,7 +52262,7 @@
     {
      "name": "GripperAirRouting",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/GripperAirRouting.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/GripperAirRouting.hx",
      "doc": "Reference 6 mm service loops outside each gripper's -Y face.",
      "fields": [
       {
@@ -54529,7 +52294,7 @@
     {
      "name": "IndustrialArmClass",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/IndustrialArmClass.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/IndustrialArmClass.hx",
      "doc": "Generic spherical-wrist industrial arm reach classes. Geometry is assumed.",
      "fields": [
       {
@@ -54552,7 +52317,7 @@
     {
      "name": "IndustrialArmReference",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/IndustrialArmReference.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/IndustrialArmReference.hx",
      "fields": [
       {
        "name": "of",
@@ -54565,7 +52330,7 @@
     {
      "name": "IndustrialArmReferenceRow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/IndustrialArmReference.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/IndustrialArmReference.hx",
      "fields": [
       {
        "name": "designation",
@@ -54618,7 +52383,7 @@
     {
      "name": "OffsetFingerGeometry",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/OffsetFingerGeometry.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/OffsetFingerGeometry.hx",
      "doc": "Geometry for OffsetGripperFinger; coordinates are the shared closed-jaw interface frame.",
      "fields": [
       {
@@ -54673,7 +52438,7 @@
     {
      "name": "OffsetFingerSpec",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/OffsetFingerSpec.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/OffsetFingerSpec.hx",
      "doc": "Shared interface contract, independent of manufacturing route. Coordinates mm.",
      "fields": [
       {
@@ -54758,7 +52523,7 @@
     {
      "name": "OffsetGripperFinger",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/OffsetGripperFinger.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/OffsetGripperFinger.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54831,7 +52596,7 @@
     {
      "name": "ParallelGripper",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ParallelGripper.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ParallelGripper.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -54865,7 +52630,7 @@
     {
      "name": "ParallelGripperBody",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ParallelGripperBody.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ParallelGripperBody.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54915,7 +52680,7 @@
     {
      "name": "ParallelGripperFinger",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ParallelGripperFinger.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ParallelGripperFinger.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -54977,7 +52742,7 @@
     {
      "name": "ParallelGripperJaw",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ParallelGripperJaw.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ParallelGripperJaw.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55033,7 +52798,7 @@
     {
      "name": "ParallelGripperSpec",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ParallelGripperSpec.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ParallelGripperSpec.hx",
      "doc": "Assumed reference envelopes for two-jaw pneumatic grippers. Force is the\nmatched cylinder's extension force at 0.6 MPa; dimensions and speed are\ngeneric catalogue values, not a vendor's verified row.",
      "fields": [
       {
@@ -55317,7 +53082,7 @@
     {
      "name": "Pedestal",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/Pedestal.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/Pedestal.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55476,7 +53241,7 @@
     {
      "name": "PedestalDetail",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/Pedestal.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/Pedestal.hx",
      "fields": [
       {
        "name": "anchorCircleDiameter",
@@ -55532,7 +53297,7 @@
     {
      "name": "RobotFlange",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/RobotFlange.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/RobotFlange.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55683,49 +53448,9 @@
      ]
     },
     {
-     "name": "RobotFlangeFacet",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/RobotFlangeFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "Physical tool flange connector, independent of the component core.",
-     "fields": [
-      {
-       "name": "connector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(connector:String)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<RobotFlangeFacet>",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "RobotFlangeSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/RobotFlange.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/RobotFlange.hx",
      "fields": [
       {
        "name": "boltCount",
@@ -55758,21 +53483,35 @@
     {
      "name": "RoboticsComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/RoboticsComponents.hx",
-     "doc": "The robotics package's component recipes.",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/RoboticsComponents.hx",
+     "doc": "The robotics package's component recipes and catalogue classification.",
      "fields": [
       {
        "name": "register",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all robotics recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all robotics recipes are registered in `MachineKitComponents.defaultRegistry()`."
       }
      ]
     },
     {
      "name": "SuctionTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/SuctionTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/SuctionTool.hx",
      "extends": [
       "EndEffector"
      ],
@@ -55788,7 +53527,7 @@
     {
      "name": "ToolChangerMaster",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ToolChangerMaster.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ToolChangerMaster.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55864,7 +53603,7 @@
     {
      "name": "ToolChangerTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ToolChangerTool.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ToolChangerTool.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -55933,7 +53672,7 @@
     {
      "name": "ToolServiceLoad",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ToolServiceSpec.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ToolServiceSpec.hx",
      "fields": [
       {
        "name": "address",
@@ -55965,7 +53704,7 @@
     {
      "name": "ToolServiceModule",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ToolServiceModule.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ToolServiceModule.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56063,7 +53802,7 @@
     {
      "name": "ToolServiceSpec",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ToolServiceSpec.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ToolServiceSpec.hx",
      "doc": "A proposed harness contract, not a vendor connector pinout or a robot OEM tool-I/O rating.",
      "fields": [
       {
@@ -56135,7 +53874,7 @@
     {
      "name": "ZeroErrAsset",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ZeroErrReferenceArm.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ZeroErrReferenceArm.hx",
      "fields": [
       {
        "name": "id",
@@ -56172,7 +53911,7 @@
     {
      "name": "ZeroErrJoint",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ZeroErrReferenceArm.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ZeroErrReferenceArm.hx",
      "fields": [
       {
        "name": "child",
@@ -56199,7 +53938,7 @@
     {
      "name": "ZeroErrLayout",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ZeroErrReferenceArm.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ZeroErrReferenceArm.hx",
      "fields": [
       {
        "name": "assets",
@@ -56231,7 +53970,7 @@
     {
      "name": "ZeroErrOccurrence",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ZeroErrReferenceArm.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ZeroErrReferenceArm.hx",
      "fields": [
       {
        "name": "asset",
@@ -56277,7 +54016,7 @@
     {
      "name": "ZeroErrReferenceArm",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/robotics/ZeroErrReferenceArm.hx",
+     "file": "manufacturing/machinekit/robotics/haxe/machinekit/robotics/ZeroErrReferenceArm.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -56342,7 +54081,7 @@
     {
      "name": "ArmScrewdrivingTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ArmScrewdrivingTool.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ArmScrewdrivingTool.hx",
      "implements": [
       "ArmTool"
      ],
@@ -56376,7 +54115,7 @@
     {
      "name": "AutomaticScrewPresenter",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/AutomaticScrewPresenter.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/AutomaticScrewPresenter.hx",
      "extends": [
       "ScrewPresenter"
      ],
@@ -56392,7 +54131,7 @@
     {
      "name": "BlowFeedMeter",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/BlowFeedMeter.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/BlowFeedMeter.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56419,7 +54158,7 @@
     {
      "name": "BlowFeedTool",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/BlowFeedTool.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/BlowFeedTool.hx",
      "extends": [
       "ArmScrewdrivingTool"
      ],
@@ -56477,7 +54216,7 @@
     {
      "name": "FastenedAssembly",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/FastenedAssembly.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/FastenedAssembly.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -56505,7 +54244,7 @@
     {
      "name": "Fastening",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/Fastening.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/Fastening.hx",
      "doc": "Derived seated connection. Frames and lengths are in assembly millimetres.",
      "fields": [
       {
@@ -56598,7 +54337,7 @@
     {
      "name": "FasteningFace",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/Fastening.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/Fastening.hx",
      "fields": [
       {
        "name": "faceName",
@@ -56616,7 +54355,7 @@
     {
      "name": "FasteningPolicy",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/FastenedAssembly.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/FastenedAssembly.hx",
      "fields": [
       {
        "name": "angleWindow",
@@ -56640,7 +54379,7 @@
     {
      "name": "Fastenings",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/Fastenings.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/Fastenings.hx",
      "doc": "Seat mates select the clamped occurrence; semantic named threads select the threaded occurrence.",
      "fields": [
       {
@@ -56660,7 +54399,7 @@
     {
      "name": "FasteningsResult",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/Fastenings.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/Fastenings.hx",
      "doc": "Every seated screw yields either a connection or a diagnostic naming the failure.",
      "fields": [
       {
@@ -56695,7 +54434,7 @@
     {
      "name": "FlangeBearingMount",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/FlangeBearingMount.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/FlangeBearingMount.hx",
      "extends": [
       "FastenedAssembly"
      ],
@@ -56723,7 +54462,7 @@
     {
      "name": "NemaMotorMount",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/NemaMotorMount.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/NemaMotorMount.hx",
      "extends": [
       "FastenedAssembly"
      ],
@@ -56757,7 +54496,7 @@
     {
      "name": "ScrewBowlFeeder",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewBowlFeeder.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewBowlFeeder.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -56803,7 +54542,7 @@
     {
      "name": "ScrewFeederInterfaces",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewFeederInterfaces.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewFeederInterfaces.hx",
      "doc": "Separate commissioned feeder control service, independent of tightening program signals.",
      "fields": [
       {
@@ -56817,7 +54556,7 @@
     {
      "name": "ScrewPresenter",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewPresenter.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewPresenter.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -56840,7 +54579,7 @@
     {
      "name": "ScrewdriverBit",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewdriverBit.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewdriverBit.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56938,7 +54677,7 @@
     {
      "name": "ScrewdriverCarrier",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewdriverCarrier.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewdriverCarrier.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -56977,7 +54716,7 @@
     {
      "name": "ScrewdriverFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewdriverFacet.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewdriverFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -57072,7 +54811,7 @@
     {
      "name": "ScrewdriverHousing",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewdriverHousing.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewdriverHousing.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57117,7 +54856,7 @@
     {
      "name": "ScrewdriverSpindle",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewdriverSpindle.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewdriverSpindle.hx",
      "extends": [
       "MachineAssembly"
      ],
@@ -57145,7 +54884,7 @@
     {
      "name": "ScrewdriverVacuumNose",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewdriverBit.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewdriverBit.hx",
      "fields": [
       {
        "name": "boreRadius",
@@ -57168,7 +54907,7 @@
     {
      "name": "ScrewdrivingInterfaces",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/ScrewdrivingInterfaces.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/ScrewdrivingInterfaces.hx",
      "doc": "Service interfaces of the assumed screwdriving equipment.",
      "fields": [
       {
@@ -57200,7 +54939,7 @@
     {
      "name": "TighteningAngleWindow",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/Fastening.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/Fastening.hx",
      "fields": [
       {
        "name": "maximum",
@@ -57218,7 +54957,7 @@
     {
      "name": "TighteningControlInterface",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/TighteningControlInterface.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/TighteningControlInterface.hx",
      "doc": "Controller connection, independent of the tightening process.",
      "fields": [
       {
@@ -57236,7 +54975,7 @@
     {
      "name": "TighteningController",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/TighteningController.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/TighteningController.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -57269,7 +55008,7 @@
     {
      "name": "TighteningSupplyFacet",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/TighteningSupplyFacet.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/TighteningSupplyFacet.hx",
      "implements": [
       "ComponentFacet"
      ],
@@ -57315,7 +55054,7 @@
     {
      "name": "TighteningTorqueTarget",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/screwdriving/Fastening.hx",
+     "file": "manufacturing/machinekit/screwdriving/haxe/machinekit/screwdriving/Fastening.hx",
      "fields": [
       {
        "name": "source",
@@ -62991,6 +60730,81 @@
      ]
     },
     {
+     "name": "MachinedPlate",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/structural/MachinedPlate.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Mounting plate, centred in X/Y with its bottom at Z=0.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "motor",
+       "kind": "var",
+       "signature": ":Null<MachineComponent>",
+       "final": true
+      },
+      {
+       "name": "motorFace",
+       "kind": "var",
+       "signature": ":Null<AssemblyFrame>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(drawing:Null<String>, name:String, width:Float, depth:Float, height:Float, ?motor:MachineComponent, ?motorFace:AssemblyFrame)"
+      },
+      {
+       "name": "number",
+       "kind": "method",
+       "signature": "(value:Float):String",
+       "static": true
+      },
+      {
+       "name": "frameKey",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame):String",
+       "static": true
+      },
+      {
+       "name": "revisionFingerprint",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Code-only components override this when their generator inputs are declared."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
      "name": "MineralCasting",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/structural/MineralCasting.hx",
@@ -63244,7 +61058,7 @@
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/structural/MountDrilledPlate.hx",
      "extends": [
-      "GantryPlate"
+      "MachinedPlate"
      ],
      "doc": "Machined host plate. Thin pads remain clearance-only; thick-host taps require\ntheir explicit material/engagement policy, never a C45 insert assumption.",
      "fields": [
@@ -68101,7 +65915,7 @@
     {
      "name": "CalibrationBoard",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/vision/CalibrationBoard.hx",
+     "file": "manufacturing/machinekit/vision/haxe/machinekit/vision/CalibrationBoard.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -68187,7 +66001,7 @@
     {
      "name": "CameraBracket",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/vision/CameraBracket.hx",
+     "file": "manufacturing/machinekit/vision/haxe/machinekit/vision/CameraBracket.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -68255,7 +66069,7 @@
     {
      "name": "DepthCamera",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/vision/DepthCamera.hx",
+     "file": "manufacturing/machinekit/vision/haxe/machinekit/vision/DepthCamera.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -68331,7 +66145,7 @@
     {
      "name": "FiducialMarker",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/vision/FiducialMarker.hx",
+     "file": "manufacturing/machinekit/vision/haxe/machinekit/vision/FiducialMarker.hx",
      "extends": [
       "MachineComponent"
      ],
@@ -68419,14 +66233,28 @@
     {
      "name": "VisionComponents",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/vision/VisionComponents.hx",
-     "doc": "The vision package's component recipes.",
+     "file": "manufacturing/machinekit/vision/haxe/machinekit/vision/VisionComponents.hx",
+     "doc": "The vision package's component recipes and catalogue classification.",
      "fields": [
       {
        "name": "register",
        "kind": "method",
        "signature": "(registry:ComponentRegistry):Void",
        "static": true
+      },
+      {
+       "name": "registry",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "A fresh registry holding MachineKit's built-in recipes plus all vision recipes."
+      },
+      {
+       "name": "registerDefault",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "Ensures all vision recipes are registered in `MachineKitComponents.defaultRegistry()`."
       }
      ]
     }

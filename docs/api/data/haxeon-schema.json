@@ -259,6 +259,16 @@
        "signature": ":Null<Expression>"
       },
       {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
        "name": "range",
        "kind": "var",
        "signature": ":Null<FieldRange>",
@@ -299,6 +309,20 @@
        "signature": "<T>(source:String, ?schema:Schema, ?context:Context):Result<T, String>",
        "static": true,
        "doc": "Resolve one HXON block into a typed record, including schema defaults and expressions."
+      },
+      {
+       "name": "bindStruct",
+       "kind": "method",
+       "signature": "<T>(source:String, ?context:Context, ?path:(Block) -> String, ?rootKind:String):Result<Binding<T>, String>",
+       "static": true,
+       "doc": "Derive a schema directly from struct `T` (via `Schema.fromType<T>()`) and bind an HXON source\ndocument into a typed `Binding<T>` with full provenance, validation, and lossless editing."
+      },
+      {
+       "name": "bindStructDocument",
+       "kind": "method",
+       "signature": "<T>(doc:Document, ?context:Context, ?path:(Block) -> String, ?rootKind:String):Result<Binding<T>, String>",
+       "static": true,
+       "doc": "Derive a schema directly from struct `T` and bind a parsed `Document` into a typed `Binding<T>`."
       },
       {
        "name": "bind",
@@ -1077,6 +1101,33 @@
        "doc": "Everything wrong with a schema document, for an editor."
       },
       {
+       "name": "fromStruct",
+       "kind": "method",
+       "signature": "(info:TypeInfo, ?rootKind:String, ?jsonSchema:JsonValue):Result<Schema, String>",
+       "static": true,
+       "doc": "Derive a complete `Schema` from a struct's `TypeInfo` descriptor (with annotations, bounds, defaults, and nested block structs)."
+      },
+      {
+       "name": "fromType",
+       "kind": "method",
+       "signature": "<T>(?rootKind:String):Result<Schema, String>",
+       "static": true,
+       "doc": "Derive a complete `Schema` directly from a Haxeon struct type `T`, including `enum:String` choices and doc comments."
+      },
+      {
+       "name": "exportHxon",
+       "kind": "method",
+       "signature": "(schema:Schema):String",
+       "static": true,
+       "doc": "Export a `Schema` as deterministic canonical `.schema.hxon` text."
+      },
+      {
+       "name": "toHxon",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Export this schema as deterministic canonical `.schema.hxon` text."
+      },
+      {
        "name": "derive",
        "kind": "method",
        "signature": "<T>():Result<Schema, String>",
@@ -1115,6 +1166,154 @@
        "kind": "method",
        "signature": "(doc:Document, context:Context, path:(Block) -> String):Array<Problem>",
        "doc": "Everything wrong with a document, for an editor, which knows neither the units and functions of the host nor how it names\nblocks in formulas. A value that depends on one `context` lacks, or on a path that names no field, is not judged."
+      }
+     ]
+    },
+    {
+     "name": "StructSchema",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/StructSchema.hx",
+     "doc": "Derives first-class HXON `Schema` contracts from Haxeon `TypeInfo` (and optional compile-time\n`JsonSchema`) and exports deterministic canonical `.schema.hxon` text.",
+     "fields": [
+      {
+       "name": "fromTypeInfo",
+       "kind": "method",
+       "signature": "(info:TypeInfo, ?rootKind:String, ?jsonSchema:JsonValue):Result<Schema, String>",
+       "static": true,
+       "doc": "Build a `Schema` from a struct's `TypeInfo` descriptor.\n\nSupports `Int` vs `Float`, `Bool`, `String`, `Null<T>`, `Array<T>`, scalar abstracts,\n`Quantity`, `BlockHeader` hierarchies (child block arrays), literal field defaults,\n`@:Quantity`, `@:Range`, `@:Choice`, `@:Doc`, `@:Reference`, `@:Default`, `@:Labels`,\nand `@:Block` annotations. When `jsonSchema` (from `std.wire.JsonSchema.of<T>()`) is\nsupplied, raw-value `enum:String` choices and doc comments are also inferred automatically."
+      },
+      {
+       "name": "exportHxon",
+       "kind": "method",
+       "signature": "(schema:Schema):String",
+       "static": true,
+       "doc": "Export `schema` as deterministic canonical `.schema.hxon` source text."
+      },
+      {
+       "name": "formatExpression",
+       "kind": "method",
+       "signature": "(expr:Expression):String",
+       "static": true,
+       "doc": "Render an HXON `Expression` back into valid HXON syntax."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "std.schema.meta",
+   "types": [
+    {
+     "name": "Block",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Block.hx",
+     "doc": "Overrides the HXON block kind name derived from a struct declaration.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "Choice",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Choice.hx",
+     "doc": "Lists comma-separated allowed string values for a `String` or `List<String>` field.",
+     "fields": [
+      {
+       "name": "values",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "Default",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Default.hx",
+     "doc": "Supplies an HXON default expression string (such as `\"2400mm\"` or `\"#hall.width / 2\"`) for a struct field.",
+     "fields": [
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "Doc",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Doc.hx",
+     "doc": "Documents a schema field or block for `.schema.hxon` export and inspectors.",
+     "fields": [
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "Labels",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Labels.hx",
+     "doc": "Declares the required label count on a block struct.",
+     "fields": [
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "Quantity",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Quantity.hx",
+     "doc": "Marks a `Float`, `Quantity`, or `Float`-backed scalar abstract field as a dimensioned HXON quantity.",
+     "fields": [
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ]
+    },
+    {
+     "name": "Range",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Range.hx",
+     "doc": "Declares inclusive numeric bounds (`min` and/or `max`, in base units for quantities) on a numeric field.",
+     "fields": [
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      }
+     ]
+    },
+    {
+     "name": "Reference",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/meta/Reference.hx",
+     "doc": "Marks a `String` (or `List<String>` / `Null<String>`) field as a block `#id` reference, optionally constrained to `kind`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":Null<String>"
       }
      ]
     }

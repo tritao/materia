@@ -130,6 +130,12 @@ if(RK_BUILD_SIMKIT)
         add_test(NAME robotkit_simkit COMMAND robotkit_simkit_tests)
         set_tests_properties(robotkit_simkit PROPERTIES LABELS "robot;runtime;simkit"
             TIMEOUT 30)
+        add_executable(robotkit_simkit_exit_tests runtime/tests/exit_with_live_simulation.cpp)
+        target_compile_features(robotkit_simkit_exit_tests PRIVATE cxx_std_20)
+        target_link_libraries(robotkit_simkit_exit_tests PRIVATE RobotKit::runtime)
+        add_test(NAME robotkit_simkit_exit COMMAND robotkit_simkit_exit_tests)
+        set_tests_properties(robotkit_simkit_exit PROPERTIES LABELS "robot;runtime;simkit"
+            TIMEOUT 30)
         if(TARGET NativeKit::sim_mujoco)
             add_executable(robotkit_brake_simulation_tests runtime/tests/brake_simulation.cpp)
             target_compile_features(robotkit_brake_simulation_tests PRIVATE cxx_std_20)

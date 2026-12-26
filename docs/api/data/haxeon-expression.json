@@ -38,7 +38,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(context:Context, bindings:Map<String, Expression>)"
+       "signature": "(context:Context, bindings:Map<String, Expression>, ?aliases:Map<String, String>)"
       },
       {
        "name": "evaluatedKeys",
@@ -55,7 +55,7 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(inputs:Map<String, Expression>, ?context:Context, ?invalidate:Array<String>):Evaluator",
+       "signature": "(inputs:Map<String, Expression>, ?context:Context, ?invalidate:Array<String>, ?aliases:Map<String, String>):Evaluator",
        "doc": "Start an independent pass. Supply all current expressions, including unchanged ones."
       },
       {
@@ -112,6 +112,12 @@
        "kind": "case",
        "signature": "(id:String)",
        "doc": "`#id`: a block named by its ID. It evaluates to the ID's text; whether the block exists is the host's to check."
+      },
+      {
+       "name": "ReferencePath",
+       "kind": "case",
+       "signature": "(id:String, parts:Array<String>)",
+       "doc": "`#id.field`: a field of the block named by `#id`."
       },
       {
        "name": "Items",

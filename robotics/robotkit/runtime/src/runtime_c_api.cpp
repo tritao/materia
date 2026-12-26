@@ -20,9 +20,18 @@
 
 namespace {
 
-std::mutex registry_mutex;
-std::unordered_map<rk_robot_runtime, std::shared_ptr<robotkit::RobotRuntime>> runtimes;
-rk_robot_runtime next_runtime = 1;
+struct RuntimeTable {
+    std::mutex mutex;
+    std::unordered_map<rk_robot_runtime, std::shared_ptr<robotkit::RobotRuntime>> runtimes;
+    rk_robot_runtime next_runtime = 1;
+};
+
+RuntimeTable &runtime_table() noexcept {
+    // Immortal handle table prevents cross-TU static destruction order issues if a simulation
+    // or host runtime exits with live handles (e.g., after an uncaught exception).
+    static auto *const table = new RuntimeTable();
+    return *table;
+}
 
 std::chrono::nanoseconds owner_period(const rk_robot_runtime_blueprint &blueprint) {
     return std::chrono::nanoseconds(blueprint.owner_period_ns == 0
@@ -34,29 +43,32 @@ std::chrono::nanoseconds owner_period(const rk_robot_runtime_blueprint &blueprin
 namespace robotkit::internal {
 
 std::shared_ptr<RobotRuntime> resolve_runtime(rk_robot_runtime handle) {
-    std::lock_guard lock(registry_mutex);
-    const auto found = runtimes.find(handle);
-    return found == runtimes.end() ? nullptr : found->second;
+    auto &table = runtime_table();
+    std::lock_guard lock(table.mutex);
+    const auto found = table.runtimes.find(handle);
+    return found == table.runtimes.end() ? nullptr : found->second;
 }
 
 rk_robot_runtime register_runtime(std::shared_ptr<RobotRuntime> runtime) {
-    std::lock_guard lock(registry_mutex);
-    while (next_runtime == RK_INVALID_ROBOT_RUNTIME || runtimes.count(next_runtime) != 0)
-        ++next_runtime;
-    const auto handle = next_runtime++;
-    runtimes.emplace(handle, std::move(runtime));
+    auto &table = runtime_table();
+    std::lock_guard lock(table.mutex);
+    while (table.next_runtime == RK_INVALID_ROBOT_RUNTIME || table.runtimes.count(table.next_runtime) != 0)
+        ++table.next_runtime;
+    const auto handle = table.next_runtime++;
+    table.runtimes.emplace(handle, std::move(runtime));
     return handle;
 }
 
 void destroy_runtime(rk_robot_runtime handle) {
     std::shared_ptr<RobotRuntime> released;
     {
-        std::lock_guard lock(registry_mutex);
-        const auto found = runtimes.find(handle);
-        if (found == runtimes.end())
+        auto &table = runtime_table();
+        std::lock_guard lock(table.mutex);
+        const auto found = table.runtimes.find(handle);
+        if (found == table.runtimes.end())
             return;
         released = std::move(found->second);
-        runtimes.erase(found);
+        table.runtimes.erase(found);
     }
 }
 

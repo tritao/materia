@@ -83,13 +83,19 @@ struct Reader {
   std::string topic;
   std::string schema;
 };
-std::mutex RegistryMutex;
-uint32_t NextHandle = 1;
-std::unordered_map<uint32_t, std::shared_ptr<Writer>> Writers;
-std::unordered_map<uint32_t, std::shared_ptr<Reader>> Readers;
+struct RecordingRegistry {
+  std::mutex mutex;
+  uint32_t nextHandle = 1;
+  std::unordered_map<uint32_t, std::shared_ptr<Writer>> writers;
+  std::unordered_map<uint32_t, std::shared_ptr<Reader>> readers;
+};
+RecordingRegistry& recordingRegistry() noexcept {
+  static auto* const instance = new RecordingRegistry();
+  return *instance;
+}
 
 template<class T> std::shared_ptr<T> lookup(std::unordered_map<uint32_t,std::shared_ptr<T>>& values, uint32_t id) {
-  std::lock_guard lock(RegistryMutex);
+  std::lock_guard lock(recordingRegistry().mutex);
   auto found = values.find(id);
   return found == values.end() ? nullptr : found->second;
 }
@@ -196,7 +202,7 @@ rk_result rk_recording_writer_create(const char* path, uint64_t capacity,
     auto result = writer->output.write(metadata);
     if (!result.ok()) { writer->output.close(); std::filesystem::remove(marker); return RK_ERROR_BACKEND; }
     writer->thread = std::thread(writerMain, writer);
-    { std::lock_guard lock(RegistryMutex); out->id = NextHandle++; Writers[out->id] = writer; }
+    { auto& reg = recordingRegistry(); std::lock_guard lock(reg.mutex); out->id = reg.nextHandle++; reg.writers[out->id] = writer; }
     return RK_OK;
   } catch (...) { return RK_ERROR_OUT_OF_MEMORY; }
 }
@@ -204,7 +210,7 @@ rk_result rk_recording_writer_register_channel(rk_recording_writer_handle handle
     const char* topic, const char* schema_name, const char* schema_encoding,
     const uint8_t* schema_data, uint32_t schema_data_len, const char* message_encoding,
     uint32_t* out_channel_id) {
-  auto writer = lookup(Writers, handle.id);
+  auto writer = lookup(recordingRegistry().writers, handle.id);
   if (!writer) return RK_ERROR_INVALID_HANDLE;
   if (!validText(topic) || std::strlen(topic) >= 128 || !validText(schema_name) ||
       !validText(schema_encoding) || !schema_data || !schema_data_len ||
@@ -232,7 +238,7 @@ rk_result rk_recording_writer_register_channel(rk_recording_writer_handle handle
 }
 rk_result rk_recording_writer_enqueue(rk_recording_writer_handle handle, uint32_t channel_id,
     uint64_t ordinal, uint64_t timestamp, const uint8_t* payload, uint32_t size) {
-  auto writer = lookup(Writers, handle.id);
+  auto writer = lookup(recordingRegistry().writers, handle.id);
   if (!writer) return RK_ERROR_INVALID_HANDLE;
   if (!channel_id || (!payload && size)) return RK_ERROR_INVALID_ARGUMENT;
   std::lock_guard lock(writer->mutex);
@@ -251,7 +257,7 @@ rk_result rk_recording_writer_enqueue(rk_recording_writer_handle handle, uint32_
   return RK_OK;
 }
 rk_result rk_recording_writer_get_status(rk_recording_writer_handle handle, rk_recording_writer_status* status) {
-  auto writer=lookup(Writers,handle.id);if(!writer)return RK_ERROR_INVALID_HANDLE;
+  auto writer=lookup(recordingRegistry().writers,handle.id);if(!writer)return RK_ERROR_INVALID_HANDLE;
   if(!status||status->struct_size<sizeof(*status))return RK_ERROR_INVALID_ARGUMENT;
   std::lock_guard lock(writer->mutex);
   status->state=writer->state;status->accepted=writer->accepted;status->written=writer->written;
@@ -261,7 +267,7 @@ rk_result rk_recording_writer_get_status(rk_recording_writer_handle handle, rk_r
   return RK_OK;
 }
 rk_result rk_recording_writer_finish(rk_recording_writer_handle handle) {
-  auto writer=lookup(Writers,handle.id);if(!writer)return RK_ERROR_INVALID_HANDLE;
+  auto writer=lookup(recordingRegistry().writers,handle.id);if(!writer)return RK_ERROR_INVALID_HANDLE;
   {std::lock_guard lock(writer->mutex);writer->stopping=true;if(writer->state==RK_RECORDING_OPEN)writer->state=RK_RECORDING_CLOSING;}
   writer->cv.notify_all();if(writer->thread.joinable())writer->thread.join();
   std::lock_guard lock(writer->mutex);writeStatus(writer);
@@ -270,7 +276,7 @@ rk_result rk_recording_writer_finish(rk_recording_writer_handle handle) {
 }
 void rk_recording_writer_destroy(rk_recording_writer_handle handle) {
   std::shared_ptr<Writer> writer;
-  {std::lock_guard lock(RegistryMutex);auto found=Writers.find(handle.id);if(found==Writers.end())return;writer=found->second;Writers.erase(found);}
+  {auto& reg=recordingRegistry();std::lock_guard lock(reg.mutex);auto found=reg.writers.find(handle.id);if(found==reg.writers.end())return;writer=found->second;reg.writers.erase(found);}
   {std::lock_guard lock(writer->mutex);if(writer->state==RK_RECORDING_OPEN){writer->error="writer destroyed without finish";writer->state=RK_RECORDING_FAILED;}writer->stopping=true;writeStatus(writer);}
   writer->cv.notify_all();if(writer->thread.joinable())writer->thread.join();
 }
@@ -295,11 +301,11 @@ rk_result rk_recording_reader_open(const char* path,rk_recording_reader_handle* 
     if (!currentVersion) return RK_ERROR_UNSUPPORTED;
     reader->messages.emplace(reader->mcap.readMessages([raw=reader.get()](const mcap::Status&){raw->damaged=true;}));
     reader->iterator.emplace(reader->messages->begin());
-    {std::lock_guard lock(RegistryMutex);out->id=NextHandle++;Readers[out->id]=reader;}return RK_OK;
+    {auto& reg=recordingRegistry();std::lock_guard lock(reg.mutex);out->id=reg.nextHandle++;reg.readers[out->id]=reader;}return RK_OK;
   } catch(...) {return RK_ERROR_BACKEND;}
 }
 rk_result rk_recording_reader_next(rk_recording_reader_handle handle,rk_recording_message* message,uint8_t* payload,uint32_t* size) {
-  auto reader=lookup(Readers,handle.id);if(!reader)return RK_ERROR_INVALID_HANDLE;
+  auto reader=lookup(recordingRegistry().readers,handle.id);if(!reader)return RK_ERROR_INVALID_HANDLE;
   if(!message||message->struct_size<sizeof(*message)||!size)return RK_ERROR_INVALID_ARGUMENT;
   if(!reader->current){auto status=validateAndCache(reader);if(status!=RK_OK)return status;}
   auto& item=*reader->current;message->schema_version=9;
@@ -310,7 +316,7 @@ rk_result rk_recording_reader_next(rk_recording_reader_handle handle,rk_recordin
   std::memcpy(payload,item.data.data(),item.data.size());*size=item.data.size();reader->current.reset();return RK_OK;
 }
 rk_result rk_recording_reader_schema(rk_recording_reader_handle handle,uint8_t* schema,uint32_t* size) {
-  auto reader=lookup(Readers,handle.id);if(!reader)return RK_ERROR_INVALID_HANDLE;
+  auto reader=lookup(recordingRegistry().readers,handle.id);if(!reader)return RK_ERROR_INVALID_HANDLE;
   if(!size)return RK_ERROR_INVALID_ARGUMENT;
   if(!schema||*size<reader->schema.size()){
     *size=reader->schema.size();return RK_ERROR_LIMIT;
@@ -318,5 +324,5 @@ rk_result rk_recording_reader_schema(rk_recording_reader_handle handle,uint8_t* 
   if(!reader->schema.empty())std::memcpy(schema,reader->schema.data(),reader->schema.size());
   *size=reader->schema.size();return RK_OK;
 }
-void rk_recording_reader_destroy(rk_recording_reader_handle handle){std::lock_guard lock(RegistryMutex);Readers.erase(handle.id);}
+void rk_recording_reader_destroy(rk_recording_reader_handle handle){auto& reg=recordingRegistry();std::lock_guard lock(reg.mutex);reg.readers.erase(handle.id);}
 }
