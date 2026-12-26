@@ -1,0 +1,546 @@
+import componentkit.Blueprint;
+import componentkit.ComponentDescriptor;
+import componentkit.ComponentRegistry;
+import machinekit.component.MachineKitBlueprints;
+import nativekit.sim.MotionType;
+import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.PurePartComponent;
+import simkit.assembly.AssemblyArticulationCompiler;
+import simkit.assembly.AssemblyPoseMath;
+import simkit.assembly.AssemblySimBridge;
+import simkit.assembly.AssemblySimModel.AssemblyBackend;
+import simkit.assembly.AssemblySimModel.AssemblyCollisionMode;
+import simkit.assembly.AssemblySimModel.AssemblyJointKind;
+import spatialkit.Transform3;
+import std.expression.Value;
+import std.test.Expect;
+
+/**
+ * Pure-data articulation compiler + live headless SimKit/MuJoCo verification tests
+ * for direct `.assembly.hxon` -> SimKit/MuJoCo simulation (zero legacy MachineKit wrappers).
+ */
+class AssemblySimBridgeTests {
+  static final ROBOT_ARM_ASSEMBLY = Embed.text("../../../../../machines/robot-arm/robot-arm.assembly.hxon");
+  static final ROBOT_ARM_PEDESTAL = Embed.text("../../../../../machines/robot-arm/parts/robot-pedestal.part.hxon");
+
+  static final PICKING_ASSEMBLY = Embed.text("../../../../../machines/picking-station/picking-station.assembly.hxon");
+  static final PICKING_TOTE = Embed.text("../../../../../machines/picking-station/parts/picking-tote.part.hxon");
+
+  static final TENDING_ASSEMBLY = Embed.text("../../../../../machines/machine-tending/machine-tending.assembly.hxon");
+  static final TENDING_CNC_BASE = Embed.text("../../../../../machines/machine-tending/parts/cnc-column-base.part.hxon");
+  static final TENDING_DRAWER =
+    Embed.text("../../../../../machines/machine-tending/parts/tending-drawer-tray.part.hxon");
+
+  static function main():Void {
+    testPoseMathRoundTrip();
+    testSyntheticMultiJointCompileAndSim();
+    testSubAssemblyExpansionAndMotion();
+    testRedundantFixedMateAndCollisionModes();
+    testRealPickingStationMujoco();
+    testRealMachineTendingMujoco();
+    println("SimKit assembly bridge tests PASSED (pose math, synthetic multi-joint, sub-assemblies, picking-station, machine-tending)");
+  }
+
+  static function approx(a:Float, b:Float, tol:Float, msg:String):Void {
+    if (!Math.isFinite(a) || !Math.isFinite(b) || Math.abs(a - b) > tol) {
+      throw '$msg: expected $b (+/- $tol), got $a (diff=${Math.abs(a - b)})';
+    }
+  }
+
+  static function assertPosesMatch(actual:Transform3, expectedBp:BlueprintPose, posTolM:Float, rotTolRad:Float,
+      label:String):Void {
+    final expected = AssemblyPoseMath.blueprintPoseToTransform3(expectedBp);
+    final posErr = AssemblyPoseMath.positionDistanceM(actual, expected);
+    final rotErr = AssemblyPoseMath.angularDistanceRad(actual, expected);
+    if (!Math.isFinite(posErr) || posErr > posTolM) {
+      throw '$label position mismatch: err=${posErr}m (tol=${posTolM}m), actual=(${actual.x}, ${actual.y}, ${actual.z}), expected=(${expected.x}, ${expected.y}, ${expected.z})';
+    }
+    if (!Math.isFinite(rotErr) || rotErr > rotTolRad) {
+      throw '$label rotation mismatch: err=${rotErr}rad (tol=${rotTolRad}rad)';
+    }
+  }
+
+  static function testPoseMathRoundTrip():Void {
+    final samples:Array<BlueprintPose> = [
+      BlueprintPose.identity(),
+      BlueprintPose.translate(125.0, -340.0, 850.0),
+      // 90 deg yaw (+Z)
+      new BlueprintPose(10.0, 20.0, 30.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0),
+      // 180 deg about X (r00 largest branch)
+      new BlueprintPose(-50.0, 0.0, 100.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0),
+      // 180 deg about Y (r11 largest branch)
+      new BlueprintPose(0.0, 75.0, -25.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0),
+      // 180 deg about Z (r22 largest branch)
+      new BlueprintPose(300.0, 400.0, 500.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0)
+    ];
+    for (i in 0...samples.length) {
+      final orig = samples[i];
+      final t = AssemblyPoseMath.blueprintPoseToTransform3(orig);
+      final back = AssemblyPoseMath.transform3ToBlueprintPose(t);
+      approx(back.ox, orig.ox, 1e-6, 'sample $i ox');
+      approx(back.oy, orig.oy, 1e-6, 'sample $i oy');
+      approx(back.oz, orig.oz, 1e-6, 'sample $i oz');
+      approx(back.xx, orig.xx, 1e-6, 'sample $i xx');
+      approx(back.xy, orig.xy, 1e-6, 'sample $i xy');
+      approx(back.xz, orig.xz, 1e-6, 'sample $i xz');
+      approx(back.yx, orig.yx, 1e-6, 'sample $i yx');
+      approx(back.yy, orig.yy, 1e-6, 'sample $i yy');
+      approx(back.yz, orig.yz, 1e-6, 'sample $i yz');
+      approx(back.zx, orig.zx, 1e-6, 'sample $i zx');
+      approx(back.zy, orig.zy, 1e-6, 'sample $i zy');
+      approx(back.zz, orig.zz, 1e-6, 'sample $i zz');
+    }
+  }
+
+  static function makeBoxComponent(id:String, sxMm:Float, syMm:Float, szMm:Float, massKg:Float,
+      ports:Array<BlueprintPort>):ComponentDescriptor {
+    final features = [
+      new BlueprintFeature("body", "box", [
+        "x" => Number(sxMm, "length"),
+        "y" => Number(syMm, "length"),
+        "z" => Number(szMm, "length")
+      ])
+    ];
+    final facets = [
+      new BlueprintFacet("machinekit.purchasing", [
+        "partNumber" => Text('TEST-$id'),
+        "mass" => Number(massKg, "mass")
+      ])
+    ];
+    final bp = new Blueprint(id, "1.0.0", FeatureGraph(features), ports, facets, []);
+    return new ComponentDescriptor(id, id, "1.0.0", Code, [], [], (_inputs, _host) -> Ok(bp),
+      (_inputs, _host) -> new InterfaceState(new Map(), []));
+  }
+
+  static function buildSyntheticRegistry():ComponentRegistry {
+    final registry = new ComponentRegistry();
+    registry.register(makeBoxComponent("test.base", 200.0, 200.0, 100.0, 10.0, [
+      BlueprintPort.datum("top", "mount", BlueprintPose.translate(0.0, 0.0, 100.0))
+    ])).unwrap();
+    registry.register(makeBoxComponent("test.link", 300.0, 60.0, 60.0, 2.5, [
+      BlueprintPort.datum("in", "mount", BlueprintPose.identity()),
+      BlueprintPort.datum("out", "mount", BlueprintPose.translate(300.0, 0.0, 0.0))
+    ])).unwrap();
+    registry.register(makeBoxComponent("test.slider", 80.0, 80.0, 80.0, 1.5, [
+      BlueprintPort.datum("in", "mount", BlueprintPose.identity()),
+      BlueprintPort.datum("out", "mount", BlueprintPose.translate(0.0, 0.0, 80.0))
+    ])).unwrap();
+    registry.register(makeBoxComponent("test.wrist", 50.0, 50.0, 120.0, 1.0, [
+      BlueprintPort.datum("in", "mount", BlueprintPose.identity()),
+      BlueprintPort.datum("tip", "mount", BlueprintPose.translate(0.0, 0.0, 120.0))
+    ])).unwrap();
+    registry.register(makeBoxComponent("test.tool", 40.0, 40.0, 90.0, 0.5, [
+      BlueprintPort.datum("mount", "mount", BlueprintPose.identity()),
+      BlueprintPort.datum("tcp", "tcp", BlueprintPose.translate(0.0, 0.0, 90.0))
+    ])).unwrap();
+    return registry;
+  }
+
+  static final SYNTHETIC_CHAIN_HXON = '
+assembly "Synthetic 4-Joint Kinematic Chain" #synth_chain {
+  length_unit = "mm"
+
+  use "base" { component = "test.base" version = "1.0.0" }
+  use "link" { component = "test.link" version = "1.0.0" }
+  use "slider" { component = "test.slider" version = "1.0.0" }
+  use "wrist" { component = "test.wrist" version = "1.0.0" }
+  use "tool" { component = "test.tool" version = "1.0.0" }
+
+  component "Base Pedestal" #base {
+    of = "base"
+    x = 100mm
+    y = -50mm
+    z = 0mm
+    yaw = 30deg
+  }
+  component "Turret Link" #link1 {
+    of = "link"
+  }
+  component "Slide Carriage" #slider {
+    of = "slider"
+  }
+  component "Spinning Wrist" #wrist {
+    of = "wrist"
+  }
+  component "Fixed Tool" #end_effector {
+    of = "tool"
+  }
+
+  mate "Base Yaw Revolute" #j_yaw {
+    from = "base.top"
+    to = "link1.in"
+    kind = "revolute"
+    axis = "z"
+    min = -90deg
+    max = 90deg
+    value = 15deg
+    home = 0deg
+  }
+  mate "Arm Prismatic Slide" #j_slide {
+    from = "link1.out"
+    to = "slider.in"
+    kind = "prismatic"
+    axis = "x"
+    min = 0mm
+    max = 200mm
+    value = 40mm
+    home = 10mm
+  }
+  mate "Wrist Continuous Roll" #j_spin {
+    from = "slider.out"
+    to = "wrist.in"
+    kind = "continuous"
+    axis = "y"
+    value = 0deg
+    home = 0deg
+  }
+  mate "Tool Fixed Mount" #m_tool {
+    from = "wrist.tip"
+    to = "end_effector.mount"
+    kind = "fixed"
+  }
+}
+';
+
+  static function testSyntheticMultiJointCompileAndSim():Void {
+    final registry = buildSyntheticRegistry();
+    final evaluated = ComponentAssembly.open(SYNTHETIC_CHAIN_HXON, registry).unwrap();
+    Expect.that(!evaluated.hasErrors());
+    Expect.equal(evaluated.resolved.length, 5);
+    Expect.equal(evaluated.mates.length, 4);
+
+    // 1. Pure-data compilation checks.
+    final model = AssemblyArticulationCompiler.compile(evaluated, registry).unwrap();
+    Expect.equal(model.bodies.length, 5);
+    Expect.equal(model.joints.length, 4);
+    Expect.equal(model.actuatedJoints.length, 3);
+    Expect.equal(model.warnings.length, 0);
+
+    final baseSpec = model.body("base");
+    Expect.that(baseSpec != null);
+    if (baseSpec != null) {
+      Expect.equal(baseSpec.motionType, MotionType.Static);
+      approx(baseSpec.massKg, 0.0, 1e-9, "static base mass");
+      Expect.that(baseSpec.proxyBox != null);
+      if (baseSpec.proxyBox != null) {
+        approx(baseSpec.proxyBox.halfX, 0.1, 1e-6, "base halfX");
+        approx(baseSpec.proxyBox.halfY, 0.1, 1e-6, "base halfY");
+        approx(baseSpec.proxyBox.halfZ, 0.05, 1e-6, "base halfZ");
+      }
+    }
+
+    final linkSpec = model.body("link1");
+    Expect.that(linkSpec != null);
+    if (linkSpec != null) {
+      Expect.equal(linkSpec.motionType, MotionType.Dynamic);
+      approx(linkSpec.massKg, 2.5, 1e-6, "link1 explicit facet mass");
+      // Rest pose must be at q = 0 (NOT shifted by j_yaw = 15deg)!
+      final zeroEval = evaluated.withJointValues(["j_yaw" => 0.0, "j_slide" => 0.0, "j_spin" => 0.0],
+        registry).unwrap();
+      final zeroLink = zeroEval.occurrence("link1");
+      Expect.that(zeroLink != null);
+      if (zeroLink != null) assertPosesMatch(linkSpec.restWorldPose, zeroLink.pose, 1e-6, 1e-6, "link1 rest pose");
+    }
+
+    final jYaw = model.joint("j_yaw");
+    Expect.that(jYaw != null);
+    if (jYaw != null) {
+      Expect.equal(jYaw.kind, AssemblyJointKind.Revolute);
+      Expect.that(jYaw.limited);
+      approx(jYaw.lowerLimitSi, -Math.PI * 0.5, 1e-9, "j_yaw lowerLimit rad");
+      approx(jYaw.upperLimitSi, Math.PI * 0.5, 1e-9, "j_yaw upperLimit rad");
+      approx(jYaw.initialValueSi, 15.0 * AssemblyPoseMath.DEG_TO_RAD, 1e-9, "j_yaw initial rad");
+      approx(jYaw.homeValueSi, 0.0, 1e-9, "j_yaw home rad");
+    }
+
+    final jSlide = model.joint("j_slide");
+    Expect.that(jSlide != null);
+    if (jSlide != null) {
+      Expect.equal(jSlide.kind, AssemblyJointKind.Prismatic);
+      Expect.that(jSlide.limited);
+      approx(jSlide.lowerLimitSi, 0.0, 1e-9, "j_slide lowerLimit m");
+      approx(jSlide.upperLimitSi, 0.2, 1e-9, "j_slide upperLimit m");
+      approx(jSlide.initialValueSi, 0.04, 1e-9, "j_slide initial m");
+      approx(jSlide.homeValueSi, 0.01, 1e-9, "j_slide home m");
+    }
+
+    final jSpin = model.joint("j_spin");
+    Expect.that(jSpin != null);
+    if (jSpin != null) {
+      Expect.equal(jSpin.kind, AssemblyJointKind.Continuous);
+      Expect.that(!jSpin.limited);
+    }
+
+    final mTool = model.joint("m_tool");
+    Expect.that(mTool != null);
+    if (mTool != null) {
+      Expect.equal(mTool.kind, AssemblyJointKind.Fixed);
+      Expect.that(!mTool.isActuated());
+    }
+
+    // 2. Live MuJoCo execution & exact FK agreement against EvaluatedAssembly.withJointValues.
+    final bridge = AssemblySimBridge.fromEvaluated(evaluated, registry, AssemblyBackend.Mujoco, null, {
+      timestep: 0.005,
+      physicsSubsteps: 2,
+      gravity: [0.0, 0.0, -9.81]
+    }).unwrap();
+    defer bridge.dispose();
+
+    Expect.that(bridge.isFinite());
+    // Verify initial seeded poses match EvaluatedAssembly at (j_yaw=15deg, j_slide=40mm, j_spin=0deg).
+    for (occ in evaluated.resolved) {
+      assertPosesMatch(bridge.bodyPose(occ.id), occ.pose, 1e-3, 2e-3, 'initial MuJoCo ${occ.id}');
+    }
+
+    final configs:Array<Map<String, Float>> = [
+      ["j_yaw" => 45.0, "j_slide" => 120.0, "j_spin" => 180.0],
+      ["j_yaw" => -60.0, "j_slide" => 180.0, "j_spin" => 450.0],
+      ["j_yaw" => 0.0, "j_slide" => 0.0, "j_spin" => -90.0]
+    ];
+    for (cfgIndex in 0...configs.length) {
+      final targets = configs[cfgIndex];
+      final converged = bridge.driveToTargetsAuthoring(targets, 400, 1e-3);
+      Expect.that(converged);
+      Expect.that(bridge.isFinite());
+
+      final expectedEval = evaluated.withJointValues(targets, registry).unwrap();
+      for (occ in expectedEval.resolved) {
+        assertPosesMatch(bridge.bodyPose(occ.id), occ.pose, 2e-3, 1e-2, 'MuJoCo cfg $cfgIndex ${occ.id}');
+      }
+      // Also confirm authoring unit readout matches commanded targets.
+      approx(bridge.jointPositionAuthoring("j_yaw"), targets.get("j_yaw") ?? 0.0, 0.25, 'cfg $cfgIndex j_yaw deg');
+      approx(bridge.jointPositionAuthoring("j_slide"), targets.get("j_slide") ?? 0.0, 0.5, 'cfg $cfgIndex j_slide mm');
+      approx(bridge.jointPositionAuthoring("j_spin"), targets.get("j_spin") ?? 0.0, 0.5, 'cfg $cfgIndex j_spin deg');
+    }
+
+    // 3. Verify physical joint limit enforcement in MuJoCo (prismatic max = 200mm).
+    bridge.setJointTargetAuthoring("j_slide", 350.0, 50.0);
+    bridge.step(200);
+    Expect.that(bridge.isFinite());
+    final clampedMm = bridge.jointPositionAuthoring("j_slide");
+    if (clampedMm < 195.0 || clampedMm > 210.0) {
+      throw 'Expected MuJoCo physical limit to stop j_slide near 200mm, got ${clampedMm}mm';
+    }
+
+    // 4. Verify reset() restores initial state cleanly.
+    bridge.reset();
+    Expect.equal(bridge.stepCount(), 0);
+    approx(bridge.jointPositionAuthoring("j_yaw"), 15.0, 0.05, "reset j_yaw");
+    approx(bridge.jointPositionAuthoring("j_slide"), 40.0, 0.1, "reset j_slide");
+
+    // 5. Verify SimKit Core backend produces identical kinematics via setJointState + step.
+    final coreBridge = AssemblySimBridge.fromEvaluated(evaluated, registry, AssemblyBackend.Core).unwrap();
+    defer coreBridge.dispose();
+    final coreTargets:Map<String, Float> = ["j_yaw" => 40.0, "j_slide" => 150.0, "j_spin" => 90.0];
+    for (k => v in coreTargets) coreBridge.setJointStateAuthoring(k, v);
+    coreBridge.setJointTargetsAuthoring(coreTargets);
+    coreBridge.step(5);
+    Expect.that(coreBridge.isFinite());
+    final coreExpected = evaluated.withJointValues(coreTargets, registry).unwrap();
+    for (occ in coreExpected.resolved) {
+      assertPosesMatch(coreBridge.bodyPose(occ.id), occ.pose, 1e-3, 2e-3, 'Core backend ${occ.id}');
+    }
+  }
+
+  static function testSubAssemblyExpansionAndMotion():Void {
+    final registry = buildSyntheticRegistry();
+    final subSource =
+      '
+assembly "Tool Sub-Assembly" #tool_sub {
+  length_unit = "mm"
+  use "wrist" { component = "test.wrist" version = "1.0.0" }
+  use "tool" { component = "test.tool" version = "1.0.0" }
+  component "Sub Wrist" #sub_wrist { of = "wrist" x = 0mm y = 0mm z = 0mm }
+  component "Sub Tool" #sub_tool { of = "tool" }
+  mate "Sub Tool Weld" #m_sub { from = "sub_wrist.tip" to = "sub_tool.mount" kind = "fixed" }
+  port "in" { target = "sub_wrist.in" }
+  port "tcp" { target = "sub_tool.tcp" }
+}
+';
+    ComponentAssembly.registerSubAssembly(registry, "test.tool_sub", "1.0.0", subSource).unwrap();
+
+    final parentSource =
+      '
+assembly "Parent With Articulated Sub-Assembly" #parent_sub {
+  length_unit = "mm"
+  use "base" { component = "test.base" version = "1.0.0" }
+  use "tool_sub" { component = "test.tool_sub" version = "1.0.0" }
+  component "Base" #base { of = "base" x = 0mm y = 0mm z = 0mm }
+  component "Mounted Sub" #mounted_sub { of = "tool_sub" }
+  mate "Sub Revolute" #j_sub {
+    from = "base.top"
+    to = "mounted_sub.in"
+    kind = "revolute"
+    axis = "x"
+    min = -90deg
+    max = 90deg
+    value = 0deg
+    home = 0deg
+  }
+}
+';
+    final evaluated = ComponentAssembly.open(parentSource, registry).unwrap();
+    Expect.that(!evaluated.hasErrors());
+
+    final model = AssemblyArticulationCompiler.compile(evaluated, registry).unwrap();
+    // Expect: base, mounted_sub (container), mounted_sub/sub_wrist, mounted_sub/sub_tool
+    Expect.equal(model.bodies.length, 4);
+    Expect.that(model.body("mounted_sub")?.isSubAssemblyContainer == true);
+    Expect.that(model.body("mounted_sub/sub_wrist") != null);
+    Expect.that(model.body("mounted_sub/sub_tool") != null);
+
+    final bridge = AssemblySimBridge.fromModel(model, AssemblyBackend.Mujoco).unwrap();
+    defer bridge.dispose();
+
+    final beforeTip = bridge.bodyPose("mounted_sub/sub_tool");
+    approx(beforeTip.x, 0.0, 1e-3, "sub_tool rest x");
+    approx(beforeTip.y, 0.0, 1e-3, "sub_tool rest y");
+    approx(beforeTip.z, 0.22, 1e-3, "sub_tool rest z (100+120mm)");
+
+    final converged = bridge.driveToTargetsAuthoring(["j_sub" => 90.0], 300, 1e-3);
+    Expect.that(converged);
+    Expect.that(bridge.isFinite());
+
+    // Rotating +90deg about +X through pivot (0, 0, 0.1) maps (0, 0, 0.22) -> (0, -0.12, 0.1)!
+    final afterTip = bridge.bodyPose("mounted_sub/sub_tool");
+    approx(afterTip.x, 0.0, 2e-3, "sub_tool rotated x");
+    approx(afterTip.y, -0.12, 2e-3, "sub_tool rotated y");
+    approx(afterTip.z, 0.1, 2e-3, "sub_tool rotated z");
+  }
+
+  static function testRedundantFixedMateAndCollisionModes():Void {
+    final registry = buildSyntheticRegistry();
+    final loopSource =
+      '
+assembly "Redundant Fixed Mate Loop" #loop_asm {
+  length_unit = "mm"
+  use "base" { component = "test.base" version = "1.0.0" }
+  use "link" { component = "test.link" version = "1.0.0" }
+  component "Base A" #a { of = "base" x = 0mm y = 0mm z = 0mm }
+  component "Link B" #b { of = "link" }
+  mate "Primary Fixed" #m1 { from = "a.top" to = "b.in" kind = "fixed" }
+  mate "Redundant Fixed" #m2 { from = "b.in" to = "a.top" kind = "fixed" }
+}
+';
+    final evaluated = ComponentAssembly.open(loopSource, registry).unwrap();
+    final model = AssemblyArticulationCompiler.compile(evaluated, registry).unwrap();
+    Expect.equal(model.bodies.length, 2);
+    Expect.equal(model.joints.length, 1);
+    Expect.equal(model.warnings.length, 1);
+
+    for (mode in [
+      AssemblyCollisionMode.NoSelfCollision,
+      AssemblyCollisionMode.RestFiltered,
+      AssemblyCollisionMode.Disabled
+    ]) {
+      final b = AssemblySimBridge.fromModel(model, AssemblyBackend.Mujoco, {collisionMode: mode}).unwrap();
+      b.step(10);
+      Expect.that(b.isFinite());
+      b.dispose();
+    }
+  }
+
+  static function buildMachinesRegistry():ComponentRegistry {
+    final registry = new ComponentRegistry();
+    MachineKitBlueprints.registerAll(registry).unwrap();
+    registry.register(PurePartComponent.describe("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL,
+      "1.0.0").unwrap()).unwrap();
+    registry.register(PurePartComponent.describe("machines.picking-station.picking-tote", PICKING_TOTE,
+      "1.0.0").unwrap()).unwrap();
+    registry.register(PurePartComponent.describe("machines.machine-tending.cnc-column-base", TENDING_CNC_BASE,
+      "1.0.0").unwrap()).unwrap();
+    registry.register(PurePartComponent.describe("machines.machine-tending.tending-drawer-tray", TENDING_DRAWER,
+      "1.0.0").unwrap()).unwrap();
+    ComponentAssembly.registerSubAssembly(registry, "machines.robot-arm", "1.0.0", ROBOT_ARM_ASSEMBLY).unwrap();
+    return registry;
+  }
+
+  static function testRealPickingStationMujoco():Void {
+    final registry = buildMachinesRegistry();
+    final evaluated = ComponentAssembly.open(PICKING_ASSEMBLY, registry).unwrap();
+    Expect.that(!evaluated.hasErrors());
+    Expect.equal(evaluated.resolved.length, 6);
+
+    final bridge = AssemblySimBridge.fromEvaluated(evaluated, registry, AssemblyBackend.Mujoco, null, {
+      timestep: 0.005,
+      physicsSubsteps: 2,
+      gravity: [0.0, 0.0, -9.81]
+    }).unwrap();
+    defer bridge.dispose();
+
+    Expect.equal(bridge.model.bodies.length, 6);
+    Expect.equal(bridge.model.actuatedJoints.length, 1);
+    final shuttleJoint = bridge.model.joint("j_tote_shuttle");
+    Expect.that(shuttleJoint != null);
+    if (shuttleJoint != null) {
+      Expect.equal(shuttleJoint.kind, AssemblyJointKind.Prismatic);
+      Expect.that(shuttleJoint.limited);
+      approx(shuttleJoint.lowerLimitSi, 0.0, 1e-9, "picking-station shuttle min m");
+      approx(shuttleJoint.upperLimitSi, 0.25, 1e-9, "picking-station shuttle max m");
+    }
+
+    final restVacuumPose = bridge.bodyPose("vacuum_head");
+    for (qMm in [0.0, 125.0, 240.0, 50.0]) {
+      final targets:Map<String, Float> = ["j_tote_shuttle" => qMm];
+      final converged = bridge.driveToTargetsAuthoring(targets, 400, 1e-3);
+      Expect.that(converged);
+      Expect.that(bridge.isFinite());
+
+      final expectedEval = evaluated.withJointValues(targets, registry).unwrap();
+      final expectedTote = expectedEval.occurrence("tote_shuttle");
+      Expect.that(expectedTote != null);
+      if (expectedTote != null) {
+        assertPosesMatch(bridge.bodyPose("tote_shuttle"), expectedTote.pose, 2e-3, 1e-2,
+          'picking-station tote at ${qMm}mm');
+      }
+      // Stationary cobot vacuum head must remain fixed while shuttle moves.
+      Expect.that(AssemblyPoseMath.positionDistanceM(bridge.bodyPose("vacuum_head"), restVacuumPose) < 1e-3);
+    }
+  }
+
+  static function testRealMachineTendingMujoco():Void {
+    final registry = buildMachinesRegistry();
+    final evaluated = ComponentAssembly.open(TENDING_ASSEMBLY, registry).unwrap();
+    Expect.that(!evaluated.hasErrors());
+    Expect.equal(evaluated.resolved.length, 6);
+
+    final bridge = AssemblySimBridge.fromEvaluated(evaluated, registry, AssemblyBackend.Mujoco, null, {
+      timestep: 0.005,
+      physicsSubsteps: 2,
+      gravity: [0.0, 0.0, -9.81]
+    }).unwrap();
+    defer bridge.dispose();
+
+    // 6 top-level occurrences + 3 expanded robot-arm sub-assembly children (pedestal, arm, gripper) = 9 bodies!
+    Expect.equal(bridge.model.bodies.length, 9);
+    Expect.that(bridge.model.body("robot_arm_unit/pedestal") != null);
+    Expect.that(bridge.model.body("robot_arm_unit/arm") != null);
+    Expect.that(bridge.model.body("robot_arm_unit/gripper") != null);
+    Expect.equal(bridge.model.actuatedJoints.length, 1);
+
+    final drawerJoint = bridge.model.joint("j_tending_drawer");
+    Expect.that(drawerJoint != null);
+    if (drawerJoint != null) {
+      Expect.equal(drawerJoint.kind, AssemblyJointKind.Prismatic);
+      Expect.that(drawerJoint.limited);
+      approx(drawerJoint.lowerLimitSi, 0.0, 1e-9, "machine-tending drawer min m");
+      approx(drawerJoint.upperLimitSi, 0.2, 1e-9, "machine-tending drawer max m");
+      approx(drawerJoint.homeValueSi, 0.1, 1e-9, "machine-tending drawer home m");
+    }
+
+    for (qMm in [0.0, 100.0, 195.0, 40.0]) {
+      final targets:Map<String, Float> = ["j_tending_drawer" => qMm];
+      final converged = bridge.driveToTargetsAuthoring(targets, 400, 1e-3);
+      Expect.that(converged);
+      Expect.that(bridge.isFinite());
+
+      final expectedEval = evaluated.withJointValues(targets, registry).unwrap();
+      final expectedDrawer = expectedEval.occurrence("tending_drawer");
+      Expect.that(expectedDrawer != null);
+      if (expectedDrawer != null) {
+        assertPosesMatch(bridge.bodyPose("tending_drawer"), expectedDrawer.pose, 2e-3, 1e-2,
+          'machine-tending drawer at ${qMm}mm');
+      }
+    }
+  }
+}

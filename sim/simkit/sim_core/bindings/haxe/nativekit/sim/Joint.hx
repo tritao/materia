@@ -27,6 +27,13 @@ class Joint implements std.Disposable {
     return JointState.fromNative(state);
   }
 
+  /** Places a one-DOF joint at `position` (SI: rad or m) and `velocity` (SI: rad/s or m/s), moving downstream bodies. */
+  public function setState(position:Float, velocity:Float = 0.0):Void {
+    ensureLive();
+    var result = NativeKitSim.nksim_joint_set_state(world.nativeHandle(), value, position, velocity);
+    SimWorld.check(result, "joint.setState");
+  }
+
   /** Stages a position command for the next world step. */
   public function setTargetPosition(target:Float, maxForce:Float = 0.0):Void {
     ensureLive();

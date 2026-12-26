@@ -34,7 +34,15 @@ class MujocoSimWorld implements std.Disposable {
     return new MujocoSimWorld(SimWorld.fromNativeOwner(scene, result.out_world));
   }
 
+  public function asSimWorld():SimWorld return world;
+
   public function nativeHandle():nksim_world return world.nativeHandle();
+
+  public function beginTopologyUpdate():Void world.beginTopologyUpdate();
+
+  public function endTopologyUpdate():Void world.endTopologyUpdate();
+
+  public function reset():Void world.reset();
 
   public function createShapeBox(x:Float, y:Float, z:Float):Shape return world.createShapeBox(x, y, z);
 
@@ -54,9 +62,15 @@ class MujocoSimWorld implements std.Disposable {
     mass,
     shape);
 
+  public function createBodyWithOptions(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape,
+      ?options:SimBodyOptions):Body return world.createBodyWithOptions(node, motion, mass, shape, options);
+
   /** Local rest frames must meet at the same world pivot; axis is body A's +Z. */
   public function createJoint(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3,
       frameB:Transform3):Joint return world.createJoint(type, bodyA, bodyB, frameA, frameB);
+
+  public function createJointWithOptions(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3,
+      ?options:SimJointOptions):Joint return world.createJointWithOptions(type, bodyA, bodyB, frameA, frameB, options);
 
   public function step():StepResult return world.step();
 

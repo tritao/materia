@@ -19,4 +19,9 @@ class SimInertialProperties {
     for (i in 0...3) desc.set_center_of_mass(i, center[i]);
     for (i in 0...9) desc.set_inertia_tensor(i, tensor[i]);
   }
+  @:allow(nativekit.sim.SimWorld) private function writeBodyNative(desc:nksim_body_desc):Void {
+    desc.set_has_inertial_properties(1);
+    for (i in 0...3) desc.set_center_of_mass(i, center[i]);
+    for (i in 0...9) desc.set_inertia_tensor(i, tensor[i]);
+  }
 }

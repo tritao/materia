@@ -1,0 +1,19 @@
+version = 1
+entry = "AssemblySimBridgeTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "simkit-assembly-tests"
+
+[dependencies]
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+scenekit = { workspace = true }
+simkit = { workspace = true }
+simkit-assembly = { workspace = true }
+spatialkit = { workspace = true }
+
+[native]
+cmake = { target = "simkit_assembly_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/core/scenekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "nativekit_sim_mujoco"], source = "native" }
