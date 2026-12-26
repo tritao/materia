@@ -1,0 +1,632 @@
+package tests;
+
+import app.BlueprintAssemblySession;
+import app.editor.BlueprintInspectorPanel;
+import archkit.WindowBlueprint;
+import cadkit.Shape;
+import componentkit.Blueprint;
+import componentkit.ComponentContract.ParameterSource;
+import componentkit.ComponentDescriptor.ComponentSourceKind;
+import componentkit.ComponentRegistry;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.UiContext;
+import machinekit.component.ServoBlueprint;
+import machinekit.component.XyzStageBlueprint;
+import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import std.expression.Units;
+import std.expression.Value;
+import std.fs.Files;
+import std.fs.Path;
+import std.fs.TempDir;
+
+/**
+ * End-to-end headless editor tests for ADR-006 Track M3 (`BlueprintAssemblySession` + `BlueprintInspectorPanel`).
+ *
+ * Exercises all four real component kinds (`HxonPart` CAD lug, `PinnedAsset` STEP bearing,
+ * `Code` `ServoBlueprint` + `WindowBlueprint` at two wall depths, and `Assembly` `XyzStageBlueprint`)
+ * through one live editor session: auto-discovery, uniform inspection, OCCT B-rep compilation & 3D
+ * `ResolvedPort` frames, input & host edits, rejected candidate preservation, `makeUnique`,
+ * undo/redo hash & solid restoration, disk save/reopen, missing-package recovery, and UI rendering.
+ */
+class BlueprintEditorTests {
+  static function check(ok:Bool, message:String):Void {
+    if (!ok) throw new Exception("BlueprintEditorTests failed: " + message);
+  }
+
+  static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.5):Void {
+    if (Math.abs(actual - expected) > tolerance)
+      throw new Exception('BlueprintEditorTests failed ($message): expected $expected, got $actual');
+  }
+
+  static function lugPartSource():String {
+    return 'part "Pivot Lug" #aa03 {
+  param "reach" #p1 { value = 60mm export = true min = 20 max = 200 description = "Center-to-base reach" }
+  param "pin_radius" #p2 { value = 8mm export = true min = 3 max = 16 description = "Pin bore radius" }
+  param "thickness" #p3 { value = 12mm export = true min = 4 max = 40 description = "Lug extrusion thickness" }
+  param "internal_margin" #p4 { value = 20mm }
+
+  constrained "Outline" #a1 {
+    point #10 { x = 0mm y = -20mm }
+    point #11 { x = -56mm y = -20mm }
+    point #12 { x = -56mm y = 20mm }
+    point #13 { x = 0mm y = 20mm }
+    point #14 { x = 0mm y = 0mm }
+    line #21 { start = "10" end = "11" }
+    line #22 { start = "11" end = "12" }
+    line #23 { start = "12" end = "13" }
+    arc #24 { center = "14" start = "10" end = "13" }
+    circle #25 { center = "14" radius = 7mm }
+    fixed #31 { point = "10" }
+    fixed #32 { point = "13" }
+    fixed #33 { point = "14" }
+    horizontal #34 { line = "21" }
+    horizontal #35 { line = "23" }
+    vertical #36 { line = "22" }
+    distance "Reach" #41 { start = "10" end = "11" length = param.reach.value }
+    radius "Pin" #42 { entity = "25" length = param.pin_radius.value }
+  }
+
+  extrude "Body" #b1 { source = "a1" amount = param.thickness.value }
+
+  port "base" #pt1 {
+    kind = "cadkit.frame"
+    anchor = "datum"
+    x = -param.reach.value
+    y = 0mm
+    z = 0mm
+    axis = [-1, 0, 0]
+  }
+
+  port "top_face" #pt2 {
+    kind = "cadkit.frame"
+    anchor = "face"
+    feature = #b1
+    selector = "max:+z"
+  }
+
+  port "pin_axis" #pt3 {
+    kind = "cadkit.axis"
+    anchor = "axis"
+    feature = #b1
+    selector = "cylinder:min_radius"
+  }
+
+  facet "materialkit.material" #f1 { value = "steel-304" }
+}
+';
+  }
+
+  static function bearingPartSource(sha256:String):String {
+    return 'part "608-2RS Bearing" #brg1 {
+  pinnedAsset "Bearing Body" #a1 {
+    asset = "supplier/bearings/608-2rs.step"
+    sha256 = "$sha256"
+    format = "step"
+  }
+
+  port "inner_bore" #p1 {
+    kind = "cadkit.axis"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 3.5mm
+    axis = [0, 0, 1]
+  }
+
+  port "front_face" #p2 {
+    kind = "cadkit.frame"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 7mm
+    axis = [0, 0, 1]
+  }
+
+  facet "machinekit.purchasing" #f1 {
+    key = "part_number"
+    text = "SKF-608-2RS"
+  }
+}
+';
+  }
+
+  static function exportTestBearingStep(stepPath:String):String {
+    final outer = Shape.cylinder(11.0, 7.0);
+    final bore = Shape.cylinder(4.0, 7.0);
+    final ring = outer.cut(bore);
+    ring.exportStep(stepPath);
+    outer.close();
+    bore.close();
+    ring.close();
+    return std.crypto.Sha256.digest(Files.read(stepPath).unwrap()).toHex().toLowerCase();
+  }
+
+  static function facetNumber(bp:Blueprint, kind:String, field:String):Null<Float> {
+    final facet = bp.facet(kind);
+    if (facet == null) return null;
+    return switch facet.fields.get(field) {
+      case Number(n, _): n;
+      default: null;
+    };
+  }
+
+  static function facetText(bp:Blueprint, kind:String, field:String):Null<String> {
+    final facet = bp.facet(kind);
+    if (facet == null) return null;
+    return switch facet.fields.get(field) {
+      case Text(s): s;
+      default: null;
+    };
+  }
+
+  static function requireVolume(session:BlueprintAssemblySession, id:String):Float {
+    final comp = session.compiled(id) ?? throw new Exception('Missing compiled solid for #$id');
+    return comp.part.volume();
+  }
+
+  static function requirePort(comp:cadkit.parametric.BlueprintCompiler.CompiledBlueprint,
+      name:String):cadkit.parametric.BlueprintCompiler.ResolvedPort {
+    return comp.port(name) ?? throw new Exception('Missing resolved port "$name" on ${comp.componentId}');
+  }
+
+  static function renderPanelLabels(session:BlueprintAssemblySession, targetId:String,
+      ?onRetry:Void->Void):Array<String> {
+    final collected:Array<String> = [];
+    final ui = new UiContext(null, TestPaths.hostFonts());
+    final frame = new LayoutFrame(420, 1600);
+    final root = ui.submit(new ContextView(ctx -> BlueprintInspectorPanel.build(session, targetId, ctx, true,
+      onRetry)), frame);
+    root.walk(node -> {
+      final txt = node.text;
+      if (txt != null && txt != "") collected.push(txt);
+      final label = node.semantics?.label;
+      if (label != null && label != "" && !collected.contains(label)) collected.push(label);
+    });
+    return collected;
+  }
+
+  static function hasText(labels:Array<String>, needle:String):Bool {
+    for (entry in labels) if (entry.contains(needle)) return true;
+    return false;
+  }
+
+  static function endToEndAllFourKindsAndStage():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+
+    // Write real STEP bearing and both `.part.hxon` files for automatic PartComponent.describe discovery.
+    final stepFile = Path.of(dir).join("608-2rs.step").toString();
+    final stepSha = exportTestBearingStep(stepFile);
+    Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
+    Files.writeText(Path.of(partsDir).join("bearing-608.part.hxon").toString(), bearingPartSource(stepSha)).unwrap();
+
+    final registry = BlueprintAssemblySession.discoverRegistry([
+      ServoBlueprint.descriptor(),
+      WindowBlueprint.descriptor(),
+      XyzStageBlueprint.descriptor()
+    ], partsDir, null, "parts").unwrap();
+
+    check(registry.has("parts/pivot-lug"), "auto-discovered parts/pivot-lug");
+    check(registry.has("parts/bearing-608"), "auto-discovered parts/bearing-608");
+    check(registry.has(ServoBlueprint.ID), "registered ServoBlueprint");
+    check(registry.has(WindowBlueprint.ID), "registered WindowBlueprint");
+    check(registry.has(XyzStageBlueprint.ID), "registered XyzStageBlueprint");
+
+    final assetResolver:String->Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
+      ? Ok(stepFile) : Err('Unknown asset "$asset"');
+
+    final initialSource = '// Wave 4 M3 live editor assembly\nassembly "Unified Cell" {\n  length_unit = "mm"\n}\n';
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+
+    final opened = session.open(initialSource, registry, assetResolver).unwrap();
+    check(opened.resolved.length == 0 && !session.canUndo && !session.canRedo, "empty assembly opened cleanly");
+
+    // 1. Insert ALL FOUR component kinds + XyzStageBlueprint (5 component kinds / 6 occurrences with 2 window depths)
+    final lugId = session.insertComponent("parts/pivot-lug", "Pivot Lug",
+      new InsertComponentOptions("lug", "lug", null, null, null, 100.0, 0.0, 0.0)).unwrap();
+    check(lugId == "lug", "inserted CAD lug");
+
+    final bearingId = session.insertComponent("parts/bearing-608", "Shaft Bearing",
+      new InsertComponentOptions("brg", "bearing", null, stepSha, null, 200.0, 0.0, 0.0)).unwrap();
+    check(bearingId == "brg", "inserted STEP bearing");
+
+    final servoId = session.insertComponent(ServoBlueprint.ID, "Main Servo",
+      new InsertComponentOptions("srv", "servo", null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+      ["power" => Number(400.0, "power")])).unwrap();
+    check(servoId == "srv", "inserted coded ServoBlueprint");
+
+    final winThinId = session.insertComponent(WindowBlueprint.ID, "Office Window (Thin Wall)",
+      new InsertComponentOptions("win_thin", "window", null, null, null, 0.0, 600.0, 0.0, 0.0, 0.0, 0.0,
+      ["width" => Number(1200.0, "length"), "height" => Number(1200.0, "length")],
+      ["wallDepth" => Number(200.0, "length")])).unwrap();
+    check(winThinId == "win_thin", "inserted WindowBlueprint @ 200mm wall");
+
+    final winThickId = session.insertComponent(WindowBlueprint.ID, "Facade Window (Thick Wall)",
+      new InsertComponentOptions("win_thick", "window", null, null, null, 1500.0, 600.0, 0.0, 0.0, 0.0, 0.0,
+      ["width" => Number(1200.0, "length"), "height" => Number(1200.0, "length")],
+      ["wallDepth" => Number(300.0, "length")])).unwrap();
+    check(winThickId == "win_thick", "inserted WindowBlueprint @ 300mm wall");
+
+    final stageId = session.insertComponent(XyzStageBlueprint.ID, "Gantry XYZ Stage",
+      new InsertComponentOptions("stage", "xyz_stage", null, null, null, -500.0, 0.0, 0.0)).unwrap();
+    check(stageId == "stage", "inserted SubAssembly XyzStageBlueprint");
+
+    check(session.undoCount == 6 && !session.canRedo, "6 insertions recorded as 6 undo steps");
+
+    final eval = session.assembly ?? throw new Exception("Missing evaluated assembly");
+    check(eval.resolved.length == 6 && eval.unresolved.length == 0 && !eval.hasErrors(), "all 6 occurrences resolved");
+    check(session.occurrence("lug")?.sourceKind == ComponentSourceKind.HxonPart, "lug is HxonPart");
+    check(session.occurrence("brg")?.sourceKind == ComponentSourceKind.PinnedAsset, "bearing is PinnedAsset");
+    check(session.occurrence("srv")?.sourceKind == ComponentSourceKind.Code, "servo is Code");
+    check(session.occurrence("win_thin")?.sourceKind == ComponentSourceKind.Code, "window is Code");
+    check(session.occurrence("stage")?.sourceKind == ComponentSourceKind.Assembly, "stage is Assembly");
+
+    // 2. Verify uniform inspect() across ALL occurrences
+    final lugParams = session.inspect("lug").unwrap();
+    check(lugParams.length == 3, "lug has 3 exported params");
+    final lugReach = session.inspectParam("lug", "reach").unwrap();
+    check(lugReach.source.match(SchemaDefault) && lugReach.control.hints.minimum == 20.0
+      && lugReach.control.hints.maximum == 200.0, "lug reach default & bounds");
+
+    final brgParams = session.inspect("brg").unwrap();
+    check(brgParams.length == 0, "bearing has 0 exported params");
+
+    final srvPower = session.inspectParam("srv", "power").unwrap();
+    check(srvPower.source.match(Authored) && srvPower.canReset && srvPower.control.hints.minimum == 200.0
+      && srvPower.control.hints.maximum == 750.0, "servo power authored & dynamic 60mm bounds");
+
+    final winSetback = session.inspectParam("win_thin", "setback").unwrap();
+    check(!winSetback.control.visible && !winSetback.control.enabled,
+      "window setback hidden when framePosition=centre");
+
+    final stageSeries = session.inspectParam("stage", "servoSeries").unwrap();
+    check(stageSeries.control.hints.catalog && stageSeries.control.hints.choices.length == 3,
+      "stage starts with 3 catalog servo choices");
+
+    // 3. Verify CadKit B-rep solids + resolved 3D ResolvedPort frames for ALL 6 occurrences!
+    final compiledLug = session.compiled("lug") ?? throw new Exception("Missing compiled lug");
+    final expectedLugVolDefault = (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 12.0;
+    near(compiledLug.part.volume(), expectedLugVolDefault, "lug default OCCT volume");
+    final lugBase = compiledLug.port("base") ?? throw new Exception("Missing lug base port");
+    final lugTop = compiledLug.port("top_face") ?? throw new Exception("Missing lug top_face port");
+    final lugPin = compiledLug.port("pin_axis") ?? throw new Exception("Missing lug pin_axis port");
+    check(lugBase.pose.isValid() && lugTop.pose.isValid() && lugPin.pose.isValid(), "lug 3D ports valid");
+    near(lugBase.frame.x, -60.0, "lug base port X", 0.05);
+    near(lugTop.frame.z, 12.0, "lug top_face port Z", 0.05);
+    near(lugPin.frame.z, 6.0, "lug pin_axis port Z", 0.05);
+
+    final compiledBrg = session.compiled("brg") ?? throw new Exception("Missing compiled bearing");
+    near(compiledBrg.part.volume(), Math.PI * (11.0 * 11.0 - 4.0 * 4.0) * 7.0, "bearing STEP OCCT volume");
+    final brgBore = compiledBrg.port("inner_bore") ?? throw new Exception("Missing bearing inner_bore port");
+    final brgFront = compiledBrg.port("front_face") ?? throw new Exception("Missing bearing front_face port");
+    check(brgBore.pose.isValid() && brgFront.pose.isValid(), "bearing 3D ports valid");
+    near(brgBore.frame.z, 3.5, "bearing bore Z", 0.05);
+    near(brgFront.frame.z, 7.0, "bearing front Z", 0.05);
+
+    final compiledSrv = session.compiled("srv") ?? throw new Exception("Missing compiled servo");
+    final srvVolBefore = compiledSrv.part.volume();
+    check(srvVolBefore > 100000.0, 'servo compiled solid volume positive ($srvVolBefore)');
+    final srvFlange = compiledSrv.port("flange") ?? throw new Exception("Missing servo flange port");
+    final srvShaft = compiledSrv.port("shaft") ?? throw new Exception("Missing servo shaft port");
+    check(srvFlange.pose.isValid() && srvShaft.pose.isValid(), "servo 3D ports valid");
+    near(srvShaft.frame.z, 30.0, "servo shaft datum Z", 0.05);
+
+    final compiledWinThin = session.compiled("win_thin") ?? throw new Exception("Missing compiled thin window");
+    final compiledWinThick = session.compiled("win_thick") ?? throw new Exception("Missing compiled thick window");
+    final winThinVol = compiledWinThin.part.volume();
+    final winThickVol = compiledWinThick.part.volume();
+    check(winThinVol > 0.0 && winThickVol > winThinVol,
+      'thick wall window ($winThickVol) has larger sill/wall-fit solid than thin wall ($winThinVol)');
+    check(compiledWinThin.port("opening") != null && compiledWinThin.port("sill_seat") != null
+      && compiledWinThin.port("exterior_face") != null, "window 3D datum + topology ports resolved");
+    final bpThin = session.occurrence("win_thin")?.blueprint ?? throw new Exception("Missing win_thin bp");
+    final bpThick = session.occurrence("win_thick")?.blueprint ?? throw new Exception("Missing win_thick bp");
+    check(bpThin.hash() != bpThick.hash(), "two wall depths produce distinct Blueprint hashes");
+    check(facetNumber(bpThin, "archkit.wall-fit", "wallDepth") == 200.0
+      && facetNumber(bpThick, "archkit.wall-fit", "wallDepth") == 300.0, "wall-fit facets track host wallDepth");
+    check(facetNumber(bpThin, "archkit.opening-schedule", "width")
+      == facetNumber(bpThick, "archkit.opening-schedule", "width"),
+      "opening-schedule type facet matches across wall depths");
+
+    final compiledStage = session.compiled("stage") ?? throw new Exception("Missing compiled XyzStage");
+    final stageVolBefore = compiledStage.part.volume();
+    near(stageVolBefore, srvVolBefore * 3.0, "XyzStage SubAssembly OCCT volume equals 3 placed servos", 5.0);
+    final stageHeadBefore = compiledStage.port("tool_head") ?? throw new Exception("Missing stage tool_head port");
+    check(compiledStage.port("base_mount") != null && compiledStage.port("power_in") != null
+      && stageHeadBefore.pose.isValid(), "XyzStage 3D ports resolved");
+
+    // 4. Edit inputs & host inputs -> verify BOTH Blueprint.hash() and OCCT solid volume update cleanly
+    final lugHashBefore = compiledLug.blueprintHash;
+    final lugVolBefore = compiledLug.part.volume();
+    check(session.setInput("lug", "thickness", Units.lengthMm(20.0)).unwrap(), "edit lug thickness");
+    final compiledLugAfter = session.compiled("lug") ?? throw new Exception("Missing lug after edit");
+    final lugHashAfter = compiledLugAfter.blueprintHash;
+    final lugVolAfter = compiledLugAfter.part.volume();
+    check(lugHashAfter != lugHashBefore, "lug edit updates Blueprint.hash()");
+    near(lugVolAfter, (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 20.0, "lug OCCT volume grew with thickness");
+    check(lugVolAfter > lugVolBefore, "lug volume increased");
+    near(requirePort(compiledLugAfter, "top_face").frame.z, 20.0, "lug top_face 3D port moved to Z=20", 0.05);
+
+    // Edit stage travelX and brake -> verify tool_head 3D frame shifts, dynamic choices tighten, and volume increases
+    final stageHashBefore = compiledStage.blueprintHash;
+    check(session.setInput("stage", "travelX", Units.lengthMm(450.0)).unwrap(), "edit stage travelX");
+    final stageAfterTravel = session.compiled("stage") ?? throw new Exception("Missing stage after travelX");
+    check(stageAfterTravel.blueprintHash != stageHashBefore, "stage travelX edit updates hash");
+    near(requirePort(stageAfterTravel, "tool_head").frame.x - stageHeadBefore.frame.x, 125.0,
+      "stage tool_head 3D frame X shifted +125mm", 0.05);
+    final stageSeriesTight = session.inspectParam("stage", "servoSeries").unwrap();
+    check(stageSeriesTight.control.hints.choices.length == 2
+      && !stageSeriesTight.control.hints.choices.contains("40mm"),
+      "dynamic FieldControl removed 40mm servo choice at travelX=450mm");
+
+    check(session.setInput("stage", "brake", Boolean(true)).unwrap(), "enable stage Z brake");
+    final stageAfterBrake = session.compiled("stage") ?? throw new Exception("Missing stage after brake");
+    near(stageAfterBrake.part.volume() - stageVolBefore, 60.0 * 60.0 * 29.0,
+      "enabling stage brake increased OCCT compound volume by 60x60x29mm^3", 5.0);
+
+    // Edit host wallDepth on win_thin from 200mm to 300mm -> matches win_thick volume & hash!
+    final winThinHashBefore = compiledWinThin.blueprintHash;
+    check(session.setHostInput("win_thin", "wallDepth", Units.lengthMm(300.0)).unwrap(), "edit win_thin wallDepth");
+    final winThinAfter = session.compiled("win_thin") ?? throw new Exception("Missing win_thin after host edit");
+    check(winThinAfter.blueprintHash != winThinHashBefore, "host edit updated win_thin hash");
+    check(winThinAfter.blueprintHash == compiledWinThick.blueprintHash,
+      "same authored inputs + same wallDepth produce identical Blueprint.hash()");
+    near(winThinAfter.part.volume(), winThickVol, "win_thin OCCT volume now matches win_thick");
+
+    // 5. Verify undo() builds redo stack, and INVALID edits leave accepted state, geometry & redo stack untouched!
+    check(session.undo().unwrap(), "undo win_thin wallDepth edit");
+    check(session.canRedo && session.redoCount == 1, "redo stack has 1 entry");
+    final acceptedRev = session.revision;
+    final acceptedSource = session.source;
+    final acceptedLugHash = session.compiled("lug")?.blueprintHash ?? "";
+    final acceptedLugVol = requireVolume(session, "lug");
+
+    // Invalid lug reach (below min 20mm)
+    check(session.setInput("lug", "reach", Units.lengthMm(5.0)).isErr(), "reject lug reach below minimum");
+    // Invalid servo power (100W below 60mm series min 200W)
+    check(session.setInput("srv", "power", Number(100.0, "power")).isErr(), "reject servo power below series min");
+    // Invalid stage servoSeries (40mm disallowed at travelX=450mm)
+    check(session.setInput("stage", "servoSeries", Text("40mm")).isErr(), "reject undersized stage servo");
+    // Invalid window frameDepth exceeding wallDepth
+    check(session.setInput("win_thin", "frameDepth", Units.lengthMm(260.0)).isErr(), "reject window frameDepth > wall");
+
+    check(session.revision == acceptedRev && session.source == acceptedSource,
+      "rejected edits left accepted revision and source untouched");
+    check(session.canRedo && session.redoCount == 1, "rejected edits left redo stack untouched");
+    check((session.compiled("lug")?.blueprintHash ?? "") == acceptedLugHash, "rejected edits kept lug hash");
+    near(requireVolume(session, "lug"), acceptedLugVol, "rejected edits kept lug solid");
+    check(session.lastError != null, "lastError captured rejection reason");
+
+    // Redo restores the undone host edit cleanly!
+    check(session.redo().unwrap(), "redo after rejected edits succeeded");
+    check(!session.canRedo && (session.compiled("win_thin")?.blueprintHash ?? "") == compiledWinThick.blueprintHash,
+      "redo restored exact win_thin hash");
+
+    // Undo all the way back past lug edit and redo forward -> exact hash & volume restoration!
+    check(session.undo().unwrap(), "undo #1 (win_thin wallDepth)");
+    check(session.undo().unwrap(), "undo #2 (stage brake)");
+    check(session.undo().unwrap(), "undo #3 (stage travelX)");
+    check(session.undo().unwrap(), "undo #4 (lug thickness)");
+    check((session.compiled("lug")?.blueprintHash ?? "") == lugHashBefore, "undo restored exact lug hash");
+    near(requireVolume(session, "lug"), lugVolBefore, "undo restored exact lug volume");
+    check((session.compiled("stage")?.blueprintHash ?? "") == stageHashBefore, "undo restored exact stage hash");
+    near(requireVolume(session, "stage"), stageVolBefore, "undo restored exact stage volume");
+
+    check(session.redo().unwrap(), "redo #1 (lug thickness)");
+    check((session.compiled("lug")?.blueprintHash ?? "") == lugHashAfter, "redo restored exact edited lug hash");
+    near(requireVolume(session, "lug"), lugVolAfter, "redo restored exact edited lug volume");
+    check(session.redo().unwrap(), "redo #2 (stage travelX)");
+    check(session.redo().unwrap(), "redo #3 (stage brake)");
+    check(session.redo().unwrap(), "redo #4 (win_thin wallDepth)");
+
+    // 6. Save to disk and reopen in a brand-new BlueprintAssemblySession -> exact hashes & solids!
+    final assemblyPath = Path.of(dir).join("unified-cell.assembly.hxon").toString();
+    check(session.save(assemblyPath).unwrap() == assemblyPath, "saved assembly to disk");
+    check(!session.isDirty, "session clean immediately after save");
+
+    final savedHashes = [for (id in session.compiledIds()) id => session.compiled(id)?.blueprintHash ?? ""];
+    final savedVolumes = [for (id in session.compiledIds()) id => requireVolume(session, id)];
+
+    final reopened = new BlueprintAssemblySession();
+    defer reopened.dispose();
+    reopened.openFile(assemblyPath, registry, assetResolver).unwrap();
+    check(reopened.source.startsWith("// Wave 4 M3 live editor assembly"), "saved file preserved comments");
+    check(!reopened.isDirty, "reopened session starts clean");
+    for (id => expectedHash in savedHashes) {
+      final comp = reopened.compiled(id) ?? throw new Exception('Missing compiled #$id after reopen');
+      check(comp.blueprintHash == expectedHash, 'reopened #$id hash matches');
+      near(comp.part.volume(), savedVolumes.get(id) ?? 0.0, 'reopened #$id OCCT volume matches');
+    }
+
+    // 7. Render BlueprintInspectorPanel headlessly for resolved occurrence (origin badges, Reset, bounds, facets)
+    final srvLabels = renderPanelLabels(session, "srv");
+    check(hasText(srvLabels, "Main Servo"), "panel renders component label");
+    check(hasText(srvLabels, "Authored") && hasText(srvLabels, "Default"), "panel renders Authored & Default badges");
+    check(hasText(srvLabels, "Reset"), "panel renders Reset button for authored param");
+    check(hasText(srvLabels, "200..750 W"), "panel renders dynamic FieldControl bounds");
+    check(hasText(srvLabels, "machinekit.purchasing") && hasText(srvLabels, "MK-SRV-60-400W-IP65-NB"),
+      "panel renders facets summary");
+  }
+
+  static function makeUniqueFormulasAndUndoRedo():Void {
+    final registry = new ComponentRegistry();
+    registry.register(ServoBlueprint.descriptor()).unwrap();
+
+    final source =
+      '// Shared variant with formula + equal-value pin
+assembly "Dual Drive" {
+  length_unit = "mm"
+  use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
+
+  param "basePower" { value = 200W }
+
+  variant "StandardDrive" #v1 {
+    of = "servo"
+    set "power" { value = param.basePower.value * 2 }
+    set "sealing" { value = "IP65" }
+    set "brake" { value = false }
+  }
+
+  component "Left Drive" #c1 {
+    of = "servo"
+    variant = "v1"
+    set "shaft" { value = 14mm }
+  }
+
+  component "Right Drive" #c2 {
+    of = "servo"
+    variant = "v1"
+  }
+}
+';
+
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+    session.open(source, registry).unwrap();
+
+    final c1Before = session.compiled("c1") ?? throw new Exception("Missing c1");
+    final c2Before = session.compiled("c2") ?? throw new Exception("Missing c2");
+    final hashBefore = c1Before.blueprintHash;
+    final volBefore = c1Before.part.volume();
+    check(hashBefore == c2Before.blueprintHash, "siblings sharing variant start with identical Blueprint hash");
+
+    // Verify formula protection: power on #v1 is a formula and cannot be overwritten or reset
+    final c1Power = session.inspectParam("c1", "power").unwrap();
+    check(c1Power.source.match(Inherited("v1")) && c1Power.formula && !c1Power.canReset,
+      "inherited formula reported with formula=true and canReset=false");
+    check(session.setInput("v1", "power", Number(500.0, "power")).isErr(), "refuse overwriting formula on #v1");
+
+    // Verify BlueprintInspectorPanel renders Inherited badge and formula lock indicator
+    final panelLabels = renderPanelLabels(session, "c1");
+    check(hasText(panelLabels, "Inherited"), "panel shows Inherited badge");
+    check(hasText(panelLabels, "fx · Locked"), "panel shows formula lock indicator");
+    check(hasText(panelLabels, "Make unique"), "panel shows Make unique button");
+
+    // makeUnique forks #v1 -> #v2 for #c1 in 1 undo step, preserving formula and #c1's local shaft override
+    check(session.makeUnique("c1", "v2", "Left Drive Custom").unwrap(), "makeUnique succeeded");
+    check(session.occurrence("c1")?.variantId == "v2", "c1 points to forked variant #v2");
+    check(session.occurrence("c2")?.variantId == "v1", "c2 still points to #v1");
+    final v2Power = session.inspectParam("v2", "power").unwrap();
+    check(v2Power.formula && v2Power.value.match(Number(400.0, "power")), "forked variant preserved formula");
+    final c1Shaft = session.inspectParam("c1", "shaft").unwrap();
+    check(c1Shaft.source.match(Authored) && c1Shaft.value.match(Number(14.0, "length")),
+      "c1 preserved local shaft override");
+
+    // Editing #v2 brake=true changes ONLY #c1 (hash + OCCT solid volume), leaving #c2 untouched!
+    check(session.setInput("v2", "brake", Boolean(true)).unwrap(), "enable brake on forked variant #v2");
+    final c1After = session.compiled("c1") ?? throw new Exception("Missing c1 after fork edit");
+    final c2After = session.compiled("c2") ?? throw new Exception("Missing c2 after fork edit");
+    check(c1After.blueprintHash != hashBefore, "c1 hash changed after editing #v2");
+    check(c2After.blueprintHash == hashBefore, "c2 hash untouched after editing #v2");
+    near(c1After.part.volume() - volBefore, 60.0 * 60.0 * 29.0, "c1 volume grew by brake box");
+    near(c2After.part.volume(), volBefore, "c2 volume untouched");
+    final c1Bp = session.occurrence("c1")?.blueprint ?? throw new Exception("Missing c1 bp");
+    check(facetText(c1Bp, "machinekit.purchasing", "sku") == "MK-SRV-60-400W-IP65-BRK", "c1 SKU updated");
+
+    // Undo fork edit + undo makeUnique -> exact restoration; redo both -> exact forked state!
+    final c1ForkEditedHash = c1After.blueprintHash;
+    check(session.undo().unwrap(), "undo #v2 brake edit");
+    check((session.compiled("c1")?.blueprintHash ?? "") == hashBefore, "undo restored c1 hash");
+    check(session.undo().unwrap(), "undo makeUnique");
+    check(session.occurrence("c1")?.variantId == "v1" && session.variant("v2") == null, "undo removed #v2");
+    check(session.redo().unwrap(), "redo makeUnique");
+    check(session.occurrence("c1")?.variantId == "v2", "redo restored #v2");
+    check(session.redo().unwrap(), "redo #v2 brake edit");
+    check((session.compiled("c1")?.blueprintHash ?? "") == c1ForkEditedHash, "redo restored exact forked hash");
+  }
+
+  static function missingPackageEditAndRetryRecovery():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final dir = Files.canonical(temp.path).unwrap().toString();
+    final partsDir = Path.of(dir).join("parts").toString();
+    Files.createDirectory(partsDir).unwrap();
+    Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
+
+    final partialRegistry = new ComponentRegistry();
+    partialRegistry.register(ServoBlueprint.descriptor()).unwrap();
+
+    final source =
+      '// Recovery header comment
+assembly "Recoverable Cell" {
+  length_unit = "mm"
+  use "servo" { component = "machinekit.motion.servo" version = "1.0.0" }
+  use "lug" { component = "parts/pivot-lug" version = "1.0.0" }
+
+  component "Drive" #c1 {
+    of = "servo"
+    set "power" { value = 400W }
+  }
+
+  component "Bracket" #c2 {
+    of = "lug"
+    x = 120mm
+    set "thickness" { value = 16mm }
+  }
+
+  mate "Mount" #m1 { from = "c1.flange" to = "c2.base" kind = "fixed" }
+}
+';
+
+    final session = new BlueprintAssemblySession();
+    defer session.dispose();
+
+    // Open with missing `parts/pivot-lug` package -> opens cleanly with 1 resolved + 1 unresolved
+    final opened = session.open(source, partialRegistry).unwrap();
+    check(opened.resolved.length == 1 && opened.unresolved.length == 1 && !opened.hasErrors(),
+      "missing package opened without fatal error");
+    check(session.compiled("c1") != null && session.compiled("c2") == null,
+      "resolved occurrence compiled; missing occurrence uncompiled");
+
+    // Uniform inspect() still works on the missing occurrence!
+    final missingThickness = session.inspectParam("c2", "thickness").unwrap();
+    check(missingThickness.source.match(Authored) && missingThickness.value.match(Number(16.0, "length")),
+      "inspect works on missing-package occurrence");
+
+    // BlueprintInspectorPanel shows unresolved package banner + preserved input
+    final unresolvedLabels = renderPanelLabels(session, "c2", () -> {});
+    check(hasText(unresolvedLabels, "Unresolved package: parts/pivot-lug@1.0.0"),
+      "panel renders unresolved package banner");
+    check(hasText(unresolvedLabels, "Retry registry"), "panel renders Retry registry button");
+    check(hasText(unresolvedLabels, "thickness"), "panel renders preserved authored parameter");
+
+    // Edit BOTH the resolved occurrence AND the missing-package occurrence while still missing!
+    check(session.setInput("c1", "power", Number(600.0, "power")).unwrap(), "edit resolved c1 while c2 missing");
+    check(session.setInput("c2", "thickness", Units.lengthMm(22.0)).unwrap(), "edit missing c2 while missing");
+    check(session.source.startsWith("// Recovery header comment") && session.source.contains('mate "Mount" #m1'),
+      "comments and mates preserved during unresolved edits");
+    check(session.undoCount == 2, "both edits recorded on undo stack");
+
+    // Retry with complete registry discovering `parts/pivot-lug` -> recovers cleanly without losing edits or history!
+    final completeRegistry = BlueprintAssemblySession.discoverRegistry([ServoBlueprint.descriptor()], partsDir, null,
+      "parts").unwrap();
+    final recovered = session.retryWithRegistry(completeRegistry).unwrap();
+    check(recovered.resolved.length == 2 && recovered.unresolved.length == 0 && !recovered.hasErrors(),
+      "retryWithRegistry resolved previously missing package");
+    check(session.undoCount == 2, "retryWithRegistry preserved undo history");
+
+    final recoveredC2 = session.compiled("c2") ?? throw new Exception("Missing recovered c2 solid");
+    near(recoveredC2.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 22.0,
+      "recovered c2 compiled with edited thickness=22mm");
+    near(requirePort(recoveredC2, "top_face").frame.z, 22.0, "recovered c2 top_face port at Z=22mm", 0.05);
+
+    // Undo still works across retryWithRegistry, stepping c2 back to thickness=16mm!
+    check(session.undo().unwrap(), "undo after retryWithRegistry succeeded");
+    final undoneC2 = session.compiled("c2") ?? throw new Exception("Missing undone c2 solid");
+    near(undoneC2.part.volume(), (60.0 * 40.0 + Math.PI * (200.0 - 64.0)) * 16.0,
+      "undo after recovery restored thickness=16mm solid");
+
+    // Close / dispose is cleanly idempotent
+    session.close();
+    check(session.closed && session.compiled("c1") == null && session.compiled("c2") == null, "close cleared state");
+    session.dispose();
+  }
+
+  public static function run():Void {
+    endToEndAllFourKindsAndStage();
+    makeUniqueFormulasAndUndoRedo();
+    missingPackageEditAndRetryRecovery();
+  }
+}
