@@ -1,0 +1,562 @@
+import archkit.Plan;
+import archkit.WindowBlueprint;
+import componentkit.Blueprint;
+import componentkit.ComponentContract.ParameterHints;
+import componentkit.ComponentDescriptor;
+import componentkit.ComponentRegistry;
+import deliverykit.BlueprintBomBridge;
+import deliverykit.BlueprintBomBridge.BlueprintBomOptions;
+import deliverykit.BlueprintBomBridge.BlueprintEntry;
+import deliverykit.KitLockfile;
+import deliverykit.KitLockfile.KitBlueprintPin;
+import deliverykit.KitLockfile.KitLockStatus;
+import deliverykit.WallLiningBudget;
+import deliverykit.WallLiningBudget.BoardOfferSpec;
+import deliverykit.WallLiningBudget.LayerLabourRates;
+import deliverykit.WallLiningBudget.WallLiningConfig;
+import projectkit.authoring.ComponentAssembly;
+import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
+import projectkit.authoring.ComponentLockfile;
+import std.expression.Value;
+import std.test.Expect;
+import std.time.DateTime;
+import supplykit.SupplyAccounting.AccountedItem;
+import supplykit.SupplyAccounting.QuantityAccount;
+import supplykit.SupplyAccounting.QuantityBasis;
+import supplykit.SupplyAccounting.SupplyStatus;
+import supplykit.SupplyCatalog;
+
+final wallFinishesSource = Embed.text("../../../archkit/examples/wall-finishes.hxon");
+
+function approx(actual:Float, expected:Float, tol:Float = 1e-3):Void
+  Expect.that((actual - expected).abs() <= tol, '$actual, expected $expected');
+
+function loadExampleCatalog():SupplyCatalog {
+  final main = Embed.text("../../../../core/supplykit/examples/supplies.hxon");
+  return SupplyCatalog.load(main, path -> switch path {
+    case "suppliers.hxon": Ok(Embed.text("../../../../core/supplykit/examples/suppliers.hxon"));
+    case "materials.hxon": Ok(Embed.text("../../../../core/supplykit/examples/materials.hxon"));
+    default: Err('Missing $path');
+  }).unwrap();
+}
+
+function claddingDescriptor(version:String = "1.0", thicknessMm:Float = 18.0):ComponentDescriptor {
+  return new ComponentDescriptor("archkit.cladding-panel", "Exterior Cladding Panel", version, Code, [
+    new InputSpec("area", "Float", Number(6.0, ""), "m²", new ParameterHints([], 0.5, 100.0))
+  ], [], (inputs, _) -> {
+    final area = switch inputs.get("area") {
+      case Number(n, _): n;
+      default: 6.0;
+    };
+    Ok(new Blueprint("archkit.cladding-panel", version, FeatureGraph([
+      new BlueprintFeature("panel", "box", [
+        "x" => Number(2000.0, "length"),
+        "y" => Number(thicknessMm, "length"),
+        "z" => Number(3000.0, "length")
+      ])
+    ]), [], [
+      new BlueprintFacet("archkit.supply", [
+        "partNumber" => Text("CLAD-CEDAR-18"),
+        "description" => Text("Cedar Cladding 18mm"),
+        "quantity" => Number(area, ""),
+        "unit" => Text("m²"),
+        "basis" => Text("net")
+      ])
+    ], []));
+  });
+}
+
+function facadeModuleDescriptor(version:String = "1.0", winOp:String = "tilt-and-turn"):ComponentDescriptor {
+  return new ComponentDescriptor("archkit.facade-module", "Prefab Facade Module", version, Assembly, [], [],
+    (_, _) -> {
+      final winInputs:Map<String, Value> = [
+        "width" => Number(1200.0, "length"),
+        "height" => Number(1200.0, "length"),
+        "operation" => Text(winOp)
+      ];
+      final cladInputs:Map<String, Value> = ["area" => Number(7.5, "")];
+      Ok(new Blueprint("archkit.facade-module", version, SubAssembly([
+        new BlueprintChild("cladding", "archkit.cladding-panel", "1.0", cladInputs, BlueprintPose.identity()),
+        new BlueprintChild("win_south", WindowBlueprint.ID, WindowBlueprint.VERSION, winInputs,
+          BlueprintPose.translate(1000, 0, 900))
+      ]), [], [
+        new BlueprintFacet("machinekit.purchasing", [
+          "partNumber" => Text("MOD-SEAL-KIT"),
+          "description" => Text("Facade Gasket Kit"),
+          "quantity" => Number(1.0, ""),
+          "unit" => Text("lot"),
+          "basis" => Text("lot")
+        ])
+      ], []));
+    });
+}
+
+function requireItem(account:QuantityAccount, path:String):AccountedItem
+  return account.byPath(path) ?? throw new Exception('Missing accounted item "$path"');
+
+// ============================================================================
+// 1. BlueprintBomBridge Tests
+// ============================================================================
+
+@:test function blueprintBomBridgeMapsWindowAndRecursiveSubAssembly():Void {
+  final reg = KitLockfile.defaultRegistry();
+  reg.register(claddingDescriptor()).unwrap();
+  reg.register(facadeModuleDescriptor("1.0", "tilt-and-turn")).unwrap();
+  final catalog = loadExampleCatalog();
+
+  // Direct WindowBlueprint (tilt-and-turn 1200x1200) resolves against supplies.hxon #window.
+  final winDesc = WindowBlueprint.descriptor();
+  final tiltWin = winDesc.build([
+    "width" => Number(1200.0, "length"),
+    "height" => Number(1200.0, "length"),
+    "operation" => Text("tilt-and-turn")
+  ], WindowBlueprint.host(240.0)).unwrap();
+  final fixedWin = winDesc.build([
+    "width" => Number(1200.0, "length"),
+    "height" => Number(1200.0, "length"),
+    "operation" => Text("fixed")
+  ], WindowBlueprint.host(240.0)).unwrap();
+
+  final winAccount = BlueprintBomBridge.fromBlueprints([
+    new BlueprintEntry("openings/w_tilt", tiltWin),
+    new BlueprintEntry("openings/w_fixed", fixedWin)
+  ], new BlueprintBomOptions(catalog: catalog, revision: "R1")).unwrap();
+
+  Expect.equal(requireItem(winAccount, "openings/w_tilt").status, SupplyStatus.Supplied("window"));
+  Expect.equal(requireItem(winAccount, "openings/w_fixed").status, SupplyStatus.Unresolved);
+  Expect.equal(winAccount.unresolved().length, 1);
+  Expect.that(winAccount.verifyComplete().isErr());
+
+  // Recursive SubAssembly blueprint produces deterministic hierarchical physical paths.
+  final modBp = reg.resolve("archkit.facade-module").unwrap().build(new Map(), new Map()).unwrap();
+  final supplyLines = ["CLAD-CEDAR-18" => "SUP-CLAD", "MOD-SEAL-KIT" => "SUP-SEAL"];
+  final opts = new BlueprintBomOptions(registry: reg, host: WindowBlueprint.host(240.0), catalog: catalog,
+    supplyLines: supplyLines, revision: "R2");
+  final subAccount = BlueprintBomBridge.fromBlueprint(modBp, opts, "facade_east").unwrap();
+
+  Expect.that(subAccount.verifyComplete().isOk());
+  Expect.equal(requireItem(subAccount, "facade_east").status, SupplyStatus.Supplied("SUP-SEAL"));
+  Expect.equal(requireItem(subAccount, "facade_east").quantity.basis, QuantityBasis.Lot);
+  Expect.equal(requireItem(subAccount, "facade_east/cladding").status, SupplyStatus.Supplied("SUP-CLAD"));
+  approx(requireItem(subAccount, "facade_east/cladding").quantity.amount, 7.5);
+  Expect.equal(requireItem(subAccount, "facade_east/cladding").quantity.unit, "m²");
+  Expect.equal(requireItem(subAccount, "facade_east/win_south").status, SupplyStatus.Supplied("window"));
+  approx(subAccount.total("unit", QuantityBasis.Net), 1.0);
+  approx(subAccount.total("m²", QuantityBasis.Net), 7.5);
+  approx(subAccount.total("lot", QuantityBasis.Lot), 1.0);
+
+  // Duplicate physical paths are rejected.
+  Expect.that(BlueprintBomBridge.fromBlueprints([
+    new BlueprintEntry("openings/dup", tiltWin),
+    new BlueprintEntry("openings/dup", fixedWin)
+  ]).isErr());
+
+  // Duplicate child IDs inside a SubAssembly are rejected.
+  final dupSub = new Blueprint("archkit.dup-sub", "1.0", SubAssembly([
+    new BlueprintChild("same", "archkit.cladding-panel", "1.0", new Map(), BlueprintPose.identity()),
+    new BlueprintChild("same", "archkit.cladding-panel", "1.0", new Map(), BlueprintPose.translate(100, 0, 0))
+  ]), [], [], []);
+  Expect.that(BlueprintBomBridge.fromBlueprint(dupSub, opts, "dup").isErr());
+}
+
+@:test function blueprintBomBridgeReconcilesComponentAssemblyAndBomItems():Void {
+  final reg = KitLockfile.defaultRegistry();
+  reg.register(claddingDescriptor()).unwrap();
+  final catalog = loadExampleCatalog();
+
+  var source = 'assembly "Garden Wall" {\n  length_unit = "mm"\n}\n';
+  source = ComponentAssembly.insertComponent(source, reg, WindowBlueprint.ID, "South Window",
+    new InsertComponentOptions("w1", "win", null, null, null, 0, 0, 0, 0, 0, 0, [
+      "width" => Number(1200.0, "length"),
+      "height" => Number(1200.0, "length"),
+      "operation" => Text("tilt-and-turn")
+    ], WindowBlueprint.host(240.0))).unwrap().source;
+  source = ComponentAssembly.insertComponent(source, reg, "archkit.cladding-panel", "Cladding",
+    new InsertComponentOptions("c1", "clad", null, null, null, 0, 0, 0, 0, 0, 0, [
+      "area" => Number(12.0, "")
+    ])).unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "Window Foam Tape", "TAPE-EPDM-20", 14.0, "m", "sealant", "Soudal",
+    "w1", "tape1").unwrap().source;
+  source = ComponentAssembly.addBomItem(source, "Stainless Screws Box", "SCR-A4-50", 2.0, "box", "fastener", "Hilti",
+    null, "screws1").unwrap().source;
+
+  final evaluated = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!evaluated.hasErrors());
+
+  // Without explicit lines for cladding & bomItems, those surface as Unresolved while window matches catalog.
+  final partial = BlueprintBomBridge.fromAssembly(evaluated, new BlueprintBomOptions(catalog: catalog)).unwrap();
+  Expect.equal(requireItem(partial, "Garden_Wall/w1").status, SupplyStatus.Supplied("window"));
+  Expect.equal(requireItem(partial, "Garden_Wall/c1").status, SupplyStatus.Unresolved);
+  Expect.equal(requireItem(partial, "Garden_Wall/w1/bom/tape1").status, SupplyStatus.Unresolved);
+  Expect.equal(requireItem(partial, "Garden_Wall/bom/screws1").status, SupplyStatus.Unresolved);
+  Expect.equal(partial.unresolved().length, 3);
+  Expect.that(partial.verifyComplete().isErr());
+
+  // Supplying the remaining lines (and marking screws Included under window line) reconciles cleanly!
+  final fullOpts = new BlueprintBomOptions(catalog: catalog, supplyLines: [
+    "CLAD-CEDAR-18" => "LINE-CLAD",
+    "TAPE-EPDM-20" => "LINE-TAPE"
+  ], includedOwners: ["SCR-A4-50" => "window"], revision: "R3");
+  final full = BlueprintBomBridge.fromAssembly(evaluated, fullOpts).unwrap();
+  Expect.that(full.verifyComplete().isOk());
+  Expect.equal(requireItem(full, "Garden_Wall/c1").status, SupplyStatus.Supplied("LINE-CLAD"));
+  Expect.equal(requireItem(full, "Garden_Wall/w1/bom/tape1").status, SupplyStatus.Supplied("LINE-TAPE"));
+  Expect.equal(requireItem(full, "Garden_Wall/bom/screws1").status, SupplyStatus.Included("window"));
+  approx(full.total("m", QuantityBasis.Net), 14.0);
+  approx(full.total("m²", QuantityBasis.Net), 12.0);
+}
+
+// ============================================================================
+// 2. KitLockfile Pinning, Drift Detection & Upgrade Tests
+// ============================================================================
+
+@:test function kitLockfileGeneratesVerifiesDetectsDriftAndUpgrades():Void {
+  final reg = KitLockfile.defaultRegistry();
+  reg.register(claddingDescriptor("1.0", 18.0)).unwrap();
+
+  final winDesc = reg.resolve(WindowBlueprint.ID).unwrap();
+  final cladDesc = reg.resolve("archkit.cladding-panel").unwrap();
+
+  final winBp1 = winDesc.build([
+    "width" => Number(1200.0, "length"),
+    "height" => Number(1200.0, "length"),
+    "operation" => Text("tilt-and-turn")
+  ], WindowBlueprint.host(240.0)).unwrap();
+  final cladBp1 = cladDesc.build(["area" => Number(8.0, "")], new Map()).unwrap();
+
+  final pinsA = [
+    new KitBlueprintPin("win_south", winBp1, Code, WindowBlueprint.ID),
+    new KitBlueprintPin("clad_east", cladBp1, Code, "archkit.cladding-panel")
+  ];
+  final pinsB = [pinsA[1], pinsA[0]];
+
+  // Capture is deterministic regardless of input ordering and parses cleanly with ComponentLockfile.parse.
+  final lockA = KitLockfile.captureBlueprints(pinsA, reg).unwrap();
+  final lockB = KitLockfile.captureBlueprints(pinsB, reg).unwrap();
+  Expect.equal(lockA, lockB);
+  final parsed = ComponentLockfile.parse(lockA).unwrap();
+  Expect.equal(parsed.packages.length, 2);
+  Expect.equal(parsed.occurrences.length, 2);
+
+  // Verify clean against unchanged pins and live registry.
+  final cleanReport = KitLockfile.verify(lockA, pinsA, reg).unwrap();
+  Expect.that(cleanReport.clean);
+  Expect.equal(cleanReport.cleanEntries().length, 2);
+  Expect.that(cleanReport.report().contains("Lockfile clean"));
+
+  // Parameter mutation on win_south -> Drifted with exact old vs new hashes; clad_east stays Clean.
+  final winBpMutated = winDesc.build([
+    "width" => Number(1500.0, "length"),
+    "height" => Number(1200.0, "length"),
+    "operation" => Text("tilt-and-turn")
+  ], WindowBlueprint.host(240.0)).unwrap();
+  final paramDrift = KitLockfile.verify(lockA, [
+    new KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
+    pinsA[1]
+  ], reg).unwrap();
+  Expect.that(!paramDrift.clean);
+  Expect.equal(paramDrift.drifted().length, 1);
+  Expect.equal(paramDrift.drifted()[0].id, "win_south");
+  Expect.equal(paramDrift.drifted()[0].lockedHash ?? "", winBp1.hash());
+  Expect.equal(paramDrift.drifted()[0].actualHash ?? "", winBpMutated.hash());
+  Expect.that(paramDrift.drifted()[0].lockedHash != paramDrift.drifted()[0].actualHash);
+  Expect.equal(paramDrift.cleanEntries().length, 1);
+
+  // Silent same-version generator drift on cladding (thickness 18mm -> 22mm at version 1.0).
+  final driftedReg = KitLockfile.defaultRegistry();
+  driftedReg.register(claddingDescriptor("1.0", 22.0)).unwrap();
+  final cladBpSilentDrift = driftedReg.resolve("archkit.cladding-panel").unwrap().build([
+    "area" => Number(8.0, "")
+  ], new Map()).unwrap();
+  final genDrift = KitLockfile.verify(lockA, [
+    pinsA[0],
+    new KitBlueprintPin("clad_east", cladBpSilentDrift, Code, "archkit.cladding-panel")
+  ], driftedReg).unwrap();
+  Expect.that(!genDrift.clean);
+  Expect.equal(genDrift.drifted().length, 1);
+  Expect.equal(genDrift.drifted()[0].id, "clad_east");
+  Expect.equal(genDrift.drifted()[0].lockedHash ?? "", cladBp1.hash());
+  Expect.equal(genDrift.drifted()[0].actualHash ?? "", cladBpSilentDrift.hash());
+
+  // Missing + Added detection.
+  final missingAndAdded = KitLockfile.verify(lockA, [
+    pinsA[0],
+    new KitBlueprintPin("win_north", winBpMutated, Code, WindowBlueprint.ID)
+  ], reg).unwrap();
+  Expect.that(!missingAndAdded.clean);
+  Expect.equal(missingAndAdded.missing().length, 1);
+  Expect.equal(missingAndAdded.missing()[0].id, "clad_east");
+  Expect.equal(missingAndAdded.added().length, 1);
+  Expect.equal(missingAndAdded.added()[0].id, "win_north");
+
+  // Upgrade cleanly updates drifted + added + removed pins and passes verification.
+  final upgraded = KitLockfile.upgrade(lockA, [
+    new KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
+    new KitBlueprintPin("win_north", winBp1, Code, WindowBlueprint.ID)
+  ], reg).unwrap();
+  Expect.equal(upgraded.updatedIds.length, 1);
+  Expect.equal(upgraded.updatedIds[0], "win_south");
+  Expect.equal(upgraded.addedIds.length, 1);
+  Expect.equal(upgraded.addedIds[0], "win_north");
+  Expect.equal(upgraded.removedIds.length, 1);
+  Expect.equal(upgraded.removedIds[0], "clad_east");
+  Expect.that(KitLockfile.verify(upgraded.lockSource, [
+    new KitBlueprintPin("win_south", winBpMutated, Code, WindowBlueprint.ID),
+    new KitBlueprintPin("win_north", winBp1, Code, WindowBlueprint.ID)
+  ], reg).unwrap().clean);
+
+  // Plan-level pinning on wall-finishes.hxon (captures window #b4 and detects plan edit drift).
+  final plan = Plan.load(wallFinishesSource).unwrap();
+  final planLock = KitLockfile.capturePlan(plan).unwrap();
+  Expect.that(KitLockfile.verifyPlan(plan, planLock).unwrap().clean);
+  final widerPlan = Plan.load(wallFinishesSource.replace("width = 1500mm", "width = 1800mm")).unwrap();
+  final widerReport = KitLockfile.verifyPlan(widerPlan, planLock).unwrap();
+  Expect.that(!widerReport.clean);
+  Expect.equal(widerReport.drifted().length, 1);
+  Expect.equal(widerReport.drifted()[0].id, "10/b3/b4");
+  final upgradedPlan = KitLockfile.upgradePlan(widerPlan, planLock).unwrap();
+  Expect.that(KitLockfile.verifyPlan(widerPlan, upgradedPlan.lockSource).unwrap().clean);
+}
+
+// ============================================================================
+// 3. WallLiningBudget Tests
+// ============================================================================
+
+@:test function wallLiningBudgetComputesRealMaterialsSheetsLabourAndReconciles():Void {
+  final plan = Plan.load(wallFinishesSource).unwrap();
+  final catalog = loadExampleCatalog();
+  final today = DateTime.parseIso("2026-12-24").unwrap();
+
+  // wall-finishes.hxon has two rooms:
+  //   Studio #a1: 1 layer Plaster (Gypsum 12mm), net face area around 2 doors
+  //   Kitchen #a2: 2 layers Plaster (Gypsum 12mm) + Porcelain (Tile 8mm), net face area around window + door
+  final studioFinish = plan.building.wallFinishes.get("a1");
+  final kitchenFinish = plan.building.wallFinishes.get("a2");
+  Expect.that(studioFinish != null && kitchenFinish != null);
+  final studioNetM2 = (studioFinish?.area ?? 0.0) / 1e6;
+  final kitchenNetM2 = (kitchenFinish?.area ?? 0.0) / 1e6;
+  Expect.that(studioNetM2 > 20.0 && studioNetM2 < 45.0);
+  Expect.that(kitchenNetM2 > 20.0 && kitchenNetM2 < 45.0);
+
+  // Explicit tile board spec for Porcelain; Plaster uses SupplyCatalog's #board (1200x2500mm, €7.38 inc 23% VAT + €60 freight).
+  final tileBoard = new BoardOfferSpec("tile-pack", "Porcelain Wall Tile", "Box 1.44m2", "Tile Co", 600, 1200, 2,
+    36.0, 23.0, 0.0, 1);
+  final config = new WallLiningConfig(new LayerLabourRates(14.0, 6.0, 8.0),
+    ["Porcelain" => new LayerLabourRates(28.0, 4.0, 0.0)],
+    null,
+    ["Porcelain" => tileBoard],
+    ["Plaster" => "board"],
+    10.0,
+    23.0,
+    false,
+    0.0,
+    "R-lining",
+    "standard");
+
+  final budget = WallLiningBudget.compute(plan, config, catalog, today).unwrap();
+
+  // 3 room-layer rows (a1 Plaster, a2 Plaster, a2 Porcelain), 2 pooled materials, 2 rooms.
+  Expect.equal(budget.roomLayers.length, 3);
+  Expect.equal(budget.byMaterial.length, 2);
+  Expect.equal(budget.byRoom.length, 2);
+
+  final plaster = budget.byMaterial.find(m -> m.material == "Plaster")
+    ?? throw new Exception("Missing Plaster rollup");
+  final porcelain = budget.byMaterial.find(m -> m.material == "Porcelain")
+    ?? throw new Exception("Missing Porcelain rollup");
+
+  // Exact net area check (openings subtracted cleanly!).
+  final expectedPlasterNet = studioNetM2 + kitchenNetM2;
+  approx(plaster.netAreaM2, expectedPlasterNet, 1e-4);
+  approx(porcelain.netAreaM2, kitchenNetM2, 1e-4);
+
+  // Exact sheet count + waste % check for Plaster (1200x2500 = 3.0 m²/sheet, 10% cut waste).
+  final expectedPlasterSheets = Math.ceil(expectedPlasterNet * 1.10 / 3.0 - 1e-9);
+  Expect.equal(plaster.orderedSheets, expectedPlasterSheets);
+  approx(plaster.orderedAreaM2, expectedPlasterSheets * 3.0, 1e-4);
+  approx(plaster.wastePercent, (expectedPlasterSheets * 3.0 - expectedPlasterNet) / expectedPlasterNet * 100.0, 0.02);
+
+  // Cover height joint check: Studio clear lining height is 2290mm (<= 2500mm -> no joint),
+  // Kitchen clear lining height is > 2500mm (> 2500mm -> needs horizontal joint!).
+  final a1Plaster = budget.roomLayers.find(r -> r.roomId == "a1" && r.material == "Plaster")
+    ?? throw new Exception("Missing a1 Plaster");
+  final a2Plaster = budget.roomLayers.find(r -> r.roomId == "a2" && r.material == "Plaster")
+    ?? throw new Exception("Missing a2 Plaster");
+  Expect.that(!a1Plaster.needsHorizontalJoint);
+  Expect.that(a2Plaster.needsHorizontalJoint);
+  Expect.that(plaster.needsHorizontalJoint);
+
+  // Delivered materials cost from SupplyCatalog: packs * (7.38/1.23 = 6.0) + 60 freight, plus 23% VAT.
+  final expectedPlasterMatEx = Math.fround((expectedPlasterSheets * 6.0 + 60.0) * 100.0) / 100.0;
+  approx(plaster.materialsExVat, expectedPlasterMatEx, 0.02);
+  approx(plaster.materialsTotal, expectedPlasterMatEx * 1.23, 0.02);
+
+  // Labour breakdown check: Plaster = (14 + 6 + 8) €/m² ex-VAT; Porcelain = (28 + 4 + 0) €/m² ex-VAT.
+  approx(plaster.installLabour, expectedPlasterNet * 14.0, 0.02);
+  approx(plaster.tapeJointLabour, expectedPlasterNet * 6.0, 0.02);
+  approx(plaster.paintLabour, expectedPlasterNet * 8.0, 0.02);
+  approx(plaster.labourTotal, (plaster.installLabour + plaster.tapeJointLabour + plaster.paintLabour) * 1.23, 0.02);
+  approx(porcelain.paintLabour, 0.0, 1e-6);
+  approx(porcelain.installLabour, kitchenNetM2 * 28.0, 0.02);
+
+  // SupplyAccounting QuantityAccount reconciliation: Ordered sheets Supplied, Net room areas Included!
+  Expect.that(budget.account.verifyComplete().isOk());
+  approx(budget.account.total("m²", QuantityBasis.Ordered), plaster.orderedAreaM2 + porcelain.orderedAreaM2, 1e-4);
+  Expect.equal(requireItem(budget.account, "lining/ordered/plaster").status, SupplyStatus.Supplied("board"));
+  Expect.equal(requireItem(budget.account, "lining/room/a1/e61").status, SupplyStatus.Included("board"));
+  Expect.equal(requireItem(budget.account, "lining/room/a2/e71").status, SupplyStatus.Included("board"));
+  Expect.equal(requireItem(budget.account, "lining/room/a2/e72").status, SupplyStatus.Included("tile-pack"));
+  Expect.equal(requireItem(budget.account, "lining/labour/porcelain/paint").status, SupplyStatus.NotSupplied);
+
+  // Reject double-counted loss allowance on top of Ordered full sheets!
+  final doubledConfig = new WallLiningConfig(new LayerLabourRates(14.0, 6.0, 8.0),
+    ["Porcelain" => new LayerLabourRates(28.0, 4.0, 0.0)],
+    null,
+    ["Porcelain" => tileBoard],
+    ["Plaster" => "board"],
+    10.0,
+    23.0,
+    false,
+    10.0);
+  Expect.that(WallLiningBudget.compute(plan, doubledConfig, catalog, today).isErr());
+
+  // Unresolved material when catalog has no matching offer and fallback is disabled.
+  final unresolvedConfig = new WallLiningConfig(null, null, null, null, ["Plaster" => "board"], 10.0, 23.0, false);
+  final unresolvedBudget = WallLiningBudget.compute(plan, unresolvedConfig, catalog, today).unwrap();
+  Expect.equal(unresolvedBudget.account.unresolved().length, 1);
+  Expect.equal(unresolvedBudget.account.unresolved()[0].path, "lining/room/a2/e72");
+  Expect.that(unresolvedBudget.account.verifyComplete().isErr());
+
+  // CSV and summary formatting checks.
+  final csv = budget.csv();
+  Expect.that(csv.contains('room_layer,"10","a1","Studio","Plaster"'));
+  Expect.that(csv.contains('material_total,,,,"Plaster"'));
+  Expect.that(csv.contains("grand_total,"));
+  final sum = budget.summary();
+  Expect.that(sum.contains("Wall-linings budget"));
+  Expect.that(sum.contains("Plaster"));
+  Expect.that(sum.contains("Porcelain"));
+}
+
+@:test function kitLockfileAssemblyCaptureVerifyAndUpgrade():Void {
+  final reg = KitLockfile.defaultRegistry();
+  reg.register(claddingDescriptor("1.0", 18.0)).unwrap();
+  reg.register(claddingDescriptor("2.0", 24.0)).unwrap();
+
+  var source = 'assembly "Facade Kit" {\n  length_unit = "mm"\n}\n';
+  source = ComponentAssembly.insertComponent(source, reg, "archkit.cladding-panel", "West Cladding",
+    new InsertComponentOptions("c1", "clad", "1.0", null, null, 0, 0, 0, 0, 0, 0, [
+      "area" => Number(10.0, "")
+    ])).unwrap().source;
+
+  final evaluated = ComponentAssembly.open(source, reg).unwrap();
+  final lockSource = KitLockfile.captureAssembly(evaluated).unwrap();
+  final clean = KitLockfile.verifyAssembly(evaluated, lockSource).unwrap();
+  Expect.that(clean.clean);
+  Expect.equal(clean.cleanEntries().length, 1);
+
+  // Silent same-version generator drift detected via verifyAssembly.
+  final driftedReg = KitLockfile.defaultRegistry();
+  driftedReg.register(claddingDescriptor("1.0", 20.0)).unwrap();
+  final driftedEval = ComponentAssembly.open(source, driftedReg).unwrap();
+  final driftReport = KitLockfile.verifyAssembly(driftedEval, lockSource).unwrap();
+  Expect.that(!driftReport.clean);
+  Expect.equal(driftReport.drifted().length, 1);
+  Expect.equal(driftReport.drifted()[0].id, "c1");
+
+  // Explicit version upgrade 1.0 -> 2.0 produces a clean upgraded lockfile.
+  final transition = KitLockfile.upgradeAssembly(source, lockSource, reg, "archkit.cladding-panel", "2.0").unwrap();
+  Expect.equal(transition.previousVersion, "1.0");
+  Expect.equal(transition.targetVersion, "2.0");
+  final afterEval = ComponentAssembly.open(transition.assemblySource, reg).unwrap();
+  Expect.that(KitLockfile.verifyAssembly(afterEval, transition.lockSource).unwrap().clean);
+}
+
+@:test function wallLiningBudgetSyntheticMultiRoomHouseReflectsOpeningsAndMerges():Void {
+  final baseHouse =
+    'Building "Multi-room Test" #1 {
+  exterior = "e0" partition = "e3"
+  assembly "Exterior" #e0 { layer "Block" #e01 { thickness = 200mm } }
+  assembly "Partition" #e3 { layer "Stud" #e31 { thickness = 100mm } }
+  material "Gypsum" #m1 { color = "#EFEFEF" density = 900 }
+  assembly "Drywall" #e6 { layer "Board" #e61 { thickness = 12mm material = "m1" } }
+  level "Ground" #10 {
+    elevation = 0mm height = 2800mm slab = 200mm
+    space "Living" #r1 { use = "living" width = 5m depth = 4m wallFinish = "e6" }
+    space "Bedroom" #r2 { use = "bedroom" x = 5m width = 4m depth = 4m wallFinish = "e6" }
+    space "Bath" #r3 { use = "bath" y = 4m width = 3m depth = 3m wallFinish = "e6" }
+  }
+  wall "South Living" #w1 { owner = "r1" face = "south" }
+  wall "East Bed" #w2 { owner = "r2" face = "east" }
+  wall "Shared 1" #w3 { owner = "r1" neighbor = "r2" face = "east" }
+  wall "Shared 2" #w4 { owner = "r1" neighbor = "r3" face = "north" }
+}';
+
+  final withOpenings = 'Building "Multi-room Test" #1 {
+  exterior = "e0" partition = "e3"
+  assembly "Exterior" #e0 { layer "Block" #e01 { thickness = 200mm } }
+  assembly "Partition" #e3 { layer "Stud" #e31 { thickness = 100mm } }
+  material "Gypsum" #m1 { color = "#EFEFEF" density = 900 }
+  assembly "Drywall" #e6 { layer "Board" #e61 { thickness = 12mm material = "m1" } }
+  level "Ground" #10 {
+    elevation = 0mm height = 2800mm slab = 200mm
+    space "Living" #r1 { use = "living" width = 5m depth = 4m wallFinish = "e6" }
+    space "Bedroom" #r2 { use = "bedroom" x = 5m width = 4m depth = 4m wallFinish = "e6" }
+    space "Bath" #r3 { use = "bath" y = 4m width = 3m depth = 3m wallFinish = "e6" }
+  }
+  wall "South Living" #w1 {
+    owner = "r1" face = "south"
+    window "Living Win" #o1 { along = 1m width = 2000mm height = 1400mm sill = 900mm }
+  }
+  wall "East Bed" #w2 {
+    owner = "r2" face = "east"
+    window "Bed Win" #o2 { along = 1m width = 1200mm height = 1200mm sill = 900mm }
+  }
+  wall "Shared 1" #w3 {
+    owner = "r1" neighbor = "r2" face = "east"
+    door "Bed Door" #o3 { along = 1m width = 900mm height = 2100mm }
+  }
+  wall "Shared 2" #w4 {
+    owner = "r1" neighbor = "r3" face = "north"
+    door "Bath Door" #o4 { along = 800mm width = 800mm height = 2100mm }
+  }
+}';
+
+  final board3m = new BoardOfferSpec("board-3m", "Plasterboard 1200x3000", "3m sheet", "Local", 1200, 3000, 1, 7.2,
+    23.0, 0.0, 1);
+  final cfg = new WallLiningConfig(new LayerLabourRates(15.0, 5.0, 7.0), null, board3m, null, null, 10.0, 23.0);
+
+  final solidBudget = WallLiningBudget.compute(Plan.load(baseHouse).unwrap(), cfg).unwrap();
+  final openBudget = WallLiningBudget.compute(Plan.load(withOpenings).unwrap(), cfg).unwrap();
+
+  // Exact area reduction from openings:
+  // o1 (2.0 * 1.4 = 2.8 m², 1 interior face)
+  // o2 (1.2 * 1.2 = 1.44 m², 1 interior face)
+  // o3 (0.9 * 2.1 = 1.89 m², 2 interior faces = 3.78 m²)
+  // o4 (0.8 * 2.1 = 1.68 m², 2 interior faces = 3.36 m²)
+  // Total opening subtraction = 2.8 + 1.44 + 3.78 + 3.36 = 11.38 m².
+  approx(solidBudget.totalNetAreaM2 - openBudget.totalNetAreaM2, 11.38, 1e-3);
+  Expect.that(openBudget.totalOrderedSheets < solidBudget.totalOrderedSheets);
+  Expect.that(openBudget.grandTotalIncVat < solidBudget.grandTotalIncVat);
+  // 2600mm clear height fits in 3000mm board without horizontal joints.
+  Expect.that(!openBudget.byMaterial[0].needsHorizontalJoint);
+  Expect.that(openBudget.account.verifyComplete().isOk());
+
+  // Merging WallLiningBudget account with BlueprintBomBridge account preserves uniqueness and verifies cleanly.
+  final winPlan = Plan.load(withOpenings).unwrap();
+  final pins = KitLockfile.pinsFromPlan(winPlan).unwrap();
+  Expect.equal(pins.length, 2);
+  final winAccount = BlueprintBomBridge.fromBlueprints([
+    for (p in pins) new BlueprintEntry(p.id, p.blueprint)
+  ], new BlueprintBomOptions(supplyLines: [
+    "window_fixed_2000x1400" => "WIN-2000",
+    "window_fixed_1200x1200" => "WIN-1200"
+  ])).unwrap();
+
+  final combined = new QuantityAccount("R-house", "combined");
+  combined.merge(openBudget.account, "linings").unwrap();
+  combined.merge(winAccount, "components").unwrap();
+  Expect.that(combined.verifyComplete().isOk());
+  // Re-merging under the same prefix fails duplicate physical path detection.
+  Expect.that(combined.merge(winAccount, "components").isErr());
+}

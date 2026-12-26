@@ -294,3 +294,23 @@ function near(actual:Float, expected:Float):Void Expect.that((actual - expected)
   Expect.that(account.verifyComplete().isErr());
   Expect.that(account.csv().contains("uncovered/window_fixed_600x600"));
 }
+
+@:test function quantityAccountingMergePreservesOwnersAndRejectsDuplicates():Void {
+  final a = new QuantityAccount("R-merge", "opt");
+  a.add(new AccountedItem("boards", "Boards", new MeasuredQuantity(30, "m²", QuantityBasis.Ordered),
+    SupplyStatus.Supplied("LINE-B"))).unwrap();
+  a.add(new AccountedItem("room/r1", "Room 1", new MeasuredQuantity(26, "m²", QuantityBasis.Net),
+    SupplyStatus.Included("boards"))).unwrap();
+
+  final b = new QuantityAccount("R-merge", "opt");
+  b.add(new AccountedItem("win/1", "Window 1", new MeasuredQuantity(1, "unit", QuantityBasis.Net),
+    SupplyStatus.Supplied("LINE-W"))).unwrap();
+
+  final combined = new QuantityAccount("R-merge", "opt");
+  combined.merge(a, "linings").unwrap();
+  combined.merge(b, "openings").unwrap();
+  Expect.that(combined.verifyComplete().isOk());
+  final roomEntry = combined.byPath("linings/room/r1") ?? throw new Exception("Missing linings/room/r1");
+  Expect.equal(roomEntry.status, SupplyStatus.Included("linings/boards"));
+  Expect.that(combined.merge(b, "openings").isErr());
+}

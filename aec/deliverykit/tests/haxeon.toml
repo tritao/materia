@@ -8,6 +8,7 @@ name = "deliverykit-tests"
 [dependencies]
 "archkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
+"componentkit" = { workspace = true }
 "deliverykit" = { workspace = true }
 "framingkit" = { workspace = true }
 "projectkit.authoring" = { workspace = true }

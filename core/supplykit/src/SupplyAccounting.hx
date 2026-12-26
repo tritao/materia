@@ -158,6 +158,25 @@ class QuantityAccount {
     return sum;
   }
 
+  /** Merges every item from `other` into this account, optionally under `prefix`, preserving uniqueness and owner rules. */
+  public function merge(other:QuantityAccount, prefix:String = ""):Result<Void, String> {
+    final cleanPrefix = prefix.trim();
+    for (entry in other.items) {
+      final path = cleanPrefix == "" ? entry.path : cleanPrefix + "/" + entry.path;
+      final status = switch entry.status {
+        case Included(owner) if (cleanPrefix != "" && other.byPath(owner) != null):
+          SupplyStatus.Included(cleanPrefix + "/" + owner);
+        case otherStatus: otherStatus;
+      };
+      final appliesTo = (cleanPrefix != "" && entry.appliesTo != "" && other.byPath(entry.appliesTo) != null)
+        ? cleanPrefix + "/" + entry.appliesTo
+        : entry.appliesTo;
+      try add(new AccountedItem(path, entry.item, entry.quantity, status, entry.lossAllowance, appliesTo));
+    }
+    try verify();
+    return Ok();
+  }
+
   static function matchTargets(target:String, selfPath:String, suppliedLines:Map<String, Array<AccountedItem>>,
       suppliedPaths:Map<String, AccountedItem>):Array<AccountedItem> {
     final result:Array<AccountedItem> = [];
