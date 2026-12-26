@@ -132,7 +132,7 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         activeDrag.input + " " + spec.unit;
       } else {
         spec.label + " " + formatNum(activeDrag != null && isActive ? activeDrag.value : spec.value) + " "
-        + spec.unit;
+          + spec.unit;
       };
       final lx = projected.tx + dx * 12.0 + px * 14.0;
       final ly = projected.ty + dy * 12.0 + py * 14.0;

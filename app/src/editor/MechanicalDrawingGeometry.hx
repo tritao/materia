@@ -187,7 +187,8 @@ class MechanicalDrawingGeometry {
   }
 
   /** Find the nearest detected circular feature by clicking near either its center OR its projected rim. */
-  public static function nearestCircleSnap(targets:Array<DrawingSnapTarget>, transforms:Map<String, DrawingViewTransform>,
+  public static function nearestCircleSnap(targets:Array<DrawingSnapTarget>,
+      transforms:Map<String, DrawingViewTransform>,
       paperX:Float, paperY:Float, maxPaperRadiusMm:Float = 8.0):Null<DrawingSnapTarget> {
     var best:Null<DrawingSnapTarget> = null;
     var bestDist = maxPaperRadiusMm;
@@ -286,8 +287,7 @@ class MechanicalDrawingGeometry {
     for (k in 0...segs) {
       final a0 = (k / segs) * Math.PI * 2.0;
       final a1 = ((k + 1) / segs) * Math.PI * 2.0;
-      parentVp.addMark(Line(
-        calloutLocalX + Math.cos(a0) * calloutLocalR,
+      parentVp.addMark(Line(calloutLocalX + Math.cos(a0) * calloutLocalR,
         calloutLocalY + Math.sin(a0) * calloutLocalR,
         calloutLocalX + Math.cos(a1) * calloutLocalR,
         calloutLocalY + Math.sin(a1) * calloutLocalR,
@@ -352,8 +352,7 @@ class MechanicalDrawingGeometry {
     for (k in 0...frameSegs) {
       final a0 = (k / frameSegs) * Math.PI * 2.0;
       final a1 = ((k + 1) / frameSegs) * Math.PI * 2.0;
-      push(Line(
-        centerPx + Math.cos(a0) * detailPaperR,
+      push(Line(centerPx + Math.cos(a0) * detailPaperR,
         centerPy + Math.sin(a0) * detailPaperR,
         centerPx + Math.cos(a1) * detailPaperR,
         centerPy + Math.sin(a1) * detailPaperR,
@@ -368,12 +367,17 @@ class MechanicalDrawingGeometry {
     push(Label(vpW * 0.78, vpH - 5.0, 'Scale $magText', 2.6, Sheet.accent), new MarkStyle(styleName: "view-scale"));
 
     final content = new PaperContent(vpW, vpH, marks, styles);
-    return new Viewport(id, "", pos.x, pos.y, 1, 0, 0, 0, 0, content: content);
+    return new Viewport(id, "", pos.x, pos.y, 1, 0, 0, 0, 0, content:);
   }
 
   /** Exact line-segment to circle `(cx, cy, r)` clip returning the inside portion, or null if disjoint. */
   public static function clipSegmentToCircle(x1:Float, y1:Float, x2:Float, y2:Float, cx:Float, cy:Float,
-      r:Float):Null<{x1:Float, y1:Float, x2:Float, y2:Float}> {
+      r:Float):Null<{
+        x1:Float,
+        y1:Float,
+        x2:Float,
+        y2:Float
+      }> {
     final dx = x2 - x1, dy = y2 - y1;
     final fx = x1 - cx, fy = y1 - cy;
     final a = dx * dx + dy * dy;
@@ -451,7 +455,11 @@ class MechanicalDrawingGeometry {
   }
 
   static function circumcircle(ax:Float, ay:Float, bx:Float, by:Float, cx:Float,
-      cy:Float):Null<{cx:Float, cy:Float, r:Float}> {
+      cy:Float):Null<{
+        cx:Float,
+        cy:Float,
+        r:Float
+      }> {
     final d = 2.0 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
     if (Math.abs(d) < 1e-6) return null;
     final a2 = ax * ax + ay * ay;

@@ -405,20 +405,18 @@ class AecCommandHandler implements AecCommandService {
         case Err(_): null;
       };
       if (measures != null) {
-        switch SupplyPlan.read(catalog, measures, DateTime.now()) {
-          case Ok(supplyPlan):
-            var itemCount = 0;
-            var chosenTotal = 0.0;
-            for (part in supplyPlan.parts) {
-              for (entry in part.items) {
-                itemCount++;
-                final best = entry.supply.chosen();
-                if (best != null) chosenTotal += best.total();
-              }
+        if (SupplyPlan.read(catalog, measures, DateTime.now()) is Ok(supplyPlan)) {
+          var itemCount = 0;
+          var chosenTotal = 0.0;
+          for (part in supplyPlan.parts) {
+            for (entry in part.items) {
+              itemCount++;
+              final best = entry.supply.chosen();
+              if (best != null) chosenTotal += best.total();
             }
-            supplySummary = new AecSupplyPlanSummary(supplyPlan.parts.length, itemCount, supplyPlan.uncovered.length,
-              supplyPlan.unused.length, round2(chosenTotal));
-          case Err(_):
+          }
+          supplySummary = new AecSupplyPlanSummary(supplyPlan.parts.length, itemCount, supplyPlan.uncovered.length,
+            supplyPlan.unused.length, round2(chosenTotal));
         }
       }
     }

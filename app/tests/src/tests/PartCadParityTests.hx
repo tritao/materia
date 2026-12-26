@@ -645,7 +645,8 @@ class PartCadParityTests {
       final v0 = topVerts[0], v1 = topVerts[1];
       _ = drawing.addSnappedLinearDimension(v0.paperX + 0.5, v0.paperY - 0.5, v1.paperX - 0.5, v1.paperY + 0.5, 6.0);
     }
-    check(drawing.assocDimensions.length == 1, "Snapped linear dimension created associative model-space DrawingAssocDim");
+    check(drawing.assocDimensions.length == 1,
+      "Snapped linear dimension created associative model-space DrawingAssocDim");
     if (circleSnap != null) {
       final diaId = drawing.addDiameterCalloutAt(circleSnap.paperX + 1.0, circleSnap.paperY - 1.0, true);
       check(diaId != null && drawing.diameterDims.length == 1, "Snapped Ø diameter callout onto Ø16 bore");

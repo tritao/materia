@@ -28,7 +28,6 @@ typedef PartContextAction = {
  * Mirrors SolidCraft/Onshape direct-modeling workflow: pick a planar face -> Sketch / Hole / Offset Plane / Shell / Draft;
  * pick an edge -> Fillet / Chamfer / Sweep.
  */
-@:access(app.Main.ReferenceEditorApp)
 class PartContextPopover {
   /** Compute the contextual actions applicable to the current face or edge selection on `scene`. */
   public static function describe(scene:EditorScene):Null<{title:String, actions:Array<PartContextAction>}> {
