@@ -533,7 +533,7 @@ class ProjectPersistence {
       if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
         || absolute.endsWith(".project.hxon")) throw "Choose a site .hxon file";
       writeDesign(session, absolute, openSite.source);
-      session.path = absolute;
+      session.setPath(absolute);
       session.document.markSaved();
       session.scene.markSaved();
       return;
