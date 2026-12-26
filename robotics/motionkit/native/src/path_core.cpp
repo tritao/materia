@@ -13,9 +13,21 @@
 
 namespace motionkit::path_internal {
 
-std::mutex mutex;
-std::unordered_map<uint32_t, std::shared_ptr<const std::vector<mk_path_sample>>> paths;
-std::unordered_map<uint32_t, std::shared_ptr<Law>> laws;
+namespace {
+struct PathRegistry {
+    std::mutex mutex;
+    std::unordered_map<uint32_t, std::shared_ptr<const std::vector<mk_path_sample>>> paths;
+    std::unordered_map<uint32_t, std::shared_ptr<Law>> laws;
+};
+PathRegistry& path_registry() {
+    static auto* const instance = new PathRegistry();
+    return *instance;
+}
+} // namespace
+
+std::mutex& mutex = path_registry().mutex;
+std::unordered_map<uint32_t, std::shared_ptr<const std::vector<mk_path_sample>>>& paths = path_registry().paths;
+std::unordered_map<uint32_t, std::shared_ptr<Law>>& laws = path_registry().laws;
 uint32_t next_path = 1;
 uint32_t next_law = 1;
 

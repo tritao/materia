@@ -62,9 +62,15 @@ struct CandidateBatch {
     std::vector<int32_t> wraps;
     std::vector<uint32_t> coordinates;
 };
-std::mutex batch_mutex;
-uint32_t next_batch_id=1;
-std::unordered_map<uint32_t,std::shared_ptr<const CandidateBatch>> batches;
+struct CandidateBatchTable {
+    std::mutex mutex;
+    uint32_t next_id = 1;
+    std::unordered_map<uint32_t, std::shared_ptr<const CandidateBatch>> batches;
+};
+CandidateBatchTable &batch_table() {
+    static auto *const instance = new CandidateBatchTable();
+    return *instance;
+}
 mk_result run(const mk_analytic_cartesian_model *cartesian,const mk_serial_cell_model *m,const mk_external_lattice *e,
     const mk_orientation_lattice *o,const mk_joint_lift_request *limits,const mk_analytic_pose *target,
     const double *seed,uint32_t n,uint32_t &count,CandidateBatch &batch,
@@ -172,10 +178,11 @@ mk_result create_batch(const mk_analytic_cartesian_model *cartesian,mk_eaik_hand
         const auto status=run(cartesian,model,external,orientation,limits,target,seed,n,generated,*batch,eaik,labels);
         if(status!=MK_OK)return status;
         batch->joint_count=n;batch->external_count=model->external_count;batch->count=generated;
-        std::lock_guard lock(batch_mutex);
-        if(next_batch_id==0)return MK_ERROR_LIMIT;
-        const auto id=next_batch_id++;
-        batches.emplace(id,std::move(batch));out->id=id;*count=generated;
+        auto &table = batch_table();
+        std::lock_guard lock(table.mutex);
+        if(table.next_id==0)return MK_ERROR_LIMIT;
+        const auto id=table.next_id++;
+        table.batches.emplace(id,std::move(batch));out->id=id;*count=generated;
         return MK_OK;
     }catch(const std::bad_alloc &){return MK_ERROR_OUT_OF_MEMORY;}
      catch(...){return MK_ERROR_GENERATION;}
@@ -194,15 +201,17 @@ extern "C" mk_result MK_CALL mk_create_cartesian_candidate_batch(const mk_analyt
     return create_batch(parameters,{},nullptr,model,external,orientation,limits,target,seed,n,out,count);
 }
 extern "C" void MK_CALL mk_candidate_batch_destroy(mk_candidate_batch_handle handle) {
-    std::lock_guard lock(batch_mutex);batches.erase(handle.id);
+    auto &table = batch_table();
+    std::lock_guard lock(table.mutex);
+    table.batches.erase(handle.id);
 }
 extern "C" mk_result MK_CALL mk_read_candidate_batch(mk_candidate_batch_handle handle,
     double *joints,int32_t *wraps,uint32_t joint_count,uint32_t *coordinates,uint32_t coordinate_count,uint32_t *out_count) {
     if(!out_count)return MK_ERROR_INVALID_ARGUMENT;
     *out_count=0;
     std::shared_ptr<const CandidateBatch> batch;
-    {std::lock_guard lock(batch_mutex);const auto found=batches.find(handle.id);
-        if(found==batches.end())return MK_ERROR_INVALID_HANDLE;
+    {auto &table = batch_table();std::lock_guard lock(table.mutex);const auto found=table.batches.find(handle.id);
+        if(found==table.batches.end())return MK_ERROR_INVALID_HANDLE;
         batch=found->second;
     }
     if(batch->joints.size()!=joint_count || batch->coordinates.size()!=coordinate_count ||

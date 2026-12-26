@@ -13,10 +13,6 @@
 
 namespace {
 
-std::mutex registry_mutex;
-std::unordered_map<uint32_t, std::shared_ptr<motionkit::Trajectory>> trajectories;
-uint32_t next_id = 1;
-
 struct Plan {
     explicit Plan(const motionkit::Trajectory &t) : trajectory(t) {}
     motionkit::Trajectory trajectory;
@@ -27,6 +23,21 @@ struct Plan {
     std::vector<int32_t> degrees;
     std::vector<double> coefficients;
 };
+
+struct TrajectoryRegistry {
+    std::mutex mutex;
+    std::unordered_map<uint32_t, std::shared_ptr<motionkit::Trajectory>> trajectories;
+    std::unordered_map<uint32_t, std::shared_ptr<const Plan>> plans;
+    uint32_t next_id = 1;
+    uint32_t next_plan_id = 1;
+};
+
+// Immortal registry prevents cross-DSO static-destruction order crashes when
+// libmotionkit_core or the host exits with live trajectory or plan handles.
+TrajectoryRegistry &trajectory_registry() {
+    static auto *const instance = new TrajectoryRegistry();
+    return *instance;
+}
 
 void flatten_segments(Plan &plan) {
     const auto &trajectory = plan.trajectory;
@@ -47,25 +58,25 @@ void flatten_segments(Plan &plan) {
                     segment.coefficients[joint].value[power];
     }
 }
-std::unordered_map<uint32_t, std::shared_ptr<const Plan>> plans;
-uint32_t next_plan_id = 1;
 
 // The registry lock guards only these maps: a handle's object is shared out of
 // them, so work on it (validation, evaluation) runs without the lock, and a
 // destroy while another thread uses an object frees it when that use ends.
 // Each trajectory is used by one thread at a time; plans are immutable.
 std::shared_ptr<motionkit::Trajectory> find(mk_trajectory_handle handle) {
-    std::lock_guard lock(registry_mutex);
-    const auto found = trajectories.find(handle.id);
-    return found == trajectories.end() ? nullptr : found->second;
+    auto &reg = trajectory_registry();
+    std::lock_guard lock(reg.mutex);
+    const auto found = reg.trajectories.find(handle.id);
+    return found == reg.trajectories.end() ? nullptr : found->second;
 }
 
-mk_result register_trajectory(std::unique_ptr<motionkit::Trajectory> trajectory,
+mk_result register_trajectory(TrajectoryRegistry &reg,
+                              std::unique_ptr<motionkit::Trajectory> trajectory,
                               mk_trajectory_handle *out) {
-    if (trajectories.size() >= UINT32_MAX - 1) return MK_ERROR_OUT_OF_MEMORY;
-    while (next_id == 0 || trajectories.count(next_id) != 0) ++next_id;
-    const uint32_t id = next_id++;
-    trajectories.emplace(id, std::move(trajectory));
+    if (reg.trajectories.size() >= UINT32_MAX - 1) return MK_ERROR_OUT_OF_MEMORY;
+    while (reg.next_id == 0 || reg.trajectories.count(reg.next_id) != 0) ++reg.next_id;
+    const uint32_t id = reg.next_id++;
+    reg.trajectories.emplace(id, std::move(trajectory));
     out->id = id;
     return MK_OK;
 }
@@ -129,9 +140,10 @@ bool valid_plan_spec(const mk_plan_spec &spec, const mk_limits &limits,
 }
 
 std::shared_ptr<const Plan> find(mk_plan_handle handle) {
-    std::lock_guard lock(registry_mutex);
-    const auto found = plans.find(handle.id);
-    return found == plans.end() ? nullptr : found->second;
+    auto &reg = trajectory_registry();
+    std::lock_guard lock(reg.mutex);
+    const auto found = reg.plans.find(handle.id);
+    return found == reg.plans.end() ? nullptr : found->second;
 }
 
 } // namespace
@@ -145,8 +157,9 @@ mk_result MK_CALL mk_trajectory_create(uint32_t joint_count,
     out_trajectory->id = 0;
     try {
         auto trajectory = std::make_unique<motionkit::Trajectory>(joint_count);
-        std::lock_guard lock(registry_mutex);
-        return register_trajectory(std::move(trajectory), out_trajectory);
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        return register_trajectory(reg, std::move(trajectory), out_trajectory);
     } catch (const std::bad_alloc &) {
         return MK_ERROR_OUT_OF_MEMORY;
     } catch (...) {
@@ -158,11 +171,12 @@ void MK_CALL mk_trajectory_destroy(mk_trajectory_handle trajectory) {
     try {
         std::shared_ptr<motionkit::Trajectory> released;
         {
-            std::lock_guard lock(registry_mutex);
-            const auto found = trajectories.find(trajectory.id);
-            if (found == trajectories.end()) return;
+            auto &reg = trajectory_registry();
+            std::lock_guard lock(reg.mutex);
+            const auto found = reg.trajectories.find(trajectory.id);
+            if (found == reg.trajectories.end()) return;
             released = std::move(found->second);
-            trajectories.erase(found);
+            reg.trajectories.erase(found);
         }
     } catch (...) {
     }
@@ -211,8 +225,9 @@ mk_result MK_CALL mk_trajectory_select_joints(mk_trajectory_handle source, const
                 selected.coefficients[joint]=original.coefficients[joints[joint]];
             if (!result->append(selected)) return MK_ERROR_INVALID_ARGUMENT;
         }
-        std::lock_guard lock(registry_mutex);
-        return register_trajectory(std::move(result),out_trajectory);
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        return register_trajectory(reg, std::move(result), out_trajectory);
     } catch (const std::bad_alloc&) { return MK_ERROR_OUT_OF_MEMORY; }
     catch (...) { return MK_ERROR_INVALID_ARGUMENT; }
 }
@@ -248,8 +263,9 @@ mk_result MK_CALL mk_trajectory_slice(mk_trajectory_handle source, int64_t begin
             piece.t0_ns=left-first; piece.duration_ns=right-left;
             if (!result->append(piece)) return MK_ERROR_INVALID_ARGUMENT;
         }
-        std::lock_guard lock(registry_mutex);
-        return register_trajectory(std::move(result),out_trajectory);
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        return register_trajectory(reg, std::move(result), out_trajectory);
     } catch (const std::bad_alloc&) { return MK_ERROR_OUT_OF_MEMORY; }
     catch (...) { return MK_ERROR_INVALID_ARGUMENT; }
 }
@@ -446,8 +462,9 @@ mk_result MK_CALL mk_trajectory_from_samples(uint32_t joint_count,
             }
             if (!trajectory->append(segment)) return MK_ERROR_INVALID_ARGUMENT;
         }
-        std::lock_guard lock(registry_mutex);
-        return register_trajectory(std::move(trajectory), out_trajectory);
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        return register_trajectory(reg, std::move(trajectory), out_trajectory);
     } catch (const std::bad_alloc &) {
         return MK_ERROR_OUT_OF_MEMORY;
     } catch (...) {
@@ -585,11 +602,12 @@ mk_result MK_CALL mk_plan_create(mk_trajectory_handle trajectory, const mk_plan_
         plan->spec.struct_size = sizeof(plan->spec);
         plan->report = *out_report;
         flatten_segments(*plan);
-        std::lock_guard lock(registry_mutex);
-        if (plans.size() >= UINT32_MAX - 1) return MK_ERROR_OUT_OF_MEMORY;
-        while (next_plan_id == 0 || plans.count(next_plan_id) != 0) ++next_plan_id;
-        const uint32_t id = next_plan_id++;
-        plans.emplace(id, std::move(plan));
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        if (reg.plans.size() >= UINT32_MAX - 1) return MK_ERROR_OUT_OF_MEMORY;
+        while (reg.next_plan_id == 0 || reg.plans.count(reg.next_plan_id) != 0) ++reg.next_plan_id;
+        const uint32_t id = reg.next_plan_id++;
+        reg.plans.emplace(id, std::move(plan));
         out_plan->id = id;
         return MK_OK;
     } catch (const std::bad_alloc &) {
@@ -603,14 +621,15 @@ mk_result MK_CALL mk_plan_retain(mk_plan_handle source,mk_plan_handle* out_retai
     if(!out_retained)return MK_ERROR_INVALID_ARGUMENT;
     out_retained->id=0;
     try {
-        std::lock_guard lock(registry_mutex);
-        const auto found=plans.find(source.id);
-        if(found==plans.end())return MK_ERROR_INVALID_HANDLE;
-        if(plans.size()>=UINT32_MAX-1)return MK_ERROR_OUT_OF_MEMORY;
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        const auto found=reg.plans.find(source.id);
+        if(found==reg.plans.end())return MK_ERROR_INVALID_HANDLE;
+        if(reg.plans.size()>=UINT32_MAX-1)return MK_ERROR_OUT_OF_MEMORY;
         auto value=found->second;
-        while(next_plan_id==0 || plans.count(next_plan_id)!=0)++next_plan_id;
-        const auto id=next_plan_id++;
-        plans.emplace(id,std::move(value));out_retained->id=id;return MK_OK;
+        while(reg.next_plan_id==0 || reg.plans.count(reg.next_plan_id)!=0)++reg.next_plan_id;
+        const auto id=reg.next_plan_id++;
+        reg.plans.emplace(id,std::move(value));out_retained->id=id;return MK_OK;
     } catch(const std::bad_alloc&) {return MK_ERROR_OUT_OF_MEMORY;}
 }
 
@@ -623,8 +642,9 @@ mk_result MK_CALL mk_plan_copy_trajectory(mk_plan_handle plan,mk_trajectory_hand
         // Copy outside the registry lock. The retained immutable plan keeps
         // its source alive even if another owner retires its handle.
         auto copy=std::make_unique<motionkit::Trajectory>(source->trajectory);
-        std::lock_guard lock(registry_mutex);
-        return register_trajectory(std::move(copy),out_trajectory);
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        return register_trajectory(reg, std::move(copy), out_trajectory);
     } catch(const std::bad_alloc&) {return MK_ERROR_OUT_OF_MEMORY;}
     catch(...) {return MK_ERROR_INVALID_ARGUMENT;}
 }
@@ -633,11 +653,12 @@ void MK_CALL mk_plan_destroy(mk_plan_handle plan) {
     try {
         std::shared_ptr<const Plan> released;
         {
-            std::lock_guard lock(registry_mutex);
-            const auto found = plans.find(plan.id);
-            if (found == plans.end()) return;
+            auto &reg = trajectory_registry();
+            std::lock_guard lock(reg.mutex);
+            const auto found = reg.plans.find(plan.id);
+            if (found == reg.plans.end()) return;
             released = std::move(found->second);
-            plans.erase(found);
+            reg.plans.erase(found);
         }
     } catch (...) {
     }
@@ -775,8 +796,9 @@ static mk_result merge_trajectory_impl(mk_trajectory_handle handle, const MergeO
                 return static_cast<Trajectory *>(context)->append(segment) ? MK_OK : MK_ERROR_INVALID_ARGUMENT;
             }});
         if (status != MK_OK) return status;
-        std::lock_guard lock(registry_mutex);
-        return register_trajectory(std::move(merged), out);
+        auto &reg = trajectory_registry();
+        std::lock_guard lock(reg.mutex);
+        return register_trajectory(reg, std::move(merged), out);
     } catch (const std::bad_alloc &) { return MK_ERROR_OUT_OF_MEMORY; }
 }
 mk_result merge_trajectory(mk_trajectory_handle handle,const MergeOptions &options,mk_trajectory_handle *out) {

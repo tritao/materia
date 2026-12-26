@@ -83,9 +83,11 @@ struct Law {
     std::function<std::vector<mk_timing_binding>()> make_bindings;
 };
 
-extern std::mutex mutex;
-extern std::unordered_map<uint32_t, std::shared_ptr<const std::vector<mk_path_sample>>> paths;
-extern std::unordered_map<uint32_t, std::shared_ptr<Law>> laws;
+// Backed by an immortal registry in path_core.cpp so exiting with live path/law
+// handles never triggers cross-DSO static-destruction order crashes.
+extern std::mutex& mutex;
+extern std::unordered_map<uint32_t, std::shared_ptr<const std::vector<mk_path_sample>>>& paths;
+extern std::unordered_map<uint32_t, std::shared_ptr<Law>>& laws;
 extern uint32_t next_path;
 extern uint32_t next_law;
 

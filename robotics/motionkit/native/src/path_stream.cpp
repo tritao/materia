@@ -62,8 +62,18 @@ struct PathTimingPreview {
     std::shared_ptr<const FastTimingRevision> fast_revision;
     std::optional<AffineJerkCursor> jerk_cursor;
 };
-std::unordered_map<uint32_t, std::shared_ptr<PathTimingStream>> timing_streams;
-std::unordered_map<uint32_t, std::shared_ptr<PathTimingPreview>> timing_previews;
+struct TimingStreamRegistry {
+    std::unordered_map<uint32_t, std::shared_ptr<PathTimingStream>> timing_streams;
+    std::unordered_map<uint32_t, std::shared_ptr<PathTimingPreview>> timing_previews;
+};
+TimingStreamRegistry& timing_stream_registry() {
+    static auto* const instance = new TimingStreamRegistry();
+    return *instance;
+}
+std::unordered_map<uint32_t, std::shared_ptr<PathTimingStream>>& timing_streams =
+    timing_stream_registry().timing_streams;
+std::unordered_map<uint32_t, std::shared_ptr<PathTimingPreview>>& timing_previews =
+    timing_stream_registry().timing_previews;
 uint32_t next_timing_stream = 1, next_timing_preview = 1;
 
 } // namespace motionkit::path_internal

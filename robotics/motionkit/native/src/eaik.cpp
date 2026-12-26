@@ -17,13 +17,20 @@ struct Solver final : EAIK::Robot {
         : EAIK::Robot(Eigen::MatrixXd(h),Eigen::MatrixXd(p),r),axes(h),
           rotation_axes(h.colwise().normalized()),displacements(p),terminal(r) {}
 };
-std::mutex solver_mutex;
-uint32_t next_id=1;
-std::unordered_map<uint32_t,std::shared_ptr<const Solver>> solvers;
+struct SolverTable {
+    std::mutex mutex;
+    uint32_t next_id = 1;
+    std::unordered_map<uint32_t, std::shared_ptr<const Solver>> solvers;
+};
+SolverTable &solver_table() {
+    static auto *const instance = new SolverTable();
+    return *instance;
+}
 std::shared_ptr<const Solver> find(mk_eaik_handle handle) {
-    std::lock_guard lock(solver_mutex);
-    const auto it=solvers.find(handle.id);
-    return it==solvers.end() ? nullptr : it->second;
+    auto &table = solver_table();
+    std::lock_guard lock(table.mutex);
+    const auto it = table.solvers.find(handle.id);
+    return it == table.solvers.end() ? nullptr : it->second;
 }
 bool valid_pose(const mk_analytic_pose *p) {
     if(!p || p->struct_size<sizeof(*p)) return false;
@@ -53,16 +60,19 @@ mk_result MK_CALL mk_eaik_create(const mk_eaik_model *m,mk_eaik_handle *out) {
     try {
         auto robot=std::make_shared<Solver>(h,p,r);
         if(!robot->has_known_decomposition()) return MK_ERROR_UNSUPPORTED;
-        std::lock_guard lock(solver_mutex);
-        if(next_id==0) return MK_ERROR_GENERATION;
-        const auto id=next_id++;
-        solvers.emplace(id,std::move(robot));out->id=id;
+        auto &table = solver_table();
+        std::lock_guard lock(table.mutex);
+        if(table.next_id==0) return MK_ERROR_GENERATION;
+        const auto id=table.next_id++;
+        table.solvers.emplace(id,std::move(robot));out->id=id;
         return MK_OK;
     } catch(const std::bad_alloc &) { return MK_ERROR_OUT_OF_MEMORY; }
       catch(...) { return MK_ERROR_GENERATION; }
 }
 void MK_CALL mk_eaik_destroy(mk_eaik_handle handle) {
-    std::lock_guard lock(solver_mutex);solvers.erase(handle.id);
+    auto &table = solver_table();
+    std::lock_guard lock(table.mutex);
+    table.solvers.erase(handle.id);
 }
 mk_result MK_CALL mk_eaik_forward(mk_eaik_handle handle,const double *q,uint32_t n,mk_analytic_pose *out) {
     if(!q || n!=6 || !out || out->struct_size<sizeof(*out)) return MK_ERROR_INVALID_ARGUMENT;

@@ -292,7 +292,11 @@ struct PathTimingSession {
         return *retained;
     }
 };
-std::unordered_map<uint32_t, std::shared_ptr<PathTimingSession>> timing_sessions;
+std::unordered_map<uint32_t, std::shared_ptr<PathTimingSession>>& timing_session_map() {
+    static auto* const instance = new std::unordered_map<uint32_t, std::shared_ptr<PathTimingSession>>();
+    return *instance;
+}
+std::unordered_map<uint32_t, std::shared_ptr<PathTimingSession>>& timing_sessions = timing_session_map();
 uint32_t next_timing_session = 1;
 
 // Any failed attempt invalidates incremental state, including validation/lowering
