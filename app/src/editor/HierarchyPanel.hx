@@ -435,8 +435,11 @@ class HierarchyPanel {
         app.invalidateView();
       }, enabled && blocked == null, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary), blocked));
     }
-    rows.push(new Keyed("extrude-actions", new Row([extrusion("pad", "Pad"), extrusion("pocket", "Pocket")],
-      ReferenceEditorApp.actionRowStyle())));
+    rows.push(new Keyed("extrude-actions", new Row([extrusion("pad", "Pad"), extrusion("pocket", "Pocket"),
+      keyedButton("open-2d-drawing", "2D Drawing", () -> {
+        app.commands.execute("workspace.show.drawing");
+        app.invalidateView();
+      }, enabled && part.hasSolid)], ReferenceEditorApp.actionRowStyle())));
     if (part.canAddSheetBase()) {
       rows.push(keyedButton("sheet-base", "Sheet base (2 mm)", () -> {
         switch part.addSheetBase() {

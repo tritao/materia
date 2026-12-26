@@ -1,23 +1,20 @@
 package app;
 
 import app.drawing.DrawingSurface;
+import app.drawing.SheetRenderer;
 import app.editor.ViewportOverlayCard;
 import archkit.Plan;
 import archkit.SheetEdit;
 import archkit.Sheets;
 import drawingkit.Sheet;
-import drawingkit.Sheet.Mark;
 import drawingkit.Sheet.Viewport;
-import haxeon.ui.Canvas;
 import haxeon.ui.Color;
-import haxeon.ui.FontCollection;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentX;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
-import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
@@ -181,12 +178,12 @@ private class SheetCanvas implements Stateful<SheetState> {
       canvas.clip(new Rect(0, 0, w, h));
       canvas.fillRect(new Rect(0, 0, w, h), t.surfaceSunken);
       canvas.fillRect(new Rect(f.x(0), f.y(0), page.width * s, page.height * s), Color.rgba(1, 1, 1));
-      draw(canvas, fonts, surface, page.marks, f.x(0), f.y(0), s);
+      SheetRenderer.drawMarks(canvas, fonts, surface, page.marks, f.x(0), f.y(0), s, page.markStyles);
       for (v in page.views) {
         final active = state.drag == v;
         final x = f.x(v.x + (active ? state.dx : 0));
         final y = f.y(-v.y - (active ? state.dy : 0));
-        draw(canvas, fonts, surface, v.marks, x, y, s);
+        SheetRenderer.drawMarks(canvas, fonts, surface, v.marks, x, y, s, v.markStyles);
         if (active || editor.sheets.selected == v.id) canvas.drawRectBorder(new Rect(x, y, v.width * s, v.height * s),
           1.5, t.accent);
       }
@@ -255,39 +252,5 @@ private class SheetCanvas implements Stateful<SheetState> {
       }
     });
     return node;
-  }
-
-  static function color(hex:String):Color {
-    final n = Int.parse(hex.removePrefix("#"), 16).unwrapOr(0);
-    return Color.fromBytes(n >> 16, (n >> 8) & 255, n & 255);
-  }
-
-  static function draw(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, marks:Array<Mark>,
-      left:Float, top:Float, scale:Float):Void {
-    for (mark in marks) switch mark {
-      case Polygon(points, ink, stroke):
-        final path = new PathBuilder();
-        path.moveTo(left + points[0].x * scale, top + points[0].y * scale);
-        for (i in 1...points.length) path.lineTo(left + points[i].x * scale, top + points[i].y * scale);
-        final shape = path.close().build();
-        canvas.fillTransient(shape, color(ink));
-        canvas.strokeTransient(shape, color(Sheet.dark), Math.max(0.6, stroke * scale));
-      case Box(x, y, w, h, ink, stroke):
-        final r = new Rect(left + x * scale, top + y * scale, w * scale, h * scale);
-        canvas.fillRect(r, color(ink));
-        if (stroke > 0) canvas.drawRectBorder(r, Math.max(0.6, stroke * scale), color(Sheet.dark));
-      case Line(x, y, u, v, ink, stroke):
-        final path = new PathBuilder();
-        path.moveTo(left + x * scale, top + y * scale).lineTo(left + u * scale, top + v * scale);
-        canvas.strokeTransient(path.build(), color(ink), Math.max(0.6, stroke * scale));
-      case VerticalLabel(x, y, text, size, ink):
-        canvas.save();
-        canvas.translate(left + x * scale, top + y * scale);
-        canvas.rotate(-Math.PI / 2);
-        surface.label(canvas, fonts, text, 0, 0, 4096, color(ink), size * scale);
-        canvas.restore();
-      case Label(x, y, text, size, ink):
-        surface.label(canvas, fonts, text, left + x * scale, top + y * scale, 4096, color(ink), size * scale);
-    }
   }
 }

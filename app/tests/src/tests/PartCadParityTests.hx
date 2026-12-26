@@ -1,11 +1,15 @@
 package tests;
 
 import app.BlueprintViewportHandles;
+import app.EditorSessionManager;
+import app.EditorWorkspaceLayout;
 import app.HxonPartProject;
 import app.PartHandles;
 import app.PerspectiveCamera;
 import app.editor.FastPreviewController;
 import app.editor.FastPreviewController.LatestWinsAsyncWorker;
+import app.editor.MechanicalDrawingSession;
+import app.editor.MechanicalDrawingSession.DrawingTool;
 import app.editor.SceneAddMenu;
 import app.editor.SelectionReference.PickedFace;
 import app.editor.ViewportClipPlane;
@@ -26,6 +30,8 @@ import haxeon.ui.editing.EditorDocument;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
 import std.async.Scheduler;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.thread.Mutex;
 import std.time.Clock;
 
@@ -558,6 +564,81 @@ class PartCadParityTests {
     asyncPart.cancelFeature();
   }
 
+  static function mechanicalDrawingWorkspaceTrack():Void {
+    // 1. Workspace panel & menu registration.
+    check(EditorWorkspaceLayout.GENERAL_PANELS.exists(e -> e.name == "drawing" && e.panel == "drawing"),
+      "GENERAL_PANELS exposes workspace.show.drawing");
+    final ws = EditorSessionManager.createWorkspaceModel();
+    check(ws.get("drawing") != null, "DockWorkspaceModel registers 2D Drawing panel");
+
+    // 2. Compose associative multi-view engineering drawing (Front/Top/Right/Iso + Section A-A + BOM) from .part.hxon.
+    final source = 'part "Mounting Flange" #mf1 {\n'
+      + '  length_unit = "mm"\n'
+      + '  block "Flange" #b1 { x = 80mm y = 50mm z = 12mm }\n'
+      + '  hole "Center Bore" #h1 { target = #b1 style = "plain" mode = "through-all" x = 0mm y = 0mm diameter = 16mm }\n'
+      + '}\n';
+    final part = HxonPartProject.open(source, new EditorDocument("test-2d-drawing"));
+    defer part.close();
+
+    final drawing = new MechanicalDrawingSession();
+    drawing.setFormat("A3");
+    drawing.toggleView("section");
+    drawing.toggleOption("balloons");
+    final sheet = drawing.compose(part.scene).unwrap();
+    // 4 standard views + Section A-A + BOM table = 6 viewports
+    check(sheet.views.length == 6, 'Expected 6 sheet viewports (4 ortho + Section + BOM), got ${sheet.views.length}');
+    check(sheet.views.exists(v -> v.id == "bom"), "Drawing sheet includes PARTS LIST BOM viewport");
+    check(sheet.views.exists(v -> v.id == "Section A-A"), "Drawing sheet includes Section A-A cut view");
+
+    // 3. Shared SheetRenderer dash pattern parsing (space- and comma-separated SVG dash arrays).
+    final hiddenDash = app.drawing.SheetRenderer.parseDashPattern("1.5 1.0", 2.0);
+    final centreDash = app.drawing.SheetRenderer.parseDashPattern("4.0 1.0 0.8 1.0", 2.0);
+    check(hiddenDash.length == 2 && centreDash.length == 4,
+      'SheetRenderer parses space-separated hidden/centre dash patterns (${hiddenDash.length}, ${centreDash.length})');
+
+    // 4. Interactive viewport drag, BOM callout balloon, GD&T frame, and point-to-point linear dimension.
+    final beforeSec = sheet.views.find(v -> v.id == "Section A-A") ?? throw "Missing Section A-A viewport";
+    final origX = beforeSec.x;
+    drawing.moveViewport("Section A-A", 12.0, 5.0);
+    _ = drawing.addBalloon("1", 120.0, 45.0, 100.0, 60.0);
+    _ = drawing.addGdtFrame(140.0, 80.0, 110.0, 95.0, "⌖", "∅0.1", "A", "B");
+    _ = drawing.addLinearDimension(30.0, 40.0, 70.0, 40.0, 8.0);
+    drawing.setTool(DrawingTool.Gdt);
+    check(drawing.balloons.length == 1 && drawing.gdtFrames.length == 1 && drawing.dimensions.length == 1,
+      "Interactive balloons, GD&T frames, and dimensions recorded");
+
+    final annotatedSheet = drawing.compose(part.scene).unwrap();
+    final movedSec = annotatedSheet.views.find(v -> v.id == "Section A-A") ?? throw "Missing moved Section A-A viewport";
+    near(movedSec.x, origX + 12.0, "Dragged Section A-A viewport persisted paper X offset", 0.1);
+    check(annotatedSheet.problem() == "", 'Annotated sheet remains valid without overlap (${annotatedSheet.problem()})');
+    check(annotatedSheet.marks.length > sheet.marks.length, "Sheet marks include GD&T frames, balloons, and dims");
+
+    // 5. Export valid SVG, DXF, and PDF/A-2b files on disk.
+    final tmp = TempDir.create().unwrap();
+    defer tmp.dispose();
+    final svgPath = '${tmp.path}/flange.svg';
+    final dxfPath = '${tmp.path}/flange.dxf';
+    final pdfPath = '${tmp.path}/flange.pdf';
+    drawing.exportFile(part.scene, null, svgPath).unwrap();
+    drawing.exportFile(part.scene, null, dxfPath).unwrap();
+    drawing.exportFile(part.scene, null, pdfPath).unwrap();
+
+    final svgText = Files.readText(svgPath).unwrap();
+    check(svgText.contains("<svg") && svgText.contains("PARTS LIST") && svgText.contains("∅0.1"),
+      "Exported SVG contains sheet frame, BOM table, and GD&T tolerance");
+    final dxfText = Files.readText(dxfPath).unwrap();
+    check(dxfText.contains("SECTION") && dxfText.contains("ENTITIES") && dxfText.contains("PARTS LIST")
+      && dxfText.contains("%%C0.1"),
+      "Exported DXF R12 contains entities, BOM text, and standard %%C diameter escape");
+    final pdfBytes = Files.read(pdfPath).unwrap();
+    check(pdfBytes.length > 500 && pdfBytes.getString(0, 5) == "%PDF-",
+      'Exported PDF/A-2b header valid (${pdfBytes.length} bytes)');
+
+    drawing.clearAnnotations();
+    check(drawing.balloons.length == 0 && drawing.gdtFrames.length == 0 && drawing.dimensions.length == 0,
+      "clearAnnotations clears all user annotations");
+  }
+
   public static function run():Void {
     viewCubeTrack();
     partHandlesTrack();
@@ -567,6 +648,7 @@ class PartCadParityTests {
     manifoldLiveDragTrack();
     viewportFoundationsTrack();
     asyncAndPrefixPreviewTrack();
+    mechanicalDrawingWorkspaceTrack();
     println("Part CAD parity tests passed");
   }
 }

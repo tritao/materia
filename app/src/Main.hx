@@ -430,6 +430,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public private(set) var missionController:MissionController;
   public private(set) var projectVariants:ProjectVariantController;
   @:allow(tests.CncRetention) final cncPanel = new app.editor.CncPanel();
+  public final drawingSession = new app.editor.MechanicalDrawingSession();
   @:allow(tests.MachineControlRetention) @:allow(app.editor.EditorDocumentCommands) final machineControlPanel =
     new app.editor.MachineControlPanel();
   @:allow(tests.HeadlessEditorProfile) final inspectionCamera = new app.editor.InspectionCameraPanel();

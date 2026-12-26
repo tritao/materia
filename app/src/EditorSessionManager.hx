@@ -8,6 +8,7 @@ import app.editor.ExampleCatalog.ExampleEntry;
 import app.editor.ExtrusionLibraryPanel;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
+import app.editor.MechanicalDrawingPanel;
 import app.editor.ProjectBrowserPanel;
 import app.editor.ProjectVariantView;
 import app.editor.SceneObjectCommands;
@@ -690,6 +691,7 @@ class EditorSessionManager {
     result.register(new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings));
     result.register(new DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
     result.register(new DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid));
+    result.register(new DockPanelDescriptor("drawing", "2D Drawing", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar));
     result.register(new DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
@@ -730,6 +732,7 @@ class EditorSessionManager {
       : app.machineControlPanel.build(app, context)),
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(app, context)),
       DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(app)),
+      DockPanelContent.observing("drawing", context -> MechanicalDrawingPanel.build(app, context)),
       DockPanelContent.observing("sketch", context -> SketchPanel.build(app, context)),
       DockPanelContent.observing("sensors", context -> app.scene.part == null ? SensorPanel.build(app, context)
       : new Text("Sensor editing is available in scene documents.")),
