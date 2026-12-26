@@ -10,3 +10,4 @@ name = "archkit-ifc-tests"
 "archkit" = { workspace = true }
 "bimkit" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
+"framingkit.authoring" = { workspace = true }

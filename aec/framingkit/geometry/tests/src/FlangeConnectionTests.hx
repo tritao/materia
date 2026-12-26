@@ -70,7 +70,9 @@ import std.test.Expect;
 }
 
 @:test function panelRivetNeedsBothWebHoles():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/panel-break.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(framingkit.authoring.FramingPipeline.load(Embed.text("../../../examples/panel-break.hxon"))
+    .unwrap().building);
   final run = frame.walls[0];
   final pin = run.rivets.find(p -> p.dx == 1) ?? throw new Exception("Missing panel fixing");
   final stock = CassetteGeometry.rivet(pin);
@@ -106,7 +108,7 @@ import std.test.Expect;
     src,
     src.replace('face = "south"', 'face = "south" assembly = "c2" steelFlangeSide = "positive" steelRivet = "R40"')
   ]) {
-    final plan = Plan.load(input).unwrap();
+    final plan = framingkit.authoring.FramingPipeline.load(input).unwrap();
     final rules = new framingkit.authoring.SteelLayout.SteelRules("c2", "c1", "c3", "", true);
     final frame = framingkit.authoring.SteelLayout.preview(plan, rules).unwrap().frame;
     final run = frame.walls.find(r -> r.wall.id == "b1") ?? throw new Exception("Missing entry");

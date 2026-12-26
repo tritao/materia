@@ -164,7 +164,8 @@ class AsyncExportTests {
     final plain = source("aec/archkit/examples/apartment.hxon");
     sameIfc(events, plain, folder.join("apartment.ifc").toString(), false);
     final framed = source("aec/framingkit/examples/automatic-walls.hxon");
-    check(BuildingIfc.hasFraming(Plan.load(framed).unwrap().building), "the framing example has steel framing");
+    check(BuildingIfc.hasFraming(framingkit.authoring.FramingPipeline.load(framed).unwrap().building),
+      "the framing example has steel framing");
     final without = folder.join("plain.ifc").toString(), with = folder.join("framed.ifc").toString();
     sameIfc(events, framed, without, false);
     sameIfc(events, framed, with, true);
@@ -178,7 +179,7 @@ class AsyncExportTests {
     check(content.startsWith("ISO-10303-21;"), '$path is an IFC file');
     final name = content.substr(content.indexOf("FILE_NAME("));
     final time = name.split("'")[3];
-    final live = new LiveModel(Plan.load(source).unwrap().building);
+    final live = new LiveModel(framingkit.authoring.FramingPipeline.load(source).unwrap().building);
     defer live.close();
     final lines = content.split("\n");
     final direct = BuildingIfc.encode(live, timestamp: time, withFraming: framed).split("\n");
@@ -202,7 +203,7 @@ class AsyncExportTests {
 
   static function framing(events:EventPump, folder:Path):Void {
     final house = source("aec/framingkit/examples/automatic-walls.hxon");
-    final building = Plan.load(house).unwrap().building;
+    final building = framingkit.authoring.FramingPipeline.load(house).unwrap().building;
     final cuts = folder.join("cuts.csv").toString(), machining = folder.join("machining.csv").toString();
     written(events, "Framing cut list",
       () -> FramingInspector.saveCsv(house, cuts, loaded -> SteelFraming.cutList(loaded)));
@@ -241,7 +242,8 @@ class AsyncExportTests {
   }
 
   static function costs(events:EventPump, folder:Path):Void {
-    final plan = Plan.load(source("aec/framingkit/examples/housing-t2-m3.hxon")).unwrap();
+    final plan =
+      framingkit.authoring.FramingPipeline.load(source("aec/framingkit/examples/housing-t2-m3.hxon")).unwrap();
     final measures = HousingMeasures.read(plan).unwrap();
     final cost = new HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
     final layout = measures.panels ?? throw new Exception("The study has no roof panels");

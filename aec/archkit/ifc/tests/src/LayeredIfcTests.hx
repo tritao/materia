@@ -71,7 +71,8 @@ function rivetCount(plan:Plan):Int {
 }
 
 @:test function layeredWallsUsePartsAndKeepHostedOpenings():Void {
-  final plan = Plan.load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
+  final plan = framingkit.authoring.FramingPipeline
+    .load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
   final live = new LiveModel(plan.building);
   defer live.close();
   final data = BuildingIfc.encode(live);
@@ -94,7 +95,8 @@ function rivetCount(plan:Plan):Int {
     2);
   Expect.equal(data.contains("IFCLENGTHMEASURE(0.0125)"), true);
 
-  final rotated = Plan.load(Embed.text("../../../../framingkit/examples/wall-returns.hxon")).unwrap();
+  final rotated =
+    framingkit.authoring.FramingPipeline.load(Embed.text("../../../../framingkit/examples/wall-returns.hxon")).unwrap();
   live.apply(rotated.building);
   final before = BuildingIfc.encode(live);
   final moved = WallEdit.move(rotated, "d2", 2400).unwrap();
@@ -118,7 +120,8 @@ function rivetCount(plan:Plan):Int {
 }
 
 @:test function authoredMachiningExportsClosedBodiesAndKeepsMemberIds():Void {
-  final before = Plan.load(Embed.text("../../../../framingkit/examples/authored-machining.hxon")).unwrap();
+  final before = framingkit.authoring.FramingPipeline
+    .load(Embed.text("../../../../framingkit/examples/authored-machining.hxon")).unwrap();
   final live = new LiveModel(before.building);
   defer live.close();
   final original = BuildingIfc.encode(live);
@@ -158,7 +161,8 @@ function rivetCount(plan:Plan):Int {
 }
 
 @:test function framingCanBeLeftOut():Void {
-  final plan = Plan.load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
+  final plan = framingkit.authoring.FramingPipeline
+    .load(Embed.text("../../../../framingkit/examples/wall-assemblies.hxon")).unwrap();
   final live = new LiveModel(plan.building);
   defer live.close();
   final data = BuildingIfc.encode(live, withFraming: false);

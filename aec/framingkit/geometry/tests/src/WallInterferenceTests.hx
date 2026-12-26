@@ -15,7 +15,7 @@ import std.test.Expect;
 }
 
 @:test function nestedTrackIntersections():Void {
-  final plan = Plan.load(Embed.text("../../../examples/automatic-walls.hxon")).unwrap();
+  final plan = framingkit.authoring.FramingPipeline.load(Embed.text("../../../examples/automatic-walls.hxon")).unwrap();
   final rules = new framingkit.authoring.SteelLayout.SteelRules("c2", "c1", "c3", "", true);
   final layout = framingkit.authoring.SteelLayout.preview(plan, rules, WallInterference.check).unwrap();
   Expect.equal([for (hit in layout.clashes) hit.detail()].join(", "), "");

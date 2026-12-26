@@ -8,7 +8,9 @@ import framingkit.geometry.SolidInterference;
 import std.test.Expect;
 
 @:test function junctionRivetsPassThroughBothWalls():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/junction-framing.hxon")).unwrap().building);
+  final frame =
+    new ResolvedFraming(framingkit.authoring.FramingPipeline.load(Embed.text("../../../examples/junction-framing.hxon"))
+    .unwrap().building);
   for (id in ["a2", "b2", "b3"]) {
     final branch = frame.walls.find(r -> r.wall.id == id) ?? throw new Exception("Missing branch");
     final pin = branch.rivets.find(p -> p.secondHost != "") ?? throw new Exception("Missing wall fixing");

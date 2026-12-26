@@ -29,7 +29,7 @@ import std.test.Expect;
 }
 
 function checkWallSolids(source:String):Void {
-  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
+  final frame = new ResolvedFraming(framingkit.authoring.FramingPipeline.load(source).unwrap().building);
   for (run in frame.walls) {
     final check = new SolidInterference();
     defer check.close();

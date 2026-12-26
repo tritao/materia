@@ -85,7 +85,7 @@ import std.test.Expect;
     strip,
     strip.replace("stripWidth = 600mm stripDepth = 300mm", "raftThickness = 90mm raftEdgeDrop = 250mm")
   ]) {
-    final plan = Plan.load(input).unwrap();
+    final plan = framingkit.authoring.FramingPipeline.load(input).unwrap();
     final rules = new framingkit.authoring.SteelLayout.SteelRules("c2", "c1", "c3", "", true, true);
     final frame = framingkit.authoring.SteelLayout.preview(plan, rules).unwrap().frame;
     final s = frame.foundationSupport ?? throw new Exception("Missing concrete");
