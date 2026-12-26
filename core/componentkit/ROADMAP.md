@@ -106,6 +106,8 @@ See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persis
 
 ## Consolidation implementation plan
 
+[ADR 006](ADR-006-component-model.md) sets the end state for this plan. Steps 8 and 9 continue. Its four-component prototype comes before further work on step 10, whose current adapter is temporary.
+
 [ADR 003](ADR-003-component-providers.md) and [ADR 004](ADR-004-assembly-architecture.md) incorporate the [review](PROVIDER_REVIEW.md). Steps 7a and 7b have a host-level regression fixture. Use current exact version pins. Library conventions and migrations can wait.
 
 [ProviderIsolationTests](../../app/tests/src/tests/ProviderIsolationTests.hx) exercises the HXON → CAD → assembly path with two host selections for the same recipe ID. Document projection collects live types while traversing members. The [separate supplier package](../../app/tests/provider-fixture/src/Shim.hx) exercises recorded and procedural geometry, mass, overrides, reset and standalone decoding. Encoding no longer populates the default catalog. Runtime caches scope procedural shapes and mass calculations to the supplied type. Recorded solids retain content-based reuse.

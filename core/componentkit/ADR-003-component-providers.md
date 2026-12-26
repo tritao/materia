@@ -1,6 +1,6 @@
 # ADR 003 — One extension path for built-in, external and project components
 
-**Status** — Design finalized after [independent review](PROVIDER_REVIEW.md). Implementation remains open. Extends [ADR 001](ADR-001-component-authoring.md) and [ADR 002](ADR-002-project-and-feature-authoring.md). Existing HXON syntax and project files remain valid.
+**Status** — Design finalized after [independent review](PROVIDER_REVIEW.md). Implementation remains open. Extends [ADR 001](ADR-001-component-authoring.md) and [ADR 002](ADR-002-project-and-feature-authoring.md). Existing HXON syntax and project files remain valid. [ADR 006](ADR-006-component-model.md) sets the end state and will replace the `ComponentType` rule below once its prototype passes.
 
 ## Decision
 
