@@ -217,3 +217,107 @@ part "Mount Plate" #p0 {
     Expect.equal(verifyDrifted.findingsOf(BlueprintDrift).length, 1);
   }
 }
+
+@:test function purePartBindDefaultsUnitsRebindAndValidation():Void {
+  final source =
+    'part "Flange" #f0 {
+  defaults param { export = true }
+  defaults port { kind = "cadkit.axis" }
+  defaults facet { value = "steel-304" }
+
+  param "length" #p1 { value = 10cm }
+  param "count" #p2 { number = 4 min = 1 max = 12 }
+  param "chamfered" #p3 { value = true }
+  param "tag" #p4 {}
+
+  block "Body" #k1 { x = param.length.value y = 0.05m z = 1in }
+
+  pinnedAsset "Disabled" #pa0 {
+    asset = "ignored.step"
+    sha256 = "deadbeef"
+    active = false
+  }
+
+  port "inlet" #pt1 {
+    x = 0.05m
+    y = 1in
+    z = 0mm
+    axis = [0, 0, 1]
+    x_axis = [0, 1, 0]
+  }
+  port "bolt_axis" #pt2 {
+    anchor = "axis"
+    feature = #k1
+    selector = "hole:1"
+  }
+  facet "materialkit.material" #fc1 {}
+  facet "machinekit.weight" #fc2 { key = "grams" number = 42.5 }
+}';
+
+  final desc = PurePartComponent.describe("parts/flange", source, "2.0.0").unwrap();
+  Expect.equal(desc.sourceKind, ComponentSourceKind.HxonPart);
+  Expect.equal(desc.inputs.length, 4);
+
+  final lengthSpec = desc.input("length") ?? throw new Exception("Missing length spec");
+  Expect.equal(lengthSpec.type, "quantity:length");
+  Expect.equal(lengthSpec.unit ?? "", "mm");
+  switch lengthSpec.defaultValue {
+    case Number(v, "length"): Expect.that(Math.abs(v - 100.0) < 1e-6);
+    default: throw new Exception("Expected 10cm == 100mm");
+  }
+
+  final countSpec = desc.input("count") ?? throw new Exception("Missing count spec");
+  Expect.equal(countSpec.type, "Float");
+  switch countSpec.defaultValue {
+    case Number(v, ""): Expect.that(Math.abs(v - 4.0) < 1e-6);
+    default: throw new Exception("Expected count == 4");
+  }
+
+  final chamferSpec = desc.input("chamfered") ?? throw new Exception("Missing chamfered spec");
+  Expect.equal(chamferSpec.type, "Bool");
+  Expect.that(chamferSpec.defaultValue.match(Boolean(true)));
+
+  final tagSpec = desc.input("tag") ?? throw new Exception("Missing tag spec");
+  Expect.that(tagSpec.required);
+  Expect.that(desc.build(new Map()).isErr());
+
+  final bp1 = desc.build(["tag" => Text("A")]).unwrap();
+  final inlet = bp1.port("inlet") ?? throw new Exception("Missing inlet port");
+  Expect.equal(inlet.kind, "cadkit.axis");
+  switch inlet.anchor {
+    case DatumFrame(pose):
+      Expect.that(Math.abs(pose.ox - 50.0) < 1e-6);
+      Expect.that(Math.abs(pose.oy - 25.4) < 1e-6);
+      Expect.that(Math.abs(pose.xy - 1.0) < 1e-6);
+    default:
+      throw new Exception("Expected datum inlet");
+  }
+  final boltAxis = bp1.port("bolt_axis") ?? throw new Exception("Missing bolt_axis port");
+  Expect.equal(boltAxis.kind, "cadkit.axis");
+  Expect.that(boltAxis.anchor.match(TopologyAnchor(_)));
+  Expect.that(bp1.facet("materialkit.material")?.fields?.get("value").match(Text("steel-304")) == true);
+  Expect.that(bp1.facet("machinekit.weight")?.fields?.get("grams").match(Number(42.5, "")) == true);
+
+  // Sequential builds with overrides do not mutate baseBinding state.
+  final bpOverride = desc.build(["tag" => Text("A"), "length" => Units.lengthMm(250.0)]).unwrap();
+  final bpBack = desc.build(["tag" => Text("A")]).unwrap();
+  Expect.that(bpOverride.hash() != bp1.hash());
+  Expect.equal(bpBack.hash(), bp1.hash());
+
+  // Reject missing topology selector, parallel x_axis/axis, multiple active pinnedAssets, empty asset/sha256, wrong root.
+  Expect.that(PurePartComponent.describe("p/err1",
+    'part "Err" { port "f" { anchor = "face" } }').isErr());
+  Expect.that(PurePartComponent.describe("p/err2",
+    'part "Err" { port "d" { anchor = "datum" axis = [0, 0, 1] x_axis = [0, 0, -2] } }').isErr());
+  Expect.that(PurePartComponent.describe("p/err3",
+    'part "Err" {
+      pinnedAsset "A" { asset = "a.step" sha256 = "aa" }
+      pinnedAsset "B" { asset = "b.step" sha256 = "bb" }
+    }')
+    .isErr());
+  Expect.that(PurePartComponent.describe("p/err4",
+    'part "Err" { pinnedAsset "A" { asset = "  " sha256 = "aa" } }').isErr());
+  Expect.that(PurePartComponent.describe("p/err5",
+    'part "Err" { pinnedAsset "A" { asset = "a.step" sha256 = "  " } }').isErr());
+  Expect.that(PurePartComponent.describe("p/err6", 'assembly "NotPart" {}').isErr());
+}

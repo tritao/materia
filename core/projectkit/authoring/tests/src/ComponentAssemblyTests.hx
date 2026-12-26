@@ -2274,3 +2274,109 @@ assembly "Kin" {
   Expect.that(BlueprintHash.digest(bpA) != BlueprintHash.digest(bpB));
   Expect.that(BlueprintHash.digest(bpA) != BlueprintHash.digest(bpC));
 }
+
+@:test function assemblyBindDefaultsPackageFieldAndEdgeValidation():Void {
+  final reg = fullRegistry();
+  final source =
+    'assembly "Defaults & Package Bind" {
+  defaults component { z = 10cm }
+  defaults bomItem { unit = "pcs" category = "fastener" }
+  defaults mate { align = "face_to_face" }
+
+  use "drv" { package = "acme.servo" version = "1.0" }
+  use "lug" { component = "acme.lug" version = "1.0" }
+
+  component "Motor" #m1 { of = "drv" x = 0mm y = 0mm }
+  component "Bracket" #b1 { of = "lug" }
+
+  mate "Joint" #j1 {
+    from = "m1.shaft"
+    to = "b1.base"
+    kind = "revolute"
+    axis = [0, 3, 4]
+    roll = 1.5707963267948966rad
+    offset = [1cm, 20mm, 0.03m]
+    min = -90deg
+    max = 90deg
+    value = 0deg
+  }
+
+  connection "Power" #c1 {
+    kind = "machinekit.shaft"
+    from = "m1.shaft"
+    to = "m1.shaft"
+    length = 1.5m
+  }
+
+  bomItem "M5 Bolt" #bm1 {
+    partNumber = "ISO4762-M5x16"
+    quantity = 4
+    forOccurrence = "m1"
+  }
+}';
+
+  final ev = ComponentAssembly.open(source, reg).unwrap();
+  Expect.that(!ev.hasErrors());
+  Expect.equal(ev.uses.length, 2);
+  Expect.equal(ev.useByAlias("drv")?.componentId ?? "", "acme.servo");
+
+  // Default z = 10cm (100mm) applies to authored-pose component #m1.
+  final m1 = ev.occurrence("m1") ?? throw new Exception("Missing m1");
+  Expect.that(Math.abs(m1.pose.oz - 100.0) < 1e-6);
+
+  // Mate inherited align, normalized 3-vector axis, rad->deg roll, and mixed-unit 3-vector offset.
+  Expect.equal(ev.mates.length, 1);
+  final j1 = ev.mates[0];
+  Expect.equal(j1.align, "face_to_face");
+  Expect.that(Math.abs(j1.axisY - 0.6) < 1e-6 && Math.abs(j1.axisZ - 0.8) < 1e-6);
+  Expect.that(Math.abs(j1.roll - 90.0) < 1e-5);
+  Expect.that(Math.abs(j1.offsetX - 10.0) < 1e-6 && Math.abs(j1.offsetY - 20.0) < 1e-6
+    && Math.abs(j1.offsetZ - 30.0) < 1e-6);
+
+  // Connection length converted 1.5m -> 1500mm; bomItem inherited unit and category.
+  Expect.equal(ev.connections.length, 1);
+  Expect.that(Math.abs((ev.connections[0].length ?? 0.0) - 1500.0) < 1e-6);
+  Expect.equal(ev.bomItems.length, 1);
+  Expect.equal(ev.bomItems[0].unit, "pcs");
+  Expect.equal(ev.bomItems[0].category, "fastener");
+
+  // Invalid mate align, axis, offset, and incompatible units produce structured diagnostics.
+  final badMate =
+    'assembly "Bad Mate" {
+  use "drv" { package = "acme.servo" }
+  use "lug" { component = "acme.lug" }
+  component "M" #m1 { of = "drv" x = 0mm }
+  component "B" #b1 { of = "lug" }
+  mate "Bad" #j1 {
+    from = "m1.shaft"
+    to = "b1.base"
+    kind = "prismatic"
+    align = "sideways"
+    axis = [0, 0, 0]
+    offset = "nope"
+    min = 10deg
+  }
+}';
+  final evBad = ComponentAssembly.open(badMate, reg).unwrap();
+  Expect.that(evBad.diagnostics.exists(d -> d.code == "assembly.invalidMateAlign"));
+  Expect.that(evBad.diagnostics.exists(d -> d.code == "assembly.invalidMateAxis"));
+  Expect.that(evBad.diagnostics.exists(d -> d.code == "assembly.invalidMateOffset"));
+  Expect.that(evBad.diagnostics.exists(d -> d.code == "assembly.invalidMateUnits"));
+
+  // Sub-assembly asDescriptor honors `defaults param { export = true }` via Hxon.bindDocument.
+  final subDefaults =
+    'assembly "Sub Defaults" {
+  defaults param { export = true }
+  param "span" #p1 { value = 25cm }
+  use "lug" { component = "acme.lug" }
+  component "L" #l1 { of = "lug" }
+}';
+  final subDesc = ComponentAssembly.asDescriptor("acme.sub-defaults", "1.0.0", subDefaults, reg).unwrap();
+  Expect.equal(subDesc.inputs.length, 1);
+  final spanSpec = subDesc.input("span") ?? throw new Exception("Missing span");
+  Expect.equal(spanSpec.type, "quantity:length");
+  switch spanSpec.defaultValue {
+    case Number(v, "length"): Expect.that(Math.abs(v - 250.0) < 1e-6);
+    default: throw new Exception("Expected 25cm == 250mm");
+  }
+}

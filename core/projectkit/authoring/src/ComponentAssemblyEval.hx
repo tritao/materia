@@ -19,8 +19,107 @@ import projectkit.authoring.ComponentAssembly.UnresolvedOccurrence;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 import std.document.Document;
-import std.expression.Evaluator;
 import std.expression.Value;
+import std.json.JsonValue;
+import std.schema.Binding;
+import std.schema.BlockHeader;
+import std.schema.Hxon;
+import std.schema.Quantity;
+
+private struct AssemblyUseInput {
+  public final header:BlockHeader;
+  public final component:Null<String>;
+  @:rename("package")
+  public final pkg:Null<String>;
+  public final version:Null<String>;
+  public final sha256:Null<String>;
+}
+
+private struct AssemblyParamInput {
+  public final header:BlockHeader;
+  public final value:Null<JsonValue>;
+  public final export:Bool;
+}
+
+private struct AssemblyAssignInput {
+  public final header:BlockHeader;
+  public final value:Null<JsonValue>;
+}
+
+private struct AssemblyVariantInput {
+  public final header:BlockHeader;
+  public final of:String;
+  public final set:Array<AssemblyAssignInput>;
+}
+
+private struct AssemblyComponentInput {
+  public final header:BlockHeader;
+  public final of:String;
+  public final variant:Null<String>;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final z:Quantity;
+  public final yaw:Quantity;
+  public final pitch:Quantity;
+  public final roll:Quantity;
+  public final set:Array<AssemblyAssignInput>;
+  public final host:Array<AssemblyAssignInput>;
+}
+
+private struct AssemblyMateInput {
+  public final header:BlockHeader;
+  public final from:String;
+  public final to:String;
+  public final kind:String;
+  public final align:Null<String>;
+  public final roll:Null<JsonValue>;
+  public final offset:Null<JsonValue>;
+  public final offsetX:Null<JsonValue>;
+  public final offsetY:Null<JsonValue>;
+  public final offsetZ:Null<JsonValue>;
+  public final axis:Null<JsonValue>;
+  public final min:Null<JsonValue>;
+  public final max:Null<JsonValue>;
+  public final value:Null<JsonValue>;
+  public final home:Null<JsonValue>;
+}
+
+private struct AssemblyConnectionInput {
+  public final header:BlockHeader;
+  public final kind:String;
+  public final from:String;
+  public final to:String;
+  public final spec:Null<String>;
+  public final length:Null<Quantity>;
+}
+
+private struct AssemblyBomItemInput {
+  public final header:BlockHeader;
+  public final partNumber:String;
+  public final quantity:Float;
+  public final unit:String;
+  public final category:String;
+  public final manufacturer:Null<String>;
+  public final forOccurrence:Null<String>;
+}
+
+private struct AssemblyPortInput {
+  public final header:BlockHeader;
+  public final target:String;
+}
+
+private struct AssemblySchemaInput {
+  public final header:BlockHeader;
+  public final length_unit:String;
+  public final use:Array<AssemblyUseInput>;
+  public final param:Array<AssemblyParamInput>;
+  public final variant:Array<AssemblyVariantInput>;
+  public final component:Array<AssemblyComponentInput>;
+  public final mate:Array<AssemblyMateInput>;
+  public final connection:Array<AssemblyConnectionInput>;
+  public final bomItem:Array<AssemblyBomItemInput>;
+  public final port:Array<AssemblyPortInput>;
+}
 
 /**
  * Pure-data assembly evaluation, sub-assembly compilation, forward kinematics,
@@ -42,13 +141,21 @@ internal class ComponentAssemblyEval {
     }
     final pathFn = ComponentAssemblyEdits.blockPaths();
     final ctx = ComponentAssembly.context();
-    final model = try ComponentAssembly.schema().validate(doc, ctx, pathFn);
+    final bound = try Hxon.bindDocument<AssemblySchemaInput>(doc, ComponentAssembly.schema(), ctx, pathFn);
+    final input = bound.value;
 
-    final assemblyName = root.labels[0];
-    final lengthUnit = switch try model.resolve(pathFn(root) + ".length_unit") {
-      case Text(u): u;
-      default: "mm";
-    };
+    final blocksByKind = new Map<String, Array<Block>>();
+    for (child in root.children) {
+      var list = blocksByKind.get(child.kind);
+      if (list == null) {
+        list = [];
+        blocksByKind.set(child.kind, list);
+      }
+      list.push(child);
+    }
+
+    final assemblyName = input.header.labels[0];
+    final lengthUnit = input.length_unit;
 
     final diagnostics:Array<ComponentDiagnostic> = [];
     final uses:Array<AssemblyUse> = [];
@@ -60,90 +167,92 @@ internal class ComponentAssemblyEval {
     final variantsById = new Map<String, AssemblyVariant>();
 
     // Pass 1: collect `use`, `param`, and `variant` declarations.
-    for (block in root.children) {
-      final prefix = pathFn(block);
-      switch block.kind {
-        case "use":
-          final alias = block.labels[0];
-          if (alias.trim() == "") {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidUse", "", "Empty use alias", Error, block.start));
-            continue;
-          }
-          final compText = resolveOptionalString(model, block, prefix, "component");
-          final pkgText = resolveOptionalString(model, block, prefix, "package");
-          final versionText = resolveOptionalString(model, block, prefix, "version");
-          final shaText = resolveOptionalString(model, block, prefix, "sha256");
-
-          if (usesByAlias.exists(alias)) {
-            diagnostics.push(new ComponentDiagnostic("assembly.duplicateUse", alias,
-              'Duplicate use alias "$alias"', Error, block.start));
-            continue;
-          }
-          var componentId = "";
-          var resolveDiag:Null<ComponentDiagnostic> = null;
-          if ((compText == null || compText.trim() == "") && (pkgText == null || pkgText.trim() == "")) {
-            resolveDiag = new ComponentDiagnostic("assembly.useMissingComponent", alias,
-              'use "$alias" must specify "component" or "package"', Error, block.start);
-          } else if (compText != null && pkgText != null && compText != pkgText) {
-            componentId = compText;
-            resolveDiag = new ComponentDiagnostic("assembly.useConflict", alias,
-              'use "$alias" specifies conflicting component "$compText" and package "$pkgText"', Error, block.start);
-          } else {
-            componentId = (compText != null && compText.trim() != "") ? compText : (pkgText ?? "");
-          }
-
-          var descriptor:Null<ComponentDescriptor> = null;
-          if (resolveDiag == null) {
-            final pin = (versionText != null && versionText.trim() != "") ? versionText : null;
-            switch registry.resolve(componentId, pin) {
-              case Ok(found):
-                descriptor = found;
-              case Err(reason):
-                resolveDiag = new ComponentDiagnostic("assembly.missingPackage", alias, reason, Warning, block.start);
-            }
-          }
-          if (resolveDiag != null) {
-            diagnostics.push(resolveDiag);
-            useErrors.set(alias, resolveDiag);
-          }
-          final useEntry = new AssemblyUse(alias, componentId, versionText, shaText, descriptor, block.start);
-          uses.push(useEntry);
-          usesByAlias.set(alias, useEntry);
-
-        case "param":
-          final name = block.labels[0];
-          if (paramNames.exists(name)) {
-            diagnostics.push(new ComponentDiagnostic("assembly.duplicateParam", name,
-              'Duplicate param "$name"', Error, block.start));
-            continue;
-          }
-          paramNames.set(name, true);
-          final valField = block.field("value");
-          final value:Null<Value> = valField == null ? null : switch model.resolve(prefix + ".value") {
-            case Ok(v): v;
-            case Err(_): null;
-          };
-          final exported = switch model.resolve(prefix + ".export") {
-            case Ok(Boolean(b)): b;
-            default: false;
-          };
-          final formula = valField != null && !ComponentAssemblyEdits.isLiteral(valField.expression);
-          params.push(new AssemblyParam(name, value, exported, formula, valField?.text(), block.start, block.id));
-
-        case "variant":
-          final id = block.id ?? ("at_" + block.start);
-          if (block.id == null) {
-            diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
-              'Variant "${block.labels[0]}" is missing an #id', Error, block.start));
-          }
-          final alias = resolveOptionalString(model, block, prefix, "of") ?? "";
-          final sets = collectAssignments(block, "set", pathFn, model, id, diagnostics);
-          final variant = new AssemblyVariant(id, block.labels[0], alias, sets, block.start);
-          variants.push(variant);
-          variantsById.set(id, variant);
-
-        default:
+    final useBlocks = blocksByKind.get("use") ?? [];
+    for (i in 0...input.use.length) {
+      final useInput = input.use[i];
+      final block = useBlocks[i];
+      final alias = useInput.header.labels[0];
+      if (alias.trim() == "") {
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidUse", "", "Empty use alias", Error, block.start));
+        continue;
       }
+      final compText = useInput.component;
+      final pkgText = useInput.pkg;
+      final versionText = useInput.version;
+      final shaText = useInput.sha256;
+
+      if (usesByAlias.exists(alias)) {
+        diagnostics.push(new ComponentDiagnostic("assembly.duplicateUse", alias,
+          'Duplicate use alias "$alias"', Error, block.start));
+        continue;
+      }
+      var componentId = "";
+      var resolveDiag:Null<ComponentDiagnostic> = null;
+      if ((compText == null || compText.trim() == "") && (pkgText == null || pkgText.trim() == "")) {
+        resolveDiag = new ComponentDiagnostic("assembly.useMissingComponent", alias,
+          'use "$alias" must specify "component" or "package"', Error, block.start);
+      } else if (compText != null && pkgText != null && compText != pkgText) {
+        componentId = compText;
+        resolveDiag = new ComponentDiagnostic("assembly.useConflict", alias,
+          'use "$alias" specifies conflicting component "$compText" and package "$pkgText"', Error, block.start);
+      } else {
+        componentId = (compText != null && compText.trim() != "") ? compText : (pkgText ?? "");
+      }
+
+      var descriptor:Null<ComponentDescriptor> = null;
+      if (resolveDiag == null) {
+        final pin = (versionText != null && versionText.trim() != "") ? versionText : null;
+        switch registry.resolve(componentId, pin) {
+          case Ok(found):
+            descriptor = found;
+          case Err(reason):
+            resolveDiag = new ComponentDiagnostic("assembly.missingPackage", alias, reason, Warning, block.start);
+        }
+      }
+      if (resolveDiag != null) {
+        diagnostics.push(resolveDiag);
+        useErrors.set(alias, resolveDiag);
+      }
+      final useEntry = new AssemblyUse(alias, componentId, versionText, shaText, descriptor, block.start);
+      uses.push(useEntry);
+      usesByAlias.set(alias, useEntry);
+    }
+
+    final paramBlocks = blocksByKind.get("param") ?? [];
+    for (i in 0...input.param.length) {
+      final paramInput = input.param[i];
+      final block = paramBlocks[i];
+      final name = paramInput.header.labels[0];
+      if (paramNames.exists(name)) {
+        diagnostics.push(new ComponentDiagnostic("assembly.duplicateParam", name,
+          'Duplicate param "$name"', Error, block.start));
+        continue;
+      }
+      paramNames.set(name, true);
+      final valField = block.field("value");
+      final prefix = bound.key(block) ?? pathFn(block);
+      final value:Null<Value> = valField == null ? null : switch bound.model.resolve(prefix + ".value") {
+        case Ok(v): v;
+        case Err(_): null;
+      };
+      final formula = valField != null && !ComponentAssemblyEdits.isLiteral(valField.expression);
+      params.push(new AssemblyParam(name, value, paramInput.export, formula, valField?.text(), block.start,
+        paramInput.header.id));
+    }
+
+    final variantBlocks = blocksByKind.get("variant") ?? [];
+    for (i in 0...input.variant.length) {
+      final variantInput = input.variant[i];
+      final block = variantBlocks[i];
+      final id = variantInput.header.id ?? ("at_" + block.start);
+      if (variantInput.header.id == null) {
+        diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
+          'Variant "${variantInput.header.labels[0]}" is missing an #id', Error, block.start));
+      }
+      final sets = collectAssignments(block, "set", bound, id, diagnostics);
+      final variant = new AssemblyVariant(id, variantInput.header.labels[0], variantInput.of, sets, block.start);
+      variants.push(variant);
+      variantsById.set(id, variant);
     }
 
     // Pass 2: evaluate every `component` occurrence.
@@ -152,24 +261,26 @@ internal class ComponentAssemblyEval {
     final resolvedById = new Map<String, ResolvedOccurrence>();
     final unresolvedById = new Map<String, UnresolvedOccurrence>();
     final occOffsets = new Map<String, Int>();
+    final compBlocks = blocksByKind.get("component") ?? [];
 
-    for (block in root.children) {
-      if (block.kind != "component") continue;
-      final prefix = pathFn(block);
-      final id = block.id ?? ("at_" + block.start);
+    for (i in 0...input.component.length) {
+      final comp = input.component[i];
+      final block = compBlocks[i];
+      final id = comp.header.id ?? ("at_" + block.start);
       occOffsets.set(id, block.start);
-      if (block.id == null) {
+      if (comp.header.id == null) {
         diagnostics.push(new ComponentDiagnostic("assembly.missingId", id,
-          'Component "${block.labels[0]}" is missing an #id', Error, block.start));
+          'Component "${comp.header.labels[0]}" is missing an #id', Error, block.start));
       }
-      final label = block.labels[0];
-      final alias = resolveOptionalString(model, block, prefix, "of") ?? "";
-      final rawVariant = resolveOptionalString(model, block, prefix, "variant");
+      final label = comp.header.labels[0];
+      final alias = comp.of;
+      final rawVariant = comp.variant;
       final variantId = (rawVariant != null && rawVariant.trim() != "") ? rawVariant : null;
       final explicitPose = hasAuthoredPose(block);
-      final pose = evaluatePose(model, prefix);
-      final authoredInputs = collectAssignments(block, "set", pathFn, model, id, diagnostics);
-      final hostInputs = collectAssignments(block, "host", pathFn, model, id, diagnostics);
+      final pose = BlueprintPose.fromEulerDeg(comp.x.amount, comp.y.amount, comp.z.amount, comp.yaw.amount,
+        comp.pitch.amount, comp.roll.amount);
+      final authoredInputs = collectAssignments(block, "set", bound, id, diagnostics);
+      final hostInputs = collectAssignments(block, "host", bound, id, diagnostics);
 
       final occDiagnostics:Array<ComponentDiagnostic> = [];
 
@@ -283,108 +394,104 @@ internal class ComponentAssemblyEval {
     final bomItems:Array<AssemblyBomItem> = [];
     final pendingPorts:Array<{name:String, target:String, offset:Int}> = [];
 
-    for (block in root.children) {
-      final prefix = pathFn(block);
-      switch block.kind {
-        case "mate":
-          final from = resolveOptionalString(model, block, prefix, "from") ?? "";
-          final to = resolveOptionalString(model, block, prefix, "to") ?? "";
-          final kind = resolveOptionalString(model, block, prefix, "kind") ?? "fixed";
-          final mateLabel = block.labels.length > 0 ? block.labels[0] : "";
-          final ownerId = block.id ?? (mateLabel.trim() != "" ? mateLabel : to);
-          validatePortRef(from, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
-          validatePortRef(to, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
-          final parsedAxis = parseMateAxis(model, block, prefix, ownerId, diagnostics);
-          final mateAlign = parseMateAlign(model, block, prefix, ownerId, diagnostics);
-          final mateRoll = resolveMateNumber(model, block, prefix, "roll", "angle", ownerId, diagnostics) ?? 0.0;
-          final parsedOffset = parseMateOffset(model, block, prefix, ownerId, diagnostics);
-          final normKind = kind.trim().toLowerCase();
-          final expectedDim:Null<String> = switch normKind {
-            case "prismatic": "length";
-            case "revolute", "continuous": "angle";
-            default: null;
-          };
-          final minVal = resolveMateNumber(model, block, prefix, "min", expectedDim, ownerId, diagnostics);
-          final maxVal = resolveMateNumber(model, block, prefix, "max", expectedDim, ownerId, diagnostics);
-          final rawVal = resolveMateNumber(model, block, prefix, "value", expectedDim, ownerId, diagnostics);
-          final rawHome = resolveMateNumber(model, block, prefix, "home", expectedDim, ownerId, diagnostics);
-          final value = rawVal ?? 0.0;
-          final home = rawHome ?? 0.0;
+    final mateBlocks = blocksByKind.get("mate") ?? [];
+    for (i in 0...input.mate.length) {
+      final mate = input.mate[i];
+      final block = mateBlocks[i];
+      final mateLabel = mate.header.labels.length > 0 ? mate.header.labels[0] : "";
+      final ownerId = mate.header.id ?? (mateLabel.trim() != "" ? mateLabel : mate.to);
+      validatePortRef(mate.from, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+      validatePortRef(mate.to, "mate", ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+      final parsedAxis = parseMateAxis(mate.axis, ownerId, block.start, diagnostics);
+      final mateAlign = parseMateAlign(mate.align, ownerId, block.start, diagnostics);
+      final mateRoll = resolveMateNumber(mate.roll, "roll", "angle", ownerId, block.start, diagnostics) ?? 0.0;
+      final parsedOffset = parseMateOffset(mate, ownerId, block.start, diagnostics);
+      final normKind = mate.kind.trim().toLowerCase();
+      final expectedDim:Null<String> = switch normKind {
+        case "prismatic": "length";
+        case "revolute", "continuous": "angle";
+        default: null;
+      };
+      final minVal = resolveMateNumber(mate.min, "min", expectedDim, ownerId, block.start, diagnostics);
+      final maxVal = resolveMateNumber(mate.max, "max", expectedDim, ownerId, block.start, diagnostics);
+      final rawVal = resolveMateNumber(mate.value, "value", expectedDim, ownerId, block.start, diagnostics);
+      final rawHome = resolveMateNumber(mate.home, "home", expectedDim, ownerId, block.start, diagnostics);
+      final value = rawVal ?? 0.0;
+      final home = rawHome ?? 0.0;
 
-          if (minVal != null && maxVal != null && minVal > maxVal) {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateLimits", ownerId,
-              'Mate "$ownerId" has min ($minVal) > max ($maxVal)', Error, block.start));
-          } else {
-            if ((minVal != null && value < minVal - 1e-9) || (maxVal != null && value > maxVal + 1e-9)) {
-              final loStr = minVal != null ? '$minVal' : "-inf";
-              final hiStr = maxVal != null ? '$maxVal' : "+inf";
-              diagnostics.push(new ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
-                'Mate "$ownerId" value ($value) is outside limits [$loStr, $hiStr]', Error, block.start));
-            }
-            if (rawHome != null
-              && ((minVal != null && home < minVal - 1e-9) || (maxVal != null && home > maxVal + 1e-9))) {
-              final loStr = minVal != null ? '$minVal' : "-inf";
-              final hiStr = maxVal != null ? '$maxVal' : "+inf";
-              diagnostics.push(new ComponentDiagnostic("assembly.mateHomeOutOfRange", ownerId,
-                'Mate "$ownerId" home ($home) is outside limits [$loStr, $hiStr]', Warning, block.start));
-            }
-          }
-          mates.push(new AssemblyMate(block.id, mateLabel, from, to, kind, block.start, parsedAxis.text,
-            parsedAxis.x, parsedAxis.y, parsedAxis.z, minVal, maxVal, value, home, mateAlign, mateRoll,
-            parsedOffset.x, parsedOffset.y, parsedOffset.z));
-
-        case "connection":
-          final connLabel = block.labels[0];
-          final kind = resolveOptionalString(model, block, prefix, "kind") ?? "";
-          final from = resolveOptionalString(model, block, prefix, "from") ?? "";
-          final to = resolveOptionalString(model, block, prefix, "to") ?? "";
-          final spec = resolveOptionalString(model, block, prefix, "spec");
-          final length = resolveOptionalFloat(model, block, prefix, "length");
-          final ownerId = block.id ?? connLabel;
-          if (kind.trim() == "") {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
-              'Connection "$connLabel" must specify a non-empty service kind', Error, block.start));
-          }
-          if (length != null && (!Math.isFinite(length) || length <= 0.0)) {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
-              'Connection "$connLabel" length must be positive', Error, block.start));
-          }
-          validateConnectionEndpoint(from, kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
-          validateConnectionEndpoint(to, kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
-          connections.push(new AssemblyConnection(block.id, connLabel, kind, from, to, spec, length, block.start));
-
-        case "bomItem":
-          final desc = block.labels[0];
-          final partNumber = resolveOptionalString(model, block, prefix, "partNumber") ?? "";
-          final quantity = resolveFloatWithDefault(model, prefix + ".quantity", 1.0);
-          final unit = resolveOptionalString(model, block, prefix, "unit") ?? "ea";
-          final category = resolveOptionalString(model, block, prefix, "category") ?? "consumable";
-          final manufacturer = resolveOptionalString(model, block, prefix, "manufacturer");
-          final rawForOcc = resolveOptionalString(model, block, prefix, "forOccurrence");
-          final forOccurrence = (rawForOcc != null && rawForOcc.trim() != "") ? rawForOcc.trim() : null;
-          final ownerId = block.id ?? desc;
-          if (partNumber.trim() == "") {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
-              'bomItem "$desc" must specify a non-empty partNumber', Error, block.start));
-          }
-          if (!Math.isFinite(quantity) || quantity <= 0.0) {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
-              'bomItem "$desc" quantity must be positive', Error, block.start));
-          }
-          if (forOccurrence != null && !resolvedById.exists(forOccurrence) && !unresolvedById.exists(forOccurrence)) {
-            diagnostics.push(new ComponentDiagnostic("assembly.bomItemMissingOccurrence", ownerId,
-              'bomItem "$desc" references unknown occurrence #$forOccurrence', Error, block.start));
-          }
-          bomItems.push(new AssemblyBomItem(block.id, desc, partNumber, quantity, unit, category, manufacturer,
-            forOccurrence, block.start));
-
-        case "port":
-          final name = block.labels[0];
-          final target = resolveOptionalString(model, block, prefix, "target") ?? "";
-          pendingPorts.push({name: name, target: target, offset: block.start});
-
-        default:
+      if (minVal != null && maxVal != null && minVal > maxVal) {
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateLimits", ownerId,
+          'Mate "$ownerId" has min ($minVal) > max ($maxVal)', Error, block.start));
+      } else {
+        if ((minVal != null && value < minVal - 1e-9) || (maxVal != null && value > maxVal + 1e-9)) {
+          final loStr = minVal != null ? '$minVal' : "-inf";
+          final hiStr = maxVal != null ? '$maxVal' : "+inf";
+          diagnostics.push(new ComponentDiagnostic("assembly.mateValueOutOfRange", ownerId,
+            'Mate "$ownerId" value ($value) is outside limits [$loStr, $hiStr]', Error, block.start));
+        }
+        if (rawHome != null
+          && ((minVal != null && home < minVal - 1e-9) || (maxVal != null && home > maxVal + 1e-9))) {
+          final loStr = minVal != null ? '$minVal' : "-inf";
+          final hiStr = maxVal != null ? '$maxVal' : "+inf";
+          diagnostics.push(new ComponentDiagnostic("assembly.mateHomeOutOfRange", ownerId,
+            'Mate "$ownerId" home ($home) is outside limits [$loStr, $hiStr]', Warning, block.start));
+        }
       }
+      mates.push(new AssemblyMate(mate.header.id, mateLabel, mate.from, mate.to, mate.kind, block.start,
+        parsedAxis.text, parsedAxis.x, parsedAxis.y, parsedAxis.z, minVal, maxVal, value, home, mateAlign, mateRoll,
+        parsedOffset.x, parsedOffset.y, parsedOffset.z));
+    }
+
+    final connBlocks = blocksByKind.get("connection") ?? [];
+    for (i in 0...input.connection.length) {
+      final conn = input.connection[i];
+      final block = connBlocks[i];
+      final connLabel = conn.header.labels[0];
+      final length = conn.length?.amount;
+      final ownerId = conn.header.id ?? connLabel;
+      if (conn.kind.trim() == "") {
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+          'Connection "$connLabel" must specify a non-empty service kind', Error, block.start));
+      }
+      if (length != null && (!Math.isFinite(length) || length <= 0.0)) {
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidConnection", ownerId,
+          'Connection "$connLabel" length must be positive', Error, block.start));
+      }
+      validateConnectionEndpoint(conn.from, conn.kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+      validateConnectionEndpoint(conn.to, conn.kind, ownerId, block.start, resolvedById, unresolvedById, diagnostics);
+      connections.push(new AssemblyConnection(conn.header.id, connLabel, conn.kind, conn.from, conn.to, conn.spec,
+        length, block.start));
+    }
+
+    final bomBlocks = blocksByKind.get("bomItem") ?? [];
+    for (i in 0...input.bomItem.length) {
+      final bom = input.bomItem[i];
+      final block = bomBlocks[i];
+      final desc = bom.header.labels[0];
+      final rawForOcc = bom.forOccurrence;
+      final forOccurrence = (rawForOcc != null && rawForOcc.trim() != "") ? rawForOcc.trim() : null;
+      final ownerId = bom.header.id ?? desc;
+      if (bom.partNumber.trim() == "") {
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
+          'bomItem "$desc" must specify a non-empty partNumber', Error, block.start));
+      }
+      if (!Math.isFinite(bom.quantity) || bom.quantity <= 0.0) {
+        diagnostics.push(new ComponentDiagnostic("assembly.invalidBomItem", ownerId,
+          'bomItem "$desc" quantity must be positive', Error, block.start));
+      }
+      if (forOccurrence != null && !resolvedById.exists(forOccurrence) && !unresolvedById.exists(forOccurrence)) {
+        diagnostics.push(new ComponentDiagnostic("assembly.bomItemMissingOccurrence", ownerId,
+          'bomItem "$desc" references unknown occurrence #$forOccurrence', Error, block.start));
+      }
+      bomItems.push(new AssemblyBomItem(bom.header.id, desc, bom.partNumber, bom.quantity, bom.unit, bom.category,
+        bom.manufacturer, forOccurrence, block.start));
+    }
+
+    final portBlocks = blocksByKind.get("port") ?? [];
+    for (i in 0...input.port.length) {
+      final port = input.port[i];
+      final block = portBlocks[i];
+      pendingPorts.push({name: port.header.labels[0], target: port.target, offset: block.start});
     }
 
     // Pass 4: solve rigid port-to-port mates for occurrences that omit an explicit pose,
@@ -523,7 +630,8 @@ internal class ComponentAssemblyEval {
       return Err('Sub-assembly "$trimmedId": expected one assembly root block');
     final root = doc.roots[0];
     final pathFn = ComponentAssemblyEdits.blockPaths();
-    final model = try ComponentAssembly.schema().validate(doc, ComponentAssembly.context(), pathFn);
+    final bound = try Hxon.bindDocument<AssemblySchemaInput>(doc, ComponentAssembly.schema(),
+      ComponentAssembly.context(), pathFn);
 
     final allParams:Array<{
       name:String,
@@ -532,24 +640,23 @@ internal class ComponentAssemblyEval {
       hasValueField:Bool
     }> = [];
     final seenNames = new Map<String, Bool>();
-    for (block in root.children) {
-      if (block.kind != "param" || block.labels.length != 1) continue;
-      final name = block.labels[0];
+    final paramBlocks = [for (child in root.children) if (child.kind == "param") child];
+    for (i in 0...bound.value.param.length) {
+      final param = bound.value.param[i];
+      if (param.header.labels.length != 1) continue;
+      final block = paramBlocks[i];
+      final name = param.header.labels[0];
       if (seenNames.exists(name)) return Err('Sub-assembly "$trimmedId" declares duplicate param "$name"');
       seenNames.set(name, true);
-      final prefix = pathFn(block);
+      final prefix = bound.key(block) ?? pathFn(block);
       final valField = block.field("value");
-      final val:Null<Value> = valField == null ? null : switch model.resolve(prefix + ".value") {
+      final val:Null<Value> = valField == null ? null : switch bound.model.resolve(prefix + ".value") {
         case Ok(v): v;
         case Err(_): null;
       };
-      final exported = switch model.resolve(prefix + ".export") {
-        case Ok(Boolean(b)): b;
-        default: false;
-      };
       allParams.push({
         name: name,
-        exported: exported,
+        exported: param.export,
         value: val,
         hasValueField: valField != null
       });
@@ -1051,7 +1158,7 @@ internal class ComponentAssemblyEval {
     return poses;
   }
 
-  static function collectAssignments(parent:Block, childKind:String, pathFn:Block->String, model:Evaluator,
+  static function collectAssignments(parent:Block, childKind:String, bound:Binding<AssemblySchemaInput>,
       ownerId:String, diagnostics:Array<ComponentDiagnostic>):Map<String, AuthoredAssignment> {
     final map = new Map<String, AuthoredAssignment>();
     for (child in parent.children) {
@@ -1064,7 +1171,8 @@ internal class ComponentAssemblyEval {
       }
       final valField = child.field("value");
       if (valField == null) continue;
-      final value = switch model.resolve(pathFn(child) + ".value") {
+      final prefix = bound.key(child) ?? bound.path(child);
+      final value = switch bound.model.resolve(prefix + ".value") {
         case Ok(v): v;
         case Err(_): Value.Nil;
       };
@@ -1086,12 +1194,6 @@ internal class ComponentAssemblyEval {
       case DatumFrame(pose): pose;
       case TopologyAnchor(_): null;
     };
-  }
-
-  static function evaluatePose(model:Evaluator, prefix:String):BlueprintPose {
-    return BlueprintPose.fromEulerDeg(resolveFloat(model, prefix + ".x"), resolveFloat(model, prefix + ".y"),
-      resolveFloat(model, prefix + ".z"), resolveFloat(model, prefix + ".yaw"), resolveFloat(model, prefix + ".pitch"),
-      resolveFloat(model, prefix + ".roll"));
   }
 
   static function validatePortRef(ref:String, ownerKind:String, ownerId:String, offset:Int,
@@ -1227,30 +1329,46 @@ internal class ComponentAssemblyEval {
     return {occId: occId, portName: portName};
   }
 
-  static function parseMateAlign(model:Evaluator, block:Block, prefix:String, ownerId:String,
+  static function jsonNumber(raw:JsonValue):Null<{amount:Float, dim:String}> {
+    return switch raw {
+      case Number(n): {amount: n, dim: ""};
+      case Integer(n): {amount: n.toFloat(), dim: ""};
+      case Object(entries):
+        var count = 0;
+        for (_ in entries) count++;
+        if (count != 2) return null;
+        final amountVal = raw.field("amount");
+        final dimVal = raw.field("dimension");
+        if (amountVal == null || dimVal == null) return null;
+        final amount:Null<Float> = switch amountVal {
+          case Number(n): n;
+          case Integer(n): n.toFloat();
+          default: null;
+        };
+        final dim:Null<String> = switch dimVal {
+          case Text(d): d;
+          default: null;
+        };
+        amount == null || dim == null ? null : {amount: amount, dim: dim};
+      default: null;
+    };
+  }
+
+  static function parseMateAlign(raw:Null<String>, ownerId:String, offset:Int,
       diagnostics:Array<ComponentDiagnostic>):String {
-    if (block.field("align") == null && !model.hasBinding(prefix + ".align")) return "coincident";
-    return switch model.resolve(prefix + ".align") {
-      case Ok(Text(raw)):
-        final norm = raw.trim().toLowerCase();
-        switch norm {
-          case "coincident": "coincident";
-          case "face_to_face": "face_to_face";
-          default:
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAlign", ownerId,
-              'Invalid mate align "$raw" (expected "coincident" or "face_to_face")', Error, block.start));
-            "coincident";
-        }
-      case Ok(Nil):
-        "coincident";
+    if (raw == null) return "coincident";
+    final norm = raw.trim().toLowerCase();
+    return switch norm {
+      case "coincident": "coincident";
+      case "face_to_face": "face_to_face";
       default:
         diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAlign", ownerId,
-          'Mate "$ownerId" align must be "coincident" or "face_to_face"', Error, block.start));
+          'Invalid mate align "$raw" (expected "coincident" or "face_to_face")', Error, offset));
         "coincident";
     };
   }
 
-  static function parseMateOffset(model:Evaluator, block:Block, prefix:String, ownerId:String,
+  static function parseMateOffset(mate:AssemblyMateInput, ownerId:String, offset:Int,
       diagnostics:Array<ComponentDiagnostic>):{
         x:Float,
         y:Float,
@@ -1259,51 +1377,51 @@ internal class ComponentAssemblyEval {
     var ox = 0.0;
     var oy = 0.0;
     var oz = 0.0;
-    if (block.field("offset") != null || model.hasBinding(prefix + ".offset")) {
-      switch model.resolve(prefix + ".offset") {
-        case Ok(Number(n, dim)):
-          if (!Math.isFinite(n)) {
-            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
-              'Mate "$ownerId" offset must be finite', Error, block.start));
-          } else {
-            if (dim != "" && dim != "length") {
-              diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
-                'Mate "$ownerId" field "offset" has incompatible unit dimension "$dim" (expected "length")', Error,
-                block.start));
-            }
-            oz += n;
+    final raw = mate.offset;
+    if (raw != null && !raw.match(JsonValue.Null)) {
+      final scalar = jsonNumber(raw);
+      if (scalar != null) {
+        if (!Math.isFinite(scalar.amount)) {
+          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+            'Mate "$ownerId" offset must be finite', Error, offset));
+        } else {
+          if (scalar.dim != "" && scalar.dim != "length") {
+            diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+              'Mate "$ownerId" field "offset" has incompatible unit dimension "${scalar.dim}" (expected "length")',
+              Error, offset));
           }
-        case Ok(List(items)) if (items.length == 3):
+          oz += scalar.amount;
+        }
+      } else switch raw {
+        case List(items) if (items.length == 3):
           final vals:Array<Float> = [];
           for (item in items) {
-            switch item {
-              case Number(n, dim) if (Math.isFinite(n)):
-                if (dim != "" && dim != "length") {
-                  diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
-                    'Mate "$ownerId" field "offset" component has incompatible unit dimension "$dim" (expected "length")',
-                    Error, block.start));
-                }
-                vals.push(n);
-              default:
+            final num = jsonNumber(item);
+            if (num != null && Math.isFinite(num.amount)) {
+              if (num.dim != "" && num.dim != "length") {
+                diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+                  'Mate "$ownerId" field "offset" component has incompatible unit dimension "${num.dim}" (expected "length")',
+                  Error, offset));
+              }
+              vals.push(num.amount);
             }
           }
           if (vals.length != 3) {
             diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
-              'Mate "$ownerId" offset 3-vector must contain 3 finite lengths', Error, block.start));
+              'Mate "$ownerId" offset 3-vector must contain 3 finite lengths', Error, offset));
           } else {
             ox += vals[0];
             oy += vals[1];
             oz += vals[2];
           }
-        case Ok(Nil):
         default:
           diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
-            'Mate "$ownerId" offset must be a length (along +Z) or 3-vector [dx, dy, dz]', Error, block.start));
+            'Mate "$ownerId" offset must be a length (along +Z) or 3-vector [dx, dy, dz]', Error, offset));
       }
     }
-    final oxField = resolveMateNumber(model, block, prefix, "offsetX", "length", ownerId, diagnostics);
-    final oyField = resolveMateNumber(model, block, prefix, "offsetY", "length", ownerId, diagnostics);
-    final ozField = resolveMateNumber(model, block, prefix, "offsetZ", "length", ownerId, diagnostics);
+    final oxField = resolveMateNumber(mate.offsetX, "offsetX", "length", ownerId, offset, diagnostics);
+    final oyField = resolveMateNumber(mate.offsetY, "offsetY", "length", ownerId, offset, diagnostics);
+    final ozField = resolveMateNumber(mate.offsetZ, "offsetZ", "length", ownerId, offset, diagnostics);
     if (oxField != null) ox += oxField;
     if (oyField != null) oy += oyField;
     if (ozField != null) oz += ozField;
@@ -1332,7 +1450,7 @@ internal class ComponentAssemblyEval {
       0.0, 0.0, 1.0);
   }
 
-  static function parseMateAxis(model:Evaluator, block:Block, prefix:String, ownerId:String,
+  static function parseMateAxis(raw:Null<JsonValue>, ownerId:String, offset:Int,
       diagnostics:Array<ComponentDiagnostic>):{
         text:String,
         x:Float,
@@ -1340,10 +1458,10 @@ internal class ComponentAssemblyEval {
         z:Float
       } {
     final fallback = {text: "z", x: 0.0, y: 0.0, z: 1.0};
-    if (block.field("axis") == null && !model.hasBinding(prefix + ".axis")) return fallback;
-    return switch model.resolve(prefix + ".axis") {
-      case Ok(Text(raw)):
-        final norm = raw.trim().toLowerCase();
+    if (raw == null || raw.match(JsonValue.Null)) return fallback;
+    return switch raw {
+      case Text(text):
+        final norm = text.trim().toLowerCase();
         switch norm {
           case "x", "+x": {text: "x", x: 1.0, y: 0.0, z: 0.0};
           case "-x": {text: "-x", x: -1.0, y: 0.0, z: 0.0};
@@ -1353,26 +1471,24 @@ internal class ComponentAssemblyEval {
           case "-z": {text: "-z", x: 0.0, y: 0.0, z: -1.0};
           default:
             diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
-              'Invalid mate axis "$raw" (expected "x", "y", "z", "-x", "-y", "-z", or 3-vector)', Error, block.start));
+              'Invalid mate axis "$text" (expected "x", "y", "z", "-x", "-y", "-z", or 3-vector)', Error, offset));
             fallback;
         }
-      case Ok(List(items)) if (items.length == 3):
+      case List(items) if (items.length == 3):
         final nums:Array<Float> = [];
         for (item in items) {
-          switch item {
-            case Number(n, _) if (Math.isFinite(n)): nums.push(n);
-            default:
-          }
+          final num = jsonNumber(item);
+          if (num != null && Math.isFinite(num.amount)) nums.push(num.amount);
         }
         if (nums.length != 3) {
           diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
-            'Mate "$ownerId" axis 3-vector must contain 3 finite numbers', Error, block.start));
+            'Mate "$ownerId" axis 3-vector must contain 3 finite numbers', Error, offset));
           return fallback;
         }
         final len = Math.sqrt(nums[0] * nums[0] + nums[1] * nums[1] + nums[2] * nums[2]);
         if (len <= 1e-9) {
           diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
-            'Mate "$ownerId" axis 3-vector must be non-zero', Error, block.start));
+            'Mate "$ownerId" axis 3-vector must be non-zero', Error, offset));
           return fallback;
         }
         final ux = nums[0] / len;
@@ -1386,34 +1502,31 @@ internal class ComponentAssemblyEval {
         };
       default:
         diagnostics.push(new ComponentDiagnostic("assembly.invalidMateAxis", ownerId,
-          'Mate "$ownerId" axis must be an axis string ("x".."z") or 3-vector', Error, block.start));
+          'Mate "$ownerId" axis must be an axis string ("x".."z") or 3-vector', Error, offset));
         fallback;
     };
   }
 
-  static function resolveMateNumber(model:Evaluator, block:Block, prefix:String, key:String,
-      expectedDim:Null<String>, ownerId:String, diagnostics:Array<ComponentDiagnostic>):Null<Float> {
-    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
-    return switch model.resolve(prefix + "." + key) {
-      case Ok(Number(n, dim)):
-        if (!Math.isFinite(n)) {
-          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
-            'Mate "$ownerId" field "$key" must be a finite number', Error, block.start));
-          return null;
-        }
-        if (dim != "" && expectedDim != null && dim != expectedDim) {
-          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
-            'Mate "$ownerId" field "$key" has incompatible unit dimension "$dim" (expected "$expectedDim")', Error,
-            block.start));
-        }
-        n;
-      case Ok(Nil):
-        null;
-      default:
-        diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
-          'Mate "$ownerId" field "$key" must be a number', Error, block.start));
-        null;
-    };
+  static function resolveMateNumber(raw:Null<JsonValue>, key:String, expectedDim:Null<String>, ownerId:String,
+      offset:Int, diagnostics:Array<ComponentDiagnostic>):Null<Float> {
+    if (raw == null || raw.match(JsonValue.Null)) return null;
+    final num = jsonNumber(raw);
+    if (num == null) {
+      diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
+        'Mate "$ownerId" field "$key" must be a number', Error, offset));
+      return null;
+    }
+    if (!Math.isFinite(num.amount)) {
+      diagnostics.push(new ComponentDiagnostic("assembly.invalidMateValue", ownerId,
+        'Mate "$ownerId" field "$key" must be a finite number', Error, offset));
+      return null;
+    }
+    if (num.dim != "" && expectedDim != null && num.dim != expectedDim) {
+      diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+        'Mate "$ownerId" field "$key" has incompatible unit dimension "${num.dim}" (expected "$expectedDim")', Error,
+        offset));
+    }
+    return num.amount;
   }
 
   static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
@@ -1450,35 +1563,5 @@ internal class ComponentAssemblyEval {
       }
     }
     return out;
-  }
-
-  static function resolveOptionalString(model:Evaluator, block:Block, prefix:String, key:String):Null<String> {
-    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
-    return switch model.resolve(prefix + "." + key) {
-      case Ok(Text(s)): s;
-      default: null;
-    };
-  }
-
-  static function resolveFloat(model:Evaluator, key:String):Float {
-    return switch model.resolve(key) {
-      case Ok(Number(n, _)): n;
-      default: 0.0;
-    };
-  }
-
-  static function resolveFloatWithDefault(model:Evaluator, key:String, fallback:Float):Float {
-    return switch model.resolve(key) {
-      case Ok(Number(n, _)): n;
-      default: fallback;
-    };
-  }
-
-  static function resolveOptionalFloat(model:Evaluator, block:Block, prefix:String, key:String):Null<Float> {
-    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
-    return switch model.resolve(prefix + "." + key) {
-      case Ok(Number(n, _)): n;
-      default: null;
-    };
   }
 }

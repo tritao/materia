@@ -17,8 +17,91 @@ import std.expression.Context;
 import std.expression.Evaluator;
 import std.expression.Units;
 import std.expression.Value;
+import std.json.JsonValue;
+import std.schema.Binding;
+import std.schema.BlockHeader;
+import std.schema.Hxon;
 import std.schema.HxonPath;
+import std.schema.Quantity;
 import std.schema.Schema;
+
+private struct PurePartParamInput {
+  public final header:BlockHeader;
+  public final value:Null<JsonValue>;
+  public final number:Null<Float>;
+  public final description:Null<String>;
+  public final export:Bool;
+  public final min:Null<Float>;
+  public final max:Null<Float>;
+  public final choices:Null<Array<String>>;
+}
+
+private struct PurePartPortInput {
+  public final header:BlockHeader;
+  public final kind:String;
+  public final anchor:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final z:Quantity;
+  public final axis:Null<Array<Float>>;
+  public final x_axis:Null<Array<Float>>;
+  public final feature:Null<String>;
+  public final selector:Null<String>;
+}
+
+private struct PurePartPinnedAssetInput {
+  public final header:BlockHeader;
+  public final asset:String;
+  public final sha256:String;
+  public final format:String;
+  public final active:Bool;
+}
+
+private struct PurePartFacetInput {
+  public final header:BlockHeader;
+  public final value:Null<String>;
+  public final key:Null<String>;
+  public final text:Null<String>;
+  public final number:Null<Float>;
+}
+
+private struct PurePartSchemaInput {
+  public final header:BlockHeader;
+  public final length_unit:String;
+  public final output:Null<String>;
+  public final material:Null<String>;
+  public final description:Null<String>;
+  public final param:Array<PurePartParamInput>;
+  public final port:Array<PurePartPortInput>;
+  public final pinnedAsset:Array<PurePartPinnedAssetInput>;
+  public final facet:Array<PurePartFacetInput>;
+  public final datumPlane:Array<JsonValue>;
+  public final datumAxis:Array<JsonValue>;
+  public final body:Array<JsonValue>;
+  public final sketch:Array<JsonValue>;
+  public final constrained:Array<JsonValue>;
+  public final profile:Array<JsonValue>;
+  public final block:Array<JsonValue>;
+  public final cylinder:Array<JsonValue>;
+  public final extrude:Array<JsonValue>;
+  public final revolve:Array<JsonValue>;
+  public final hole:Array<JsonValue>;
+  public final fillet:Array<JsonValue>;
+  public final chamfer:Array<JsonValue>;
+  public final boolean:Array<JsonValue>;
+  public final linearPattern:Array<JsonValue>;
+  public final circularPattern:Array<JsonValue>;
+  public final mirror:Array<JsonValue>;
+  public final shell:Array<JsonValue>;
+  public final draft:Array<JsonValue>;
+  public final sweep:Array<JsonValue>;
+  public final loft:Array<JsonValue>;
+  public final sheetBase:Array<JsonValue>;
+  public final sheetFlange:Array<JsonValue>;
+  public final sheetHem:Array<JsonValue>;
+  public final sheetRip:Array<JsonValue>;
+  public final sheetCorner:Array<JsonValue>;
+}
 
 private typedef ExportedParam = {
   final name:String;
@@ -26,12 +109,6 @@ private typedef ExportedParam = {
   final fieldName:String;
   final dimension:Null<String>;
   final defaultValue:Null<Value>;
-}
-
-private typedef PinnedAssetInfo = {
-  final asset:String;
-  final sha256:String;
-  final format:String;
 }
 
 /**
@@ -61,11 +138,11 @@ class PurePartComponent {
     final baseDoc = try Document.parse(source).mapErr(e -> e.describe(source));
     if (baseDoc.roots.length != 1 || baseDoc.roots[0].kind != "part")
       return Err('Part "$trimmedId" expected one part root block');
-    final model = try partSchema.validate(baseDoc, ctx, HxonPath.blockPath);
+    final baseBinding = try Hxon.bindDocument<PurePartSchemaInput>(baseDoc, partSchema, ctx, HxonPath.blockPath);
+    final input = baseBinding.value;
     final root = baseDoc.roots[0];
-    final keys = evaluatorKeys(root);
 
-    final activeAssets = activePinnedAssets(root, model, keys);
+    final activeAssets = activePinnedAssets(input.pinnedAsset);
     if (activeAssets.length > 1)
       return Err('Part "$trimmedId" declares ${activeAssets.length} active pinnedAsset blocks (expected at most 1)');
     if (activeAssets.length == 1) {
@@ -79,17 +156,13 @@ class PurePartComponent {
     final inputSpecs:Array<InputSpec> = [];
     final exported:Array<ExportedParam> = [];
     final seenNames = new Map<String, Bool>();
+    final paramBlocks = [for (child in root.children) if (child.kind == "param") child];
 
-    for (block in root.children) {
-      if (block.kind != "param") continue;
-      final prefix = keys.get(block) ?? HxonPath.blockPath(block);
-      final isExported = switch model.resolve(prefix + ".export") {
-        case Ok(Boolean(b)): b;
-        default: false;
-      };
-      if (!isExported) continue;
-
-      final label = labelOf(block);
+    for (i in 0...input.param.length) {
+      final param = input.param[i];
+      if (!param.export) continue;
+      final block = paramBlocks[i];
+      final label = headerLabel(param.header);
       final name = HxonPath.slug(label);
       if (seenNames.exists(name)) return Err('Part "$trimmedId" exports duplicate parameter "$name"');
       seenNames.set(name, true);
@@ -105,7 +178,8 @@ class PurePartComponent {
       var dimension:Null<String> = null;
 
       if (hasValue || hasNumber) {
-        final resolved = try model.resolve(prefix + "." + fieldName);
+        final prefix = baseBinding.key(block) ?? HxonPath.blockPath(block);
+        final resolved = try baseBinding.model.resolve(prefix + "." + fieldName);
         switch resolved {
           case Number(amount, dim) if (dim != ""):
             inputType = "quantity:" + dim;
@@ -130,12 +204,9 @@ class PurePartComponent {
         }
       }
 
-      final choices = resolveStringList(model, block, prefix, "choices") ?? [];
-      final minVal = resolveOptionalFloat(model, block, prefix, "min");
-      final maxVal = resolveOptionalFloat(model, block, prefix, "max");
-      final descText = resolveOptionalString(model, block, prefix, "description") ?? "";
-      final hints = new ParameterHints(choices, minVal, maxVal, false);
-      inputSpecs.push(new InputSpec(name, inputType, defaultValue, unit, hints, descText, defaultValue == null));
+      final hints = new ParameterHints(param.choices ?? [], param.min, param.max, false);
+      inputSpecs.push(new InputSpec(name, inputType, defaultValue, unit, hints, param.description ?? "",
+        defaultValue == null));
       exported.push({
         name: name,
         blockKey: blockKey,
@@ -146,11 +217,11 @@ class PurePartComponent {
     }
 
     // Validate ports eagerly so malformed port definitions fail at describe() time.
-    _ = try extractPorts(root, model);
+    _ = try extractTypedPorts(input.port);
 
-    final partLabel = root.labels.length > 0 ? root.labels[0] : trimmedId;
+    final partLabel = input.header.labels.length > 0 ? input.header.labels[0] : trimmedId;
     final descriptor = new ComponentDescriptor(trimmedId, partLabel, trimmedVersion, sourceKind, inputSpecs, [],
-      (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, sourceKind, baseDoc, exported, resolved, ctx));
+      (resolved, _host) -> buildBlueprint(trimmedId, trimmedVersion, sourceKind, baseBinding, exported, resolved, ctx));
     return Ok(descriptor);
   }
 
@@ -167,36 +238,53 @@ class PurePartComponent {
       final prefix = keys.get(block) ?? HxonPath.blockPath(block);
       final kind = resolveOptionalString(model, block, prefix, "kind") ?? "cadkit.frame";
       final anchor = resolveOptionalString(model, block, prefix, "anchor") ?? "datum";
-      switch anchor {
-        case "datum":
-          final ox = resolveFloatDefault(model, prefix + ".x", 0.0);
-          final oy = resolveFloatDefault(model, prefix + ".y", 0.0);
-          final oz = resolveFloatDefault(model, prefix + ".z", 0.0);
-          final axis = resolveFloatList(model, block, prefix, "axis");
-          final xAxis = resolveFloatList(model, block, prefix, "x_axis");
-          final pose = try datumPose(name, ox, oy, oz, axis, xAxis);
-          result.push(BlueprintPort.datum(name, kind, pose));
-        case "face", "edge", "axis":
-          final selector = resolveOptionalString(model, block, prefix, "selector");
-          if (selector == null || selector.trim() == "")
-            return Err('Topology port "$name" requires a non-empty selector');
-          final feature = resolveOptionalString(model, block, prefix, "feature") ?? "";
-          final topoKind = switch anchor {
-            case "face": TopologyKind.Face;
-            case "edge": TopologyKind.Edge;
-            default: TopologyKind.Axis;
-          };
-          result.push(BlueprintPort.topology(name, kind, feature, topoKind, selector.trim()));
-        default:
-          return Err('Port "$name" has unsupported anchor "$anchor"');
-      }
+      result.push(try buildPort(name, kind, anchor, resolveFloatDefault(model, prefix + ".x", 0.0),
+        resolveFloatDefault(model, prefix + ".y", 0.0), resolveFloatDefault(model, prefix + ".z", 0.0),
+        resolveFloatList(model, block, prefix, "axis"), resolveFloatList(model, block, prefix, "x_axis"),
+        resolveOptionalString(model, block, prefix, "feature"),
+        resolveOptionalString(model, block, prefix, "selector")));
     }
     return Ok(result);
   }
 
-  static function buildBlueprint(documentId:String, version:String, sourceKind:ComponentSourceKind, baseDoc:Document,
-      exported:Array<ExportedParam>, resolved:Map<String, Value>, ctx:Context):Result<Blueprint, String> {
-    var currentDoc = baseDoc;
+  static function extractTypedPorts(ports:Array<PurePartPortInput>):Result<Array<BlueprintPort>, String> {
+    final result:Array<BlueprintPort> = [];
+    final seen = new Map<String, Bool>();
+    for (port in ports) {
+      final name = headerLabel(port.header);
+      if (seen.exists(name)) return Err('Duplicate port "$name"');
+      seen.set(name, true);
+      result.push(try buildPort(name, port.kind, port.anchor, port.x.amount, port.y.amount, port.z.amount, port.axis,
+        port.x_axis, port.feature, port.selector));
+    }
+    return Ok(result);
+  }
+
+  static function buildPort(name:String, kind:String, anchor:String, ox:Float, oy:Float, oz:Float,
+      axis:Null<Array<Float>>, xAxis:Null<Array<Float>>, feature:Null<String>,
+      selector:Null<String>):Result<BlueprintPort, String> {
+    return switch anchor {
+      case "datum":
+        final pose = try datumPose(name, ox, oy, oz, axis, xAxis);
+        Ok(BlueprintPort.datum(name, kind, pose));
+      case "face", "edge", "axis":
+        if (selector == null || selector.trim() == "")
+          return Err('Topology port "$name" requires a non-empty selector');
+        final topoKind = switch anchor {
+          case "face": TopologyKind.Face;
+          case "edge": TopologyKind.Edge;
+          default: TopologyKind.Axis;
+        };
+        Ok(BlueprintPort.topology(name, kind, feature ?? "", topoKind, selector.trim()));
+      default:
+        Err('Port "$name" has unsupported anchor "$anchor"');
+    };
+  }
+
+  static function buildBlueprint(documentId:String, version:String, sourceKind:ComponentSourceKind,
+      baseBinding:Binding<PurePartSchemaInput>, exported:Array<ExportedParam>, resolved:Map<String, Value>,
+      ctx:Context):Result<Blueprint, String> {
+    var currentDoc = baseBinding.document;
     final effectiveParams = new Map<String, Value>();
     final unitFn = (dim:String) -> Units.canonicalSuffix(ctx, dim);
 
@@ -216,15 +304,14 @@ class PurePartComponent {
       }
     }
 
-    final model = try partSchema.validate(currentDoc, ctx, HxonPath.blockPath);
-    final root = currentDoc.roots[0];
-    final keys = evaluatorKeys(root);
-    final ports = try extractPorts(root, model);
-    final facets = extractFacets(root, model, keys);
+    final bound = currentDoc == baseBinding.document ? baseBinding : try baseBinding.rebind(currentDoc);
+    final input = bound.value;
+    final ports = try extractTypedPorts(input.port);
+    final facets = extractFacets(input.facet);
 
     final body:BlueprintBody = switch sourceKind {
       case PinnedAsset:
-        final assets = activePinnedAssets(root, model, keys);
+        final assets = activePinnedAssets(input.pinnedAsset);
         if (assets.length != 1)
           return Err('Part "$documentId" expected 1 active pinnedAsset, found ${assets.length}');
         final asset = assets[0];
@@ -236,22 +323,8 @@ class PurePartComponent {
     return Ok(new Blueprint(documentId, version, body, ports, facets, []));
   }
 
-  static function activePinnedAssets(root:Block, model:Evaluator, keys:Map<Block, String>):Array<PinnedAssetInfo> {
-    final result:Array<PinnedAssetInfo> = [];
-    for (block in root.children) {
-      if (block.kind != "pinnedAsset") continue;
-      final prefix = keys.get(block) ?? HxonPath.blockPath(block);
-      final isActive = switch model.resolve(prefix + ".active") {
-        case Ok(Boolean(b)): b;
-        default: true;
-      };
-      if (!isActive) continue;
-      final asset = resolveOptionalString(model, block, prefix, "asset") ?? "";
-      final sha256 = resolveOptionalString(model, block, prefix, "sha256") ?? "";
-      final format = resolveOptionalString(model, block, prefix, "format") ?? "step";
-      result.push({asset: asset, sha256: sha256, format: format});
-    }
-    return result;
+  static function activePinnedAssets(assets:Array<PurePartPinnedAssetInput>):Array<PurePartPinnedAssetInput> {
+    return [for (asset in assets) if (asset.active) asset];
   }
 
   static function findBlock(doc:Document, key:String):Null<Block> {
@@ -263,26 +336,20 @@ class PurePartComponent {
     return null;
   }
 
-  static function extractFacets(root:Block, model:Evaluator, keys:Map<Block, String>):Array<BlueprintFacet> {
+  static function extractFacets(facets:Array<PurePartFacetInput>):Array<BlueprintFacet> {
     final result:Array<BlueprintFacet> = [];
-    for (block in root.children) {
-      if (block.kind != "facet") continue;
-      final kind = labelOf(block);
-      final prefix = keys.get(block) ?? HxonPath.blockPath(block);
-      final valStr = resolveOptionalString(model, block, prefix, "value");
-      final keyStr = resolveOptionalString(model, block, prefix, "key");
-      final textStr = resolveOptionalString(model, block, prefix, "text");
-      final numVal = resolveOptionalFloat(model, block, prefix, "number");
+    for (facet in facets) {
+      final kind = headerLabel(facet.header);
       final fields = new Map<String, Value>();
-      if (valStr != null) fields.set("value", Text(valStr));
-      if (keyStr != null && textStr != null && numVal == null) {
-        fields.set(keyStr, Text(textStr));
-      } else if (keyStr != null && numVal != null && textStr == null) {
-        fields.set(keyStr, Number(numVal, ""));
+      if (facet.value != null) fields.set("value", Text(facet.value));
+      if (facet.key != null && facet.text != null && facet.number == null) {
+        fields.set(facet.key, Text(facet.text));
+      } else if (facet.key != null && facet.number != null && facet.text == null) {
+        fields.set(facet.key, Number(facet.number, ""));
       } else {
-        if (keyStr != null) fields.set("key", Text(keyStr));
-        if (textStr != null) fields.set("text", Text(textStr));
-        if (numVal != null) fields.set("number", Number(numVal, ""));
+        if (facet.key != null) fields.set("key", Text(facet.key));
+        if (facet.text != null) fields.set("text", Text(facet.text));
+        if (facet.number != null) fields.set("number", Number(facet.number, ""));
       }
       result.push(new BlueprintFacet(kind, fields));
     }
@@ -343,29 +410,10 @@ class PurePartComponent {
     };
   }
 
-  static function resolveOptionalFloat(model:Evaluator, block:Block, prefix:String, key:String):Null<Float> {
-    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
-    return switch model.resolve(prefix + "." + key) {
-      case Ok(Number(n, _)): n;
-      default: null;
-    };
-  }
-
   static function resolveFloatDefault(model:Evaluator, key:String, fallback:Float):Float {
     return switch model.resolve(key) {
       case Ok(Number(n, _)): n;
       default: fallback;
-    };
-  }
-
-  static function resolveStringList(model:Evaluator, block:Block, prefix:String, key:String):Null<Array<String>> {
-    if (block.field(key) == null && !model.hasBinding(prefix + "." + key)) return null;
-    return switch model.resolve(prefix + "." + key) {
-      case Ok(List(items)):
-        final out:Array<String> = [];
-        for (item in items) if (item is Text(s)) out.push(s);
-        out;
-      default: null;
     };
   }
 
@@ -424,6 +472,9 @@ class PurePartComponent {
     }
     return keys;
   }
+
+  static function headerLabel(header:BlockHeader):String
+    return header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
 
   static function labelOf(block:Block):String
     return block.labels.length > 0 ? block.labels[0] : (block.id ?? block.kind);
