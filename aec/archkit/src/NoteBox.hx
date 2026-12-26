@@ -1,0 +1,31 @@
+package archkit;
+
+/** Note footprints in the same display units as the labels being placed. */
+struct NoteBox {
+  public final x:Float;
+  public final y:Float;
+  public final halfWidth:Float;
+  public final halfHeight:Float;
+
+  public static function layout(notes:Array<PlanNote>, x:Float->Float, y:Float->Float, size:Float,
+      halfHeight:Float):Array<NoteBox>
+    return [for (n in notes) new NoteBox(x(n.x), y(n.y), n.width(size) / 2, halfHeight)];
+
+  /** Keep the room label centred horizontally. Prefer the nearest clear gap within the room. */
+  public static function clearY(boxes:Array<NoteBox>, x:Float, y:Float, halfWidth:Float, halfHeight:Float,
+      top:Float, bottom:Float, gap:Float):Float {
+    if (boxes.length == 0) return y;
+    final nearby = boxes.filter(b -> Math.abs(b.x - x) < b.halfWidth + halfWidth + gap);
+    function blocked(at:Float):Bool
+      return nearby.exists(b -> Math.abs(b.y - at) + 0.0001 < b.halfHeight + halfHeight + gap);
+    if (!blocked(y)) return y;
+    var best = y, distance = Math.POSITIVE_INFINITY;
+    for (box in nearby) for (side in [-1, 1]) {
+      final at = box.y + side * (box.halfHeight + halfHeight + gap);
+      if (at - halfHeight < top || at + halfHeight > bottom || Math.abs(at - y) >= distance || blocked(at)) continue;
+      distance = Math.abs(at - y);
+      best = at;
+    }
+    return best;
+  }
+}

@@ -19,13 +19,13 @@ class SheetDimensions {
   }
 
   public static function draw(view:Viewport, level:Storey, left:Float, bottom:Float, right:Float, top:Float,
-      east:Float, south:Float, eastRow:Float, southRow:Float):Void {
-    axis(view, level, false, left, right, view.py(south), southRow);
-    axis(view, level, true, bottom, top, view.px(east), eastRow);
+      east:Float, south:Float, eastRow:Float, southRow:Float, format:DimensionFormat):Void {
+    axis(view, format, level, false, left, right, view.py(south), southRow);
+    axis(view, format, level, true, bottom, top, view.px(east), eastRow);
   }
 
-  static function axis(view:Viewport, level:Storey, vertical:Bool, low:Float, high:Float, edge:Float,
-      first:Float):Void {
+  static function axis(view:Viewport, format:DimensionFormat, level:Storey, vertical:Bool, low:Float, high:Float,
+      edge:Float, first:Float):Void {
     if (high <= low) return;
     final jambs = [low, high], axes = [low, high];
     function insert(points:Array<Float>, at:Float):Void {
@@ -48,41 +48,98 @@ class SheetDimensions {
       if (vertical ? boundary.y1 == boundary.y2 : boundary.x1 == boundary.x2)
       insert(axes, vertical ? boundary.y1 : boundary.x1);
 
-    function paper(mm:Float):Float return vertical ? view.py(mm) : view.px(mm);
-    function line(a:Float, b:Float, c:Float, d:Float, pen:Float):Void {
-      view.marks.push(vertical ? Line(b, a, d, c, Sheet.dark, pen) : Line(a, b, c, d, Sheet.dark, pen));
-    }
     var row = edge + first;
     function chain(points:Array<Float>, overall:Bool):Void {
-      var upperEnd = Math.NEGATIVE_INFINITY, lowerEnd = Math.NEGATIVE_INFINITY;
-      points.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-      line(paper(low), row, paper(high), row, overall ? 0.22 : 0.13);
-      for (i in 0...points.length) {
-        final at = paper(points[i]);
-        final end = i == 0 || i == points.length - 1;
-        if (!end || overall) line(at, end || row == edge + first ? edge + 1 : row - 5, at, row + 1.3, 0.12);
-        line(at - 0.85, row + 0.85, at + 0.85, row - 0.85, 0.28);
-        if (i == 0) continue;
-        final distance = points[i] - points[i - 1];
-        final text = '${distance}';
-        final mid = (at + paper(points[i - 1])) / 2;
-        final size = Math.min(overall ? 2.9 : 2.5, (distance / view.scale - 0.6) / (0.6 * text.length));
-        // A short span can share paper space with its neighbours. Keep its
-        // witness marks fixed and stagger text only where the labels touch.
-        final font = Math.max(1.8, size);
-        final centre = vertical ? -mid : mid;
-        final half = text.length * font * 0.3 + 0.25;
-        final below = centre - half < upperEnd && centre - half >= lowerEnd;
-        final offset = below ? 2.2 : -2.2;
-        if (below) lowerEnd = centre + half;
-        else upperEnd = centre + half;
-        view.marks.push(vertical ? VerticalLabel(row + offset, mid, text, font, Sheet.dark)
-          : Label(mid, row + offset, text, font, Sheet.dark));
-      }
+      dimension(view, format, vertical, points, edge, row, overall, false, 1, null, first);
       row += 8;
     }
     if (jambs.length > 2) chain(jambs, false);
     if (axes.length > 2) chain(axes, false);
     chain([low, high], true);
+  }
+
+  internal static function dimension(view:Viewport, format:DimensionFormat, vertical:Bool, points:Array<Float>,
+      edge:Float, row:Float,
+      overall:Bool, local:Bool = false, direction:Int = 1, ?crossings:Array<Float>, first:Float = near):Void {
+    function paper(mm:Float):Float return vertical ? view.py(mm) : view.px(mm);
+    function line(a:Float, b:Float, c:Float, d:Float, pen:Float):Void {
+      view.marks.push(vertical ? Line(b, a, d, c, Sheet.dark, pen) : Line(a, b, c, d, Sheet.dark, pen));
+    }
+    var upperEnd = Math.NEGATIVE_INFINITY, lowerEnd = Math.NEGATIVE_INFINITY;
+    points.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    final low = points[0], high = points[points.length - 1];
+    line(paper(low), row, paper(high), row, DimensionFormat.linePen);
+    function point(along:Float, across:Float):{x:Float, y:Float} return vertical ? {x: across, y: along} : {
+      x: along,
+      y: across
+    };
+    function arrow(tip:Float, other:Float):Void {
+      final length = DimensionFormat.arrowLength(Math.abs(other - tip));
+      final base = tip + (other > tip ? length : -length);
+      view.marks.push(Polygon([point(tip, row), point(base, row - length / 5), point(base, row + length / 5)],
+        Sheet.dark, 0));
+    }
+    for (i in 0...points.length) {
+      final at = paper(points[i]);
+      final end = i == 0 || i == points.length - 1;
+      if (local || !end || overall) {
+        final from = local ? row - direction * DimensionFormat.witnessLength
+          : end || row == edge + first ? edge + 1 : row - DimensionFormat.witnessLength;
+        line(at, from, at, row + direction * DimensionFormat.witnessOverrun, DimensionFormat.witnessPen);
+      }
+      switch format.marker {
+        case "arrow":
+          if (i > 0) {
+            final other = paper(points[i - 1]);
+            arrow(at, other);
+            arrow(other, at);
+          }
+        case "dot":
+          final r = DimensionFormat.dotRadius;
+          view.marks.push(Polygon([for (n in 0...16) point(at + r * Math.cos(n * Math.PI / 8),
+            row + r * Math.sin(n * Math.PI / 8))], Sheet.dark, 0));
+        default:
+          final d = DimensionFormat.tickHalf;
+          line(at - d, row + d, at + d, row - d, DimensionFormat.tickPen);
+      }
+      if (i == 0) continue;
+      final distance = points[i] - points[i - 1];
+      final text = format.label(distance);
+      final previous = paper(points[i - 1]);
+      var mid = (at + previous) / 2;
+      var size = Math.min(format.textHeight, (distance / view.scale - 0.6) / (0.6 * text.length));
+      // A unit suffix can make a centred label too wide to slide past a crossing.
+      if (crossings != null) for (cross in crossings) {
+        final space = Math.abs(at - previous) / 2 + Math.abs(mid - cross);
+        if (space < Math.abs(at - previous))
+          size = Math.min(size, (space - 2.2) / (0.6 * text.length));
+      }
+      // A short span can share paper space with its neighbours. Keep its
+      // witness marks fixed and stagger text only where the labels touch.
+      final font = Math.max(1.8, size);
+      final half = text.length * font * 0.3 + 0.25;
+      // Slide text only within its measured span, leaving the ticks on the true endpoints.
+      if (crossings != null && crossings.length > 0) {
+        final clearance = half + 0.8;
+        final limit = Math.abs(at - previous) / 2 - clearance;
+        var shift = 0.0;
+        for (cross in crossings) if (Math.abs(mid + shift - cross) < clearance) {
+          for (candidate in [cross - clearance, cross + clearance]) {
+            if (Math.abs(candidate - mid) > limit
+              || crossings.exists(c -> Math.abs(c - candidate) < half + 0.5)) continue;
+            if (shift == 0 || Math.abs(candidate - mid) < Math.abs(shift)) shift = candidate - mid;
+          }
+        }
+        mid += shift;
+      }
+      final centre = vertical ? -mid : mid;
+      final below = centre - half < upperEnd && centre - half >= lowerEnd;
+      final lift = 0.95 + font / 2;
+      final offset = below ? lift : -lift;
+      if (below) lowerEnd = centre + half;
+      else upperEnd = centre + half;
+      view.marks.push(vertical ? VerticalLabel(row + offset, mid, text, font, Sheet.dark)
+        : Label(mid, row + offset, text, font, Sheet.dark));
+    }
   }
 }

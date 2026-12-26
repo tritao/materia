@@ -138,6 +138,24 @@ struct RoomInput {
   public final y:Quantity;
 }
 
+struct NoteInput {
+  public final header:BlockHeader;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final target:String;
+  public final along:Quantity;
+  public final elbow:Bool;
+  public final leader:Bool;
+  public final tipX:Quantity;
+  public final tipY:Quantity;
+}
+
+struct DimensionInput {
+  public final offset:Quantity;
+  public final header:BlockHeader;
+  public final target:String;
+}
+
 struct LockInput {
   public final target:String;
   public final header:BlockHeader;
@@ -249,6 +267,8 @@ struct LevelInput {
   public final openingAlign:Array<OpeningAlignmentInput>;
   public final openingArray:Array<OpeningArrayInput>;
   public final align:Array<AlignmentInput>;
+  public final note:Array<NoteInput>;
+  public final dimension:Array<DimensionInput>;
   public final lock:Array<LockInput>;
   public final room:Array<RoomInput>;
   public final partition:Array<PartitionInput>;
@@ -514,6 +534,11 @@ struct CeilingHatchInput {
 }
 
 struct BuildingInput {
+  public final northAngle:Float;
+  public final dimensionUnit:String;
+  public final dimensionPrecision:Int;
+  public final dimensionMarker:String;
+  public final dimensionTextHeight:Quantity;
   public final use:Array<UseInput>;
   public final component:Array<ComponentInput>;
   public final servicePoint:Array<ServicePointInput>;
@@ -732,6 +757,7 @@ struct SheetInput {
 }
 
 struct ViewportInput {
+  public final pinnedDimensions:Bool;
   public final cropLeft:Quantity;
   public final cropBottom:Quantity;
   public final cropWidth:Quantity;
@@ -746,6 +772,8 @@ struct ViewportInput {
 }
 
 struct ElevationInput {
+  public final markerX:Quantity;
+  public final markerY:Quantity;
   public final header:BlockHeader;
   public final from:String;
 }

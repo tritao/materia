@@ -8,6 +8,7 @@ struct NamedElevation {
   public final id:String;
   public final name:String;
   public final side:Face;
+  public final marker:Null<{x:Float, y:Float}>;
 
   public static function title(side:Face):String return switch side {
     case South: "South";
@@ -27,7 +28,12 @@ struct NamedElevation {
   internal static function validate(plan:Plan):Result<Plan, String> {
     final names = new Map<String, Bool>();
     for (view in plan.binding.value.elevation) {
-      _ = try Plan.identity(view.header);
+      final id = try Plan.identity(view.header);
+      final block = plan.binding.document.byId(id);
+      if (block == null || (block.field("markerX") == null) != (block.field("markerY") == null))
+        return Err('Set both markerX and markerY for elevation #$id');
+      _ = try Plan.mm(view.markerX, '#$id.markerX');
+      _ = try Plan.mm(view.markerY, '#$id.markerY');
       final name = view.header.labels[0].trim();
       if (names.exists(name)) return Err('Duplicate elevation name "$name"');
       names.set(name, true);
@@ -42,11 +48,37 @@ struct NamedElevation {
         case Ok(face): face;
         case Err(error): throw new Exception('Elevation #${v.header.id}: $error');
       };
-      new NamedElevation(v.header.id ?? "", v.header.labels[0], side);
+      new NamedElevation(v.header.id ?? "", v.header.labels[0], side,
+        plan.binding.document.byId(v.header.id ?? "")?.field("markerX") == null ? null : {
+          x: v.markerX.amount,
+          y: v.markerY.amount
+        });
     }];
 
   public static function find(plan:Plan, id:String):Null<NamedElevation>
     return list(plan).find(v -> v.id == id);
+
+  /** A null position restores automatic placement. Rebind the pair as one edit. */
+  public static function position(plan:Plan, id:String, point:Null<{x:Int, y:Int}>):Result<Plan, String> {
+    var doc = plan.binding.document;
+    for (name in ["markerX", "markerY"]) {
+      final block = doc.byId(id);
+      if (block == null || block.kind != "elevation") return Err("Select a saved elevation");
+      final field = block.field(name);
+      if (field != null) switch field.expression {
+        case Decimal(_, _), Negative(Decimal(_, _)):
+        default: return Err("Edit the elevation marker formula in Code");
+      }
+      if (point == null && field == null) continue;
+      final change = point == null && field != null ? doc.removeField(field)
+        : doc.setField(block, name, (point == null ? 0 : name == "markerX" ? point.x : point.y) + "mm");
+      doc = switch change {
+        case Err(problem): return Err(problem.message);
+        case Ok(next): next;
+      }
+    }
+    return doc == plan.binding.document ? Ok(plan) : Plan.resolve(try plan.binding.rebind(doc), plan.idHighWater);
+  }
 
   public static function save(plan:Plan, id:Null<String>, label:String, side:Face):Result<Plan, String> {
     final name = label.trim();

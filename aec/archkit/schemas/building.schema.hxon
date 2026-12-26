@@ -2,6 +2,11 @@ schema "Building" {
   block "Building" {
     labels = 1
     children = ["use", "component", "servicePoint", "serviceRun", "serviceFrame", "serviceBox", "circuit", "ceilingHatch", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    field "northAngle" { type = "Float" default = 0 }
+    field "dimensionUnit" { type = "String" values = ["mm", "cm", "m"] default = "mm" }
+    field "dimensionPrecision" { type = "Int" default = -1 }
+    field "dimensionMarker" { type = "String" values = ["tick", "arrow", "dot"] default = "tick" }
+    field "dimensionTextHeight" { type = "quantity:length" default = 2.5mm }
     field "exterior" { type = "Null<reference:assembly>" required = false }
     field "partition" { type = "Null<reference:assembly>" required = false }
   }
@@ -468,6 +473,7 @@ schema "Building" {
   }
   block "viewport" {
     labels = 1
+    field "pinnedDimensions" { type = "Bool" default = true }
     field "cropLeft" { type = "quantity:length" default = 0mm }
     field "cropBottom" { type = "quantity:length" default = 0mm }
     field "cropWidth" { type = "quantity:length" default = 0mm }
@@ -487,6 +493,8 @@ schema "Building" {
     field "y" { type = "quantity:length" }
   }
   block "elevation" {
+    field "markerX" { type = "quantity:length" default = 0mm }
+    field "markerY" { type = "quantity:length" default = 0mm }
     labels = 1
     field "from" { type = "String" values = ["south", "north", "east", "west"] }
   }
@@ -597,7 +605,7 @@ schema "Building" {
   }
   block "level" {
     labels = 1
-    children = ["component", "frameFixing", "floorVoid", "floorSupport", "ceiling", "polygonRoom", "space", "partition", "room", "lock", "align", "openingArray", "openingAlign", "wallDistance"]
+    children = ["component", "frameFixing", "floorVoid", "floorSupport", "ceiling", "polygonRoom", "space", "partition", "room", "note", "dimension", "lock", "align", "openingArray", "openingAlign", "wallDistance"]
     field "elevation" { type = "quantity:length" }
     field "height" { type = "quantity:length" }
     field "slab" { type = "quantity:length" default = 0mm }
@@ -646,6 +654,22 @@ schema "Building" {
   block "openingArray" {
     labels = 1
     field "members" { type = "List<reference>" }
+  }
+  block "note" {
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "target" { type = "String" default = "" }
+    field "along" { type = "quantity:length" default = 0mm }
+    field "elbow" { type = "Bool" default = false }
+    field "leader" { type = "Bool" default = false }
+    field "tipX" { type = "quantity:length" default = 0mm }
+    field "tipY" { type = "quantity:length" default = 0mm }
+  }
+  block "dimension" {
+    field "offset" { type = "quantity:length" default = 0mm }
+    labels = 1
+    field "target" { type = "String" }
   }
   block "lock" {
     labels = 1

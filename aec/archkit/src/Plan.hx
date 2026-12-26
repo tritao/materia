@@ -114,6 +114,7 @@ class Plan {
   /** Resolve the editable HXON block for a physical wall, including generated spans. */
   public function wallBlock(id:String):Null<Block> return binding.document.byId(overrides.get(id) ?? id);
 
+  public final dimensions:DimensionFormat;
   public final marks:OpeningMarks;
   public function openingTag(id:String):String return marks.labels.get(id) ?? "";
 
@@ -148,6 +149,7 @@ class Plan {
     this.binding = binding;
     this.components = components;
     idHighWater = IdAllocator.maxSerial(binding.document).max(minIdSerial);
+    dimensions = new DimensionFormat(binding.value);
     marks = new OpeningMarks(building, binding.value);
     for (input in binding.value.level) {
       for (s in input.space) roomNumbers.set(s.header.id ?? "", s.number.trim());
@@ -396,6 +398,15 @@ class Plan {
   /** A wall transaction can defer room assignment on the storey being edited. */
   internal static function structure(binding:Binding<BuildingInput>, ?deferRooms:String, ?reuse:SpaceProjection,
       ?solver:OpeningConstraints):Result<Building, String> {
+    if (!binding.value.northAngle.isFinite() || Math.abs(binding.value.northAngle) > 360)
+      return Err("Choose a northAngle between -360 and 360 degrees");
+    if (!["mm", "cm", "m"].contains(binding.value.dimensionUnit)) return Err("Choose mm, cm or m for dimensionUnit");
+    if (binding.value.dimensionPrecision < -1 || binding.value.dimensionPrecision > 3)
+      return Err("Choose -1 for automatic dimension precision or 0 to 3 decimal places");
+    if (!["tick", "arrow", "dot"].contains(binding.value.dimensionMarker))
+      return Err("Choose tick, arrow or dot for dimensionMarker");
+    if (![2.5, 3.0, 3.5].contains(binding.value.dimensionTextHeight.amount))
+      return Err("Choose 2.5mm, 3mm or 3.5mm for dimensionTextHeight");
     _ = try OpeningTypes.validate(binding);
     final id = try identity(binding.value.header);
     for (r in binding.value.roof) if (r.assembly != null) {

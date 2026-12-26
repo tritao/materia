@@ -117,3 +117,35 @@ function base():Plan {
   final gap = archkit.WallMeasure.find(level, level.walls[0], null, -500)[0];
   Expect.that(gap.across == 1400 && gap.distance(-500) == 2500 && gap.offset(-500, "3m") == -500);
 }
+
+@:test function persistentWallChain():Void {
+  final plan = base(), id = plan.levels[0].walls[0].id;
+  final pinned = archkit.WallDimensions.set(plan, "10", id, true).unwrap();
+  final saved = Plan.load(pinned.binding.document.source).unwrap();
+  Expect.that(archkit.WallDimensions.set(saved, "10", id, true).unwrap() == saved);
+  final longer = archkit.WallEdit.resize(saved, id, true, 6000).unwrap();
+  final cut = Authoring.opening(longer, id, "window", 1000, 900, 1200, 900).unwrap();
+  Expect.equal(cut.levels[0].walls[0].length, 6000);
+  Expect.equal(archkit.WallDimensions.targets(cut, "10").join(","), id);
+  final cleared = archkit.WallDimensions.set(cut, "10", id, false).unwrap();
+  Expect.equal(archkit.WallDimensions.targets(cleared, "10").length, 0);
+  Expect.equal(cleared.levels[0].walls[0].openings.length, 1);
+  Expect.equal(archkit.WallDimensions.targets(Authoring.remove(cut, id).unwrap(), "10").length, 0);
+  Expect.that(archkit.WallDimensions.set(plan, "10", "missing", true).isErr());
+}
+
+@:test function dimensionPlacement():Void {
+  final plan = base(), id = plan.levels[0].walls[0].id;
+  Expect.that(archkit.WallDimensions.move(plan, "10", id, 1000).isErr());
+  final pinned = archkit.WallDimensions.set(plan, "10", id, true).unwrap();
+  Expect.that(archkit.WallDimensions.move(pinned, "10", id, 0).unwrap() == pinned);
+  final moved = archkit.WallDimensions.move(pinned, "10", id, -1250).unwrap();
+  final saved = Plan.load(moved.binding.document.source).unwrap();
+  Expect.equal(saved.binding.value.level[0].dimension[0].offset.amount, -1250.0);
+  Expect.equal(saved.levels[0].walls[0].length, 5000);
+  Expect.equal(saved.levels[0].walls[0].y, 0);
+  final flipped = archkit.WallDimensions.move(saved, "10", id, 900).unwrap();
+  Expect.equal(flipped.binding.value.level[0].dimension[0].offset.amount, 900.0);
+  final reset = archkit.WallDimensions.move(flipped, "10", id, 0).unwrap();
+  Expect.equal(reset.binding.value.level[0].dimension[0].offset.amount, 0.0);
+}

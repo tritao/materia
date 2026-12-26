@@ -154,27 +154,32 @@ class Sheets {
         if (cut != null) drawing = new Orthographic(plan.building, Cut(cut.alongX, cut.offset));
         else if (front != null) drawing = new Orthographic(plan.building, Exterior(front.side));
         else return Err('Missing drawing #${v.view}');
-        page.views.push(SectionDetail.cropped(v) ? SectionDetail.compose(drawing, v) : vertical(drawing, v));
+        page.views.push(SectionDetail.cropped(v) ? SectionDetail.compose(drawing, v) : vertical(drawing, v,
+          plan.dimensions));
       }
     }
     return Ok(page);
   }
 
-  static function frame(v:ViewportInput, left:Float, bottom:Float, right:Float, top:Float):Viewport {
+  // Reserve a shorter bar for narrow viewports to leave room for their names.
+  static function planInset(width:Float):Float return width < 72 ? 27.0 : 37.0;
+
+  static function frame(v:ViewportInput, format:DimensionFormat, left:Float, bottom:Float, right:Float, top:Float,
+      ?widthSpan:{left:Float, right:Float}):Viewport {
     final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom,
-      right, top);
+      right, top, captionInset: widthSpan == null ? null : planInset);
     final y = view.py(bottom) + 6;
-    final a = view.px(left), b = view.px(right);
+    final start = widthSpan == null ? left : widthSpan.left;
+    final finish = widthSpan == null ? right : widthSpan.right;
+    final a = view.px(start), b = view.px(finish);
     if (v.services == "" && b - a > 20) {
-      for (x in [a, b]) view.marks.push(Line(x, y - 1.5, x, y + 1.5, Sheet.dark, 0.18));
-      view.marks.push(Line(a, y, b, y, Sheet.dark, 0.13));
-      view.label((a + b) / 2, y - 2, '${Math.fround((right - left) * 10) / 10}', 2.6, b - a);
+      SheetDimensions.dimension(view, format, false, [start, finish], 0, y, true, true);
     }
     return view;
   }
 
-  static function vertical(drawing:Orthographic, v:ViewportInput):Viewport {
-    final view = frame(v, drawing.left, drawing.bottom, drawing.right, drawing.top);
+  static function vertical(drawing:Orthographic, v:ViewportInput, format:DimensionFormat):Viewport {
+    final view = frame(v, format, drawing.left, drawing.bottom, drawing.right, drawing.top);
     for (s in drawing.ground) view.marks.push(Line(view.px(s.u), view.py(s.z), view.px(s.endU), view.py(s.endZ),
       "#548044", 0.5));
     for (s in drawing.proposed) view.marks.push(Line(view.px(s.u), view.py(s.z), view.px(s.endU), view.py(s.endZ),
@@ -247,6 +252,44 @@ class Sheets {
       minY = Math.min(minY, p.y - 100);
       maxY = Math.max(maxY, p.y + 100);
     }
+    final pins = new SheetWallDimensions(plan, level, v.scale, v.pinnedDimensions);
+    minX = Math.min(minX, pins.west);
+    minY = Math.min(minY, pins.south);
+    maxX = Math.max(maxX, pins.east);
+    maxY = Math.max(maxY, pins.north);
+    // Expand the paper envelope without changing the model width dimension.
+    final widthSpan = {left: minX, right: maxX};
+    final notes = PlanNote.list(plan, level);
+    final textSize = 3.0;
+    for (note in notes) {
+      final half = note.width(textSize) * v.scale / 2;
+      minX = Math.min(minX, note.x - half);
+      maxX = Math.max(maxX, note.x + half);
+      minY = Math.min(minY, note.y - textSize * v.scale);
+      maxY = Math.max(maxY, note.y + textSize * v.scale);
+      final tip = note.tip;
+      if (tip != null) {
+        if (note.elbow) {
+          final bend = note.bendX(note.x, tip.x, textSize * v.scale);
+          minX = Math.min(minX, bend);
+          maxX = Math.max(maxX, bend);
+        }
+        minX = Math.min(minX, tip.x);
+        maxX = Math.max(maxX, tip.x);
+        minY = Math.min(minY, tip.y);
+        maxY = Math.max(maxY, tip.y);
+      }
+    }
+    final markers = v.services == "" ? ElevationMarker.layout(plan, left, bottom, right, top, 3.75 * v.scale) : [];
+    for (m in markers) {
+      // Deduct the viewport margins from the symbol's paper extent.
+      // Leave half a millimetre clear of the width dimension at the bottom.
+      final radius = 2.25, tip = 3.75;
+      minX = Math.min(minX, m.x + (6 - (m.dx < 0 ? tip : radius)) * v.scale);
+      maxX = Math.max(maxX, m.x - (6 - (m.dx > 0 ? tip : radius)) * v.scale);
+      minY = Math.min(minY, m.y + (5.5 - (m.dy > 0 ? tip : radius)) * v.scale);
+      maxY = Math.max(maxY, m.y - (4 - (m.dy < 0 ? tip : radius)) * v.scale);
+    }
     var view:Viewport;
     if (v.dimensions) {
       // A leaf may swing beyond the facade. Enlarge the paper envelope, while
@@ -269,7 +312,8 @@ class Sheets {
       final eastRow = SheetDimensions.firstRow([for (t in tags) t.x + t.width / 2 - east / v.scale]);
       final southRow = SheetDimensions.firstRow([for (t in tags) t.y + t.height / 2 + south / v.scale]);
       view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
-        west, south, east, north, 22 + eastRow - SheetDimensions.near, 16 + southRow - SheetDimensions.near);
+        west, south, east, north, 22 + eastRow - SheetDimensions.near, 16 + southRow - SheetDimensions.near,
+        captionInset: planInset);
       // Terraces belong on the drawing. The overall figures are for the house, from wall face to wall face.
       if (level.walls.length > 0) {
         final house = PlanDrawing.bounds([level], plan.building.columns, false);
@@ -284,8 +328,19 @@ class Sheets {
           top = Math.max(top, w.top());
         }
       }
-      SheetDimensions.draw(view, level, left, bottom, right, top, east, south, eastRow, southRow);
-    } else view = frame(v, minX, minY, maxX, maxY);
+      SheetDimensions.draw(view, level, left, bottom, right, top, east, south, eastRow, southRow, plan.dimensions);
+    } else if (pins.empty()) view = frame(v, plan.dimensions, minX, minY, maxX, maxY, widthSpan);
+    else view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, minX, minY, maxX,
+      maxY, captionInset: planInset);
+    final mid = view.height - 5;
+    view.marks.push(Polygon(PlanNorth.arrow(PlanNorth.degrees(plan), 4, mid, 3.6), Sheet.accent, 0));
+    view.label(10, mid, "N", 3, 5);
+    final inset = planInset(view.width);
+    final bar = PlanScale.fit(1.0 / v.scale, inset - 17);
+    final cx = (13 + inset) / 2;
+    view.label(cx, mid - 1.6, bar.label(), 2.5, inset - 14);
+    for (i in 0...4) view.marks.push(Box(cx - bar.span / 2 + i * bar.span / 4, mid + 0.9, bar.span / 4, 1.6,
+      i % 2 == 0 ? Sheet.dark : "#ffffff", 0.15));
     if (site != null && level.id == plan.levels[0].id) for (s in site.contours)
       view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#749768", 0.16));
     if (site != null && level.id == plan.levels[0].id) {
@@ -359,9 +414,10 @@ class Sheets {
     for (s in level.spaces) for (p in s.parts) view.rect(p.x, p.y, p.east(), p.north(), "#f4f7f6", 0);
     if (raft != null && raft.spec.level == level.id) for (p in raft.edges)
       view.rect(p.west, p.south, p.east, p.north, "#c6cfd8", 0);
+    final boxes = NoteBox.layout(notes, view.px, view.py, textSize, 2.4);
     for (s in level.spaces) {
       final p = s.labelPart;
-      final x = view.px(p.x + p.width / 2), y = view.py(p.y + p.depth / 2);
+      final x = view.px(p.x + p.width / 2), centre = view.py(p.y + p.depth / 2);
       final limit = p.width / v.scale - 4;
       for (item in s.furniture) {
         final b = item.bounds;
@@ -369,6 +425,7 @@ class Sheets {
         view.label(view.px(b.x + b.width / 2), view.py(b.y + b.depth / 2), item.label, 2.1, b.width / v.scale - 1);
       }
       if (s.furniture.length == 0 && p.depth / v.scale > 12) {
+        final y = NoteBox.clearY(boxes, x, centre, Math.min(limit / 2, 20), 4, view.py(p.north()), view.py(p.y), 1);
         view.label(x, y - 2, plan.roomTag(s.id, plan.roomLabel(level, s)), 3.2, limit);
         view.label(x, y + 2, Numbers.fixed(s.areaM2(), 1) + " m²", 2.7, limit, Sheet.accent);
       }
@@ -464,6 +521,25 @@ class Sheets {
       if (tag.leader) view.marks.push(Line(tag.anchorX, tag.anchorY, x, y, Sheet.accent, 0.16));
       view.marks.push(Box(x - tag.width / 2, y - tag.height / 2, tag.width, tag.height, "#ffffff", 0.12));
       view.label(x, y, tag.text, 2.0, tag.width, Sheet.accent);
+    }
+    pins.draw(view, plan.dimensions);
+    for (marker in markers) marker.draw(view);
+    for (note in notes) {
+      final tip = note.tip;
+      if (tip == null) continue;
+      final x = view.px(tip.x), y = view.py(tip.y);
+      final cx = view.px(note.x), cy = view.py(note.y);
+      final end = note.elbow ? note.bendX(cx, x, textSize) : cx;
+      view.marks.push(Line(x, y, end, cy, Sheet.accent, 0.22));
+      if (note.elbow) view.marks.push(Line(end, cy, cx, cy, Sheet.accent, 0.22));
+      view.marks.push(Polygon([for (i in 0...16) {
+        x: x + 0.75 * Math.cos(i * Math.PI / 8), y: y + 0.75 * Math.sin(i * Math.PI / 8)
+      }], Sheet.accent, 0));
+    }
+    for (note in notes) {
+      final x = view.px(note.x), y = view.py(note.y), w = note.width(textSize);
+      view.marks.push(Box(x - w / 2, y - 2.4, w, 4.8, "#ffffff", 0));
+      view.marks.push(Label(x, y, note.text, textSize, Sheet.dark));
     }
     if (v.services != "") for (f in plan.building.serviceFrames) if (f.level == level.id)
       view.rect(f.x, f.y, f.x + f.width, f.y + f.depth, "#cfdde4", 0.25);

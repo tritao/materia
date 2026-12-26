@@ -290,3 +290,145 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.that(archkit.SheetExport.review(plan, null, []).errors.length > 0);
   Expect.that(archkit.SheetExport.review(plan, null, ["f10", "missing"]).errors.length > 0);
 }
+
+@:test function pinnedDimensionsOnSheets():Void {
+  final source = Embed.text("../../examples/enclosure.hxon");
+  final base = Plan.load(source.substr(0, source.lastIndexOf("}"))
+    + '
+    sheet "Pinned" #b01 {
+      number = "A101"
+      viewport "Ground" #b02 { view = "10" scale = 50 x = 26mm y = 40mm }
+      viewport "Ground" #b03 { view = "10" scale = 100 x = 248mm y = 40mm }
+    }
+  }')
+    .unwrap();
+  final horizontal = archkit.WallDimensions.set(base, "10", "a1", true).unwrap();
+  final both = archkit.WallDimensions.set(horizontal, "10", "a2", true).unwrap();
+  final moved = archkit.WallDimensions.move(both, "10", "a1", -1250).unwrap();
+  final plan = Plan.load(moved.binding.document.source).unwrap();
+  final page = Sheets.compose(plan, "b01").unwrap();
+  final svg = SheetSvg.render(page).unwrap();
+  Expect.that(svg.contains(">6000</text>") && svg.contains(">3000</text>") && svg.contains(">1600</text>"));
+  for (view in page.views) {
+    var baseline = false, window = false, depth = false;
+    for (mark in view.marks) switch mark {
+      case Line(x, y, u, v, _, _) if (x == view.px(0) && u == view.px(6000) && v == y && y == view.py(-1250)):
+        baseline = true;
+      case Label(x, _, "1200", _, _) if (Math.abs(x - view.px(4200)) < 0.001): window = true;
+      case VerticalLabel(_, y, "3000", _, _) if (Math.abs(y - view.py(1500)) < 0.001): depth = true;
+      default:
+    }
+    Expect.that(baseline && window && depth);
+  }
+  final resized = plan.setLength("a8", "width", 1150).unwrap();
+  Expect.that(SheetSvg.render(Sheets.compose(resized, "b01").unwrap()).unwrap().contains(">1150</text>"));
+  final hidden = archkit.SheetEdit.pinnedDimensions(plan, "b02", false).unwrap();
+  final single = SheetSvg.render(Sheets.compose(hidden, "b01").unwrap()).unwrap();
+  Expect.equal(single.split(">6000</text>").length, 2);
+  final copied = archkit.SheetEdit.create(hidden, "b01").unwrap();
+  Expect.that(!copied.binding.value.sheet[1].viewport[0].pinnedDimensions);
+  final off = archkit.SheetEdit.pinnedDimensions(hidden, "b03", false).unwrap();
+  Expect.equal(SheetSvg.render(Sheets.compose(off, "b01").unwrap()).unwrap(),
+    SheetSvg.render(Sheets.compose(base, "b01").unwrap()).unwrap());
+  final all = archkit.SheetEdit.dimensions(plan, "b02", true).unwrap();
+  final combined = SheetSvg.render(Sheets.compose(all, "b01").unwrap()).unwrap();
+  Expect.that(combined.contains(">6300</text>") && combined.contains(">6000</text>"));
+  final outside = archkit.WallDimensions.move(plan, "10", "a1", -18000).unwrap();
+  Expect.that(SheetSvg.render(Sheets.compose(outside, "b01").unwrap()).isErr());
+  Expect.that(archkit.SheetEdit.pinnedDimensions(sheetHouse(), "f13", true).isErr());
+}
+
+@:test function recessedWallDimensions():Void {
+  final source = Embed.text("../../examples/enclosure.hxon");
+  var plan = Plan.load(source.substr(0, source.lastIndexOf("}"))
+    + '
+    sheet "Corner" #b01 {
+      number = "A101"
+      viewport "Ground" #b02 { view = "10" scale = 50 x = 26mm y = 40mm }
+      viewport "Ground" #b03 { view = "10" scale = 100 x = 248mm y = 40mm }
+    }
+  }')
+    .unwrap();
+  for (wall in plan.levels[0].walls)
+    plan = archkit.WallDimensions.set(plan, "10", wall.id, true).unwrap();
+  function checkCorner(model:Plan, manual:Bool):Void {
+    for (view in Sheets.compose(model, "b01").unwrap().views) {
+      var height = false, width = false;
+      final crossing = view.py(3150 + 8 * view.scale);
+      for (mark in view.marks) switch mark {
+        case VerticalLabel(x, y, "2000", _, _):
+          height = manual ? x < view.px(1850) : x > view.px(2150) && Math.abs(y - crossing) > 4;
+        case Line(x, y, u, v, _, _) if (x == view.px(2000) && u == view.px(6000) && y == v):
+          width = Math.abs(y - crossing) < 0.01;
+        default:
+      }
+      Expect.that(height && width);
+    }
+  }
+  checkCorner(plan, false);
+  checkCorner(archkit.Authoring.promote(plan, "10", 1000, 1000, "Workshop").unwrap(), false);
+  checkCorner(archkit.WallDimensions.move(plan, "10", "a4", -800).unwrap(), true);
+}
+
+@:test function projectDimensionUnits():Void {
+  final base = sheetHouse();
+  Expect.equal(base.dimensions.label(1005), "1005");
+  Expect.equal(base.dimensions.label(25.5), "25.5");
+  final metres = archkit.DimensionFormat.setUnit(base, "m").unwrap();
+  Expect.equal(metres.dimensions.label(1005), "1.005 m");
+  Expect.equal(metres.dimensions.millimetres("1.005"), 1005.0);
+  Expect.equal(metres.dimensions.millimetres("1.0005"), 1000.5);
+  final two = archkit.DimensionFormat.setPrecision(metres, 2).unwrap();
+  final saved = Plan.load(two.binding.document.source).unwrap();
+  Expect.equal(saved.dimensions.label(1005), "1.01 m");
+  Expect.equal(saved.dimensions.editable(1005), "1.005");
+  Expect.equal(saved.dimensions.label(2000), "2.00 m");
+  Expect.equal(saved.dimensions.label(25), "0.03 m");
+  final enabled = archkit.SheetEdit.dimensions(saved, "f11", true).unwrap();
+  final sheet = Sheets.compose(enabled, "f10").unwrap();
+  final svg = SheetSvg.render(sheet).unwrap();
+  Expect.that(svg.contains(">0.90 m</text>") && svg.contains(">10.30 m</text>"));
+  Expect.equal(sheet.views[0].px(5000) - sheet.views[0].px(0), 100.0);
+  final cm = archkit.DimensionFormat.setUnit(saved, "cm").unwrap();
+  Expect.equal(cm.dimensions.label(1005), "100.50 cm");
+  Expect.equal(cm.dimensions.millimetres("100.5"), 1005.0);
+  final auto = archkit.DimensionFormat.setPrecision(cm, -1).unwrap();
+  Expect.equal(auto.dimensions.label(1005), "100.5 cm");
+  Expect.that(archkit.DimensionFormat.setUnit(base, "ft").isErr());
+  Expect.that(archkit.DimensionFormat.setPrecision(base, 4).isErr());
+  final simple = Plan.load('Building "Plain" #1 { level "Ground" #2 { elevation=0m height=3m } }').unwrap();
+  Expect.equal(archkit.DimensionFormat.setUnit(simple, "m").unwrap().dimensions.label(2000), "2.000 m");
+}
+
+@:test function dimensionStyles():Void {
+  final base = archkit.SheetEdit.dimensions(sheetHouse(), "f11", true).unwrap();
+  Expect.equal(base.dimensions.marker, "tick");
+  Expect.equal(base.dimensions.textHeight, 2.5);
+  final ticks = Sheets.compose(base, "f10").unwrap().views[0];
+  final arrows = archkit.DimensionFormat.setMarker(base, "arrow").unwrap();
+  final large = archkit.DimensionFormat.setTextHeight(arrows, 3.5).unwrap();
+  final saved = Plan.load(large.binding.document.source).unwrap();
+  Expect.equal(saved.dimensions.marker, "arrow");
+  Expect.equal(saved.dimensions.textHeight, 3.5);
+  final arrowView = Sheets.compose(saved, "f10").unwrap().views[0];
+  final dots = archkit.DimensionFormat.setMarker(saved, "dot").unwrap();
+  final medium = archkit.DimensionFormat.setTextHeight(dots, 3.0).unwrap();
+  final dotView = Sheets.compose(medium, "f10").unwrap().views[0];
+  for (v in [ticks, arrowView, dotView]) {
+    Expect.equal(v.px(5000) - v.px(0), 100.0);
+    var strokes = 0, heads = 0, circles = 0, size = 0.0;
+    for (mark in v.marks) switch mark {
+      case Line(_, _, _, _, _, pen) if (pen == archkit.DimensionFormat.tickPen): strokes++;
+      case Polygon(points, ink, _) if (points.length == 3 && ink == Sheet.dark): heads++;
+      case Polygon(points, _, _) if (points.length == 16): circles++;
+      case Label(_, _, "10300", height, _): size = height;
+      default:
+    }
+    Expect.equal(size, v == ticks ? 2.5 : v == arrowView ? 3.5 : 3.0);
+    Expect.that((strokes > 0) == (v == ticks));
+    Expect.that((heads > 0) == (v == arrowView));
+    Expect.that((circles > 0) == (v == dotView));
+  }
+  Expect.that(archkit.DimensionFormat.setMarker(base, "invalid").isErr());
+  Expect.that(archkit.DimensionFormat.setTextHeight(base, 4.0).isErr());
+}

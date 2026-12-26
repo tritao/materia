@@ -1,0 +1,60 @@
+package archkit;
+
+import drawingkit.Sheet;
+import drawingkit.Sheet.Viewport;
+
+/** Positions are model millimetres. Arrow direction is in display axes with Y down. */
+struct ElevationMarker {
+  public final view:NamedElevation;
+  public final code:String;
+  public final x:Float;
+  public final y:Float;
+  public final dx:Int;
+  public final dy:Int;
+
+  public static function layout(plan:Plan, west:Float, south:Float, east:Float, north:Float,
+      gap:Float):Array<ElevationMarker> {
+    final views = NamedElevation.list(plan);
+    final result:Array<ElevationMarker> = [];
+    for (v in views) {
+      final count = views.filter(other -> other.side == v.side).length;
+      final index = 1 + result.filter(m -> m.view.side == v.side).length;
+      final code = NamedElevation.title(v.side).substr(0, 1) + (count > 1 ? '$index' : "");
+      final dx = switch v.side {
+        case West: 1;
+        case East: -1;
+        default: 0;
+      };
+      final dy = switch v.side {
+        case North: 1;
+        case South: -1;
+        default: 0;
+      };
+      // Leave the centre of each side clear for the overall dimension.
+      final fraction = count == 1 ? 0.63 : index / (count + 1);
+      final x = dx == 0 ? west + (east - west) * fraction : dx > 0 ? west - gap : east + gap;
+      final y = dy == 0 ? south + (north - south) * fraction : dy > 0 ? north + gap : south - gap;
+      final manual = v.marker;
+      result.push(new ElevationMarker(v, code, manual == null ? x : manual.x, manual == null ? y : manual.y, dx, dy));
+    }
+    return result;
+  }
+
+  public function pointer(cx:Float, cy:Float, r:Float):Array<{x:Float, y:Float}> {
+    final x = cx + dx * r, y = cy + dy * r;
+    return [
+      {x: x + dx * r * 0.8, y: y + dy * r * 0.8},
+      {x: x + dy * r * 0.7, y: y - dx * r * 0.7},
+      {x: x - dy * r * 0.7, y: y + dx * r * 0.7}
+    ];
+  }
+
+  public function draw(port:Viewport):Void {
+    final cx = port.px(x), cy = port.py(y), r = 1.95;
+    port.marks.push(Polygon(pointer(cx, cy, r), Sheet.accent, 0));
+    port.marks.push(Polygon([for (i in 0...24) {
+      x: cx + r * Math.cos(i * Math.PI / 12), y: cy + r * Math.sin(i * Math.PI / 12)
+    }], "#ffffff", 0.22));
+    port.label(cx, cy, code, 2.2, 3.6, Sheet.accent);
+  }
+}

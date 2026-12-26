@@ -1672,3 +1672,12 @@ function stacked():Plan {
   Expect.that(archkit.Authoring.openingOption(studio, "d5", "hinge", Text("top")).isErr());
   Expect.that(archkit.Authoring.openingOption(studio, "d1", "handle", Text("unknown")).isErr());
 }
+
+@:test function generatedWallDimensions():Void {
+  final plan = Plan.load(joined('space "Studio" #a { use="lab" width=3m depth=2m }')).unwrap();
+  final level = plan.levels[0], id = level.walls[0].id;
+  final pinned = archkit.WallDimensions.set(plan, level.id, id, true).unwrap();
+  Expect.equal(pinned.binding.value.wall.length, 0);
+  Expect.equal(archkit.WallDimensions.targets(pinned, level.id)[0], id);
+  Expect.equal(archkit.WallDimensions.targets(archkit.Authoring.remove(pinned, "a").unwrap(), level.id).length, 0);
+}

@@ -14,6 +14,15 @@ internal class IdAllocator {
         final n = parseSerial(id);
         if (n > highest) highest = n;
       }
+      if (block.kind == "note") {
+        final target = block.field("target");
+        if (target != null) switch target.expression {
+          case Text(t):
+            final n = parseSerial(t);
+            if (n > highest) highest = n;
+          default:
+        }
+      }
       for (child in block.children) visit(child);
     }
     for (root in document.roots) visit(root);
