@@ -469,17 +469,17 @@ class HxonCodePanel implements View {
           return code.focusLineInSource(source, def.line, blockId, def.file, true, def.column, notice);
         }
         final blockId = def.blockId;
-        final target = blockId == null ? null : index.definition(blockId);
-        if (blockId != null && target != null && target.id != null
-          && target.id.start == HxonCodeIndex.toCodepointOffset(source, def.start)) {
-          selectBlock(target);
+        final defTarget = blockId == null ? null : index.definition(blockId);
+        if (blockId != null && defTarget != null && defTarget.id != null
+          && defTarget.id.start == HxonCodeIndex.toCodepointOffset(source, def.start)) {
+          selectBlock(defTarget);
           code.clearJump();
           code.jumpSelection = selectedKey();
           code.jump = blockId;
           code.reveal(code.jumpSelection, null);
           return true;
         }
-        if (target != null) selectBlock(target);
+        if (defTarget != null) selectBlock(defTarget);
         return code.focusLineInSource(source, def.line, null, def.file, false, def.column);
       }
       final id = index.tokenAt(position)?.target;

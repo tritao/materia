@@ -924,14 +924,14 @@
        "final": true
       },
       {
-       "name": "FILLET_ALL",
+       "name": "FILLET",
        "kind": "var",
        "signature": ":Int",
        "static": true,
        "final": true
       },
       {
-       "name": "CHAMFER_ALL",
+       "name": "CHAMFER",
        "kind": "var",
        "signature": ":Int",
        "static": true,
@@ -966,6 +966,20 @@
        "final": true
       },
       {
+       "name": "MESH_INPUT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LOFT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "NO_INPUT",
        "kind": "var",
        "signature": ":Int",
@@ -980,7 +994,56 @@
        "final": true
       },
       {
+       "name": "FLAG_LOFT_RULED",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EDGE_SELECT_ALL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EDGE_SELECT_TOP",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EDGE_SELECT_BOTTOM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EDGE_SELECT_VERTICAL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EDGE_SELECT_FEATURE_TAG",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "MAX_PATTERN_INSTANCES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_LOFT_SECTIONS",
        "kind": "var",
        "signature": ":Int",
        "static": true,
@@ -1239,6 +1302,12 @@
        "final": true
       },
       {
+       "name": "profileLoopZ",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Float>",
+       "final": true
+      },
+      {
        "name": "outputOpIndex",
        "kind": "var",
        "signature": ":Int",
@@ -1259,7 +1328,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ops:ReadonlyArray<FeatureGraphOpData>, profileXy:ReadonlyArray<Float>, profileLoopCounts:ReadonlyArray<Int>, outputOpIndex:Int, idToOpIndex:Map<String, Int>, consumed:Map<Int, Bool>)",
+       "signature": "(ops:ReadonlyArray<FeatureGraphOpData>, profileXy:ReadonlyArray<Float>, profileLoopCounts:ReadonlyArray<Int>, profileLoopZ:ReadonlyArray<Float>, outputOpIndex:Int, idToOpIndex:Map<String, Int>, consumed:Map<Int, Bool>)",
        "doc": "Complete backend-agnostic FeatureGraph IR program (ops, 2D profile side-table, and index metadata)."
       }
      ]

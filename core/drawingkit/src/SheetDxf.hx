@@ -141,8 +141,7 @@ class SheetDxf {
    * (using AutoCAD R12 `%%C`/`%%D`/`%%P` control codes where defined).
    */
   public static function toR12Ascii(text:String):String {
-    final mapped = text
-      .replace("∅", "%%C")
+    final mapped = text.replace("∅", "%%C")
       .replace("Ø", "%%C")
       .replace("ø", "%%C")
       .replace("°", "%%D")

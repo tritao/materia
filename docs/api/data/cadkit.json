@@ -15547,6 +15547,13 @@
        "final": true
       },
       {
+       "name": "OP_LOFT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "NO_INPUT",
        "kind": "var",
        "signature": ":Int",
@@ -15596,6 +15603,12 @@
        "final": true
       },
       {
+       "name": "profileLoopZ",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
        "name": "inputMeshXyz",
        "kind": "var",
        "signature": ":Array<Float>",
@@ -15622,7 +15635,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(componentId:String, version:String, hash:String, ops:Array<FeatureOp>, idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoopCounts:Array<Int>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int, flags:Int)"
+       "signature": "(componentId:String, version:String, hash:String, ops:Array<FeatureOp>, idToOpIndex:Map<String, Int>, profileXy:Array<Float>, profileLoopCounts:Array<Int>, profileLoopZ:Array<Float>, inputMeshXyz:Array<Float>, inputMeshIndices:Array<Int>, outputOpIndex:Int, flags:Int)"
       },
       {
        "name": "opIndex",

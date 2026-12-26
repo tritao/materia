@@ -172,6 +172,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public var gdtDatumA:String = "A";
   public var gdtDatumB:String = "";
   public var selectedViewportId:String = "";
+  public var pendingDimStart:Null<{x:Float, y:Float}> = null;
 
   // User layout offsets, annotations & detail views
   public final viewportOffsets:Map<String, {dx:Float, dy:Float}> = [];
@@ -216,11 +217,13 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   public function new() {}
 
-  public var canUndo(get, never):Bool;
-  function get_canUndo():Bool return undoStack.length > 0;
+  public var canUndo:Bool {
+    get return undoStack.length > 0;
+  }
 
-  public var canRedo(get, never):Bool;
-  function get_canRedo():Bool return redoStack.length > 0;
+  public var canRedo:Bool {
+    get return redoStack.length > 0;
+  }
 
   public function toggleView(which:String):Void {
     pushUndo();
@@ -1010,10 +1013,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       sourceCacheHits++;
       return Ok(cached);
     }
-    final fresh = switch extractSource(scene, blueprint) {
-      case Ok(s): s;
-      case Err(msg): return Err(msg);
-    };
+    final fresh = extractSource(scene, blueprint)?;
     sourceExtractCount++;
     if (cachedSourceKey != fresh.key) projectedViewCache.clear();
     cachedSourceKey = fresh.key;
@@ -1080,7 +1080,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
             counts.set(key, {partId: key, desc: occ.label, qty: 1});
             order.push(key);
           } else {
-            existing.qty++;
+            counts.set(key, {partId: existing.partId, desc: existing.desc, qty: existing.qty + 1});
           }
         }
         if (items.length > 0) {

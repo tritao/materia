@@ -353,8 +353,9 @@ private class ManifoldGraphBuilder {
           watertight: summary.get_watertight() != 0
         });
       }
+      final profileLoopZ = [for (_ in 0...profileLoopCounts.length) 0.0];
       final out = CadKit.featureGraphExecuteManifoldMeshWithProfilesChecked(ops, profileXy, profileLoopCounts,
-        outputOpIndex, 0, circularSegments);
+        profileLoopZ, outputOpIndex, 0, circularSegments);
       defer out.out_mesh.close();
       final mesh = Mesh.fromNativeHandle(out.out_mesh.borrow());
       final summary = out.out_summary;

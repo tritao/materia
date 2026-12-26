@@ -615,9 +615,11 @@ class PartCadParityTests {
       "Interactive balloons, GD&T frames, and dimensions recorded");
 
     final annotatedSheet = drawing.compose(part.scene).unwrap();
-    final movedSec = annotatedSheet.views.find(v -> v.id == "Section A-A") ?? throw "Missing moved Section A-A viewport";
+    final movedSec = annotatedSheet.views.find(v -> v.id == "Section A-A")
+      ?? throw "Missing moved Section A-A viewport";
     near(movedSec.x, origX + 12.0, "Dragged Section A-A viewport persisted paper X offset", 0.1);
-    check(annotatedSheet.problem() == "", 'Annotated sheet remains valid without overlap (${annotatedSheet.problem()})');
+    check(annotatedSheet.problem() == "",
+      'Annotated sheet remains valid without overlap (${annotatedSheet.problem()})');
     check(annotatedSheet.marks.length > sheet.marks.length, "Sheet marks include GD&T frames, balloons, and dims");
     // Two-level caching: dragging & annotating must reuse both tessellated source and projected views!
     check(drawing.sourceExtractCount == 1 && drawing.sourceCacheHits >= 1,

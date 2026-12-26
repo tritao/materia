@@ -24,10 +24,8 @@ import haxeon.ui.widgets.text.Text;
  * `PaperSheetCanvas`, while adding multi-view toggles, off-thread projection & export,
  * BOM callout balloons, ISO 1101 GD&T frames, linear dimensions, undo/redo, and `.drawing.hxon` persistence.
  */
-@:access(app.Main.ReferenceEditorApp)
 class MechanicalDrawingPanel {
   static final exports = new BackgroundExport();
-  static var pendingDimStart:Null<{x:Float, y:Float}> = null;
 
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final drawing = app.drawingSession;
@@ -65,8 +63,7 @@ class MechanicalDrawingPanel {
       pill("act-redo", "Redo", false, () -> drawing.redo(), drawing.canRedo)
     ], toolbarStyle);
 
-    final formatRow = new Row([
-      pill("fmt-a4", "A4", drawing.format == "A4", () -> drawing.setFormat("A4")),
+    final formatRow = new Row([pill("fmt-a4", "A4", drawing.format == "A4", () -> drawing.setFormat("A4")),
       pill("fmt-a3", "A3", drawing.format == "A3", () -> drawing.setFormat("A3")),
       pill("fmt-a2", "A2", drawing.format == "A2", () -> drawing.setFormat("A2")),
       pill("fmt-port", drawing.portrait ? "Portrait" : "Landscape", drawing.portrait, () -> drawing.togglePortrait()),
@@ -75,29 +72,29 @@ class MechanicalDrawingPanel {
       pill("sc-2", "1:2", Math.abs(drawing.scaleFactor - 0.5) < 1e-4, () -> drawing.setScaleFactor(0.5)),
       pill("sc-5", "1:5", Math.abs(drawing.scaleFactor - 0.2) < 1e-4, () -> drawing.setScaleFactor(0.2)),
       pill("t-sel", "Move", drawing.activeTool == DrawingTool.Select, () -> {
-        pendingDimStart = null;
+        drawing.pendingDimStart = null;
         drawing.setTool(DrawingTool.Select);
       }),
-      pill("t-bal", "+ Balloon", drawing.activeTool == DrawingTool.Balloon, () -> {
-        pendingDimStart = null;
-        drawing.setTool(DrawingTool.Balloon);
-      }),
+        pill("t-bal", "+ Balloon", drawing.activeTool == DrawingTool.Balloon, () -> {
+      drawing.pendingDimStart = null;
+      drawing.setTool(DrawingTool.Balloon);
+    }),
       pill("t-gdt", "+ GD&T", drawing.activeTool == DrawingTool.Gdt, () -> {
-        pendingDimStart = null;
-        drawing.setTool(DrawingTool.Gdt);
-      }),
+      drawing.pendingDimStart = null;
+      drawing.setTool(DrawingTool.Gdt);
+    }),
       pill("t-dim", "+ Dim", drawing.activeTool == DrawingTool.LinearDimension, () -> {
-        pendingDimStart = null;
-        drawing.setTool(DrawingTool.LinearDimension);
-      }),
+      drawing.pendingDimStart = null;
+      drawing.setTool(DrawingTool.LinearDimension);
+    }),
       pill("t-dia", "+ Ø Dim", drawing.activeTool == DrawingTool.Diameter, () -> {
-        pendingDimStart = null;
-        drawing.setTool(DrawingTool.Diameter);
-      }),
+      drawing.pendingDimStart = null;
+      drawing.setTool(DrawingTool.Diameter);
+    }),
       pill("t-det", "+ Detail", drawing.activeTool == DrawingTool.DetailView, () -> {
-        pendingDimStart = null;
-        drawing.setTool(DrawingTool.DetailView);
-      }),
+      drawing.pendingDimStart = null;
+      drawing.setTool(DrawingTool.DetailView);
+    }),
       pill("gdt-sym", 'GD&T ${drawing.gdtSymbol}', false, () -> drawing.cycleGdtSymbol()),
       pill("gdt-tol", drawing.gdtTolerance, false, () -> drawing.cycleGdtTolerance()),
       pill("gdt-dat", 'Datum ${drawing.gdtDatumA}', false, () -> drawing.cycleGdtDatum()),
@@ -106,8 +103,7 @@ class MechanicalDrawingPanel {
       pill("hxon-load", "Load .hxon", false, () -> loadDrawingHxon(app)),
       pill("exp-pdf", "Export PDF", false, () -> exportDrawing(app, "pdf")),
       pill("exp-svg", "Export SVG", false, () -> exportDrawing(app, "svg")),
-      pill("exp-dxf", "Export DXF", false, () -> exportDrawing(app, "dxf"))
-    ], toolbarStyle);
+      pill("exp-dxf", "Export DXF", false, () -> exportDrawing(app, "dxf"))], toolbarStyle);
 
     final rootStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow(), childGap = 0.0};
     final scheduler = app.files?.host?.scheduler;
@@ -118,7 +114,7 @@ class MechanicalDrawingPanel {
       case Select: "Drag views to arrange · Scroll to zoom · Middle-drag to pan";
       case Balloon: "Click on a view to place a numbered BOM callout balloon · Esc to cancel";
       case Gdt: 'Click to place GD&T frame [${drawing.gdtSymbol} ${drawing.gdtTolerance} | ${drawing.gdtDatumA}] · Esc to cancel';
-      case LinearDimension: pendingDimStart == null
+      case LinearDimension: drawing.pendingDimStart == null
         ? "Click first projected point for associative linear dimension · Esc to cancel"
         : "Click second projected point to finish associative dimension · Esc to cancel";
       case Diameter: "Click near a hole or circular arc to place an associative Ø diameter callout · Esc to cancel";
@@ -127,8 +123,7 @@ class MechanicalDrawingPanel {
 
     final body:Keyed = switch sheetResult {
       case Ok(sheet):
-        new Keyed("canvas", new PaperSheetCanvas(sheet, drawing.camera, {
-          rootKey: "mech-sheet",
+        new Keyed("canvas", new PaperSheetCanvas(sheet, drawing.camera, {rootKey: "mech-sheet",
           accessibilityLabel: "Mechanical 2D engineering drawing sheet",
           footerHeight: 28.0,
           marginPx: 16.0,
@@ -142,42 +137,42 @@ class MechanicalDrawingPanel {
             drawing.selectedViewportId = v?.id ?? "";
             app.invalidateView();
           },
-          onMoveViewport: (v, dx, dy) -> {
-            drawing.moveViewport(v.id, dx, dy);
-            app.invalidateView();
-          },
+            onMoveViewport: (v, dx, dy) -> {
+          drawing.moveViewport(v.id, dx, dy);
+          app.invalidateView();
+        },
           onToolPointerDown: (paperX, paperY) -> {
-            switch drawing.activeTool {
-              case Balloon:
-                final item = '${drawing.balloons.length + 1}';
-                _ = drawing.addBalloon(item, paperX + 12.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
-                app.invalidateView();
-              case Gdt:
-                _ = drawing.addGdtFrame(paperX + 10.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
-                app.invalidateView();
-              case LinearDimension:
-                final first = pendingDimStart;
-                if (first == null) {
-                  pendingDimStart = {x: paperX, y: paperY};
-                } else {
-                  pendingDimStart = null;
-                  _ = drawing.addSnappedLinearDimension(first.x, first.y, paperX, paperY);
-                }
-                app.invalidateView();
-              case Diameter:
-                _ = drawing.addDiameterCalloutAt(paperX, paperY, true);
-                app.invalidateView();
-              case DetailView:
-                _ = drawing.addDetailViewAt(paperX, paperY);
-                app.invalidateView();
-              case Select:
-            }
-          },
-          onEscape: _ -> {
-            pendingDimStart = null;
-            drawing.setTool(DrawingTool.Select);
-            app.invalidateView();
+          switch drawing.activeTool {
+            case Balloon:
+              final item = '${drawing.balloons.length + 1}';
+              _ = drawing.addBalloon(item, paperX + 12.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
+              app.invalidateView();
+            case Gdt:
+              _ = drawing.addGdtFrame(paperX + 10.0, Math.max(12.0, paperY - 10.0), paperX, paperY);
+              app.invalidateView();
+            case LinearDimension:
+              final first = drawing.pendingDimStart;
+              if (first == null) {
+                drawing.pendingDimStart = {x: paperX, y: paperY};
+              } else {
+                drawing.pendingDimStart = null;
+                _ = drawing.addSnappedLinearDimension(first.x, first.y, paperX, paperY);
+              }
+              app.invalidateView();
+            case Diameter:
+              _ = drawing.addDiameterCalloutAt(paperX, paperY, true);
+              app.invalidateView();
+            case DetailView:
+              _ = drawing.addDetailViewAt(paperX, paperY);
+              app.invalidateView();
+            case Select:
           }
+        },
+          onEscape: _ -> {
+          drawing.pendingDimStart = null;
+          drawing.setTool(DrawingTool.Select);
+          app.invalidateView();
+        }
         }));
       case Err(reason):
         new Keyed("empty", new Text(reason, null, tokens.textSecondary));

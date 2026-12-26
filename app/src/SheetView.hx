@@ -137,8 +137,7 @@ private class SheetCanvas implements Stateful<SheetState> {
     final plan = editor.plan;
     final page = state.cache.page(plan, id);
     final hint = (page.views.length == 0 ? "" : "Drag views   ·   ") + "Scroll to zoom   ·   Middle drag to pan";
-    return PaperSheetCanvas.buildNode(context, state.canvas, page, editor.sheetCamera, {
-      rootKey: "sheet",
+    return PaperSheetCanvas.buildNode(context, state.canvas, page, editor.sheetCamera, {rootKey: "sheet",
       accessibilityLabel: "Drawing sheet view",
       footerHeight: 32.0,
       marginPx: 14.0,
@@ -154,9 +153,9 @@ private class SheetCanvas implements Stateful<SheetState> {
         if (plan == editor.plan && (rdx != 0 || rdy != 0))
           editor.create(Sheets.move(plan, v.id, Math.round(v.x) + rdx, Math.round(v.y) + rdy));
       },
-      onEscape: wasDragging -> {
-        if (!wasDragging) editor.setTool("Select");
-      }
+        onEscape: wasDragging -> {
+      if (!wasDragging) editor.setTool("Select");
+    }
     });
   }
 }
