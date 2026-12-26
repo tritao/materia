@@ -1,10 +1,6 @@
 version = 1
 entry = "PrototypeGateTests"
-sources = [
-  "src/PrototypeGateTests.hx",
-  "../../../../manufacturing/machinekit/haxe/src/machinekit/component/ServoBlueprint.hx"
-]
-sourceRoots = ["src", "../../../../manufacturing/machinekit/haxe/src"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -12,6 +8,7 @@ name = "componentkit-prototype-gate"
 
 [dependencies]
 "componentkit" = { workspace = true }
+"machinekit-core" = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "cadkit" = { workspace = true }
 "archkit" = { workspace = true }

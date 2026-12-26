@@ -4,6 +4,5 @@ rootPackage = "framingkit"
 name = "framingkit"
 
 [dependencies]
-"steelkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "drawingkit" = { workspace = true }

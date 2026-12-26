@@ -4,6 +4,3 @@ rootPackage = "terrainkit"
 
 [package]
 name = "terrainkit"
-
-[dependencies]
-"geokit" = { workspace = true }

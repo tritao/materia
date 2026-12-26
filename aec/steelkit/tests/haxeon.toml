@@ -1,7 +1,0 @@
-version = 1
-rootPackage = "steelkit.tests"
-[package]
-name = "steelkit-tests"
-
-[dependencies]
-"steelkit" = { workspace = true }

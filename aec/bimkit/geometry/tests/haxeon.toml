@@ -8,3 +8,4 @@ name = "bimkit-geometry-tests"
 [dependencies]
 "bimkit.geometry" = { workspace = true }
 "cadkit" = { workspace = true }
+"terrainkit" = { workspace = true }

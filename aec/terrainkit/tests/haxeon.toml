@@ -7,4 +7,3 @@ name = "terrainkit-tests"
 
 [dependencies]
 "terrainkit" = { workspace = true }
-"geokit" = { workspace = true }
