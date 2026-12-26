@@ -1,0 +1,13 @@
+project "Robotic Auto-Feed Screwdriving Cell" {
+  version = 1
+  root = #a1
+
+  document "Robot Screwdriver Assembly" #a1 {
+    kind = "assembly"
+    source = "robot-screwdriver.assembly.hxon"
+  }
+  document "Vibratory Screw Feeder Bowl" #p1 {
+    kind = "part"
+    source = "parts/screw-feeder-bowl.part.hxon"
+  }
+}

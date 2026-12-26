@@ -1,0 +1,103 @@
+// Self-describing ADR-006 welded S355 steel pedestal with power, welding, gas, and IO bulkheads.
+part "Welder Robot Pedestal" #rwped01 {
+  length_unit = "mm"
+  output = #b_pedestal
+  material = "steel-s355"
+  description = "Welded S355 steel robot pedestal with integrated welding power, shielding gas, and safety-IO bulkheads"
+
+  param "pedestal_height" #p1 {
+    export = true
+    value = 700mm
+    min = 400
+    max = 1200
+    description = "Overall pedestal height from floor to robot base mounting flange"
+  }
+  param "base_size" #p2 {
+    export = true
+    value = 460mm
+    min = 360
+    max = 700
+    description = "Square floor anchor base plate width and depth"
+  }
+  param "column_diameter" #p3 {
+    export = true
+    value = 240mm
+    min = 180
+    max = 360
+    description = "Cylindrical steel pedestal column outer diameter"
+  }
+  param "top_flange_diameter" #p4 {
+    export = true
+    value = 320mm
+    min = 240
+    max = 460
+    description = "Circular top robot-mounting flange outer diameter"
+  }
+
+  block "Floor Base Plate" #b_base { x = param.base_size.value y = param.base_size.value z = 25mm }
+
+  cylinder "Pedestal Column" #c_col {
+    radius = param.column_diameter.value / 2
+    from = 20mm
+    to = param.pedestal_height.value - 20mm
+  }
+
+  cylinder "Top Mounting Flange" #c_top {
+    radius = param.top_flange_diameter.value / 2
+    from = param.pedestal_height.value - 25mm
+    to = param.pedestal_height.value
+  }
+
+  boolean "Base and Column" #b_bc { operation = "fuse" first = #b_base second = #c_col }
+  boolean "Welded Pedestal" #b_pedestal { operation = "fuse" first = #b_bc second = #c_top }
+
+  port "floor_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+  port "top_flange" #pt2 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.pedestal_height.value
+  }
+  port "power_bus" #pt3 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = -param.column_diameter.value / 2
+    y = 0mm
+    z = 180mm
+    axis = [-1, 0, 0]
+  }
+  port "welding_bulkhead" #pt4 {
+    kind = "welding"
+    anchor = "datum"
+    x = param.column_diameter.value / 2
+    y = 0mm
+    z = 260mm
+    axis = [1, 0, 0]
+  }
+  port "gas_bulkhead" #pt5 {
+    kind = "fluid.gas"
+    anchor = "datum"
+    x = 0mm
+    y = param.column_diameter.value / 2
+    z = 260mm
+    axis = [0, 1, 0]
+  }
+  port "io_panel" #pt6 {
+    kind = "electrical.io"
+    anchor = "datum"
+    x = 0mm
+    y = -param.column_diameter.value / 2
+    z = 220mm
+    axis = [0, -1, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "steel-s355" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-RW-PED-700-S355" }
+}

@@ -1,0 +1,12 @@
+version = 1
+entry = "WorkcellMachinesTests"
+sourceRoots = ["src"]
+outputDir = "build"
+
+[package]
+name = "workcell-machines-tests"
+
+[dependencies]
+componentkit = { workspace = true }
+machinekit-core = { workspace = true }
+"projectkit.authoring" = { workspace = true }

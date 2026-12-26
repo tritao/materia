@@ -1,0 +1,10 @@
+project "Robotic Bin-Picking Station" {
+  version = 1
+  root = #a1
+
+  document "Picking Station Assembly" #a1 {
+    kind = "assembly"
+    source = "picking-station.assembly.hxon"
+  }
+  document "Euro Picking Tote Bin" #p1 { kind = "part" source = "parts/picking-tote.part.hxon" }
+}

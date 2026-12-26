@@ -1,0 +1,53 @@
+lockfile {
+  version = 1
+
+  package "linear_stage" { component = "machinekit:linear-stage" version = "1" sourceKind = "code" }
+
+  package "robot_arm" { component = "machinekit:robot-arm" version = "1" sourceKind = "code" }
+
+  package "vacuum_head" { component = "machinekit:vacuum-head" version = "1" sourceKind = "code" }
+
+  package "worktable" { component = "machinekit:worktable" version = "1" sourceKind = "code" }
+
+  package "tote" {
+    component = "machines.picking-station.picking-tote"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "bench" {
+    component = "machinekit:worktable"
+    version = "1"
+    blueprintSha256 = "1b55f337ed4dd574b42dfc5a4bea952316161c3f595a335af002131fd1e3ef8f"
+  }
+
+  occurrence "cobot" {
+    component = "machinekit:robot-arm"
+    version = "1"
+    blueprintSha256 = "c3606d04a67ed7352f4139c6eb39ca0428bd0faaa5fda6510e248d504a18604e"
+  }
+
+  occurrence "rack" {
+    component = "machinekit:worktable"
+    version = "1"
+    blueprintSha256 = "056647b23558f037747f962d94d0426e4face7ab9cde295eafb652f45867ccc8"
+  }
+
+  occurrence "shuttle_stage" {
+    component = "machinekit:linear-stage"
+    version = "1"
+    blueprintSha256 = "f69e7bd983f7303f278f74a30a94aa9582eb39fe1843aa6f464d0aadb3babd31"
+  }
+
+  occurrence "tote_shuttle" {
+    component = "machines.picking-station.picking-tote"
+    version = "1.0.0"
+    blueprintSha256 = "256cc96b0f371cbf4597b7648a8fc966fe703014961de7c1f970c057acddf1e0"
+  }
+
+  occurrence "vacuum_head" {
+    component = "machinekit:vacuum-head"
+    version = "1"
+    blueprintSha256 = "92cc3cc91388cd5ff904b631865314a576a2c6b6154f3a328853726d3fdb0d7c"
+  }
+}

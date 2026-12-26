@@ -1,0 +1,79 @@
+// Self-describing ADR-006 ESD Euro-norm picking tote bin carried on the prismatic tote shuttle stage.
+part "Euro Picking Tote Bin" #pstote01 {
+  length_unit = "mm"
+  output = #b_tote
+  material = "abs-esd-black"
+  description = "220x180x90mm ESD-safe picking tote bin with recessed interior cavity for shuttle transfer"
+
+  param "tote_length" #p1 {
+    export = true
+    value = 220mm
+    min = 140
+    max = 360
+    description = "Outer tote length along X shuttle travel axis"
+  }
+  param "tote_width" #p2 {
+    export = true
+    value = 180mm
+    min = 120
+    max = 280
+    description = "Outer tote width along Y axis"
+  }
+  param "tote_height" #p3 {
+    export = true
+    value = 90mm
+    min = 50
+    max = 180
+    description = "Overall tote height from shuttle mounting base to rim"
+  }
+  param "wall_thickness" #p4 {
+    export = true
+    value = 10mm
+    min = 6
+    max = 20
+    description = "Tote sidewall and floor thickness"
+  }
+
+  block "Tote Outer Shell" #b_outer {
+    x = param.tote_length.value
+    y = param.tote_width.value
+    z = param.tote_height.value
+  }
+
+  sketch "Cavity Sketch" #sk_cav {
+    profile = "rectangle"
+    width = param.tote_length.value - param.wall_thickness.value * 2
+    height = param.tote_width.value - param.wall_thickness.value * 2
+    plane = "XY"
+    x = 0mm
+    y = 0mm
+    z = param.wall_thickness.value
+  }
+
+  extrude "Cavity Cutout" #e_cav {
+    operation = "new"
+    source = #sk_cav
+    amount = param.tote_height.value
+    direction = [0, 0, 1]
+  }
+
+  boolean "Picking Tote" #b_tote { operation = "cut" first = #b_outer second = #e_cav }
+
+  port "base_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+  port "pick_zone" #pt2 {
+    kind = "machinekit.work-surface"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.wall_thickness.value
+  }
+
+  facet "materialkit.material" #f_mat { value = "abs-esd-black" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-PS-TOTE-220X180" }
+}

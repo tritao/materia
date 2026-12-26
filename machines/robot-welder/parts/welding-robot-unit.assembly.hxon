@@ -1,0 +1,117 @@
+// Reusable 6-axis MIG welding robot sub-assembly (pedestal + serial arm + MIG torch EOAT)
+// composed via ComponentAssembly.asDescriptor inside robot-welder.assembly.hxon.
+assembly "6-Axis MIG Welding Robot Unit" #rw_unit {
+  length_unit = "mm"
+
+  use "pedestal" { component = "machines.robot-welder.welder-pedestal" version = "1.0.0" }
+  use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
+  use "mig_torch" { component = "machines.robot-welder.mig-torch-eoat" version = "1.0.0" }
+
+  param "pedestal_height" { value = 700mm export = true }
+  param "reach_mm" { value = 900mm export = true }
+
+  component "Welder Robot Pedestal" #pedestal {
+    of = "pedestal"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "pedestal_height" { value = param.pedestal_height.value }
+    set "base_size" { value = 460mm }
+    set "column_diameter" { value = 240mm }
+    set "top_flange_diameter" { value = 320mm }
+  }
+
+  component "6-Axis Serial Welding Arm" #arm {
+    of = "robot_arm"
+    x = 0mm
+    y = 0mm
+    z = 700mm
+    set "armClass" { value = "serial" }
+    set "reachMm" { value = param.reach_mm.value }
+    set "payloadKg" { value = 10kg }
+    set "inverted" { value = false }
+    set "j1Deg" { value = 0deg }
+    set "j2Deg" { value = 20deg }
+    set "j3Deg" { value = 85deg }
+    set "j4Deg" { value = 0deg }
+    set "j5Deg" { value = 75deg }
+    set "j6Deg" { value = 0deg }
+  }
+
+  component "350A MIG Torch EOAT" #mig_torch {
+    of = "mig_torch"
+    x = 495.486mm
+    y = 0mm
+    z = 1102.772mm
+    pitch = 180deg
+    set "flange_diameter" { value = 70mm }
+    set "barrel_length" { value = 165mm }
+    set "nozzle_diameter" { value = 18mm }
+    set "stickout_length" { value = 15mm }
+  }
+
+  mate "Welding Arm on Pedestal" #m_arm_pedestal {
+    from = "pedestal.top_flange"
+    to = "arm.base_mount"
+    kind = "fixed"
+  }
+  mate "MIG Torch on Tool Flange" #m_torch_flange {
+    from = "arm.flange"
+    to = "mig_torch.mount"
+    kind = "fixed"
+  }
+
+  connection "400V Welding Arm Servo Umbilical" #conn_arm_power {
+    kind = "electrical.power"
+    from = "pedestal.power_bus"
+    to = "arm.power_in"
+    spec = "4x2.5mm2 shielded 400V 3-phase servo umbilical"
+    length = 3400mm
+  }
+  connection "Welding Arm Tool-IO & Collision-Sensor Bus" #conn_tool_io {
+    kind = "electrical.io"
+    from = "pedestal.io_panel"
+    to = "arm.tool_io"
+    spec = "M8 8-pin torch shock-sensor & arc-start IO cable"
+    length = 2600mm
+  }
+  connection "350A MIG Arc Power Coaxial Lead" #conn_arc_power {
+    kind = "welding"
+    from = "pedestal.welding_bulkhead"
+    to = "mig_torch.arc_power_in"
+    spec = "70mm2 water-cooled coaxial MIG arc-power & wire conduit"
+    length = 2800mm
+  }
+  connection "Ar/CO2 Shielding Gas Hose to Torch" #conn_shield_gas {
+    kind = "fluid.gas"
+    from = "pedestal.gas_bulkhead"
+    to = "mig_torch.gas_in"
+    spec = "8mm EPDM Ar/CO2 shielding gas dress-pack hose"
+    length = 2800mm
+  }
+
+  bomItem "6-Axis Welding Robot Controller & Teach Pendant" #bom_wld_ctrl {
+    partNumber = "MK-CTRL-WLD-6AX"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "arm"
+  }
+  bomItem "MIG Welding Dress-Pack Conduit & Wire Liner Kit (900mm)" #bom_wld_dress {
+    partNumber = "MK-DRESS-MIG-900"
+    quantity = 1
+    unit = "kit"
+    category = "wiring"
+    manufacturer = "Abicor Binzel"
+    forOccurrence = "arm"
+  }
+
+  port "base" { target = "pedestal.floor_mount" }
+  port "torch_tcp" { target = "mig_torch.torch_tcp" }
+  port "power_in" { target = "pedestal.power_bus" }
+  port "welding_in" { target = "pedestal.welding_bulkhead" }
+  port "gas_in" { target = "pedestal.gas_bulkhead" }
+  port "fume_hood" { target = "mig_torch.fume_hood" }
+  port "io_panel" { target = "pedestal.io_panel" }
+}

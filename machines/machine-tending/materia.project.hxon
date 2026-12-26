@@ -1,0 +1,14 @@
+project "Multi-Machine CNC Tending Cell" {
+  version = 1
+  root = #a1
+
+  document "Machine Tending Cell Assembly" #a1 {
+    kind = "assembly"
+    source = "machine-tending.assembly.hxon"
+  }
+  document "CNC Mill Column Base" #p1 { kind = "part" source = "parts/cnc-column-base.part.hxon" }
+  document "Tending Shuttle Billet Drawer" #p2 {
+    kind = "part"
+    source = "parts/tending-drawer-tray.part.hxon"
+  }
+}

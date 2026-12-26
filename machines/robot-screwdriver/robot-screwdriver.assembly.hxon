@@ -1,0 +1,162 @@
+// Robotic auto-feed screwdriving workcell: slotted worktable + Reach850 cobot + M4 vacuum-nose
+// screwdriver head mounted at exact FK flange pose + vibratory bowl screw feeder.
+assembly "Robotic Auto-Feed Screwdriving Cell" #rs_cell {
+  length_unit = "mm"
+
+  use "worktable" { component = "machinekit:worktable" version = "1" }
+  use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
+  use "screwdriver" { component = "machinekit:screwdriver-head" version = "1" }
+  use "feeder" { component = "machines.robot-screwdriver.screw-feeder-bowl" version = "1.0.0" }
+
+  param "bench_height" { value = 850mm export = true }
+  param "screw_size" { value = "M4" export = true }
+  param "max_torque_nm" { value = 3.5Nm export = true }
+
+  component "Slotted Fastening Worktable" #bench {
+    of = "worktable"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "kind" { value = "slotted" }
+    set "widthMm" { value = 1400mm }
+    set "depthMm" { value = 900mm }
+    set "heightMm" { value = param.bench_height.value }
+  }
+
+  component "Reach850 Collaborative Robot Arm" #cobot {
+    of = "robot_arm"
+    x = -260mm
+    y = 0mm
+    z = 850mm
+    set "armClass" { value = "cobot" }
+    set "reachMm" { value = 850mm }
+    set "payloadKg" { value = 5kg }
+    set "inverted" { value = false }
+    set "j1Deg" { value = 0deg }
+    set "j2Deg" { value = 20deg }
+    set "j3Deg" { value = 85deg }
+    set "j4Deg" { value = 0deg }
+    set "j5Deg" { value = 75deg }
+    set "j6Deg" { value = 0deg }
+  }
+
+  component "M4 Auto-Feed Vacuum Screwdriver Head" #screwdriver {
+    of = "screwdriver"
+    x = 207.959mm
+    y = 0mm
+    z = 1230.396mm
+    pitch = 180deg
+    set "screwSize" { value = param.screw_size.value }
+    set "maxTorqueNm" { value = param.max_torque_nm.value }
+    set "hasVacuumNose" { value = true }
+    set "strokeMm" { value = 40mm }
+  }
+
+  component "Vibratory M4 Screw Feeder Bowl" #feeder {
+    of = "feeder"
+    x = 460mm
+    y = 220mm
+    z = 850mm
+    set "base_size" { value = 240mm }
+    set "bowl_diameter" { value = 220mm }
+    set "bowl_height" { value = 180mm }
+  }
+
+  mate "Cobot Base on Slotted Bench" #m_cobot_bench {
+    from = "bench.top_surface"
+    to = "cobot.base_mount"
+    kind = "fixed"
+  }
+  mate "Screwdriver Head on Cobot Flange" #m_driver_flange {
+    from = "cobot.flange"
+    to = "screwdriver.mount"
+    kind = "fixed"
+  }
+  mate "Screw Feeder Bowl on Slotted Bench" #m_feeder_bench {
+    from = "bench.top_surface"
+    to = "feeder.base_mount"
+    kind = "fixed"
+  }
+
+  connection "48V EC Screwdriver Spindle Power Feed" #conn_driver_power {
+    kind = "electrical.power"
+    from = "cobot.power_in"
+    to = "screwdriver.power_in"
+    spec = "4x1.5mm2 shielded 48V DC EC screwdriver spindle cable"
+    length = 1900mm
+  }
+  connection "Vibratory Bowl Feeder Controller Power" #conn_feeder_power {
+    kind = "electrical.power"
+    from = "cobot.power_in"
+    to = "feeder.power_in"
+    spec = "3x1.0mm2 shielded vibratory drive power umbilical"
+    length = 1400mm
+  }
+  connection "6-Bar Air & Vacuum Retention Nose Supply" #conn_air_vacuum {
+    kind = "fluid.pneumatic"
+    from = "feeder.air_in"
+    to = "screwdriver.air_in"
+    spec = "6mm polyurethane compressed-air & Venturi vacuum hose"
+    length = 1800mm
+  }
+  connection "M4 Screw Presentation Feed Tube" #conn_screw_feed {
+    kind = "machinekit.screw-feeder"
+    from = "feeder.screw_out"
+    to = "screwdriver.feeder_in"
+    spec = "10mm anti-static PU blow-feed screw delivery tube"
+    length = 1600mm
+  }
+  connection "Cobot Wrist Tool-IO to Torque Controller" #conn_torque_io {
+    kind = "electrical"
+    from = "cobot.tool_io"
+    to = "screwdriver.power_in"
+    spec = "M8 8-pin torque-OK / NOK & cycle-start control pigtail"
+    length = 320mm
+  }
+
+  bomItem "ISO 7380 M4x12 Stainless Socket Head Screws (Box of 1000)" #bom_m4_screws {
+    partNumber = "MK-SCR-M4X12-A2-1K"
+    quantity = 2
+    unit = "box"
+    category = "consumable"
+    manufacturer = "Bossard"
+    forOccurrence = "feeder"
+  }
+  bomItem "M4 Hexalobular T20 Hardened S2 Driver Bits (Pack of 5)" #bom_driver_bits {
+    partNumber = "MK-BIT-T20-S2-5PK"
+    quantity = 2
+    unit = "pack"
+    category = "consumable"
+    manufacturer = "Wera"
+    forOccurrence = "screwdriver"
+  }
+  bomItem "Closed-Loop EC Torque & Angle Fastening Controller" #bom_torque_ctrl {
+    partNumber = "MK-CTRL-TRQ-EC48"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Fastening"
+    forOccurrence = "screwdriver"
+  }
+  bomItem "Reach850 Cobot Controller & ISO/TS 15066 Safety PLC" #bom_cobot_ctrl {
+    partNumber = "MK-COBOT-CTRL-48V"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "cobot"
+  }
+  bomItem "Venturi Vacuum Generator & Digital Vacuum Switch Manifold" #bom_vac_gen {
+    partNumber = "MK-VAC-GEN-65KPA"
+    quantity = 1
+    unit = "ea"
+    category = "pneumatics"
+    manufacturer = "SMC"
+    forOccurrence = "screwdriver"
+  }
+
+  port "base" { target = "bench.floor_mount" }
+  port "work_surface" { target = "bench.top_surface" }
+  port "bit_tip" { target = "screwdriver.bit_tip" }
+  port "power_in" { target = "cobot.power_in" }
+}

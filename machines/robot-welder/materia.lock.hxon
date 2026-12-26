@@ -1,0 +1,31 @@
+lockfile {
+  version = 1
+
+  package "enclosure" { component = "machinekit:enclosure" version = "1" sourceKind = "code" }
+
+  package "weld_table" { component = "machinekit:worktable" version = "1" sourceKind = "code" }
+
+  package "robot_unit" {
+    component = "machines.robot-welder.welding-robot-unit"
+    version = "1.0.0"
+    sourceKind = "assembly"
+  }
+
+  occurrence "enclosure" {
+    component = "machinekit:enclosure"
+    version = "1"
+    blueprintSha256 = "03bec7661b25e25943b5acdfd5e18a240236cba988c41fb39915c8eef4a652b7"
+  }
+
+  occurrence "robot_unit" {
+    component = "machines.robot-welder.welding-robot-unit"
+    version = "1.0.0"
+    blueprintSha256 = "5977a7338f6d8eb0b4f6ce5ca6fbd2338449632d187012540d67da36b26d5fff"
+  }
+
+  occurrence "weld_table" {
+    component = "machinekit:worktable"
+    version = "1"
+    blueprintSha256 = "b0ed82f1e4cef9277045d0d87411305fb9a987f1d09bc875bc8a180b8677b9af"
+  }
+}

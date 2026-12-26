@@ -1,0 +1,79 @@
+// Self-describing ADR-006 anodized aluminum billet shuttle drawer tray riding on the infeed table.
+part "Tending Shuttle Billet Drawer" #mtdrw01 {
+  length_unit = "mm"
+  output = #b_drawer
+  material = "aluminum-6061"
+  description = "320x260x45mm 6061-T6 machined billet shuttle tray with recessed raw-stock pocket for kinematic tending drawer"
+
+  param "tray_width" #p1 {
+    export = true
+    value = 320mm
+    min = 200
+    max = 460
+    description = "Shuttle drawer tray width along X"
+  }
+  param "tray_depth" #p2 {
+    export = true
+    value = 260mm
+    min = 160
+    max = 380
+    description = "Shuttle drawer tray depth along Y prismatic stroke axis"
+  }
+  param "tray_height" #p3 {
+    export = true
+    value = 45mm
+    min = 25
+    max = 90
+    description = "Overall billet shuttle tray height"
+  }
+  param "wall_thickness" #p4 {
+    export = true
+    value = 14mm
+    min = 8
+    max = 24
+    description = "Tray rim wall and base floor thickness"
+  }
+
+  block "Tray Outer Blank" #b_outer {
+    x = param.tray_width.value
+    y = param.tray_depth.value
+    z = param.tray_height.value
+  }
+
+  sketch "Billet Pocket Sketch" #sk_pkt {
+    profile = "rectangle"
+    width = param.tray_width.value - param.wall_thickness.value * 2
+    height = param.tray_depth.value - param.wall_thickness.value * 2
+    plane = "XY"
+    x = 0mm
+    y = 0mm
+    z = param.wall_thickness.value
+  }
+
+  extrude "Billet Pocket Cutout" #e_pkt {
+    operation = "new"
+    source = #sk_pkt
+    amount = param.tray_height.value
+    direction = [0, 0, 1]
+  }
+
+  boolean "Shuttle Drawer Tray" #b_drawer { operation = "cut" first = #b_outer second = #e_pkt }
+
+  port "base_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+  port "billet_datum" #pt2 {
+    kind = "machinekit.fixture-datum"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.wall_thickness.value
+  }
+
+  facet "materialkit.material" #f_mat { value = "aluminum-6061" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-MT-DRAWER-320X260" }
+}

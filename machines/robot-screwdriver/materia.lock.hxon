@@ -1,0 +1,43 @@
+lockfile {
+  version = 1
+
+  package "robot_arm" { component = "machinekit:robot-arm" version = "1" sourceKind = "code" }
+
+  package "screwdriver" {
+    component = "machinekit:screwdriver-head"
+    version = "1"
+    sourceKind = "code"
+  }
+
+  package "worktable" { component = "machinekit:worktable" version = "1" sourceKind = "code" }
+
+  package "feeder" {
+    component = "machines.robot-screwdriver.screw-feeder-bowl"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  occurrence "bench" {
+    component = "machinekit:worktable"
+    version = "1"
+    blueprintSha256 = "f021483f64b583663168803533b543ba9e12b33eda24767d375f2b4a95efe064"
+  }
+
+  occurrence "cobot" {
+    component = "machinekit:robot-arm"
+    version = "1"
+    blueprintSha256 = "c3606d04a67ed7352f4139c6eb39ca0428bd0faaa5fda6510e248d504a18604e"
+  }
+
+  occurrence "feeder" {
+    component = "machines.robot-screwdriver.screw-feeder-bowl"
+    version = "1.0.0"
+    blueprintSha256 = "daaa4b604aa29c8ad3f8c09147163dd5572de7c70e1722264c1aa3be913f7d36"
+  }
+
+  occurrence "screwdriver" {
+    component = "machinekit:screwdriver-head"
+    version = "1"
+    blueprintSha256 = "7c6db25cad4e0e07f974b32b162d9d49933dd52465a4117a3d1178e801bdd1c0"
+  }
+}

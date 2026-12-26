@@ -1,0 +1,181 @@
+// Robotic bin-picking station: 3-shelf storage rack + slotted packing bench + Reach850 cobot +
+// 4-cup 65kPa vacuum head at exact FK flange pose + kinematic prismatic tote shuttle (0..250mm).
+assembly "Robotic Bin-Picking Station" #ps_cell {
+  length_unit = "mm"
+
+  use "worktable" { component = "machinekit:worktable" version = "1" }
+  use "robot_arm" { component = "machinekit:robot-arm" version = "1" }
+  use "vacuum_head" { component = "machinekit:vacuum-head" version = "1" }
+  use "linear_stage" { component = "machinekit:linear-stage" version = "1" }
+  use "tote" { component = "machines.picking-station.picking-tote" version = "1.0.0" }
+
+  param "rack_shelves" { value = 3 export = true }
+  param "shuttle_travel" { value = 250mm export = true }
+
+  component "3-Tier Picking Flow Rack" #rack {
+    of = "worktable"
+    x = 0mm
+    y = 700mm
+    z = 0mm
+    set "kind" { value = "rack" }
+    set "widthMm" { value = 1200mm }
+    set "depthMm" { value = 500mm }
+    set "heightMm" { value = 1500mm }
+    set "shelfCount" { value = param.rack_shelves.value }
+  }
+
+  component "Slotted Packing & Picking Bench" #bench {
+    of = "worktable"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "kind" { value = "slotted" }
+    set "widthMm" { value = 1400mm }
+    set "depthMm" { value = 800mm }
+    set "heightMm" { value = 850mm }
+  }
+
+  component "Reach850 Bin-Picking Cobot" #cobot {
+    of = "robot_arm"
+    x = -420mm
+    y = 150mm
+    z = 850mm
+    set "armClass" { value = "cobot" }
+    set "reachMm" { value = 850mm }
+    set "payloadKg" { value = 5kg }
+    set "inverted" { value = false }
+    set "j1Deg" { value = 0deg }
+    set "j2Deg" { value = 20deg }
+    set "j3Deg" { value = 85deg }
+    set "j4Deg" { value = 0deg }
+    set "j5Deg" { value = 75deg }
+    set "j6Deg" { value = 0deg }
+  }
+
+  component "4-Cup 65kPa Vacuum Pick Head" #vacuum_head {
+    of = "vacuum_head"
+    x = 47.959mm
+    y = 150mm
+    z = 1230.396mm
+    set "cupCount" { value = 4 }
+    set "cupDiameterMm" { value = 30mm }
+    set "vacuumKpa" { value = 65 }
+    set "hasYawAxis" { value = false }
+  }
+
+  component "250mm Belt Tote-Shuttle Linear Stage" #shuttle_stage {
+    of = "linear_stage"
+    x = 120mm
+    y = -180mm
+    z = 850mm
+    set "travel" { value = param.shuttle_travel.value }
+    set "drive" { value = "belt" }
+    set "series" { value = "nema23" }
+    set "payloadKg" { value = 8kg }
+    set "position" { value = 0mm }
+  }
+
+  component "Prismatic Shuttle Picking Tote" #tote_shuttle {
+    of = "tote"
+    x = -5mm
+    y = -180mm
+    z = 908mm
+    set "tote_length" { value = 220mm }
+    set "tote_width" { value = 180mm }
+    set "tote_height" { value = 90mm }
+    set "wall_thickness" { value = 10mm }
+  }
+
+  mate "Cobot Base on Packing Bench" #m_cobot_bench {
+    from = "bench.top_surface"
+    to = "cobot.base_mount"
+    kind = "fixed"
+  }
+  mate "Vacuum Head on Cobot Flange" #m_vacuum_flange {
+    from = "cobot.flange"
+    to = "vacuum_head.mount"
+    kind = "fixed"
+  }
+  mate "Tote Shuttle Stage on Packing Bench" #m_stage_bench {
+    from = "bench.top_surface"
+    to = "shuttle_stage.base_mount"
+    kind = "fixed"
+  }
+  mate "Tote Shuttle Prismatic X-Axis" #j_tote_shuttle {
+    from = "shuttle_stage.carriage"
+    to = "tote_shuttle.base_mount"
+    kind = "prismatic"
+    axis = "x"
+    min = 0mm
+    max = 250mm
+    value = 0mm
+    home = 0mm
+  }
+
+  connection "48V Cobot Picking Cell Power Umbilical" #conn_cobot_power {
+    kind = "electrical.power"
+    from = "cobot.power_in"
+    to = "cobot.power_in"
+    spec = "2x2.5mm2 shielded 48V DC cell power & EtherCAT umbilical"
+    length = 3000mm
+  }
+  connection "48V Tote-Shuttle Actuator Motor Power" #conn_shuttle_power {
+    kind = "electrical.power"
+    from = "cobot.power_in"
+    to = "shuttle_stage.motor_power"
+    spec = "4x1.0mm2 shielded NEMA23 servo-stepper motor cable"
+    length = 1600mm
+  }
+  connection "65kPa Multi-Cup Vacuum Manifold Line" #conn_vacuum_line {
+    kind = "pneumatic.vacuum"
+    from = "vacuum_head.vacuum_in"
+    to = "vacuum_head.vacuum_in"
+    spec = "8mm high-flow reinforced vacuum suction hose"
+    length = 2200mm
+  }
+  connection "Wrist Tool-IO & Tote Indexing Photo-Eye Bus" #conn_shuttle_io {
+    kind = "electrical.io"
+    from = "cobot.tool_io"
+    to = "cobot.tool_io"
+    spec = "M8 8-pin tote-present photo-eye & index handshake cable"
+    length = 1800mm
+  }
+
+  bomItem "400x300x120mm ESD Euro-Norm Picking Totes (Rack Set)" #bom_rack_totes {
+    partNumber = "MK-TOTE-ESD-400X300"
+    quantity = 6
+    unit = "ea"
+    category = "bin"
+    manufacturer = "SSI Schaefer"
+    forOccurrence = "rack"
+  }
+  bomItem "RGB-D Overhead Bin-Picking Vision Bar & Ring Light" #bom_vision_bar {
+    partNumber = "MK-VIS-RGBD-BIN1"
+    quantity = 1
+    unit = "ea"
+    category = "sensor"
+    manufacturer = "Photoneo"
+    forOccurrence = "rack"
+  }
+  bomItem "48V Collaborative Robot & Picking Cell Controller" #bom_pick_ctrl {
+    partNumber = "MK-CTRL-PICK-48V"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "MachineKit Robotics"
+    forOccurrence = "cobot"
+  }
+  bomItem "Multi-Stage Venturi Vacuum Ejector & Digital Vacuum Switch" #bom_vac_ejector {
+    partNumber = "MK-VAC-EJECT-65K"
+    quantity = 1
+    unit = "ea"
+    category = "pneumatics"
+    manufacturer = "Schmalz"
+    forOccurrence = "vacuum_head"
+  }
+
+  port "base" { target = "bench.floor_mount" }
+  port "rack_base" { target = "rack.floor_mount" }
+  port "pick_tcp" { target = "vacuum_head.pick_tcp" }
+  port "shuttle_carriage" { target = "shuttle_stage.carriage" }
+}

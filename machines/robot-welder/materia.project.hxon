@@ -1,0 +1,15 @@
+project "6-Axis MIG Robot Welding Cell" {
+  version = 1
+  root = #a1
+
+  document "Robot Welder Workcell Assembly" #a1 {
+    kind = "assembly"
+    source = "robot-welder.assembly.hxon"
+  }
+  document "Welding Robot Sub-Assembly" #a2 {
+    kind = "assembly"
+    source = "parts/welding-robot-unit.assembly.hxon"
+  }
+  document "Welder Robot Pedestal" #p1 { kind = "part" source = "parts/welder-pedestal.part.hxon" }
+  document "MIG Torch EOAT" #p2 { kind = "part" source = "parts/mig-torch-eoat.part.hxon" }
+}

@@ -1,0 +1,63 @@
+lockfile {
+  version = 1
+
+  package "enclosure" { component = "machinekit:enclosure" version = "1" sourceKind = "code" }
+
+  package "mill_head" { component = "machinekit:mill-head" version = "1" sourceKind = "code" }
+
+  package "worktable" { component = "machinekit:worktable" version = "1" sourceKind = "code" }
+
+  package "cnc_base" {
+    component = "machines.machine-tending.cnc-column-base"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  package "drawer_tray" {
+    component = "machines.machine-tending.tending-drawer-tray"
+    version = "1.0.0"
+    sourceKind = "hxonPart"
+  }
+
+  package "robot_arm_sub" {
+    component = "machines.robot-arm"
+    version = "1.0.0"
+    sourceKind = "assembly"
+  }
+
+  occurrence "cnc_base" {
+    component = "machines.machine-tending.cnc-column-base"
+    version = "1.0.0"
+    blueprintSha256 = "0ded44d9ca54430e7a5360583d7749ceba764fc3e35770c764ce7a3d799a09b7"
+  }
+
+  occurrence "enclosure" {
+    component = "machinekit:enclosure"
+    version = "1"
+    blueprintSha256 = "7a74c828f1c45b2d6e503e3fcb97eeffc7e9e12c863deef2852d0c59d54c3cfd"
+  }
+
+  occurrence "infeed_table" {
+    component = "machinekit:worktable"
+    version = "1"
+    blueprintSha256 = "4b657a76d55305e1c6bbe8c409b9575723bc66a6cf7734bd2c98515331aefb53"
+  }
+
+  occurrence "mill_head" {
+    component = "machinekit:mill-head"
+    version = "1"
+    blueprintSha256 = "a2eaec92af856c18b50cd81ad0d6ff0f9752f50f00bb40ecce43f30cf8041e66"
+  }
+
+  occurrence "robot_arm_unit" {
+    component = "machines.robot-arm"
+    version = "1.0.0"
+    blueprintSha256 = "ee160c8a4aa4448c32cb9ee680ba9c40660a617a4d79fd23ec9c3392f63ba896"
+  }
+
+  occurrence "tending_drawer" {
+    component = "machines.machine-tending.tending-drawer-tray"
+    version = "1.0.0"
+    blueprintSha256 = "0028feb41e6bcc81c8d33e56341068acd20a35f7d8bb0d7ba13a765a89ab5df3"
+  }
+}

@@ -1,0 +1,127 @@
+// 6-axis MIG robotic welding workcell showcasing .assembly.hxon sub-assembly composition,
+// open-interior fume enclosure, grounded steel weld table (WeldingFacet.workReturn), and welding consumables BOM.
+assembly "6-Axis MIG Robot Welding Cell" #rw_cell {
+  length_unit = "mm"
+
+  use "enclosure" { component = "machinekit:enclosure" version = "1" }
+  use "weld_table" { component = "machinekit:worktable" version = "1" }
+  use "robot_unit" { component = "machines.robot-welder.welding-robot-unit" version = "1.0.0" }
+
+  param "enclosure_width" { value = 2200mm export = true }
+  param "table_width" { value = 1000mm export = true }
+
+  component "Welding Safety & Fume Enclosure" #enclosure {
+    of = "enclosure"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "widthMm" { value = param.enclosure_width.value }
+    set "depthMm" { value = 1600mm }
+    set "heightMm" { value = 2100mm }
+    set "hasInterlockDoor" { value = true }
+    set "hasFumePort" { value = true }
+    set "series" { value = "4040" }
+  }
+
+  component "6-Axis MIG Welding Robot Sub-Assembly" #robot_unit {
+    of = "robot_unit"
+    x = -460mm
+    y = 0mm
+    z = 0mm
+    set "pedestal_height" { value = 700mm }
+    set "reach_mm" { value = 900mm }
+  }
+
+  component "Grounded Steel Welding Table" #weld_table {
+    of = "weld_table"
+    x = 320mm
+    y = 0mm
+    z = 0mm
+    set "kind" { value = "weld" }
+    set "widthMm" { value = param.table_width.value }
+    set "depthMm" { value = 800mm }
+    set "heightMm" { value = 800mm }
+  }
+
+  connection "400V Cell Mains to Robot Controller Power" #conn_cell_power {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "robot_unit.power_in"
+    spec = "5x4mm2 400V 3-phase shielded cell mains feeder"
+    length = 4200mm
+  }
+  connection "500A Welding Work-Return Ground Loop" #conn_work_return {
+    kind = "welding"
+    from = "robot_unit.welding_in"
+    to = "weld_table.work_return"
+    spec = "70mm2 copper work-return ground cable with Dinse-50 lug"
+    length = 2400mm
+  }
+  connection "Ar/CO2 Shielding Gas Cylinder Manifold Feed" #conn_gas_supply {
+    kind = "fluid.gas"
+    from = "robot_unit.gas_in"
+    to = "robot_unit.gas_in"
+    spec = "10mm braided Ar 82% / CO2 18% regulated supply hose"
+    length = 3500mm
+  }
+  connection "Roof Fume Extraction Ducting" #conn_fume_exhaust {
+    kind = "fluid.exhaust"
+    from = "robot_unit.fume_hood"
+    to = "enclosure.exhaust_port"
+    spec = "125mm flame-retardant flexible welding fume duct"
+    length = 1800mm
+  }
+  connection "Safety Door Interlock to Robot Emergency-Stop" #conn_safety_interlock {
+    kind = "electrical"
+    from = "enclosure.interlock_io"
+    to = "robot_unit.io_panel"
+    spec = "Dual-channel Cat3 PLd magnetic door interlock harness"
+    length = 3100mm
+  }
+
+  bomItem "ER70S-6 1.0mm Solid MIG Welding Wire Spool (15kg)" #bom_wire_spool {
+    partNumber = "MK-WLD-WIRE-ER70S6-10"
+    quantity = 2
+    unit = "spool"
+    category = "consumable"
+    manufacturer = "ESAB"
+    forOccurrence = "robot_unit"
+  }
+  bomItem "M6x28 CuCrZr 1.0mm MIG Contact Tips (Pack of 10)" #bom_contact_tips {
+    partNumber = "MK-WLD-TIP-10MM"
+    quantity = 2
+    unit = "pack"
+    category = "consumable"
+    manufacturer = "Abicor Binzel"
+    forOccurrence = "robot_unit"
+  }
+  bomItem "Ar 82% / CO2 18% Shielding Gas Cylinder (50L, 200 bar)" #bom_gas_cyl {
+    partNumber = "MK-WLD-GAS-ARCO2-50L"
+    quantity = 1
+    unit = "cyl"
+    category = "consumable"
+    manufacturer = "Linde"
+    forOccurrence = "robot_unit"
+  }
+  bomItem "350A Inverter MIG/MAG Welding Power Source & Wire Feeder" #bom_weld_psu {
+    partNumber = "MK-WLD-PSU-350A"
+    quantity = 1
+    unit = "ea"
+    category = "equipment"
+    manufacturer = "Fronius"
+    forOccurrence = "robot_unit"
+  }
+  bomItem "125mm HEPA Welding Fume Extractor Unit (1200 m3/h)" #bom_fume_unit {
+    partNumber = "MK-EXH-HEPA-1200"
+    quantity = 1
+    unit = "ea"
+    category = "equipment"
+    manufacturer = "Nederman"
+    forOccurrence = "enclosure"
+  }
+
+  port "floor_mount" { target = "enclosure.floor_mount" }
+  port "work_surface" { target = "weld_table.top_surface" }
+  port "torch_tcp" { target = "robot_unit.torch_tcp" }
+  port "exhaust_port" { target = "enclosure.exhaust_port" }
+}

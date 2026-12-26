@@ -1,0 +1,107 @@
+// Self-describing ADR-006 robotic MIG/MAG welding torch end-of-arm tool (EOAT).
+part "MIG Welding Torch EOAT" #rwmig01 {
+  length_unit = "mm"
+  output = #b_torch
+  material = "copper-c110"
+  description = "Water-cooled 350A robotic MIG/MAG welding torch with ISO 9409-1 shock-sensor mount and fume hood port"
+
+  param "flange_diameter" #p1 {
+    export = true
+    value = 70mm
+    min = 50
+    max = 110
+    description = "ISO 9409-1-50-4-M6 robot wrist mounting flange outer diameter"
+  }
+  param "barrel_length" #p2 {
+    export = true
+    value = 165mm
+    min = 120
+    max = 260
+    description = "Torch body and neck length from mount face to nozzle collar"
+  }
+  param "nozzle_diameter" #p3 {
+    export = true
+    value = 18mm
+    min = 14
+    max = 26
+    description = "Shielding gas shroud nozzle outer diameter"
+  }
+  param "stickout_length" #p4 {
+    export = true
+    value = 15mm
+    min = 10
+    max = 25
+    description = "Nominal MIG wire stickout length beyond gas shroud"
+  }
+
+  cylinder "ISO Mount Flange" #c_flange {
+    radius = param.flange_diameter.value / 2
+    from = 0mm
+    to = 16mm
+  }
+
+  cylinder "Shock Sensor Housing" #c_body { radius = 22mm from = 12mm to = 80mm }
+
+  cylinder "Torch Barrel Neck" #c_neck { radius = 11mm from = 76mm to = param.barrel_length.value }
+
+  cylinder "Gas Shroud Nozzle" #c_nozzle {
+    radius = param.nozzle_diameter.value / 2
+    from = param.barrel_length.value - 5mm
+    to = param.barrel_length.value + 30mm
+  }
+
+  cylinder "Copper Contact Tip" #c_tip {
+    radius = 3.5mm
+    from = param.barrel_length.value + 25mm
+    to = param.barrel_length.value + 30mm + param.stickout_length.value
+  }
+
+  boolean "Flange and Body" #b_1 { operation = "fuse" first = #c_flange second = #c_body }
+  boolean "Body and Neck" #b_2 { operation = "fuse" first = #b_1 second = #c_neck }
+  boolean "Neck and Nozzle" #b_3 { operation = "fuse" first = #b_2 second = #c_nozzle }
+  boolean "MIG Torch Assembly" #b_torch { operation = "fuse" first = #b_3 second = #c_tip }
+
+  port "mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    axis = [0, 0, -1]
+  }
+  port "torch_tcp" #pt2 {
+    kind = "machinekit.tcp.welding"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = param.barrel_length.value + 30mm + param.stickout_length.value
+  }
+  port "arc_power_in" #pt3 {
+    kind = "welding"
+    anchor = "datum"
+    x = 22mm
+    y = 0mm
+    z = 45mm
+    axis = [1, 0, 0]
+  }
+  port "gas_in" #pt4 {
+    kind = "fluid.gas"
+    anchor = "datum"
+    x = -22mm
+    y = 0mm
+    z = 45mm
+    axis = [-1, 0, 0]
+  }
+  port "fume_hood" #pt5 {
+    kind = "fluid.exhaust"
+    anchor = "datum"
+    x = 0mm
+    y = 22mm
+    z = 60mm
+    axis = [0, 1, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "copper-c110" }
+  facet "machinekit.welding" #f_weld { key = "role" text = "arc-torch" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-RW-TORCH-MIG350" }
+}

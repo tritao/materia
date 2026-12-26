@@ -1,0 +1,96 @@
+// Self-describing ADR-006 vibratory bowl screw feeder mounted on the screwdriving cell bench.
+part "Vibratory Screw Feeder Bowl" #rsfeed01 {
+  length_unit = "mm"
+  output = #b_feeder
+  material = "stainless-304"
+  description = "220mm stainless-steel vibratory bowl feeder with M4 escapement outlet for robotic auto-feed screwdriving"
+
+  param "base_size" #p1 {
+    export = true
+    value = 240mm
+    min = 180
+    max = 340
+    description = "Square mounting base plate width and depth"
+  }
+  param "bowl_diameter" #p2 {
+    export = true
+    value = 220mm
+    min = 160
+    max = 320
+    description = "Outer diameter of the stainless vibratory screw hopper bowl"
+  }
+  param "bowl_height" #p3 {
+    export = true
+    value = 180mm
+    min = 130
+    max = 260
+    description = "Overall feeder height from mounting base to hopper rim"
+  }
+
+  block "Mounting Base Plate" #b_base {
+    x = param.base_size.value
+    y = param.base_size.value
+    z = 18mm
+  }
+
+  cylinder "Vibratory Drive Unit" #c_drive {
+    radius = (param.bowl_diameter.value * 0.42)
+    from = 14mm
+    to = param.bowl_height.value * 0.52
+  }
+
+  cylinder "Stainless Hopper Bowl" #c_bowl {
+    radius = param.bowl_diameter.value / 2
+    from = param.bowl_height.value * 0.48
+    to = param.bowl_height.value
+  }
+
+  cylinder "Escapement Feed Nozzle" #c_feed {
+    radius = 12mm
+    origin_x = -param.bowl_diameter.value / 2 + 10mm
+    origin_y = 0mm
+    origin_z = param.bowl_height.value * 0.78
+    axis = [-1, 0, 0]
+    from = 0mm
+    to = 40mm
+  }
+
+  boolean "Base and Drive" #b_bd { operation = "fuse" first = #b_base second = #c_drive }
+  boolean "Drive and Bowl" #b_bdb { operation = "fuse" first = #b_bd second = #c_bowl }
+  boolean "Feeder Assembly" #b_feeder { operation = "fuse" first = #b_bdb second = #c_feed }
+
+  port "base_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+  port "screw_out" #pt2 {
+    kind = "machinekit.screw-feeder"
+    anchor = "datum"
+    x = -param.bowl_diameter.value / 2 - 30mm
+    y = 0mm
+    z = param.bowl_height.value * 0.78
+    axis = [-1, 0, 0]
+  }
+  port "power_in" #pt3 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = param.bowl_diameter.value * 0.42
+    y = 0mm
+    z = 52mm
+    axis = [1, 0, 0]
+  }
+  port "air_in" #pt4 {
+    kind = "fluid.pneumatic"
+    anchor = "datum"
+    x = 0mm
+    y = param.bowl_diameter.value * 0.42
+    z = 52mm
+    axis = [0, 1, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "stainless-304" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-RS-FEEDER-M4-VB220" }
+}

@@ -1,0 +1,125 @@
+// Self-describing ADR-006 cast-iron CNC milling station base and vertical spindle column.
+part "CNC Mill Column Base" #mtcnc01 {
+  length_unit = "mm"
+  output = #b_cnc
+  material = "cast-iron-gg25"
+  description = "GG25 cast-iron vertical CNC mill bed and rear column mounting a BT30 milling spindle head"
+
+  param "bed_width" #p1 {
+    export = true
+    value = 560mm
+    min = 420
+    max = 900
+    description = "CNC machine bed width along X"
+  }
+  param "bed_depth" #p2 {
+    export = true
+    value = 520mm
+    min = 400
+    max = 800
+    description = "CNC machine bed depth along Y"
+  }
+  param "bed_height" #p3 {
+    export = true
+    value = 760mm
+    min = 600
+    max = 950
+    description = "Height from floor to CNC vise mounting bed surface"
+  }
+  param "column_width" #p4 {
+    export = true
+    value = 240mm
+    min = 180
+    max = 360
+    description = "Vertical rear spindle column width along X"
+  }
+  param "column_depth" #p5 {
+    export = true
+    value = 200mm
+    min = 160
+    max = 300
+    description = "Vertical rear spindle column depth along Y"
+  }
+  param "column_height" #p6 {
+    export = true
+    value = 740mm
+    min = 560
+    max = 1000
+    description = "Vertical spindle column height above machine bed"
+  }
+
+  block "CNC Cast Base Bed" #b_bed {
+    x = param.bed_width.value
+    y = param.bed_depth.value
+    z = param.bed_height.value
+  }
+
+  sketch "Rear Column Footprint" #sk_col {
+    profile = "rectangle"
+    width = param.column_width.value
+    height = param.column_depth.value
+    plane = "XY"
+    x = 0mm
+    y = param.bed_depth.value / 2 - param.column_depth.value / 2
+    z = param.bed_height.value - 5mm
+  }
+
+  extrude "Vertical Spindle Column" #e_col {
+    operation = "new"
+    source = #sk_col
+    amount = param.column_height.value + 5mm
+    direction = [0, 0, 1]
+  }
+
+  boolean "CNC Base and Column" #b_cnc { operation = "fuse" first = #b_bed second = #e_col }
+
+  port "floor_mount" #pt1 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+  }
+  port "head_mount" #pt2 {
+    kind = "machinekit.mount"
+    anchor = "datum"
+    x = 0mm
+    y = param.bed_depth.value / 2 - param.column_depth.value
+    z = 1265mm
+    axis = [0, -1, 0]
+  }
+  port "work_table" #pt3 {
+    kind = "machinekit.work-surface"
+    anchor = "datum"
+    x = 0mm
+    y = -60mm
+    z = param.bed_height.value
+  }
+  port "power_bus" #pt4 {
+    kind = "electrical.power"
+    anchor = "datum"
+    x = param.bed_width.value / 2
+    y = 0mm
+    z = 300mm
+    axis = [1, 0, 0]
+  }
+  port "air_supply" #pt5 {
+    kind = "fluid.pneumatic"
+    anchor = "datum"
+    x = param.bed_width.value / 2
+    y = 120mm
+    z = 300mm
+    axis = [1, 0, 0]
+  }
+  port "io_panel" #pt6 {
+    kind = "electrical.safety-io"
+    anchor = "datum"
+    x = -param.bed_width.value / 2
+    y = 0mm
+    z = 320mm
+    axis = [-1, 0, 0]
+  }
+
+  facet "materialkit.material" #f_mat { value = "cast-iron-gg25" }
+  facet "machinekit.purchasing" #f_pn { key = "partNumber" text = "MK-MT-CNC-BASE-560" }
+}

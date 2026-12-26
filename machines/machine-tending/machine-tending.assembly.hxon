@@ -1,0 +1,186 @@
+// Multi-machine CNC tending workcell showcasing cross-machine .assembly.hxon sub-assembly composition
+// (machines/robot-arm/robot-arm.assembly.hxon via ComponentAssembly.asDescriptor) + BT30 CNC mill +
+// slotted parts infeed table + kinematic prismatic billet tending drawer (0..200mm) verified via checkSweep.
+assembly "Multi-Machine CNC Tending Cell" #mt_cell {
+  length_unit = "mm"
+
+  use "enclosure" { component = "machinekit:enclosure" version = "1" }
+  use "worktable" { component = "machinekit:worktable" version = "1" }
+  use "robot_arm_sub" { component = "machines.robot-arm" version = "1.0.0" }
+  use "cnc_base" { component = "machines.machine-tending.cnc-column-base" version = "1.0.0" }
+  use "mill_head" { component = "machinekit:mill-head" version = "1" }
+  use "drawer_tray" { component = "machines.machine-tending.tending-drawer-tray" version = "1.0.0" }
+
+  param "enclosure_width" { value = 2600mm export = true }
+  param "spindle_power" { value = 2200W export = true }
+  param "robot_pedestal_height" { value = 700mm export = true }
+
+  component "Tending Cell Safety Enclosure" #enclosure {
+    of = "enclosure"
+    x = 0mm
+    y = 0mm
+    z = 0mm
+    set "widthMm" { value = param.enclosure_width.value }
+    set "depthMm" { value = 1800mm }
+    set "heightMm" { value = 2200mm }
+    set "hasInterlockDoor" { value = true }
+    set "hasFumePort" { value = true }
+    set "series" { value = "4040" }
+  }
+
+  component "6-Axis Industrial Robot Arm Sub-Assembly" #robot_arm_unit {
+    of = "robot_arm_sub"
+    x = -100mm
+    y = 0mm
+    z = 0mm
+    set "pedestal_height" { value = param.robot_pedestal_height.value }
+    set "reach_mm" { value = 900mm }
+  }
+
+  component "Slotted Parts Infeed Table" #infeed_table {
+    of = "worktable"
+    x = -820mm
+    y = 0mm
+    z = 0mm
+    set "kind" { value = "slotted" }
+    set "widthMm" { value = 600mm }
+    set "depthMm" { value = 900mm }
+    set "heightMm" { value = 800mm }
+  }
+
+  component "Prismatic Billet Tending Drawer" #tending_drawer {
+    of = "drawer_tray"
+    x = -820mm
+    y = -200mm
+    z = 800mm
+    set "tray_width" { value = 320mm }
+    set "tray_depth" { value = 260mm }
+    set "tray_height" { value = 45mm }
+    set "wall_thickness" { value = 14mm }
+  }
+
+  component "CNC Mill Cast Base & Column" #cnc_base {
+    of = "cnc_base"
+    x = 720mm
+    y = 120mm
+    z = 0mm
+    set "bed_width" { value = 560mm }
+    set "bed_depth" { value = 520mm }
+    set "bed_height" { value = 760mm }
+    set "column_width" { value = 240mm }
+    set "column_depth" { value = 200mm }
+    set "column_height" { value = 740mm }
+  }
+
+  component "BT30 2.2kW CNC Milling Spindle Head" #mill_head {
+    of = "mill_head"
+    x = 720mm
+    y = 180mm
+    z = 1160mm
+    yaw = 180deg
+    set "taper" { value = "BT30" }
+    set "powerW" { value = param.spindle_power.value }
+    set "maxRpm" { value = 12000 }
+    set "quillTravelMm" { value = 120mm }
+    set "hasDrawbar" { value = true }
+  }
+
+  mate "BT30 Mill Head on CNC Column" #m_mill_column {
+    from = "cnc_base.head_mount"
+    to = "mill_head.mount"
+    kind = "fixed"
+  }
+  mate "Billet Tending Drawer Y-Shuttle" #j_tending_drawer {
+    from = "infeed_table.top_surface"
+    to = "tending_drawer.base_mount"
+    kind = "prismatic"
+    axis = "y"
+    min = 0mm
+    max = 200mm
+    value = 0mm
+    home = 100mm
+  }
+
+  connection "400V Cell Mains to Tending Robot Power" #conn_robot_power {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "robot_arm_unit.power_in"
+    spec = "5x4mm2 400V 3-phase shielded robot controller mains"
+    length = 4000mm
+  }
+  connection "230V Cell Mains to CNC Mill Cabinet Power" #conn_cnc_power {
+    kind = "electrical.power"
+    from = "enclosure.power_in"
+    to = "cnc_base.power_bus"
+    spec = "3x2.5mm2 shielded 230V CNC power & VFD feeder"
+    length = 2800mm
+  }
+  connection "2.2kW BT30 Spindle VFD Drive Cable" #conn_spindle_power {
+    kind = "electrical.power"
+    from = "cnc_base.power_bus"
+    to = "mill_head.power_in"
+    spec = "4x1.5mm2 shielded VFD spindle motor umbilical"
+    length = 1600mm
+  }
+  connection "6.5-Bar Pneumatic Drawbar & Chip Air-Blast" #conn_air_blast {
+    kind = "fluid.pneumatic"
+    from = "cnc_base.air_supply"
+    to = "mill_head.air_blast"
+    spec = "8mm PU 6.5-bar power drawbar & spindle air-blast line"
+    length = 1800mm
+  }
+  connection "Cell Safety Door Interlock-IO Bus" #conn_interlock_io {
+    kind = "electrical.safety-io"
+    from = "enclosure.interlock_io"
+    to = "cnc_base.io_panel"
+    spec = "Dual-channel Cat3 PLd safety door & CNC cycle-interlock bus"
+    length = 3400mm
+  }
+
+  bomItem "6061-T6 Raw Aluminum Billet Trays (12-Pocket Anodized)" #bom_billet_trays {
+    partNumber = "MK-MT-TRAY-6061-12"
+    quantity = 4
+    unit = "ea"
+    category = "tooling"
+    manufacturer = "MachineKit Workholding"
+    forOccurrence = "infeed_table"
+  }
+  bomItem "BT30-ER32 Balanced CNC Toolholder Set with Pull Studs" #bom_bt30_holders {
+    partNumber = "MK-TOOL-BT30-ER32"
+    quantity = 6
+    unit = "ea"
+    category = "tooling"
+    manufacturer = "Haimer"
+    forOccurrence = "mill_head"
+  }
+  bomItem "Machine-Tending Cell Safety PLC & Profinet I/O Master" #bom_cell_plc {
+    partNumber = "MK-PLC-TEND-PN24"
+    quantity = 1
+    unit = "ea"
+    category = "controller"
+    manufacturer = "Siemens"
+    forOccurrence = "enclosure"
+  }
+  bomItem "Pneumatic Self-Centering CNC Machine Vise (125mm Jaw)" #bom_cnc_vise {
+    partNumber = "MK-VISE-PNE-125"
+    quantity = 1
+    unit = "ea"
+    category = "workholding"
+    manufacturer = "Schunk"
+    forOccurrence = "cnc_base"
+  }
+  bomItem "125mm Coolant Mist & Chip Fume Extractor Unit" #bom_mist_extractor {
+    partNumber = "MK-MIST-EXH-125"
+    quantity = 1
+    unit = "ea"
+    category = "equipment"
+    manufacturer = "Filtermist"
+    forOccurrence = "enclosure"
+  }
+
+  port "floor_mount" { target = "enclosure.floor_mount" }
+  port "robot_tcp" { target = "robot_arm_unit.tcp" }
+  port "spindle_nose" { target = "mill_head.spindle_nose" }
+  port "infeed_surface" { target = "infeed_table.top_surface" }
+  port "exhaust_port" { target = "enclosure.exhaust_port" }
+}
