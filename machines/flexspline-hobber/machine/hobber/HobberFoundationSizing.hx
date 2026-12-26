@@ -29,23 +29,15 @@ class HobberFoundationSizing {
   static inline final LIFT_POINT_COUNT = 4;
   static inline final COLUMN_LIFT_PROPOSED_Y_MM = 60;
 
-  static final resolvedCache = new Map<String, HobberSizedFoundation>();
+  static final resolvedCache = new machinekit.cache.Memo<HobberSizedFoundation>("hobber-foundation-sizing", 16,
+    value -> {
+      body: value.body.copy(),
+      placements: value.placements.copy(),
+      liftingPoints: value.liftingPoints.copy()
+    });
 
   public static function resolve(skeleton:HobberSkeleton, kind:String):HobberSizedFoundation {
-    var cacheKey = skeleton.key() + "|" + kind;
-    var cached = resolvedCache.get(cacheKey);
-    if (cached != null) return {
-      body: cached.body.copy(),
-      placements: cached.placements.copy(),
-      liftingPoints: cached.liftingPoints.copy()
-    };
-    var result = resolveUncached(skeleton, kind);
-    resolvedCache.set(cacheKey, result);
-    return {
-      body: result.body.copy(),
-      placements: result.placements.copy(),
-      liftingPoints: result.liftingPoints.copy()
-    };
+    return resolvedCache.get(skeleton.key() + "|" + kind, () -> resolveUncached(skeleton, kind));
   }
 
   static function resolveUncached(skeleton:HobberSkeleton, kind:String):HobberSizedFoundation {

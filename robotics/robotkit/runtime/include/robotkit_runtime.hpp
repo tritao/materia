@@ -489,7 +489,7 @@ private:
         std::vector<RuntimeTrajectoryPoint> points;
         bool host_certified=false;
     };
-    std::optional<PendingDeviceRestart> pending_device_restart_;
+    std::unique_ptr<PendingDeviceRestart> pending_device_restart_;
 
     /**
      * Each channel's output as its device sees it: the safe value until an event fires on it, then

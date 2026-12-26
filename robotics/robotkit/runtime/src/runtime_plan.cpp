@@ -235,7 +235,7 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &incoming) {
         const bool device=endpoint_->executes_trajectory_queue();
         if(device && incoming.path_clock.restart_from_held) {
             if(!pending_device_restart_ || pending_device_restart_->source->sequence!=incoming.sequence) {
-                pending_device_restart_.emplace(PendingDeviceRestart{std::make_shared<const PlanRequest>(incoming), {}, {}, false});
+                pending_device_restart_=std::make_unique<PendingDeviceRestart>(PendingDeviceRestart{std::make_shared<const PlanRequest>(incoming), {}, {}, false});
             }
         } else pending_device_restart_.reset();
         if(pending_device_restart_ && pending_device_restart_->source->plan_id!=incoming.plan_id)
@@ -270,7 +270,7 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &incoming) {
             !supports_trajectory_queue())
             return RK_ERROR_UNSUPPORTED;
         const bool ends_at_rest = plan.ends_at_rest;
-        std::optional<PendingDeviceRestart> retired_device_restart;
+        std::unique_ptr<PendingDeviceRestart> retired_device_restart;
         std::vector<RuntimeTrajectoryPoint> added;
         if(host_certified)added=pending_device_restart_->points;
         else {
@@ -716,7 +716,6 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &incoming) {
         // Release the retired source/certificate buffers after owner/state/queue
         // locks unwind, rather than on the latency-sensitive owner path.
         retired_device_restart=std::move(pending_device_restart_);
-        pending_device_restart_.reset();
         return RK_OK;
     } catch (const std::bad_alloc &) {
         return RK_ERROR_OUT_OF_MEMORY;
