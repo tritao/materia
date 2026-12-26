@@ -6,6 +6,8 @@ rootPackage = "bimkit.geometry"
 name = "bimkit.geometry"
 
 [dependencies]
+"archkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "bimkit" = { workspace = true }
 "cadkit" = { workspace = true }
+"componentkit" = { workspace = true }

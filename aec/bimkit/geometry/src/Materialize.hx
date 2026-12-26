@@ -1,5 +1,6 @@
 package bimkit.geometry;
 
+import archkit.OpeningBlueprint;
 import bimkit.BimDocument;
 import bimkit.BimSchema;
 import bimkit.IfcExporter;
@@ -13,6 +14,7 @@ import cadkit.parametric.ElementReference;
 import cadkit.parametric.Placement;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
+import componentkit.Blueprint;
 
 class Materialize {
   // Published IFC property set names are part of the interchange format.
@@ -327,6 +329,36 @@ class Materialize {
   public static function opening(model:BimDocument, buildingId:String, storey:Element, wall:Element,
       w:Wall, o:bimkit.core.Opening, types:Map<String, Definition>):cadkit.parametric.InstanceElement {
     return hosted(model, buildingId, storey, wall, w.assembly.thickness, o.along - w.startTrim, o, types);
+  }
+
+  /** Compile and host an ADR-006 opening `Blueprint` (`WindowBlueprint` or `DoorBlueprint`)
+      onto `wall` via `BlueprintCompiler`, preserving wall boolean cuts and IFC GUID parity. */
+  public static function hostedBlueprint(model:BimDocument, buildingId:String, storey:Element, wall:Element,
+      along:Float, sill:Float, id:String, label:String, blueprint:Blueprint,
+      types:Map<String, Definition>):Result<cadkit.parametric.InstanceElement, String> {
+    final hash = blueprint.hash();
+    final name = '${blueprint.componentId}-${hash.substr(0, 16)}';
+    final cached = types.get(name);
+    final type = if (cached != null) cached else {
+      final created = try OpeningDefinition.fromBlueprint(model.cad, name, blueprint);
+      types.set(name, created);
+      created;
+    };
+    final door = OpeningDefinition.isDoorBlueprint(blueprint);
+    final instance = door ? model.createDoor(label, type) : model.createWindow(label, type);
+    tag(buildingId, instance, id);
+    if (model.cad.hasActiveTransaction()) _ = model.stageAddToStorey(storey.id, instance.id);
+    else model.addToStorey(storey.id, instance.id);
+    model.hostOpening(instance, wall.id, along, sill);
+    return Ok(instance);
+  }
+
+  /** Bridge a `bimkit.core.Opening` through `OpeningBlueprint` + `BlueprintCompiler` and host it on `wall`. */
+  public static function hostedOpeningBlueprint(model:BimDocument, buildingId:String, storey:Element, wall:Element,
+      wallDepth:Float, along:Float, o:bimkit.core.Opening, types:Map<String, Definition>,
+      ?wallFace:String):Result<cadkit.parametric.InstanceElement, String> {
+    final bp = try OpeningBlueprint.fromOpening(o, wallDepth, wallFace);
+    return hostedBlueprint(model, buildingId, storey, wall, along, o.sill, o.id, o.label, bp, types);
   }
 
   internal static function hosted(model:BimDocument, buildingId:String, storey:Element, wall:Element, t:Float,

@@ -6,6 +6,10 @@ rootPackage = "bimkit.geometry.tests"
 name = "bimkit-geometry-tests"
 
 [dependencies]
+"archkit" = { workspace = true }
+"bimkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
 "cadkit" = { workspace = true }
+"componentkit" = { workspace = true }
 "terrainkit" = { workspace = true }
