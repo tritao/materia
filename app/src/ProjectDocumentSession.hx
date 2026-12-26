@@ -13,7 +13,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import cadkit.parametric.InstanceElement;
-import componentkit.ComponentRegistry;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
@@ -611,81 +610,10 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     openMechanical(absolute, parsed, parts, owner:);
   }
 
-  internal function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void {
-    final built = switch buildBlueprintRegistry(absolute, owner, source) {
-      case Ok(v): v;
-      case Err(reason): throw new Exception(reason);
-    };
-    final ownerDoc = createDocument();
-    final bpSession = new BlueprintAssemblySession(null, null, ownerDoc.history);
-    var next:Null<EditorScene> = null;
-    var nextSensors:Null<SensorConfiguration> = null;
-    var handedOff = false;
-    try {
-      if (bpSession.open(source, built.registry, built.resolver) is Err(reason)) {
-        throw new Exception(reason);
-      }
-      if (absolute != null) bpSession.attachPath(absolute, owner == null ? null : [owner.path]);
-      blueprintSceneRevision = generation + 1;
-      final prepared = BlueprintSimulationBridge.prepare(bpSession, blueprintSceneRevision);
-      next = new EditorScene(prepared.records, ownerDoc, null, prepared.meshes, viewOnly: true);
-      next.prepareCadDetails();
-      nextSensors = new SensorConfiguration(null, ownerDoc);
-      handedOff = true;
-      replace(next, nextSensors, absolute, null, ownerDoc);
-      blueprintAssembly = bpSession;
-      installBlueprintAssembly(prepared, next);
-      final targetScene = next;
-      bpSession.onChanged = () -> syncBlueprintScene(bpSession, targetScene);
-      bpSession.onIntegrityOverlayChanged = () -> {
-        if (blueprintAssembly == bpSession && !bpSession.closed) {
-          BlueprintScene.applyIntegrityHighlights(targetScene, bpSession.integrityOverlay);
-        }
-      };
-    } catch (error:Exception) {
-      if (!handedOff) {
-        if (next != null) next.dispose();
-        if (nextSensors != null) nextSensors.dispose();
-      }
-      bpSession.close();
-      throw error;
-    }
-  }
+  internal function openBlueprintAssembly(absolute:Null<String>, source:String, ?owner:DesignProject):Void
+    ProjectBlueprintController.openBlueprintAssembly(this, absolute, source, owner);
 
-  function installBlueprintAssembly(prepared:BlueprintSimulationBridge.PreparedBlueprintScene,
-      target:EditorScene):Void {
-    blueprintSimModel = prepared.simModel;
-    final definition = prepared.assemblyDefinition;
-    final physical = prepared.physical;
-    if (definition != null && physical != null) {
-      projectPhysical = physical;
-      ProjectAssemblyController.configureAssembly(this, target, definition);
-      ProjectAssemblyController.installAssemblyRuntime(this, definition,
-        new AssemblyState(definition, prepared.assemblyState), prepared.localCentersByDefinition,
-        prepared.metresPerUnit);
-    } else {
-      projectPhysical = null;
-      ProjectAssemblyController.configureAssembly(this, target, null);
-      ProjectAssemblyController.installAssemblyRuntime(this, null, null, null, prepared.metresPerUnit);
-    }
-  }
-
-  function syncBlueprintScene(bpSession:BlueprintAssemblySession, target:EditorScene):Void {
-    if (blueprintAssembly != bpSession || bpSession.closed) return;
-    final prepared = BlueprintSimulationBridge.prepare(bpSession, ++blueprintSceneRevision);
-    for (record in prepared.records) {
-      final previous = target.object(record.id);
-      if (previous != null) {
-        record.visible = previous.visible;
-        record.hiddenBy = previous.hiddenBy.copy();
-      }
-    }
-    target.replaceGeneratedGeometry(prepared.records, prepared.meshes);
-    installBlueprintAssembly(prepared, target);
-    BlueprintScene.applyIntegrityHighlights(target, bpSession.integrityOverlay);
-  }
-
-  /** Scene object ID for an assembly occurrence (`blueprint:<id>` for ADR-006 assemblies, `project:<id>` otherwise). */
+  /** Scene object ID for an assembly occurrence (`blueprint:<id>` for blueprint assemblies, `project:<id>` otherwise). */
   public function assemblySceneId(occurrenceId:String):String
     return blueprintAssembly != null ? BlueprintScene.objectId(occurrenceId) : ProjectSceneId.of(occurrenceId);
 
@@ -699,12 +627,8 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** Re-discover project `.part.hxon` files and retry unresolved packages in the active blueprint assembly. */
-  public function retryBlueprintRegistry():Result<projectkit.authoring.ComponentAssembly.EvaluatedAssembly, String> {
-    final bp = blueprintAssembly;
-    if (bp == null) return Err("No open blueprint assembly");
-    final built = try buildBlueprintRegistry(path, designProject, bp.source);
-    return bp.retryWithRegistry(built.registry, built.resolver);
-  }
+  public function retryBlueprintRegistry():Result<projectkit.authoring.ComponentAssembly.EvaluatedAssembly, String>
+    return ProjectBlueprintController.retryBlueprintRegistry(this);
 
   /** Dismiss any pending external-file-change notice without overwriting unsaved edits. */
   public function dismissExternalChangeNotice():Void externalChangeNotice = null;
@@ -713,16 +637,11 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
    * Start (or update) a session-owned native OS `HxonFileWatcher` watching all directories for the
    * open `.hxon` document (and its imported kits, variant layers, or site buildings).
    */
-  public function startFileWatch(?onWake:Void->Void):Bool {
-    if (fileWatcher == null) fileWatcher = new HxonFileWatcher(onWake);
-    return fileWatcher.watch(watchedHxonDirectories());
-  }
+  public function startFileWatch(?onWake:Void->Void):Bool
+    return ProjectExternalReloadController.startFileWatch(this, onWake);
 
   /** Synchronize the session-owned watcher, if active, with the current document's watched directories. */
-  public function syncFileWatch():Bool {
-    final active = fileWatcher;
-    return active == null ? false : active.watch(watchedHxonDirectories());
-  }
+  public function syncFileWatch():Bool return ProjectExternalReloadController.syncFileWatch(this);
 
   /** Whether a session-owned OS file watcher is currently active. */
   public function isWatchingFiles():Bool return fileWatcher != null && fileWatcher.isWatching();
@@ -733,386 +652,30 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   }
 
   /** Drain and apply any queued OS file-watcher changes on the caller's tick. */
-  public function pollFileWatch():Bool {
-    final active = fileWatcher;
-    if (active == null || !active.isWatching()) return false;
-    final pending = active.takePending();
-    if (pending.paths.length == 0 && !pending.rescan) return false;
-    final changed = applyExternalHxonChanges(pending.paths, pending.rescan);
-    if (changed) _ = syncFileWatch();
-    return changed;
-  }
+  public function pollFileWatch():Bool return ProjectExternalReloadController.pollFileWatch(this);
 
   /** Directories watched for live external HXON hot-reload of the currently open document. */
-  public function watchedHxonDirectories():Array<String> {
-    final currentPath = path;
-    if (currentPath == null || !currentPath.endsWith(".hxon")) return [];
-    final dirs:Array<String> = [];
-    function addParent(filePath:String):Void {
-      final parent = std.fs.Path.of(filePath).parent()?.toString();
-      if (parent != null && parent != "" && !dirs.contains(parent)) dirs.push(parent);
-    }
-    final bp = blueprintAssembly;
-    if (bp != null) {
-      final projectDir = designProject == null ? null : std.fs.Path.of(designProject.path).parent()?.toString();
-      final assemblyDir = std.fs.Path.of(currentPath).parent()?.toString();
-      final scanDir = projectDir ?? assemblyDir;
-      if (scanDir != null) {
-        dirs.push(scanDir);
-        for (sibling in BlueprintAssemblySession.referencedSiblingDirs(scanDir, bp.source)) {
-          if (!dirs.contains(sibling)) dirs.push(sibling);
-        }
-      }
-      return dirs;
-    }
-    final openSite = site;
-    if (openSite != null) {
-      addParent(currentPath);
-      for (dep in openSite.referencedBuildingPaths) addParent(dep);
-      return dirs;
-    }
-    final editing = architecture;
-    if (editing != null) {
-      addParent(currentPath);
-      final layers = variant;
-      if (layers != null) for (layer in layers.layers) addParent(layer.path);
-      for (imp in editing.importedFilePaths()) addParent(imp);
-      return dirs;
-    }
-    if (scene.part != null) {
-      addParent(currentPath);
-      final layers = variant;
-      if (layers != null) for (layer in layers.layers) addParent(layer.path);
-    }
-    return dirs;
-  }
+  public function watchedHxonDirectories():Array<String>
+    return ProjectExternalReloadController.watchedHxonDirectories(this);
 
   /** Explicitly reload the active HXON document from disk, discarding unsaved local edits. */
-  public function reloadFromDisk():Bool {
-    final currentPath = path;
-    if (currentPath == null || !currentPath.endsWith(".hxon")) return false;
-    final bp = blueprintAssembly;
-    if (bp != null) {
-      final diskText = switch std.fs.Files.readText(currentPath) {
-        case Ok(content): content;
-        case Err(_): return false;
-      };
-      final built = switch buildBlueprintRegistry(currentPath, designProject, diskText) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
-      if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
-        document.markSaved();
-        scene.markSaved();
-        externalChangeNotice = null;
-        return true;
-      }
-      return false;
-    }
-    final openSite = site;
-    if (openSite != null) {
-      final diskText = switch std.fs.Files.readText(currentPath) {
-        case Ok(content): content;
-        case Err(_): return false;
-      };
-      switch openSite.reloadExternal(diskText, currentPath) {
-        case Ok(prepared):
-          scene.replaceGeneratedGeometry(prepared.records, prepared.meshes);
-          savedSource = diskText;
-          document.markSaved();
-          scene.markSaved();
-          externalChangeNotice = null;
-          _ = syncFileWatch();
-          return true;
-        case Err(_):
-          return false;
-      }
-    }
-    final editing = architecture;
-    if (editing != null) {
-      if (reloadBuildingFromDisk(editing, currentPath)) {
-        _ = syncFileWatch();
-        return true;
-      }
-      return false;
-    }
-    if (scene.part != null) {
-      open(currentPath);
-      externalChangeNotice = null;
-      return true;
-    }
-    return false;
-  }
-
-  function reloadBuildingFromDisk(editing:ArchitectureSession, currentPath:String):Bool {
-    final nextVariant = switch loadVariantSafe(currentPath) {
-      case Ok(v): v;
-      case Err(_): return false;
-    };
-    final nextSource = if (nextVariant != null) nextVariant.source else switch std.fs.Files.readText(currentPath) {
-      case Ok(content): content;
-      case Err(_): return false;
-    };
-    final nextImportBase = nextVariant != null && nextVariant.layers.length > 0 ? nextVariant.layers[0].path
-      : currentPath;
-    if (editing.reloadExternal(nextSource, nextImportBase).isErr()) return false;
-    variant = nextVariant;
-    savedSource = nextVariant == null ? nextSource : null;
-    document.markSaved();
-    scene.markSaved();
-    externalChangeNotice = null;
-    return true;
-  }
+  public function reloadFromDisk():Bool return ProjectExternalReloadController.reloadFromDisk(this);
 
   /**
    * Apply externally modified `.hxon` file events on the UI thread. Self-triggered saves are
    * suppressed by comparing disk text against the open buffer; dirty root buffers are never
    * clobbered and instead publish `externalChangeNotice`.
    */
-  public function applyExternalHxonChanges(changedPaths:Array<String>, rescan:Bool = false):Bool {
-    final currentPath = path;
-    if (currentPath == null || !currentPath.endsWith(".hxon")) return false;
-    if (!rescan && changedPaths.length == 0) return false;
+  public function applyExternalHxonChanges(changedPaths:Array<String>, rescan:Bool = false):Bool
+    return ProjectExternalReloadController.applyExternalHxonChanges(this, changedPaths, rescan);
 
-    final rootCanonical = canonicalPathOrRaw(currentPath);
-    var rootChanged = rescan;
-    var dependencyChanged = rescan;
-    var lockChanged = rescan;
-    final bp = blueprintAssembly;
-    final lockPath = bp != null ? bp.lockfilePath
-      : (architecture != null ? BlueprintAssemblySession.siblingLockfilePath(currentPath) : null);
-    final lockCanonical = lockPath == null ? null : canonicalPathOrRaw(lockPath);
-    final canonicalChanges:Array<String> = [];
+  /** Target occurrence or variant ID for the active blueprint assembly, or null. */
+  public function selectedBlueprintTarget():Null<String>
+    return ProjectBlueprintController.selectedBlueprintTarget(this);
 
-    for (changed in changedPaths) {
-      final canon = canonicalPathOrRaw(changed);
-      canonicalChanges.push(canon);
-      if (canon == rootCanonical) rootChanged = true;
-      else if (lockCanonical != null && canon == lockCanonical) lockChanged = true;
-      else dependencyChanged = true;
-    }
-
-    if (bp != null) {
-      var updated = false;
-      if (lockChanged && lockPath != null && !bp.isLockfileDirty) {
-        switch std.fs.Files.readText(lockPath) {
-          case Ok(content) if (content != bp.lockfileSource):
-            bp.attachLockfile(content, lockPath, true);
-            updated = true;
-          default:
-        }
-      }
-      if (rootChanged) {
-        switch std.fs.Files.readText(currentPath) {
-          case Ok(diskText) if (diskText != bp.source):
-            if (!isDirty()) {
-              if (buildBlueprintRegistry(currentPath, designProject, diskText) is Ok(built)) {
-                if (bp.reloadExternal(diskText, built.registry, built.resolver).isOk()) {
-                  externalChangeNotice = null;
-                  return true;
-                }
-              }
-            } else {
-              final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
-              if (externalChangeNotice != notice) {
-                externalChangeNotice = notice;
-                updated = true;
-              }
-            }
-          default:
-        }
-      }
-      if (dependencyChanged) {
-        if (retryBlueprintRegistry().isOk()) updated = true;
-      }
-      return updated;
-    }
-
-    final openSite = site;
-    if (openSite != null) {
-      var relevant = rootChanged;
-      if (!relevant) {
-        for (dep in openSite.referencedBuildingPaths) {
-          if (canonicalChanges.contains(canonicalPathOrRaw(dep))) {
-            relevant = true;
-            break;
-          }
-        }
-      }
-      if (!relevant || !openSite.hasExternalDiskChanges(currentPath)) return false;
-      if (isDirty()) {
-        final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
-        if (externalChangeNotice != notice) {
-          externalChangeNotice = notice;
-          return true;
-        }
-        return false;
-      }
-      final diskText = switch std.fs.Files.readText(currentPath) {
-        case Ok(content): content;
-        case Err(_): return false;
-      };
-      return switch openSite.reloadExternal(diskText, currentPath) {
-        case Ok(prepared):
-          scene.replaceGeneratedGeometry(prepared.records, prepared.meshes);
-          savedSource = diskText;
-          document.markSaved();
-          scene.markSaved();
-          externalChangeNotice = null;
-          true;
-        case Err(_):
-          false;
-      };
-    }
-
-    final editing = architecture;
-    if (editing != null) {
-      var relevant = rootChanged;
-      final layers = variant;
-      if (!relevant && layers != null) {
-        for (layer in layers.layers) {
-          if (canonicalChanges.contains(canonicalPathOrRaw(layer.path))) {
-            relevant = true;
-            break;
-          }
-        }
-      }
-      if (!relevant) {
-        for (imp in editing.importedFilePaths()) {
-          if (canonicalChanges.contains(canonicalPathOrRaw(imp))) {
-            relevant = true;
-            break;
-          }
-        }
-      }
-      if (!relevant) {
-        if (lockChanged && editing.delivery.hasBuildingReport) {
-          editing.delivery.refreshFromPlan(editing.plan, currentPath);
-          return true;
-        }
-        return false;
-      }
-
-      final nextVariant = switch loadVariantSafe(currentPath) {
-        case Ok(v): v;
-        case Err(_): return false;
-      };
-      final nextSource = if (nextVariant != null) nextVariant.source else switch std.fs.Files.readText(currentPath) {
-        case Ok(content): content;
-        case Err(_): return false;
-      };
-      final sourceChanged = nextSource != editing.accepted;
-      final importsChanged = editing.hasExternalImportChanges();
-      if (!sourceChanged && !importsChanged) {
-        if (lockChanged && editing.delivery.hasBuildingReport) {
-          editing.delivery.refreshFromPlan(editing.plan, currentPath);
-          return true;
-        }
-        return false;
-      }
-
-      if (isDirty() || editing.hasUnappliedDraft()) {
-        final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
-        if (externalChangeNotice != notice) {
-          externalChangeNotice = notice;
-          return true;
-        }
-        return false;
-      }
-
-      final nextImportBase = nextVariant != null && nextVariant.layers.length > 0 ? nextVariant.layers[0].path
-        : currentPath;
-      if (editing.reloadExternal(nextSource, nextImportBase).isOk()) {
-        variant = nextVariant;
-        savedSource = nextVariant == null ? nextSource : null;
-        document.markSaved();
-        scene.markSaved();
-        externalChangeNotice = null;
-        return true;
-      }
-      return false;
-    }
-
-    if (!rootChanged) return false;
-    final part = scene.part;
-    if (part != null) {
-      switch std.fs.Files.readText(currentPath) {
-        case Ok(diskText) if (diskText != part.current.source):
-          if (!isDirty()) {
-            try {
-              open(currentPath);
-              externalChangeNotice = null;
-              return true;
-            } catch (_:Exception) {
-              return false;
-            }
-          }
-          final notice = 'External edit in ${std.fs.Path.of(currentPath).name()} (unsaved local changes preserved)';
-          if (externalChangeNotice != notice) {
-            externalChangeNotice = notice;
-            return true;
-          }
-        default:
-      }
-    }
-    return false;
-  }
-
-  static function canonicalPathOrRaw(filePath:String):String {
-    return switch std.fs.Files.canonical(filePath) {
-      case Ok(p): p.toString();
-      case Err(_): filePath;
-    };
-  }
-
-  /** Target occurrence or variant ID for the active ADR-006 blueprint assembly, or null. */
-  public function selectedBlueprintTarget():Null<String> {
-    final bp = blueprintAssembly;
-    if (bp == null) return null;
-    return BlueprintScene.targetId(bp, scene.selectedId);
-  }
-
-  /** Inspect the currently selected occurrence or variant when an ADR-006 blueprint assembly is active. */
-  public function inspectSelected():Null<Result<Array<projectkit.authoring.ComponentAssembly.AssemblyParameterState>, String>> {
-    final bp = blueprintAssembly;
-    final target = selectedBlueprintTarget();
-    return (bp == null || target == null) ? null : bp.inspect(target);
-  }
-
-  static function buildBlueprintRegistry(absolute:Null<String>, owner:Null<DesignProject>,
-      ?assemblySource:String):Result<{
-        registry:ComponentRegistry,
-        resolver:String->Result<String, String>
-      }, String> {
-    final registry = new ComponentRegistry();
-    _ = try BlueprintAssemblySession.registerBuiltinBlueprints(registry);
-    final projectDir = owner == null ? null : std.fs.Path.of(owner.path).parent()?.toString();
-    final assemblyDir = absolute == null ? null : std.fs.Path.of(absolute).parent()?.toString();
-    final scanDir = projectDir ?? assemblyDir;
-    if (scanDir != null) {
-      _ = try BlueprintAssemblySession.registerProjectTree(registry, scanDir, absolute);
-      if (assemblySource != null) {
-        _ = try BlueprintAssemblySession.registerReferencedSiblings(registry, scanDir, assemblySource);
-      }
-    }
-    return Ok({registry: registry, resolver: blueprintAssetResolver(scanDir, assemblyDir)});
-  }
-
-  static function blueprintAssetResolver(baseDir:Null<String>,
-      assemblyDir:Null<String>):String->Result<String, String> {
-        return asset -> {
-          if (std.fs.Path.of(asset).isAbsolute() && std.fs.Files.metadata(asset).isOk()) return Ok(asset);
-          if (baseDir != null) {
-            final candidate = std.fs.Path.of(baseDir).join(asset).toString();
-            if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
-          }
-          if (assemblyDir != null && assemblyDir != baseDir) {
-            final candidate = std.fs.Path.of(assemblyDir).join(asset).toString();
-            if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
-          }
-          return Err('Asset "$asset" not found');
-        };
-      }
+  /** Inspect the currently selected occurrence or variant when a blueprint assembly is active. */
+  public function inspectSelected():Null<Result<Array<projectkit.authoring.ComponentAssembly.AssemblyParameterState>, String>>
+    return ProjectBlueprintController.inspectSelected(this);
 
   internal function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
       background:Bool = false, ?owner:DesignProject):Void {
