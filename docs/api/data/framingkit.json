@@ -7637,6 +7637,118 @@
      ]
     },
     {
+     "name": "CircuitIntent",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Authored intent for an electrical or telecom distribution circuit.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "targetIds",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "corridor",
+       "kind": "var",
+       "signature": ":RoutingCorridor",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "circuit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "maxPointsPerCircuit",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "via",
+       "kind": "var",
+       "signature": ":Array<MepWaypoint>",
+       "final": true
+      },
+      {
+       "name": "topology",
+       "kind": "var",
+       "signature": ":CircuitTopology",
+       "final": true
+      },
+      {
+       "name": "loftTrunk",
+       "kind": "var",
+       "signature": ":Null<RoutingCorridor>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, system:String, sourceId:String, targetIds:Array<String>, diameterMm:Float, corridor:RoutingCorridor, label:String = \"\", circuit:String = \"\", maxPointsPerCircuit:Null<Int> = null, via:Array<MepWaypoint> = [], topology:CircuitTopology = Auto, loftTrunk:Null<RoutingCorridor> = null)",
+       "doc": "Authored intent for an electrical or telecom distribution circuit."
+      }
+     ]
+    },
+    {
+     "name": "CircuitTopology",
+     "kind": "enum",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Distribution topology for an electrical or telecom circuit.",
+     "fields": [
+      {
+       "name": "Auto",
+       "kind": "case",
+       "signature": "",
+       "doc": "Telecom defaults to dedicated star conduits; electrical defaults to trunk-and-branch / skirting chains."
+      },
+      {
+       "name": "Star",
+       "kind": "case",
+       "signature": "",
+       "doc": "Independent unbroken conduit from source cabinet/board to every target (ITED star)."
+      },
+      {
+       "name": "TrunkAndBranch",
+       "kind": "case",
+       "signature": "",
+       "doc": "Shared loft trunk with orthogonal wall drops and perimeter skirting chains."
+      }
+     ]
+    },
+    {
      "name": "FrameEnd",
      "kind": "class",
      "file": "aec/framingkit/authoring/src/WorkshopFrame.hx",
@@ -7806,10 +7918,896 @@
      ]
     },
     {
+     "name": "GirderClearance",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Measured minimum clearance between a routed run and a girder or structural beam.",
+     "fields": [
+      {
+       "name": "runId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "obstacleId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "minClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "requiredClearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runId:String, obstacleId:String, minClearanceMm:Float, requiredClearanceMm:Float, ok:Bool)",
+       "doc": "Measured minimum clearance between a routed run and a girder or structural beam."
+      }
+     ]
+    },
+    {
+     "name": "GirderHop",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Automatic clearance detour inserted around a girder, beam, post or overhead obstacle.",
+     "fields": [
+      {
+       "name": "obstacleId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "clearanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hopZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "entryX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "entryY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "exitX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "exitY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(obstacleId:String, direction:String, clearanceMm:Float, hopZ:Float, entryX:Float, entryY:Float, exitX:Float, exitY:Float)",
+       "doc": "Automatic clearance detour inserted around a girder, beam, post or overhead obstacle."
+      }
+     ]
+    },
+    {
      "name": "JunctionCheck",
      "kind": "typedef",
      "file": "aec/framingkit/authoring/src/SteelLayout.hx",
      "alias": "(ResolvedFraming, Map<String, String>) -> Array<WallClash>"
+    },
+    {
+     "name": "ManualRunIntent",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Explicit manual override run preserved verbatim and audited alongside derived routes.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<MepWaypoint>",
+       "final": true
+      },
+      {
+       "name": "startEndpointId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "endEndpointId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, system:String, diameterMm:Float, level:String, points:Array<MepWaypoint>, startEndpointId:String = \"\", endEndpointId:String = \"\")",
+       "doc": "Explicit manual override run preserved verbatim and audited alongside derived routes."
+      }
+     ]
+    },
+    {
+     "name": "MepAnchor",
+     "kind": "enum",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Spatial anchor for an authored MEP endpoint.",
+     "fields": [
+      {
+       "name": "OnWall",
+       "kind": "case",
+       "signature": "(wallId:String, alongMm:Float, heightMm:Float, side:Int, offsetMm:Float, spaceId:Null<String>)",
+       "doc": "Point on a straight wall at `alongMm` from wall start and `heightMm` above storey datum.\n`side` selects the positive (+1), negative (-1) or default interior (0) face; `offsetMm` steps outward from that face\n(negative recesses into the wall cavity); optional `spaceId` disambiguates the facing room."
+      },
+      {
+       "name": "InSpace",
+       "kind": "case",
+       "signature": "(spaceId:String, xMm:Float, yMm:Float, zMm:Float, fromCeiling:Bool)",
+       "doc": "Point inside a room relative to its primary rectangle south-west corner.\nWhen `fromCeiling` is true, `zMm` is measured downward from the room ceiling (negative rises into the loft)."
+      },
+      {
+       "name": "AtPoint",
+       "kind": "case",
+       "signature": "(levelId:String, xMm:Float, yMm:Float, zMm:Float)",
+       "doc": "Direct storey-grid coordinates in mm relative to the storey elevation."
+      },
+      {
+       "name": "ExistingPoint",
+       "kind": "case",
+       "signature": "(servicePointId:String)",
+       "doc": "References an existing `ServicePoint` already authored in the `Plan`."
+      }
+     ]
+    },
+    {
+     "name": "MepEndpoint",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Authored MEP device or termination endpoint.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "device",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "anchor",
+       "kind": "var",
+       "signature": ":MepAnchor",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "circuit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fixture",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "onWall",
+       "kind": "method",
+       "signature": "(id:String, system:String, device:String, wallId:String, alongMm:Float, heightMm:Float, side:Int = 0, offsetMm:Float = 0.0, ?spaceId:String, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "static": true
+      },
+      {
+       "name": "inSpace",
+       "kind": "method",
+       "signature": "(id:String, system:String, device:String, spaceId:String, xMm:Float, yMm:Float, zMm:Float, fromCeiling:Bool = false, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "static": true
+      },
+      {
+       "name": "atPoint",
+       "kind": "method",
+       "signature": "(id:String, system:String, device:String, levelId:String, xMm:Float, yMm:Float, zMm:Float, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "static": true
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(id:String, system:String, device:String, servicePointId:String, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\"):MepEndpoint",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, system:String, device:String, anchor:MepAnchor, label:String = \"\", circuit:String = \"\", diameterMm:Float = 20.0, joint:String = \"\", fixture:String = \"\")",
+       "doc": "Authored MEP device or termination endpoint."
+      }
+     ]
+    },
+    {
+     "name": "MepPlanIntent",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Complete authored MEP routing intent for a building plan.",
+     "fields": [
+      {
+       "name": "endpoints",
+       "kind": "var",
+       "signature": ":Array<MepEndpoint>",
+       "final": true
+      },
+      {
+       "name": "circuits",
+       "kind": "var",
+       "signature": ":Array<CircuitIntent>",
+       "final": true
+      },
+      {
+       "name": "pipes",
+       "kind": "var",
+       "signature": ":Array<PipeIntent>",
+       "final": true
+      },
+      {
+       "name": "manualRuns",
+       "kind": "var",
+       "signature": ":Array<ManualRunIntent>",
+       "final": true
+      },
+      {
+       "name": "withoutEndpoints",
+       "kind": "method",
+       "signature": "(removedIds:Array<String>):MepPlanIntent",
+       "doc": "Return a copy with the listed endpoint IDs removed and pruned cleanly from circuits and pipes."
+      },
+      {
+       "name": "withoutSpace",
+       "kind": "method",
+       "signature": "(spaceId:String, ?plan:Plan):MepPlanIntent",
+       "doc": "Return a copy with all endpoints hosted by `spaceId` removed (including wall endpoints facing `spaceId`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(endpoints:Array<MepEndpoint> = [], circuits:Array<CircuitIntent> = [], pipes:Array<PipeIntent> = [], manualRuns:Array<ManualRunIntent> = [])",
+       "doc": "Complete authored MEP routing intent for a building plan."
+      }
+     ]
+    },
+    {
+     "name": "MepRouter",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Deterministic, headless orthogonal 3D MEP routing engine over `Plan` and `ResolvedFraming`.",
+     "fields": [
+      {
+       "name": "extractObstacles",
+       "kind": "method",
+       "signature": "(plan:Plan, framing:ResolvedFraming):Result<Array<RoutingObstacle>, String>",
+       "static": true,
+       "doc": "Extract all framing, opening, roof, hatch, beam, column and service-box obstacle envelopes."
+      },
+      {
+       "name": "route",
+       "kind": "method",
+       "signature": "(plan:Plan, intent:MepPlanIntent, ?framing:ResolvedFraming):Result<RoutedMep, String>",
+       "static": true,
+       "doc": "Derive orthogonal, framing-coordinated 3D MEP routes from authored intent."
+      }
+     ]
+    },
+    {
+     "name": "MepWaypoint",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Pinned 3D waypoint in building coordinates (mm) preserved verbatim along a routed path.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, id:String = \"\", level:String = \"\"):MepWaypoint",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, id:String = \"\", level:String = \"\")",
+       "doc": "Pinned 3D waypoint in building coordinates (mm) preserved verbatim along a routed path."
+      }
+     ]
+    },
+    {
+     "name": "PipeIntent",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Authored intent for a plumbing or HVAC pipe/duct run.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fromId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "corridor",
+       "kind": "var",
+       "signature": ":RoutingCorridor",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "minSlopePercent",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "via",
+       "kind": "var",
+       "signature": ":Array<MepWaypoint>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, system:String, fromId:String, toId:String, diameterMm:Float, corridor:RoutingCorridor, label:String = \"\", minSlopePercent:Null<Float> = null, via:Array<MepWaypoint> = [])",
+       "doc": "Authored intent for a plumbing or HVAC pipe/duct run."
+      }
+     ]
+    },
+    {
+     "name": "RoutedMep",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Complete routed MEP network, compatibility views, exporters and verification diagnostics.",
+     "fields": [
+      {
+       "name": "runs",
+       "kind": "var",
+       "signature": ":Array<RoutedRun>",
+       "final": true
+      },
+      {
+       "name": "endpoints",
+       "kind": "var",
+       "signature": ":Array<RoutedPoint>",
+       "final": true
+      },
+      {
+       "name": "clashes",
+       "kind": "var",
+       "signature": ":Array<ServiceClash>",
+       "final": true
+      },
+      {
+       "name": "slopeViolations",
+       "kind": "var",
+       "signature": ":Array<SlopeViolation>",
+       "final": true
+      },
+      {
+       "name": "girderClearances",
+       "kind": "var",
+       "signature": ":Array<GirderClearance>",
+       "final": true
+      },
+      {
+       "name": "totalLengthM",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "totalBends",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "totalGirderHops",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(id:String):Null<RoutedRun>"
+      },
+      {
+       "name": "toServiceSegments",
+       "kind": "method",
+       "signature": "():Array<ServiceSegment>"
+      },
+      {
+       "name": "toServiceRoutes",
+       "kind": "method",
+       "signature": "():ServiceRoutes"
+      },
+      {
+       "name": "toServiceReview",
+       "kind": "method",
+       "signature": "():ServiceReview"
+      },
+      {
+       "name": "toHxon",
+       "kind": "method",
+       "signature": "(?plan:Plan):String",
+       "doc": "Emit valid HXON `servicePoint` and `serviceRun` blocks compatible with `Plan.load` and `ServiceLayout`."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runs:Array<RoutedRun>, endpoints:Array<RoutedPoint>, clashes:Array<ServiceClash>, slopeViolations:Array<SlopeViolation>, girderClearances:Array<GirderClearance>)",
+       "doc": "Complete routed MEP network, compatibility views, exporters and verification diagnostics."
+      }
+     ]
+    },
+    {
+     "name": "RoutedPoint",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Resolved 3D vertex along a derived or manual MEP route.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "device",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "circuit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fixture",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toServicePoint",
+       "kind": "method",
+       "signature": "():ServicePoint"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, level:String, x:Float, y:Float, z:Float, device:String = \"\", circuit:String = \"\", joint:String = \"\", fixture:String = \"\")",
+       "doc": "Resolved 3D vertex along a derived or manual MEP route."
+      }
+     ]
+    },
+    {
+     "name": "RoutedRun",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Single derived or manual MEP conduit/pipe run with polyline geometry and audit metadata.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "system",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "diameterMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "corridor",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<RoutedPoint>",
+       "final": true
+      },
+      {
+       "name": "lengthM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bendCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "girderHops",
+       "kind": "var",
+       "signature": ":Array<GirderHop>",
+       "final": true
+      },
+      {
+       "name": "manual",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "toServiceSegments",
+       "kind": "method",
+       "signature": "():Array<ServiceSegment>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, system:String, diameterMm:Float, level:String, corridor:String, points:Array<RoutedPoint>, lengthM:Float, bendCount:Int, girderHops:Array<GirderHop>, manual:Bool = false)",
+       "doc": "Single derived or manual MEP conduit/pipe run with polyline geometry and audit metadata."
+      }
+     ]
+    },
+    {
+     "name": "RoutingCorridor",
+     "kind": "enum",
+     "file": "aec/framingkit/authoring/src/MepIntent.hx",
+     "doc": "Routing corridor policy governing elevation, lateral zone and obstacle clearance for an MEP run.",
+     "fields": [
+      {
+       "name": "HollowSkirting",
+       "kind": "case",
+       "signature": "(heightMm:Float, insetMm:Float)",
+       "doc": "Perimeter hollow skirting channel at `heightMm` above storey datum (or finished floor when inside the skirting band),\nstepped `insetMm` into the skirting from the finished room wall face."
+      },
+      {
+       "name": "LoftTrunk",
+       "kind": "case",
+       "signature": "(dropBelowCeilingMm:Float, girderClearanceMm:Float)",
+       "doc": "Overhead ceiling/loft trunk offset by `dropBelowCeilingMm` below the ceiling lining (negative rises above the ceiling\ninto the loft void, matching `ServiceLayout` `drop`), maintaining at least `girderClearanceMm` around overhead steel."
+      },
+      {
+       "name": "ServiceChase",
+       "kind": "case",
+       "signature": "(wallId:String)",
+       "doc": "Dedicated vertical/horizontal service chase or workshop service frame hosted on `wallId`."
+      },
+      {
+       "name": "WallCavity",
+       "kind": "case",
+       "signature": "",
+       "doc": "Interior wall framing cavity, routed clear of wall openings and studs."
+      },
+      {
+       "name": "UnderSlab",
+       "kind": "case",
+       "signature": "(depthMm:Float)",
+       "doc": "Below-slab horizontal distribution at `depthMm` below the storey datum."
+      }
+     ]
+    },
+    {
+     "name": "RoutingObstacle",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Extracted physical obstacle envelope used for routing and clash screening.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "box",
+       "kind": "var",
+       "signature": ":OrientedBox",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, role:String, minX:Float, maxX:Float, minY:Float, maxY:Float, minZ:Float, maxZ:Float, box:OrientedBox)",
+       "doc": "Extracted physical obstacle envelope used for routing and clash screening."
+      }
+     ]
+    },
+    {
+     "name": "SlopeViolation",
+     "kind": "class",
+     "file": "aec/framingkit/authoring/src/MepRouter.hx",
+     "doc": "Recorded slope audit violation on a gravity drain segment.",
+     "fields": [
+      {
+       "name": "runId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "segmentIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "actualSlopePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minSlopePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runId:String, segmentIndex:Int, actualSlopePercent:Float, minSlopePercent:Float, message:String)",
+       "doc": "Recorded slope audit violation on a gravity drain segment."
+      }
+     ]
     },
     {
      "name": "SteelEdit",

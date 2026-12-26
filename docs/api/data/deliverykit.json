@@ -96,6 +96,13 @@
        "doc": "Reconciles a batch of named `Blueprint` entries into one `QuantityAccount`, rejecting duplicate paths."
       },
       {
+       "name": "fromPlan",
+       "kind": "method",
+       "signature": "(plan:Plan, ?options:BlueprintBomOptions):Result<QuantityAccount, String>",
+       "static": true,
+       "doc": "Evaluates all standard modelled AEC component blueprints in `plan` (windows, doors, electrical/ITED\ncabinets, HVAC indoor/outdoor units, sanitary fixtures, kitchen cabinets, and prefabricated water\nservice frames including recursive `SubAssembly` children) and reconciles them into a `QuantityAccount`."
+      },
+      {
        "name": "fromAssembly",
        "kind": "method",
        "signature": "(assembly:EvaluatedAssembly, ?options:BlueprintBomOptions):Result<QuantityAccount, String>",
@@ -311,6 +318,181 @@
        "kind": "method",
        "signature": "(productId:String, productName:String, offerName:String, supplierName:String, widthMm:Float, lengthMm:Float, packSheets:Int = 1, packPriceExVat:Float, vatPercent:Float = 23.0, freightExVat:Float = 0.0, minimumPacks:Int = 1)",
        "doc": "Explicit board / lining sheet offer specification used when no external `SupplyCatalog` offer overrides it."
+      }
+     ]
+    },
+    {
+     "name": "BuildingBudgetEntry",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteBudget.hx",
+     "doc": "Per-building budget and quantity rollup inside a SiteBudget.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":BuildingBudgetKind",
+       "final": true
+      },
+      {
+       "name": "footprintM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "floorAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cost",
+       "kind": "var",
+       "signature": ":Null<HousingCost>",
+       "final": true
+      },
+      {
+       "name": "wallLining",
+       "kind": "var",
+       "signature": ":Null<WallLiningBudget>",
+       "final": true
+      },
+      {
+       "name": "selfHouseEur",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hiredHouseEur",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wallLiningIncVatEur",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "steelKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "concreteM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "note",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:BuildingBudgetKind, footprintM2:Float, floorAreaM2:Float, cost:Null<HousingCost>, wallLining:Null<WallLiningBudget>, selfHouseEur:Float, hiredHouseEur:Float, wallLiningIncVatEur:Float, steelKg:Float, concreteM3:Float, note:String)",
+       "doc": "Per-building budget and quantity rollup inside a SiteBudget."
+      }
+     ]
+    },
+    {
+     "name": "BuildingBudgetKind",
+     "kind": "enum",
+     "file": "aec/deliverykit/src/SiteBudget.hx",
+     "doc": "Pricing model applied to a placed building on a multi-building site.",
+     "fields": [
+      {
+       "name": "Housing",
+       "kind": "case",
+       "signature": "",
+       "doc": "Residential building priced with the Pataias housing catalogue and HousingAccounting."
+      },
+      {
+       "name": "General",
+       "kind": "case",
+       "signature": "",
+       "doc": "Non-housing building rolled up from wall-lining budgets (when present) and QuantitySchedule quantities."
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<BuildingBudgetKind>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "BuildingCheckSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SitePackage.hx",
+     "doc": "Per-building check outcome inside a SitePackage.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "applicable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "problemCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "brief",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, applicable:Bool, problemCount:Int, brief:String, report:String)",
+       "doc": "Per-building check outcome inside a SitePackage."
       }
      ]
     },
@@ -938,7 +1120,7 @@
        "kind": "method",
        "signature": "(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String>",
        "static": true,
-       "doc": "Evaluates every window occurrence in `plan.building` through `registry` as deterministic `KitBlueprintPin`s."
+       "doc": "Evaluates every standard modelled AEC component in `plan` through `registry` as deterministic\n`KitBlueprintPin`s: windows, doors, electrical/ITED cabinets, HVAC indoor/outdoor units,\nsanitary fixtures, kitchen cabinets, and prefabricated water service frames."
       },
       {
        "name": "captureAssembly",
@@ -1738,6 +1920,129 @@
      ]
     },
     {
+     "name": "SiteBudget",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteBudget.hx",
+     "doc": "Multi-building site budget and unified QuantityAccount across all placed buildings and shared earthworks.\nPrefixes every building's accounted items with `building/<id>/` so paths stay unique and quantities never double-count.",
+     "fields": [
+      {
+       "name": "site",
+       "kind": "var",
+       "signature": ":Site",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "buildings",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BuildingBudgetEntry>",
+       "final": true
+      },
+      {
+       "name": "earthworks",
+       "kind": "var",
+       "signature": ":SiteEarthworksSummary",
+       "final": true
+      },
+      {
+       "name": "account",
+       "kind": "var",
+       "signature": ":QuantityAccount",
+       "final": true
+      },
+      {
+       "name": "totalFootprintM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalFloorAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalSelfEur",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalHiredEur",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalWallLiningEur",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalSteelKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalConcreteM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "housingCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "generalCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "compute",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, ?prices:HousingPrices, option:String = \"self\", ?wallConfig:WallLiningConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\"):Result<SiteBudget, String>",
+       "static": true,
+       "doc": "Compute a site-wide budget and unified reconciled QuantityAccount for a loaded SiteDocument."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a CSV rollup of buildings, site earthworks and site totals."
+      },
+      {
+       "name": "earthworksCsv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a detailed CSV of site earthworks stages and grading platform areas."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Renders a human-readable Markdown summary of the multi-building site budget and earthworks."
+      }
+     ]
+    },
+    {
      "name": "SiteBuildingInput",
      "kind": "class",
      "file": "aec/deliverykit/src/SiteDocument.hx",
@@ -1983,6 +2288,98 @@
      ]
     },
     {
+     "name": "SiteEarthworksSummary",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SiteBudget.hx",
+     "doc": "Site-wide earthworks summary measured once across all placed buildings and grading platforms.",
+     "fields": [
+      {
+       "name": "present",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "gradingCutM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "foundationExcavationM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalExcavationM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "formationFillM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backfillM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalFillM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "buriedConcreteM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "channelCutM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "netBalanceM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "excavationAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "outsideSurveyM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "platformOutsideM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(present:Bool, gradingCutM3:Float, foundationExcavationM3:Float, totalExcavationM3:Float, formationFillM3:Float, backfillM3:Float, totalFillM3:Float, buriedConcreteM3:Float, channelCutM3:Float, netBalanceM3:Float, excavationAreaM2:Float, outsideSurveyM2:Float, platformOutsideM2:Float)",
+       "doc": "Site-wide earthworks summary measured once across all placed buildings and grading platforms."
+      }
+     ]
+    },
+    {
      "name": "SiteInput",
      "kind": "class",
      "file": "aec/deliverykit/src/SiteDocument.hx",
@@ -2105,6 +2502,113 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, point:String)"
+      }
+     ]
+    },
+    {
+     "name": "SitePackage",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SitePackage.hx",
+     "doc": "Multi-building site review package: runs SiteCheck, per-building HouseCheck where applicable, and SiteBudget.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, option:String = \"self\", revision:String = \"\"):Result<SitePackageResult, String>",
+       "static": true,
+       "doc": "Build the package files in memory from an already loaded SiteDocument."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(sitePath:String, directory:String, option:String = \"self\"):Result<String, String>",
+       "static": true,
+       "doc": "Load a site HXON document from disk, build the package, and write every file to `directory`."
+      }
+     ]
+    },
+    {
+     "name": "SitePackageFile",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SitePackage.hx",
+     "doc": "One file written as part of a multi-building site review package.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, use:String, text:String)",
+       "doc": "One file written as part of a multi-building site review package."
+      }
+     ]
+    },
+    {
+     "name": "SitePackageResult",
+     "kind": "class",
+     "file": "aec/deliverykit/src/SitePackage.hx",
+     "doc": "Resolved in-memory multi-building site package ready to inspect or write to disk.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "siteCheck",
+       "kind": "var",
+       "signature": ":SiteCheck",
+       "final": true
+      },
+      {
+       "name": "buildingChecks",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BuildingCheckSummary>",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":SiteBudget",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<SitePackageFile>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, siteCheck:SiteCheck, buildingChecks:Array<BuildingCheckSummary>, budget:SiteBudget, files:Array<SitePackageFile>)"
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(name:String):Null<SitePackageFile>"
+      },
+      {
+       "name": "totalProblems",
+       "kind": "method",
+       "signature": "():Int"
       }
      ]
     },

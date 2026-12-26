@@ -209,7 +209,8 @@ class KitLockfile {
           "circuits" => Number(circuits, ""),
           "outlets" => Number(outlets, "")
         ];
-        final wallDepth = raw != null ? wallDepthById.get(raw.wall) : null;
+        final rawWall = raw?.wall;
+        final wallDepth = rawWall != null ? wallDepthById.get(rawWall) : null;
         final host = wallDepth != null ? ElectricalCabinetBlueprint.host(wallDepth) : new Map<String, Value>();
         pins.push(try buildPin('${box.level}/service_box/${box.id}', ElectricalCabinetBlueprint.ID, inputs, host));
       }
